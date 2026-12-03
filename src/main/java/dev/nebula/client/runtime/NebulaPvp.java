@@ -456,7 +456,7 @@ public final class NebulaPvp {
     private static void tickAutoArmor(Minecraft mc) {
         final String id = "auto_armor";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+        if (mc.player == null || mc.gameMode == null || mc.screen != null || mc.level == null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         if (PvpUtil.cooling(id)) { STATUS.put(id, "Equip cooldown"); return; }
@@ -464,66 +464,93 @@ public final class NebulaPvp {
         Inventory inv = mc.player.getInventory();
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
         int[] menuSlots = {5, 6, 7, 8};
-        int bestInventorySlot = -1;
-        int bestArmorMenuSlot = -1;
-        int bestScore = -1;
-        int currentScore = -1;
+        int selectedInventorySlot = -1;
+        int selectedArmorMenuSlot = -1;
+        int selectedScore = -1;
+        int selectedCurrentScore = -1;
+        int selectedSortScore = Integer.MAX_VALUE;
+        int selectedOrder = Integer.MAX_VALUE;
+        int brokenArmorMenuSlot = -1;
+        int brokenArmorInventorySlot = -1;
 
         for (int n = 0; n < slots.length; n++) {
             EquipmentSlot equipment = slots[n];
             var worn = mc.player.getItemBySlot(equipment);
             if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
                     && worn.is(Items.ELYTRA)) continue;
-            int wornScore = hasBindingCurse(mc, worn) ? Integer.MAX_VALUE : armorScore(mc, worn, equipment);
+
+            int wornScore = hasBindingCurse(mc, worn) ? Integer.MAX_VALUE
+                    : armorScore(mc, worn, equipment) - 2 * armorEnchantLevel(mc, worn,
+                        net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER);
+            int remainingDurability = worn.isDamageableItem()
+                    ? worn.getMaxDamage() - worn.getDamageValue() : Integer.MAX_VALUE;
+            boolean nearlyBroken = PvpModules.get("autoarmor_anti_break") != 0
+                    && worn.isDamageableItem() && remainingDurability <= 10
+                    && !hasBindingCurse(mc, worn);
+            if (nearlyBroken) {
+                wornScore = -1;
+                if (brokenArmorMenuSlot < 0) {
+                    for (int i = 9; i < 36; i++) {
+                        if (inv.getItem(i).isEmpty()) {
+                            brokenArmorMenuSlot = menuSlots[n];
+                            brokenArmorInventorySlot = i;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            int pieceBestSlot = -1;
+            int pieceBestScore = -1;
             for (int i = 0; i < 36; i++) {
                 var stack = inv.getItem(i);
                 if (stack.isEmpty() || !isArmorFor(stack, equipment)) continue;
-                if (PvpModules.get("autoarmor_avoid_bad_enchants") != 0 && hasAvoidedArmorEnchant(mc, stack)) continue;
+                if (PvpModules.get("autoarmor_avoid_bad_enchants") != 0
+                        && hasAvoidedArmorEnchant(mc, stack)) continue;
                 if (PvpModules.get("autoarmor_anti_break") != 0 && stack.isDamageableItem()
                         && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
                 int score = armorScore(mc, stack, equipment);
-                if (score > wornScore && score > bestScore) {
-                    bestScore = score;
-                    bestInventorySlot = i;
-                    bestArmorMenuSlot = menuSlots[n];
-                    currentScore = wornScore;
+                if (score > pieceBestScore) {
+                    pieceBestScore = score;
+                    pieceBestSlot = i;
                 }
+            }
+
+            // Meteor sorts armor pieces by their best candidate score (ascending), with
+            // nearly-broken equipped pieces promoted to the front by a -1 sort score.
+            int sortScore = nearlyBroken ? -1 : pieceBestScore;
+            if (pieceBestSlot >= 0 && pieceBestScore > wornScore
+                    && (sortScore < selectedSortScore
+                        || (sortScore == selectedSortScore && n < selectedOrder))) {
+                selectedSortScore = sortScore;
+                selectedOrder = n;
+                selectedInventorySlot = pieceBestSlot;
+                selectedArmorMenuSlot = menuSlots[n];
+                selectedScore = pieceBestScore;
+                selectedCurrentScore = wornScore;
             }
         }
 
-        if (bestInventorySlot < 0) {
-            if (PvpModules.get("autoarmor_anti_break") != 0) {
-                for (int n = 0; n < slots.length; n++) {
-                    EquipmentSlot equipment = slots[n];
-                    var worn = mc.player.getItemBySlot(equipment);
-                    if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
-                            && worn.is(Items.ELYTRA)) continue;
-                    if (!worn.isDamageableItem() || worn.getMaxDamage() - worn.getDamageValue() > 10
-                            || hasBindingCurse(mc, worn)) continue;
-                    int emptySlot = -1;
-                    for (int i = 9; i < 36; i++) {
-                        if (inv.getItem(i).isEmpty()) { emptySlot = i; break; }
-                    }
-                    if (emptySlot < 0 || !PvpUtil.claim()) continue;
-                    int container = mc.player.inventoryMenu.containerId;
-                    mc.gameMode.handleInventoryMouseClick(container, menuSlots[n], 0, ClickType.PICKUP, mc.player);
-                    mc.gameMode.handleInventoryMouseClick(container, emptySlot, 0, ClickType.PICKUP, mc.player);
-                    PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
-                    STATUS.put(id, "Moved nearly broken armor to inventory");
-                    return;
-                }
+        if (selectedInventorySlot < 0) {
+            if (brokenArmorMenuSlot >= 0 && brokenArmorInventorySlot >= 0 && PvpUtil.claim()) {
+                int container = mc.player.inventoryMenu.containerId;
+                mc.gameMode.handleInventoryMouseClick(container, brokenArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(container, brokenArmorInventorySlot, 0, ClickType.PICKUP, mc.player);
+                PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
+                STATUS.put(id, "Moved nearly broken armor to inventory");
+                return;
             }
             STATUS.put(id, "Armor is already best available");
             return;
         }
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
-        int sourceMenuSlot = bestInventorySlot < 9 ? 36 + bestInventorySlot : bestInventorySlot;
+        int sourceMenuSlot = selectedInventorySlot < 9 ? 36 + selectedInventorySlot : selectedInventorySlot;
         int container = mc.player.inventoryMenu.containerId;
         mc.gameMode.handleInventoryMouseClick(container, sourceMenuSlot, 0, ClickType.PICKUP, mc.player);
-        mc.gameMode.handleInventoryMouseClick(container, bestArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(container, selectedArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
         mc.gameMode.handleInventoryMouseClick(container, sourceMenuSlot, 0, ClickType.PICKUP, mc.player);
         PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
-        STATUS.put(id, "Equipped better armor (" + bestScore + " vs " + currentScore + ")");
+        STATUS.put(id, "Equipped better armor (" + selectedScore + " vs " + selectedCurrentScore + ")");
     }
 
     private static boolean isArmorFor(net.minecraft.world.item.ItemStack stack, EquipmentSlot slot) {
@@ -550,6 +577,13 @@ public final class NebulaPvp {
         var applied = stack.getEnchantments();
         return applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE)) > 0
                 || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER)) > 0;
+    }
+
+    private static int armorEnchantLevel(Minecraft mc, net.minecraft.world.item.ItemStack stack,
+                                          net.minecraft.resources.ResourceKey<net.minecraft.world.item.enchantment.Enchantment> key) {
+        if (stack.isEmpty() || mc.level == null) return 0;
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        return stack.getEnchantments().getLevel(enchantments.getOrThrow(key));
     }
 
     private static int armorScore(Minecraft mc, net.minecraft.world.item.ItemStack stack, EquipmentSlot equipment) {
