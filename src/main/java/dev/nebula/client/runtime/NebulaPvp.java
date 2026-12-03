@@ -1790,13 +1790,15 @@ public final class NebulaPvp {
         BlockPos feet = mc.player.blockPosition();
         LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
         int top = PvpModules.get("selftrap_top");
+        // Source order matters because SelfTrap places the last valid candidate.
+        // Full mode adds the roof first, then the four anti-face-place sides.
+        if (top == 1 || top == 2) candidates.add(feet.above(2));
         if (top == 0 || top == 1) {
             candidates.add(feet.east().above());
             candidates.add(feet.west().above());
             candidates.add(feet.north().above());
             candidates.add(feet.south().above());
         }
-        if (top == 1 || top == 2) candidates.add(feet.above(2));
         if (PvpModules.get("selftrap_bottom") == 0) candidates.add(feet.below());
 
         List<BlockPos> positions = new ArrayList<>();
