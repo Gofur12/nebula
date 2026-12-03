@@ -56,11 +56,12 @@ public final class NebulaPvp {
             tickSurround(mc);
             tickSelfAnvil(mc);
             tickHoleFiller(mc);
+            tickBurrow(mc);
             tickHitboxes(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("hitboxes"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -825,6 +826,39 @@ public final class NebulaPvp {
         STATUS.put(id, "Threat nearby; overhead space clear; place manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal("Nebula: self-anvil assist — overhead space clear; place manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Manual burrow preparation reminder; never places a block or changes player position. */
+    private static void tickBurrow(Minecraft mc) {
+        final String id = "burrow";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        boolean hasBlock = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).getItem() instanceof net.minecraft.world.item.BlockItem) {
+                hasBlock = true;
+                break;
+            }
+        }
+        if (!hasBlock) {
+            STATUS.put(id, "No placeable blocks in inventory");
+            return;
+        }
+        BlockPos feet = mc.player.blockPosition();
+        if (!mc.level.getBlockState(feet).isAir() || !mc.level.getBlockState(feet.above()).isAir()) {
+            STATUS.put(id, "Player space is obstructed");
+            return;
+        }
+        STATUS.put(id, "Blocks available; perform burrow manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: burrow blocks available — place manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
