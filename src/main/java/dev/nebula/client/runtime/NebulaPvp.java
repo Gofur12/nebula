@@ -1222,13 +1222,17 @@ public final class NebulaPvp {
             bottleSlot = destination;
         }
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
-        int previous = inventory.getSelectedSlot();
         if (offhandBottle) {
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND);
         } else {
+            int previousSlot = inventory.getSelectedSlot();
             inventory.setSelectedSlot(bottleSlot);
-            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            inventory.setSelectedSlot(previous);
+            try {
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            } finally {
+                // Do not leave the user's selected hotbar slot changed if use-item fails.
+                inventory.setSelectedSlot(previousSlot);
+            }
         }
         STATUS.put(id, "Using XP bottles to repair Mending equipment (" + lowest + "% durability)");
     }
