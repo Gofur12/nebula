@@ -5,6 +5,10 @@ import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -33,10 +37,12 @@ public final class NebulaPvp {
             tickAutoWeapon(mc);
             tickOffhand(mc);
             tickArrowDodge(mc);
+            tickAntiAnvil(mc);
+            tickAntiBed(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -262,6 +268,48 @@ public final class NebulaPvp {
             if (!PvpUtil.cooling("arrowdodge_alert")) {
                 mc.player.displayClientMessage(Component.literal("Nebula: incoming arrow nearby"), true);
                 PvpUtil.cooldown("arrowdodge_alert", 20);
+            }
+        } else STATUS.put(id, "Clear");
+    }
+
+
+    /** Warns about falling anvil entities; it does not alter movement or block state. */
+    private static void tickAntiAnvil(Minecraft mc) {
+        final String id = "anti_anvil";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        double radius = PvpModules.get("antianvil_radius");
+        boolean threat = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof FallingBlockEntity falling) || !falling.isAlive()
+                    || !(falling.getBlockState().getBlock() instanceof AnvilBlock)) continue;
+            if (falling.distanceToSqr(mc.player) <= radius * radius
+                    && falling.getY() >= mc.player.getY() - 1.0) { threat = true; break; }
+        }
+        if (threat) {
+            STATUS.put(id, "Falling anvil nearby");
+            if (!PvpUtil.cooling(id + "_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: falling anvil nearby"), true);
+                PvpUtil.cooldown(id + "_alert", 30);
+            }
+        } else STATUS.put(id, "Clear");
+    }
+
+    /** Warns when a bed is nearby; no automatic mining or interaction is performed. */
+    private static void tickAntiBed(Minecraft mc) {
+        final String id = "anti_bed";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        int radius = PvpModules.get("antibed_radius");
+        BlockPos center = mc.player.blockPosition();
+        boolean found = BlockPos.betweenClosedStream(center.offset(-radius, -radius, -radius),
+                center.offset(radius, radius, radius))
+                .anyMatch(pos -> mc.level.getBlockState(pos).getBlock() instanceof BedBlock);
+        if (found) {
+            STATUS.put(id, "Bed nearby");
+            if (!PvpUtil.cooling(id + "_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: bed nearby"), true);
+                PvpUtil.cooldown(id + "_alert", 40);
             }
         } else STATUS.put(id, "Clear");
     }
