@@ -507,6 +507,12 @@ public final class NebulaPvp {
         if (mc.player == null || mc.gameMode == null || mc.screen != null || mc.level == null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
+        // Do not start a multi-click armor swap while the inventory cursor carries
+        // an item; otherwise the first pickup could merge with or displace that stack.
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting for empty inventory cursor");
+            return;
+        }
         if (PvpUtil.cooling(id)) { STATUS.put(id, "Equip cooldown"); return; }
 
         Inventory inv = mc.player.getInventory();
