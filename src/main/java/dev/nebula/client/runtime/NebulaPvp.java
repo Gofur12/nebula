@@ -994,7 +994,7 @@ public final class NebulaPvp {
     /** Repairs Mending equipment with ordinary XP-bottle use and vanilla inventory swaps. */
     private static void tickAutoExp(Minecraft mc) {
         final String id = "autoexp";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoExpRepairSlot = null; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world"); return;
         }
@@ -1004,7 +1004,7 @@ public final class NebulaPvp {
 
         int mode = PvpModules.get("autoexp_mode"); // 0 both, 1 armor, 2 hands
         int min = PvpModules.get("autoexp_min_threshold");
-        int max = Math.max(min, PvpModules.get("autoexp_max_threshold"));
+        int max = PvpModules.get("autoexp_max_threshold");
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
@@ -1079,7 +1079,6 @@ public final class NebulaPvp {
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             inventory.setSelectedSlot(previous);
         }
-        PvpUtil.cooldown(id, 4);
         STATUS.put(id, "Using XP bottles to repair Mending equipment (" + lowest + "% durability)");
     }
 
