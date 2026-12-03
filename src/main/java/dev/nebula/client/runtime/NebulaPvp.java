@@ -578,48 +578,92 @@ public final class NebulaPvp {
         return 1;
     }
 
-    /** Selects a preferred sword/axe only while the vanilla crosshair is on a valid living target. */
+    /** AutoWeapon runs on the user's attack event, matching the source module's trigger. */
     private static void tickAutoWeapon(Minecraft mc) {
         final String id = "auto_weapon";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for target"); return;
+            STATUS.put(id, "Waiting for attack"); return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim at a valid living target");
-            return;
-        }
+        STATUS.put(id, "Ready; weapon selection runs when you attack");
+    }
+
+    /** Called immediately before vanilla sends the player's attack action. */
+    public static void onAttackEntity(Player attacker, net.minecraft.world.entity.Entity entity) {
+        Minecraft mc = Minecraft.getInstance();
+        final String id = "auto_weapon";
+        if (!PvpUtil.on(id) || mc.player == null || attacker != mc.player
+                || mc.level == null || mc.screen != null
+                || !(entity instanceof LivingEntity target) || !target.isAlive()) return;
+
         Inventory inv = mc.player.getInventory();
-        int bestSword = -1, bestAxe = -1;
-        int swordScore = -1, axeScore = -1;
+        int swordSlot = inv.getSelectedSlot();
+        int axeSlot = inv.getSelectedSlot();
+        double swordDamage = 0.0;
+        double axeDamage = 0.0;
         for (int i = 0; i < 9; i++) {
             var stack = inv.getItem(i);
             if (stack.isEmpty()) continue;
             if (PvpModules.get("autoweapon_anti_break") != 0 && stack.isDamageableItem()
                     && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
-            int score = weaponScore(mc, stack);
-            if (score < 0) continue;
-            if (stack.is(ItemTags.SWORDS) && score > swordScore) { swordScore = score; bestSword = i; }
-            if (stack.is(ItemTags.AXES) && score > axeScore) { axeScore = score; bestAxe = i; }
+            double damage = weaponDamage(mc, stack, target);
+            if (stack.is(ItemTags.SWORDS) && damage > swordDamage) {
+                swordDamage = damage;
+                swordSlot = i;
+            } else if (stack.is(ItemTags.AXES) && damage > axeDamage) {
+                axeDamage = damage;
+                axeSlot = i;
+            }
         }
+
         int preferred = PvpModules.get("autoweapon_preferred");
-        int threshold = PvpModules.get("autoweapon_threshold");
+        double threshold = PvpModules.get("autoweapon_threshold");
         int selected = inv.getSelectedSlot();
-        int desired;
+        int desired = selected;
         if (preferred == 0) {
-            desired = bestSword;
-            if (bestAxe >= 0 && (desired < 0 || axeScore > swordScore + threshold)) desired = bestAxe;
+            if (threshold > axeDamage - swordDamage) desired = swordSlot;
+            else if (threshold < axeDamage - swordDamage) desired = axeSlot;
         } else {
-            desired = bestAxe;
-            if (bestSword >= 0 && (desired < 0 || swordScore > axeScore + threshold)) desired = bestSword;
+            if (threshold > swordDamage - axeDamage) desired = axeSlot;
+            else if (threshold < swordDamage - axeDamage) desired = swordSlot;
         }
-        if (desired < 0) { STATUS.put(id, "No eligible sword or axe in hotbar"); return; }
-        if (desired != selected) {
-            if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (desired >= 0 && desired < 9 && desired != selected) {
             inv.setSelectedSlot(desired);
-            STATUS.put(id, "Selected " + BuiltInRegistries.ITEM.getKey(inv.getItem(desired).getItem()).getPath());
-        } else STATUS.put(id, "Preferred weapon selected");
+            STATUS.put(id, "Selected weapon for attack");
+        } else {
+            STATUS.put(id, "Current weapon retained for attack");
+        }
+    }
+
+    private static double weaponDamage(Minecraft mc, net.minecraft.world.item.ItemStack stack, LivingEntity target) {
+        double base = mc.player.getAttributeBaseValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        double additive = 0.0;
+        double multipliedBase = 0.0;
+        double multipliedTotal = 0.0;
+        if (stack.has(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS)) {
+            var component = stack.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+            for (var entry : component.modifiers()) {
+                if (entry.attribute() != net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) continue;
+                double amount = entry.modifier().amount();
+                switch (entry.modifier().operation()) {
+                    case ADD_VALUE -> additive += amount;
+                    case ADD_MULTIPLIED_BASE -> multipliedBase += amount;
+                    case ADD_MULTIPLIED_TOTAL -> multipliedTotal += amount;
+                }
+            }
+        }
+        double damage = base + additive + base * multipliedBase;
+        damage += damage * multipliedTotal;
+        var lookup = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var applied = stack.getEnchantments();
+        int sharpness = applied.getLevel(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS));
+        if (sharpness > 0) damage += 0.5 * sharpness + 0.5;
+        int smite = applied.getLevel(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SMITE));
+        if (smite > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) damage += 2.5 * smite;
+        int bane = applied.getLevel(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BANE_OF_ARTHROPODS));
+        if (bane > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) damage += 2.5 * bane;
+        return damage;
     }
 
     private static int weaponScore(Minecraft mc, net.minecraft.world.item.ItemStack stack) {

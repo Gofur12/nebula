@@ -102,7 +102,7 @@ public final class PvpModules {
             num("autotrap_top", "Top pattern (0 full, 1 roof, 2 sides, 3 none)", 0, 0, 3, ""),
             num("autotrap_bottom", "Bottom pattern (0 platform, 1 full, 2 single, 3 none)", 0, 0, 3, ""),
             flag("autotrap_self_toggle", "Disable after the enclosure is complete", true)),
-        mod("AutoWeapon", "Selects a hotbar sword or axe while a living target is under the crosshair.",
+        mod("AutoWeapon", "Selects the preferred hotbar sword or axe immediately before the player attacks a living target.",
             num("autoweapon_preferred", "Preferred weapon (0 sword, 1 axe)", 0, 0, 1, ""),
             num("autoweapon_threshold", "Damage-score preference threshold", 4, 0, 12, " points"),
             flag("autoweapon_anti_break", "Skip weapons near breaking", true)),

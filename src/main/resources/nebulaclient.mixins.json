@@ -16,7 +16,8 @@
     "FogRendererMixin",
     "ItemStackMixin",
     "EnvironmentAttributeProbeMixin",
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "MultiPlayerGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 0
