@@ -930,23 +930,25 @@ public final class NebulaPvp {
         var mending = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
         EquipmentSlot repairSlot = autoExpRepairSlot;
         int lowest = 101;
+
         if (repairSlot != null) {
             boolean armor = repairSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
             var activeStack = mc.player.getItemBySlot(repairSlot);
             boolean allowed = (mode != 1 || armor) && (mode != 2 || !armor);
+            double durability = activeStack.isDamageableItem()
+                    ? (activeStack.getMaxDamage() - activeStack.getDamageValue()) * 100.0 / activeStack.getMaxDamage()
+                    : 100.0;
             if (!allowed || activeStack.isEmpty() || !activeStack.isDamageableItem()
-                    || activeStack.getEnchantments().getLevel(mending) <= 0) {
+                    || activeStack.getEnchantments().getLevel(mending) <= 0 || durability > max) {
                 autoExpRepairSlot = null;
                 repairSlot = null;
             } else {
-                lowest = (int) Math.floor((activeStack.getMaxDamage() - activeStack.getDamageValue())
-                        * 100.0 / activeStack.getMaxDamage());
-                if (lowest >= max) {
-                    autoExpRepairSlot = null;
-                    repairSlot = null;
-                }
+                lowest = (int) Math.floor(durability);
             }
         }
+
+        // Match the source module's deterministic priority: armor slots first,
+        // then main hand and offhand; do not reorder by lowest durability.
         if (repairSlot == null) {
             for (EquipmentSlot slot : slots) {
                 boolean armor = slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
@@ -954,11 +956,12 @@ public final class NebulaPvp {
                 var stack = mc.player.getItemBySlot(slot);
                 if (stack.isEmpty() || !stack.isDamageableItem()
                         || stack.getEnchantments().getLevel(mending) <= 0) continue;
-                int percent = (int) Math.floor((stack.getMaxDamage() - stack.getDamageValue())
-                        * 100.0 / stack.getMaxDamage());
-                if (percent <= min && percent < lowest) {
-                    lowest = percent;
+                double durability = (stack.getMaxDamage() - stack.getDamageValue())
+                        * 100.0 / stack.getMaxDamage();
+                if (durability <= min) {
                     repairSlot = slot;
+                    lowest = (int) Math.floor(durability);
+                    break;
                 }
             }
             autoExpRepairSlot = repairSlot;
