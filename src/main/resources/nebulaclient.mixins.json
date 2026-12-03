@@ -19,7 +19,8 @@
     "EntityHitboxMixin",
     "ConnectionMixin",
     "ServerboundMovePlayerPacketAccessor",
-    "DownloadedPackSourceMixin"
+    "DownloadedPackSourceMixin",
+    "Vec3Accessor"
   ],
   "injectors": {
     "defaultRequire": 0

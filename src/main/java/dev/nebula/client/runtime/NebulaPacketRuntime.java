@@ -2,7 +2,6 @@ package dev.nebula.client.runtime;
 
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.server.DownloadedPackSource;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
@@ -15,8 +14,6 @@ import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.Vec3;
 
@@ -33,6 +30,7 @@ public final class NebulaPacketRuntime {
     private static int vehicleDelay;
     private static double lastVehicleY = Double.MAX_VALUE;
     private static boolean restoreVehiclePacket;
+    private static boolean restoringVehiclePacket;
 
     private NebulaPacketRuntime() {}
 
@@ -52,8 +50,10 @@ public final class NebulaPacketRuntime {
             if (vehicleDelay > 0) vehicleDelay--;
             if (restoreVehiclePacket && client.player.getVehicle() != null && client.getConnection() != null) {
                 ServerboundMoveVehiclePacket packet = ServerboundMoveVehiclePacket.fromEntity(client.player.getVehicle());
-                client.getConnection().send(packet);
-                restoreVehiclePacket = false;
+                ((Vec3Accessor) packet.movingTo().position()).nebulaclient$setY(lastVehicleY);
+                restoringVehiclePacket = true;
+                try { client.getConnection().send(packet); }
+                finally { restoringVehiclePacket = false; restoreVehiclePacket = false; }
             }
         });
     }
@@ -126,12 +126,15 @@ public final class NebulaPacketRuntime {
             }
         }
 
-        if (enabled("entity_control") && packet instanceof ServerboundMoveVehiclePacket vehicle
+        if (!restoringVehiclePacket && enabled("entity_control")
+                && packet instanceof ServerboundMoveVehiclePacket vehicle
                 && option("entitycontrol_anti_kick", true) && mc.player != null
-                && mc.player.getVehicle() != null && !mc.player.getVehicle().isControlledByLocalInstance()) {
+                && mc.player.getVehicle() != null && !mc.player.getVehicle().onGround()
+                && !mc.player.getVehicle().isFlyingVehicle()) {
             double y = vehicle.movingTo().position().y;
             if (vehicleDelay <= 0 && lastVehicleY != Double.MAX_VALUE
-                    && y >= lastVehicleY && mc.player.getVehicle().onGround() == false) {
+                    && (y >= lastVehicleY || lastVehicleY - y < 0.03130D)) {
+                ((Vec3Accessor) vehicle.movingTo().position()).nebulaclient$setY(lastVehicleY - 0.03130D);
                 vehicleDelay = Math.max(1, PvpModules.get("entitycontrol_delay"));
                 restoreVehiclePacket = true;
             }
