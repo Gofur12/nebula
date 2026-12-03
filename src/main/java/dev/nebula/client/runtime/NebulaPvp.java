@@ -412,6 +412,27 @@ public final class NebulaPvp {
         }
 
         if (bestInventorySlot < 0) {
+            if (PvpModules.get("autoarmor_anti_break") != 0) {
+                for (int n = 0; n < slots.length; n++) {
+                    EquipmentSlot equipment = slots[n];
+                    var worn = mc.player.getItemBySlot(equipment);
+                    if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
+                            && worn.is(Items.ELYTRA)) continue;
+                    if (!worn.isDamageableItem() || worn.getMaxDamage() - worn.getDamageValue() > 10
+                            || hasBindingCurse(mc, worn)) continue;
+                    int emptySlot = -1;
+                    for (int i = 9; i < 36; i++) {
+                        if (inv.getItem(i).isEmpty()) { emptySlot = i; break; }
+                    }
+                    if (emptySlot < 0 || !PvpUtil.claim()) continue;
+                    int container = mc.player.inventoryMenu.containerId;
+                    mc.gameMode.handleInventoryMouseClick(container, menuSlots[n], 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(container, emptySlot, 0, ClickType.PICKUP, mc.player);
+                    PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
+                    STATUS.put(id, "Moved nearly broken armor to inventory");
+                    return;
+                }
+            }
             STATUS.put(id, "Armor is already best available");
             return;
         }
