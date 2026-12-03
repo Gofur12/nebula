@@ -1006,15 +1006,43 @@ public final class NebulaPvp {
         if (mc.player == null || mc.level == null || mc.player.connection == null) {
             STATUS.put(id, "Waiting for world"); return;
         }
-        float threshold = PvpModules.get("autolog_health");
-        if (threshold <= 0) { STATUS.put(id, "Health trigger disabled"); return; }
-        float health = mc.player.getHealth();
-        if (health > threshold) { STATUS.put(id, "Health safe"); return; }
 
-        String reason = "Health reached " + String.format(java.util.Locale.ROOT, "%.1f", health)
-                + " / " + String.format(java.util.Locale.ROOT, "%.1f", mc.player.getMaxHealth())
-                + " (limit " + threshold + ")";
-        STATUS.put(id, "Disconnecting: " + reason);
+        float threshold = PvpModules.get("autolog_health");
+        float health = mc.player.getHealth();
+        if (threshold > 0 && health <= threshold) {
+            triggerAutoLog(mc, "Health was lower than " + threshold + ".");
+            return;
+        }
+
+        double range = PvpModules.get("autolog_entity_range");
+        if (PvpModules.get("autolog_only_trusted") != 0) {
+            for (Player other : mc.level.players()) {
+                if (other != mc.player && other.isAlive() && !other.isSpectator()
+                        && other.distanceTo(mc.player) <= mc.player.clientInformation().viewDistance() * 16.0
+                        && !PvpUtil.isFriend(other)) {
+                    triggerAutoLog(mc, "Non-trusted player '" + other.getGameProfile().name()
+                            + "' appeared in render distance.");
+                    return;
+                }
+            }
+        }
+
+        int crystals = 0;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (entity.getType() == EntityType.END_CRYSTAL && entity.distanceTo(mc.player) <= range) crystals++;
+        }
+        if (crystals >= PvpModules.get("autolog_crystal_threshold")) {
+            triggerAutoLog(mc, "End crystal count within " + (int) range + " blocks reached "
+                    + crystals + ".");
+            return;
+        }
+
+        STATUS.put(id, threshold <= 0 ? "Health trigger disabled; entity checks active" : "Health safe");
+    }
+
+    private static void triggerAutoLog(Minecraft mc, String reason) {
+        final String id = "autolog";
+        STATUS.put(id, "AutoLog trigger: " + reason);
         if (PvpModules.get("autolog_disconnect") != 0) {
             mc.player.connection.handleDisconnect(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
                     Component.literal("[AutoLog] " + reason)));
@@ -1024,7 +1052,6 @@ public final class NebulaPvp {
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
-
 
     /** Ammunition reminder only; does not swap, select, or fire arrows. */
     private static void tickQuiver(Minecraft mc) {
