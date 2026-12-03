@@ -51,10 +51,11 @@ public final class NebulaPvp {
             tickAutoCity(mc);
             tickSelfTrap(mc);
             tickSelfWeb(mc);
+            tickSurround(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -666,6 +667,58 @@ public final class NebulaPvp {
         STATUS.put(id, "Threat nearby; place cobweb manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal("Nebula: nearby threat detected; place cobweb manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Defensive surround reminder only; detects exposed horizontal sides but never places blocks. */
+    private static void tickSurround(Minecraft mc) {
+        final String id = "surround";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        double radius = 6.0;
+        boolean threatNearby = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
+            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
+            if (target.distanceToSqr(mc.player) <= radius * radius) {
+                threatNearby = true;
+                break;
+            }
+        }
+        if (!threatNearby) {
+            STATUS.put(id, "No valid threat nearby");
+            return;
+        }
+        BlockPos feet = mc.player.blockPosition();
+        BlockPos[] sides = {feet.north(), feet.south(), feet.east(), feet.west()};
+        int exposedSides = 0;
+        for (BlockPos side : sides) {
+            if (mc.level.getBlockState(side).isAir()) exposedSides++;
+        }
+        if (exposedSides == 0) {
+            STATUS.put(id, "Horizontal surround appears complete");
+            return;
+        }
+        boolean hasBlock = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && stack.getItem() instanceof net.minecraft.world.item.BlockItem) {
+                hasBlock = true;
+                break;
+            }
+        }
+        if (!hasBlock) {
+            STATUS.put(id, "Threat nearby; no building blocks");
+            return;
+        }
+        STATUS.put(id, "Threat nearby; " + exposedSides + " exposed side(s); build manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: surround assist — " + exposedSides + " exposed side(s); build manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
