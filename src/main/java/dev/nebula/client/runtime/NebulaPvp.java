@@ -109,45 +109,90 @@ public final class NebulaPvp {
         }
     }
 
-    /** Manual anchor preparation reminder; never charges, places, or detonates an anchor. */
+    private static BlockPos anchorAuraPos;
+    private static int anchorAuraPhase;
+    private static int anchorAuraWait;
+    private static int anchorAuraAnchorSlot = -1;
+    private static int anchorAuraGlowSlot = -1;
+
+    /** Automated anchor sequence, restricted to dimensions where anchors explode in vanilla. */
     private static void tickAnchorAura(Minecraft mc) {
         final String id = "anchor_aura";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
-            return;
+        if (!PvpUtil.on(id)) {
+            anchorAuraPos = null; anchorAuraPhase = 0; anchorAuraWait = 0;
+            STATUS.put(id, "Off"); return;
         }
-        Inventory inventory = mc.player.getInventory();
-        boolean hasAnchor = mc.player.getOffhandItem().is(Items.RESPAWN_ANCHOR);
-        boolean hasGlowstone = mc.player.getOffhandItem().is(Items.GLOWSTONE);
-        for (int slot = 0; slot < 36 && (!hasAnchor || !hasGlowstone); slot++) {
-            var stack = inventory.getItem(slot);
-            if (stack.is(Items.RESPAWN_ANCHOR)) hasAnchor = true;
-            if (stack.is(Items.GLOWSTONE)) hasGlowstone = true;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world"); return;
         }
-        if (!hasAnchor || !hasGlowstone) {
-            STATUS.put(id, !hasAnchor ? "No respawn anchor in inventory" : "No glowstone in inventory");
-            return;
+        if (mc.level.dimensionType().respawnAnchorWorks()) {
+            anchorAuraPos = null; anchorAuraPhase = 0;
+            STATUS.put(id, "Disabled: anchors are safe in this dimension"); return;
         }
-        double radius = PvpModules.get("anchoraura_radius");
-        boolean threatNearby = false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                threatNearby = true;
-                break;
+        Inventory inv = mc.player.getInventory();
+        if (anchorAuraWait > 0) { anchorAuraWait--; return; }
+        if (anchorAuraPhase == 0) {
+            LivingEntity target = PvpUtil.nearestLivingTarget(mc, PvpModules.get("anchoraura_radius"), true, true);
+            if (target == null) { STATUS.put(id, "Waiting for player or hostile target"); return; }
+            anchorAuraAnchorSlot = -1; anchorAuraGlowSlot = -1;
+            for (int i=0; i<9; i++) {
+                if (inv.getItem(i).is(Items.RESPAWN_ANCHOR)) anchorAuraAnchorSlot = i;
+                if (inv.getItem(i).is(Items.GLOWSTONE)) anchorAuraGlowSlot = i;
             }
+            if (anchorAuraAnchorSlot < 0 || anchorAuraGlowSlot < 0) {
+                STATUS.put(id, "Need respawn anchor and glowstone in hotbar"); return;
+            }
+            BlockPos origin = target.blockPosition(), best = null;
+            double bestTarget = Double.MAX_VALUE;
+            for (int dx=-2; dx<=2; dx++) for (int dz=-2; dz<=2; dz++) for (int dy=-1; dy<=1; dy++) {
+                BlockPos pos = origin.offset(dx,dy,dz), below = pos.below();
+                if (!mc.level.getBlockState(pos).canBeReplaced()
+                        || !mc.level.getBlockState(below).isFaceSturdy(mc.level,below,Direction.UP)) continue;
+                if (mc.player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > 16.0D) continue;
+                if (mc.player.distanceToSqr(Vec3.atCenterOf(pos)) < 20.25D) continue;
+                double d = target.distanceToSqr(Vec3.atCenterOf(pos));
+                if (d < bestTarget) { bestTarget=d; best=pos; }
+            }
+            if (best == null) { STATUS.put(id, "No safe anchor position in reach"); return; }
+            anchorAuraPos = best;
+            inv.setSelectedSlot(anchorAuraAnchorSlot);
+            var placed = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(best.below()).add(0,0.5,0),Direction.UP,best.below(),false));
+            if (!placed.consumesAction()) { anchorAuraPos=null; STATUS.put(id,"Anchor placement rejected"); return; }
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            anchorAuraPhase=1; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor placed"); return;
         }
-        if (!threatNearby) {
-            STATUS.put(id, "Anchor and glowstone ready; no valid target nearby");
-            return;
+        if (anchorAuraPos == null || !mc.level.getBlockState(anchorAuraPos).is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR)) {
+            anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Anchor placement did not persist"); return;
         }
-        STATUS.put(id, "Anchor materials ready; use manually and check dimension rules");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: anchor materials ready — check dimension rules; use manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+        if (anchorAuraPhase == 1) {
+            inv.setSelectedSlot(anchorAuraGlowSlot);
+            var charged = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
+            if (!charged.consumesAction()) { anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Glowstone charge rejected"); return; }
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            anchorAuraPhase=2; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor charged"); return;
+        }
+        if (anchorAuraPhase == 2) {
+            int empty=-1;
+            for (int i=0; i<9; i++) if (inv.getItem(i).isEmpty()) { empty=i; break; }
+            if (empty >= 0) {
+                inv.setSelectedSlot(empty);
+                var activated = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
+                if (activated.consumesAction()) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                else STATUS.put(id,"Detonation interaction rejected");
+            } else if (mc.player.getOffhandItem().isEmpty()) {
+                var activated = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.OFF_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
+                if (activated.consumesAction()) mc.player.swing(net.minecraft.world.InteractionHand.OFF_HAND);
+                else STATUS.put(id,"Detonation interaction rejected");
+            } else {
+                STATUS.put(id,"Need an empty hotbar slot or empty offhand to activate");
+                anchorAuraPos=null; anchorAuraPhase=0; return;
+            }
+            anchorAuraPos=null; anchorAuraPhase=0; anchorAuraWait=8;
+            STATUS.put(id,"Automatic anchor activation sent through vanilla interaction");
         }
     }
 

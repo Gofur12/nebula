@@ -256,6 +256,7 @@ public final class NebulaAutomation {
         macroStatus = "Idle";
         farmCenter = null;
         farmReplant = null;
+        farmBreaking = null;
         farmWait = 0;
         releaseFarmWalk(mc);
         resetMining(mc);
@@ -445,7 +446,7 @@ public final class NebulaAutomation {
         NebulaConfig.get().moduleStates.put(id, false);
         NebulaConfig.save();
         say(mc, label + " stopped: " + reason);
-        if (AUTO_FARM.equals(id)) { releaseFarmWalk(mc); farmCenter = null; farmReplant = null; farmStatus = "Stopped: " + reason; }
+        if (AUTO_FARM.equals(id)) { releaseFarmWalk(mc); farmCenter = null; farmReplant = null; farmBreaking = null; farmStatus = "Stopped: " + reason; }
         if (AUTO_MINING.equals(id)) { resetMining(mc); miningStatus = "Stopped: " + reason; }
     }
 
@@ -463,94 +464,84 @@ public final class NebulaAutomation {
         return null;
     }
 
+    private static BlockPos farmBreaking;
+
+    /** Persistent harvest loop: navigate, break fully, replant, then search again. */
     private static void tickAutoFarm(Minecraft mc) {
         if (!enabled(AUTO_FARM)) {
             if (farmWalking) releaseFarmWalk(mc);
-            farmCenter = null; farmReplant = null; farmStatus = "Off";
+            if (farmBreaking != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+            farmBreaking=null; farmCenter=null; farmReplant=null; farmWait=0; farmStatus="Off";
             return;
         }
-        if (mc.screen != null) { releaseFarmWalk(mc); farmStatus = "Paused: screen open"; return; }
-        var p = mc.player;
-        var level = mc.level;
-        NebulaConfig cfg = NebulaConfig.get();
-        if (farmCenter == null) farmCenter = p.blockPosition();   // the area is centred where you switched it on
-        for (Player other : level.players()) {
-            if (other != p && other.distanceTo(p) < FARM_PLAYER_STOP_DISTANCE) {
-                stopModule(mc, AUTO_FARM, "Auto Farm", "another player is nearby");
-                return;
-            }
+        if (mc.player==null || mc.level==null || mc.gameMode==null) { farmStatus="Waiting for world"; return; }
+        if (mc.screen!=null) { releaseFarmWalk(mc); farmStatus="Paused: screen open"; return; }
+        var p=mc.player; var level=mc.level; NebulaConfig cfg=NebulaConfig.get();
+        if (farmCenter==null) farmCenter=p.blockPosition();
+        for (Player other:level.players()) if (other!=p && other.distanceTo(p)<FARM_PLAYER_STOP_DISTANCE) {
+            stopModule(mc,AUTO_FARM,"Auto Farm","another player is nearby"); return;
         }
-        if (p.getInventory().getFreeSlot() < 0) {
-            stopModule(mc, AUTO_FARM, "Auto Farm", "inventory is full");
-            return;
-        }
-        if (farmWait > 0) { farmWait--; return; }
-        farmWait = FARM_DELAY_TICKS;
+        if (p.getInventory().getFreeSlot()<0) { stopModule(mc,AUTO_FARM,"Auto Farm","inventory is full"); return; }
+        if (farmWait>0) { farmWait--; return; }
+        farmWait=2;
 
-        if (farmReplant != null) {
-            BlockPos at = farmReplant;
-            farmReplant = null;
-            if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
-                int slot = hotbarSlot(p.getInventory(), farmSeed);
-                if (slot < 0) { stopModule(mc, AUTO_FARM, "Auto Farm", "no seeds for replanting in the hotbar"); return; }
-                p.getInventory().setSelectedSlot(slot);
-                BlockPos soil = at.below();
-                Vec3 hit = Vec3.atCenterOf(soil).add(0.0D, 0.5D, 0.0D);
-                mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, soil, false));
+        if (farmBreaking!=null) {
+            if (level.getBlockState(farmBreaking).isAir()) {
+                farmReplant=farmBreaking; farmBreaking=null;
+            } else if (p.getEyePosition().distanceTo(Vec3.atCenterOf(farmBreaking))<=reach(mc)) {
+                mc.gameMode.continueDestroyBlock(farmBreaking,Direction.UP);
                 p.swing(InteractionHand.MAIN_HAND);
-                farmStatus = "Active: replanted";
+                farmStatus="Active: harvesting crop";
+                return;
+            } else {
+                mc.gameMode.stopDestroyBlock(); farmBreaking=null;
             }
+        }
+        if (farmReplant!=null) {
+            BlockPos at=farmReplant;
+            if (!level.getBlockState(at).isAir()) { farmStatus="Active: waiting for crop to break"; return; }
+            if (!level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
+                farmReplant=null; farmStatus="Active: harvested; no farmland to replant"; return;
+            }
+            int slot=hotbarSlot(p.getInventory(),farmSeed);
+            if (slot<0) { farmStatus="Waiting: matching seed/item missing from hotbar"; return; }
+            int previous=p.getInventory().getSelectedSlot();
+            p.getInventory().setSelectedSlot(slot);
+            try {
+                BlockPos soil=at.below();
+                var result=mc.gameMode.useItemOn(p,InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(soil).add(0,0.5,0),Direction.UP,soil,false));
+                if (result.consumesAction()) {
+                    p.swing(InteractionHand.MAIN_HAND);
+                    farmStatus="Active: replanted crop";
+                    farmReplant=null;
+                } else farmStatus="Waiting: replant interaction rejected";
+            } finally { p.getInventory().setSelectedSlot(previous); }
             return;
         }
 
-        int r = cfg.farmRadius;
-        double reach = reach(mc);
-        Vec3 eye = p.getEyePosition();
-        BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
-        for (int dx = -r; dx <= r; dx++) {
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    BlockPos pos = p.blockPosition().offset(dx, dy, dz);
-                    BlockState st = level.getBlockState(pos);
-                    if (!(st.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(st) || seedFor(st) == null) continue;
-                    double d = eye.distanceTo(Vec3.atCenterOf(pos));
-                    if (d <= reach && d < bestDist) { best = pos; bestDist = d; }
-                }
-            }
+        int r=Math.max(1,Math.min(12,cfg.farmRadius));
+        double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
+        BlockPos best=null; double bestDist=Double.MAX_VALUE;
+        for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
+            BlockPos pos=p.blockPosition().offset(dx,dy,dz); BlockState st=level.getBlockState(pos);
+            if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null) continue;
+            Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
+            double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
+            if(d<bestDist) { best=pos; bestDist=d; }
         }
-        if (best == null) {
-            // Nothing in reach: walk to the nearest mature crop in the area, or back to the centre to wait.
-            BlockPos far = null;
-            double farDist = Double.MAX_VALUE;
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dy = -1; dy <= 1; dy++) {
-                    for (int dz = -r; dz <= r; dz++) {
-                        BlockPos pos = p.blockPosition().offset(dx, dy, dz);
-                        BlockState st = level.getBlockState(pos);
-                        if (!(st.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(st) || seedFor(st) == null) continue;
-                        Long until = farmBlacklist.get(pos);
-                        if (until != null && until > ticks) continue;
-                        double d = p.position().distanceTo(Vec3.atCenterOf(pos));
-                        if (d < farDist) { far = pos; farDist = d; }
-                    }
-                }
-            }
-            if (far != null) {
-                if (!walkToward(mc, far, 0.0D)) return;
-                farmStatus = "Active: walking to crops";
-            } else {
-                releaseFarmWalk(mc);
-                farmStatus = "Active: no mature crops within " + r + " blocks";
-            }
+        if(best==null) { releaseFarmWalk(mc); farmStatus="Active: scanning for mature crops"; return; }
+        if(bestDist>blockReach*blockReach) {
+            walkToward(mc,best,blockReach-0.6D);
+            farmStatus="Active: walking to mature crop";
             return;
         }
         releaseFarmWalk(mc);
-        farmSeed = seedFor(level.getBlockState(best));
-        mc.gameMode.startDestroyBlock(best, Direction.UP);
+        farmSeed=seedFor(level.getBlockState(best));
+        farmBreaking=best;
+        mc.gameMode.startDestroyBlock(best,Direction.UP);
         p.swing(InteractionHand.MAIN_HAND);
-        farmReplant = best;
-        farmStatus = "Active: harvested";
+        farmStatus="Active: started harvesting";
     }
 
     private static void releaseFarmWalk(Minecraft mc) {
