@@ -2068,16 +2068,13 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        boolean hasBlock = false;
         Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).getItem() instanceof net.minecraft.world.item.BlockItem) {
-                hasBlock = true;
-                break;
-            }
+        boolean hasBlock = PvpUtil.OBSIDIAN.test(mc.player.getOffhandItem());
+        for (int slot = 0; slot < 36 && !hasBlock; slot++) {
+            hasBlock = PvpUtil.OBSIDIAN.test(inventory.getItem(slot));
         }
         if (!hasBlock) {
-            STATUS.put(id, "No placeable blocks in inventory");
+            STATUS.put(id, "No obsidian, crying obsidian, or netherite block available");
             return;
         }
         BlockPos feet = mc.player.blockPosition();
