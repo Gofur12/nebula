@@ -3,223 +3,98 @@ package dev.nebula.client.runtime;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.item.Items;
-
-import java.util.ArrayList;
-import java.util.List;
+import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * Nebula-native PvP runtime. NebulaAutomation invokes this only after its policy gate.
- * Modules are disabled by default and never conceal or spoof client actions.
- */
+/** Gated Nebula-native Combat runtime. Only AutoTotem and warning-only ArrowDodge execute in this pass. */
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
-
     private NebulaPvp() {}
-
-    public static void initialize() {}
-
-    public static String status(String id) {
-        return STATUS.getOrDefault(id, "Off");
-    }
-
-    static void status(String id, String text) {
-        STATUS.put(id, text);
-    }
+    public static void initialize() { }
+    public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
 
     public static void tick(Minecraft mc) {
         PvpUtil.beginTick();
         try {
-            tickOffhand(mc);
-            tickAutoExp(mc);
-            tickSurround(mc);
-            tickSelfTrap(mc);
-
+            tickAutoTotem(mc);
+            tickArrowDodge(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
-                if (!List.of("offhand", "auto_exp", "surround", "self_trap").contains(id)) {
-                    STATUS.put(id, PvpUtil.on(id) ? "Not implemented yet" : "Off");
-                }
+                if (!PvpUtil.on(id)) STATUS.put(id, "Off");
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge"))
+                    STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
             if (!failedOnce) {
                 failedOnce = true;
-                NebulaClient.LOGGER.error("Nebula PvP failed; disabling PvP modules", t);
+                NebulaClient.LOGGER.error("Nebula Combat runtime failed; disabling Combat modules", t);
             }
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
         }
     }
 
-    private static boolean ready(Minecraft mc, String id) {
-        if (!PvpUtil.on(id)) {
-            STATUS.put(id, "Off");
-            return false;
+    private static void tickAutoTotem(Minecraft mc) {
+        final String id = "auto_totem";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for inventory access"); return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world or inventory");
-            return false;
+        if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+            STATUS.put(id, "Totem equipped"); return;
         }
-        return true;
+        if (PvpModules.get("autototem_replace") == 0 && !mc.player.getOffhandItem().isEmpty()) {
+            STATUS.put(id, "Offhand occupied"); return;
+        }
+        if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.swapToOffhand(mc, PvpUtil.TOTEM)) {
+            PvpUtil.cooldown(id, PvpModules.get("autototem_delay"));
+            STATUS.put(id, "Totem equipped");
+        } else STATUS.put(id, "No totem in inventory");
     }
 
-    private static void tickOffhand(Minecraft mc) {
-        final String id = "offhand";
-        if (!ready(mc, id)) return;
-
-        int choice = PvpModules.get("offhand_item");
-        var wanted = switch (choice) {
-            case 1 -> Items.END_CRYSTAL;
-            case 2 -> Items.GOLDEN_APPLE;
-            case 3 -> Items.SHIELD;
-            case 4 -> Items.OBSIDIAN;
-            case 5 -> Items.COBWEB;
-            default -> Items.TOTEM_OF_UNDYING;
-        };
-        if (mc.player.getOffhandItem().is(wanted)) {
-            STATUS.put(id, "Equipped");
-            return;
+    /** Straight-line trajectory warning only; it never moves the player or sends movement packets. */
+    private static void tickArrowDodge(Minecraft mc) {
+        final String id = "arrowdodge";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        double radius = PvpModules.get("arrowdodge_radius");
+        int horizon = PvpModules.get("arrowdodge_horizon");
+        Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
+        boolean incoming = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof AbstractArrow arrow) || !arrow.isAlive() || arrow.getOwner() == mc.player) continue;
+            Vec3 velocity = arrow.getDeltaMovement();
+            double speedSquared = velocity.lengthSqr();
+            if (speedSquared < 0.0001) continue;
+            Vec3 relative = playerPoint.subtract(arrow.position());
+            double t = relative.dot(velocity) / speedSquared;
+            if (t < 0.0 || t > horizon) continue;
+            Vec3 closest = arrow.position().add(velocity.scale(t));
+            if (closest.distanceTo(playerPoint) <= radius) { incoming = true; break; }
         }
-        if (PvpUtil.cooling(id)) {
-            STATUS.put(id, "Swap cooldown");
-            return;
-        }
-        if (!PvpUtil.claim()) {
-            STATUS.put(id, "Waiting for action slot");
-            return;
-        }
-        if (PvpUtil.swapToOffhand(mc, stack -> stack.is(wanted))) {
-            PvpUtil.cooldown(id, PvpModules.get("offhand_delay"));
-            STATUS.put(id, "Equipped");
-        } else {
-            STATUS.put(id, "Item not found in inventory");
-        }
+        if (incoming) {
+            STATUS.put(id, "Incoming arrow");
+            if (!PvpUtil.cooling("arrowdodge_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: incoming arrow nearby"), true);
+                PvpUtil.cooldown("arrowdodge_alert", 20);
+            }
+        } else STATUS.put(id, "Clear");
     }
 
-    private static void tickAutoExp(Minecraft mc) {
-        final String id = "auto_exp";
-        if (!ready(mc, id)) return;
-
-        ItemStack held = mc.player.getMainHandItem();
-        if (held.isEmpty() || !held.isDamageableItem()) {
-            STATUS.put(id, "Hold a damaged repairable item");
-            return;
-        }
-        int durability = (int) Math.round(100.0 * (held.getMaxDamage() - held.getDamageValue()) / held.getMaxDamage());
-        if (durability >= PvpModules.get("autoexp_threshold")) {
-            STATUS.put(id, "Durability " + durability + "%");
-            return;
-        }
-        if (PvpUtil.cooling(id)) {
-            STATUS.put(id, "Use cooldown");
-            return;
-        }
-
-        int slot = PvpUtil.hotbar(mc.player.getInventory(), stack -> stack.is(Items.EXPERIENCE_BOTTLE));
-        boolean offhand = mc.player.getOffhandItem().is(Items.EXPERIENCE_BOTTLE);
-        if (slot < 0 && !offhand) {
-            STATUS.put(id, "No XP bottles in hotbar or offhand");
-            return;
-        }
-        if (!PvpUtil.claim()) {
-            STATUS.put(id, "Waiting for action slot");
-            return;
-        }
-
-        if (offhand) {
-            mc.gameMode.useItem(mc.player, InteractionHand.OFF_HAND);
-            mc.player.swing(InteractionHand.OFF_HAND);
-        } else {
-            int previous = mc.player.getInventory().getSelectedSlot();
-            mc.player.getInventory().setSelectedSlot(slot);
-            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            mc.player.swing(InteractionHand.MAIN_HAND);
-            mc.player.getInventory().setSelectedSlot(previous);
-        }
-        PvpUtil.cooldown(id, PvpModules.get("autoexp_delay"));
-        STATUS.put(id, "Using XP bottle");
-    }
-
-    private static void tickSurround(Minecraft mc) {
-        final String id = "surround";
-        if (!ready(mc, id)) return;
-        if (!mc.player.onGround()) {
-            STATUS.put(id, "Waiting for ground");
-            return;
-        }
-        List<BlockPos> cells = new ArrayList<>();
-        BlockPos feet = mc.player.blockPosition();
-        cells.add(feet.north());
-        cells.add(feet.east());
-        cells.add(feet.south());
-        cells.add(feet.west());
-        if (PvpModules.flag("surround_double")) {
-            cells.add(feet.above().north());
-            cells.add(feet.above().east());
-            cells.add(feet.above().south());
-            cells.add(feet.above().west());
-        }
-        if (PvpUtil.pending(mc.level, cells) == 0) {
-            STATUS.put(id, "Complete");
-            return;
-        }
-        if (PvpUtil.cooling(id) || !PvpUtil.claim()) {
-            STATUS.put(id, "Waiting to place");
-            return;
-        }
-        int placed = PvpUtil.fill(mc, cells, PvpUtil.OBSIDIAN, 1);
-        if (placed > 0) {
-            PvpUtil.cooldown(id, PvpModules.get("surround_delay"));
-            STATUS.put(id, "Placing");
-        } else {
-            STATUS.put(id, "Need obsidian in hotbar or valid placement face");
-        }
-    }
-
-    private static void tickSelfTrap(Minecraft mc) {
-        final String id = "self_trap";
-        if (!ready(mc, id)) return;
-        BlockPos feet = mc.player.blockPosition();
-        List<BlockPos> cells = List.of(
-            feet.above(2),
-            feet.above().north(),
-            feet.above().east(),
-            feet.above().south(),
-            feet.above().west()
-        );
-        if (PvpUtil.pending(mc.level, cells) == 0) {
-            STATUS.put(id, "Complete");
-            return;
-        }
-        if (PvpUtil.cooling(id) || !PvpUtil.claim()) {
-            STATUS.put(id, "Waiting to place");
-            return;
-        }
-        int placed = PvpUtil.fill(mc, cells, PvpUtil.OBSIDIAN, 1);
-        if (placed > 0) {
-            PvpUtil.cooldown(id, PvpModules.get("selftrap_delay"));
-            STATUS.put(id, "Placing");
-        } else {
-            STATUS.put(id, "Need obsidian in hotbar or valid placement face");
-        }
-    }
-
-    public static void stopAll(Minecraft mc) {
-        PvpUtil.releaseAll();
-    }
-
+    public static void stopAll(Minecraft mc) { PvpUtil.releaseAll(); }
     public static boolean disableAll() {
         boolean changed = false;
-        NebulaConfig cfg = NebulaConfig.get();
+        NebulaConfig config = NebulaConfig.get();
         for (String id : PvpModules.ids()) {
-            if (cfg.moduleStates.getOrDefault(id, false)) {
-                cfg.moduleStates.put(id, false);
+            if (config.moduleStates.getOrDefault(id, false)) {
+                config.moduleStates.put(id, false);
                 changed = true;
             }
         }
