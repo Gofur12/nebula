@@ -31,11 +31,12 @@ public final class NebulaPvp {
             tickAutoTotem(mc);
             tickAutoArmor(mc);
             tickAutoWeapon(mc);
+            tickOffhand(mc);
             tickArrowDodge(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -202,6 +203,38 @@ public final class NebulaPvp {
         int remaining = stack.isDamageableItem()
                 ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
         return tier * 10000 + Math.min(999, remaining);
+    }
+
+
+    /** Keeps one configured utility item in the offhand; AutoTotem always has priority. */
+    private static void tickOffhand(Minecraft mc) {
+        final String id = "offhand";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (PvpUtil.on("auto_totem")) {
+            STATUS.put(id, "Paused: AutoTotem has priority");
+            return;
+        }
+        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for inventory access");
+            return;
+        }
+        int choice = PvpModules.get("offhand_item");
+        net.minecraft.world.item.Item preferred = switch (choice) {
+            case 1 -> Items.TOTEM_OF_UNDYING;
+            case 2 -> Items.SHIELD;
+            case 3 -> Items.ENCHANTED_GOLDEN_APPLE;
+            default -> Items.END_CRYSTAL;
+        };
+        if (mc.player.getOffhandItem().is(preferred)) {
+            STATUS.put(id, "Holding " + BuiltInRegistries.ITEM.getKey(preferred).getPath());
+            return;
+        }
+        if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.swapToOffhand(mc, stack -> stack.is(preferred))) {
+            PvpUtil.cooldown(id, PvpModules.get("offhand_delay"));
+            STATUS.put(id, "Holding " + BuiltInRegistries.ITEM.getKey(preferred).getPath());
+        } else STATUS.put(id, "Preferred item not found");
     }
 
     /** Straight-line trajectory warning only; it never moves the player or sends movement packets. */
