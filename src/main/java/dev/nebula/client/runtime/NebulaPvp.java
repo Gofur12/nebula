@@ -500,7 +500,7 @@ public final class NebulaPvp {
             if (stack.isEmpty()) continue;
             if (PvpModules.get("autoweapon_anti_break") != 0 && stack.isDamageableItem()
                     && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
-            int score = weaponScore(stack);
+            int score = weaponScore(mc, stack);
             if (score < 0) continue;
             if (stack.is(ItemTags.SWORDS) && score > swordScore) { swordScore = score; bestSword = i; }
             if (stack.is(ItemTags.AXES) && score > axeScore) { axeScore = score; bestAxe = i; }
@@ -524,12 +524,23 @@ public final class NebulaPvp {
         } else STATUS.put(id, "Preferred weapon selected");
     }
 
-    private static int weaponScore(net.minecraft.world.item.ItemStack stack) {
+    private static int weaponScore(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         int tier = materialTier(path);
         int remaining = stack.isDamageableItem()
                 ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
-        return tier * 10000 + Math.min(999, remaining);
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var applied = stack.getEnchantments();
+        int damageEnchant = Math.max(
+                applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS)),
+                Math.max(
+                    applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SMITE)),
+                    applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BANE_OF_ARTHROPODS))));
+        int utilityEnchant = applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT)) * 2
+                + applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.KNOCKBACK))
+                + applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING))
+                + applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING)) * 2;
+        return tier * 100000 + damageEnchant * 1000 + utilityEnchant * 100 + Math.min(999, remaining);
     }
 
 
