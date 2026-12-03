@@ -250,7 +250,7 @@ final class PvpUtil {
     /**
      * Places one block at {@code pos} by right-clicking a neighbouring block face within reach.
      * No view change, no packets other than the normal hotbar switch and use-item-on.
-     * @return true when a placement was sent
+     * @return true when vanilla accepts the placement interaction
      */
     static boolean place(Minecraft mc, BlockPos pos, Predicate<ItemStack> item) {
         Player p = mc.player;
@@ -271,15 +271,17 @@ final class PvpUtil {
             if (eye.distanceTo(hit) > REACH) continue;
             int previousSlot = inv.getSelectedSlot();
             inv.setSelectedSlot(slot);
+            boolean accepted;
             try {
-                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                         new BlockHitResult(hit, face, n, false));
-                p.swing(InteractionHand.MAIN_HAND);
+                accepted = result.consumesAction();
+                if (accepted) p.swing(InteractionHand.MAIN_HAND);
             } finally {
                 // Restore the player's selected slot even if the interaction path throws.
                 inv.setSelectedSlot(previousSlot);
             }
-            return true;
+            if (accepted) return true;
         }
         return false;
     }
