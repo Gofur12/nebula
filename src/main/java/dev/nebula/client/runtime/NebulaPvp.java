@@ -887,41 +887,75 @@ public final class NebulaPvp {
     }
 
 
-    /** Manual mining assist: identifies a targeted obsidian/ender chest and a hotbar pickaxe; never mines. */
+    /** Finds a city block beside a nearby enemy and breaks it through vanilla game-mode interaction. */
     private static void tickAutoCity(Minecraft mc) {
         final String id = "auto_city";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for block target");
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
             return;
         }
-        if (!(mc.hitResult instanceof BlockHitResult hit)) {
-            STATUS.put(id, "Aim at an obsidian or ender chest block");
-            return;
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Mining cooldown"); return; }
+
+        double targetRange = PvpModules.get("auto_city_target_range") / 10.0D;
+        double breakRange = PvpModules.get("auto_city_break_range") / 10.0D;
+        Player target = PvpUtil.nearestEnemy(mc, targetRange);
+        if (target == null) { STATUS.put(id, "No enemy player in target range"); return; }
+
+        BlockPos cityPos = null;
+        double nearest = breakRange * breakRange;
+        BlockPos targetFeet = target.blockPosition();
+        for (Direction direction : PvpUtil.SIDES) {
+            BlockPos candidate = targetFeet.relative(direction);
+            var state = mc.level.getBlockState(candidate);
+            if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
+                    && !state.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
+                    && !state.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) continue;
+            double distance = mc.player.distanceToSqr(Vec3.atCenterOf(candidate));
+            if (distance <= nearest) {
+                nearest = distance;
+                cityPos = candidate;
+            }
         }
-        var state = mc.level.getBlockState(hit.getBlockPos());
-        if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
-                && !state.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
-                && !state.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) {
-            STATUS.put(id, "Target is not a cityable block");
-            return;
-        }
-        boolean hasPickaxe = false;
+        if (cityPos == null) { STATUS.put(id, "No cityable block beside target"); return; }
+
         Inventory inventory = mc.player.getInventory();
+        int pickSlot = -1;
         for (int slot = 0; slot < 9; slot++) {
-            if (inventory.getItem(slot).is(ItemTags.PICKAXES)) {
-                hasPickaxe = true;
+            var stack = inventory.getItem(slot);
+            if (stack.is(Items.DIAMOND_PICKAXE) || stack.is(Items.NETHERITE_PICKAXE)) {
+                pickSlot = slot;
                 break;
             }
         }
-        if (!hasPickaxe) {
-            STATUS.put(id, "No pickaxe in hotbar");
-            return;
+        if (pickSlot < 0) { STATUS.put(id, "No diamond or netherite pickaxe in hotbar"); return; }
+
+        if (PvpModules.get("auto_city_support") != 0) {
+            BlockPos support = cityPos.below();
+            double placeRange = PvpModules.get("auto_city_place_range") / 10.0D;
+            if (mc.level.getBlockState(support).canBeReplaced()
+                    && mc.player.distanceToSqr(Vec3.atCenterOf(support)) <= placeRange * placeRange) {
+                if (!PvpUtil.has(inventory, PvpUtil.OBSIDIAN)) {
+                    STATUS.put(id, "Missing obsidian for support block");
+                    return;
+                }
+                if (PvpUtil.claim() && PvpUtil.place(mc, support, PvpUtil.OBSIDIAN)) {
+                    STATUS.put(id, "Placed support below city block; mining next tick");
+                    PvpUtil.cooldown(id + "_delay", 1);
+                    return;
+                }
+            }
         }
-        STATUS.put(id, "City target acquired; mine manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: city target acquired; mine the block manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+
+        int previousSlot = inventory.getSelectedSlot();
+        inventory.setSelectedSlot(pickSlot);
+        boolean broken = mc.gameMode.destroyBlock(cityPos);
+        inventory.setSelectedSlot(previousSlot);
+        if (broken) {
+            STATUS.put(id, "Mined city block beside " + target.getGameProfile().name());
+            PvpUtil.cooldown(id + "_delay", 2);
+        } else {
+            STATUS.put(id, "Could not break city block; check reach and line of sight");
         }
     }
 
