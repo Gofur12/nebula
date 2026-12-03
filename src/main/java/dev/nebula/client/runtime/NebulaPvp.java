@@ -619,33 +619,86 @@ public final class NebulaPvp {
         final String id = "arrowdodge";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
-        double radius = PvpModules.get("arrowdodge_radius");
+
+        double distance = PvpModules.get("arrowdodge_radius");
         int horizon = PvpModules.get("arrowdodge_horizon");
+        boolean allProjectiles = PvpModules.get("arrowdodge_all_projectiles") != 0;
+        boolean ignoreOwn = PvpModules.get("arrowdodge_ignore_own") != 0;
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         Vec3 playerVelocity = mc.player.getDeltaMovement();
-        boolean incoming = false;
+        List<Projectile> threats = new ArrayList<>();
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!entity.isAlive() || (entity instanceof Projectile projectile && projectile.getOwner() == mc.player)
-                    || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
-            Vec3 projectileVelocity = entity.getDeltaMovement();
-            Vec3 relativeVelocity = projectileVelocity.subtract(playerVelocity);
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) continue;
+            if (!allProjectiles && entity.getType() != EntityType.ARROW
+                    && entity.getType() != EntityType.SPECTRAL_ARROW) continue;
+            if (ignoreOwn && projectile.getOwner() != null
+                    && projectile.getOwner().getUUID().equals(mc.player.getUUID())) continue;
+            Vec3 relativeVelocity = projectile.getDeltaMovement().subtract(playerVelocity);
             double speedSquared = relativeVelocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
-            Vec3 relativePosition = entity.position().subtract(playerPoint);
+            Vec3 relativePosition = projectile.position().subtract(playerPoint);
             double t = -relativePosition.dot(relativeVelocity) / speedSquared;
-            if (t < 0.0 || t > horizon) continue;
-            Vec3 closestSeparation = relativePosition.add(relativeVelocity.scale(t));
-            if (closestSeparation.length() <= radius) { incoming = true; break; }
-        }
-        if (incoming) {
-            STATUS.put(id, "Incoming arrow");
-            if (!PvpUtil.cooling("arrowdodge_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: incoming arrow nearby"), true);
-                PvpUtil.cooldown("arrowdodge_alert", 20);
+            if (t >= 0.0 && t <= horizon
+                    && relativePosition.add(relativeVelocity.scale(t)).length() <= distance) {
+                threats.add(projectile);
             }
-        } else STATUS.put(id, "Clear");
-    }
+        }
 
+        if (threats.isEmpty()) {
+            STATUS.put(id, "Clear");
+            return;
+        }
+
+        // Try the same eight horizontal escape directions as the source module,
+        // but only apply ordinary client velocity; no position packets are sent.
+        Vec3[] directions = {
+                new Vec3(1, 0, 1), new Vec3(0, 0, 1), new Vec3(-1, 0, 1),
+                new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(1, 0, -1),
+                new Vec3(0, 0, -1), new Vec3(-1, 0, -1)
+        };
+        double speed = PvpModules.get("arrowdodge_speed") / 10.0;
+        boolean groundCheck = PvpModules.get("arrowdodge_ground_check") != 0;
+        boolean moved = false;
+        for (Vec3 direction : directions) {
+            Vec3 velocity = direction.scale(speed);
+            Vec3 destination = mc.player.position().add(velocity);
+            BlockPos feet = BlockPos.containing(destination);
+            BlockPos head = feet.above();
+            BlockPos floor = feet.below();
+            if (!mc.level.getBlockState(feet).getCollisionShape(mc.level, feet).isEmpty()
+                    || !mc.level.getBlockState(head).getCollisionShape(mc.level, head).isEmpty()) continue;
+            if (groundCheck && mc.level.getBlockState(floor).getCollisionShape(mc.level, floor).isEmpty()) continue;
+
+            Vec3 candidateFeet = destination;
+            Vec3 candidateHead = destination.add(0, mc.player.getBbHeight(), 0);
+            boolean safe = true;
+            for (Projectile projectile : threats) {
+                Vec3 projectilePos = projectile.position();
+                Vec3 projectileVelocity = projectile.getDeltaMovement();
+                for (int step = 0; step <= horizon; step++) {
+                    Vec3 future = projectilePos.add(projectileVelocity.scale(step));
+                    if (future.distanceTo(candidateFeet) <= distance
+                            || future.distanceTo(candidateHead) <= distance) {
+                        safe = false;
+                        break;
+                    }
+                }
+                if (!safe) break;
+            }
+            if (!safe) continue;
+            mc.player.setDeltaMovement(velocity.x, mc.player.getDeltaMovement().y, velocity.z);
+            moved = true;
+            break;
+        }
+
+        STATUS.put(id, moved ? "Dodging incoming projectile" : "Incoming projectile; no safe grounded path");
+        if (!PvpUtil.cooling("arrowdodge_alert")) {
+            mc.player.displayClientMessage(Component.literal(moved
+                    ? "Nebula: dodging incoming projectile"
+                    : "Nebula: incoming projectile"), true);
+            PvpUtil.cooldown("arrowdodge_alert", 20);
+        }
+    }
 
     /** Places obsidian beneath an anvil above the player, matching the source module behavior. */
     private static void tickAntiAnvil(Minecraft mc) {
