@@ -17,7 +17,8 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - ArrowDodge: predicts straight-line arrow paths and displays a warning. It never moves the player, changes velocity, rotates the view, or sends movement packets.
 - AutoArmor: compares material tiers and remaining durability, then equips one better armor piece at a time using ordinary inventory clicks. It supports a cooldown, anti-break filter, and keep-elytra option. This is a material-tier heuristic, not a full enchantment/attribute optimizer.
 - AutoWeapon: while the vanilla crosshair is on a valid living target, selects a sword or axe from the hotbar based on material tier, durability, preferred weapon, and threshold. It does not aim or attack.
-- Offhand: keeps a selected End Crystal, Totem, Shield, or Enchanted Golden Apple in the offhand. AutoTotem takes priority when enabled; item selection and swap delay are configurable.\n- Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
+- Offhand: keeps a selected End Crystal, Totem, Shield, or Enchanted Golden Apple in the offhand. AutoTotem takes priority when enabled; item selection and swap delay are configurable.
+- Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
 The remaining 23 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
