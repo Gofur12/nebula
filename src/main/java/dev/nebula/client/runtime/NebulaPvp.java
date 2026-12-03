@@ -1951,9 +1951,13 @@ public final class NebulaPvp {
                         // the two open cells share exactly one horizontal side.
                         boolean enclosed = true;
                         for (Direction outer : PvpUtil.SIDES) {
-                            if (outer == sharedSide.getOpposite()) continue;
-                            if (mc.level.getBlockState(pos.relative(outer)).getBlock().getExplosionResistance() < 600.0F
-                                    || mc.level.getBlockState(second.relative(outer)).getBlock().getExplosionResistance() < 600.0F) {
+                            if (outer != sharedSide
+                                    && mc.level.getBlockState(pos.relative(outer)).getBlock().getExplosionResistance() < 600.0F) {
+                                enclosed = false;
+                                break;
+                            }
+                            if (outer != sharedSide.getOpposite()
+                                    && mc.level.getBlockState(second.relative(outer)).getBlock().getExplosionResistance() < 600.0F) {
                                 enclosed = false;
                                 break;
                             }
