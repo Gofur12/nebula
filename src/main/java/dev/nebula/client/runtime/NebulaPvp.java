@@ -247,11 +247,11 @@ public final class NebulaPvp {
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         boolean incoming = false;
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof AbstractArrow arrow) || !arrow.isAlive() || arrow.getOwner() == mc.player) continue;
-            Vec3 velocity = arrow.getDeltaMovement();
+            if (!entity.isAlive() || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
+            Vec3 velocity = entity.getDeltaMovement();
             double speedSquared = velocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
-            Vec3 relative = playerPoint.subtract(arrow.position());
+            Vec3 relative = playerPoint.subtract(entity.position());
             double t = relative.dot(velocity) / speedSquared;
             if (t < 0.0 || t > horizon) continue;
             Vec3 closest = entity.position().add(velocity.scale(t));
