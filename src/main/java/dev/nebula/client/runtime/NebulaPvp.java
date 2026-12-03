@@ -4,7 +4,7 @@ import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -254,7 +254,7 @@ public final class NebulaPvp {
             Vec3 relative = playerPoint.subtract(arrow.position());
             double t = relative.dot(velocity) / speedSquared;
             if (t < 0.0 || t > horizon) continue;
-            Vec3 closest = arrow.position().add(velocity.scale(t));
+            Vec3 closest = entity.position().add(velocity.scale(t));
             if (closest.distanceTo(playerPoint) <= radius) { incoming = true; break; }
         }
         if (incoming) {
