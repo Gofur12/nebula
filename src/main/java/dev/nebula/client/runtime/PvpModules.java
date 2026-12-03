@@ -70,7 +70,7 @@ public final class PvpModules {
             num("offhand_item", "Preferred item (0 crystal, 1 totem, 2 shield, 3 enchanted golden apple)", 0, 0, 3, ""),
             num("offhand_delay", "Swap delay", 5, 1, 40, " ticks")),
         mod("Quiver", "Warns when a bow or crossbow is held but no arrows are available; does not select or fire ammunition."),
-        mod("SelfAnvil", "Places an anvil above the player. Runtime pending."),
+        mod("SelfAnvil", "Manual defensive assist: checks for a nearby threat, an anvil in inventory, and clear overhead space; never places blocks.",\n            num("selfanvil_radius", "Threat warning radius", 6, 3, 12, " blocks")),
         mod("SelfTrap", "Manual defensive assist: warns when a valid threat is nearby and building blocks are available; never places blocks.",
             num("selftrap_radius", "Threat warning radius", 6, 3, 12, " blocks")),
         mod("SelfWeb", "Manual defensive web assist: warns when a valid threat is nearby and cobwebs are available; never places blocks.",
