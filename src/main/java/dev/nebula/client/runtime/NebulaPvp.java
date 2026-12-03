@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Gated Nebula-native Combat runtime. Only AutoTotem and warning-only ArrowDodge execute in this pass. */
+/** Gated Nebula-native Combat runtime for inventory helpers and defensive warning modules. */
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
@@ -253,7 +253,7 @@ public final class NebulaPvp {
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         boolean incoming = false;
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!entity.isAlive() || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
+            if (!entity.isAlive() || entity.getOwner() == mc.player || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
             Vec3 velocity = entity.getDeltaMovement();
             double speedSquared = velocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
