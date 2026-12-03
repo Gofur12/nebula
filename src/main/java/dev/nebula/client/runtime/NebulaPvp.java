@@ -114,12 +114,14 @@ public final class NebulaPvp {
     private static int anchorAuraWait;
     private static int anchorAuraAnchorSlot = -1;
     private static int anchorAuraGlowSlot = -1;
+    private static int anchorAuraPreviousSlot = -1;
 
     /** Automated anchor sequence, restricted to dimensions where anchors explode in vanilla. */
     private static void tickAnchorAura(Minecraft mc) {
         final String id = "anchor_aura";
         if (!PvpUtil.on(id)) {
-            anchorAuraPos = null; anchorAuraPhase = 0; anchorAuraWait = 0;
+            if (mc.player != null && anchorAuraPreviousSlot >= 0) mc.player.getInventory().setSelectedSlot(anchorAuraPreviousSlot);
+            anchorAuraPreviousSlot = -1; anchorAuraPos = null; anchorAuraPhase = 0; anchorAuraWait = 0;
             STATUS.put(id, "Off"); return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
@@ -155,21 +157,29 @@ public final class NebulaPvp {
             }
             if (best == null) { STATUS.put(id, "No safe anchor position in reach"); return; }
             anchorAuraPos = best;
+            anchorAuraPreviousSlot = inv.getSelectedSlot();
             inv.setSelectedSlot(anchorAuraAnchorSlot);
             var placed = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(best.below()).add(0,0.5,0),Direction.UP,best.below(),false));
-            if (!placed.consumesAction()) { anchorAuraPos=null; STATUS.put(id,"Anchor placement rejected"); return; }
+            if (!placed.consumesAction()) {
+                inv.setSelectedSlot(anchorAuraPreviousSlot); anchorAuraPreviousSlot=-1;
+                anchorAuraPos=null; STATUS.put(id,"Anchor placement rejected"); return;
+            }
             mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             anchorAuraPhase=1; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor placed"); return;
         }
         if (anchorAuraPos == null || !mc.level.getBlockState(anchorAuraPos).is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR)) {
-            anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Anchor placement did not persist"); return;
+            if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
+            anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Anchor placement did not persist"); return;
         }
         if (anchorAuraPhase == 1) {
             inv.setSelectedSlot(anchorAuraGlowSlot);
             var charged = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
-            if (!charged.consumesAction()) { anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Glowstone charge rejected"); return; }
+            if (!charged.consumesAction()) {
+                if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
+                anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Glowstone charge rejected"); return;
+            }
             mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             anchorAuraPhase=2; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor charged"); return;
         }
@@ -189,9 +199,11 @@ public final class NebulaPvp {
                 else STATUS.put(id,"Detonation interaction rejected");
             } else {
                 STATUS.put(id,"Need an empty hotbar slot or empty offhand to activate");
-                anchorAuraPos=null; anchorAuraPhase=0; return;
+                if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
+                anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; return;
             }
-            anchorAuraPos=null; anchorAuraPhase=0; anchorAuraWait=8;
+            if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
+            anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; anchorAuraWait=8;
             STATUS.put(id,"Automatic anchor activation sent through vanilla interaction");
         }
     }
