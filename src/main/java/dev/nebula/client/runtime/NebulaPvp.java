@@ -41,10 +41,11 @@ public final class NebulaPvp {
             tickAntiAnvil(mc);
             tickAntiBed(mc);
             tickAutoLog(mc);
+            tickAutoExp(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -317,6 +318,46 @@ public final class NebulaPvp {
         } else STATUS.put(id, "Clear");
     }
 
+
+    /** Repair reminder only: never consumes XP bottles or changes equipment. */
+    private static void tickAutoExp(Minecraft mc) {
+        final String id = "autoexp";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+
+        boolean hasBottle = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.EXPERIENCE_BOTTLE)) {
+                hasBottle = true;
+                break;
+            }
+        }
+        if (!hasBottle) { STATUS.put(id, "No XP bottles in inventory"); return; }
+
+        int threshold = PvpModules.get("autoexp_durability");
+        EquipmentSlot[] equipment = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
+                EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+        String damagedItem = null;
+        int lowestPercent = 101;
+        for (EquipmentSlot slot : equipment) {
+            var stack = mc.player.getItemBySlot(slot);
+            if (stack.isEmpty() || !stack.isDamageableItem()) continue;
+            int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
+            int percent = (int) Math.floor(remaining * 100.0 / stack.getMaxDamage());
+            if (percent <= threshold && percent < lowestPercent) {
+                lowestPercent = percent;
+                damagedItem = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            }
+        }
+        if (damagedItem != null) {
+            STATUS.put(id, "Repair suggested: " + damagedItem + " (" + lowestPercent + "%)");
+            if (!PvpUtil.cooling(id + "_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: equipment needs repair (" + lowestPercent + "%)"), true);
+                PvpUtil.cooldown(id + "_alert", 60);
+            }
+        } else STATUS.put(id, "Equipment durability is safe");
+    }
 
     /** Low-health warning only; never disconnects or changes the player's connection. */
     private static void tickAutoLog(Minecraft mc) {
