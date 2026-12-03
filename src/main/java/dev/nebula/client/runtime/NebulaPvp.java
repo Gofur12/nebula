@@ -1076,10 +1076,10 @@ public final class NebulaPvp {
             positions.add(pos);
         }
 
-        // Place the closest valid enclosure blocks first so the action budget is spent
-        // on positions the player can reach most reliably.
+        // Match AutoTrap's original ordering: place the furthest valid positions first.
+        // This builds the outer enclosure before the nearby positions.
         positions.sort(Comparator.comparingDouble((BlockPos p) ->
-                mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)));
+                mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)).reversed());
         if (positions.isEmpty()) {
             STATUS.put(id, autoTrapPlaced ? "Target enclosure complete" : "No valid placement positions");
             if (autoTrapPlaced && PvpModules.get("autotrap_self_toggle") != 0) {
