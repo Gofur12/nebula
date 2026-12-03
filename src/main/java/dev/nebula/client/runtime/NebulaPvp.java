@@ -430,10 +430,17 @@ public final class NebulaPvp {
         boolean elytraDanger = PvpModules.get("autototem_elytra") != 0
                 && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)
                 && mc.player.isFallFlying();
-        boolean fallDanger = PvpModules.get("autototem_fall") != 0
-                && mc.player.getDeltaMovement().y < -0.5
-                && mc.player.fallDistance + (mc.player.getDeltaMovement().y * mc.player.getDeltaMovement().y) / 0.16
-                    >= mc.player.getHealth() + mc.player.getAbsorptionAmount() + 3.0;
+        double predictedFallDistance = mc.player.fallDistance;
+        if (mc.player.getDeltaMovement().y < -0.5) {
+            predictedFallDistance += (mc.player.getDeltaMovement().y * mc.player.getDeltaMovement().y) / 0.16;
+        }
+        // Vanilla fall damage starts above three blocks. Smart mode compares the
+        // predicted health after that damage against its configured health threshold.
+        double predictedFallDamage = PvpModules.get("autototem_fall") != 0
+                ? Math.max(0.0, Math.ceil(predictedFallDistance - 3.0)) : 0.0;
+        boolean fallDanger = predictedFallDamage > 0.0
+                && mc.player.getHealth() + mc.player.getAbsorptionAmount() - predictedFallDamage
+                    <= PvpModules.get("autototem_health");
         float predictedExplosionDamage = 0.0F;
         if (PvpModules.get("autototem_explosion") != 0) {
             for (var entity : mc.level.entitiesForRendering()) {
