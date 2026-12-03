@@ -64,7 +64,7 @@ public final class PvpModules {
         mod("Criticals", "Manual critical-hit timing reminder: warns while falling with a valid target under the crosshair; never attacks."),
         mod("CrystalAura", "End-crystal combat automation. Runtime pending."),
         mod("Hitboxes", "Client-side entity hitbox visualization. Runtime pending."),
-        mod("HoleFiller", "Places blocks into nearby holes. Runtime pending."),
+        mod("HoleFiller", "Manual assist: detects enclosed open floor cells near the player and warns when blocks are available; never places blocks.",\n            num("holefiller_radius", "Detection radius", 4, 2, 8, " blocks")),
         mod("KillAura", "Automatic attacks against entities. Runtime pending."),
         mod("Offhand", "Keeps a selected item in the offhand; AutoTotem takes priority when enabled.",
             num("offhand_item", "Preferred item (0 crystal, 1 totem, 2 shield, 3 enchanted golden apple)", 0, 0, 3, ""),

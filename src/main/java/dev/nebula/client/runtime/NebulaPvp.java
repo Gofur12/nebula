@@ -53,10 +53,11 @@ public final class NebulaPvp {
             tickSelfWeb(mc);
             tickSurround(mc);
             tickSelfAnvil(mc);
+            tickHoleFiller(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -720,6 +721,60 @@ public final class NebulaPvp {
         STATUS.put(id, "Threat nearby; " + exposedSides + " exposed side(s); build manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal("Nebula: surround assist — " + exposedSides + " exposed side(s); build manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Manual hole-filling assist: identifies enclosed open floor cells and reminds the player to fill them. */
+    private static void tickHoleFiller(Minecraft mc) {
+        final String id = "hole_filler";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+
+        boolean hasBlock = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).getItem() instanceof net.minecraft.world.item.BlockItem) {
+                hasBlock = true;
+                break;
+            }
+        }
+        if (!hasBlock) {
+            STATUS.put(id, "No placeable blocks in inventory");
+            return;
+        }
+
+        int radius = PvpModules.get("holefiller_radius");
+        BlockPos center = mc.player.blockPosition();
+        int holes = 0;
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                if (dx * dx + dz * dz > radius * radius) continue;
+                BlockPos cell = center.offset(dx, 0, dz);
+                if (!mc.level.getBlockState(cell).isAir()
+                        || !mc.level.getBlockState(cell.above()).isAir()
+                        || mc.level.getBlockState(cell.below()).isAir()) continue;
+                int solidSides = 0;
+                if (!mc.level.getBlockState(cell.north()).isAir()) solidSides++;
+                if (!mc.level.getBlockState(cell.south()).isAir()) solidSides++;
+                if (!mc.level.getBlockState(cell.east()).isAir()) solidSides++;
+                if (!mc.level.getBlockState(cell.west()).isAir()) solidSides++;
+                if (solidSides >= 3) holes++;
+            }
+        }
+
+        if (holes == 0) {
+            STATUS.put(id, "No enclosed floor openings nearby");
+            return;
+        }
+        STATUS.put(id, holes + " possible opening(s); fill manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: " + holes + " possible hole(s) nearby — fill manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }

@@ -30,11 +30,11 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - SelfTrap: defensive reminder that checks for a nearby valid threat and building blocks, then asks the player to build manually. It never places blocks or changes movement.
 - SelfWeb: defensive reminder that checks for a nearby valid threat and cobwebs, then asks the player to place cobwebs manually. It never places blocks or changes movement.
 - SelfAnvil: checks for a nearby valid threat, an anvil variant in inventory, and clear space above the player, then asks the player to place the anvil manually. It never places blocks or changes movement.\n- Surround: checks for a nearby valid threat, exposed horizontal sides around the player's feet, and building blocks in inventory; it reports exposed sides and asks the player to build manually. It never places blocks or changes movement.
-- Criticals: manual timing reminder that warns when the player is falling with a valid living target under the crosshair. It never attacks or changes player movement.
+- HoleFiller: scans a configurable horizontal radius for air cells with a solid floor and at least three non-air horizontal neighbors, then warns when placeable blocks are available. This is a conservative hole-like opening heuristic; it never places blocks.\n- Criticals: manual timing reminder that warns when the player is falling with a valid living target under the crosshair. It never attacks or changes player movement.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
-The remaining 9 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 8 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
