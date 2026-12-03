@@ -85,6 +85,7 @@ public final class NebulaAutomation {
     private static volatile String triggerStatus = "Off";
     private static volatile String macroStatus = "Idle";
     private static boolean failedOnce;
+    private static boolean crystalMacroUseLatch;
 
     // Auto Farm
     private static final int FARM_DELAY_TICKS = 1;
@@ -200,6 +201,7 @@ public final class NebulaAutomation {
                 return;
             }
             tickMacro(mc);
+            tickAutoCrystalMacro(mc);
             tickTriggerBot(mc);
             tickAutoFarm(mc);
             tickAutoMining(mc);
@@ -346,6 +348,19 @@ public final class NebulaAutomation {
         // The Macro page itself is a screen; close it before the first macro tick.
         mc.setScreen(null);
         startMacro(mc, id);
+    }
+
+    /** Starts one End Crystal macro automatically on a right-click hold. */
+    private static void tickAutoCrystalMacro(Minecraft mc) {
+        if (!mc.options.keyUse.isDown()) {
+            crystalMacroUseLatch = false;
+            return;
+        }
+        if (crystalMacroUseLatch) return;
+        crystalMacroUseLatch = true;
+        if (!enabled(MACRO_CRYSTAL) || mc.screen != null || !macro.isEmpty()
+                || mc.player == null || !mc.player.getMainHandItem().is(Items.END_CRYSTAL)) return;
+        startMacro(mc, MACRO_CRYSTAL);
     }
 
     private static void tickMacro(Minecraft mc) {
