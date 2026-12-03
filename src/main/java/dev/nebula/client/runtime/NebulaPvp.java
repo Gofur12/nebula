@@ -1120,18 +1120,19 @@ public final class NebulaPvp {
 
         double range = PvpModules.get("autolog_entity_range");
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof Player other) || other == mc.player || !other.isAlive()
-                    || other.isSpectator()) continue;
+            if (!(entity instanceof Player other) || other.getUUID().equals(mc.player.getUUID())) continue;
+            // Source AutoLog checks every rendered player, not only living/non-spectator players.
             if (PvpModules.get("autolog_only_trusted") != 0 && !PvpUtil.isFriend(other)) {
                 triggerAutoLog(mc, "Non-trusted player '" + other.getGameProfile().name()
                         + "' appeared in render distance.");
                 return;
             }
             if (PvpModules.get("autolog_instant_death") != 0 && other.distanceTo(mc.player) <= 8.0F) {
-                double baseDamage = other.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
-                if (baseDamage > health + mc.player.getAbsorptionAmount()) {
-                    triggerAutoLog(mc, "Nearby player '" + other.getGameProfile().name()
-                            + "' has base attack damage above your remaining health.");
+                double attackDamage = autoLogAttackDamage(mc, other, mc.player);
+                if (attackDamage > health + mc.player.getAbsorptionAmount()) {
+                    triggerAutoLog(mc, "Anti-32k measures: nearby player '" + other.getGameProfile().name()
+                            + "' can deal " + String.format(java.util.Locale.ROOT, "%.1f", attackDamage)
+                            + " attack damage.");
                     return;
                 }
             }
@@ -1168,6 +1169,25 @@ public final class NebulaPvp {
         }
 
         STATUS.put(id, threshold <= 0 ? "Health trigger disabled; entity checks active" : "Health safe");
+    }
+
+    /** Target-aware approximation of Meteor DamageUtils.getAttackDamage for AutoLog's 32K check. */
+    private static double autoLogAttackDamage(Minecraft mc, Player attacker, LivingEntity target) {
+        double damage = attacker.getAttributeValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        var held = attacker.getMainHandItem();
+        if (held.isEmpty() || mc.level == null) return damage;
+        var lookup = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var applied = held.getEnchantments();
+        damage += 0.5 * applied.getLevel(lookup.getOrThrow(
+                net.minecraft.world.item.enchantment.Enchantments.SHARPNESS));
+        int smite = applied.getLevel(lookup.getOrThrow(
+                net.minecraft.world.item.enchantment.Enchantments.SMITE));
+        if (smite > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) damage += 2.5 * smite;
+        int bane = applied.getLevel(lookup.getOrThrow(
+                net.minecraft.world.item.enchantment.Enchantments.BANE_OF_ARTHROPODS));
+        if (bane > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) damage += 2.5 * bane;
+        return damage;
     }
 
     /** Estimates imminent vanilla projectile and falling damage without packet prediction or rotation changes. */
