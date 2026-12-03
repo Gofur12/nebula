@@ -28,8 +28,10 @@ public final class PvpModules {
     /** Complete inventory, kept in the same order as combat-modules.zip. */
     public static final List<Mod> MODULES = List.of(
         mod("AnchorAura", "Respawn-anchor combat automation. Nebula-native runtime pending."),
-        mod("AntiAnvil", "Detects falling-anvil threats. Nebula-native runtime pending."),
-        mod("AntiBed", "Detects nearby bed threats. Nebula-native runtime pending."),
+        mod("AntiAnvil", "Warns when a falling anvil is close to the player; no movement automation.",
+            num("antianvil_radius", "Warning radius", 6, 2, 12, " blocks")),
+        mod("AntiBed", "Warns when a bed block is nearby; does not mine or interact with it.",
+            num("antibed_radius", "Detection radius", 5, 2, 10, " blocks")),
         mod("ArrowDodge", "Predicts incoming arrow paths and warns; does not move the player.",
             num("arrowdodge_radius", "Warning radius", 2, 1, 5, " blocks"),
             num("arrowdodge_horizon", "Prediction horizon", 12, 2, 30, " ticks")),
