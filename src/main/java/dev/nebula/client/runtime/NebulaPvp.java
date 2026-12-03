@@ -357,11 +357,28 @@ public final class NebulaPvp {
         if (mc.player == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
+        boolean strict = PvpModules.get("autototem_mode") == 1;
+        boolean lowHealth = mc.player.getHealth() + mc.player.getAbsorptionAmount()
+                <= PvpModules.get("autototem_health");
+        boolean elytraDanger = PvpModules.get("autototem_elytra") != 0
+                && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)
+                && mc.player.isFallFlying();
+        boolean fallDanger = PvpModules.get("autototem_fall") != 0
+                && mc.player.getDeltaMovement().y < -0.5
+                && mc.player.fallDistance + Math.max(0.0, -mc.player.getDeltaMovement().y * 3.0)
+                    >= mc.player.getHealth() + mc.player.getAbsorptionAmount() + 3.0;
+        boolean shouldHold = strict || lowHealth || elytraDanger || fallDanger;
+        if (!shouldHold) {
+            STATUS.put(id, "Smart mode: no immediate totem trigger");
+            return;
+        }
         if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
-            STATUS.put(id, "Totem equipped"); return;
+            STATUS.put(id, "Totem equipped");
+            return;
         }
         if (PvpModules.get("autototem_replace") == 0 && !mc.player.getOffhandItem().isEmpty()) {
-            STATUS.put(id, "Offhand occupied"); return;
+            STATUS.put(id, "Offhand occupied");
+            return;
         }
         if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
