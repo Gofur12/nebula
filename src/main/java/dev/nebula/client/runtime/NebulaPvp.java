@@ -48,6 +48,7 @@ public final class NebulaPvp {
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
     private static EquipmentSlot autoExpRepairSlot;
+    private static int autoExpRepairHotbarSlot = -1;
     private static BlockPos autoCityMiningPos;
     private static float autoCityProgress;
     private static int surroundTimer;
@@ -1111,7 +1112,7 @@ public final class NebulaPvp {
     /** Repairs Mending equipment with ordinary XP-bottle use and vanilla inventory swaps. */
     private static void tickAutoExp(Minecraft mc) {
         final String id = "autoexp";
-        if (!PvpUtil.on(id)) { autoExpRepairSlot = null; STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoExpRepairSlot = null; autoExpRepairHotbarSlot = -1; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world"); return;
         }
@@ -1131,7 +1132,9 @@ public final class NebulaPvp {
 
         if (repairSlot != null) {
             boolean armor = repairSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
-            var activeStack = mc.player.getItemBySlot(repairSlot);
+            var activeStack = repairSlot == EquipmentSlot.MAINHAND && autoExpRepairHotbarSlot >= 0
+                    ? mc.player.getInventory().getItem(autoExpRepairHotbarSlot)
+                    : mc.player.getItemBySlot(repairSlot);
             boolean allowed = (mode != 1 || armor) && (mode != 2 || !armor);
             double durability = activeStack.isDamageableItem()
                     ? (activeStack.getMaxDamage() - activeStack.getDamageValue()) * 100.0 / activeStack.getMaxDamage()
@@ -1139,6 +1142,7 @@ public final class NebulaPvp {
             if (!allowed || activeStack.isEmpty() || !activeStack.isDamageableItem()
                     || activeStack.getEnchantments().getLevel(mending) <= 0 || durability > max) {
                 autoExpRepairSlot = null;
+                autoExpRepairHotbarSlot = -1;
                 repairSlot = null;
             } else {
                 lowest = (int) Math.floor(durability);
@@ -1163,6 +1167,8 @@ public final class NebulaPvp {
                 }
             }
             autoExpRepairSlot = repairSlot;
+            autoExpRepairHotbarSlot = repairSlot == EquipmentSlot.MAINHAND
+                    ? mc.player.getInventory().getSelectedSlot() : -1;
         }
         if (repairSlot == null) { STATUS.put(id, "No Mending equipment needs repair"); return; }
 
