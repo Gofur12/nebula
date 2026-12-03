@@ -14,7 +14,8 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 
 ## Implemented runtime
 - CrystalAura: checks for an End Crystal in inventory and a valid nearby living target within a configurable range, then reminds the player to verify placement rules and act manually. It never places or detonates crystals.
-- KillAura: manual melee readiness assist that requires a sword or axe held and a valid living target already under the vanilla crosshair within a configurable range. It only displays status/reminders; it never swings, attacks, or rotates the view.\n- BowSpam: checks that a bow or crossbow, arrows, and a valid target under the crosshair are available within a configurable range; firing remains manual.
+- KillAura: manual melee readiness assist that requires a sword or axe held and a valid living target already under the vanilla crosshair within a configurable range. It only displays status/reminders; it never swings, attacks, or rotates the view.
+- BowSpam: checks that a bow or crossbow, arrows, and a valid target under the crosshair are available within a configurable range; firing remains manual.
 - BowAimbot: confirms a valid living target already under the crosshair while a bow or crossbow is held, within a configurable range; it never rotates the view or fires.
 - Hitboxes: gives a reminder to use Minecraft's vanilla F3+B toggle; it does not call unsupported renderer APIs.
 - BedAura: scans a configurable radius around the player for bed blocks and displays a warning; it does not mine, place, or interact with beds.
