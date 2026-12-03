@@ -269,11 +269,16 @@ final class PvpUtil {
             Direction face = d.getOpposite();
             Vec3 hit = Vec3.atCenterOf(n).add(face.getStepX() * 0.5D, face.getStepY() * 0.5D, face.getStepZ() * 0.5D);
             if (eye.distanceTo(hit) > REACH) continue;
-            int prev = inv.getSelectedSlot();
+            int previousSlot = inv.getSelectedSlot();
             inv.setSelectedSlot(slot);
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, n, false));
-            p.swing(InteractionHand.MAIN_HAND);
-            inv.setSelectedSlot(prev);
+            try {
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        new BlockHitResult(hit, face, n, false));
+                p.swing(InteractionHand.MAIN_HAND);
+            } finally {
+                // Restore the player's selected slot even if the interaction path throws.
+                inv.setSelectedSlot(previousSlot);
+            }
             return true;
         }
         return false;
