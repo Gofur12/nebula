@@ -464,9 +464,10 @@ public final class NebulaPvp {
             boolean bedsExplode = PvpUtil.explosiveBeds(mc);
             boolean anchorsExplode = PvpUtil.explosiveAnchors(mc);
             if (bedsExplode || anchorsExplode) {
-                for (int x = -10; x <= 10; x++) {
+                // Meteor scans a six-block cube around the player for beds.
+                for (int x = -6; x <= 6; x++) {
                     for (int y = -6; y <= 6; y++) {
-                        for (int z = -10; z <= 10; z++) {
+                        for (int z = -6; z <= 6; z++) {
                             BlockPos pos = center.offset(x, y, z);
                             var state = mc.level.getBlockState(pos);
                             boolean explosiveBed = bedsExplode && state.getBlock() instanceof BedBlock;
