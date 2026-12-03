@@ -61,7 +61,7 @@ public final class PvpModules {
         mod("BowAimbot", "Automatic bow aiming. Runtime pending."),
         mod("BowSpam", "Repeated bow or crossbow use. Runtime pending."),
         mod("Burrow", "Places a block at the player's position. Runtime pending."),
-        mod("Criticals", "Critical-hit automation. Runtime pending."),
+        mod("Criticals", "Manual critical-hit timing reminder: warns while falling with a valid target under the crosshair; never attacks."),
         mod("CrystalAura", "End-crystal combat automation. Runtime pending."),
         mod("Hitboxes", "Client-side entity hitbox visualization. Runtime pending."),
         mod("HoleFiller", "Places blocks into nearby holes. Runtime pending."),
