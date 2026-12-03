@@ -17,6 +17,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import java.util.Map;
@@ -47,10 +49,11 @@ public final class NebulaPvp {
             tickAutoWeb(mc);
             tickAutoAnvil(mc);
             tickCriticals(mc);
+            tickAutoCity(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -536,6 +539,45 @@ public final class NebulaPvp {
         STATUS.put(id, "Cobweb available; place manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal("Nebula: target in web-assist range; place cobweb manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+
+    /** Manual mining assist: identifies a targeted obsidian/ender chest and a hotbar pickaxe; never mines. */
+    private static void tickAutoCity(Minecraft mc) {
+        final String id = "auto_city";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for block target");
+            return;
+        }
+        if (!(mc.hitResult instanceof BlockHitResult hit)) {
+            STATUS.put(id, "Aim at an obsidian or ender chest block");
+            return;
+        }
+        var state = mc.level.getBlockState(hit.getBlockPos());
+        if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
+                && !state.is(net.minecraft.world.level.block.Blocks.CRYING_OBSIDIAN)
+                && !state.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)) {
+            STATUS.put(id, "Target is not a cityable block");
+            return;
+        }
+        boolean hasPickaxe = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 9; slot++) {
+            if (inventory.getItem(slot).getItem() instanceof PickaxeItem) {
+                hasPickaxe = true;
+                break;
+            }
+        }
+        if (!hasPickaxe) {
+            STATUS.put(id, "No pickaxe in hotbar");
+            return;
+        }
+        STATUS.put(id, "City target acquired; mine manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: city target acquired; mine the block manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
