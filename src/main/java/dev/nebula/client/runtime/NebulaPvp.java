@@ -2312,7 +2312,7 @@ public final class NebulaPvp {
         }
     }
 
-    /** Manual hitbox reminder; use Minecraft's vanilla F3+B toggle. */
+    /** Reports the state of the Nebula-native local hitbox expansion hook. */
     private static void tickHitboxes(Minecraft mc) {
         final String id = "hitboxes";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
@@ -2320,7 +2320,10 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        STATUS.put(id, "Use vanilla F3+B to toggle entity hitboxes");
+        double expansion = PvpModules.get("hitboxes_expand") / 100.0;
+        STATUS.put(id, expansion > 0.0
+                ? String.format(java.util.Locale.ROOT, "Local pick radius +%.2f blocks", expansion)
+                : "Enabled; expansion set to zero");
     }
 
     public static void stopAll(Minecraft mc) {
