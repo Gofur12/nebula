@@ -13,6 +13,7 @@ All 28 filenames from combat-modules.zip are represented in the Nebula-native ca
 AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, AutoEXP, AutoLog, AutoTotem, AutoTrap, AutoWeapon, AutoWeb, BedAura, BowAimbot, BowSpam, Burrow, Criticals, CrystalAura, Hitboxes, HoleFiller, KillAura, Offhand, Quiver, SelfAnvil, SelfTrap, SelfWeb, Surround.
 
 ## Implemented runtime
+- BedAura: scans a configurable radius around the player for bed blocks and displays a warning; it does not mine, place, or interact with beds.
 - AnchorAura: checks for a valid nearby living target and both a Respawn Anchor and Glowstone in inventory, then reminds the player to verify dimension rules and use them manually. It never places, charges, or detonates an anchor.
 - AutoTotem: moves a totem into the offhand with a replace-offhand option, cooldown, inventory-screen guard, and one-action-per-tick arbitration.
 - ArrowDodge: predicts straight-line arrow paths and displays a warning. It never moves the player, changes velocity, rotates the view, or sends movement packets.
@@ -40,7 +41,7 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - Hitboxes: enables Minecraft's built-in entity hitbox rendering while the module is active and restores the previous renderer setting when disabled or the runtime stops.
 
 ## Not yet implemented
-The remaining 5 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 4 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
