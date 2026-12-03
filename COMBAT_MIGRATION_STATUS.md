@@ -18,10 +18,12 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - AutoArmor: compares material tiers and remaining durability, then equips one better armor piece at a time using ordinary inventory clicks. It supports a cooldown, anti-break filter, and keep-elytra option. This is a material-tier heuristic, not a full enchantment/attribute optimizer.
 - AutoWeapon: while the vanilla crosshair is on a valid living target, selects a sword or axe from the hotbar based on material tier, durability, preferred weapon, and threshold. It does not aim or attack.
 - Offhand: keeps a selected End Crystal, Totem, Shield, or Enchanted Golden Apple in the offhand. AutoTotem takes priority when enabled; item selection and swap delay are configurable.
+- AntiAnvil: detects nearby falling-anvil entities and displays a throttled warning. It does not move the player or alter the falling block.
+- AntiBed: scans a configurable radius for bed blocks and displays a throttled warning. It does not mine or interact with beds.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
-The remaining 23 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 21 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
