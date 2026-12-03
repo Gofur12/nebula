@@ -1061,13 +1061,33 @@ public final class NebulaPvp {
         }
 
         int crystals = 0;
+        int primedTnt = 0;
+        int selectedType = PvpModules.get("autolog_entity_type");
         for (var entity : mc.level.entitiesForRendering()) {
-            if (entity.getType() == EntityType.END_CRYSTAL && entity.distanceTo(mc.player) <= range) crystals++;
+            if (entity.distanceTo(mc.player) > range) continue;
+            if (entity.getType() == EntityType.END_CRYSTAL && selectedType != 1) crystals++;
+            if (entity.getType() == EntityType.TNT && selectedType != 0) primedTnt++;
         }
-        if (crystals >= PvpModules.get("autolog_crystal_threshold")) {
-            triggerAutoLog(mc, "End crystal count within " + (int) range + " blocks reached "
-                    + crystals + ".");
-            return;
+        int totalHazards = crystals + primedTnt;
+        if (PvpModules.get("autolog_use_total_count") != 0) {
+            int totalThreshold = PvpModules.get("autolog_total_entity_threshold");
+            if (totalHazards >= totalThreshold) {
+                triggerAutoLog(mc, "Selected explosive entity total within " + (int) range
+                        + " blocks reached " + totalHazards + "/" + totalThreshold + ".");
+                return;
+            }
+        } else {
+            int individualThreshold = PvpModules.get("autolog_individual_entity_threshold");
+            if (crystals >= individualThreshold) {
+                triggerAutoLog(mc, "End crystal count within " + (int) range + " blocks reached "
+                        + crystals + "/" + individualThreshold + ".");
+                return;
+            }
+            if (primedTnt >= individualThreshold) {
+                triggerAutoLog(mc, "Primed TNT count within " + (int) range + " blocks reached "
+                        + primedTnt + "/" + individualThreshold + ".");
+                return;
+            }
         }
 
         STATUS.put(id, threshold <= 0 ? "Health trigger disabled; entity checks active" : "Health safe");
