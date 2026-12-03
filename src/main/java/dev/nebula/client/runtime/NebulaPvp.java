@@ -527,45 +527,55 @@ public final class NebulaPvp {
     }
 
 
-    /** Warns about falling anvil entities; it does not alter movement or block state. */
+    /** Places obsidian beneath an anvil above the player, matching the source module behavior. */
     private static void tickAntiAnvil(Minecraft mc) {
         final String id = "anti_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
-        double radius = PvpModules.get("antianvil_radius");
-        boolean threat = false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof FallingBlockEntity falling) || !falling.isAlive()
-                    || !(falling.getBlockState().getBlock() instanceof AnvilBlock)) continue;
-            if (falling.distanceToSqr(mc.player) <= radius * radius
-                    && falling.getY() >= mc.player.getY() - 1.0) { threat = true; break; }
+        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        BlockPos feet = mc.player.blockPosition();
+        int scan = PvpModules.get("antianvil_radius");
+        for (int y = 3; y <= scan + 2; y++) {
+            BlockPos anvil = feet.above(y);
+            BlockPos support = anvil.below();
+            if (!(mc.level.getBlockState(anvil).getBlock() instanceof AnvilBlock)
+                    || !mc.level.getBlockState(support).canBeReplaced()) continue;
+            if (!PvpUtil.claim()) break;
+            boolean placed = PvpUtil.place(mc, support, PvpUtil.OBSIDIAN);
+            STATUS.put(id, placed ? "Obsidian placed below overhead anvil" : "Anvil found; no obsidian placement available");
+            return;
         }
-        if (threat) {
-            STATUS.put(id, "Falling anvil nearby");
-            if (!PvpUtil.cooling(id + "_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: falling anvil nearby"), true);
-                PvpUtil.cooldown(id + "_alert", 30);
-            }
-        } else STATUS.put(id, "Clear");
+        STATUS.put(id, "No overhead anvil requiring support");
     }
 
-    /** Warns when a bed is nearby; no automatic mining or interaction is performed. */
+    /** Places string at configured player hitbox levels and starts breaking a bed directly overhead. */
     private static void tickAntiBed(Minecraft mc) {
         final String id = "anti_bed";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
-        int radius = PvpModules.get("antibed_radius");
-        BlockPos center = mc.player.blockPosition();
-        boolean found = BlockPos.betweenClosedStream(center.offset(-radius, -radius, -radius),
-                center.offset(radius, radius, radius))
-                .anyMatch(pos -> mc.level.getBlockState(pos).getBlock() instanceof BedBlock);
-        if (found) {
-            STATUS.put(id, "Bed nearby");
-            if (!PvpUtil.cooling(id + "_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: bed nearby"), true);
-                PvpUtil.cooldown(id + "_alert", 40);
+        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        BlockPos feet = mc.player.blockPosition();
+        if (PvpModules.get("antibed_only_hole") != 0) {
+            boolean enclosed = true;
+            for (Direction side : PvpUtil.SIDES) {
+                if (mc.level.getBlockState(feet.relative(side)).isAir()) { enclosed = false; break; }
             }
-        } else STATUS.put(id, "Clear");
+            if (!enclosed) { STATUS.put(id, "Waiting until inside a hole"); return; }
+        }
+        BlockPos head = feet.above();
+        if (mc.level.getBlockState(head).getBlock() instanceof BedBlock) {
+            mc.gameMode.startDestroyBlock(head, Direction.UP);
+            STATUS.put(id, "Breaking bed above player");
+            return;
+        }
+        BlockPos[] positions = {feet.above(2), feet.above(), feet};
+        String[] keys = {"antibed_top", "antibed_middle", "antibed_bottom"};
+        for (int i = 0; i < positions.length; i++) {
+            if (PvpModules.get(keys[i]) == 0 || !mc.level.getBlockState(positions[i]).canBeReplaced()) continue;
+            if (!PvpUtil.claim()) break;
+            boolean placed = PvpUtil.place(mc, positions[i], PvpUtil.STRING);
+            STATUS.put(id, placed ? "String placed at " + keys[i].replace("antibed_", "") : "String placement unavailable");
+            return;
+        }
+        STATUS.put(id, "Configured string positions are protected");
     }
 
 
@@ -707,82 +717,63 @@ public final class NebulaPvp {
         }
     }
 
-    /** Manual anvil reminder only; never places blocks or interacts with the target. */
+    /** Targets the lowest-health nearby player and places an anvil above them. */
     private static void tickAutoAnvil(Minecraft mc) {
         final String id = "auto_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for target");
+        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for target"); return; }
+        Player target = PvpUtil.lowestHealthEnemy(mc, PvpModules.get("autoanvil_radius"));
+        if (target == null) { STATUS.put(id, "No player in target range"); return; }
+        if (PvpModules.get("autoanvil_toggle_break") != 0 && target.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+            PvpUtil.off(id);
+            STATUS.put(id, "Disabled: target has no helmet");
             return;
         }
-        boolean hasAnvil = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(Items.ANVIL)
-                    || inventory.getItem(slot).is(Items.CHIPPED_ANVIL)
-                    || inventory.getItem(slot).is(Items.DAMAGED_ANVIL)) {
-                hasAnvil = true;
-                break;
-            }
-        }
-        if (!hasAnvil) {
-            STATUS.put(id, "No anvil in inventory");
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+        if (PvpModules.get("autoanvil_place_button") != 0
+                && mc.level.getBlockState(target.blockPosition()).canBeReplaced()
+                && PvpUtil.claim() && PvpUtil.place(mc, target.blockPosition(), PvpUtil.BUTTON_OR_PRESSURE_PLATE)) {
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("autoanvil_delay"));
+            STATUS.put(id, "Placed pressure plate/button at target feet");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim at a valid living target");
+        int height = PvpModules.get("autoanvil_height");
+        for (int y = height + 1; y >= 3; y--) {
+            BlockPos pos = target.blockPosition().above(y);
+            if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+            if (!PvpUtil.claim()) break;
+            boolean placed = PvpUtil.place(mc, pos, PvpUtil.ANVIL);
+            if (placed) {
+                PvpUtil.cooldown(id + "_delay", PvpModules.get("autoanvil_delay"));
+                STATUS.put(id, "Anvil placed above target");
+            } else STATUS.put(id, "No anvil or valid placement face");
             return;
         }
-        double radius = PvpModules.get("autoanvil_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
-            STATUS.put(id, "Target outside warning range");
-            return;
-        }
-        STATUS.put(id, "Anvil available; place manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: target in anvil-assist range; place anvil manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
-        }
+        STATUS.put(id, "No clear anvil placement position");
     }
 
-    /** Manual cobweb reminder only; never places blocks or interacts with the target. */
+    /** Predicts a nearby player's position and places a cobweb in their path. */
     private static void tickAutoWeb(Minecraft mc) {
         final String id = "auto_web";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for target");
+        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for target"); return; }
+        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("autoweb_radius"));
+        if (target == null) { STATUS.put(id, "No player in target range"); return; }
+        Vec3 predicted = target.position();
+        if (PvpModules.get("autoweb_predict") != 0) {
+            predicted = predicted.add(target.getDeltaMovement().scale(PvpModules.get("autoweb_ticks")));
+        }
+        BlockPos pos = BlockPos.containing(predicted);
+        if (PvpUtil.claim() && PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
+            STATUS.put(id, "Cobweb placed at predicted target position");
             return;
         }
-        boolean hasWeb = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(Items.COBWEB)) {
-                hasWeb = true;
-                break;
-            }
-        }
-        if (!hasWeb) {
-            STATUS.put(id, "No cobwebs in inventory");
+        if (PvpModules.get("autoweb_double") != 0 && mc.level.getBlockState(pos.above()).canBeReplaced()
+                && PvpUtil.claim() && PvpUtil.place(mc, pos.above(), PvpUtil.COBWEB)) {
+            STATUS.put(id, "Upper cobweb placed");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim at a valid living target");
-            return;
-        }
-        double radius = PvpModules.get("autoweb_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
-            STATUS.put(id, "Target outside warning range");
-            return;
-        }
-        STATUS.put(id, "Cobweb available; place manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: target in web-assist range; place cobweb manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
-        }
+        STATUS.put(id, "No valid cobweb placement at target position");
     }
 
 
@@ -869,44 +860,34 @@ public final class NebulaPvp {
     }
 
 
-    /** Defensive cobweb reminder only; never places blocks or changes player movement. */
+    /** Places cobwebs around the player, optionally gated by a nearby enemy. */
     private static void tickSelfWeb(Minecraft mc) {
         final String id = "self_web";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
+        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        if (PvpModules.get("selfweb_smart") != 0
+                && PvpUtil.nearestEnemy(mc, PvpModules.get("selfweb_radius")) == null) {
+            STATUS.put(id, "Waiting for nearby player");
             return;
         }
-        double radius = PvpModules.get("selfweb_radius");
-        LivingEntity nearbyThreat = null;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                nearbyThreat = target;
-                break;
+        BlockPos feet = mc.player.blockPosition();
+        BlockPos[] positions = PvpModules.get("selfweb_double") != 0
+                ? new BlockPos[]{feet, feet.above()} : new BlockPos[]{feet};
+        boolean complete = true;
+        for (BlockPos pos : positions) {
+            if (mc.level.getBlockState(pos).canBeReplaced()) {
+                complete = false;
+                if (!PvpUtil.claim()) break;
+                if (PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
+                    STATUS.put(id, "Cobweb placed");
+                    if (PvpModules.get("selfweb_toggle") != 0 && positions.length == 1) PvpUtil.off(id);
+                } else STATUS.put(id, "No cobweb or valid placement face");
+                return;
             }
         }
-        if (nearbyThreat == null) {
-            STATUS.put(id, "No valid threat nearby");
-            return;
-        }
-        boolean hasCobweb = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(Items.COBWEB)) {
-                hasCobweb = true;
-                break;
-            }
-        }
-        if (!hasCobweb) {
-            STATUS.put(id, "Threat nearby; no cobwebs");
-            return;
-        }
-        STATUS.put(id, "Threat nearby; place cobweb manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: nearby threat detected; place cobweb manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+        if (complete) {
+            STATUS.put(id, "Self-web positions occupied");
+            if (PvpModules.get("selfweb_toggle") != 0) PvpUtil.off(id);
         }
     }
 

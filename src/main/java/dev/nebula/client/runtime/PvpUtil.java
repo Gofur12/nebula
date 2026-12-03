@@ -20,7 +20,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.AnvilBlock;
+import net.minecraft.world.level.block.BasePressurePlateBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.ButtonBlock;
 import net.minecraft.world.level.block.CraftingTableBlock;
 import net.minecraft.world.level.block.DoorBlock;
@@ -51,6 +54,11 @@ final class PvpUtil {
     static final Predicate<ItemStack> OBSIDIAN =
             s -> s.is(Items.OBSIDIAN) || s.is(Items.CRYING_OBSIDIAN) || s.is(Items.NETHERITE_BLOCK);
     static final Predicate<ItemStack> COBWEB = s -> s.is(Items.COBWEB);
+    static final Predicate<ItemStack> STRING = s -> s.is(Items.STRING);
+    static final Predicate<ItemStack> BUTTON_OR_PRESSURE_PLATE = s -> {
+        Block block = Block.byItem(s.getItem());
+        return block instanceof BasePressurePlateBlock || block instanceof ButtonBlock;
+    };
     static final Predicate<ItemStack> ANVIL =
             s -> s.is(Items.ANVIL) || s.is(Items.CHIPPED_ANVIL) || s.is(Items.DAMAGED_ANVIL);
     static final Predicate<ItemStack> PICKAXE = s -> s.is(ItemTags.PICKAXES);
@@ -172,6 +180,19 @@ final class PvpUtil {
         return best;
     }
 
+    static Player lowestHealthEnemy(Minecraft mc, double range) {
+        Player self = mc.player;
+        Player best = null;
+        double bestHealth = Double.MAX_VALUE;
+        for (Player other : mc.level.players()) {
+            if (other == self || !other.isAlive() || other.isSpectator() || isFriend(other)
+                    || other.distanceTo(self) > range) continue;
+            double health = other.getHealth() + other.getAbsorptionAmount();
+            if (health < bestHealth) { best = other; bestHealth = health; }
+        }
+        return best;
+    }
+
     // ------------------------------------------------------------------ geometry and damage
 
     static void look(Player p, Vec3 target) {
@@ -225,8 +246,8 @@ final class PvpUtil {
         Player p = mc.player;
         Level level = mc.level;
         if (!level.getBlockState(pos).canBeReplaced()) return false;
-        boolean web = item == COBWEB;
-        if (!web && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> !e.isSpectator()).isEmpty()) return false;
+        boolean allowEntityOverlap = item == COBWEB || item == STRING;
+        if (!allowEntityOverlap && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> !e.isSpectator()).isEmpty()) return false;
         Inventory inv = p.getInventory();
         int slot = hotbar(inv, item);
         if (slot < 0) return false;
