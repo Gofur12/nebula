@@ -767,20 +767,30 @@ public final class NebulaPvp {
         STATUS.put(id, "Using XP bottles to repair Mending equipment (" + lowest + "% durability)");
     }
 
-    /** Low-health warning only; never disconnects or changes the player's connection. */
+    /** Disconnects through the normal client connection when the configured health limit is reached. */
     private static void tickAutoLog(Minecraft mc) {
         final String id = "autolog";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        if (mc.player == null || mc.level == null || mc.player.connection == null) {
+            STATUS.put(id, "Waiting for world"); return;
+        }
         float threshold = PvpModules.get("autolog_health");
+        if (threshold <= 0) { STATUS.put(id, "Health trigger disabled"); return; }
         float health = mc.player.getHealth();
-        if (health <= threshold) {
-            STATUS.put(id, "Low health: " + (int) health + " / " + (int) mc.player.getMaxHealth());
-            if (!PvpUtil.cooling(id + "_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: low health (" + (int) health + ")"), true);
-                PvpUtil.cooldown(id + "_alert", 40);
-            }
-        } else STATUS.put(id, "Health safe");
+        if (health > threshold) { STATUS.put(id, "Health safe"); return; }
+
+        String reason = "Health reached " + String.format(java.util.Locale.ROOT, "%.1f", health)
+                + " / " + String.format(java.util.Locale.ROOT, "%.1f", mc.player.getMaxHealth())
+                + " (limit " + threshold + ")";
+        STATUS.put(id, "Disconnecting: " + reason);
+        if (PvpModules.get("autolog_disconnect") != 0) {
+            mc.player.connection.handleDisconnect(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
+                    Component.literal("[AutoLog] " + reason)));
+            if (PvpModules.get("autolog_toggle_off") != 0) PvpUtil.off(id);
+        } else if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula AutoLog: " + reason), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
     }
 
 
