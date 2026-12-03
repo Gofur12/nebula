@@ -1253,6 +1253,8 @@ public final class NebulaPvp {
             STATUS.put(id, autoLogWaitingForRecovery ? "Waiting for health recovery after reconnect" : "Off");
             return;
         }
+        // A user-initiated re-enable cancels any pending smart-toggle recovery state.
+        autoLogWaitingForRecovery = false;
         if (mc.player == null || mc.level == null || mc.player.connection == null) {
             STATUS.put(id, "Waiting for world"); return;
         }
