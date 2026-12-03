@@ -490,10 +490,10 @@ public final class NebulaPvp {
             if (nearlyBroken) {
                 wornScore = -1;
                 if (brokenArmorMenuSlot < 0) {
-                    for (int i = 9; i < 36; i++) {
+                    for (int i = 0; i < 36; i++) {
                         if (inv.getItem(i).isEmpty()) {
                             brokenArmorMenuSlot = menuSlots[n];
-                            brokenArmorInventorySlot = i;
+                            brokenArmorInventorySlot = i < 9 ? 36 + i : i;
                             break;
                         }
                     }
