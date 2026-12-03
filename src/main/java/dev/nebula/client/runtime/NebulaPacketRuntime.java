@@ -8,18 +8,17 @@ import net.minecraft.network.protocol.common.ClientboundResourcePackPushPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
 import net.minecraft.network.protocol.common.custom.BrandPayload;
-import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.phys.Vec3;
 
 import java.net.URI;
 import java.net.URL;
 import java.util.Locale;
+import dev.nebula.client.mixin.ServerboundMovePlayerPacketAccessor;
 
 /** Central packet and rideable-entity bridge for the ported Meteor modules. */
 public final class NebulaPacketRuntime {
@@ -50,7 +49,7 @@ public final class NebulaPacketRuntime {
             if (vehicleDelay > 0) vehicleDelay--;
             if (restoreVehiclePacket && client.player.getVehicle() != null && client.getConnection() != null) {
                 ServerboundMoveVehiclePacket packet = ServerboundMoveVehiclePacket.fromEntity(client.player.getVehicle());
-                ((Vec3Accessor) packet.movingTo().position()).nebulaclient$setY(lastVehicleY);
+                ((Vec3Accessor) packet.position()).nebulaclient$setY(lastVehicleY);
                 restoringVehiclePacket = true;
                 try { client.getConnection().send(packet); }
                 finally { restoringVehiclePacket = false; restoreVehiclePacket = false; }
@@ -105,33 +104,12 @@ public final class NebulaPacketRuntime {
             }
         }
 
-        if (enabled("criticals") && packet instanceof ServerboundAttackPacket attack
-                && mc.player != null && mc.level != null && mc.getConnection() != null) {
-            int mode = PvpModules.get("criticals_mode");
-            Entity target = mc.level.getEntity(attack.entityId());
-            if (target instanceof LivingEntity living && living.isAlive()
-                    && living.distanceToSqr(mc.player) <= 36.0
-                    && !mc.player.isInWater() && !mc.player.isInLava()
-                    && !mc.player.onClimbable() && !mc.player.isFallFlying()) {
-                if (mc.player.getMainHandItem().getItem() instanceof MaceItem
-                        && option("criticals_mace", true) && !mc.player.isFallFlying()) {
-                    sendCriticalPositions(mc, 0.0, 1.501 + PvpModules.get("criticals_extra_height") / 100.0, 0.0);
-                } else if (mode >= 1 && mode <= 3 && mc.player.onGround()) {
-                    switch (mode) {
-                        case 1 -> sendCriticalPositions(mc, 0.0625, 0.0);
-                        case 2 -> sendCriticalPositions(mc, 0.0000008, 0.0);
-                        case 3 -> sendCriticalPositions(mc, 0.11, 0.1100013579, 0.0000013579);
-                    }
-                }
-            }
-        }
-
         if (!restoringVehiclePacket && enabled("entity_control")
                 && packet instanceof ServerboundMoveVehiclePacket vehicle
                 && option("entitycontrol_anti_kick", true) && mc.player != null
                 && mc.player.getVehicle() != null && !mc.player.getVehicle().onGround()
                 && !mc.player.getVehicle().isFlyingVehicle()) {
-            double y = vehicle.movingTo().position().y;
+            double y = vehicle.position().y;
             if (vehicleDelay <= 0 && lastVehicleY != Double.MAX_VALUE
                     && (y >= lastVehicleY || lastVehicleY - y < 0.03130D)) {
                 ((Vec3Accessor) vehicle.movingTo().position()).nebulaclient$setY(lastVehicleY - 0.03130D);

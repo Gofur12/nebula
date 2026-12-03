@@ -1645,12 +1645,36 @@ public final class NebulaPvp {
     /** Intercepts a manual melee click and replays it during a legitimate vanilla jump fall. */
     public static boolean onCriticalAttack(Player attacker, net.minecraft.world.entity.Entity entity) {
         Minecraft mc = Minecraft.getInstance();
-        if (criticalReplay || !PvpUtil.on("criticals") || PvpModules.get("criticals_mode") != 4 || mc.player == null
+        if (criticalReplay || !PvpUtil.on("criticals") || mc.player == null
                 || attacker != mc.player || mc.level == null || mc.gameMode == null
                 || mc.screen != null || !(entity instanceof LivingEntity target) || !target.isAlive()
                 || target.distanceToSqr(attacker) > 9.0
                 || attacker.isInWater() || attacker.isInLava()
                 || attacker.onClimbable() || attacker.isFallFlying()) return false;
+
+        int mode = PvpModules.get("criticals_mode");
+        if (attacker.getMainHandItem().getItem() instanceof net.minecraft.world.item.MaceItem
+                && PvpModules.get("criticals_mace") != 0 && !attacker.isFallFlying()) {
+            sendCriticalPosition(mc, 0.0);
+            sendCriticalPosition(mc, 1.501 + PvpModules.get("criticals_extra_height") / 100.0);
+            sendCriticalPosition(mc, 0.0);
+            return false;
+        }
+        if (mode == 0) return false;
+        if (mode >= 1 && mode <= 3) {
+            if (!attacker.onGround()) return false;
+            switch (mode) {
+                case 1 -> { sendCriticalPosition(mc, 0.0625); sendCriticalPosition(mc, 0.0); }
+                case 2 -> { sendCriticalPosition(mc, 0.0000008); sendCriticalPosition(mc, 0.0); }
+                case 3 -> {
+                    sendCriticalPosition(mc, 0.11);
+                    sendCriticalPosition(mc, 0.1100013579);
+                    sendCriticalPosition(mc, 0.0000013579);
+                }
+            }
+            return false;
+        }
+        if (mode != 4) return false;
 
         // An attack already made while genuinely falling is already a vanilla critical.
         if (!attacker.onGround() && attacker.fallDistance > 0.0F && attacker.getDeltaMovement().y < 0.0)
@@ -1661,6 +1685,11 @@ public final class NebulaPvp {
         if (attacker.onGround()) attacker.jumpFromGround();
         STATUS.put("criticals", "Jumping to perform a vanilla critical hit");
         return true;
+    }
+
+    private static void sendCriticalPosition(Minecraft mc, double height) {
+        mc.getConnection().send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(
+                mc.player.getX(), mc.player.getY() + height, mc.player.getZ(), false, false));
     }
 
     /** Targets the lowest-health nearby player and places an anvil above them. */
