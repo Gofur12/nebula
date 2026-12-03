@@ -25,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import java.util.ArrayList;
@@ -127,7 +128,7 @@ public final class NebulaPvp {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world"); return;
         }
-        if (mc.level.dimensionType().respawnAnchorWorks()) {
+        if (mc.level.dimension() == Level.NETHER) {
             anchorAuraPos = null; anchorAuraPhase = 0;
             STATUS.put(id, "Disabled: anchors are safe in this dimension"); return;
         }
