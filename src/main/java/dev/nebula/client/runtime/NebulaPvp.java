@@ -35,6 +35,7 @@ public final class NebulaPvp {
         PvpUtil.beginTick();
         try {
             tickAnchorAura(mc);
+            tickCrystalAura(mc);
             tickBedAura(mc);
             tickBowAimbot(mc);
             tickBowSpam(mc);
@@ -63,7 +64,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("anchor_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("anchor_aura") && !id.equals("crystal_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -114,6 +115,48 @@ public final class NebulaPvp {
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
                     "Nebula: anchor materials ready — check dimension rules; use manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Crystal preparation reminder only; never places or detonates end crystals. */
+    private static void tickCrystalAura(Minecraft mc) {
+        final String id = "crystal_aura";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        boolean hasCrystal = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.END_CRYSTAL)) {
+                hasCrystal = true;
+                break;
+            }
+        }
+        if (!hasCrystal) {
+            STATUS.put(id, "No end crystals in inventory");
+            return;
+        }
+        double radius = PvpModules.get("crystalaura_radius");
+        boolean targetNearby = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
+            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
+            if (target.distanceToSqr(mc.player) <= radius * radius) {
+                targetNearby = true;
+                break;
+            }
+        }
+        if (!targetNearby) {
+            STATUS.put(id, "End crystals ready; no valid target nearby");
+            return;
+        }
+        STATUS.put(id, "Crystal and target ready; verify placement rules and act manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: end crystal and target ready — verify placement rules; act manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }

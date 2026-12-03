@@ -13,7 +13,7 @@ All 28 filenames from combat-modules.zip are represented in the Nebula-native ca
 AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, AutoEXP, AutoLog, AutoTotem, AutoTrap, AutoWeapon, AutoWeb, BedAura, BowAimbot, BowSpam, Burrow, Criticals, CrystalAura, Hitboxes, HoleFiller, KillAura, Offhand, Quiver, SelfAnvil, SelfTrap, SelfWeb, Surround.
 
 ## Implemented runtime
-- BowSpam: checks that a bow or crossbow, arrows, and a valid target under the crosshair are available within a configurable range; firing remains manual.
+- CrystalAura: checks for an End Crystal in inventory and a valid nearby living target within a configurable range, then reminds the player to verify placement rules and act manually. It never places or detonates crystals.\n- BowSpam: checks that a bow or crossbow, arrows, and a valid target under the crosshair are available within a configurable range; firing remains manual.
 - BowAimbot: confirms a valid living target already under the crosshair while a bow or crossbow is held, within a configurable range; it never rotates the view or fires.
 - Hitboxes: gives a reminder to use Minecraft's vanilla F3+B toggle; it does not call unsupported renderer APIs.
 - BedAura: scans a configurable radius around the player for bed blocks and displays a warning; it does not mine, place, or interact with beds.
@@ -44,7 +44,7 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - Hitboxes: enables Minecraft's built-in entity hitbox rendering while the module is active and restores the previous renderer setting when disabled or the runtime stops.
 
 ## Not yet implemented
-The remaining 2 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 1 entry (KillAura) is catalogued but intentionally inert. It reports Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
