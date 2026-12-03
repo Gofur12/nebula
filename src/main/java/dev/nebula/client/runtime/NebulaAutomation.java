@@ -339,7 +339,13 @@ public final class NebulaAutomation {
     }
 
     public static void runMacro(String id) {
-        startMacro(Minecraft.getInstance(), id);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
+        if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
+        // The Macro page itself is a screen; close it before the first macro tick.
+        mc.setScreen(null);
+        startMacro(mc, id);
     }
 
     private static void tickMacro(Minecraft mc) {
