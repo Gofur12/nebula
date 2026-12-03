@@ -59,8 +59,7 @@ public final class ModulePage {
             e("Target Armor", "Show target armor value"),
             e("Target Health Bar", "Show a health bar for the crosshair target"),
             e("Attack Cooldown Indicator", "Show the vanilla attack cooldown charge"),
-            e("Critical Hit Indicator", "Show whether the player is airborne for a possible critical hit"),
-            e("God Mode", "Cancel player damage in integrated single-player only")
+            e("Critical Hit Indicator", "Show whether the player is airborne for a possible critical hit")
         ),
         Page.MOVEMENT, List.of(
             e("Toggle Sprint", "Toggle sprint while food allows it"),
@@ -77,7 +76,8 @@ public final class ModulePage {
             e("Auto Jump", "Use Minecraft's native auto-jump option"),
             e("Triple Jump", "Two extra jumps in single-player worlds only"),
             e("Run Fast", "20% movement-speed boost in integrated single-player only"),
-            e("Survival Flight", "Allow flight in integrated single-player only"),
+            e("Survival Flight", "Single-player flight; multiplayer requires flight permission from the server"),
+            e("God Mode", "Cancel player damage in integrated single-player only"),
             e("Anti Fall", "Prevent fall damage in integrated single-player only")
         ),
         Page.PLAYER, List.of(
@@ -342,7 +342,7 @@ public final class ModulePage {
         ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
         ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(0x70D9FF, 0.86f));
         cy += 17;
-        cy = ui.paragraph("Modules use live client hooks and player/world data. God Mode, No Fall Damage, Run Fast, Survival Flight and Starter Kit are restricted to integrated single-player worlds.",
+        cy = ui.paragraph("Modules use live client hooks and player/world data. God Mode, Anti Fall, Run Fast and Survival Flight require integrated single-player authority; multiplayer flight only works when the server grants it. Starter Kit is single-player only.",
                 px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.78f));
         cy += 4;
 
