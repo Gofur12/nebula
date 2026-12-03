@@ -927,7 +927,7 @@ public final class NebulaPvp {
         for (int i = 0; i <= scanLimit; i++) {
             BlockPos anvil = feet.above(i + 3);
             BlockPos support = anvil.below();
-            if (!mc.level.getBlockState(anvil).is(Blocks.ANVIL)
+            if (!mc.level.getBlockState(anvil).is(net.minecraft.world.level.block.Blocks.ANVIL)
                     || !mc.level.getBlockState(support).isAir()) continue;
             if (!PvpUtil.claim()) break;
             boolean placed = PvpUtil.place(mc, support, stack -> stack.is(Items.OBSIDIAN));
