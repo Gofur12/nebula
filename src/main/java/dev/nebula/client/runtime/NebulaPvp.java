@@ -23,6 +23,10 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -34,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
+    private static boolean autoTrapPlaced;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -589,22 +594,29 @@ public final class NebulaPvp {
     /** Builds a simple obsidian enclosure around the nearest valid player target. */
     private static void tickAutoTrap(Minecraft mc) {
         final String id = "auto_trap";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoTrapPlaced = false; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
             STATUS.put(id, "Waiting for target");
             return;
         }
-        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("autotrap_radius"));
-        if (target == null) { STATUS.put(id, "No player in target range"); return; }
+
+        Player target = PvpModules.get("autotrap_priority") == 0
+                ? PvpUtil.lowestHealthEnemy(mc, PvpModules.get("autotrap_radius"))
+                : PvpUtil.nearestEnemy(mc, PvpModules.get("autotrap_radius"));
+        if (target == null) {
+            STATUS.put(id, "No player in target range");
+            return;
+        }
         if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
 
         AABB box = target.getBoundingBox();
-        double e = 1.0E-5;
+        double epsilon = 1.0E-5;
         LinkedHashSet<BlockPos> corners = new LinkedHashSet<>();
         corners.add(BlockPos.containing(box.minX, box.minY, box.minZ));
-        corners.add(BlockPos.containing(box.minX, box.minY, box.maxZ - e));
-        corners.add(BlockPos.containing(box.maxX - e, box.minY, box.minZ));
-        corners.add(BlockPos.containing(box.maxX - e, box.minY, box.maxZ - e));
+        corners.add(BlockPos.containing(box.minX, box.minY, box.maxZ - epsilon));
+        corners.add(BlockPos.containing(box.maxX - epsilon, box.minY, box.minZ));
+        corners.add(BlockPos.containing(box.maxX - epsilon, box.minY, box.maxZ - epsilon));
+
         LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
         int top = PvpModules.get("autotrap_top");
         int bottom = PvpModules.get("autotrap_bottom");
@@ -616,26 +628,69 @@ public final class NebulaPvp {
                 candidates.add(p.offset(0, 1, 1));
                 candidates.add(p.offset(0, 1, -1));
             }
-            if (bottom == 0 || bottom == 1 || bottom == 2) candidates.add(p.below());
-            if (bottom == 0 || bottom == 1) {
-                candidates.add(p.offset(1, 0, 0));
-                candidates.add(p.offset(-1, 0, 0));
-                candidates.add(p.offset(0, 0, 1));
-                candidates.add(p.offset(0, 0, -1));
+            if (bottom == 0) {
+                candidates.add(p.below());
+                candidates.add(p.below().north());
+                candidates.add(p.below().south());
+                candidates.add(p.below().east());
+                candidates.add(p.below().west());
+            } else if (bottom == 1) {
+                candidates.add(p.below());
+                candidates.add(p.east());
+                candidates.add(p.west());
+                candidates.add(p.north());
+                candidates.add(p.south());
+            } else if (bottom == 2) {
+                candidates.add(p.below());
             }
         }
+
         List<BlockPos> positions = new ArrayList<>();
-        for (BlockPos p : candidates) {
-            if (mc.level.getBlockState(p).canBeReplaced()) positions.add(p);
+        double placeRange = PvpModules.get("autotrap_place_range");
+        double wallsRange = PvpModules.get("autotrap_walls_range");
+        Vec3 eye = mc.player.getEyePosition();
+        for (BlockPos pos : candidates) {
+            if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+            if (!mc.level.isUnobstructed(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(),
+                    pos, CollisionContext.empty())) continue;
+            Vec3 center = Vec3.atCenterOf(pos);
+            double distance = eye.distanceTo(center);
+            if (distance > Math.max(placeRange, wallsRange)) continue;
+            BlockHitResult ray = mc.level.clip(new ClipContext(eye, center,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+            boolean visible = ray.getType() == HitResult.Type.BLOCK && ray.getBlockPos().equals(pos);
+            if (!visible && distance > wallsRange) continue;
+            positions.add(pos);
         }
+
         positions.sort(Comparator.comparingDouble((BlockPos p) ->
                 mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)).reversed());
-        if (positions.isEmpty()) { STATUS.put(id, "Target enclosure already complete"); return; }
-        if (!PvpUtil.claim()) return;
-        if (PvpUtil.place(mc, positions.get(0), PvpUtil.OBSIDIAN)) {
+        if (positions.isEmpty()) {
+            STATUS.put(id, autoTrapPlaced ? "Target enclosure complete" : "No valid placement positions");
+            if (autoTrapPlaced && PvpModules.get("autotrap_self_toggle") != 0) {
+                PvpUtil.off(id);
+                autoTrapPlaced = false;
+                STATUS.put(id, "Disabled: enclosure complete");
+            }
+            return;
+        }
+
+        int budget = PvpModules.get("autotrap_blocks_per_tick");
+        int placed = 0;
+        for (BlockPos pos : positions) {
+            if (placed >= budget) break;
+            if (!PvpUtil.claim(budget)) break;
+            if (PvpUtil.place(mc, pos, PvpUtil.OBSIDIAN)) {
+                placed++;
+                autoTrapPlaced = true;
+            }
+        }
+        if (placed > 0) {
             PvpUtil.cooldown(id + "_delay", PvpModules.get("autotrap_delay"));
-            STATUS.put(id, "Placed obsidian at " + positions.get(0).toShortString());
-        } else STATUS.put(id, "No obsidian or valid placement face");
+            STATUS.put(id, "Placed " + placed + " enclosure block(s)");
+        } else {
+            STATUS.put(id, "No obsidian or valid placement face");
+        }
     }
 
     /** Repair reminder only: never consumes XP bottles or changes equipment. */

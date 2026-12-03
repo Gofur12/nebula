@@ -66,7 +66,7 @@ final class PvpUtil {
     static final Predicate<ItemStack> CRYSTAL = s -> s.is(Items.END_CRYSTAL);
 
     static long ticks;
-    private static boolean busy;
+    private static int claimedActions;
     private static final Map<String, Integer> WAIT = new HashMap<>();
     private static final Map<KeyMapping, Integer> HELD = new HashMap<>();
 
@@ -74,7 +74,7 @@ final class PvpUtil {
 
     static void beginTick() {
         ticks++;
-        busy = false;
+        claimedActions = 0;
         WAIT.replaceAll((k, v) -> Math.max(0, v - 1));
         var it = HELD.entrySet().iterator();
         while (it.hasNext()) {
@@ -84,10 +84,14 @@ final class PvpUtil {
         }
     }
 
-    /** One module per tick may change the hotbar slot, the view direction or use an item. */
+    /** Claims a bounded number of ordinary game interactions for this tick. */
     static boolean claim() {
-        if (busy) return false;
-        busy = true;
+        return claim(1);
+    }
+
+    static boolean claim(int budget) {
+        if (claimedActions >= Math.max(1, budget)) return false;
+        claimedActions++;
         return true;
     }
 
