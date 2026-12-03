@@ -1521,25 +1521,37 @@ public final class NebulaPvp {
     private static void tickAutoWeb(Minecraft mc) {
         final String id = "auto_web";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for target"); return; }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target"); return;
+        }
         Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("autoweb_radius"));
         if (target == null) { STATUS.put(id, "No player in target range"); return; }
+
+        // Meteor AutoWeb uses the target's position delta (current position minus last tick position).
         Vec3 predicted = target.position();
         if (PvpModules.get("autoweb_predict") != 0) {
-            predicted = predicted.add(target.getDeltaMovement().scale(PvpModules.get("autoweb_ticks")));
+            Vec3 movement = target.position().subtract(target.xo, target.yo, target.zo);
+            predicted = predicted.add(movement.scale(PvpModules.get("autoweb_ticks")));
         }
-        BlockPos pos = BlockPos.containing(predicted);
-        int actionBudget = PvpModules.get("autoweb_double") != 0 ? 2 : 1;
-        if (PvpUtil.claim(actionBudget) && PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
-            STATUS.put(id, "Cobweb placed at predicted target position");
-            return;
+
+        BlockPos base = BlockPos.containing(predicted);
+        int budget = PvpModules.get("autoweb_double") != 0 ? 2 : 1;
+        int placed = 0;
+        BlockPos[] positions = PvpModules.get("autoweb_double") != 0
+                ? new BlockPos[]{base, base.above()} : new BlockPos[]{base};
+        for (BlockPos pos : positions) {
+            if (placed >= budget || !mc.level.getBlockState(pos).canBeReplaced()) continue;
+            // Original AutoWeb defaults both direct and through-wall placement ranges to 4 blocks.
+            Vec3 center = Vec3.atCenterOf(pos);
+            if (mc.player.getEyePosition().distanceToSqr(center) > 16.0D) continue;
+            if (!PvpUtil.claim(budget)) break;
+            if (PvpUtil.place(mc, pos, PvpUtil.COBWEB)) placed++;
         }
-        if (PvpModules.get("autoweb_double") != 0 && mc.level.getBlockState(pos.above()).canBeReplaced()
-                && PvpUtil.claim(actionBudget) && PvpUtil.place(mc, pos.above(), PvpUtil.COBWEB)) {
-            STATUS.put(id, "Upper cobweb placed");
-            return;
+        if (placed > 0) {
+            STATUS.put(id, "Placed " + placed + " cobweb(s) at predicted target position");
+        } else {
+            STATUS.put(id, "No valid cobweb placement within 4-block range");
         }
-        STATUS.put(id, "No valid cobweb placement at target position");
     }
 
 
