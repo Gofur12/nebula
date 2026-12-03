@@ -258,7 +258,8 @@ final class PvpUtil {
         Inventory inv = p.getInventory();
         int slot = hotbar(inv, item);
         if (slot < 0) return false;
-        boolean allowEntityOverlap = item == COBWEB || item == STRING || inv.getItem(slot).is(Items.COBWEB);
+        boolean allowEntityOverlap = item == COBWEB || item == STRING || item == BUTTON_OR_PRESSURE_PLATE
+                || inv.getItem(slot).is(Items.COBWEB);
         if (!allowEntityOverlap && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> !e.isSpectator()).isEmpty()) return false;
         Vec3 eye = p.getEyePosition();
         for (Direction d : Direction.values()) {
