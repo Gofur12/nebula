@@ -38,6 +38,7 @@ public final class NebulaPvp {
         try {
             tickAnchorAura(mc);
             tickBedAura(mc);
+            tickBowAimbot(mc);
             tickAutoTotem(mc);
             tickAutoArmor(mc);
             tickAutoWeapon(mc);
@@ -63,7 +64,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("anchor_aura") && !id.equals("bed_aura") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("anchor_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -151,6 +152,38 @@ public final class NebulaPvp {
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
                     "Nebula: bed detected nearby — inspect manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Bow awareness only: never rotates the view or releases a projectile. */
+    private static void tickBowAimbot(Minecraft mc) {
+        final String id = "bowaimbot";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        var held = mc.player.getMainHandItem();
+        if (!held.is(Items.BOW) && !held.is(Items.CROSSBOW)) {
+            STATUS.put(id, "Hold a bow or crossbow");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim manually at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("bowaimbot_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside bow-assist range");
+            return;
+        }
+        STATUS.put(id, "Target acquired under crosshair; aim and fire manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: bow target under crosshair — aim and fire manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
