@@ -36,6 +36,7 @@ public final class NebulaPvp {
         try {
             tickAnchorAura(mc);
             tickCrystalAura(mc);
+            tickKillAura(mc);
             tickBedAura(mc);
             tickBowAimbot(mc);
             tickBowSpam(mc);
@@ -64,7 +65,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("anchor_aura") && !id.equals("crystal_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("anchor_aura") && !id.equals("crystal_aura") && !id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -157,6 +158,38 @@ public final class NebulaPvp {
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
                     "Nebula: end crystal and target ready — verify placement rules; act manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Melee readiness reminder only; never swings, attacks, or rotates the view. */
+    private static void tickKillAura(Minecraft mc) {
+        final String id = "kill_aura";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        var held = mc.player.getMainHandItem();
+        if (!held.is(ItemTags.SWORDS) && !held.is(ItemTags.AXES)) {
+            STATUS.put(id, "Hold a sword or axe");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim manually at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("killaura_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside melee-assist range");
+            return;
+        }
+        STATUS.put(id, "Melee target ready under crosshair; attack manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: melee target under crosshair — attack manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
