@@ -791,31 +791,32 @@ public final class NebulaPvp {
         boolean ignoreOwn = PvpModules.get("arrowdodge_ignore_own") != 0;
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         Vec3 playerVelocity = mc.player.getDeltaMovement();
-        List<Projectile> threats = new ArrayList<>();
+        List<List<Vec3>> trajectories = new ArrayList<>();
         for (var entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) continue;
             if (!allProjectiles && entity.getType() != EntityType.ARROW
                     && entity.getType() != EntityType.SPECTRAL_ARROW) continue;
             if (ignoreOwn && projectile.getOwner() != null
                     && projectile.getOwner().getUUID().equals(mc.player.getUUID())) continue;
-            Vec3 relativeVelocity = projectile.getDeltaMovement().subtract(playerVelocity);
-            double speedSquared = relativeVelocity.lengthSqr();
-            if (speedSquared < 0.0001) continue;
-            Vec3 relativePosition = projectile.position().subtract(playerPoint);
-            double t = -relativePosition.dot(relativeVelocity) / speedSquared;
-            if (t >= 0.0 && t <= horizon
-                    && relativePosition.add(relativeVelocity.scale(t)).length() <= distance) {
-                threats.add(projectile);
+            List<Vec3> path = simulateArrowDodgePath(projectile, horizon);
+            boolean threatens = false;
+            for (int tick = 0; tick < path.size(); tick++) {
+                Vec3 predictedPlayer = playerPoint.add(playerVelocity.scale(tick));
+                if (path.get(tick).distanceTo(predictedPlayer) <= distance
+                        || path.get(tick).distanceTo(predictedPlayer.add(0, mc.player.getBbHeight() * 0.45, 0)) <= distance) {
+                    threatens = true;
+                    break;
+                }
             }
+            if (threatens) trajectories.add(path);
         }
 
-        if (threats.isEmpty()) {
+        if (trajectories.isEmpty()) {
             STATUS.put(id, "Clear");
             return;
         }
 
-        // Try the same eight horizontal escape directions as the source module,
-        // but only apply ordinary client velocity; no position packets are sent.
+        // Evaluate escape positions against each simulated projectile trajectory.
         Vec3[] directions = {
                 new Vec3(1, 0, 1), new Vec3(0, 0, 1), new Vec3(-1, 0, 1),
                 new Vec3(1, 0, 0), new Vec3(-1, 0, 0), new Vec3(1, 0, -1),
@@ -837,11 +838,8 @@ public final class NebulaPvp {
             Vec3 candidateFeet = destination;
             Vec3 candidateHead = destination.add(0, mc.player.getBbHeight(), 0);
             boolean safe = true;
-            for (Projectile projectile : threats) {
-                Vec3 projectilePos = projectile.position();
-                Vec3 projectileVelocity = projectile.getDeltaMovement();
-                for (int step = 0; step <= horizon; step++) {
-                    Vec3 future = projectilePos.add(projectileVelocity.scale(step));
+            for (List<Vec3> path : trajectories) {
+                for (Vec3 future : path) {
                     if (future.distanceTo(candidateFeet) <= distance
                             || future.distanceTo(candidateHead) <= distance) {
                         safe = false;
@@ -863,6 +861,26 @@ public final class NebulaPvp {
                     : "Nebula: incoming projectile"), true);
             PvpUtil.cooldown("arrowdodge_alert", 20);
         }
+    }
+
+    /** Predicts projectile positions with vanilla-style drag and gravity without mutating the live entity. */
+    private static List<Vec3> simulateArrowDodgePath(Projectile projectile, int horizon) {
+        List<Vec3> path = new ArrayList<>(horizon + 1);
+        Vec3 position = projectile.position();
+        Vec3 velocity = projectile.getDeltaMovement();
+        boolean arrow = projectile.getType() == EntityType.ARROW
+                || projectile.getType() == EntityType.SPECTRAL_ARROW;
+        boolean lightThrown = projectile.getType() == EntityType.SNOWBALL
+                || projectile.getType() == EntityType.EGG
+                || projectile.getType() == EntityType.ENDER_PEARL;
+        double gravity = arrow ? 0.05 : lightThrown ? 0.03 : 0.05;
+        for (int tick = 0; tick <= horizon; tick++) {
+            path.add(position);
+            position = position.add(velocity);
+            velocity = velocity.scale(0.99);
+            if (!projectile.isNoGravity()) velocity = velocity.add(0, -gravity, 0);
+        }
+        return path;
     }
 
     /** Places obsidian beneath an anvil above the player, matching the source module behavior. */
