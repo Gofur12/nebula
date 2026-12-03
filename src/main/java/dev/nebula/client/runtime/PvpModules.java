@@ -75,7 +75,7 @@ public final class PvpModules {
             num("selftrap_radius", "Threat warning radius", 6, 3, 12, " blocks")),
         mod("SelfWeb", "Manual defensive web assist: warns when a valid threat is nearby and cobwebs are available; never places blocks.",
             num("selfweb_radius", "Threat warning radius", 6, 3, 12, " blocks")),
-        mod("Surround", "Places protective blocks around the player. Runtime pending.")
+        mod("Surround", "Manual defensive assist: detects nearby threats and missing protective sides around the player; never places blocks.")
     );
 
     private static final Map<String, Opt> OPTS = new HashMap<>();
