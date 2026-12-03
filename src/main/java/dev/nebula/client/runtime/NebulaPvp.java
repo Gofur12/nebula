@@ -1631,8 +1631,8 @@ public final class NebulaPvp {
         autoCityMiningPos = null;
         autoCityProgress = 0.0F;
         if (broken) {
-            STATUS.put(id, "Mined city block beside " + target.getGameProfile().name());
-            PvpUtil.cooldown(id + "_delay", 2);
+            STATUS.put(id, "Mined city block beside " + target.getGameProfile().name() + "; disabling");
+            PvpUtil.off(id);
         } else {
             STATUS.put(id, "Could not break city block; check reach and line of sight");
         }
