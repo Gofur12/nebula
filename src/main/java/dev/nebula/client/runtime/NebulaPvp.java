@@ -932,8 +932,8 @@ public final class NebulaPvp {
             return;
         }
 
-        if (!PvpUtil.has(mc.player.getInventory(), PvpUtil.SELF_TRAP_BLOCKS)) {
-            STATUS.put(id, "No obsidian or netherite blocks in inventory");
+        if (PvpUtil.hotbar(mc.player.getInventory(), PvpUtil.SELF_TRAP_BLOCKS) < 0) {
+            STATUS.put(id, "No obsidian or netherite blocks in hotbar");
             if (PvpModules.get("selftrap_turn_off") != 0) PvpUtil.off(id);
             return;
         }
