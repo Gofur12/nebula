@@ -47,7 +47,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -430,6 +430,45 @@ public final class NebulaPvp {
                 mc.player.displayClientMessage(Component.literal("Nebula: no arrows available for your bow/crossbow"), true);
                 PvpUtil.cooldown(id + "_alert", 60);
             }
+        }
+    }
+
+
+    /** Manual cobweb reminder only; never places blocks or interacts with the target. */
+    private static void tickAutoWeb(Minecraft mc) {
+        final String id = "auto_web";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target");
+            return;
+        }
+        boolean hasWeb = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.COBWEB)) {
+                hasWeb = true;
+                break;
+            }
+        }
+        if (!hasWeb) {
+            STATUS.put(id, "No cobwebs in inventory");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("autoweb_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside warning range");
+            return;
+        }
+        STATUS.put(id, "Cobweb available; place manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: target in web-assist range; place cobweb manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
         }
     }
 
