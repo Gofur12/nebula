@@ -605,18 +605,20 @@ public final class NebulaPvp {
         double radius = PvpModules.get("arrowdodge_radius");
         int horizon = PvpModules.get("arrowdodge_horizon");
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
+        Vec3 playerVelocity = mc.player.getDeltaMovement();
         boolean incoming = false;
         for (var entity : mc.level.entitiesForRendering()) {
             if (!entity.isAlive() || (entity instanceof Projectile projectile && projectile.getOwner() == mc.player)
                     || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
-            Vec3 velocity = entity.getDeltaMovement();
-            double speedSquared = velocity.lengthSqr();
+            Vec3 projectileVelocity = entity.getDeltaMovement();
+            Vec3 relativeVelocity = projectileVelocity.subtract(playerVelocity);
+            double speedSquared = relativeVelocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
-            Vec3 relative = playerPoint.subtract(entity.position());
-            double t = relative.dot(velocity) / speedSquared;
+            Vec3 relativePosition = entity.position().subtract(playerPoint);
+            double t = -relativePosition.dot(relativeVelocity) / speedSquared;
             if (t < 0.0 || t > horizon) continue;
-            Vec3 closest = entity.position().add(velocity.scale(t));
-            if (closest.distanceTo(playerPoint) <= radius) { incoming = true; break; }
+            Vec3 closestSeparation = relativePosition.add(relativeVelocity.scale(t));
+            if (closestSeparation.length() <= radius) { incoming = true; break; }
         }
         if (incoming) {
             STATUS.put(id, "Incoming arrow");
