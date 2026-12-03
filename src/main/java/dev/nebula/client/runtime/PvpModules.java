@@ -41,7 +41,7 @@ public final class PvpModules {
             num("autoarmor_delay", "Equip delay", 4, 1, 20, " ticks"),
             flag("autoarmor_anti_break", "Skip armor near breaking", true),
             flag("autoarmor_ignore_elytra", "Keep equipped elytra", true)),
-        mod("AutoCity", "Combat-related mining automation. Nebula-native runtime pending."),
+        mod("AutoCity", "Manual mining assist: recognizes obsidian, crying obsidian, or ender chest under the crosshair when a hotbar pickaxe is available; never mines automatically."),
         mod("AutoEXP", "Warns when damaged equipment can be repaired and XP bottles are available; does not consume items.",
             num("autoexp_durability", "Low durability warning threshold", 60, 10, 90, " percent")),
         mod("AutoLog", "Warns when health reaches a configured danger threshold; does not disconnect automatically.",
