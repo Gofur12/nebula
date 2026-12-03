@@ -1066,6 +1066,14 @@ public final class NebulaPvp {
         }
         if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
 
+        // AutoTrap's source whitelist defaults to obsidian and crying obsidian only.
+        java.util.function.Predicate<net.minecraft.world.item.ItemStack> blocks =
+                stack -> stack.is(Items.OBSIDIAN) || stack.is(Items.CRYING_OBSIDIAN);
+        if (PvpUtil.hotbar(mc.player.getInventory(), blocks) < 0) {
+            STATUS.put(id, "No obsidian or crying obsidian in hotbar");
+            return;
+        }
+
         AABB box = target.getBoundingBox();
         double epsilon = 1.0E-5;
         LinkedHashSet<BlockPos> corners = new LinkedHashSet<>();
@@ -1139,7 +1147,7 @@ public final class NebulaPvp {
         for (BlockPos pos : positions) {
             if (placed >= budget) break;
             if (!PvpUtil.claim(budget)) break;
-            if (PvpUtil.place(mc, pos, PvpUtil.OBSIDIAN)) {
+            if (PvpUtil.place(mc, pos, blocks)) {
                 placed++;
                 autoTrapPlaced = true;
             }
