@@ -1,0 +1,292 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
+import dev.nebula.client.theme.Theme;
+import dev.nebula.client.theme.ThemeManager;
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiMode;
+import dev.nebula.client.ui.UiState;
+import dev.nebula.client.ui.render.Draw;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Theme, font, liquid glass, scale, animation, keybind and reset: one page used by both layouts. */
+public final class SettingsPage {
+    private SettingsPage() {}
+
+    public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        String id = "scroll:settings";
+        int top = ui.beginScroll(id, x, y, w, h);
+        int px = x + 4, pw = w - 14;
+        int cy = top + 2;
+        NebulaConfig c = ui.cfg;
+
+        cy = themeSection(ui, st, px, cy, pw, c);
+        cy += 8;
+        cy = fontSection(ui, st, px, cy, pw, c);
+        cy += 8;
+        cy = glassSection(ui, px, cy, pw, c);
+        cy += 8;
+        cy = interfaceSection(ui, px, cy, pw, c);
+        cy += 8;
+        cy = menusSection(ui, px, cy, pw, c);
+        cy += 8;
+        cy = ui.section("Keybind", px, cy, pw);
+        cy = KeybindPanel.render(ui, st, px, cy, pw);
+        cy += 8;
+        cy = resetSection(ui, st, px, cy, pw, c);
+        ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    // ------------------------------------------------------------------ theme
+
+    private static int themeSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Theme", x, y, w);
+        List<Theme> all = new ArrayList<>(ThemeManager.BUILT_IN);
+        all.add(ThemeManager.custom());
+        int cw = (w - 6) / 2;
+        for (int i = 0; i < all.size(); i++) {
+            Theme t = all.get(i);
+            int cx = x + (i % 2) * (cw + 6);
+            int ry = cy + (i / 2) * 34;
+            boolean sel = t.id().equals(c.theme);
+            int e = ui.squish("th:" + t.id());
+            ui.card(cx - e, ry - e, cw + 2 * e, 28 + 2 * e, 8, sel);
+            Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, 8, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+            ui.text(ui.fit(t.name(), cw - 34), cx + 28, ry + 10, Ui.TEXT);
+            if (ui.tap("th:" + t.id(), cx, ry, cw, 28)) {
+                c.theme = t.id();
+                if (!ThemeManager.CUSTOM_ID.equals(t.id())) ThemeManager.discardDraft();
+            }
+        }
+        cy += ((all.size() + 1) / 2) * 34 + 4;
+
+        ui.text("Glow", x + 4, cy + 2, Ui.TEXT);
+        c.glowEnabled = ui.toggle("set:glowEnabled", x + w - 30, cy, c.glowEnabled);
+        cy += 20;
+
+        if (ThemeManager.CUSTOM_ID.equals(c.theme)) {
+            cy = customEditor(ui, st, x, cy, w);
+        }
+        return cy;
+    }
+
+    private static int customEditor(Ui ui, UiState st, int x, int y, int w) {
+        int cy = y;
+        String[] names = {"Background", "Accent", "Gradient"};
+        int bw = (w - 8) / 3;
+        for (int i = 0; i < 3; i++) {
+            int bx = x + i * (bw + 4);
+            boolean sel = st.colorSlot == i;
+            int e = ui.squish("slot:" + i);
+            ui.card(bx - e, cy - e, bw + 2 * e, 20 + 2 * e, 8, sel);
+            Draw.round(ui.g, bx + 5, cy + 6, 8, 8, 4, 0xFF000000 | ThemeManager.draftColor(i));
+            ui.text(ui.fit(names[i], bw - 20), bx + 16, cy + 6, sel ? Ui.TEXT : Ui.DIM);
+            if (ui.tap("slot:" + i, bx, cy, bw, 20)) st.colorSlot = i;
+        }
+        cy += 28;
+
+        int rgb = ThemeManager.draftColor(st.colorSlot);
+        int[] ch = {(rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255};
+        String[] cn = {"R", "G", "B"};
+        boolean changed = false;
+        for (int i = 0; i < 3; i++) {
+            ui.text(cn[i], x + 4, cy + 2, Ui.DIM);
+            int v = ui.slider("set:rgb" + i, x + 18, cy, w - 58, ch[i], 0, 255);
+            ui.textRight(String.valueOf(v), x + w - 4, cy + 2, Ui.TEXT);
+            if (v != ch[i]) {
+                ch[i] = v;
+                changed = true;
+            }
+            cy += 18;
+        }
+        if (changed) ThemeManager.setDraftColor(st.colorSlot, (ch[0] << 16) | (ch[1] << 8) | ch[2]);
+        ui.text(String.format("#%06X", ThemeManager.draftColor(st.colorSlot)), x + 4, cy + 2, Ui.DIM);
+        cy += 16;
+
+        // live preview of the draft
+        Theme t = ThemeManager.custom();
+        Draw.roundGradient(ui.g, x, cy, w, 40, 10, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
+        Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, 9, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+        ui.textCentered("Preview", x + 43, cy + 16, 0xFFFFFFFF);
+        ui.text("Live", x + w - 8 - ui.tw("Live"), cy + 16, Ui.DIM);
+        Draw.outline(ui.g, x, cy, w, 40, 10, Draw.argb(t.accent(), 0.6f));
+        cy += 48;
+
+        int half = (w - 6) / 2;
+        boolean dirty = ThemeManager.hasDraft();
+        if (ui.button("set:saveTheme", x, cy, half, 20, dirty ? "Save Theme" : "Saved", dirty)) {
+            ThemeManager.commitDraft();
+            st.toast("Custom theme saved", false);
+        }
+        if (ui.button("set:revertTheme", x + half + 6, cy, half, 20, "Revert", false)) {
+            ThemeManager.discardDraft();
+        }
+        return cy + 26;
+    }
+
+    // ------------------------------------------------------------------ font
+
+    private static int fontSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Font", x, y, w);
+        NebulaFont.Category[] cats = NebulaFont.Category.values();
+        int bw = (w - 8) / 3;
+        for (int i = 0; i < cats.length; i++) {
+            int bx = x + i * (bw + 4);
+            boolean sel = st.fontCategory == cats[i];
+            int e = ui.squish("cat:" + i);
+            ui.card(bx - e, cy - e, bw + 2 * e, 20 + 2 * e, 8, sel);
+            ui.textCentered(ui.fit(cats[i].label, bw - 4), bx + bw / 2, cy + 6, sel ? Ui.TEXT : Ui.DIM);
+            if (ui.tap("cat:" + i, bx, cy, bw, 20)) st.fontCategory = cats[i];
+        }
+        cy += 26;
+        for (NebulaFont f : NebulaFont.in(st.fontCategory)) {
+            boolean sel = f.id.equals(c.font);
+            int e = ui.squish("font:" + f.id);
+            ui.card(x - e, cy - e, w + 2 * e, 20 + 2 * e, 7, sel);
+            ui.textFont(f.display, f, x + 8, cy + 6, Ui.TEXT);
+            if (!FontManager.isBundled(f)) {
+                ui.textRight("fallback", x + w - 8, cy + 6, Draw.argb(0xA99BC7, 0.6f));
+            } else if (sel) {
+                ui.textRight("active", x + w - 8, cy + 6, 0xFFE9D5FF);
+            }
+            if (ui.tap("font:" + f.id, x, cy, w, 20)) {
+                c.font = f.id;
+                FontManager.clearCaches();
+            }
+            cy += 23;
+        }
+        cy += 3;
+        ui.card(x, cy, w, 42, 8, false);
+        ui.paragraph("The quick brown fox jumps over the lazy dog 0123456789", x + 8, cy + 7, w - 16, Ui.TEXT);
+        cy += 48;
+        ui.text("Fonts: SIL OFL 1.1. Missing files fall back to the default font.", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
+        return cy + ui.th() + 2;
+    }
+
+    // ------------------------------------------------------------------ glass
+
+    private static int glassSection(Ui ui, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Liquid Glass", x, y, w);
+        ui.text("Liquid Glass", x + 4, cy + 2, Ui.TEXT);
+        c.liquidGlass = ui.toggle("set:glass", x + w - 30, cy, c.liquidGlass);
+        cy += 20;
+        if (!c.liquidGlass) {
+            ui.text("OFF: solid dark surfaces", x + 4, cy, Ui.DIM);
+            cy += 14;
+        }
+        cy = sliderRow(ui, "set:blur", "Blur Strength", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
+        cy = sliderRow(ui, "set:transp", "Transparency", x, cy, w, c.transparency, 0, 100, "%", v -> c.transparency = v);
+        cy = sliderRow(ui, "set:gstr", "Glass Strength", x, cy, w, c.glassStrength, 0, 100, "%", v -> c.glassStrength = v);
+        cy = sliderRow(ui, "set:glow", "Glow Intensity", x, cy, w, c.glow, 0, 100, "%", v -> c.glow = v);
+        ui.text("Glossy highlight", x + 4, cy + 2, Ui.TEXT);
+        c.glossyEnabled = ui.toggle("set:glossy", x + w - 30, cy, c.glossyEnabled);
+        cy += 20;
+        ui.text("Blur uses a light frosted fallback (no shader).", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
+        return cy + ui.th() + 2;
+    }
+
+    // ------------------------------------------------------------------ interface
+
+    private static int interfaceSection(Ui ui, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Interface", x, y, w);
+        cy = sliderRow(ui, "set:scale", "UI Scale", x, cy, w, c.uiScale, 60, 140, "%", v -> c.uiScale = v);
+        ui.text("Animations", x + 4, cy + 2, Ui.TEXT);
+        c.animations = ui.toggle("set:anim", x + w - 30, cy, c.animations);
+        cy += 20;
+        cy = sliderRow(ui, "set:animspeed", "Animation Speed", x, cy, w, c.animSpeed, 50, 200, "%", v -> c.animSpeed = v);
+        ui.text("Adaptive UI Effects", x + 4, cy + 2, Ui.TEXT);
+        c.adaptiveUi = ui.toggle("set:adaptive", x + w - 30, cy, c.adaptiveUi);
+        cy += 20;
+        cy = sliderRow(ui, "set:targetfps", "Animation FPS Target", x, cy, w, c.targetUiFps, 30, 144, " FPS", v -> c.targetUiFps = v);
+        ui.text("Effects Quality", x + 4, cy, Ui.TEXT);
+        cy += 14;
+        String[] qn = {"Low", "Medium", "High"};
+        int qw = (w - 8) / 3;
+        for (int i = 0; i < 3; i++) {
+            int bx = x + i * (qw + 4);
+            int e = ui.squish("q:" + i);
+            ui.card(bx - e, cy - e, qw + 2 * e, 20 + 2 * e, 8, c.quality == i);
+            ui.textCentered(qn[i], bx + qw / 2, cy + 6, c.quality == i ? Ui.TEXT : Ui.DIM);
+            if (ui.tap("q:" + i, bx, cy, qw, 20)) c.quality = i;
+        }
+        cy += 24;
+        cy = ui.paragraph("Low = best FPS: no glow, stars or soft light. Use it on slow phones.", x + 2, cy, w - 4, Draw.argb(0xA99BC7, 0.6f));
+        cy += 6;
+        ui.text("Sound", x + 4, cy + 2, Ui.TEXT);
+        c.sound = ui.toggle("set:sound", x + w - 30, cy, c.sound);
+        cy += 20;
+        cy = sliderRow(ui, "set:volume", "Sound Volume", x, cy, w, c.soundVolume, 0, 100, "%", v -> c.soundVolume = v);
+        ui.text("Module Sounds", x + 4, cy + 2, Ui.TEXT);
+        c.moduleSounds = ui.toggle("set:modulesounds", x + w - 30, cy, c.moduleSounds);
+        cy += 20;
+        ui.text("Module Notifications", x + 4, cy + 2, Ui.TEXT);
+        c.moduleNotifications = ui.toggle("set:notifications", x + w - 30, cy, c.moduleNotifications);
+        cy += 20;
+        ui.text("Auto Save Settings", x + 4, cy + 2, Ui.TEXT);
+        c.autoSave = ui.toggle("set:autosave", x + w - 30, cy, c.autoSave);
+        cy += 20;
+        ui.text("Enable HUD", x + 4, cy + 2, Ui.TEXT);
+        c.hudEnabled = ui.toggle("set:hud", x + w - 30, cy, c.hudEnabled);
+        cy += 20;
+        ui.text("Sounds follow the selected theme.", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
+        cy += ui.th() + 2;
+        return cy;
+    }
+
+    private static int menusSection(Ui ui, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Minecraft Menus", x, y, w);
+        ui.text("Nebula Title Screen", x + 4, cy + 2, Ui.TEXT);
+        c.nebulaTitle = ui.toggle("set:title", x + w - 30, cy, c.nebulaTitle);
+        cy += 20;
+        ui.text("Style Minecraft Menus", x + 4, cy + 2, Ui.TEXT);
+        c.menuSkin = ui.toggle("set:skin", x + w - 30, cy, c.menuSkin);
+        cy += 20;
+        cy = ui.paragraph("Title screen applies next time it opens. Style recolours backgrounds and plain "
+                + "buttons of world list, create world, multiplayer, options and Mod Menu.", x + 2, cy, w - 4,
+                Draw.argb(0xA99BC7, 0.6f));
+        return cy;
+    }
+
+    private interface IntSetter {
+        void set(int v);
+    }
+
+    private static int sliderRow(Ui ui, String id, String label, int x, int y, int w, int value, int min, int max,
+                                 String suffix, IntSetter setter) {
+        ui.text(label, x + 4, y, Ui.TEXT);
+        ui.textRight(value + suffix, x + w - 4, y, Ui.DIM);
+        int v = ui.slider(id, x + 4, y + 12, w - 8, value, min, max);
+        if (v != value) setter.set(v);
+        return y + 30;
+    }
+
+    // ------------------------------------------------------------------ reset
+
+    private static int resetSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Reset", x, y, w);
+        boolean armed = st.armed("reset:settings");
+        if (ui.button("set:reset", x, cy, w, 22, armed ? "Click again to confirm" : "Reset Settings", armed)) {
+            if (st.confirm("reset:settings")) {
+                c.resetSettings();
+                ThemeManager.discardDraft();
+                FontManager.clearCaches();
+                NebulaConfig.save();
+                st.toast("Settings reset", false);
+            }
+        }
+        cy += 28;
+        if (st.mode == UiMode.IN_GAME) {
+            if (ui.button("set:resetpos", x, cy, w, 22, "Reset Panel Position", false)) {
+                c.resetPanelPosition();
+                NebulaConfig.save();
+                st.toast("Panel position reset", false);
+            }
+            cy += 28;
+        }
+        return cy;
+    }
+}

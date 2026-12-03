@@ -1,0 +1,920 @@
+package dev.nebula.client.runtime;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.nebula.client.NebulaClient;
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.input.NebulaKeybinds;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Trigger Bot, Auto Farm, Auto Mining and hotbar Macros. Everything here is gated by
+ * {@link NebulaPolicyGate}. There is deliberately no aim assist, no randomised timing and
+ * nothing that tries to look like a human: delays are fixed, user-set tick counts.
+ */
+public final class NebulaAutomation {
+    public static final String TRIGGER_BOT = "trigger_bot";
+    public static final String MACRO_CRYSTAL = "macro_end_crystal";
+    public static final String MACRO_MACE = "macro_mace";
+    public static final String MACRO_ANCHOR = "macro_respawn_anchor";
+    public static final String AUTO_FARM = "auto_farm";
+    public static final String AUTO_MINING = "auto_mining";
+    public static final String CRYSTAL_ASSIST = "crystal_assist";
+
+    private enum Kind { SELECT, USE, ATTACK }
+
+    private record Step(Kind kind, Item item) {
+        static Step select(Item i) { return new Step(Kind.SELECT, i); }
+        static Step use() { return new Step(Kind.USE, null); }
+        static Step attack() { return new Step(Kind.ATTACK, null); }
+    }
+
+    // ---- keybinds (unbound by default; they appear in Minecraft's Controls under "Nebula Client") ----
+    private static KeyMapping keyPanic, keyTrigger, keyCrystal, keyMace, keyAnchor, keyFarm, keyMining, keyCrystalAssist;
+
+    /** One rebindable key per module; shown on the Nebula Keybind page. */
+    public record KeyEntry(String id, String label, KeyMapping mapping) {}
+    private static final List<KeyEntry> KEYS = new ArrayList<>();
+    public static List<KeyEntry> keyEntries() { return KEYS; }
+
+    // ---- state ----
+    private static List<Step> macro = List.of();
+    private static String macroId = "";
+    private static int macroIndex;
+    private static int macroWait;
+    private static int macroAttackWaitTicks;
+    private static int targetTicks;
+    private static int lastTargetId = Integer.MIN_VALUE;
+    private static volatile String triggerStatus = "Off";
+    private static volatile String macroStatus = "Idle";
+    private static boolean failedOnce;
+
+    // Auto Farm
+    private static final int FARM_DELAY_TICKS = 1;
+    private static final float FARM_PLAYER_STOP_DISTANCE = 8.0F;
+    private static BlockPos farmCenter;
+    private static BlockPos farmReplant;
+    private static Item farmSeed;
+    private static int farmWait;
+    private static volatile String farmStatus = "Off";
+    private static long ticks;
+    private static final Map<BlockPos, Long> farmBlacklist = new HashMap<>();
+    private static boolean farmWalking;
+    private static Vec3 farmLastPos;
+    private static int farmStuckCalls;
+
+    // Auto Mining
+    private static final Direction[] MINING_DIRS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+    private static final float[] MINING_YAWS = {180F, 270F, 0F, 90F};
+    private static boolean miningStarted;
+    private static boolean miningWalking;
+    private static BlockPos miningTarget;
+    private static BlockPos miningGoal;
+    private static int miningScanWait;
+    private static volatile String miningStatus = "Off";
+
+    private NebulaAutomation() {}
+
+    public static String triggerStatus() { return triggerStatus; }
+    public static String macroStatus() { return macroStatus; }
+    public static String farmStatus() { return farmStatus; }
+    public static String miningStatus() { return miningStatus; }
+    public static String crystalStatus() { return crystalStatus; }
+
+    public static void initialize() {
+        keyPanic = key("panic", "Panic (stop all)");
+        keyTrigger = key(TRIGGER_BOT, "Trigger Bot");
+        keyFarm = key(AUTO_FARM, "Auto Farm");
+        keyMining = key(AUTO_MINING, "Auto Mining");
+        keyCrystalAssist = key(CRYSTAL_ASSIST, "Crystal Assist");
+        keyCrystal = key(MACRO_CRYSTAL, "Macro End Crystal");
+        keyMace = key(MACRO_MACE, "Macro Mace");
+        keyAnchor = key(MACRO_ANCHOR, "Macro Respawn Anchor");
+        restoreKeys();
+        ClientTickEvents.END_CLIENT_TICK.register(NebulaAutomation::tick);
+    }
+
+    private static KeyMapping key(String id, String label) {
+        KeyMapping m = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.nebulaclient." + id, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, NebulaKeybinds.CATEGORY));
+        KEYS.add(new KeyEntry(id, label, m));
+        return m;
+    }
+
+    /** Applies the keys stored in the config (also called after a profile is loaded). */
+    public static void restoreKeys() {
+        Minecraft mc = Minecraft.getInstance();
+        boolean changed = false;
+        for (KeyEntry e : KEYS) {
+            String stored = NebulaConfig.get().moduleKeys.get(e.id());
+            if (stored == null) continue;
+            try {
+                InputConstants.Key k = InputConstants.getKey(stored);
+                if (k != null && !k.getName().equals(e.mapping().saveString())) {
+                    e.mapping().setKey(k);
+                    changed = true;
+                }
+            } catch (Exception ex) {
+                NebulaClient.LOGGER.warn("Ignoring invalid stored key '{}' for {}", stored, e.id());
+            }
+        }
+        if (changed) {
+            KeyMapping.resetMapping();
+            if (mc.options != null) mc.options.save();
+        }
+    }
+
+    /** Rebinds a module key and records it in the config. */
+    public static void bindKey(String id, InputConstants.Key key) {
+        for (KeyEntry e : KEYS) {
+            if (!e.id().equals(id)) continue;
+            e.mapping().setKey(key);
+            KeyMapping.resetMapping();
+            NebulaConfig.get().moduleKeys.put(id, key.getName());
+            NebulaConfig.save();
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.options != null) mc.options.save();
+            return;
+        }
+    }
+
+    private static boolean enabled(String id) {
+        return NebulaConfig.get().moduleStates.getOrDefault(id, false);
+    }
+
+    // ------------------------------------------------------------------ tick
+
+    private static void tick(Minecraft mc) {
+        ticks++;
+        try {
+            handleKeys(mc);
+            if (mc.player == null || mc.level == null || mc.gameMode == null) {
+                triggerStatus = enabled(TRIGGER_BOT) ? "Waiting: not in a world" : "Off";
+                return;
+            }
+            boolean allowed = NebulaPolicyGate.allowed();
+            if (!allowed) {
+                // A denied server must not leave modules armed for automatic reactivation later.
+                stopAllAndDisable(mc);
+                String blocked = NebulaPolicyGate.status().text();
+                triggerStatus = blocked;
+                farmStatus = blocked;
+                miningStatus = blocked;
+                return;
+            }
+            tickMacro(mc);
+            tickTriggerBot(mc);
+            tickAutoFarm(mc);
+            tickAutoMining(mc);
+            tickCrystalAssist(mc);
+            NebulaPvp.tick(mc);
+        } catch (Throwable t) {
+            // One log line, then the automation modules switch themselves off.
+            if (!failedOnce) {
+                failedOnce = true;
+                NebulaClient.LOGGER.error("Nebula automation failed; disabling Auto/Trigger/Macro modules", t);
+            }
+            for (String id : new String[]{TRIGGER_BOT, MACRO_CRYSTAL, MACRO_MACE, MACRO_ANCHOR,
+                    AUTO_FARM, AUTO_MINING, CRYSTAL_ASSIST}) {
+                NebulaConfig.get().moduleStates.put(id, false);
+            }
+            macro = List.of();
+            releaseWalk(mc);
+            releaseFarmWalk(mc);
+            NebulaPvp.stopAll(mc);
+            NebulaPvp.disableAll();
+            triggerStatus = "Disabled after an internal error (see log)";
+        }
+    }
+
+    private static void handleKeys(Minecraft mc) {
+        while (keyPanic.consumeClick()) stopAll(mc, true);
+        while (keyTrigger.consumeClick()) toggle(mc, TRIGGER_BOT, "Trigger Bot");
+        while (keyFarm.consumeClick()) toggle(mc, AUTO_FARM, "Auto Farm");
+        while (keyMining.consumeClick()) toggle(mc, AUTO_MINING, "Auto Mining");
+        while (keyCrystalAssist.consumeClick()) toggle(mc, CRYSTAL_ASSIST, "Crystal Assist");
+        while (keyCrystal.consumeClick()) startMacro(mc, MACRO_CRYSTAL);
+        while (keyMace.consumeClick()) startMacro(mc, MACRO_MACE);
+        while (keyAnchor.consumeClick()) startMacro(mc, MACRO_ANCHOR);
+    }
+
+    private static void toggle(Minecraft mc, String id, String label) {
+        boolean next = !enabled(id);
+        if (next && mc.player != null && !NebulaPolicyGate.allowed()) {
+            say(mc, label + ": " + NebulaPolicyGate.status().text());
+            return;
+        }
+        NebulaConfig.get().moduleStates.put(id, next);
+        NebulaConfig.save();
+        say(mc, label + (next ? " ON" : " OFF"));
+    }
+
+    // ------------------------------------------------------------------ emergency stop
+
+    /** Stops macros and turns the bots off. {@code announce} shows a short message. */
+    public static void stopAll(Minecraft mc, boolean announce) {
+        macro = List.of();
+        macroId = "";
+        macroIndex = 0;
+        macroWait = 0;
+        targetTicks = 0;
+        lastTargetId = Integer.MIN_VALUE;
+        macroStatus = "Idle";
+        farmCenter = null;
+        farmReplant = null;
+        farmWait = 0;
+        releaseFarmWalk(mc);
+        resetMining(mc);
+        resetCrystal(mc);
+        NebulaPvp.stopAll(mc);
+        if (announce) {
+            // The emergency key also switches the automation modules off, not just the running macro.
+            NebulaConfig cfg = NebulaConfig.get();
+            cfg.moduleStates.put(TRIGGER_BOT, false);
+            cfg.moduleStates.put(AUTO_FARM, false);
+            cfg.moduleStates.put(AUTO_MINING, false);
+            cfg.moduleStates.put(CRYSTAL_ASSIST, false);
+            NebulaPvp.disableAll();
+            NebulaConfig.save();
+            say(mc, "Nebula: all bots and macros stopped");
+        }
+    }
+
+    /**
+     * Stops every automation action and disarms every automation module.
+     * Used when the world/server changes or the policy gate denies this server, so
+     * previously enabled modules cannot silently resume in a different session.
+     */
+    public static void stopAllAndDisable(Minecraft mc) {
+        stopAll(mc, false);
+        NebulaConfig cfg = NebulaConfig.get();
+        boolean changed = false;
+        for (String id : new String[]{TRIGGER_BOT, MACRO_CRYSTAL, MACRO_MACE,
+                MACRO_ANCHOR, AUTO_FARM, AUTO_MINING, CRYSTAL_ASSIST}) {
+            if (cfg.moduleStates.getOrDefault(id, false)) {
+                cfg.moduleStates.put(id, false);
+                changed = true;
+            }
+        }
+        if (NebulaPvp.disableAll()) changed = true;
+        if (changed) NebulaConfig.save();
+        triggerStatus = "Off";
+        macroStatus = "Idle";
+        farmStatus = "Off";
+        miningStatus = "Off";
+    }
+
+    // ------------------------------------------------------------------ macros
+
+    private static void startMacro(Minecraft mc, String id) {
+        if (mc.player == null) return;
+        if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
+        if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
+        if (!macro.isEmpty()) { say(mc, "A macro is already running"); return; }
+        List<Step> steps = new ArrayList<>();
+        switch (id) {
+            case MACRO_CRYSTAL -> {
+                // Aim at the block you want to build on. The macro never moves the camera.
+                steps.add(Step.select(Items.OBSIDIAN)); steps.add(Step.use());
+                steps.add(Step.select(Items.END_CRYSTAL)); steps.add(Step.use());
+                steps.add(Step.attack());
+            }
+            case MACRO_MACE -> {
+                steps.add(Step.select(Items.MACE)); steps.add(Step.attack());
+            }
+            case MACRO_ANCHOR -> {
+                steps.add(Step.select(Items.RESPAWN_ANCHOR)); steps.add(Step.use());
+                steps.add(Step.select(Items.GLOWSTONE)); steps.add(Step.use());
+                steps.add(Step.select(Items.RESPAWN_ANCHOR)); steps.add(Step.use());
+            }
+            default -> { return; }
+        }
+        macro = steps;
+        macroId = id;
+        macroIndex = 0;
+        macroWait = 0;
+        macroAttackWaitTicks = 0;
+        macroStatus = "Running";
+    }
+
+    private static void tickMacro(Minecraft mc) {
+        if (macro.isEmpty()) return;
+        if (mc.screen != null) { abortMacro(mc, "A screen opened"); return; }
+        if (macroWait > 0) { macroWait--; return; }
+        Step step = macro.get(macroIndex);
+        var player = mc.player;
+        switch (step.kind()) {
+            case SELECT -> {
+                int slot = hotbarSlot(player.getInventory(), step.item());
+                if (slot < 0) { abortMacro(mc, "Missing in hotbar: " + step.item().getDescriptionId()); return; }
+                player.getInventory().setSelectedSlot(slot);
+            }
+            case USE -> {
+                if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+                    mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, bhr);
+                } else {
+                    mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                }
+                player.swing(InteractionHand.MAIN_HAND);
+            }
+            case ATTACK -> {
+                // Same rule as a normal attack: wait for a full cooldown, give up after 2 s.
+                if (player.getAttackStrengthScale(0.0F) < 1.0F) {
+                    if (++macroAttackWaitTicks > 40) abortMacro(mc, "Attack cooldown did not recover");
+                    return;
+                }
+                if (mc.hitResult instanceof EntityHitResult ehr) {
+                    mc.gameMode.attack(player, ehr.getEntity());
+                    player.swing(InteractionHand.MAIN_HAND);
+                } else {
+                    abortMacro(mc, "No target under the crosshair");
+                    return;
+                }
+            }
+        }
+        macroIndex++;
+        macroAttackWaitTicks = 0;
+        if (macroIndex >= macro.size()) {
+            macro = List.of();
+            macroStatus = "Done";
+        } else {
+            macroWait = Math.max(1, NebulaConfig.get().macroStepDelay);
+        }
+    }
+
+    private static void abortMacro(Minecraft mc, String reason) {
+        macro = List.of();
+        macroStatus = "Stopped: " + reason;
+        say(mc, "Macro stopped: " + reason);
+    }
+
+    private static int hotbarSlot(Inventory inv, Item item) {
+        for (int i = 0; i < 9; i++) if (inv.getItem(i).is(item)) return i;
+        return -1;
+    }
+
+    // ------------------------------------------------------------------ trigger bot
+
+    private static void tickTriggerBot(Minecraft mc) {
+        if (!enabled(TRIGGER_BOT)) { triggerStatus = "Off"; targetTicks = 0; return; }
+        if (mc.screen != null) { triggerStatus = "Paused: screen open"; return; }
+        NebulaConfig cfg = NebulaConfig.get();
+        var player = mc.player;
+        if (!(mc.hitResult instanceof EntityHitResult ehr)) {
+            triggerStatus = "Active: waiting for target";
+            targetTicks = 0;
+            lastTargetId = Integer.MIN_VALUE;
+            return;
+        }
+        Entity e = ehr.getEntity();
+        if (!validTarget(player, e, cfg)) {
+            triggerStatus = "Active: waiting for target";
+            targetTicks = 0;
+            return;
+        }
+        if (cfg.triggerOnlyWeapon && !holdingWeapon(player.getMainHandItem())) {
+            triggerStatus = "Active: not holding a weapon";
+            return;
+        }
+        if (player.distanceTo(e) > cfg.triggerMaxDistance) {
+            triggerStatus = "Active: target too far";
+            return;
+        }
+        if (e.getId() != lastTargetId) { lastTargetId = e.getId(); targetTicks = 0; }
+        targetTicks++;
+        if (targetTicks <= cfg.triggerDelay) { triggerStatus = "Active: delay"; return; }
+        if (player.getAttackStrengthScale(0.0F) < 1.0F) { triggerStatus = "Active: cooldown"; return; }
+        mc.gameMode.attack(player, e);
+        player.swing(InteractionHand.MAIN_HAND);
+        targetTicks = 0;
+        triggerStatus = "Active: attacked";
+    }
+
+    private static boolean validTarget(Player self, Entity e, NebulaConfig cfg) {
+        if (!(e instanceof LivingEntity le) || !le.isAlive() || e == self) return false;
+        if (e instanceof Player other) {
+            if (!cfg.triggerPlayers) return false;
+            String name = other.getGameProfile().name().toLowerCase(Locale.ROOT);
+            for (String f : cfg.triggerFriends) if (f.trim().toLowerCase(Locale.ROOT).equals(name)) return false;
+            return true;   // the gate already limited us to singleplayer / own LAN / allowlisted servers
+        }
+        return e instanceof Enemy;
+    }
+
+    private static boolean holdingWeapon(ItemStack s) {
+        return s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.is(Items.MACE) || s.is(Items.TRIDENT);
+    }
+
+    // ------------------------------------------------------------------ shared bot helpers
+
+    private static void stopModule(Minecraft mc, String id, String label, String reason) {
+        NebulaConfig.get().moduleStates.put(id, false);
+        NebulaConfig.save();
+        say(mc, label + " stopped: " + reason);
+        if (AUTO_FARM.equals(id)) { releaseFarmWalk(mc); farmCenter = null; farmReplant = null; farmStatus = "Stopped: " + reason; }
+        if (AUTO_MINING.equals(id)) { resetMining(mc); miningStatus = "Stopped: " + reason; }
+    }
+
+    private static double reach(Minecraft mc) {
+        return Math.min(4.0D, mc.player.blockInteractionRange());
+    }
+
+    // ------------------------------------------------------------------ auto farm
+
+    private static Item seedFor(BlockState state) {
+        if (state.is(Blocks.WHEAT)) return Items.WHEAT_SEEDS;
+        if (state.is(Blocks.CARROTS)) return Items.CARROT;
+        if (state.is(Blocks.POTATOES)) return Items.POTATO;
+        if (state.is(Blocks.BEETROOTS)) return Items.BEETROOT_SEEDS;
+        return null;
+    }
+
+    private static void tickAutoFarm(Minecraft mc) {
+        if (!enabled(AUTO_FARM)) {
+            if (farmWalking) releaseFarmWalk(mc);
+            farmCenter = null; farmReplant = null; farmStatus = "Off";
+            return;
+        }
+        if (mc.screen != null) { releaseFarmWalk(mc); farmStatus = "Paused: screen open"; return; }
+        var p = mc.player;
+        var level = mc.level;
+        NebulaConfig cfg = NebulaConfig.get();
+        if (farmCenter == null) farmCenter = p.blockPosition();   // the area is centred where you switched it on
+        for (Player other : level.players()) {
+            if (other != p && other.distanceTo(p) < FARM_PLAYER_STOP_DISTANCE) {
+                stopModule(mc, AUTO_FARM, "Auto Farm", "another player is nearby");
+                return;
+            }
+        }
+        if (p.getInventory().getFreeSlot() < 0) {
+            stopModule(mc, AUTO_FARM, "Auto Farm", "inventory is full");
+            return;
+        }
+        if (farmWait > 0) { farmWait--; return; }
+        farmWait = FARM_DELAY_TICKS;
+
+        if (farmReplant != null) {
+            BlockPos at = farmReplant;
+            farmReplant = null;
+            if (level.getBlockState(at).isAir() && level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
+                int slot = hotbarSlot(p.getInventory(), farmSeed);
+                if (slot < 0) { stopModule(mc, AUTO_FARM, "Auto Farm", "no seeds for replanting in the hotbar"); return; }
+                p.getInventory().setSelectedSlot(slot);
+                BlockPos soil = at.below();
+                Vec3 hit = Vec3.atCenterOf(soil).add(0.0D, 0.5D, 0.0D);
+                mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.UP, soil, false));
+                p.swing(InteractionHand.MAIN_HAND);
+                farmStatus = "Active: replanted";
+            }
+            return;
+        }
+
+        int r = cfg.farmRadius;
+        double reach = reach(mc);
+        Vec3 eye = p.getEyePosition();
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dz = -r; dz <= r; dz++) {
+                    BlockPos pos = p.blockPosition().offset(dx, dy, dz);
+                    BlockState st = level.getBlockState(pos);
+                    if (!(st.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(st) || seedFor(st) == null) continue;
+                    double d = eye.distanceTo(Vec3.atCenterOf(pos));
+                    if (d <= reach && d < bestDist) { best = pos; bestDist = d; }
+                }
+            }
+        }
+        if (best == null) {
+            // Nothing in reach: walk to the nearest mature crop in the area, or back to the centre to wait.
+            BlockPos far = null;
+            double farDist = Double.MAX_VALUE;
+            for (int dx = -r; dx <= r; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    for (int dz = -r; dz <= r; dz++) {
+                        BlockPos pos = p.blockPosition().offset(dx, dy, dz);
+                        BlockState st = level.getBlockState(pos);
+                        if (!(st.getBlock() instanceof CropBlock crop) || !crop.isMaxAge(st) || seedFor(st) == null) continue;
+                        Long until = farmBlacklist.get(pos);
+                        if (until != null && until > ticks) continue;
+                        double d = p.position().distanceTo(Vec3.atCenterOf(pos));
+                        if (d < farDist) { far = pos; farDist = d; }
+                    }
+                }
+            }
+            if (far != null) {
+                if (!walkToward(mc, far, 0.0D)) return;
+                farmStatus = "Active: walking to crops";
+            } else {
+                releaseFarmWalk(mc);
+                farmStatus = "Active: no mature crops within " + r + " blocks";
+            }
+            return;
+        }
+        releaseFarmWalk(mc);
+        farmSeed = seedFor(level.getBlockState(best));
+        mc.gameMode.startDestroyBlock(best, Direction.UP);
+        p.swing(InteractionHand.MAIN_HAND);
+        farmReplant = best;
+        farmStatus = "Active: harvested";
+    }
+
+    private static void releaseFarmWalk(Minecraft mc) {
+        if (farmWalking && mc.options != null) {
+            mc.options.keyUp.setDown(false);
+            mc.options.keyJump.setDown(false);
+        }
+        farmWalking = false;
+        farmLastPos = null;
+        farmStuckCalls = 0;
+    }
+
+    /**
+     * Walks toward a block: turns the player to face it and holds forward. Stops the module at lava
+     * or a ledge, and when stuck. @return true when already within {@code arrive} blocks (0 = never arrives,
+     * the caller stops walking itself once the target is in reach).
+     */
+    private static boolean walkToward(Minecraft mc, BlockPos target, double arrive) {
+        var p = mc.player;
+        var level = mc.level;
+        double dx = target.getX() + 0.5D - p.getX();
+        double dz = target.getZ() + 0.5D - p.getZ();
+        double horiz = Math.sqrt(dx * dx + dz * dz);
+        if (arrive > 0.0D && horiz <= arrive) { releaseFarmWalk(mc); return true; }
+        if (horiz < 0.05D) { releaseFarmWalk(mc); return true; }
+
+        p.setYRot((float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D));
+
+        BlockPos ahead = BlockPos.containing(p.getX() + dx / horiz * 0.9D, p.getY(), p.getZ() + dz / horiz * 0.9D);
+        BlockPos floor = ahead.below();
+        if (level.getFluidState(ahead).is(FluidTags.LAVA) || level.getFluidState(floor).is(FluidTags.LAVA)) {
+            stopModule(mc, AUTO_FARM, "Auto Farm", "lava ahead");
+            return false;
+        }
+        if (level.getFluidState(ahead).is(FluidTags.WATER) || level.getFluidState(floor).is(FluidTags.WATER)) {
+            // Do not wade into irrigation channels: skip this crop for a while and try another.
+            farmBlacklist.put(target, ticks + 400L);
+            releaseFarmWalk(mc);
+            return false;
+        }
+        if (level.getBlockState(floor).isAir() && level.getBlockState(floor.below()).isAir()) {
+            stopModule(mc, AUTO_FARM, "Auto Farm", "ledge ahead");
+            return false;
+        }
+
+        // Stuck detection: about 100 ticks without real movement.
+        Vec3 now = p.position();
+        if (farmLastPos != null && now.distanceTo(farmLastPos) < 0.05D) farmStuckCalls++;
+        else farmStuckCalls = 0;
+        farmLastPos = now;
+        if (farmStuckCalls > 30) {
+            farmBlacklist.put(target, ticks + 600L);   // give up on this crop, try another one
+            farmStuckCalls = 0;
+            releaseFarmWalk(mc);
+            return false;
+        }
+
+        mc.options.keyUp.setDown(true);
+        mc.options.keyJump.setDown(p.horizontalCollision && p.onGround());
+        farmWalking = true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ auto mining
+
+    public static final String[] ORE_NAMES = {"Coal", "Iron", "Copper", "Gold", "Redstone", "Lapis", "Diamond", "Emerald"};
+
+    private static boolean wantedOre(BlockState s, int mask) {
+        return ((mask & 1) != 0 && s.is(BlockTags.COAL_ORES))
+                || ((mask & 2) != 0 && s.is(BlockTags.IRON_ORES))
+                || ((mask & 4) != 0 && s.is(BlockTags.COPPER_ORES))
+                || ((mask & 8) != 0 && s.is(BlockTags.GOLD_ORES))
+                || ((mask & 16) != 0 && s.is(BlockTags.REDSTONE_ORES))
+                || ((mask & 32) != 0 && s.is(BlockTags.LAPIS_ORES))
+                || ((mask & 64) != 0 && s.is(BlockTags.DIAMOND_ORES))
+                || ((mask & 128) != 0 && s.is(BlockTags.EMERALD_ORES));
+    }
+
+    /** True when a straight line from the eyes reaches this exact block: what the player could actually see. */
+    private static boolean visible(Minecraft mc, BlockPos pos) {
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 to = Vec3.atCenterOf(pos);
+        BlockHitResult hit = mc.level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
+    }
+
+    private static boolean fluidAt(Minecraft mc, BlockPos pos) {
+        var f = mc.level.getFluidState(pos);
+        return f.is(FluidTags.LAVA) || f.is(FluidTags.WATER);
+    }
+
+    private static void releaseWalk(Minecraft mc) {
+        if (miningWalking && mc.options != null) {
+            mc.options.keyUp.setDown(false);
+            mc.options.keyJump.setDown(false);
+        }
+        miningWalking = false;
+    }
+
+    private static void resetMining(Minecraft mc) {
+        releaseWalk(mc);
+        if (miningTarget != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+        miningTarget = null;
+        miningGoal = null;
+        miningScanWait = 0;
+        miningStarted = false;
+    }
+
+    /** Nearest wanted ore you can actually see (line of sight, loaded chunks only), or null. */
+    private static BlockPos scanForOre(Minecraft mc, int mask, int radius) {
+        var level = mc.level;
+        Vec3 eye = mc.player.getEyePosition();
+        BlockPos base = BlockPos.containing(eye);
+        List<BlockPos> candidates = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dy = -radius; dy <= radius; dy++) {
+                for (int dz = -radius; dz <= radius; dz++) {
+                    BlockPos pos = base.offset(dx, dy, dz);
+                    if (wantedOre(level.getBlockState(pos), mask)) candidates.add(pos);
+                }
+            }
+        }
+        candidates.sort((x, y) -> Double.compare(
+                eye.distanceToSqr(Vec3.atCenterOf(x)), eye.distanceToSqr(Vec3.atCenterOf(y))));
+        int checks = 0;
+        for (BlockPos c : candidates) {
+            if (++checks > 16) break;
+            if (visible(mc, c)) return c;
+        }
+        return null;
+    }
+
+    private static void tickAutoMining(Minecraft mc) {
+        if (!enabled(AUTO_MINING)) {
+            if (miningStarted || miningTarget != null || miningWalking) resetMining(mc);
+            miningStatus = "Off";
+            return;
+        }
+        if (mc.screen != null) { releaseWalk(mc); miningStatus = "Paused: screen open"; return; }
+        var p = mc.player;
+        var level = mc.level;
+        NebulaConfig cfg = NebulaConfig.get();
+        miningStarted = true;
+
+        if (cfg.miningOres == 0) { releaseWalk(mc); miningStatus = "Pick at least one ore in the list"; return; }
+        if (p.getHealth() <= cfg.miningMinHealth) { stopModule(mc, AUTO_MINING, "Auto Mining", "health is low"); return; }
+        ItemStack tool = p.getMainHandItem();
+        if (tool.isDamageableItem() && tool.getMaxDamage() - tool.getDamageValue() <= cfg.miningMinDurability) {
+            stopModule(mc, AUTO_MINING, "Auto Mining", "tool is almost broken");
+            return;
+        }
+
+        double reach = reach(mc);
+        Vec3 eye = p.getEyePosition();
+
+        // Keep working on the block being broken until it is gone or out of reach.
+        if (miningTarget != null) {
+            if (level.getBlockState(miningTarget).isAir()) {
+                miningTarget = null;
+            } else if (eye.distanceTo(Vec3.atCenterOf(miningTarget)) > reach) {
+                mc.gameMode.stopDestroyBlock();
+                miningTarget = null;
+            } else {
+                mc.gameMode.continueDestroyBlock(miningTarget, Direction.UP);
+                p.swing(InteractionHand.MAIN_HAND);
+                miningStatus = "Active: mining";
+                return;
+            }
+        }
+
+        // Goal ore: keep it until it is mined, otherwise search (not every tick).
+        if (miningGoal != null && !wantedOre(level.getBlockState(miningGoal), cfg.miningOres)) miningGoal = null;
+        if (miningGoal == null) {
+            if (miningScanWait > 0) {
+                miningScanWait--;
+            } else {
+                miningGoal = scanForOre(mc, cfg.miningOres, cfg.miningSearchRadius);
+                miningScanWait = 30;
+            }
+        }
+
+        // Ore in reach: mine it.
+        if (miningGoal != null && eye.distanceTo(Vec3.atCenterOf(miningGoal)) <= reach) {
+            if (level.getBlockState(miningGoal).getDestroySpeed(level, miningGoal) < 0) {
+                miningGoal = null;
+                return;
+            }
+            releaseWalk(mc);
+            miningTarget = miningGoal;
+            mc.gameMode.continueDestroyBlock(miningTarget, Direction.UP);
+            p.swing(InteractionHand.MAIN_HAND);
+            miningStatus = "Active: mining " + oreName(level.getBlockState(miningTarget));
+            return;
+        }
+
+        // Pick the way forward: toward the goal, or the explore direction when nothing is visible.
+        BlockPos feet = p.blockPosition();
+        Direction dir;
+        int dy = 0;
+        if (miningGoal != null) {
+            int gx = miningGoal.getX() - feet.getX();
+            int gz = miningGoal.getZ() - feet.getZ();
+            dy = miningGoal.getY() - feet.getY();
+            if (gx == 0 && gz == 0) dir = MINING_DIRS[Math.max(0, Math.min(3, cfg.miningDirection))];
+            else if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
+            else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
+            miningStatus = "Active: heading to " + oreName(level.getBlockState(miningGoal));
+        } else if (cfg.miningExplore) {
+            dir = MINING_DIRS[Math.max(0, Math.min(3, cfg.miningDirection))];
+            miningStatus = "Active: no visible ore, exploring";
+        } else {
+            releaseWalk(mc);
+            miningStatus = "Active: no visible ore (explore is off)";
+            return;
+        }
+
+        // Cells to clear for this step: level tunnel, a staircase down, or a staircase up.
+        BlockPos a = feet.relative(dir);
+        List<BlockPos> clear = new ArrayList<>(3);
+        boolean up = false;
+        if (dy < 0) {
+            clear.add(a); clear.add(a.above()); clear.add(a.below());
+        } else if (dy > 0) {
+            up = true;
+            clear.add(feet.above(2)); clear.add(a.above()); clear.add(a.above(2));
+        } else {
+            clear.add(a); clear.add(a.above());
+        }
+
+        // Never dig toward or walk into fluid, and never drop more than one block.
+        for (BlockPos c : clear) {
+            if (fluidAt(mc, c) || fluidAt(mc, c.relative(dir)) || fluidAt(mc, c.above())) {
+                stopModule(mc, AUTO_MINING, "Auto Mining", "fluid ahead");
+                return;
+            }
+        }
+        BlockPos floor = dy < 0 ? a.below(2) : (up ? a : a.below());
+        if (fluidAt(mc, floor) || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) {
+            stopModule(mc, AUTO_MINING, "Auto Mining", "no safe floor ahead");
+            return;
+        }
+
+        for (BlockPos c : clear) {
+            BlockState st = level.getBlockState(c);
+            if (st.isAir()) continue;
+            if (st.getDestroySpeed(level, c) < 0) {
+                stopModule(mc, AUTO_MINING, "Auto Mining", "unbreakable block in the way");
+                return;
+            }
+            releaseWalk(mc);
+            p.setYRot(dir.toYRot());
+            miningTarget = c;
+            mc.gameMode.continueDestroyBlock(c, dir.getOpposite());
+            p.swing(InteractionHand.MAIN_HAND);
+            return;
+        }
+
+        // Path is clear: step forward (and jump for a staircase up).
+        p.setYRot(dir.toYRot());
+        mc.options.keyUp.setDown(true);
+        mc.options.keyJump.setDown(up && p.onGround());
+        miningWalking = true;
+    }
+
+    private static String oreName(BlockState s) {
+        for (int i = 0; i < ORE_NAMES.length; i++) if (wantedOre(s, 1 << i)) return ORE_NAMES[i];
+        return "ore";
+    }
+
+    // ------------------------------------------------------------------ crystal assist
+
+    private static int crystalPhase;
+    private static int crystalWait;
+    private static int crystalSlot;
+    private static BlockHitResult crystalHit;
+    private static BlockPos crystalPending;
+    private static volatile String crystalStatus = "Off";
+
+    private static boolean isCrystalBase(BlockState s) {
+        return s.is(Blocks.OBSIDIAN) || s.is(Blocks.BEDROCK);
+    }
+
+    private static void resetCrystal(Minecraft mc) {
+        // If we are still holding the obsidian we swapped to, go back to the crystal slot.
+        if (crystalPhase == 1 || crystalPhase == 2) {
+            if (mc.player != null && crystalSlot >= 0 && crystalSlot < 9) mc.player.getInventory().setSelectedSlot(crystalSlot);
+        }
+        crystalPhase = 0;
+        crystalWait = 0;
+        crystalHit = null;
+        crystalPending = null;
+    }
+
+    /**
+     * Crystal Assist: hold use (right click) with an end crystal selected and aim at a block that is not
+     * obsidian/bedrock. Nebula swaps to the obsidian in your hotbar, places it on that face, swaps back to the
+     * crystal and places the crystal on the new obsidian, then repeats while you hold the button. Fixed tick
+     * delays, no camera movement, and it never attacks the crystal. Blocks and crystals stay within normal reach.
+     */
+    private static void tickCrystalAssist(Minecraft mc) {
+        if (!enabled(CRYSTAL_ASSIST)) { if (crystalPhase != 0) resetCrystal(mc); crystalStatus = "Off"; return; }
+        var p = mc.player;
+        var level = mc.level;
+        if (mc.screen != null || !mc.options.keyUse.isDown()) {
+            if (crystalPhase != 0) resetCrystal(mc);
+            crystalStatus = "Active: hold right click with a crystal";
+            return;
+        }
+        if (crystalWait > 0) { crystalWait--; return; }
+        int delay = Math.max(1, NebulaConfig.get().macroStepDelay);
+        Inventory inv = p.getInventory();
+        switch (crystalPhase) {
+            case 0 -> {
+                if (!p.getMainHandItem().is(Items.END_CRYSTAL)) { crystalStatus = "Active: hold an end crystal"; return; }
+                if (!(mc.hitResult instanceof BlockHitResult bhr) || bhr.getType() != HitResult.Type.BLOCK) return;
+                if (isCrystalBase(level.getBlockState(bhr.getBlockPos()))) {
+                    crystalStatus = "Active: valid base, normal placing";   // vanilla right click places the crystal
+                    return;
+                }
+                int obsidian = hotbarSlot(inv, Items.OBSIDIAN);
+                if (obsidian < 0) { crystalStatus = "No obsidian in the hotbar"; return; }
+                BlockPos pending = bhr.getBlockPos().relative(bhr.getDirection());
+                if (!level.getBlockState(pending).canBeReplaced()) return;
+                if (p.getEyePosition().distanceTo(Vec3.atCenterOf(pending)) > reach(mc)) return;
+                crystalHit = bhr;
+                crystalPending = pending;
+                crystalSlot = inv.getSelectedSlot();
+                inv.setSelectedSlot(obsidian);
+                crystalPhase = 1;
+                crystalWait = delay;
+                crystalStatus = "Active: placing obsidian";
+            }
+            case 1 -> {
+                if (!p.getMainHandItem().is(Items.OBSIDIAN) || crystalHit == null) { resetCrystal(mc); return; }
+                mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, crystalHit);
+                p.swing(InteractionHand.MAIN_HAND);
+                crystalPhase = 2;
+                crystalWait = delay;
+            }
+            case 2 -> {
+                inv.setSelectedSlot(crystalSlot);
+                crystalPhase = 3;
+                crystalWait = delay;
+            }
+            case 3 -> {
+                if (crystalPending != null && level.getBlockState(crystalPending).is(Blocks.OBSIDIAN)
+                        && p.getMainHandItem().is(Items.END_CRYSTAL)) {
+                    Vec3 hit = Vec3.atCenterOf(crystalPending).add(0.0D, 0.5D, 0.0D);
+                    mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND,
+                            new BlockHitResult(hit, Direction.UP, crystalPending, false));
+                    p.swing(InteractionHand.MAIN_HAND);
+                    crystalStatus = "Active: placed crystal";
+                }
+                crystalPhase = 0;
+                crystalWait = delay;
+                crystalHit = null;
+                crystalPending = null;
+            }
+            default -> crystalPhase = 0;
+        }
+    }
+
+
+    private static void say(Minecraft mc, String msg) {
+        if (mc.player != null) mc.player.displayClientMessage(Component.literal(msg), true);
+    }
+}

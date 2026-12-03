@@ -1,0 +1,377 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.ui.Page;
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+import dev.nebula.client.ui.render.Draw;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/** Searchable catalogue for features wired to the live client runtime. */
+public final class ModulePage {
+    private record Entry(String id, String name, String detail) {}
+
+    private static Entry e(String name, String detail) {
+        String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        return new Entry(id, name, detail);
+    }
+
+    private static final Map<Page, List<Entry>> CATALOG = Map.of(
+        Page.RENDERER, List.of(
+            e("Fullbright", "Client lightmap brightness"),
+            e("Custom Crosshair", "Draw a configurable crosshair"),
+            e("Dynamic Crosshair", "Expand crosshair gap while moving"),
+            e("Damage Tint", "Brief screen tint when health decreases"),
+            e("No Pumpkin Overlay", "Hide the pumpkin screen overlay"),
+            e("No Fire Overlay", "Hide the first-person fire overlay"),
+            e("No Vignette", "Remove the screen-edge vignette"),
+            e("No Spyglass Overlay", "Hide the spyglass frame"),
+            e("Entity Highlight", "Outline the entity under the vanilla crosshair"),
+            e("Item Highlight", "Outline the dropped item under the vanilla crosshair"),
+            e("Block Highlight", "Color the vanilla block target outline"),
+            e("Container Highlight", "Use a distinct outline for a targeted container"),
+            e("Block Outline Customization", "Set the target block outline color"),
+            e("Custom Nametags", "Show entity nametags within the configured distance"),
+            e("Player Nametags", "Show player nametags within the configured distance"),
+            e("Enchantment Glint Control", "Disable enchantment glint on all item stacks locally"),
+            e("Armor Glint Control", "Disable enchantment glint on armor locally"),
+            e("Particle Control", "Reduce vanilla particle density"),
+            e("Weather Optimization", "Reduce local weather effects"),
+            e("FPS Display", "Live frame rate"),
+            e("Ping Display", "Network latency"),
+            e("Coordinates HUD", "World position"),
+            e("Direction HUD", "Cardinal direction")
+        ),
+        Page.COMBAT, List.of(
+            e("Damage Tint", "Brief screen tint when health decreases"),
+            e("Hit Color Indicator", "Change crosshair color while targeting an entity"),
+            e("CPS Counter", "Live left and right mouse clicks per second"),
+            e("Left CPS", "Left mouse clicks per second"),
+            e("Right CPS", "Right mouse clicks per second"),
+            e("Target HUD", "Passive information for the entity under the crosshair"),
+            e("Target Name", "Show the crosshair target name"),
+            e("Target Health", "Show current and maximum target health"),
+            e("Target Distance", "Show distance to the crosshair target"),
+            e("Target Armor", "Show target armor value"),
+            e("Target Health Bar", "Show a health bar for the crosshair target"),
+            e("Attack Cooldown Indicator", "Show the vanilla attack cooldown charge"),
+            e("Critical Hit Indicator", "Show whether the player is airborne for a possible critical hit"),
+            e("God Mode", "Cancel player damage in integrated single-player only")
+        ),
+        Page.MOVEMENT, List.of(
+            e("Toggle Sprint", "Toggle sprint while food allows it"),
+            e("Sprint Status HUD", "Show current sprint state"),
+            e("Sneak Status HUD", "Show current sneak state"),
+            e("Speedometer", "Horizontal movement speed"),
+            e("Movement Speed", "Movement speed in blocks per second"),
+            e("Motion Information", "Live velocity vector"),
+            e("Direction Indicator", "Current facing direction"),
+            e("Fall Distance", "Current fall distance"),
+            e("Velocity Display", "Horizontal and vertical velocity"),
+            e("Coordinates Display", "Current XYZ position"),
+            e("Movement Statistics", "Speed, direction and fall status"),
+            e("Auto Jump", "Use Minecraft's native auto-jump option"),
+            e("Triple Jump", "Two extra jumps in single-player worlds only"),
+            e("Run Fast", "20% movement-speed boost in integrated single-player only"),
+            e("Survival Flight", "Allow flight in integrated single-player only"),
+            e("No Fall Damage", "Cancel fall damage in integrated single-player only")
+        ),
+        Page.PLAYER, List.of(
+            e("Health HUD", "Current and maximum health"),
+            e("Absorption HUD", "Absorption hearts"),
+            e("Armor HUD", "Current armor points"),
+            e("Hunger HUD", "Food level"),
+            e("Saturation Display", "Food saturation"),
+            e("Experience HUD", "Experience progress"),
+            e("Level Display", "Current experience level"),
+            e("Coordinates", "XYZ world position"),
+            e("Biome Display", "Current biome identifier"),
+            e("Dimension Display", "Current dimension identifier"),
+            e("Facing Direction", "Cardinal direction"),
+            e("Player Speed", "Horizontal movement speed"),
+            e("Ping Display", "Network latency"),
+            e("FPS Display", "Current frame rate"),
+            e("Playtime Display", "Time in this play session"),
+            e("Player Information HUD", "Combined player status card"),
+            e("Inventory Status", "Occupied inventory slots"),
+            e("Totem Counter", "Totems in inventory"),
+            e("Golden Apple Counter", "Golden apples in inventory"),
+            e("Potion Counter", "Potions in inventory"),
+            e("Selected Item Display", "Selected main-hand item")
+        ),
+        Page.PERFORMANCE, List.of(
+            e("FPS Booster", "Reduce local particle, entity, weather and cloud effects"),
+            e("Entity Optimization", "Lower entity render-distance scaling"),
+            e("Particle Optimization", "Switch particles to minimal"),
+            e("Weather Optimization", "Reduce weather render radius"),
+            e("Cloud Optimization", "Disable clouds locally"),
+            e("Smooth FPS", "Use the configured frame-rate cap"),
+            e("Automatic Render Distance", "Lower distance when FPS falls"),
+            e("Automatic Simulation Distance", "Lower simulation distance when FPS falls"),
+            e("Automatic Particle Adjustment", "Adapt particle level to current FPS"),
+            e("Automatic Entity Distance", "Reduce entity distance scaling")
+        ),
+        Page.HUD_EDITOR, List.of(
+            e("Health HUD", "Show or hide health"),
+            e("Armor HUD", "Show or hide armor"),
+            e("Hunger HUD", "Show or hide hunger"),
+            e("Experience HUD", "Show or hide experience"),
+            e("Coordinates", "Show or hide coordinates"),
+            e("Direction HUD", "Show or hide direction"),
+            e("FPS Display", "Show or hide FPS"),
+            e("Ping Display", "Show or hide ping"),
+            e("Biome Display", "Show or hide biome"),
+            e("Dimension Display", "Show or hide dimension")
+        ),
+        Page.AUTOMATION, List.of(
+            e("Auto Farm", "Harvest and replant mature crops within reach (stops if a player is near or inventory is full)"),
+            e("Auto Mining", "Tunnel in a chosen direction and mine visible ores within reach"),
+            e("Trigger Bot", "Attack when the crosshair is on a valid target and the cooldown is full")
+        ),
+        Page.MACRO, List.of(
+            e("Crystal Assist", "Hold right click with a crystal: auto obsidian, then crystal, repeated"),
+            e("Macro End Crystal", "Obsidian, crystal, attack (aim at the base block yourself)"),
+            e("Macro Mace", "Switch to the mace and attack"),
+            e("Macro Respawn Anchor", "Place anchor, charge with glowstone, detonate")
+        ),
+        Page.PVP, dev.nebula.client.runtime.PvpModules.MODULES.stream()
+            .map(m -> new Entry(m.id(), m.name(), m.detail())).toList()
+    );
+
+    /** Pages whose modules only run where the Server Policy Gate allows them and are never enabled in bulk. */
+    private static boolean gated(Page p) {
+        return p == Page.AUTOMATION || p == Page.MACRO || p == Page.PVP;
+    }
+
+    private ModulePage() {}
+
+    private interface IntSink { void accept(int value); }
+
+    private static int crosshairSlider(Ui ui, String id, String label, int x, int y, int w,
+                                       int value, int min, int max, String suffix, IntSink sink) {
+        ui.text(label, x + 3, y + 1, Ui.TEXT);
+        int next = ui.slider(id, x + 4, y + 15, w - 58, value, min, max);
+        ui.textRight(next + suffix, x + w - 3, y + 16, Ui.DIM);
+        if (next != value) sink.accept(next);
+        return y + 32;
+    }
+
+    private static int crosshairColor(Ui ui, String id, String label, int x, int y, int w, int color, IntSink sink) {
+        ui.text(label, x + 3, y + 1, Ui.TEXT);
+        int[] rgb = {color >> 16 & 255, color >> 8 & 255, color & 255};
+        int[] next = rgb.clone();
+        String[] names = {"R", "G", "B"};
+        int cy = y + 15;
+        for (int i = 0; i < 3; i++) {
+            ui.text(names[i], x + 4, cy + 1, Ui.DIM);
+            next[i] = ui.slider(id + ":" + i, x + 18, cy, w - 58, rgb[i], 0, 255);
+            ui.textRight(String.valueOf(next[i]), x + w - 3, cy + 1, Ui.TEXT);
+            cy += 18;
+        }
+        int combined = (next[0] << 16) | (next[1] << 8) | next[2];
+        if (combined != color) sink.accept(combined);
+        return cy + 3;
+    }
+
+    public static List<String> names(Page page) {
+        return CATALOG.getOrDefault(page, List.of()).stream().map(Entry::name).toList();
+    }
+
+    private static int countEnabled(NebulaConfig c, List<Entry> entries) {
+        int count = 0;
+        for (Entry entry : entries) {
+            if (c.moduleStates.getOrDefault(entry.id(), false)) count++;
+        }
+        return count;
+    }
+
+    public static int enabledCount(NebulaConfig c) {
+        int count = 0;
+        for (Boolean enabled : c.moduleStates.values()) if (Boolean.TRUE.equals(enabled)) count++;
+        return count;
+    }
+
+    public static void disableAll(NebulaConfig c) {
+        c.moduleStates.replaceAll((key, value) -> false);
+    }
+
+    public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
+
+        if (page == Page.COMBAT) {
+            String combatScroll = "scroll:combat-info";
+            int combatTop = ui.beginScroll(combatScroll, x, y, w, h);
+            int combatX = x + 4, combatW = w - 14, combatY = combatTop + 4;
+            combatY = ui.section("Combat visuals", combatX, combatY, combatW);
+            combatY = ui.paragraph("Combat indicators read vanilla target and input data. God Mode is available only in integrated single-player; no automatic attack actions are included.",
+                    combatX + 3, combatY, combatW - 6, Ui.DIM);
+            combatY += 4;
+            for (Entry entry : CATALOG.getOrDefault(page, List.of())) {
+                boolean on = ui.cfg.moduleStates.getOrDefault(entry.id(), false);
+                ui.card(combatX, combatY, combatW, 29, 8, on);
+                ui.text(entry.name(), combatX + 8, combatY + 8, Ui.TEXT);
+                boolean next = ui.toggle("module:toggle:" + entry.id(), combatX + combatW - 27, combatY + 6, on);
+                if (next != on) { ui.cfg.moduleStates.put(entry.id(), next); save(ui.cfg); }
+                combatY += 34;
+            }
+            ui.endScroll(combatScroll, x, y, w, h, combatY + 6);
+            return;
+        }
+
+        List<Entry> entries = CATALOG.getOrDefault(page, List.of());
+        String scrollId = "scroll:modules:" + page.name();
+        int top = ui.beginScroll(scrollId, x, y, w, h);
+        int px = x + 4, pw = w - 14;
+        int cy = top + 2;
+        NebulaConfig cfg = ui.cfg;
+
+        if (page == Page.RENDERER) {
+            cy = ui.section("Crosshair settings", px, cy, pw);
+            cy = crosshairSlider(ui, "render:crosshair-size", "Crosshair Size", px, cy, pw,
+                    cfg.crosshairSize, 25, 300, "%", v -> cfg.crosshairSize = v);
+            cy = crosshairSlider(ui, "render:crosshair-thickness", "Crosshair Thickness", px, cy, pw,
+                    cfg.crosshairThickness, 1, 8, " px", v -> cfg.crosshairThickness = v);
+            cy = crosshairColor(ui, "render:crosshair-color", "Crosshair Color", px, cy, pw,
+                    cfg.crosshairColor, v -> cfg.crosshairColor = v);
+            cy = crosshairColor(ui, "render:block-outline-color", "Block Outline Color", px, cy, pw,
+                    cfg.blockOutlineColor, v -> cfg.blockOutlineColor = v);
+            cy = crosshairColor(ui, "render:container-outline-color", "Container Highlight Color", px, cy, pw,
+                    cfg.containerHighlightColor, v -> cfg.containerHighlightColor = v);
+            cy = crosshairColor(ui, "render:hit-color", "Hit Indicator Color", px, cy, pw,
+                    cfg.hitColor, v -> cfg.hitColor = v);
+            cy = crosshairSlider(ui, "render:nametag-distance", "Nametag Distance", px, cy, pw,
+                    cfg.nametagDistance, 8, 256, " blocks", v -> cfg.nametagDistance = v);
+            cy += 3;
+        }
+
+        if (gated(page)) {
+            cy = AutomationPage.header(ui, st, page, px, cy, pw);
+        }
+
+        StringBuilder query = ui.textField("module:search:" + page.name(), px, cy, pw, 21, "Search modules...");
+        String q = query.toString().trim().toLowerCase(Locale.ROOT);
+        cy += 27;
+
+        int filterW = (pw - 9) / 4;
+        String[] filters = {"All", "Enabled", "Favorites", "Recent"};
+        for (int i = 0; i < filters.length; i++) {
+            String filter = filters[i];
+            int bx = px + i * (filterW + 3);
+            if (ui.button("module:filter:" + page + ":" + filter, bx, cy, filterW, 18, filter,
+                    filter.equals(st.moduleFilter))) st.moduleFilter = filter;
+        }
+        cy += 23;
+
+        int half = (pw - 6) / 2;
+        if (ui.button("module:enable:" + page, px, cy, half, 19, "Enable All", true)) {
+            if (gated(page)) {
+                st.toast("Enable " + page.title + " modules one by one", true);
+            } else {
+                for (Entry entry : entries) cfg.moduleStates.put(entry.id(), true);
+                save(cfg);
+                st.toast("All " + page.title + " modules enabled", false);
+            }
+        }
+        if (ui.button("module:disable:" + page, px + half + 6, cy, half, 19, "Disable All", false)) {
+            for (Entry entry : entries) cfg.moduleStates.put(entry.id(), false);
+            save(cfg);
+            st.toast("All " + page.title + " modules disabled", false);
+        }
+        cy += 23;
+
+        if (ui.button("module:panic", px, cy, half, 18, "Panic All", false)) {
+            disableAll(cfg);
+            save(cfg);
+            st.toast("All module flags disabled", false);
+        }
+        boolean anyEnabled = cfg.moduleStates.values().stream().anyMatch(Boolean.TRUE::equals);
+        if (ui.button("module:global", px + half + 6, cy, half, 18,
+                anyEnabled ? "Global: OFF" : "Global: ON", !anyEnabled)) {
+            boolean turnOn = !anyEnabled;
+            for (var pageEntry : CATALOG.entrySet()) {
+                // Auto / Macro modules are never switched on in bulk; each one is opt-in.
+                if (turnOn && gated(pageEntry.getKey())) continue;
+                for (Entry entry : pageEntry.getValue()) cfg.moduleStates.put(entry.id(), turnOn);
+            }
+            save(cfg);
+            st.toast(turnOn ? "Available modules enabled" : "Available modules disabled", false);
+        }
+        cy += 22;
+
+        String activeCount = "Enabled " + countEnabled(cfg, entries) + " / " + entries.size();
+        ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
+        ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(0x70D9FF, 0.86f));
+        cy += 17;
+        cy = ui.paragraph("Modules use live client hooks and player/world data. God Mode, No Fall Damage, Run Fast, Survival Flight and Starter Kit are restricted to integrated single-player worlds.",
+                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.78f));
+        cy += 4;
+
+        List<Entry> visible = new ArrayList<>();
+        for (Entry entry : entries) {
+            boolean enabled = cfg.moduleStates.getOrDefault(entry.id(), false);
+            if (!q.isEmpty() && !entry.name().toLowerCase(Locale.ROOT).contains(q)
+                    && !entry.detail().toLowerCase(Locale.ROOT).contains(q)) continue;
+            if ("Enabled".equals(st.moduleFilter) && !enabled) continue;
+            if ("Favorites".equals(st.moduleFilter) && !cfg.favoriteModules.contains(entry.id())) continue;
+            if ("Recent".equals(st.moduleFilter) && !cfg.recentModules.contains(entry.id())) continue;
+            visible.add(entry);
+        }
+        if (visible.isEmpty()) cy = ui.paragraph("No modules match this filter.", px + 2, cy + 5, pw - 4, Ui.DIM);
+        for (Entry entry : visible) {
+            boolean enabled = cfg.moduleStates.getOrDefault(entry.id(), false);
+            boolean fav = cfg.favoriteModules.contains(entry.id());
+            ui.card(px, cy, pw, 31, 8, enabled);
+            ui.text(ui.fit(entry.name(), pw - 92), px + 8, cy + 5, enabled ? Ui.TEXT : 0xFFD8D7E6);
+            ui.text(ui.fit(entry.detail(), pw - 92), px + 8, cy + 17, Draw.argb(0xAAB6D8, 0.65f));
+            int favX = px + pw - 62;
+            if (ui.button("module:fav:" + entry.id(), favX, cy + 7, 28, 17, fav ? "★" : "☆", fav)) {
+                if (fav) cfg.favoriteModules.remove(entry.id());
+                else cfg.favoriteModules.add(entry.id());
+                save(cfg);
+            }
+            boolean next = ui.toggle("module:toggle:" + entry.id(), px + pw - 27, cy + 9, enabled);
+            if (next != enabled) {
+                cfg.moduleStates.put(entry.id(), next);
+                touchRecent(cfg, entry.id());
+                if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
+                save(cfg);
+            }
+            cy += 35;
+        }
+        ui.endScroll(scrollId, x, y, w, h, cy);
+    }
+
+    /** Compact embedded list for pages, such as Performance, that already own a scroll region. */
+    public static int renderEmbedded(Ui ui, UiState st, Page page, int x, int y, int w, int availableHeight) {
+        List<Entry> entries = CATALOG.getOrDefault(page, List.of());
+        NebulaConfig cfg = ui.cfg;
+        int cy = y;
+        for (Entry entry : entries) {
+            boolean enabled = cfg.moduleStates.getOrDefault(entry.id(), false);
+            ui.card(x, cy, w, 27, 7, enabled);
+            ui.text(ui.fit(entry.name(), w - 44), x + 7, cy + 7, enabled ? Ui.TEXT : 0xFFD8D7E6);
+            boolean next = ui.toggle("module:toggle:" + entry.id(), x + w - 27, cy + 7, enabled);
+            if (next != enabled) {
+                cfg.moduleStates.put(entry.id(), next);
+                touchRecent(cfg, entry.id());
+                if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
+                save(cfg);
+            }
+            cy += 30;
+        }
+        return cy;
+    }
+
+    public static void touchRecent(NebulaConfig cfg, String id) {
+        cfg.recentModules.remove(id);
+        cfg.recentModules.add(0, id);
+        if (cfg.recentModules.size() > 40) cfg.recentModules.remove(cfg.recentModules.size() - 1);
+    }
+
+    public static void save(NebulaConfig cfg) {
+        if (cfg.autoSave) NebulaConfig.save();
+    }
+}

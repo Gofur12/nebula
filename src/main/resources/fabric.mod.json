@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "nebulaclient",
+  "version": "${version}",
+  "name": "Nebula Client",
+  "description": "Client-side Nebula UI, configurable renderer options, live HUD, performance controls and cosmetic trails for Minecraft 1.21.11.",
+  "authors": [
+    "Nebula Client"
+  ],
+  "license": "MIT",
+  "icon": "assets/nebulaclient/icon.png",
+  "environment": "client",
+  "mixins": [
+    "nebulaclient.mixins.json"
+  ],
+  "entrypoints": {
+    "client": [
+      "dev.nebula.client.NebulaClient"
+    ],
+    "modmenu": [
+      "dev.nebula.client.integration.NebulaModMenu"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,11 @@
+-proc:none
+-d
+/tmp/out
+-Xmaxerrs
+400
+dev/nebula/client/runtime/PvpBuild.java
+dev/nebula/client/runtime/PvpCombat.java
+dev/nebula/client/runtime/PvpModules.java
+dev/nebula/client/runtime/PvpUtil.java
+dev/nebula/client/runtime/NebulaPvp.java
+dev/nebula/client/mixin/HitboxMixin.java

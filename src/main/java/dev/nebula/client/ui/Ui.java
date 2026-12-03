@@ -1,0 +1,529 @@
+package dev.nebula.client.ui;
+
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.sound.NebulaSounds;
+import dev.nebula.client.theme.Theme;
+import dev.nebula.client.theme.ThemeManager;
+import dev.nebula.client.ui.render.Draw;
+import dev.nebula.client.ui.render.Icons;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Immediate-mode UI context used by both layouts. All coordinates are LOGICAL units; the screen
+ * applies the scale / translation to the pose stack and converts the mouse into logical units.
+ */
+public final class Ui {
+    public static final int TEXT = 0xFFF4EEFF;
+    public static final int DIM = 0xFFA99BC7;
+    public static final int ERROR = 0xFFFF6B8B;
+    public static final int OK = 0xFF7CF2B0;
+
+    public GuiGraphics g;
+    public Font font;
+    public Theme theme;
+    public NebulaConfig cfg;
+    public boolean glass;
+    public boolean inputEnabled = true;
+
+    public double mx, my;
+    public boolean mouseDown;
+    public long now;
+    public float dt;
+
+    private boolean clickPending;
+    public boolean clickConsumed;
+    private double clickX, clickY;
+    private double wheel;
+    public String activeId;
+
+    private boolean clipped;
+    private int cx0, cy0, cx1, cy1;
+
+    private final Map<String, Float> anims = new HashMap<>();
+    private final Map<String, float[]> springs = new HashMap<>();
+    private long lastSliderTick;
+    private final Map<String, StringBuilder> texts = new HashMap<>();
+    public String focusText;
+    private final Map<String, float[]> scrolls = new HashMap<>(); // [offset, target, contentH]
+
+    // ------------------------------------------------------------------ frame
+
+    public void begin(GuiGraphics graphics, double lx, double ly, long nowMs, float deltaSeconds) {
+        this.g = graphics;
+        this.font = Minecraft.getInstance().font;
+        this.cfg = NebulaConfig.get();
+        this.theme = ThemeManager.current();
+        this.glass = cfg.liquidGlass;
+        this.mx = lx;
+        this.my = ly;
+        this.now = nowMs;
+        this.dt = Math.min(Math.max(0f, deltaSeconds), 0.05f);
+        boolean overBudget = cfg.adaptiveUi && this.dt > (1f / Math.max(30, cfg.targetUiFps)) * 1.15f;
+        Draw.quality = overBudget ? Math.max(0, cfg.quality - 1) : cfg.quality;
+        this.clickConsumed = false;
+        if (!mouseDown) activeId = null;
+    }
+
+    public void end() {
+        clickPending = false;
+        wheel = 0;
+    }
+
+    public void press(double lx, double ly) {
+        clickPending = true;
+        clickX = lx;
+        clickY = ly;
+        mouseDown = true;
+        clickConsumed = false;
+        focusText = null; // text fields re-acquire focus when they consume the click
+    }
+
+    public void release() {
+        mouseDown = false;
+    }
+
+    public void scroll(double amount) {
+        wheel += amount;
+    }
+
+    /** Returns and clears the pending wheel amount when the mouse is inside the rect. */
+    public double takeWheel(int x, int y, int w, int h) {
+        if (wheel != 0 && hover(x, y, w, h)) {
+            double v = wheel;
+            wheel = 0;
+            return v;
+        }
+        return 0;
+    }
+
+    /** Text drawn with a pose scale, horizontally centred on cx. */
+    public void textScaled(String s, int cx, int y, float scale, int color) {
+        g.pose().pushMatrix();
+        g.pose().translate(cx, y);
+        g.pose().scale(scale, scale);
+        g.drawString(font, FontManager.styled(s), -tw(s) / 2, 0, Draw.col(color), false);
+        g.pose().popMatrix();
+    }
+
+    public boolean hasUnconsumedClick() {
+        return clickPending && !clickConsumed;
+    }
+
+    public double clickX() {
+        return clickX;
+    }
+
+    public double clickY() {
+        return clickY;
+    }
+
+    public void consumeClick() {
+        clickConsumed = true;
+    }
+
+    // ------------------------------------------------------------------ hit testing
+
+    private boolean inClip(double x, double y) {
+        return !clipped || (x >= cx0 && x < cx1 && y >= cy0 && y < cy1);
+    }
+
+    public boolean hover(int x, int y, int w, int h) {
+        return inputEnabled && mx >= x && mx < x + w && my >= y && my < y + h && inClip(mx, my);
+    }
+
+    /** True once if a fresh click landed inside the rect (and was not consumed by something above). */
+    public boolean click(int x, int y, int w, int h) {
+        boolean hit = rawClick(x, y, w, h);
+        if (hit) NebulaSounds.play(NebulaSounds.Kind.CLICK, theme.id());
+        return hit;
+    }
+
+    /** Click with a press "squish": call {@link #squish} before drawing and this for hit-testing. */
+    public boolean tap(String id, int x, int y, int w, int h) {
+        boolean hit = click(x, y, w, h);
+        if (hit) springSet(id + ":pr", -1f);
+        return hit;
+    }
+
+    /** Pixels to grow (+) / shrink (-) a pressed element; bounces back with overshoot. */
+    public int squish(String id) {
+        return Math.round(spring(id + ":pr", 0f, 320f, 11f) * 2.5f);
+    }
+
+    /** Same as {@link #click} but silent (the caller plays its own sound). */
+    public boolean rawClick(int x, int y, int w, int h) {
+        if (!inputEnabled || !clickPending || clickConsumed) return false;
+        if (clickX >= x && clickX < x + w && clickY >= y && clickY < y + h && inClip(clickX, clickY)) {
+            clickConsumed = true;
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ animation
+
+    public float anim(String id, float target, float speed) {
+        Float cur = anims.get(id);
+        if (cur == null) cur = target;
+        if (!cfg.animations) {
+            cur = target;
+        } else {
+            float k = Math.min(1f, dt * speed * (cfg.animSpeed / 100f));
+            cur += (target - cur) * k;
+            if (Math.abs(target - cur) < 0.002f) cur = target;
+        }
+        anims.put(id, cur);
+        return cur;
+    }
+
+    /** Damped spring (bouncy). Time-based with sub-steps, so it is smooth at any frame rate. */
+    public float spring(String id, float target, float k, float c) {
+        return spring(id, target, k, c, target);
+    }
+
+    public float spring(String id, float target, float k, float c, float initial) {
+        float[] s = springs.computeIfAbsent(id, x -> new float[] {initial, 0f});
+        if (!cfg.animations) {
+            s[0] = target;
+            s[1] = 0f;
+            return s[0];
+        }
+        float rem = dt * (cfg.animSpeed / 100f);
+        while (rem > 0f) {
+            float h = Math.min(rem, 1f / 120f);
+            rem -= h;
+            s[1] += (k * (target - s[0]) - c * s[1]) * h;
+            s[0] += s[1] * h;
+        }
+        if (Math.abs(target - s[0]) < 0.0008f && Math.abs(s[1]) < 0.01f) {
+            s[0] = target;
+            s[1] = 0f;
+        }
+        return s[0];
+    }
+
+    public void springSet(String id, float pos) {
+        springs.put(id, new float[] {pos, 0f});
+    }
+
+    // ------------------------------------------------------------------ text
+
+    private final Map<String, Integer> widthCache = new HashMap<>();
+    private String widthCacheFont = "";
+
+    public int tw(String s) {
+        String fid = cfg.font;
+        if (!fid.equals(widthCacheFont)) {
+            widthCache.clear();
+            widthCacheFont = fid;
+        }
+        Integer w = widthCache.get(s);
+        if (w == null) {
+            if (widthCache.size() > 3000) widthCache.clear();
+            w = font.width(FontManager.styled(s));
+            widthCache.put(s, w);
+        }
+        return w;
+    }
+
+    public int th() {
+        return font.lineHeight;
+    }
+
+    public void text(String s, int x, int y, int color) {
+        if (s == null || s.isEmpty() || Draw.culled(y, 10)) return;
+        g.drawString(font, FontManager.styled(s), x, y, Draw.col(color), false);
+    }
+
+    public void textFont(String s, dev.nebula.client.font.NebulaFont f, int x, int y, int color) {
+        if (s == null || s.isEmpty() || Draw.culled(y, 10)) return;
+        g.drawString(font, FontManager.styled(s, f), x, y, Draw.col(color), false);
+    }
+
+    public void textCentered(String s, int cx, int y, int color) {
+        text(s, cx - tw(s) / 2, y, color);
+    }
+
+    public void textRight(String s, int right, int y, int color) {
+        text(s, right - tw(s), y, color);
+    }
+
+    public String fit(String s, int maxW) {
+        if (tw(s) <= maxW) return s;
+        String ell = "...";
+        int n = s.length();
+        while (n > 0 && tw(s.substring(0, n) + ell) > maxW) n--;
+        return s.substring(0, n) + ell;
+    }
+
+    public List<String> wrap(String s, int maxW) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String word : s.split(" ")) {
+            String test = line.length() == 0 ? word : line + " " + word;
+            if (tw(test) > maxW && line.length() > 0) {
+                out.add(line.toString());
+                line = new StringBuilder(word);
+            } else {
+                line = new StringBuilder(test);
+            }
+        }
+        if (line.length() > 0) out.add(line.toString());
+        return out;
+    }
+
+    /** Draws wrapped text, returns the y after the last line. */
+    public int paragraph(String s, int x, int y, int maxW, int color) {
+        for (String l : wrap(s, maxW)) {
+            text(l, x, y, color);
+            y += th() + 3;
+        }
+        return y;
+    }
+
+    // ------------------------------------------------------------------ colours
+
+    public int accent() {
+        return 0xFF000000 | theme.accent();
+    }
+
+    public int accentA(float a) {
+        return Draw.argb(theme.accent(), a);
+    }
+
+    // ------------------------------------------------------------------ surfaces
+
+    /** Main panel / sidebar surface. */
+    public void panel(int x, int y, int w, int h, int r) {
+        float gs = cfg.glassStrength / 100f;
+        if (cfg.glowEnabled) {
+            Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glow / 100f);
+        }
+        if (glass) {
+            float tr = cfg.transparency / 100f;
+            float a = 0.93f - 0.60f * tr;
+            Draw.roundGradient(g, x, y, w, h, r, Draw.argb(theme.bgTop(), a), Draw.argb(theme.bgBottom(), a));
+            // lightweight frosted fallback: milky inner layers scaled by Blur Strength
+            int layers = cfg.quality == 0 ? 0 : cfg.quality == 1 ? 1 : 1 + cfg.blur / 34;
+            for (int i = 0; i < layers; i++) {
+                Draw.round(g, x + 1 + i, y + 1 + i, w - 2 - 2 * i, h - 2 - 2 * i, Math.max(1, r - 1 - i),
+                        Draw.argb(0xFFFFFF, 0.012f + 0.016f * (cfg.blur / 100f)));
+            }
+            Draw.roundGradient(g, x + 1, y + 1, w - 2, Math.min(40, h / 3), Math.max(1, r - 1),
+                    Draw.argb(0xFFFFFF, 0.05f + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
+            Draw.outline(g, x, y, w, h, r, Draw.argb(theme.accent(), 0.20f + 0.40f * gs));
+            if (cfg.glossyEnabled && cfg.quality > 0 && h > 18) {
+                float phase = (float) ((Math.sin(now / 1900.0) + 1.0) * 0.5);
+                int sheenW = Math.max(12, w / 3);
+                int sheenX = x + 2 + Math.round((w - sheenW - 4) * phase);
+                Draw.roundGradient(g, sheenX, y + 2, sheenW, Math.max(2, Math.min(3, h / 8)),
+                        2, Draw.argb(0xFFFFFF, 0.16f * gs), Draw.argb(theme.accent2(), 0.025f * gs));
+            }
+        } else {
+            Draw.roundGradient(g, x, y, w, h, r,
+                    0xFF000000 | ThemeManager.mixRgb(theme.bgTop(), 0x000000, 0.25f),
+                    0xFF000000 | ThemeManager.mixRgb(theme.bgBottom(), 0x000000, 0.10f));
+            Draw.outline(g, x, y, w, h, r, Draw.argb(theme.accent(), 0.40f));
+        }
+    }
+
+    public void card(int x, int y, int w, int h, int r, boolean highlight) {
+        float gs = cfg.glassStrength / 100f;
+        if (glass) {
+            Draw.round(g, x, y, w, h, r, Draw.argb(highlight ? theme.accent() : 0xFFFFFF, highlight ? 0.14f : 0.045f + 0.045f * gs));
+            Draw.outline(g, x, y, w, h, r, highlight ? accentA(0.75f) : Draw.argb(0xFFFFFF, 0.08f + 0.08f * gs));
+            if (cfg.glossyEnabled && h >= 20) {
+                Draw.roundGradient(g, x + 2, y + 1, Math.max(1, w - 4), 1, 1,
+                        Draw.argb(0xFFFFFF, highlight ? 0.26f : 0.12f), Draw.argb(theme.accent2(), 0.04f));
+            }
+        } else {
+            int base = 0xFF000000 | ThemeManager.mixRgb(theme.bgTop(), 0x2B2150, 0.35f);
+            Draw.round(g, x, y, w, h, r, highlight ? Draw.lerp(base, accent(), 0.22f) : base);
+            Draw.outline(g, x, y, w, h, r, highlight ? accentA(0.8f) : Draw.argb(0xFFFFFF, 0.10f));
+        }
+    }
+
+    // ------------------------------------------------------------------ widgets
+
+    public boolean button(String id, int x, int y, int w, int h, String label, boolean primary) {
+        boolean hov = hover(x, y, w, h);
+        float hv = anim(id + ":h", hov ? 1f : 0f, 14f);
+        float pr = spring(id + ":pr", 0f, 320f, 11f);
+        boolean hit = click(x, y, w, h);
+        if (hit) springSet(id + ":pr", -1f);
+        int ex = Math.round(pr * 2.5f) + (hov ? 1 : 0);
+        x -= ex;
+        y -= ex;
+        w += ex * 2;
+        h += ex * 2;
+        int r = Math.min(8, h / 2);
+        if (primary) {
+            Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glowEnabled ? 0.35f * (cfg.glow / 100f) * (0.6f + hv * 0.4f) : 0f);
+            Draw.roundGradient(g, x, y, w, h, r, Draw.lerp(accent(), 0xFFFFFFFF, 0.12f + 0.10f * hv),
+                    0xFF000000 | theme.accent2());
+        } else {
+            card(x, y, w, h, r, false);
+            if (hv > 0.01f) Draw.round(g, x, y, w, h, r, accentA(0.16f * hv));
+            Draw.outline(g, x, y, w, h, r, Draw.argb(theme.accent(), 0.25f + 0.5f * hv));
+        }
+        String s = fit(label, w - 8);
+        textCentered(s, x + w / 2, y + (h - th()) / 2, primary ? 0xFFFFFFFF : TEXT);
+        return hit;
+    }
+
+    /** @return the new value. */
+    public boolean toggle(String id, int x, int y, boolean value) {
+        int w = 24, h = 12;
+        float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
+        Draw.round(g, x, y, w, h, 6, Draw.lerp(0xFF2A2340, accent(), t));
+        if (value && cfg.glowEnabled) Draw.glow(g, x, y, w, h, 6, theme.accent(), 0.25f * cfg.glow / 100f);
+        Draw.circle(g, x + 6 + (int) (12 * t), y + 6, 4, 0xFFFFFFFF);
+        boolean clicked = rawClick(x - 2, y - 2, w + 4, h + 4);
+        if (clicked && cfg.moduleSounds) NebulaSounds.play(value ? NebulaSounds.Kind.TOGGLE_OFF : NebulaSounds.Kind.TOGGLE_ON, theme.id());
+        return clicked ? !value : value;
+    }
+
+    /** Draws a slider track and handles drag. @return the new value. */
+    public int slider(String id, int x, int y, int w, int value, int min, int max) {
+        int h = 12;
+        boolean act = id.equals(activeId);
+        if (rawClick(x - 4, y - 2, w + 8, h + 4)) {
+            activeId = id;
+            act = true;
+        }
+        if (act && mouseDown) {
+            float t = (float) ((mx - x) / (double) w);
+            t = Math.max(0f, Math.min(1f, t));
+            int nv = min + Math.round(t * (max - min));
+            if (nv != value && now - lastSliderTick > 55) {
+                lastSliderTick = now;
+                NebulaSounds.playPitched(NebulaSounds.Kind.TICK, theme.id(), 0.75f + 0.8f * t);
+            }
+            value = nv;
+        }
+        float t = (value - min) / (float) Math.max(1, max - min);
+        int ty = y + h / 2 - 2;
+        Draw.round(g, x, ty, w, 4, 2, 0xFF2A2340);
+        int fw = Math.max(2, (int) (w * t));
+        Draw.round(g, x, ty, fw, 4, 2, accent());
+        int kx = x + (int) (w * t);
+        if (cfg.glowEnabled) Draw.glow(g, kx - 3, y + h / 2 - 3, 6, 6, 3, theme.accent(), 0.5f * cfg.glow / 100f);
+        float kn = spring(id + ":k", hover(x - 4, y - 2, w + 8, h + 4) || act ? 5.6f : 4f, 380f, 14f);
+        Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn)), 0xFFFFFFFF);
+        return value;
+    }
+
+    /** @return the buffer (focus is tracked in {@link #focusText}). */
+    public StringBuilder textField(String id, int x, int y, int w, int h, String hint) {
+        StringBuilder sb = texts.computeIfAbsent(id, k -> new StringBuilder());
+        if (click(x, y, w, h)) focusText = id;
+        boolean focused = id.equals(focusText);
+        float f = anim(id + ":f", focused ? 1f : 0f, 14f);
+        card(x, y, w, h, 6, false);
+        Draw.outline(g, x, y, w, h, 6, Draw.argb(theme.accent(), 0.2f + 0.7f * f));
+        String shown = sb.toString();
+        int ty = y + (h - th()) / 2;
+        if (shown.isEmpty() && !focused) {
+            text(fit(hint, w - 12), x + 6, ty, Draw.argb(0xA99BC7, 0.7f));
+        } else {
+            String f2 = fit(shown, w - 16);
+            text(f2, x + 6, ty, TEXT);
+            if (focused && (now / 500) % 2 == 0) {
+                Draw.rect(g, x + 7 + tw(f2), ty - 1, 1, th() + 1, 0xFFFFFFFF);
+            }
+        }
+        return sb;
+    }
+
+    public StringBuilder textBuffer(String id) {
+        return texts.computeIfAbsent(id, k -> new StringBuilder());
+    }
+
+    public void icon(Icons icon, int cx, int cy, int s, int color) {
+        icon.draw(g, cx, cy, s, Draw.col(color));
+    }
+
+    /** Small pill label. @return width drawn. */
+    public int chip(String s, int x, int y, boolean accent) {
+        int w = tw(s) + 12;
+        int h = th() + 5;
+        Draw.round(g, x, y, w, h, h / 2, accent ? accentA(0.22f) : Draw.argb(0xFFFFFF, 0.07f));
+        Draw.outline(g, x, y, w, h, h / 2, accent ? accentA(0.6f) : Draw.argb(0xFFFFFF, 0.12f));
+        text(s, x + 6, y + 3, accent ? 0xFFE9D5FF : DIM);
+        return w;
+    }
+
+    // ------------------------------------------------------------------ scrolling
+
+    /** @return y at which content should start drawing (already shifted by the scroll offset). */
+    public int beginScroll(String id, int x, int y, int w, int h) {
+        float[] s = scrolls.computeIfAbsent(id, k -> new float[] {0, 0, 0});
+        float max = Math.max(0, s[2] - h);
+        if (inputEnabled && wheel != 0 && mx >= x && mx < x + w && my >= y && my < y + h) {
+            s[1] -= (float) wheel * 26f;
+            wheel = 0;
+        }
+        if (id.equals(activeId) && mouseDown && max > 0) {
+            int th = Math.max(18, (int) (h * h / Math.max(1f, s[2])));
+            float t = (float) ((my - y - th / 2.0) / Math.max(1, h - th));
+            s[1] = Math.max(0, Math.min(1, t)) * max;
+        }
+        s[1] = Math.max(0, Math.min(max, s[1]));
+        s[0] = spring("sc:" + id, s[1], 190f, 24f, s[0]);
+        pushClip(x, y, w, h);
+        return y - Math.round(s[0]);
+    }
+
+    public void endScroll(String id, int x, int y, int w, int h, int contentBottom) {
+        float[] s = scrolls.get(id);
+        int top = y - Math.round(s[0]);
+        s[2] = Math.max(0, contentBottom - top + 6);
+        popClip();
+        float max = Math.max(0, s[2] - h);
+        if (max > 0) {
+            int tx = x + w - 4;
+            int thumb = Math.max(18, (int) (h * h / s[2]));
+            int ty = y + (int) ((h - thumb) * (s[0] / max));
+            Draw.round(g, tx, y, 3, h, 1, Draw.argb(0xFFFFFF, 0.06f));
+            boolean hov = hover(x + w - 9, y, 9, h);
+            Draw.round(g, tx, ty, 3, thumb, 1, id.equals(activeId) || hov ? accent() : accentA(0.55f));
+            if (click(x + w - 9, y, 9, h)) {
+                activeId = id;
+            }
+        }
+    }
+
+    public void pushClip(int x, int y, int w, int h) {
+        clipped = true;
+        cx0 = x;
+        cy0 = y;
+        cx1 = x + w;
+        cy1 = y + h;
+        Draw.setCull(y, y + h);
+        g.enableScissor(x, y, x + w, y + h);
+    }
+
+    public void popClip() {
+        g.disableScissor();
+        Draw.clearCull();
+        clipped = false;
+    }
+
+    // ------------------------------------------------------------------ misc
+
+    /** Draws a section title with an accent bar. @return next y. */
+    public int section(String title, int x, int y, int w) {
+        Draw.rect(g, x, y + 1, 2, th(), accent());
+        text(title.toUpperCase(), x + 6, y + 1, 0xFFC9B4F0);
+        return y + th() + 8;
+    }
+
+}

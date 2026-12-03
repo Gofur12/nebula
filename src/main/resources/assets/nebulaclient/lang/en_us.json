@@ -1,0 +1,12 @@
+{
+  "key.nebulaclient.open": "Open / Close Nebula Client",
+  "key.category.nebulaclient.main": "Nebula Client",
+  "key.nebulaclient.panic": "Panic: stop all bots and macros",
+  "key.nebulaclient.trigger_bot": "Toggle Trigger Bot",
+  "key.nebulaclient.macro_end_crystal": "Run Macro End Crystal",
+  "key.nebulaclient.macro_mace": "Run Macro Mace",
+  "key.nebulaclient.macro_respawn_anchor": "Run Macro Respawn Anchor",
+  "key.nebulaclient.auto_farm": "Toggle Auto Farm",
+  "key.nebulaclient.auto_mining": "Toggle Auto Mining",
+  "key.nebulaclient.crystal_assist": "Toggle Crystal Assist"
+}
