@@ -6,6 +6,7 @@ import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.runtime.NebulaServerFeatures;
+import dev.nebula.client.runtime.NebulaPacketRuntime;
 import dev.nebula.client.ui.UiMode;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
