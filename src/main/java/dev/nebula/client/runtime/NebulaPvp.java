@@ -663,8 +663,9 @@ public final class NebulaPvp {
         }
         BlockPos head = feet.above();
         if (mc.level.getBlockState(head).getBlock() instanceof BedBlock) {
-            mc.gameMode.startDestroyBlock(head, Direction.UP);
-            STATUS.put(id, "Breaking bed above player");
+            if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+            boolean broken = mc.gameMode.destroyBlock(head);
+            STATUS.put(id, broken ? "Breaking bed above player" : "Bed is not breakable from current position");
             return;
         }
         BlockPos[] positions = {feet.above(2), feet.above(), feet};
