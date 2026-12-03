@@ -213,12 +213,19 @@ public final class NebulaPvp {
             STATUS.put(id, "Target outside melee-assist range");
             return;
         }
-        STATUS.put(id, "Melee target ready under crosshair; attack manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: melee target under crosshair — attack manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+        if (mc.player.getAttackStrengthScale(0.5F) < 0.9F) {
+            STATUS.put(id, "Target locked; waiting for vanilla attack cooldown");
+            return;
         }
+        if (!PvpUtil.claim()) {
+            STATUS.put(id, "Target locked; action budget used this tick");
+            return;
+        }
+        // Use the normal client attack path: vanilla reach, cooldown, hit logic,
+        // AutoWeapon hook, and serverbound attack packet remain authoritative.
+        mc.gameMode.attack(mc.player, target);
+        mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        STATUS.put(id, "Automatic vanilla melee attack");
     }
 
     /** Bed threat warning only; never mines, places, or interacts with beds. */
