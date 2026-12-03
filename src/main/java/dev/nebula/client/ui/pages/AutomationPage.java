@@ -110,12 +110,6 @@ final class AutomationPage {
             cy += 14;
             cy = slider(ui, "macro:delay", "Delay between steps", px, cy, pw,
                     cfg.macroStepDelay, 1, 20, " ticks", v -> cfg.macroStepDelay = v);
-            if (page == Page.MACRO) {
-                if (ui.button("macro:run-end-crystal", px, cy, pw, 22, "Run End Crystal Macro", true)) {
-                    NebulaAutomation.runMacro(NebulaAutomation.MACRO_CRYSTAL);
-                }
-                cy += 27;
-            }
             cy = ui.section("Crystal Assist", px, cy, pw);
             ui.text(ui.fit("Status: " + NebulaAutomation.crystalStatus(), pw - 6), px + 3, cy, Ui.DIM);
             cy += 14;
