@@ -1444,9 +1444,10 @@ public final class NebulaPvp {
         STATUS.put("autolog", "Totem pops: " + autoLogTotemPops + "/" + threshold);
         if (autoLogTotemPops >= threshold) {
             Minecraft mc = Minecraft.getInstance();
-            autoLogTotemPops = 0;
+            // Meteor retains the accumulated pop count until AutoLog is deactivated.
+            // When toggle-off is disabled, subsequent pops must continue to trigger.
             if (mc.player != null && mc.player.connection != null) {
-                triggerAutoLog(mc, "Totem pop count reached " + threshold + ".");
+                triggerAutoLog(mc, "Totem pop count reached " + autoLogTotemPops + ".");
             }
         }
     }
