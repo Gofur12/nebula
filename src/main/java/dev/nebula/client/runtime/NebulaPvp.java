@@ -1440,14 +1440,24 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for target");
             return;
         }
-        if (mc.player.fallDistance <= 0.0F) {
-            STATUS.put(id, "Wait for falling state");
+        if (mc.player.fallDistance <= 0.0F || mc.player.getDeltaMovement().y >= 0.0) {
+            STATUS.put(id, "Wait until descending");
             return;
         }
         if (!(mc.hitResult instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target)
                 || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Falling; aim at a valid target");
+            STATUS.put(id, "Descending; aim at a valid target");
+            return;
+        }
+        // Vanilla melee reach and attack cooldown gate the reminder so it only
+        // appears when a manual critical hit can realistically connect.
+        if (target.distanceToSqr(mc.player) > 9.0) {
+            STATUS.put(id, "Target outside vanilla melee reach");
+            return;
+        }
+        if (mc.player.getAttackStrengthScale(0.5F) < 0.9F) {
+            STATUS.put(id, "Wait for attack cooldown");
             return;
         }
         STATUS.put(id, "Critical timing window; attack manually");
