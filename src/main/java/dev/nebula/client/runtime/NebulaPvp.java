@@ -1168,16 +1168,20 @@ public final class NebulaPvp {
 
         int budget = PvpModules.get("autotrap_blocks_per_tick");
         int placed = 0;
+        int attempts = 0;
         for (BlockPos pos : positions) {
-            if (placed >= budget) break;
+            if (attempts >= budget) break;
             if (!PvpUtil.claim(budget)) break;
+            attempts++;
             if (PvpUtil.place(mc, pos, blocks)) {
                 placed++;
                 autoTrapPlaced = true;
             }
         }
+        // Source advances its delay after a placement cycle even if the server rejects
+        // the interaction; otherwise an obstructed face is retried every client tick.
+        if (attempts > 0) PvpUtil.cooldown(id + "_delay", PvpModules.get("autotrap_delay"));
         if (placed > 0) {
-            PvpUtil.cooldown(id + "_delay", PvpModules.get("autotrap_delay"));
             STATUS.put(id, "Placed " + placed + " enclosure block(s)");
         } else {
             STATUS.put(id, "No obsidian or valid placement face");
@@ -1865,9 +1869,11 @@ public final class NebulaPvp {
 
         BlockPos next = positions.get(positions.size() - 1);
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
-        if (PvpUtil.place(mc, next, PvpUtil.SELF_TRAP_BLOCKS)) {
+        boolean placed = PvpUtil.place(mc, next, PvpUtil.SELF_TRAP_BLOCKS);
+        // Source consumes its delay after every placement attempt, not only accepted placements.
+        PvpUtil.cooldown(id + "_delay", PvpModules.get("selftrap_delay"));
+        if (placed) {
             selfTrapPlaced = true;
-            PvpUtil.cooldown(id + "_delay", PvpModules.get("selftrap_delay"));
             STATUS.put(id, "Placed defensive block at " + next.toShortString());
         } else {
             STATUS.put(id, "No valid block placement face");
