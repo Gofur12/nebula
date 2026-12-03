@@ -1086,7 +1086,7 @@ public final class NebulaPvp {
         if (PvpModules.get("autolog_disconnect") != 0) {
             mc.player.connection.handleDisconnect(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
                     Component.literal("[AutoLog] " + reason)));
-            if (PvpModules.get("autolog_toggle_off") != 0) {
+            if (PvpModules.get("autolog_toggle_off") != 0 || PvpModules.get("autolog_smart_toggle") != 0) {
                 autoLogWaitingForRecovery = PvpModules.get("autolog_smart_toggle") != 0;
                 PvpUtil.off(id);
             }
