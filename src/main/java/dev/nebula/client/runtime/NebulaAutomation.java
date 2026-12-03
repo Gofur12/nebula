@@ -20,8 +20,10 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Inventory;
@@ -77,6 +79,7 @@ public final class NebulaAutomation {
     private static int macroIndex;
     private static int macroWait;
     private static int macroAttackWaitTicks;
+    private static BlockPos macroCrystalBase;
     private static int targetTicks;
     private static int lastTargetId = Integer.MIN_VALUE;
     private static volatile String triggerStatus = "Off";
@@ -249,6 +252,7 @@ public final class NebulaAutomation {
     public static void stopAll(Minecraft mc, boolean announce) {
         macro = List.of();
         macroId = "";
+        macroCrystalBase = null;
         macroIndex = 0;
         macroWait = 0;
         targetTicks = 0;
@@ -329,7 +333,13 @@ public final class NebulaAutomation {
         macroIndex = 0;
         macroWait = 0;
         macroAttackWaitTicks = 0;
+        macroCrystalBase = null;
         macroStatus = "Running";
+        say(mc, "Macro started: " + (id.equals(MACRO_CRYSTAL) ? "End Crystal" : id));
+    }
+
+    public static void runMacro(String id) {
+        startMacro(Minecraft.getInstance(), id);
     }
 
     private static void tickMacro(Minecraft mc) {
@@ -345,25 +355,35 @@ public final class NebulaAutomation {
                 player.getInventory().setSelectedSlot(slot);
             }
             case USE -> {
-                if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
-                    mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, bhr);
-                } else {
-                    mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
-                }
-                player.swing(InteractionHand.MAIN_HAND);
-            }
-            case ATTACK -> {
-                // Same rule as a normal attack: wait for a full cooldown, give up after 2 s.
-                if (player.getAttackStrengthScale(0.0F) < 1.0F) {
-                    if (++macroAttackWaitTicks > 40) abortMacro(mc, "Attack cooldown did not recover");
-                    return;
-                }
-                if (mc.hitResult instanceof EntityHitResult ehr) {
-                    mc.gameMode.attack(player, ehr.getEntity());
+                if (MACRO_CRYSTAL.equals(macroId) && macroIndex == 1) {
+                    if (!placeMacroObsidian(mc)) return;
+                } else if (MACRO_CRYSTAL.equals(macroId) && macroIndex == 3) {
+                    if (!placeMacroCrystal(mc)) return;
+                } else if (mc.hitResult instanceof BlockHitResult bhr && bhr.getType() == HitResult.Type.BLOCK) {
+                    var result = mc.gameMode.useItemOn(player, InteractionHand.MAIN_HAND, bhr);
+                    if (!result.consumesAction()) { abortMacro(mc, "Item use was rejected"); return; }
                     player.swing(InteractionHand.MAIN_HAND);
                 } else {
-                    abortMacro(mc, "No target under the crosshair");
-                    return;
+                    var result = mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                    if (!result.consumesAction()) { abortMacro(mc, "Item use was rejected"); return; }
+                    player.swing(InteractionHand.MAIN_HAND);
+                }
+            }
+            case ATTACK -> {
+                if (MACRO_CRYSTAL.equals(macroId)) {
+                    if (!attackMacroCrystal(mc)) return;
+                } else {
+                    if (player.getAttackStrengthScale(0.0F) < 1.0F) {
+                        if (++macroAttackWaitTicks > 40) abortMacro(mc, "Attack cooldown did not recover");
+                        return;
+                    }
+                    if (mc.hitResult instanceof EntityHitResult ehr) {
+                        mc.gameMode.attack(player, ehr.getEntity());
+                        player.swing(InteractionHand.MAIN_HAND);
+                    } else {
+                        abortMacro(mc, "No target under the crosshair");
+                        return;
+                    }
                 }
             }
         }
@@ -371,14 +391,93 @@ public final class NebulaAutomation {
         macroAttackWaitTicks = 0;
         if (macroIndex >= macro.size()) {
             macro = List.of();
+            macroCrystalBase = null;
             macroStatus = "Done";
+            say(mc, "End Crystal macro complete");
         } else {
             macroWait = Math.max(1, NebulaConfig.get().macroStepDelay);
         }
     }
 
+    private static boolean placeMacroObsidian(Minecraft mc) {
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            abortMacro(mc, "Aim at the block face where obsidian should be placed");
+            return false;
+        }
+        BlockPos base = hit.getBlockPos().relative(hit.getDirection());
+        if (!mc.level.getBlockState(base).canBeReplaced()) {
+            abortMacro(mc, "Obsidian placement space is occupied");
+            return false;
+        }
+        if (!mc.level.getBlockState(base.above()).isAir() || !mc.level.getBlockState(base.above(2)).isAir()) {
+            abortMacro(mc, "Two clear blocks are required above the obsidian");
+            return false;
+        }
+        var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        if (!result.consumesAction()) {
+            abortMacro(mc, "Obsidian placement was rejected");
+            return false;
+        }
+        macroCrystalBase = base.immutable();
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    private static boolean placeMacroCrystal(Minecraft mc) {
+        if (macroCrystalBase == null) {
+            abortMacro(mc, "Obsidian base position was not recorded");
+            return false;
+        }
+        if (!mc.level.getBlockState(macroCrystalBase).is(Blocks.OBSIDIAN)) {
+            if (++macroAttackWaitTicks > 40) abortMacro(mc, "Obsidian placement was not confirmed by the world");
+            return false;
+        }
+        if (!mc.level.getBlockState(macroCrystalBase.above()).isAir() || !mc.level.getBlockState(macroCrystalBase.above(2)).isAir()) {
+            abortMacro(mc, "Crystal needs two clear blocks above obsidian");
+            return false;
+        }
+        Vec3 hitLocation = Vec3.atCenterOf(macroCrystalBase).add(0.0D, 0.5D, 0.0D);
+        if (mc.player.getEyePosition().distanceTo(hitLocation) > Math.min(4.0D, mc.player.blockInteractionRange())) {
+            abortMacro(mc, "Obsidian is outside block reach");
+            return false;
+        }
+        BlockHitResult hit = new BlockHitResult(hitLocation, Direction.UP, macroCrystalBase, false);
+        var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        if (!result.consumesAction()) {
+            abortMacro(mc, "Crystal placement was rejected");
+            return false;
+        }
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    private static boolean attackMacroCrystal(Minecraft mc) {
+        if (macroCrystalBase == null) {
+            abortMacro(mc, "Obsidian base position was lost");
+            return false;
+        }
+        EndCrystal crystal = mc.level.getEntitiesOfClass(EndCrystal.class, new AABB(macroCrystalBase).inflate(1.25D),
+                        entity -> entity.isAlive()).stream()
+                .min(java.util.Comparator.comparingDouble(entity -> mc.player.distanceToSqr(entity))).orElse(null);
+        if (crystal == null) {
+            if (++macroAttackWaitTicks > 40) abortMacro(mc, "Placed crystal did not appear near the obsidian");
+            return false;
+        }
+        if (mc.player.getAttackStrengthScale(0.0F) < 1.0F) {
+            if (++macroAttackWaitTicks > 40) abortMacro(mc, "Attack cooldown did not recover");
+            return false;
+        }
+        if (mc.player.distanceTo(crystal) > 4.0F) {
+            abortMacro(mc, "Crystal is outside entity reach");
+            return false;
+        }
+        mc.gameMode.attack(mc.player, crystal);
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
     private static void abortMacro(Minecraft mc, String reason) {
         macro = List.of();
+        macroCrystalBase = null;
         macroStatus = "Stopped: " + reason;
         say(mc, "Macro stopped: " + reason);
     }
