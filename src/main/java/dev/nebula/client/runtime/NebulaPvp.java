@@ -779,8 +779,8 @@ public final class NebulaPvp {
     private static void tickOffhand(Minecraft mc) {
         final String id = "offhand";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (PvpUtil.on("auto_totem")) {
-            STATUS.put(id, "Paused: AutoTotem has priority");
+        if (PvpUtil.on("auto_totem") && autoTotemLocked) {
+            STATUS.put(id, "Paused: AutoTotem is protecting the offhand");
             return;
         }
         if (mc.player == null || mc.gameMode == null || mc.screen != null) {
