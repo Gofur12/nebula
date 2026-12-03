@@ -762,6 +762,18 @@ public final class NebulaPvp {
         if (smite > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.UNDEAD)) damage += 2.5 * smite;
         int bane = applied.getLevel(lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BANE_OF_ARTHROPODS));
         if (bane > 0 && target.getType().is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) damage += 2.5 * bane;
+
+        // Meteor's damage utility compares expected damage against the target, not raw
+        // weapon attributes alone. Apply vanilla armor/toughness mitigation so AutoWeapon
+        // does not choose a weapon solely because its unmitigated base damage is higher.
+        float armor = (float) target.getAttributeValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        float toughness = (float) target.getAttributeValue(
+                net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS);
+        float divisor = 2.0F + toughness / 4.0F;
+        float effectiveArmor = net.minecraft.util.Mth.clamp(
+                armor - (float) damage / divisor, armor * 0.2F, 20.0F);
+        damage *= 1.0F - effectiveArmor / 25.0F;
         return damage;
     }
 
