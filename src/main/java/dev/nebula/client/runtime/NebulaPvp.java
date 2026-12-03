@@ -51,10 +51,11 @@ public final class NebulaPvp {
             tickCriticals(mc);
             tickAutoCity(mc);
             tickSelfTrap(mc);
+            tickSelfWeb(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -623,6 +624,48 @@ public final class NebulaPvp {
         STATUS.put(id, "Threat nearby; build defense manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal("Nebula: nearby threat detected; build your defense manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+
+    /** Defensive cobweb reminder only; never places blocks or changes player movement. */
+    private static void tickSelfWeb(Minecraft mc) {
+        final String id = "self_web";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        double radius = PvpModules.get("selfweb_radius");
+        LivingEntity nearbyThreat = null;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
+            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
+            if (target.distanceToSqr(mc.player) <= radius * radius) {
+                nearbyThreat = target;
+                break;
+            }
+        }
+        if (nearbyThreat == null) {
+            STATUS.put(id, "No valid threat nearby");
+            return;
+        }
+        boolean hasCobweb = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.COBWEB)) {
+                hasCobweb = true;
+                break;
+            }
+        }
+        if (!hasCobweb) {
+            STATUS.put(id, "Threat nearby; no cobwebs");
+            return;
+        }
+        STATUS.put(id, "Threat nearby; place cobweb manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: nearby threat detected; place cobweb manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
