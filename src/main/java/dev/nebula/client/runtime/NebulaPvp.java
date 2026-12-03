@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.AnvilBlock;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
@@ -253,7 +254,8 @@ public final class NebulaPvp {
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         boolean incoming = false;
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!entity.isAlive() || entity.getOwner() == mc.player || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
+            if (!entity.isAlive() || (entity instanceof Projectile projectile && projectile.getOwner() == mc.player)
+                    || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
             Vec3 velocity = entity.getDeltaMovement();
             double speedSquared = velocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
