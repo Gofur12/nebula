@@ -1722,10 +1722,14 @@ public final class NebulaPvp {
         }
 
         int previousSlot = inventory.getSelectedSlot();
+        float breakDelta;
         inventory.setSelectedSlot(pickSlot);
-        float breakDelta = mc.level.getBlockState(cityPos)
-                .getDestroyProgress(mc.player, mc.level, cityPos);
-        inventory.setSelectedSlot(previousSlot);
+        try {
+            breakDelta = mc.level.getBlockState(cityPos)
+                    .getDestroyProgress(mc.player, mc.level, cityPos);
+        } finally {
+            inventory.setSelectedSlot(previousSlot);
+        }
         autoCityProgress = Math.min(1.0F, autoCityProgress + Math.max(0.0F, breakDelta));
         if (autoCityProgress < 1.0F) {
             STATUS.put(id, "Mining " + target.getGameProfile().name() + " (" 
@@ -1733,9 +1737,13 @@ public final class NebulaPvp {
             return;
         }
 
+        boolean broken;
         inventory.setSelectedSlot(pickSlot);
-        boolean broken = mc.gameMode.destroyBlock(cityPos);
-        inventory.setSelectedSlot(previousSlot);
+        try {
+            broken = mc.gameMode.destroyBlock(cityPos);
+        } finally {
+            inventory.setSelectedSlot(previousSlot);
+        }
         autoCityMiningPos = null;
         autoCityProgress = 0.0F;
         if (broken) {
