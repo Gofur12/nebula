@@ -1016,9 +1016,8 @@ public final class NebulaPvp {
 
         double range = PvpModules.get("autolog_entity_range");
         if (PvpModules.get("autolog_only_trusted") != 0) {
-            for (Player other : mc.level.players()) {
-                if (other != mc.player && other.isAlive() && !other.isSpectator()
-                        && other.distanceTo(mc.player) <= mc.player.clientInformation().viewDistance() * 16.0
+            for (var entity : mc.level.entitiesForRendering()) {
+                if (entity instanceof Player other && other != mc.player && other.isAlive() && !other.isSpectator()
                         && !PvpUtil.isFriend(other)) {
                     triggerAutoLog(mc, "Non-trusted player '" + other.getGameProfile().name()
                             + "' appeared in render distance.");
