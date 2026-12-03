@@ -53,7 +53,7 @@ public final class PvpModules {
         mod("Hitboxes", "Client-side entity hitbox visualization. Runtime pending."),
         mod("HoleFiller", "Places blocks into nearby holes. Runtime pending."),
         mod("KillAura", "Automatic attacks against entities. Runtime pending."),
-        mod("Offhand", "Manages offhand item selection. Runtime pending."),
+        mod("Offhand", "Keeps a selected item in the offhand; AutoTotem takes priority when enabled.",\n            num("offhand_item", "Preferred item (0 crystal, 1 totem, 2 shield, 3 enchanted golden apple)", 0, 0, 3, ""),\n            num("offhand_delay", "Swap delay", 5, 1, 40, " ticks")),
         mod("Quiver", "Selects and uses tipped arrows. Runtime pending."),
         mod("SelfAnvil", "Places an anvil above the player. Runtime pending."),
         mod("SelfTrap", "Builds a defensive enclosure around the player. Runtime pending."),
