@@ -483,7 +483,20 @@ public final class NebulaPvp {
         boolean explosionDanger = predictedExplosionDamage > 0.0F
                 && mc.player.getHealth() + mc.player.getAbsorptionAmount() - predictedExplosionDamage
                     <= PvpModules.get("autototem_health");
-        autoTotemLocked = strict || lowHealth || elytraDanger || fallDanger || explosionDanger;
+        // Meteor's possibleHealthReductions also considers nearby non-friend melee threats.
+        boolean meleeDanger = false;
+        for (Player attacker : mc.level.players()) {
+            if (attacker == mc.player || PvpUtil.isFriend(attacker)
+                    || attacker.distanceTo(mc.player) > 5.0F) continue;
+            double meleeDamage = autoLogAttackDamage(mc, attacker, mc.player);
+            if (meleeDamage > 0.0D
+                    && mc.player.getHealth() + mc.player.getAbsorptionAmount() - meleeDamage
+                        <= PvpModules.get("autototem_health")) {
+                meleeDanger = true;
+                break;
+            }
+        }
+        autoTotemLocked = strict || lowHealth || elytraDanger || fallDanger || explosionDanger || meleeDanger;
         if (!autoTotemLocked) {
             STATUS.put(id, "Smart mode: no immediate totem trigger");
             return;
