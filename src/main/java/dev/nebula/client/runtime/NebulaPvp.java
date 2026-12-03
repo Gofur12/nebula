@@ -42,10 +42,11 @@ public final class NebulaPvp {
             tickAntiBed(mc);
             tickAutoLog(mc);
             tickAutoExp(mc);
+            tickAutoTrap(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -318,6 +319,32 @@ public final class NebulaPvp {
         } else STATUS.put(id, "Clear");
     }
 
+
+    /** Manual placement reminder only; does not place blocks or interact with the target. */
+    private static void tickAutoTrap(Minecraft mc) {
+        final String id = "auto_trap";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("autotrap_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside warning range");
+            return;
+        }
+        STATUS.put(id, "Target in range; place blocks manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: target in trap-assist range"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
 
     /** Repair reminder only: never consumes XP bottles or changes equipment. */
     private static void tickAutoExp(Minecraft mc) {
