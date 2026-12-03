@@ -425,14 +425,14 @@ public final class NebulaPvp {
             var worn = mc.player.getItemBySlot(equipment);
             if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
                     && worn.is(Items.ELYTRA)) continue;
-            int wornScore = hasBindingCurse(mc, worn) ? Integer.MAX_VALUE : armorScore(mc, worn);
+            int wornScore = hasBindingCurse(mc, worn) ? Integer.MAX_VALUE : armorScore(mc, worn, equipment);
             for (int i = 0; i < 36; i++) {
                 var stack = inv.getItem(i);
                 if (stack.isEmpty() || !isArmorFor(stack, equipment)) continue;
                 if (PvpModules.get("autoarmor_avoid_bad_enchants") != 0 && hasAvoidedArmorEnchant(mc, stack)) continue;
                 if (PvpModules.get("autoarmor_anti_break") != 0 && stack.isDamageableItem()
                         && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
-                int score = armorScore(mc, stack);
+                int score = armorScore(mc, stack, equipment);
                 if (score > wornScore && score > bestScore) {
                     bestScore = score;
                     bestInventorySlot = i;
@@ -503,7 +503,7 @@ public final class NebulaPvp {
                 || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER)) > 0;
     }
 
-    private static int armorScore(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
+    private static int armorScore(Minecraft mc, net.minecraft.world.item.ItemStack stack, EquipmentSlot equipment) {
         if (stack.isEmpty()) return 0;
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         int tier = materialTier(path);
@@ -512,7 +512,16 @@ public final class NebulaPvp {
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var applied = stack.getEnchantments();
         int enchantScore = 0;
-        enchantScore += 3 * applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION));
+        int preferred = PvpModules.get("autoarmor_preferred_protection");
+        if (equipment == EquipmentSlot.LEGS && PvpModules.get("autoarmor_blast_leggings") != 0) preferred = 1;
+        var preferredKey = switch (preferred) {
+            case 1 -> net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION;
+            case 2 -> net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION;
+            case 3 -> net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION;
+            default -> net.minecraft.world.item.enchantment.Enchantments.PROTECTION;
+        };
+        enchantScore += 3 * applied.getLevel(enchantments.getOrThrow(preferredKey));
+        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION));
         enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION));
         enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION));
         enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION));
