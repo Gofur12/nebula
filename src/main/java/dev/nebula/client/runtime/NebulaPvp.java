@@ -1120,11 +1120,13 @@ public final class NebulaPvp {
                     pos, CollisionContext.empty())) continue;
             Vec3 center = Vec3.atCenterOf(pos);
             double distance = eye.distanceTo(center);
-            if (distance > Math.max(placeRange, wallsRange)) continue;
+            // The source requires normal placement range first; walls-range is an
+            // alternate limit only when the target block is occluded by a wall.
+            if (distance > placeRange && distance > wallsRange) continue;
             BlockHitResult ray = mc.level.clip(new ClipContext(eye, center,
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
             boolean visible = ray.getType() == HitResult.Type.BLOCK && ray.getBlockPos().equals(pos);
-            if (!visible && distance > wallsRange) continue;
+            if (visible ? distance > placeRange : distance > wallsRange) continue;
             positions.add(pos);
         }
 
