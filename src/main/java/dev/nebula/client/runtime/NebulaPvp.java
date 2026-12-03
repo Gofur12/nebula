@@ -34,7 +34,7 @@ import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Gated Nebula-native Combat runtime for inventory helpers and defensive warning modules. */
+/** Gated Nebula-native runtime for combat, inventory, and defensive modules. */
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
@@ -189,7 +189,7 @@ public final class NebulaPvp {
         }
     }
 
-    /** Melee readiness reminder only; never swings, attacks, or rotates the view. */
+    /** Attacks the manually targeted valid entity through the normal vanilla melee path. */
     private static void tickKillAura(Minecraft mc) {
         final String id = "kill_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
@@ -265,7 +265,7 @@ public final class NebulaPvp {
         }
     }
 
-    /** Bow awareness only: never rotates the view or releases a projectile. */
+    /** Calculates a lead-compensated aim and applies it as visible player rotation. */
     private static void tickBowAimbot(Minecraft mc) {
         final String id = "bowaimbot";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
