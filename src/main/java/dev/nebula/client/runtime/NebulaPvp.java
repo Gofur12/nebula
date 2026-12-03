@@ -39,6 +39,8 @@ public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
     private static int autoLogTotemPops;
+    private static int autoTotemTicks;
+    private static boolean autoTotemLocked;
     private static boolean autoLogWaitingForRecovery;
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
@@ -355,10 +357,39 @@ public final class NebulaPvp {
 
     private static void tickAutoTotem(Minecraft mc) {
         final String id = "auto_totem";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) {
+            autoTotemLocked = false;
+            autoTotemTicks = 0;
+            STATUS.put(id, "Off");
+            return;
+        }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
+
+        Inventory inventory = mc.player.getInventory();
+        boolean inventoryHasTotem = false;
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.TOTEM_OF_UNDYING)) {
+                inventoryHasTotem = true;
+                break;
+            }
+        }
+        if (!inventoryHasTotem && !mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+            autoTotemLocked = false;
+            STATUS.put(id, "No totems available");
+            return;
+        }
+
+        // Source module evaluates on its own tick counter, not a cooldown started only after swapping.
+        int delay = PvpModules.get("autototem_delay");
+        if (autoTotemTicks < delay) {
+            autoTotemTicks++;
+            STATUS.put(id, "Evaluation delay");
+            return;
+        }
+        autoTotemTicks = 0;
+
         boolean strict = PvpModules.get("autototem_mode") == 1;
         boolean lowHealth = mc.player.getHealth() + mc.player.getAbsorptionAmount()
                 <= PvpModules.get("autototem_health");
@@ -371,7 +402,6 @@ public final class NebulaPvp {
                     >= mc.player.getHealth() + mc.player.getAbsorptionAmount() + 3.0;
         float predictedExplosionDamage = 0.0F;
         if (PvpModules.get("autototem_explosion") != 0) {
-            // Moving explosives: crystal and primed TNT.
             for (var entity : mc.level.entitiesForRendering()) {
                 float power = entity.getType() == EntityType.END_CRYSTAL ? 6.0F
                         : entity.getType() == EntityType.TNT ? 4.0F : 0.0F;
@@ -381,7 +411,6 @@ public final class NebulaPvp {
                 }
             }
 
-            // Static explosive blocks are only dangerous in dimensions where they explode.
             BlockPos center = mc.player.blockPosition();
             boolean bedsExplode = PvpUtil.explosiveBeds(mc);
             boolean anchorsExplode = PvpUtil.explosiveAnchors(mc);
@@ -405,8 +434,8 @@ public final class NebulaPvp {
         boolean explosionDanger = predictedExplosionDamage > 0.0F
                 && mc.player.getHealth() + mc.player.getAbsorptionAmount() - predictedExplosionDamage
                     <= PvpModules.get("autototem_health");
-        boolean shouldHold = strict || lowHealth || elytraDanger || fallDanger || explosionDanger;
-        if (!shouldHold) {
+        autoTotemLocked = strict || lowHealth || elytraDanger || fallDanger || explosionDanger;
+        if (!autoTotemLocked) {
             STATUS.put(id, "Smart mode: no immediate totem trigger");
             return;
         }
@@ -418,17 +447,12 @@ public final class NebulaPvp {
             STATUS.put(id, "Offhand occupied");
             return;
         }
-        if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
         if (PvpUtil.swapToOffhand(mc, PvpUtil.TOTEM)) {
-            int delay = PvpModules.get("autototem_delay");
-            if (delay > 0) PvpUtil.cooldown(id, delay);
             STATUS.put(id, "Totem equipped");
         } else STATUS.put(id, "No totem in inventory");
     }
 
-
-    /** Equips one higher-tier armor piece per cooldown using ordinary inventory clicks. */
     private static void tickAutoArmor(Minecraft mc) {
         final String id = "auto_armor";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
@@ -1227,7 +1251,7 @@ public final class NebulaPvp {
     /** Resets AutoTotem's delay counter when the local player consumes a totem. */
     public static void onAutoTotemPop() {
         if (PvpUtil.on("auto_totem")) {
-            PvpUtil.resetCooldown("auto_totem");
+            autoTotemTicks = 0;
             STATUS.put("auto_totem", "Totem pop detected; delay reset");
         }
     }
