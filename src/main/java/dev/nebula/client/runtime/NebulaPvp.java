@@ -810,35 +810,53 @@ public final class NebulaPvp {
     private static void tickAutoAnvil(Minecraft mc) {
         final String id = "auto_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for target"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target"); return;
+        }
+
         Player target = PvpUtil.lowestHealthEnemy(mc, PvpModules.get("autoanvil_radius"));
         if (target == null) { STATUS.put(id, "No player in target range"); return; }
-        if (PvpModules.get("autoanvil_toggle_break") != 0 && target.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
+        if (PvpModules.get("autoanvil_toggle_break") != 0
+                && target.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
             PvpUtil.off(id);
             STATUS.put(id, "Disabled: target has no helmet");
             return;
         }
-        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+
         if (PvpModules.get("autoanvil_place_button") != 0
                 && mc.level.getBlockState(target.blockPosition()).canBeReplaced()
-                && PvpUtil.claim() && PvpUtil.place(mc, target.blockPosition(), PvpUtil.BUTTON_OR_PRESSURE_PLATE)) {
-            PvpUtil.cooldown(id + "_delay", PvpModules.get("autoanvil_delay"));
+                && PvpUtil.claim()
+                && PvpUtil.place(mc, target.blockPosition(), PvpUtil.BUTTON_OR_PRESSURE_PLATE)) {
             STATUS.put(id, "Placed pressure plate/button at target feet");
             return;
         }
+
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+        if (!PvpUtil.has(mc.player.getInventory(), PvpUtil.ANVIL)
+                || PvpUtil.hotbar(mc.player.getInventory(), PvpUtil.ANVIL) < 0) {
+            STATUS.put(id, "No anvil in hotbar");
+            return;
+        }
+
         int height = PvpModules.get("autoanvil_height");
+        int budget = PvpModules.get("autoanvil_multi") != 0 ? Math.max(1, height - 1) : 1;
+        int placed = 0;
         for (int y = height + 1; y >= 3; y--) {
             BlockPos pos = target.blockPosition().above(y);
             if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
-            if (!PvpUtil.claim()) break;
-            boolean placed = PvpUtil.place(mc, pos, PvpUtil.ANVIL);
-            if (placed) {
-                PvpUtil.cooldown(id + "_delay", PvpModules.get("autoanvil_delay"));
-                STATUS.put(id, "Anvil placed above target");
-            } else STATUS.put(id, "No anvil or valid placement face");
-            return;
+            if (placed >= budget || !PvpUtil.claim(budget)) break;
+            if (PvpUtil.place(mc, pos, PvpUtil.ANVIL)) {
+                placed++;
+                if (PvpModules.get("autoanvil_multi") == 0) break;
+            }
         }
-        STATUS.put(id, "No clear anvil placement position");
+
+        if (placed > 0) {
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("autoanvil_delay"));
+            STATUS.put(id, "Placed " + placed + " anvil(s) above target");
+        } else {
+            STATUS.put(id, "No clear anvil placement position");
+        }
     }
 
     /** Predicts a nearby player's position and places a cobweb in their path. */
