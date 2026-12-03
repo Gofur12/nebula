@@ -1018,12 +1018,19 @@ public final class NebulaPvp {
         }
 
         double range = PvpModules.get("autolog_entity_range");
-        if (PvpModules.get("autolog_only_trusted") != 0) {
-            for (var entity : mc.level.entitiesForRendering()) {
-                if (entity instanceof Player other && other != mc.player && other.isAlive() && !other.isSpectator()
-                        && !PvpUtil.isFriend(other)) {
-                    triggerAutoLog(mc, "Non-trusted player '" + other.getGameProfile().name()
-                            + "' appeared in render distance.");
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof Player other) || other == mc.player || !other.isAlive()
+                    || other.isSpectator() || PvpUtil.isFriend(other)) continue;
+            if (PvpModules.get("autolog_only_trusted") != 0) {
+                triggerAutoLog(mc, "Non-trusted player '" + other.getGameProfile().name()
+                        + "' appeared in render distance.");
+                return;
+            }
+            if (PvpModules.get("autolog_instant_death") != 0 && other.distanceTo(mc.player) <= 8.0F) {
+                double baseDamage = other.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+                if (baseDamage > health + mc.player.getAbsorptionAmount()) {
+                    triggerAutoLog(mc, "Nearby player '" + other.getGameProfile().name()
+                            + "' has base attack damage above your remaining health.");
                     return;
                 }
             }
