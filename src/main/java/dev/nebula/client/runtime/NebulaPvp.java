@@ -22,6 +22,11 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -581,7 +586,7 @@ public final class NebulaPvp {
     }
 
 
-    /** Manual placement reminder only; does not place blocks or interact with the target. */
+    /** Builds a simple obsidian enclosure around the nearest valid player target. */
     private static void tickAutoTrap(Minecraft mc) {
         final String id = "auto_trap";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
@@ -589,22 +594,48 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for target");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim at a valid living target");
-            return;
+        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("autotrap_radius"));
+        if (target == null) { STATUS.put(id, "No player in target range"); return; }
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+
+        AABB box = target.getBoundingBox();
+        double e = 1.0E-5;
+        LinkedHashSet<BlockPos> corners = new LinkedHashSet<>();
+        corners.add(BlockPos.containing(box.minX, box.minY, box.minZ));
+        corners.add(BlockPos.containing(box.minX, box.minY, box.maxZ - e));
+        corners.add(BlockPos.containing(box.maxX - e, box.minY, box.minZ));
+        corners.add(BlockPos.containing(box.maxX - e, box.minY, box.maxZ - e));
+        LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
+        int top = PvpModules.get("autotrap_top");
+        int bottom = PvpModules.get("autotrap_bottom");
+        for (BlockPos p : corners) {
+            if (top == 0 || top == 1) candidates.add(p.above(2));
+            if (top == 0 || top == 2) {
+                candidates.add(p.offset(1, 1, 0));
+                candidates.add(p.offset(-1, 1, 0));
+                candidates.add(p.offset(0, 1, 1));
+                candidates.add(p.offset(0, 1, -1));
+            }
+            if (bottom == 0 || bottom == 1 || bottom == 2) candidates.add(p.below());
+            if (bottom == 0 || bottom == 1) {
+                candidates.add(p.offset(1, 0, 0));
+                candidates.add(p.offset(-1, 0, 0));
+                candidates.add(p.offset(0, 0, 1));
+                candidates.add(p.offset(0, 0, -1));
+            }
         }
-        double radius = PvpModules.get("autotrap_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
-            STATUS.put(id, "Target outside warning range");
-            return;
+        List<BlockPos> positions = new ArrayList<>();
+        for (BlockPos p : candidates) {
+            if (mc.level.getBlockState(p).canBeReplaced()) positions.add(p);
         }
-        STATUS.put(id, "Target in range; place blocks manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: target in trap-assist range"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
-        }
+        positions.sort(Comparator.comparingDouble((BlockPos p) ->
+                mc.player.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5)).reversed());
+        if (positions.isEmpty()) { STATUS.put(id, "Target enclosure already complete"); return; }
+        if (!PvpUtil.claim()) return;
+        if (PvpUtil.place(mc, positions.get(0), PvpUtil.OBSIDIAN)) {
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("autotrap_delay"));
+            STATUS.put(id, "Placed obsidian at " + positions.get(0).toShortString());
+        } else STATUS.put(id, "No obsidian or valid placement face");
     }
 
     /** Repair reminder only: never consumes XP bottles or changes equipment. */
