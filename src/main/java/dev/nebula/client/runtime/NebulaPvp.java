@@ -48,6 +48,8 @@ public final class NebulaPvp {
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
     private static EquipmentSlot autoExpRepairSlot;
+    private static BlockPos autoCityMiningPos;
+    private static float autoCityProgress;
     private static int surroundTimer;
     private static int surroundStartY;
     private static boolean surroundStarted;
@@ -105,7 +107,7 @@ public final class NebulaPvp {
     /** Manual anchor preparation reminder; never charges, places, or detonates an anchor. */
     private static void tickAnchorAura(Minecraft mc) {
         final String id = "anchor_aura";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoCityMiningPos = null; autoCityProgress = 0.0F; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world");
             return;
@@ -1606,10 +1608,28 @@ public final class NebulaPvp {
             }
         }
 
+        if (!cityPos.equals(autoCityMiningPos)) {
+            autoCityMiningPos = cityPos.immutable();
+            autoCityProgress = 0.0F;
+        }
+
         int previousSlot = inventory.getSelectedSlot();
+        inventory.setSelectedSlot(pickSlot);
+        float breakDelta = mc.level.getBlockState(cityPos)
+                .getDestroyProgress(mc.player, mc.level, cityPos);
+        inventory.setSelectedSlot(previousSlot);
+        autoCityProgress = Math.min(1.0F, autoCityProgress + Math.max(0.0F, breakDelta));
+        if (autoCityProgress < 1.0F) {
+            STATUS.put(id, "Mining " + target.getGameProfile().name() + " (" 
+                    + Math.round(autoCityProgress * 100.0F) + "%)");
+            return;
+        }
+
         inventory.setSelectedSlot(pickSlot);
         boolean broken = mc.gameMode.destroyBlock(cityPos);
         inventory.setSelectedSlot(previousSlot);
+        autoCityMiningPos = null;
+        autoCityProgress = 0.0F;
         if (broken) {
             STATUS.put(id, "Mined city block beside " + target.getGameProfile().name());
             PvpUtil.cooldown(id + "_delay", 2);
