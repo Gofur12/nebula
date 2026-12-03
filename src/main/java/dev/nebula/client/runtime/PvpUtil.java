@@ -177,6 +177,21 @@ final class PvpUtil {
         return passives;
     }
 
+    static LivingEntity nearestLivingTarget(Minecraft mc, double range, boolean players, boolean hostiles) {
+        Player self = mc.player;
+        LivingEntity best = null;
+        double bestDistance = range * range;
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity target) || !validTarget(self, target, players, hostiles, false)) continue;
+            double distance = target.distanceToSqr(self);
+            if (distance <= bestDistance) {
+                best = target;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
     static Player nearestEnemy(Minecraft mc, double range) {
         Player self = mc.player;
         Player best = null;

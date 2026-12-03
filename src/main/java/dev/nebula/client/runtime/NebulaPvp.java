@@ -283,9 +283,11 @@ public final class NebulaPvp {
             STATUS.put(id, "Hold right-click to aim");
             return;
         }
-        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("bowaimbot_radius"));
+        boolean targetPlayers = PvpModules.get("bowaimbot_players") != 0;
+        boolean targetHostiles = PvpModules.get("bowaimbot_hostiles") != 0;
+        LivingEntity target = PvpUtil.nearestLivingTarget(mc, PvpModules.get("bowaimbot_radius"), targetPlayers, targetHostiles);
         if (target == null) {
-            STATUS.put(id, "No valid player target in range");
+            STATUS.put(id, "No selected target type in range");
             return;
         }
 
@@ -323,7 +325,7 @@ public final class NebulaPvp {
         mc.player.setXRot(pitch);
         mc.player.setYHeadRot(yaw);
         mc.player.setYBodyRot(yaw);
-        STATUS.put(id, "Aiming at " + target.getGameProfile().name());
+        STATUS.put(id, "Aiming at " + target.getName().getString());
     }
 
     /** Repeats ordinary vanilla bow/crossbow use; no packet spoofing or forced aiming. */
