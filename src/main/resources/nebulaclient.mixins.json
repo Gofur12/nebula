@@ -16,7 +16,9 @@
     "ItemStackMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",
-    "EntityHitboxMixin"
+    "EntityHitboxMixin",
+    "ConnectionMixin",
+    "ServerboundMovePlayerPacketAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

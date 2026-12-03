@@ -22,6 +22,7 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaKeybinds.register();
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
+        NebulaPacketRuntime.initialize();
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
