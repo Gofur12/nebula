@@ -46,6 +46,7 @@ public final class NebulaPvp {
     private static boolean autoTotemLocked;
     private static boolean autoLogWaitingForRecovery;
     private static boolean autoTrapPlaced;
+    private static Player autoWebTarget;
     private static boolean selfTrapPlaced;
     private static EquipmentSlot autoExpRepairSlot;
     private static int autoExpRepairHotbarSlot = -1;
@@ -1624,11 +1625,18 @@ public final class NebulaPvp {
 
     private static void tickAutoWeb(Minecraft mc) {
         final String id = "auto_web";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoWebTarget = null; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            autoWebTarget = null;
             STATUS.put(id, "Waiting for target"); return;
         }
-        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("autoweb_radius"));
+        double targetRange = PvpModules.get("autoweb_radius");
+        // Source keeps its selected target until it becomes invalid or leaves range.
+        if (autoWebTarget == null || !PvpUtil.validTarget(mc.player, autoWebTarget, true, false, false)
+                || autoWebTarget.distanceTo(mc.player) > targetRange) {
+            autoWebTarget = PvpUtil.nearestEnemy(mc, targetRange);
+        }
+        Player target = autoWebTarget;
         if (target == null) { STATUS.put(id, "No player in target range"); return; }
 
         // Meteor AutoWeb uses the target's position delta (current position minus last tick position).
