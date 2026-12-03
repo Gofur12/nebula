@@ -43,10 +43,11 @@ public final class NebulaPvp {
             tickAutoLog(mc);
             tickAutoExp(mc);
             tickAutoTrap(mc);
+            tickQuiver(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -400,6 +401,36 @@ public final class NebulaPvp {
                 PvpUtil.cooldown(id + "_alert", 40);
             }
         } else STATUS.put(id, "Health safe");
+    }
+
+
+    /** Ammunition reminder only; does not swap, select, or fire arrows. */
+    private static void tickQuiver(Minecraft mc) {
+        final String id = "quiver";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        var held = mc.player.getMainHandItem();
+        if (!held.is(Items.BOW) && !held.is(Items.CROSSBOW)) {
+            STATUS.put(id, "Hold a bow or crossbow");
+            return;
+        }
+        boolean hasArrow = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(ItemTags.ARROWS)) {
+                hasArrow = true;
+                break;
+            }
+        }
+        if (hasArrow) {
+            STATUS.put(id, "Ammunition available");
+        } else {
+            STATUS.put(id, "No arrows in inventory");
+            if (!PvpUtil.cooling(id + "_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: no arrows available for your bow/crossbow"), true);
+                PvpUtil.cooldown(id + "_alert", 60);
+            }
+        }
     }
 
     public static void stopAll(Minecraft mc) { PvpUtil.releaseAll(); }
