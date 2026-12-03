@@ -923,9 +923,9 @@ public final class NebulaPvp {
             return;
         }
 
-        // Match the original module's vertical scan: y = 3 + i, where i
-        // runs from zero through the player's block interaction range.
-        int scanLimit = (int) Math.floor(mc.player.blockInteractionRange());
+        // Respect the configured vertical scan radius, capped by vanilla reach.
+        int configuredRange = PvpModules.get("antianvil_radius");
+        int scanLimit = Math.min(configuredRange, (int) Math.floor(mc.player.blockInteractionRange()));
         BlockPos feet = mc.player.blockPosition();
         for (int i = 0; i <= scanLimit; i++) {
             BlockPos anvil = feet.above(i + 3);
