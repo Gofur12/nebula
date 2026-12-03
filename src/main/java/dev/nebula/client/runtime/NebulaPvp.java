@@ -1206,7 +1206,8 @@ public final class NebulaPvp {
         }
 
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) continue;
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()
+                    || projectile.getOwner() == mc.player) continue;
             Vec3 projectileVelocity = projectile.getDeltaMovement();
             if (projectileVelocity.lengthSqr() < 1.0E-5) continue;
             double closestDistance = Double.MAX_VALUE;
