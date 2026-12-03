@@ -71,7 +71,7 @@ public final class PvpModules {
             num("offhand_delay", "Swap delay", 5, 1, 40, " ticks")),
         mod("Quiver", "Warns when a bow or crossbow is held but no arrows are available; does not select or fire ammunition."),
         mod("SelfAnvil", "Places an anvil above the player. Runtime pending."),
-        mod("SelfTrap", "Builds a defensive enclosure around the player. Runtime pending."),
+        mod("SelfTrap", "Manual defensive assist: warns when a valid threat is nearby and building blocks are available; never places blocks.",\n            num("selftrap_radius", "Threat warning radius", 6, 3, 12, " blocks")),
         mod("SelfWeb", "Places cobwebs around the player. Runtime pending."),
         mod("Surround", "Places protective blocks around the player. Runtime pending.")
     );
