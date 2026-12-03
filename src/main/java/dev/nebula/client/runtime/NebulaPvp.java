@@ -279,47 +279,74 @@ public final class NebulaPvp {
         }
     }
 
-    /** Bow rapid-fire readiness reminder only; never starts use or releases projectiles. */
+    /** Repeats ordinary vanilla bow/crossbow use; no packet spoofing or forced aiming. */
+    private static int bowSpamCrossbowTicks;
+
     private static void tickBowSpam(Minecraft mc) {
         final String id = "bowspam";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
+        if (!PvpUtil.on(id)) {
+            mc.options.keyUse.setDown(false);
+            bowSpamCrossbowTicks = 0;
+            STATUS.put(id, "Off");
+            return;
+        }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            mc.options.keyUse.setDown(false);
             STATUS.put(id, "Waiting for world");
             return;
         }
+
         var held = mc.player.getMainHandItem();
-        if (!held.is(Items.BOW) && !held.is(Items.CROSSBOW)) {
-            STATUS.put(id, "Hold a bow or crossbow");
+        boolean holdingBow = held.is(Items.BOW);
+        boolean holdingCrossbow = held.is(Items.CROSSBOW);
+        boolean onlyRightClick = PvpModules.get("bowspam_only_right_click") != 0;
+        if (onlyRightClick && !mc.options.keyUse.isDown()) {
+            mc.options.keyUse.setDown(false);
+            STATUS.put(id, "Hold right-click to activate");
             return;
         }
-        boolean hasArrow = false;
+
+        if (PvpModules.get("bowspam_crossbows") != 0 && holdingCrossbow
+                && net.minecraft.world.item.CrossbowItem.isCharged(held)) {
+            int delay = PvpModules.get("bowspam_crossbow_delay");
+            if (bowSpamCrossbowTicks++ >= delay) {
+                mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+                bowSpamCrossbowTicks = 0;
+                STATUS.put(id, "Fired loaded crossbow");
+            } else STATUS.put(id, "Waiting for crossbow delay");
+            return;
+        }
+        bowSpamCrossbowTicks = 0;
+
+        if (!holdingBow) {
+            mc.options.keyUse.setDown(false);
+            STATUS.put(id, holdingCrossbow ? "Crossbow is not loaded" : "Hold a bow");
+            return;
+        }
+        boolean hasArrow = mc.player.getAbilities().instabuild;
         Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(ItemTags.ARROWS)) {
-                hasArrow = true;
-                break;
-            }
+        for (int slot = 0; slot < 36 && !hasArrow; slot++) {
+            if (inventory.getItem(slot).is(ItemTags.ARROWS)) hasArrow = true;
         }
         if (!hasArrow) {
+            mc.options.keyUse.setDown(false);
             STATUS.put(id, "No arrows available");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim manually at a valid living target");
-            return;
-        }
-        double radius = PvpModules.get("bowspam_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
-            STATUS.put(id, "Target outside bow range");
-            return;
-        }
-        STATUS.put(id, "Bow and ammunition ready; fire manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: bow and ammunition ready — fire manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+
+        int charge = PvpModules.get("bowspam_charge");
+        if (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
+            if (mc.player.getTicksUsingItem() >= charge) {
+                mc.options.keyUse.setDown(false);
+                mc.gameMode.releaseUsingItem(mc.player);
+                STATUS.put(id, "Released bow shot");
+            } else {
+                mc.options.keyUse.setDown(true);
+                STATUS.put(id, "Charging bow");
+            }
+        } else {
+            mc.options.keyUse.setDown(true);
+            STATUS.put(id, "Charging bow");
         }
     }
 
