@@ -18,7 +18,8 @@
     "MultiPlayerGameModeMixin",
     "EntityHitboxMixin",
     "ConnectionMixin",
-    "ServerboundMovePlayerPacketAccessor"
+    "ServerboundMovePlayerPacketAccessor",
+    "DownloadedPackSourceMixin"
   ],
   "injectors": {
     "defaultRequire": 0

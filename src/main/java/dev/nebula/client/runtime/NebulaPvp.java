@@ -1645,7 +1645,7 @@ public final class NebulaPvp {
     /** Intercepts a manual melee click and replays it during a legitimate vanilla jump fall. */
     public static boolean onCriticalAttack(Player attacker, net.minecraft.world.entity.Entity entity) {
         Minecraft mc = Minecraft.getInstance();
-        if (criticalReplay || !PvpUtil.on("criticals") || mc.player == null
+        if (criticalReplay || !PvpUtil.on("criticals") || PvpModules.get("criticals_mode") != 4 || mc.player == null
                 || attacker != mc.player || mc.level == null || mc.gameMode == null
                 || mc.screen != null || !(entity instanceof LivingEntity target) || !target.isAlive()
                 || target.distanceToSqr(attacker) > 9.0

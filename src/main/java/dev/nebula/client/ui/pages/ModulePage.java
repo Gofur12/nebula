@@ -78,7 +78,8 @@ public final class ModulePage {
             e("Run Fast", "20% movement-speed boost in integrated single-player only"),
             e("Survival Flight", "Single-player flight; multiplayer requires flight permission from the server"),
             e("God Mode", "Cancel player damage in integrated single-player only"),
-            e("Anti Fall", "Prevent fall damage in integrated single-player only")
+            e("Anti Fall", "Prevent fall damage in integrated single-player only"),
+            e("Entity Control", "Control supported rideable entities with speed and flight")
         ),
         Page.PLAYER, List.of(
             e("Health HUD", "Current and maximum health"),
