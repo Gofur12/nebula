@@ -698,43 +698,73 @@ public final class NebulaPvp {
     }
 
     /** Repair reminder only: never consumes XP bottles or changes equipment. */
+    /** Repairs Mending equipment with ordinary XP-bottle use and vanilla inventory swaps. */
     private static void tickAutoExp(Minecraft mc) {
         final String id = "autoexp";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
-
-        boolean hasBottle = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(Items.EXPERIENCE_BOTTLE)) {
-                hasBottle = true;
-                break;
-            }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world"); return;
         }
-        if (!hasBottle) { STATUS.put(id, "No XP bottles in inventory"); return; }
+        if (PvpModules.get("autoexp_only_ground") != 0 && !mc.player.onGround()) {
+            STATUS.put(id, "Waiting until grounded"); return;
+        }
 
-        int threshold = PvpModules.get("autoexp_durability");
-        EquipmentSlot[] equipment = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
+        int mode = PvpModules.get("autoexp_mode"); // 0 both, 1 armor, 2 hands
+        int min = PvpModules.get("autoexp_min_threshold");
+        int max = Math.max(min, PvpModules.get("autoexp_max_threshold"));
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
-        String damagedItem = null;
-        int lowestPercent = 101;
-        for (EquipmentSlot slot : equipment) {
+        EquipmentSlot repairSlot = null;
+        int lowest = 101;
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var mending = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
+        for (EquipmentSlot slot : slots) {
+            boolean armor = slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+            if ((mode == 1 && !armor) || (mode == 2 && armor)) continue;
             var stack = mc.player.getItemBySlot(slot);
-            if (stack.isEmpty() || !stack.isDamageableItem()) continue;
-            int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
-            int percent = (int) Math.floor(remaining * 100.0 / stack.getMaxDamage());
-            if (percent <= threshold && percent < lowestPercent) {
-                lowestPercent = percent;
-                damagedItem = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            if (stack.isEmpty() || !stack.isDamageableItem()
+                    || stack.getEnchantments().getLevel(mending) <= 0) continue;
+            int percent = (int) Math.floor((stack.getMaxDamage() - stack.getDamageValue())
+                    * 100.0 / stack.getMaxDamage());
+            if (percent <= min && percent < lowest) {
+                lowest = percent;
+                repairSlot = slot;
             }
         }
-        if (damagedItem != null) {
-            STATUS.put(id, "Repair suggested: " + damagedItem + " (" + lowestPercent + "%)");
-            if (!PvpUtil.cooling(id + "_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: equipment needs repair (" + lowestPercent + "%)"), true);
-                PvpUtil.cooldown(id + "_alert", 60);
+        if (repairSlot == null) { STATUS.put(id, "No Mending equipment below repair threshold"); return; }
+
+        Inventory inventory = mc.player.getInventory();
+        int bottleSlot = -1;
+        for (int slot = 0; slot < 9; slot++) {
+            if (inventory.getItem(slot).is(Items.EXPERIENCE_BOTTLE)) { bottleSlot = slot; break; }
+        }
+        boolean offhandBottle = mc.player.getOffhandItem().is(Items.EXPERIENCE_BOTTLE);
+        if (bottleSlot < 0 && !offhandBottle) {
+            if (PvpModules.get("autoexp_replenish") == 0) {
+                STATUS.put(id, "XP bottles are not in the hotbar or offhand"); return;
             }
-        } else STATUS.put(id, "Equipment durability is safe");
+            int source = -1;
+            for (int slot = 9; slot < 36; slot++) {
+                if (inventory.getItem(slot).is(Items.EXPERIENCE_BOTTLE)) { source = slot; break; }
+            }
+            if (source < 0) { STATUS.put(id, "No XP bottles in inventory"); return; }
+            int destination = PvpModules.get("autoexp_slot") - 1;
+            if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+            mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, source,
+                    destination, ClickType.SWAP, mc.player);
+            bottleSlot = destination;
+        }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        int previous = inventory.getSelectedSlot();
+        if (offhandBottle) {
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND);
+        } else {
+            inventory.setSelectedSlot(bottleSlot);
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            inventory.setSelectedSlot(previous);
+        }
+        PvpUtil.cooldown(id, 4);
+        STATUS.put(id, "Using XP bottles to repair Mending equipment (" + lowest + "% durability)");
     }
 
     /** Low-health warning only; never disconnects or changes the player's connection. */
