@@ -1119,8 +1119,7 @@ public final class NebulaPvp {
                 closestDistance = Math.min(closestDistance, futurePlayer.distanceTo(futureProjectile));
             }
             if (closestDistance <= 1.15) {
-                float damage = projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
-                        ? (float) Math.max(1.0, arrow.getBaseDamage()) : 4.0F;
+                float damage = 4.0F;
                 predicted = Math.max(predicted, damage);
             }
         }
