@@ -45,10 +45,11 @@ public final class NebulaPvp {
             tickAutoTrap(mc);
             tickQuiver(mc);
             tickAutoWeb(mc);
+            tickAutoAnvil(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -434,6 +435,46 @@ public final class NebulaPvp {
         }
     }
 
+
+    /** Manual anvil reminder only; never places blocks or interacts with the target. */
+    private static void tickAutoAnvil(Minecraft mc) {
+        final String id = "auto_anvil";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target");
+            return;
+        }
+        boolean hasAnvil = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(Items.ANVIL)
+                    || inventory.getItem(slot).is(Items.CHIPPED_ANVIL)
+                    || inventory.getItem(slot).is(Items.DAMAGED_ANVIL)) {
+                hasAnvil = true;
+                break;
+            }
+        }
+        if (!hasAnvil) {
+            STATUS.put(id, "No anvil in inventory");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("autoanvil_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside warning range");
+            return;
+        }
+        STATUS.put(id, "Anvil available; place manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: target in anvil-assist range; place anvil manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
 
     /** Manual cobweb reminder only; never places blocks or interacts with the target. */
     private static void tickAutoWeb(Minecraft mc) {
