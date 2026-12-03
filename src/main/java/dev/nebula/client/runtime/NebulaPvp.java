@@ -39,6 +39,7 @@ public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
     private static boolean autoTrapPlaced;
+    private static boolean selfTrapPlaced;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -907,43 +908,57 @@ public final class NebulaPvp {
     /** Defensive building reminder only; never places blocks or changes player movement. */
     private static void tickSelfTrap(Minecraft mc) {
         final String id = "self_trap";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { selfTrapPlaced = false; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        double radius = PvpModules.get("selftrap_radius");
-        LivingEntity nearbyThreat = null;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                nearbyThreat = target;
-                break;
-            }
-        }
-        if (nearbyThreat == null) {
-            STATUS.put(id, "No valid threat nearby");
+
+        if (!PvpUtil.has(mc.player.getInventory(), PvpUtil.SELF_TRAP_BLOCKS)) {
+            STATUS.put(id, "No obsidian or netherite blocks in inventory");
+            if (PvpModules.get("selftrap_turn_off") != 0) PvpUtil.off(id);
             return;
         }
-        boolean hasBuildingBlock = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            var stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && stack.getItem() instanceof net.minecraft.world.item.BlockItem
-                    && stack.getCount() > 0) {
-                hasBuildingBlock = true;
-                break;
-            }
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+
+        BlockPos feet = mc.player.blockPosition();
+        LinkedHashSet<BlockPos> candidates = new LinkedHashSet<>();
+        int top = PvpModules.get("selftrap_top");
+        if (top == 0 || top == 1) {
+            candidates.add(feet.east().above());
+            candidates.add(feet.west().above());
+            candidates.add(feet.north().above());
+            candidates.add(feet.south().above());
         }
-        if (!hasBuildingBlock) {
-            STATUS.put(id, "Threat nearby; no building blocks");
+        if (top == 1 || top == 2) candidates.add(feet.above(2));
+        if (PvpModules.get("selftrap_bottom") == 0) candidates.add(feet.below());
+
+        List<BlockPos> positions = new ArrayList<>();
+        for (BlockPos pos : candidates) {
+            if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+            if (!mc.level.isUnobstructed(net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(),
+                    pos, CollisionContext.empty())) continue;
+            positions.add(pos);
+        }
+
+        if (positions.isEmpty()) {
+            STATUS.put(id, selfTrapPlaced ? "Self-trap complete" : "No valid self-trap positions");
+            if (selfTrapPlaced && PvpModules.get("selftrap_turn_off") != 0) {
+                PvpUtil.off(id);
+                selfTrapPlaced = false;
+                STATUS.put(id, "Disabled: self-trap complete");
+            }
             return;
         }
-        STATUS.put(id, "Threat nearby; build defense manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: nearby threat detected; build your defense manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+
+        BlockPos next = positions.get(positions.size() - 1);
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.place(mc, next, PvpUtil.SELF_TRAP_BLOCKS)) {
+            selfTrapPlaced = true;
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("selftrap_delay"));
+            STATUS.put(id, "Placed defensive block at " + next.toShortString());
+        } else {
+            STATUS.put(id, "No valid block placement face");
         }
     }
 

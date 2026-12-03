@@ -53,6 +53,8 @@ final class PvpUtil {
 
     static final Predicate<ItemStack> OBSIDIAN =
             s -> s.is(Items.OBSIDIAN) || s.is(Items.CRYING_OBSIDIAN) || s.is(Items.NETHERITE_BLOCK);
+    static final Predicate<ItemStack> SELF_TRAP_BLOCKS =
+            s -> s.is(Items.OBSIDIAN) || s.is(Items.NETHERITE_BLOCK);
     static final Predicate<ItemStack> COBWEB = s -> s.is(Items.COBWEB);
     static final Predicate<ItemStack> STRING = s -> s.is(Items.STRING);
     static final Predicate<ItemStack> BUTTON_OR_PRESSURE_PLATE = s -> {
