@@ -107,7 +107,7 @@ public final class NebulaPvp {
     /** Manual anchor preparation reminder; never charges, places, or detonates an anchor. */
     private static void tickAnchorAura(Minecraft mc) {
         final String id = "anchor_aura";
-        if (!PvpUtil.on(id)) { autoCityMiningPos = null; autoCityProgress = 0.0F; STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world");
             return;
@@ -1538,7 +1538,7 @@ public final class NebulaPvp {
     /** Finds a city block beside a nearby enemy and breaks it through vanilla game-mode interaction. */
     private static void tickAutoCity(Minecraft mc) {
         final String id = "auto_city";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoCityMiningPos = null; autoCityProgress = 0.0F; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world");
             return;
