@@ -525,19 +525,14 @@ public final class NebulaPvp {
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var applied = stack.getEnchantments();
         return applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE)) > 0
-                || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE)) > 0
                 || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER)) > 0;
     }
 
     private static int armorScore(Minecraft mc, net.minecraft.world.item.ItemStack stack, EquipmentSlot equipment) {
         if (stack.isEmpty()) return 0;
-        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        int tier = materialTier(path);
-        int remaining = stack.isDamageableItem()
-                ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var applied = stack.getEnchantments();
-        int enchantScore = 0;
+        int score = 0;
         int preferred = PvpModules.get("autoarmor_preferred_protection");
         if (equipment == EquipmentSlot.LEGS && PvpModules.get("autoarmor_blast_leggings") != 0) preferred = 1;
         var preferredKey = switch (preferred) {
@@ -546,14 +541,30 @@ public final class NebulaPvp {
             case 3 -> net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION;
             default -> net.minecraft.world.item.enchantment.Enchantments.PROTECTION;
         };
-        enchantScore += 3 * applied.getLevel(enchantments.getOrThrow(preferredKey));
-        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION));
-        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION));
-        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION));
-        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION));
-        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING));
-        enchantScore += 2 * applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING));
-        return tier * 100000 + enchantScore * 1000 + Math.min(999, remaining);
+        score += 3 * applied.getLevel(enchantments.getOrThrow(preferredKey));
+        score += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION));
+        score += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION));
+        score += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION));
+        score += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION));
+        score += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING));
+        score += 2 * applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING));
+
+        // Match the source module: include real armor and toughness attributes, not material-tier guesses.
+        if (stack.has(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS)) {
+            var component = stack.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS);
+            for (var entry : component.modifiers()) {
+                if (entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ARMOR
+                        || entry.attribute() == net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) {
+                    double amount = entry.modifier().amount();
+                    score += (int) switch (entry.modifier().operation()) {
+                        case ADD_VALUE -> amount;
+                        case ADD_MULTIPLIED_BASE -> amount * mc.player.getAttributeBaseValue(entry.attribute());
+                        case ADD_MULTIPLIED_TOTAL -> amount * score;
+                    };
+                }
+            }
+        }
+        return score;
     }
 
     private static int materialTier(String itemPath) {
