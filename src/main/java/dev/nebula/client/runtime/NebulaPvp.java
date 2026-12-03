@@ -1569,7 +1569,7 @@ public final class NebulaPvp {
                 target = candidate;
             }
         }
-        if (target == null) { STATUS.put(id, "No enemy player in target range"); return; }
+        if (target == null) { STATUS.put(id, "No enemy player in target range; disabling"); PvpUtil.off(id); autoCityMiningPos = null; autoCityProgress = 0.0F; return; }
 
         BlockPos cityPos = null;
         double nearest = breakRange * breakRange;
@@ -1586,7 +1586,7 @@ public final class NebulaPvp {
                 cityPos = candidate;
             }
         }
-        if (cityPos == null) { STATUS.put(id, "No cityable block beside target"); return; }
+        if (cityPos == null) { STATUS.put(id, "No cityable block beside target; disabling"); PvpUtil.off(id); autoCityMiningPos = null; autoCityProgress = 0.0F; return; }
 
         Inventory inventory = mc.player.getInventory();
         int pickSlot = -1;
@@ -1597,7 +1597,7 @@ public final class NebulaPvp {
                 break;
             }
         }
-        if (pickSlot < 0) { STATUS.put(id, "No diamond or netherite pickaxe in hotbar"); return; }
+        if (pickSlot < 0) { STATUS.put(id, "No diamond or netherite pickaxe in hotbar; disabling"); PvpUtil.off(id); autoCityMiningPos = null; autoCityProgress = 0.0F; return; }
 
         if (PvpModules.get("auto_city_support") != 0) {
             BlockPos support = cityPos.below();
