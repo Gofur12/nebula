@@ -15,7 +15,7 @@ import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.ui.render.Draw;
 
-/** Cosmetic, HUD, Cyberspace and Custom Sky configuration pages. */
+/** HUD editor configuration page. */
 public final class CustomPages {
     private static boolean draggingHudPreview;
     private record HudLayout(boolean enabled, boolean background, int scale, int transparency,
@@ -235,110 +235,6 @@ public final class CustomPages {
     private static int hudVisibility(Ui ui, NebulaConfig c, int x, int y, int w, String key, String label) {
         return toggleRow(ui, "hud:element:" + key, label, x, y, w,
                 c.moduleStates.getOrDefault(key, false), v -> c.moduleStates.put(key, v));
-    }
-
-    public static void cosmetic(Ui ui, UiState st, int x, int y, int w, int h) {
-        String id = "scroll:cosmetic";
-        int top = ui.beginScroll(id, x, y, w, h);
-        int px = x + 4, pw = w - 14, cy = top + 2;
-        NebulaConfig c = ui.cfg;
-        cy = ui.section("Movement trails", px, cy, pw);
-        cy = toggleRow(ui, "cos:walk", "Walk Trails", px, cy, pw, c.walkTrail, v -> c.walkTrail = v);
-        cy = toggleRow(ui, "cos:run", "Run Trails", px, cy, pw, c.runTrail, v -> c.runTrail = v);
-        cy = toggleRow(ui, "cos:jump", "Jump Trails", px, cy, pw, c.jumpTrail, v -> c.jumpTrail = v);
-        cy = toggleRow(ui, "cos:fall", "Fall Trails", px, cy, pw, c.fallTrail, v -> c.fallTrail = v);
-        cy = ui.section("Trail appearance", px, cy + 5, pw);
-        String[] styles = {"Nebula", "Stardust", "Pulse", "Ribbon", "Prism"};
-        if (ui.button("cos:style", px, cy, pw, 22, "Style: " + styles[c.trailStyle] + "  ·  Change", false)) {
-            c.trailStyle = (c.trailStyle + 1) % styles.length;
-            if (c.autoSave) NebulaConfig.save();
-        }
-        cy += 28;
-        ui.text("Trail Color", px + 3, cy + 1, Ui.TEXT);
-        int[] rgb = {c.trailColor >> 16 & 255, c.trailColor >> 8 & 255, c.trailColor & 255};
-        int[] next = rgb.clone();
-        String[] labels = {"R", "G", "B"};
-        for (int i = 0; i < 3; i++) {
-            ui.text(labels[i], px + 4, cy + 18, Ui.DIM);
-            next[i] = ui.slider("cos:color:" + i, px + 18, cy + 15, pw - 58, rgb[i], 0, 255);
-            ui.textRight(String.valueOf(next[i]), px + pw - 3, cy + 18, Ui.TEXT);
-            cy += 21;
-        }
-        c.trailColor = (next[0] << 16) | (next[1] << 8) | next[2];
-        Draw.round(ui.g, px, cy + 3, pw, 18, 8, 0xFF000000 | c.trailColor);
-        Draw.outline(ui.g, px, cy + 3, pw, 18, 8, Draw.argb(0xFFFFFF, 0.30f));
-        cy += 28;
-
-        cy = ui.section("Starter kit chest", px, cy + 4, pw);
-        cy = toggleRow(ui, "kit:enabled", "Create Starter Chest", px, cy, pw,
-                c.starterKitEnabled, v -> c.starterKitEnabled = v);
-        ui.card(px, cy, pw, 48, 9, true);
-        ui.text("Premium By ImzyyXEnjokXBreze", px + 8, cy + 6, Ui.TEXT);
-        ui.text(c.starterKitPremiumLocal ? "Local profile: Premium · 5 slots" : "Local profile: Basic · 3 slots",
-                px + 8, cy + 21, Ui.DIM);
-        if (ui.button("kit:tier", px + pw - 90, cy + 14, 82, 22,
-                c.starterKitPremiumLocal ? "Set Basic" : "Set Premium", c.starterKitPremiumLocal)) {
-            c.starterKitPremiumLocal = !c.starterKitPremiumLocal;
-            if (c.autoSave) NebulaConfig.save();
-        }
-        cy += 56;
-        cy = ui.paragraph("On first entry into a Survival world hosted by this client, Nebula creates one chest near the player with food, torches and building supplies. Basic fills up to 3 slots; Premium fills up to 5. The local profile selector is not a verified payment/account entitlement. Remote multiplayer servers are never modified.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
-        cy += 4;
-        cy = ui.paragraph("Movement trails are visual-only client particles. Run Fast and Survival Flight are separate single-player-only toggles in the Movement category.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
-        ui.endScroll(id, x, y, w, h, cy);
-    }
-
-    public static void cyberspace(Ui ui, UiState st, int x, int y, int w, int h) {
-        String id = "scroll:cyberspace";
-        int top = ui.beginScroll(id, x, y, w, h);
-        int px = x + 4, pw = w - 14, cy = top + 2;
-        NebulaConfig c = ui.cfg;
-        cy = ui.section("Cyberspace atmosphere", px, cy, pw);
-        cy = toggleRow(ui, "cyber:stars", "Nebula Starfield", px, cy, pw, c.cyberspaceStars, v -> c.cyberspaceStars = v);
-        cy = toggleRow(ui, "cyber:grid", "Cyber Grid", px, cy, pw, c.cyberspaceGrid, v -> c.cyberspaceGrid = v);
-        cy = toggleRow(ui, "cyber:parallax", "Parallax Drift", px, cy, pw, c.cyberspaceParallax, v -> c.cyberspaceParallax = v);
-        cy = sliderRow(ui, "cyber:intensity", "Atmosphere Intensity", px, cy, pw,
-                c.cyberspaceIntensity, 0, 100, "%", v -> c.cyberspaceIntensity = v);
-        cy = ui.section("Live preview", px, cy + 5, pw);
-        Draw.roundGradient(ui.g, px, cy, pw, 86, 12,
-                Draw.argb(0x17213D, 0.96f), Draw.argb(0x070B19, 0.98f));
-        float intensity = c.cyberspaceIntensity / 100f;
-        Draw.radial(ui.g, px + pw / 3, cy + 42, 48, ui.theme.accent(), 0.45f * intensity);
-        Draw.radial(ui.g, px + pw * 2 / 3, cy + 48, 42, ui.theme.accent2(), 0.35f * intensity);
-        if (c.cyberspaceStars && c.quality > 0) Draw.stars(ui.g, px + 2, cy + 2, pw - 4, 82, ui.now, 40, 0xFFFFFF);
-        if (c.cyberspaceGrid) {
-            for (int gx = px + 12; gx < px + pw; gx += 18) Draw.line(ui.g, gx, cy + 6, gx, cy + 78, Draw.argb(ui.theme.accent2(), 0.13f));
-            for (int gy = cy + 12; gy < cy + 86; gy += 14) Draw.line(ui.g, px + 4, gy, px + pw - 4, gy, Draw.argb(ui.theme.accent2(), 0.13f));
-        }
-        Draw.outline(ui.g, px, cy, pw, 86, 12, Draw.argb(ui.theme.accent(), 0.58f));
-        cy += 94;
-        cy = ui.paragraph("These options affect the Nebula menu backdrop. They do not modify Minecraft's world renderer.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
-        ui.endScroll(id, x, y, w, h, cy);
-    }
-
-    public static void customSky(Ui ui, UiState st, int x, int y, int w, int h) {
-        String id = "scroll:custom-sky";
-        int top = ui.beginScroll(id, x, y, w, h);
-        int px = x + 4, pw = w - 14, cy = top + 2;
-        NebulaConfig c = ui.cfg;
-        cy = ui.section("Custom sky profile", px, cy, pw);
-        cy = toggleRow(ui, "sky:enabled", "Enable Custom Sky", px, cy, pw, c.customSky, v -> c.customSky = v);
-        cy = sliderRow(ui, "sky:time", "Visual Time", px, cy, pw, c.skyTime, 0, 24000, " ticks", v -> c.skyTime = v);
-        cy = sliderRow(ui, "sky:fog", "Fog Intensity", px, cy, pw, c.skyFog, 0, 100, "%", v -> c.skyFog = v);
-        cy = colorEditor(ui, "sky:top", "Sky Top Color", px, cy, pw, c.skyTopColor, rgb -> c.skyTopColor = rgb);
-        cy = colorEditor(ui, "sky:bottom", "Sky Horizon Color", px, cy, pw, c.skyBottomColor, rgb -> c.skyBottomColor = rgb);
-        cy = ui.section("Atmosphere preview", px, cy + 5, pw);
-        Draw.roundGradient(ui.g, px, cy, pw, 76, 10,
-                0xFF000000 | c.skyTopColor, 0xFF000000 | c.skyBottomColor);
-        Draw.radial(ui.g, px + pw / 2, cy + 44, 34, ui.theme.accent2(), c.skyFog / 250f);
-        Draw.outline(ui.g, px, cy, pw, 76, 10, Draw.argb(ui.theme.accent(), 0.55f));
-        cy += 84;
-        cy = ui.paragraph("Visual Time changes the integrated single-player world's time and is restored when disabled. Sky Top Color, Horizon Color and Fog Intensity tint the vanilla fog/sky color locally. Multiplayer world time is server-controlled.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
-        ui.endScroll(id, x, y, w, h, cy);
     }
 
     private interface BoolSink { void accept(boolean value); }

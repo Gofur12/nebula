@@ -36,16 +36,6 @@ public final class LandscapeLayout extends Layout {
     public void render(Ui ui, UiState st) {
         ui.panel(0, 0, W, H, 18);
 
-        ui.pushClip(4, 4, W - 8, H - 8);
-        int drift = ui.cfg.cyberspaceParallax ? (int) (Math.sin(ui.now / 1900.0) * 14) : 0;
-        Draw.radial(ui.g, SIDE_W + (W - SIDE_W) / 2 + drift, 10, 170,
-                ui.theme.accent(), 0.26f * ui.cfg.cyberspaceIntensity / 65f);
-        if (ui.cfg.cyberspaceStars && ui.cfg.quality > 0) Draw.stars(ui.g, 4, 4, W - 8, H - 8, ui.now, 70, 0xFFFFFF);
-        if (ui.cfg.cyberspaceGrid && ui.cfg.quality > 0) {
-            for (int gx = 12; gx < W; gx += 28) Draw.line(ui.g, gx, 5, gx, H - 5, Draw.argb(ui.theme.accent2(), 0.06f));
-            for (int gy = 12; gy < H; gy += 24) Draw.line(ui.g, 5, gy, W - 5, gy, Draw.argb(ui.theme.accent2(), 0.05f));
-        }
-        ui.popClip();
 
         sidebar(ui, st);
         content(ui, st);

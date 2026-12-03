@@ -47,16 +47,6 @@ public final class PortraitLayout extends Layout {
         ui.panel(0, 0, W, H, 18);
 
         // cosmic background
-        ui.pushClip(4, 4, W - 8, H - 8);
-        int drift = ui.cfg.cyberspaceParallax ? (int) (Math.sin(ui.now / 1700.0) * 10) : 0;
-        Draw.radial(ui.g, W / 2 + drift, st.page == Page.MAIN_MENU ? 130 : 20, 130,
-                ui.theme.accent(), 0.30f * ui.cfg.cyberspaceIntensity / 65f);
-        if (ui.cfg.cyberspaceStars && ui.cfg.quality > 0) Draw.stars(ui.g, 4, 4, W - 8, H - 8, ui.now, 46, 0xFFFFFF);
-        if (ui.cfg.cyberspaceGrid && ui.cfg.quality > 0) {
-            for (int gx = 12; gx < W; gx += 22) Draw.line(ui.g, gx, 5, gx, H - 5, Draw.argb(ui.theme.accent2(), 0.075f));
-            for (int gy = 10; gy < H; gy += 22) Draw.line(ui.g, 5, gy, W - 5, gy, Draw.argb(ui.theme.accent2(), 0.06f));
-        }
-        ui.popClip();
 
         if (st.page == Page.MAIN_MENU) {
             launcher(ui, st);

@@ -24,9 +24,6 @@ public final class Pages {
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case HUD_EDITOR -> CustomPages.hud(ui, st, x, y, w, h);
-            case COSMETIC -> CustomPages.cosmetic(ui, st, x, y, w, h);
-            case CYBERSPACE -> CustomPages.cyberspace(ui, st, x, y, w, h);
-            case CUSTOM_SKY -> CustomPages.customSky(ui, st, x, y, w, h);
             case SETTINGS -> SettingsPage.render(ui, st, x, y, w, h);
             case CONFIG_MANAGER -> ConfigPage.render(ui, st, x, y, w, h);
             case KEYBIND -> keybind(ui, st, x, y, w, h);

@@ -8,7 +8,6 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -46,8 +45,6 @@ public final class NebulaFeatureRuntime {
     private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<>();
     private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
     private static UUID currentPlayer;
-    private static Long savedWorldTime;
-    private static int lastAppliedSkyTime = -1;
 
     private NebulaFeatureRuntime() {}
 
@@ -88,7 +85,6 @@ public final class NebulaFeatureRuntime {
         NebulaConfig cfg = NebulaConfig.get();
         if (mc.player == null || mc.level == null) {
             restoreOverrides(mc);
-            restoreWorldTime(mc);
             currentPlayer = null;
             lastHealth = -1;
             return;
@@ -109,9 +105,7 @@ public final class NebulaFeatureRuntime {
         applyClientOptions(mc);
         updateAutomaticPerformance(mc, cfg);
         updateMovement(mc);
-        updateCosmetics(mc, cfg);
         updateDamageFlash(mc);
-        applyCustomWorldTime(mc, cfg);
 
         if (mc.options != null && System.currentTimeMillis() - lastOptionsSave > 5000) {
             lastOptionsSave = System.currentTimeMillis();
@@ -266,61 +260,6 @@ public final class NebulaFeatureRuntime {
             extraJumps++;
         }
         jumpWasDown = jumpDown;
-    }
-
-    private static void updateCosmetics(Minecraft mc, NebulaConfig cfg) {
-        var p = mc.player;
-        if (p == null || mc.level == null || mc.level.getGameTime() % 3 != 0) return;
-        Vec3 velocity = p.getDeltaMovement();
-        boolean moving = velocity.horizontalDistanceSqr() > 0.0025 && p.onGround();
-        boolean running = p.isSprinting();
-        double x = p.getX() - velocity.x * 0.35;
-        double y = p.getY() + 0.08;
-        double z = p.getZ() - velocity.z * 0.35;
-        float scale = switch (cfg.trailStyle) {
-            case 1 -> 0.55F;
-            case 2 -> 1.35F;
-            case 3 -> 0.9F;
-            case 4 -> 1.7F;
-            default -> 1.0F;
-        };
-        int color = cfg.trailColor & 0xFFFFFF;
-        DustParticleOptions dust = new DustParticleOptions(color, scale);
-
-        if (moving && ((running && cfg.runTrail) || (!running && cfg.walkTrail))) {
-            mc.level.addParticle(dust, x, y, z, 0.0, 0.015, 0.0);
-        }
-        if (!p.onGround() && velocity.y > 0.12 && cfg.jumpTrail) {
-            mc.level.addParticle(dust, x, y, z, 0.0, 0.04, 0.0);
-        }
-        if (!p.onGround() && velocity.y < -0.12 && cfg.fallTrail) {
-            mc.level.addParticle(dust, x, y, z, 0.0, 0.02, 0.0);
-        }
-    }
-
-    private static void applyCustomWorldTime(Minecraft mc, NebulaConfig cfg) {
-        if (!cfg.customSky || !mc.hasSingleplayerServer()) {
-            restoreWorldTime(mc);
-            return;
-        }
-        var server = mc.getSingleplayerServer();
-        if (server == null) return;
-        server.execute(() -> {
-            if (savedWorldTime == null) savedWorldTime = server.overworld().getDayTime();
-            if (lastAppliedSkyTime != cfg.skyTime) {
-                server.overworld().setDayTime(cfg.skyTime);
-                lastAppliedSkyTime = cfg.skyTime;
-            }
-        });
-    }
-
-    private static void restoreWorldTime(Minecraft mc) {
-        if (savedWorldTime == null) return;
-        var server = mc.getSingleplayerServer();
-        long restore = savedWorldTime;
-        savedWorldTime = null;
-        lastAppliedSkyTime = -1;
-        if (server != null) server.execute(() -> server.overworld().setDayTime(restore));
     }
 
     private static void updateDamageFlash(Minecraft mc) {
