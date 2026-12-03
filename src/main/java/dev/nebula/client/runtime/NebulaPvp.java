@@ -1307,8 +1307,14 @@ public final class NebulaPvp {
 
         float threshold = PvpModules.get("autolog_health");
         float health = mc.player.getHealth();
+        if (health <= 0.0F) {
+            autoLogWaitingForRecovery = false;
+            PvpUtil.off(id);
+            STATUS.put(id, "Disabled because player died");
+            return;
+        }
         if (threshold > 0 && health <= threshold) {
-            triggerAutoLog(mc, "Health was lower than " + threshold + ".");
+            triggerAutoLog(mc, "Health was lower than " + threshold + ".", true);
             return;
         }
         if (threshold > 0 && PvpModules.get("autolog_predict_damage") != 0) {
@@ -1453,13 +1459,18 @@ public final class NebulaPvp {
     }
 
     private static void triggerAutoLog(Minecraft mc, String reason) {
+        triggerAutoLog(mc, reason, false);
+    }
+
+    private static void triggerAutoLog(Minecraft mc, String reason, boolean healthRecoveryTrigger) {
         final String id = "autolog";
         STATUS.put(id, "AutoLog trigger: " + reason);
         if (PvpModules.get("autolog_disconnect") != 0) {
             mc.player.connection.handleDisconnect(new net.minecraft.network.protocol.common.ClientboundDisconnectPacket(
                     Component.literal("[AutoLog] " + reason)));
-            if (PvpModules.get("autolog_toggle_off") != 0 || PvpModules.get("autolog_smart_toggle") != 0) {
-                autoLogWaitingForRecovery = PvpModules.get("autolog_smart_toggle") != 0;
+            boolean smartRecovery = healthRecoveryTrigger && PvpModules.get("autolog_smart_toggle") != 0;
+            if (PvpModules.get("autolog_toggle_off") != 0 || smartRecovery) {
+                autoLogWaitingForRecovery = smartRecovery;
                 PvpUtil.off(id);
             }
         } else if (!PvpUtil.cooling(id + "_alert")) {
