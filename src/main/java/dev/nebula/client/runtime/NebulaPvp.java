@@ -44,6 +44,7 @@ public final class NebulaPvp {
             tickAutoExp(mc);
             tickAutoTrap(mc);
             tickQuiver(mc);
+            tickAutoWeb(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
