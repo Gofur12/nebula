@@ -22,10 +22,11 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - AntiBed: scans a configurable radius for bed blocks and displays a throttled warning. It does not mine or interact with beds.
 - AutoLog: monitors health against a configurable threshold and displays a throttled low-health warning. It does not disconnect automatically.
 - AutoEXP: checks equipped damageable gear and inventory for XP bottles, then warns when equipment durability falls below a configurable percentage. It does not consume XP bottles or modify equipment.
+- AutoTrap: manual assist that warns when a valid living entity under the vanilla crosshair is within a configurable range. It never places blocks or interacts with the target.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
-The remaining 19 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 18 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
