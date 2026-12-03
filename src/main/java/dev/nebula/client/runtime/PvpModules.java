@@ -1,69 +1,85 @@
 package dev.nebula.client.runtime;
 
 import dev.nebula.client.config.NebulaConfig;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * Catalogue and option store for the PvP page. Every module is OFF by default and only runs while
- * {@link NebulaPolicyGate} allows it (singleplayer, own LAN, or a server the user approved).
- * Option values live in {@code NebulaConfig.pvpOptions} (so profiles carry them); defaults are not stored.
- */
+/** Nebula-native catalogue and option storage for the 28 migrated Combat modules. */
 public final class PvpModules {
     public record Opt(String key, String label, int def, int min, int max, String suffix, String[] choices) {}
     public record Mod(String id, String name, String detail, List<Opt> opts) {}
-
     private PvpModules() {}
 
     private static Opt num(String key, String label, int def, int min, int max, String suffix) {
         return new Opt(key, label, def, min, max, suffix, null);
     }
-
     private static Opt flag(String key, String label, boolean def) {
         return new Opt(key, label, def ? 1 : 0, 0, 1, "", null);
     }
-
-    private static Opt pick(String key, String label, int def, String... choices) {
-        return new Opt(key, label, def, 0, choices.length - 1, "", choices);
-    }
-
     private static Mod mod(String name, String detail, Opt... opts) {
         String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
         return new Mod(id, name, detail, List.of(opts));
     }
 
-    /** Timing shared by the placing and clicking modules (empty until new modules need it). */
     public static final List<Opt> SHARED = List.of();
-
-    /** Catalogue shown on the PvP page. Add new modules here with mod(name, detail, options...). */
-    public static final List<Mod> MODULES = List.of();
+    /** Complete inventory, kept in the same order as combat-modules.zip. */
+    public static final List<Mod> MODULES = List.of(
+        mod("AnchorAura", "Respawn-anchor combat automation. Nebula-native runtime pending."),
+        mod("AntiAnvil", "Detects falling-anvil threats. Nebula-native runtime pending."),
+        mod("AntiBed", "Detects nearby bed threats. Nebula-native runtime pending."),
+        mod("ArrowDodge", "Predicts incoming arrow paths and warns; does not move the player.",
+            num("arrowdodge_radius", "Warning radius", 2, 1, 5, " blocks"),
+            num("arrowdodge_horizon", "Prediction horizon", 12, 2, 30, " ticks")),
+        mod("AutoAnvil", "Automatic anvil placement. Nebula-native runtime pending."),
+        mod("AutoArmor", "Equips better armor from inventory using vanilla inventory clicks.",\n            num("autoarmor_delay", "Equip delay", 4, 1, 20, " ticks"),\n            flag("autoarmor_anti_break", "Skip armor near breaking", true),\n            flag("autoarmor_ignore_elytra", "Keep equipped elytra", true)),
+        mod("AutoCity", "Combat-related mining automation. Nebula-native runtime pending."),
+        mod("AutoEXP", "Uses experience bottles for Mending repair. Nebula-native runtime pending."),
+        mod("AutoLog", "Disconnects at configured danger thresholds. Nebula-native runtime pending."),
+        mod("AutoTotem", "Moves a totem from inventory into the offhand when needed.",
+            flag("autototem_replace", "Replace a non-empty offhand", true),
+            num("autototem_delay", "Swap cooldown", 5, 1, 40, " ticks")),
+        mod("AutoTrap", "Automatic block placement around another entity. Runtime pending."),
+        mod("AutoWeapon", "Selects a hotbar sword or axe while a living target is under the crosshair.",\n            num("autoweapon_preferred", "Preferred weapon (0 sword, 1 axe)", 0, 0, 1, ""),\n            num("autoweapon_threshold", "Damage-score preference threshold", 4, 0, 12, " points"),\n            flag("autoweapon_anti_break", "Skip weapons near breaking", true)),
+        mod("AutoWeb", "Automatic cobweb placement near another entity. Runtime pending."),
+        mod("BedAura", "Bed-based combat automation. Runtime pending."),
+        mod("BowAimbot", "Automatic bow aiming. Runtime pending."),
+        mod("BowSpam", "Repeated bow or crossbow use. Runtime pending."),
+        mod("Burrow", "Places a block at the player's position. Runtime pending."),
+        mod("Criticals", "Critical-hit automation. Runtime pending."),
+        mod("CrystalAura", "End-crystal combat automation. Runtime pending."),
+        mod("Hitboxes", "Client-side entity hitbox visualization. Runtime pending."),
+        mod("HoleFiller", "Places blocks into nearby holes. Runtime pending."),
+        mod("KillAura", "Automatic attacks against entities. Runtime pending."),
+        mod("Offhand", "Manages offhand item selection. Runtime pending."),
+        mod("Quiver", "Selects and uses tipped arrows. Runtime pending."),
+        mod("SelfAnvil", "Places an anvil above the player. Runtime pending."),
+        mod("SelfTrap", "Builds a defensive enclosure around the player. Runtime pending."),
+        mod("SelfWeb", "Places cobwebs around the player. Runtime pending."),
+        mod("Surround", "Places protective blocks around the player. Runtime pending.")
+    );
 
     private static final Map<String, Opt> OPTS = new HashMap<>();
     static {
-        for (Opt o : SHARED) OPTS.put(o.key(), o);
-        for (Mod m : MODULES) for (Opt o : m.opts()) OPTS.put(o.key(), o);
+        for (Opt option : SHARED) OPTS.put(option.key(), option);
+        for (Mod module : MODULES) for (Opt option : module.opts()) OPTS.put(option.key(), option);
     }
-
     public static List<String> ids() {
         List<String> ids = new ArrayList<>();
-        for (Mod m : MODULES) ids.add(m.id());
+        for (Mod module : MODULES) ids.add(module.id());
         return ids;
     }
-
     public static int get(String key) {
-        Opt o = OPTS.get(key);
-        if (o == null) return 0;
-        Integer v = NebulaConfig.get().pvpOptions.get(key);
-        return v == null ? o.def() : Math.max(o.min(), Math.min(o.max(), v));
+        Opt option = OPTS.get(key);
+        if (option == null) return 0;
+        Integer value = NebulaConfig.get().pvpOptions.get(key);
+        return value == null ? option.def() : Math.max(option.min(), Math.min(option.max(), value));
     }
-
     public static void set(String key, int value) {
-        Opt o = OPTS.get(key);
-        if (o == null) return;
-        NebulaConfig.get().pvpOptions.put(key, Math.max(o.min(), Math.min(o.max(), value)));
+        Opt option = OPTS.get(key);
+        if (option != null) NebulaConfig.get().pvpOptions.put(key,
+                Math.max(option.min(), Math.min(option.max(), value)));
     }
 }

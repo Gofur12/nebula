@@ -3,64 +3,247 @@ package dev.nebula.client.runtime;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
-
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-/**
- * PvP module runtime. Ticked from {@link NebulaAutomation} only after {@link NebulaPolicyGate} allowed the
- * current world/server, so every module here is inside the same safe-mode rules as Auto, Trigger Bot and Macro:
- * off by default, stopped on world/server change, stopped by the Panic key. No module hides, spoofs or randomises.
- */
+/** Gated Nebula-native Combat runtime. Only AutoTotem and warning-only ArrowDodge execute in this pass. */
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
-
     private NebulaPvp() {}
-
-    public static void initialize() {
-        // Nothing to register: modules are driven by NebulaAutomation's tick (after the gate check).
-    }
-
-    public static String status(String id) {
-        return STATUS.getOrDefault(id, "Off");
-    }
-
-    static void status(String id, String text) {
-        STATUS.put(id, text);
-    }
+    public static void initialize() { }
+    public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
 
     public static void tick(Minecraft mc) {
         PvpUtil.beginTick();
         try {
-            // Module ticks go here. Order = priority for the one-action-per-tick claim (hotbar slot / view / item use).
+            tickAutoTotem(mc);
+            tickAutoArmor(mc);
+            tickAutoWeapon(mc);
+            tickArrowDodge(mc);
+            for (PvpModules.Mod module : PvpModules.MODULES) {
+                String id = module.id();
+                if (!PvpUtil.on(id)) STATUS.put(id, "Off");
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon"))
+                    STATUS.put(id, "Not implemented yet");
+            }
         } catch (Throwable t) {
             if (!failedOnce) {
                 failedOnce = true;
-                NebulaClient.LOGGER.error("Nebula PvP failed; disabling PvP modules", t);
+                NebulaClient.LOGGER.error("Nebula Combat runtime failed; disabling Combat modules", t);
             }
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
         }
     }
 
-    /** Stops every running sequence and releases held keys. Modules keep their on/off flag. */
-    public static void stopAll(Minecraft mc) {
-        PvpUtil.releaseAll();
+    private static void tickAutoTotem(Minecraft mc) {
+        final String id = "auto_totem";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for inventory access"); return;
+        }
+        if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
+            STATUS.put(id, "Totem equipped"); return;
+        }
+        if (PvpModules.get("autototem_replace") == 0 && !mc.player.getOffhandItem().isEmpty()) {
+            STATUS.put(id, "Offhand occupied"); return;
+        }
+        if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.swapToOffhand(mc, PvpUtil.TOTEM)) {
+            PvpUtil.cooldown(id, PvpModules.get("autototem_delay"));
+            STATUS.put(id, "Totem equipped");
+        } else STATUS.put(id, "No totem in inventory");
     }
 
-    /** Switches every PvP module off in the config. @return true when something changed (caller saves). */
+
+    /** Equips one higher-tier armor piece per cooldown using ordinary inventory clicks. */
+    private static void tickAutoArmor(Minecraft mc) {
+        final String id = "auto_armor";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for inventory access"); return;
+        }
+        if (PvpUtil.cooling(id)) { STATUS.put(id, "Equip cooldown"); return; }
+
+        Inventory inv = mc.player.getInventory();
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        int[] menuSlots = {5, 6, 7, 8};
+        int bestInventorySlot = -1;
+        int bestArmorMenuSlot = -1;
+        int bestScore = -1;
+        int currentScore = -1;
+
+        for (int n = 0; n < slots.length; n++) {
+            EquipmentSlot equipment = slots[n];
+            var worn = mc.player.getItemBySlot(equipment);
+            if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
+                    && worn.is(Items.ELYTRA)) continue;
+            int wornScore = armorScore(worn);
+            for (int i = 0; i < 36; i++) {
+                var stack = inv.getItem(i);
+                if (stack.isEmpty() || !isArmorFor(stack, equipment)) continue;
+                if (PvpModules.get("autoarmor_anti_break") != 0 && stack.isDamageableItem()
+                        && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
+                int score = armorScore(stack);
+                if (score > wornScore && score > bestScore) {
+                    bestScore = score;
+                    bestInventorySlot = i;
+                    bestArmorMenuSlot = menuSlots[n];
+                    currentScore = wornScore;
+                }
+            }
+        }
+
+        if (bestInventorySlot < 0) {
+            STATUS.put(id, "Armor is already best available");
+            return;
+        }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        int sourceMenuSlot = bestInventorySlot < 9 ? 36 + bestInventorySlot : bestInventorySlot;
+        int container = mc.player.inventoryMenu.containerId;
+        mc.gameMode.handleInventoryMouseClick(container, sourceMenuSlot, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(container, bestArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(container, sourceMenuSlot, 0, ClickType.PICKUP, mc.player);
+        PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
+        STATUS.put(id, "Equipped better armor (" + bestScore + " vs " + currentScore + ")");
+    }
+
+    private static boolean isArmorFor(net.minecraft.world.item.ItemStack stack, EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> stack.is(ItemTags.HEAD_ARMOR);
+            case CHEST -> stack.is(ItemTags.CHEST_ARMOR) && !stack.is(Items.ELYTRA);
+            case LEGS -> stack.is(ItemTags.LEG_ARMOR);
+            case FEET -> stack.is(ItemTags.FOOT_ARMOR);
+            default -> false;
+        };
+    }
+
+    /** Material-tier comparison is deterministic and deliberately avoids hidden attack calculations. */
+    private static int armorScore(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        int tier = materialTier(path);
+        int remaining = stack.isDamageableItem()
+                ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
+        return tier * 10000 + Math.min(999, remaining);
+    }
+
+    private static int materialTier(String itemPath) {
+        if (itemPath.contains("netherite")) return 7;
+        if (itemPath.contains("diamond")) return 6;
+        if (itemPath.contains("iron")) return 5;
+        if (itemPath.contains("chainmail")) return 4;
+        if (itemPath.contains("golden")) return 3;
+        if (itemPath.contains("turtle")) return 3;
+        if (itemPath.contains("leather")) return 2;
+        return 1;
+    }
+
+    /** Selects a preferred sword/axe only while the vanilla crosshair is on a valid living target. */
+    private static void tickAutoWeapon(Minecraft mc) {
+        final String id = "auto_weapon";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target"); return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim at a valid living target");
+            return;
+        }
+        Inventory inv = mc.player.getInventory();
+        int bestSword = -1, bestAxe = -1;
+        int swordScore = -1, axeScore = -1;
+        for (int i = 0; i < 9; i++) {
+            var stack = inv.getItem(i);
+            if (stack.isEmpty()) continue;
+            if (PvpModules.get("autoweapon_anti_break") != 0 && stack.isDamageableItem()
+                    && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
+            int score = weaponScore(stack);
+            if (score < 0) continue;
+            if (stack.is(ItemTags.SWORDS) && score > swordScore) { swordScore = score; bestSword = i; }
+            if (stack.is(ItemTags.AXES) && score > axeScore) { axeScore = score; bestAxe = i; }
+        }
+        int preferred = PvpModules.get("autoweapon_preferred");
+        int threshold = PvpModules.get("autoweapon_threshold");
+        int selected = inv.getSelectedSlot();
+        int desired;
+        if (preferred == 0) {
+            desired = bestSword;
+            if (bestAxe >= 0 && (desired < 0 || axeScore > swordScore + threshold)) desired = bestAxe;
+        } else {
+            desired = bestAxe;
+            if (bestSword >= 0 && (desired < 0 || swordScore > axeScore + threshold)) desired = bestSword;
+        }
+        if (desired < 0) { STATUS.put(id, "No eligible sword or axe in hotbar"); return; }
+        if (desired != selected) {
+            if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+            inv.setSelectedSlot(desired);
+            STATUS.put(id, "Selected " + BuiltInRegistries.ITEM.getKey(inv.getItem(desired).getItem()).getPath());
+        } else STATUS.put(id, "Preferred weapon selected");
+    }
+
+    private static int weaponScore(net.minecraft.world.item.ItemStack stack) {
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        int tier = materialTier(path);
+        int remaining = stack.isDamageableItem()
+                ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
+        return tier * 10000 + Math.min(999, remaining);
+    }
+
+    /** Straight-line trajectory warning only; it never moves the player or sends movement packets. */
+    private static void tickArrowDodge(Minecraft mc) {
+        final String id = "arrowdodge";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        double radius = PvpModules.get("arrowdodge_radius");
+        int horizon = PvpModules.get("arrowdodge_horizon");
+        Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
+        boolean incoming = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof AbstractArrow arrow) || !arrow.isAlive() || arrow.getOwner() == mc.player) continue;
+            Vec3 velocity = arrow.getDeltaMovement();
+            double speedSquared = velocity.lengthSqr();
+            if (speedSquared < 0.0001) continue;
+            Vec3 relative = playerPoint.subtract(arrow.position());
+            double t = relative.dot(velocity) / speedSquared;
+            if (t < 0.0 || t > horizon) continue;
+            Vec3 closest = arrow.position().add(velocity.scale(t));
+            if (closest.distanceTo(playerPoint) <= radius) { incoming = true; break; }
+        }
+        if (incoming) {
+            STATUS.put(id, "Incoming arrow");
+            if (!PvpUtil.cooling("arrowdodge_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: incoming arrow nearby"), true);
+                PvpUtil.cooldown("arrowdodge_alert", 20);
+            }
+        } else STATUS.put(id, "Clear");
+    }
+
+    public static void stopAll(Minecraft mc) { PvpUtil.releaseAll(); }
     public static boolean disableAll() {
         boolean changed = false;
-        NebulaConfig cfg = NebulaConfig.get();
+        NebulaConfig config = NebulaConfig.get();
         for (String id : PvpModules.ids()) {
-            if (cfg.moduleStates.getOrDefault(id, false)) {
-                cfg.moduleStates.put(id, false);
+            if (config.moduleStates.getOrDefault(id, false)) {
+                config.moduleStates.put(id, false);
                 changed = true;
             }
         }
         STATUS.clear();
         return changed;
     }
-
 }
