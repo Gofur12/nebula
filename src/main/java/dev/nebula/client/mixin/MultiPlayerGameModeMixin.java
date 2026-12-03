@@ -11,8 +11,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
-    @Inject(method = "attack", at = @At("HEAD"))
-    private void nebula$autoWeapon(Player player, Entity target, CallbackInfo ci) {
+    @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
+    private void nebula$combatAttack(Player player, Entity target, CallbackInfo ci) {
+        if (NebulaPvp.onCriticalAttack(player, target)) {
+            ci.cancel();
+            return;
+        }
         NebulaPvp.onAttackEntity(player, target);
     }
 }

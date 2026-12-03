@@ -54,6 +54,9 @@ public final class NebulaPvp {
     private static int surroundTimer;
     private static int surroundStartY;
     private static boolean surroundStarted;
+    private static LivingEntity criticalTarget;
+    private static int criticalWaitTicks;
+    private static boolean criticalReplay;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -1435,36 +1438,73 @@ public final class NebulaPvp {
     /** Manual critical-hit timing reminder; never attacks or changes player movement. */
     private static void tickCriticals(Minecraft mc) {
         final String id = "criticals";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for target");
+        if (!PvpUtil.on(id)) {
+            criticalTarget = null;
+            criticalWaitTicks = 0;
+            STATUS.put(id, "Off");
             return;
         }
-        if (mc.player.fallDistance <= 0.0F || mc.player.getDeltaMovement().y >= 0.0) {
-            STATUS.put(id, "Wait until descending");
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            criticalTarget = null;
+            criticalWaitTicks = 0;
+            STATUS.put(id, "Waiting for world");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Descending; aim at a valid target");
+        if (criticalTarget == null) {
+            STATUS.put(id, "Ready; manual attacks trigger jump criticals");
             return;
         }
-        // Vanilla melee reach and attack cooldown gate the reminder so it only
-        // appears when a manual critical hit can realistically connect.
-        if (target.distanceToSqr(mc.player) > 9.0) {
-            STATUS.put(id, "Target outside vanilla melee reach");
+
+        criticalWaitTicks++;
+        if (!criticalTarget.isAlive() || criticalTarget.isRemoved()
+                || criticalTarget.distanceToSqr(mc.player) > 9.0
+                || mc.player.isInWater() || mc.player.isInLava()
+                || mc.player.onClimbable() || mc.player.isFallFlying()
+                || criticalWaitTicks > 20) {
+            criticalTarget = null;
+            criticalWaitTicks = 0;
+            STATUS.put(id, "Critical jump cancelled");
             return;
         }
-        if (mc.player.getAttackStrengthScale(0.5F) < 0.9F) {
-            STATUS.put(id, "Wait for attack cooldown");
-            return;
+
+        // Wait for a real vanilla falling state; no forged movement packets are sent.
+        if (!mc.player.onGround() && mc.player.fallDistance > 0.0F
+                && mc.player.getDeltaMovement().y < 0.0
+                && mc.player.getAttackStrengthScale(0.5F) >= 0.9F) {
+            LivingEntity target = criticalTarget;
+            criticalTarget = null;
+            criticalWaitTicks = 0;
+            criticalReplay = true;
+            try {
+                mc.gameMode.attack(mc.player, target);
+            } finally {
+                criticalReplay = false;
+            }
+            STATUS.put(id, "Automatic vanilla critical hit");
+        } else {
+            STATUS.put(id, "Jumping; waiting for falling attack window");
         }
-        STATUS.put(id, "Critical timing window; attack manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: falling with target in sight; attack manually for critical timing"), true);
-            PvpUtil.cooldown(id + "_alert", 20);
-        }
+    }
+
+    /** Intercepts a manual melee click and resumes it during a legitimate vanilla jump fall. */
+    public static boolean onCriticalAttack(Player attacker, net.minecraft.world.entity.Entity entity) {
+        Minecraft mc = Minecraft.getInstance();
+        if (criticalReplay || !PvpUtil.on("criticals") || mc.player == null
+                || attacker != mc.player || mc.level == null || mc.gameMode == null
+                || mc.screen != null || !(entity instanceof LivingEntity target) || !target.isAlive()
+                || target.distanceToSqr(attacker) > 9.0
+                || attacker.isInWater() || attacker.isInLava()
+                || attacker.onClimbable() || attacker.isFallFlying()) return false;
+
+        // An attack already made while genuinely falling is already a vanilla critical.
+        if (!attacker.onGround() && attacker.fallDistance > 0.0F && attacker.getDeltaMovement().y < 0.0)
+            return false;
+
+        criticalTarget = target;
+        criticalWaitTicks = 0;
+        if (attacker.onGround()) attacker.jumpFromGround();
+        STATUS.put("criticals", "Jumping to perform a vanilla critical hit");
+        return true;
     }
 
     /** Targets the lowest-health nearby player and places an anvil above them. */
