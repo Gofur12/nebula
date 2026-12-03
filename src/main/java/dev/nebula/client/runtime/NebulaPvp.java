@@ -1418,13 +1418,10 @@ public final class NebulaPvp {
             STATUS.put(id, "Hold a bow or crossbow");
             return;
         }
-        boolean hasArrow = false;
+        boolean hasArrow = mc.player.getOffhandItem().is(ItemTags.ARROWS);
         Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(ItemTags.ARROWS)) {
-                hasArrow = true;
-                break;
-            }
+        for (int slot = 0; slot < 36 && !hasArrow; slot++) {
+            hasArrow = inventory.getItem(slot).is(ItemTags.ARROWS);
         }
         if (hasArrow) {
             STATUS.put(id, "Ammunition available");
