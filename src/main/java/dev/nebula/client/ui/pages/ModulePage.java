@@ -209,6 +209,22 @@ public final class ModulePage {
             combatY = ui.paragraph("28 source modules are catalogued. AnchorAura automatically places, charges and activates respawn anchors where vanilla rules allow; CrystalAura automatically places and breaks crystals. BedAura bed detection warnings, BowAimbot target selection, BowSpam firing readiness, AutoTotem, AutoArmor, AutoWeapon, Offhand, ArrowDodge, AntiAnvil, AntiBed, AutoLog, AutoEXP, AutoTrap, AutoWeb, AutoAnvil, Criticals, Quiver, AutoCity, SelfTrap, SelfWeb, Surround, SelfAnvil, HoleFiller, Burrow, Hitboxes and KillAura are also available.",
                     combatX + 3, combatY, combatW - 6, Ui.DIM);
             combatY += 6;
+            int bulkGap = 6, bulkW = (combatW - bulkGap) / 2;
+            if (ui.button("combat:enable-all", combatX, combatY, bulkW, 19, "Enable All", true)) {
+                for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
+                    ui.cfg.moduleStates.put(module.id(), true);
+                }
+                save(ui.cfg);
+                st.toast("All Combat modules enabled", false);
+            }
+            if (ui.button("combat:disable-all", combatX + bulkW + bulkGap, combatY, bulkW, 19, "Disable All", false)) {
+                for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
+                    ui.cfg.moduleStates.put(module.id(), false);
+                }
+                save(ui.cfg);
+                st.toast("All Combat modules disabled", false);
+            }
+            combatY += 24;
             for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
                 boolean on = ui.cfg.moduleStates.getOrDefault(module.id(), false);
                 int cardHeight = 38 + module.opts().size() * 31;
@@ -294,13 +310,9 @@ public final class ModulePage {
 
         int half = (pw - 6) / 2;
         if (ui.button("module:enable:" + page, px, cy, half, 19, "Enable All", true)) {
-            if (gated(page)) {
-                st.toast("Enable " + page.title + " modules one by one", true);
-            } else {
-                for (Entry entry : entries) cfg.moduleStates.put(entry.id(), true);
-                save(cfg);
-                st.toast("All " + page.title + " modules enabled", false);
-            }
+            for (Entry entry : entries) cfg.moduleStates.put(entry.id(), true);
+            save(cfg);
+            st.toast("All " + page.title + " modules enabled", false);
         }
         if (ui.button("module:disable:" + page, px + half + 6, cy, half, 19, "Disable All", false)) {
             for (Entry entry : entries) cfg.moduleStates.put(entry.id(), false);
@@ -319,8 +331,6 @@ public final class ModulePage {
                 anyEnabled ? "Global: OFF" : "Global: ON", !anyEnabled)) {
             boolean turnOn = !anyEnabled;
             for (var pageEntry : CATALOG.entrySet()) {
-                // Auto / Macro modules are never switched on in bulk; each one is opt-in.
-                if (turnOn && gated(pageEntry.getKey())) continue;
                 for (Entry entry : pageEntry.getValue()) cfg.moduleStates.put(entry.id(), turnOn);
             }
             save(cfg);
