@@ -603,15 +603,19 @@ public final class NebulaPvp {
             }
         }
 
+        // Meteor sorts nearly-broken equipped pieces ahead of ordinary upgrades.
+        // If no replacement for that piece is available, move it out before upgrading
+        // a different slot; if its own replacement is best, equip that replacement first.
+        if (brokenArmorMenuSlot >= 0 && brokenArmorInventorySlot >= 0
+                && (selectedInventorySlot < 0 || selectedSortScore > -1) && PvpUtil.claim()) {
+            int container = mc.player.inventoryMenu.containerId;
+            mc.gameMode.handleInventoryMouseClick(container, brokenArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(container, brokenArmorInventorySlot, 0, ClickType.PICKUP, mc.player);
+            PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
+            STATUS.put(id, "Moved nearly broken armor to inventory");
+            return;
+        }
         if (selectedInventorySlot < 0) {
-            if (brokenArmorMenuSlot >= 0 && brokenArmorInventorySlot >= 0 && PvpUtil.claim()) {
-                int container = mc.player.inventoryMenu.containerId;
-                mc.gameMode.handleInventoryMouseClick(container, brokenArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
-                mc.gameMode.handleInventoryMouseClick(container, brokenArmorInventorySlot, 0, ClickType.PICKUP, mc.player);
-                PvpUtil.cooldown(id, PvpModules.get("autoarmor_delay"));
-                STATUS.put(id, "Moved nearly broken armor to inventory");
-                return;
-            }
             STATUS.put(id, "Armor is already best available");
             return;
         }
@@ -1217,7 +1221,10 @@ public final class NebulaPvp {
                     || activeStack.getEnchantments().getLevel(mending) <= 0 || durability > max) {
                 autoExpRepairSlot = null;
                 autoExpRepairHotbarSlot = -1;
-                repairSlot = null;
+                // Source releases the completed repair target and waits until the next tick
+                // before selecting another item.
+                STATUS.put(id, "Repair target reached maximum durability");
+                return;
             } else {
                 lowest = (int) Math.floor(durability);
             }
