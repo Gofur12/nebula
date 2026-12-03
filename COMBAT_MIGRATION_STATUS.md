@@ -22,7 +22,9 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - AntiBed: scans a configurable radius for bed blocks and displays a throttled warning. It does not mine or interact with beds.
 - AutoLog: monitors health against a configurable threshold and displays a throttled low-health warning. It does not disconnect automatically.
 - AutoEXP: checks equipped damageable gear and inventory for XP bottles, then warns when equipment durability falls below a configurable percentage. It does not consume XP bottles or modify equipment.
-- AutoTrap: manual assist that warns when a valid living entity under the vanilla crosshair is within a configurable range. It never places blocks or interacts with the target.\n- Quiver: checks whether a bow or crossbow is held and whether any arrow item (including tipped and spectral arrows) is present in the inventory. It warns if ammunition is missing; it does not select, swap, or fire arrows.\n- AutoWeb: manual assist that checks for cobwebs and warns when a valid living entity under the crosshair is within a configurable range. It never places blocks or interacts with the target.
+- AutoTrap: manual assist that warns when a valid living entity under the vanilla crosshair is within a configurable range. It never places blocks or interacts with the target.
+- Quiver: checks whether a bow or crossbow is held and whether any arrow item (including tipped and spectral arrows) is present in the inventory. It warns if ammunition is missing; it does not select, swap, or fire arrows.
+- AutoWeb: manual assist that checks for cobwebs and warns when a valid living entity under the crosshair is within a configurable range. It never places blocks or interacts with the target.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
