@@ -268,23 +268,51 @@ public final class NebulaPvp {
             STATUS.put(id, "Hold a bow or crossbow");
             return;
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof LivingEntity target)
-                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
-            STATUS.put(id, "Aim manually at a valid living target");
+        if (!mc.options.keyUse.isDown()) {
+            STATUS.put(id, "Hold right-click to aim");
             return;
         }
-        double radius = PvpModules.get("bowaimbot_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
-            STATUS.put(id, "Target outside bow-assist range");
+        Player target = PvpUtil.nearestEnemy(mc, PvpModules.get("bowaimbot_radius"));
+        if (target == null) {
+            STATUS.put(id, "No valid player target in range");
             return;
         }
-        STATUS.put(id, "Target acquired under crosshair; aim and fire manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: bow target under crosshair — aim and fire manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+
+        // Aim at the target's center and lead by the projectile's estimated flight time.
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 targetPoint = target.position().add(0, target.getBbHeight() * 0.55, 0);
+        double speed;
+        if (held.is(Items.BOW)) {
+            float charge = net.minecraft.world.item.BowItem.getPowerForTime(mc.player.getTicksUsingItem());
+            speed = Math.max(0.1, charge * 3.0);
+        } else {
+            speed = 3.15;
         }
+        double distance = eye.distanceTo(targetPoint);
+        double flightTicks = distance / speed;
+        targetPoint = targetPoint.add(target.getDeltaMovement().scale(Math.min(flightTicks, 20.0)));
+        double dx = targetPoint.x - eye.x;
+        double dy = targetPoint.y - eye.y;
+        double dz = targetPoint.z - eye.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double gravity = 0.05;
+        double speed2 = speed * speed;
+        double discriminant = speed2 * speed2 - gravity * (gravity * horizontal * horizontal
+                + 2.0 * dy * speed2);
+        float pitch;
+        if (horizontal < 1.0E-4 || discriminant < 0.0) {
+            pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
+        } else {
+            double tangent = (speed2 - Math.sqrt(discriminant)) / (gravity * horizontal);
+            pitch = (float) -Math.toDegrees(Math.atan(tangent));
+        }
+        float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        // Apply ordinary visible player rotation; vanilla handles normal look synchronization.
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
+        mc.player.setYHeadRot(yaw);
+        mc.player.setYBodyRot(yaw);
+        STATUS.put(id, "Aiming at " + target.getGameProfile().name());
     }
 
     /** Repeats ordinary vanilla bow/crossbow use; no packet spoofing or forced aiming. */
