@@ -1545,7 +1545,20 @@ public final class NebulaPvp {
 
         double targetRange = PvpModules.get("auto_city_target_range") / 10.0D;
         double breakRange = PvpModules.get("auto_city_break_range") / 10.0D;
-        Player target = PvpUtil.nearestEnemy(mc, targetRange);
+        // Meteor's original AutoCity uses ClosestAngle target priority.
+        Player target = null;
+        double bestAngle = Double.NEGATIVE_INFINITY;
+        for (Player candidate : mc.level.players()) {
+            if (candidate == mc.player || !candidate.isAlive() || candidate.isSpectator()
+                    || PvpUtil.isFriend(candidate)
+                    || mc.player.distanceToSqr(candidate) > targetRange * targetRange) continue;
+            Vec3 toCandidate = candidate.getEyePosition().subtract(mc.player.getEyePosition()).normalize();
+            double angleScore = mc.player.getLookAngle().dot(toCandidate);
+            if (angleScore > bestAngle) {
+                bestAngle = angleScore;
+                target = candidate;
+            }
+        }
         if (target == null) { STATUS.put(id, "No enemy player in target range"); return; }
 
         BlockPos cityPos = null;
