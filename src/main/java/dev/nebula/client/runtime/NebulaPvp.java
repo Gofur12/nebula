@@ -151,43 +151,57 @@ public final class NebulaPvp {
         }
     }
 
-    /** Crystal preparation reminder only; never places or detonates end crystals. */
+    /** Automatically places and breaks end crystals through visible vanilla interactions. */
     private static void tickCrystalAura(Minecraft mc) {
         final String id = "crystal_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        double radius = PvpModules.get("crystalaura_radius");
+        LivingEntity target = PvpUtil.nearestLivingTarget(mc, radius, PvpModules.get("crystalaura_players") != 0, PvpModules.get("crystalaura_hostiles") != 0);
+        if (target == null) { STATUS.put(id, "Waiting for selected target type"); return; }
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal) || !crystal.isAlive()) continue;
+            if (crystal.distanceToSqr(mc.player) > 16.0D || crystal.distanceToSqr(target) > 16.0D) continue;
+            if (PvpUtil.cooling(id + "_delay") || !PvpUtil.claim()) { STATUS.put(id, "Crystal in range; waiting for click delay"); return; }
+            mc.gameMode.attack(mc.player, crystal);
+            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("crystalaura_delay"));
+            STATUS.put(id, "Auto-click: breaking nearby crystal");
             return;
         }
         Inventory inventory = mc.player.getInventory();
-        boolean hasCrystal = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
-        for (int slot = 0; slot < 36 && !hasCrystal; slot++) {
-            hasCrystal = inventory.getItem(slot).is(Items.END_CRYSTAL);
+        int crystalSlot = PvpUtil.hotbar(inventory, PvpUtil.CRYSTAL);
+        boolean offhand = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
+        if (crystalSlot < 0 && !offhand) { STATUS.put(id, "Put end crystals in your hotbar or offhand"); return; }
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Target locked; waiting for click delay"); return; }
+        BlockPos targetBase = target.blockPosition().below();
+        BlockPos best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = -1; dy <= 0; dy++) {
+            BlockPos base = targetBase.offset(dx, dy, dz);
+            var state = mc.level.getBlockState(base);
+            if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN) && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK)) continue;
+            if (!mc.level.getBlockState(base.above()).isAir() || !mc.level.getBlockState(base.above(2)).isAir()) continue;
+            if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(base.above()), e -> e != mc.player && e.isAlive()).isEmpty()) continue;
+            Vec3 hit = Vec3.atCenterOf(base.above());
+            double distance = mc.player.getEyePosition().distanceToSqr(hit);
+            if (distance > 16.0D || distance >= bestDistance) continue;
+            best = base; bestDistance = distance;
         }
-        if (!hasCrystal) {
-            STATUS.put(id, "No end crystals in inventory");
-            return;
-        }
-        double radius = PvpModules.get("crystalaura_radius");
-        boolean targetNearby = false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                targetNearby = true;
-                break;
-            }
-        }
-        if (!targetNearby) {
-            STATUS.put(id, "End crystals ready; no valid target nearby");
-            return;
-        }
-        STATUS.put(id, "Crystal and target ready; verify placement rules and act manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: end crystal and target ready — verify placement rules; act manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
-        }
+        if (best == null) { STATUS.put(id, "No valid obsidian/bedrock crystal base in reach"); return; }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for interaction budget"); return; }
+        int previousSlot = inventory.getSelectedSlot();
+        if (!offhand) inventory.setSelectedSlot(crystalSlot);
+        boolean accepted;
+        try {
+            Vec3 hit = Vec3.atCenterOf(best).add(0.0D, 0.5D, 0.0D);
+            var hand = offhand ? net.minecraft.world.InteractionHand.OFF_HAND : net.minecraft.world.InteractionHand.MAIN_HAND;
+            var result = mc.gameMode.useItemOn(mc.player, hand, new BlockHitResult(hit, Direction.UP, best, false));
+            accepted = result.consumesAction();
+            if (accepted) mc.player.swing(hand);
+        } finally { inventory.setSelectedSlot(previousSlot); }
+        if (accepted) { PvpUtil.cooldown(id + "_delay", PvpModules.get("crystalaura_delay")); STATUS.put(id, "Auto-click: placing end crystal"); }
+        else STATUS.put(id, "Crystal placement rejected by vanilla interaction");
     }
 
     /** Attacks the manually targeted valid entity through the normal vanilla melee path. */
