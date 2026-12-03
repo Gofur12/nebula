@@ -486,7 +486,10 @@ public final class NebulaPvp {
         // Meteor's possibleHealthReductions also considers nearby non-friend melee threats.
         boolean meleeDanger = false;
         for (Player attacker : mc.level.players()) {
+            // Meteor's possibleHealthReductions only treats nearby players holding swords
+            // as an imminent melee threat; empty hands and other weapon types are ignored.
             if (attacker == mc.player || PvpUtil.isFriend(attacker)
+                    || !attacker.getMainHandItem().is(ItemTags.SWORDS)
                     || attacker.distanceTo(mc.player) > 5.0F) continue;
             double meleeDamage = autoLogAttackDamage(mc, attacker, mc.player);
             if (meleeDamage > 0.0D
