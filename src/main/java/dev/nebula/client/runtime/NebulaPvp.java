@@ -953,18 +953,26 @@ public final class NebulaPvp {
         int configuredRange = PvpModules.get("antianvil_radius");
         int scanLimit = Math.min(configuredRange, (int) Math.floor(mc.player.blockInteractionRange()));
         BlockPos feet = mc.player.blockPosition();
+        boolean foundCandidate = false;
         for (int i = 0; i <= scanLimit; i++) {
             BlockPos anvil = feet.above(i + 3);
             BlockPos support = anvil.below();
             if (!mc.level.getBlockState(anvil).is(net.minecraft.world.level.block.Blocks.ANVIL)
                     || !mc.level.getBlockState(support).isAir()) continue;
-            if (!PvpUtil.claim()) break;
-            boolean placed = PvpUtil.place(mc, support, stack -> stack.is(Items.OBSIDIAN));
-            STATUS.put(id, placed ? "Obsidian placed below overhead anvil"
-                    : "Anvil found; no reachable Obsidian placement");
-            return;
+            foundCandidate = true;
+            if (!PvpUtil.claim()) {
+                STATUS.put(id, "Overhead anvil found; waiting for action slot");
+                return;
+            }
+            if (PvpUtil.place(mc, support, stack -> stack.is(Items.OBSIDIAN))) {
+                STATUS.put(id, "Obsidian placed below overhead anvil");
+                return;
+            }
+            // Match the source scan behavior: an unreachable first candidate must
+            // not prevent trying another overhead anvil within interaction range.
         }
-        STATUS.put(id, "No overhead anvil requiring support");
+        STATUS.put(id, foundCandidate ? "Anvil found; no reachable Obsidian placement"
+                : "No overhead anvil requiring support");
     }
 
     /** Places string at configured player hitbox levels and starts breaking a bed directly overhead. */
