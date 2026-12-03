@@ -114,9 +114,9 @@ public final class NebulaPvp {
             return;
         }
         Inventory inventory = mc.player.getInventory();
-        boolean hasAnchor = false;
-        boolean hasGlowstone = false;
-        for (int slot = 0; slot < 36; slot++) {
+        boolean hasAnchor = mc.player.getOffhandItem().is(Items.RESPAWN_ANCHOR);
+        boolean hasGlowstone = mc.player.getOffhandItem().is(Items.GLOWSTONE);
+        for (int slot = 0; slot < 36 && (!hasAnchor || !hasGlowstone); slot++) {
             var stack = inventory.getItem(slot);
             if (stack.is(Items.RESPAWN_ANCHOR)) hasAnchor = true;
             if (stack.is(Items.GLOWSTONE)) hasGlowstone = true;
@@ -155,13 +155,10 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        boolean hasCrystal = false;
         Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).is(Items.END_CRYSTAL)) {
-                hasCrystal = true;
-                break;
-            }
+        boolean hasCrystal = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
+        for (int slot = 0; slot < 36 && !hasCrystal; slot++) {
+            hasCrystal = inventory.getItem(slot).is(Items.END_CRYSTAL);
         }
         if (!hasCrystal) {
             STATUS.put(id, "No end crystals in inventory");
