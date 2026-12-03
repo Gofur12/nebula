@@ -500,6 +500,7 @@ public final class NebulaPvp {
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var applied = stack.getEnchantments();
         return applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE)) > 0
+                || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE)) > 0
                 || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER)) > 0;
     }
 
