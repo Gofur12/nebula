@@ -123,7 +123,7 @@ public final class PvpModules {
             flag("bowspam_crossbows", "Fire loaded crossbows", true),
             num("bowspam_crossbow_delay", "Crossbow delay", 10, 0, 20, " ticks")),
         mod("Burrow", "Manual burrow preparation: checks for placeable blocks and clear player space; never places blocks."),
-        mod("AntiHunger", "Reduces hunger use by adjusting sprint and grounded movement packets.",
+        mod("Anti Hunger", "Reduces hunger use by adjusting sprint and grounded movement packets.",
             flag("anti_hunger_sprint", "Suppress sprint start packets", true),
             flag("anti_hunger_on_ground", "Adjust grounded movement flag", true)),
         
