@@ -4,7 +4,7 @@ import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,11 +31,12 @@ public final class NebulaPvp {
             tickAutoTotem(mc);
             tickAutoArmor(mc);
             tickAutoWeapon(mc);
+            tickOffhand(mc);
             tickArrowDodge(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -204,6 +205,38 @@ public final class NebulaPvp {
         return tier * 10000 + Math.min(999, remaining);
     }
 
+
+    /** Keeps one configured utility item in the offhand; AutoTotem always has priority. */
+    private static void tickOffhand(Minecraft mc) {
+        final String id = "offhand";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (PvpUtil.on("auto_totem")) {
+            STATUS.put(id, "Paused: AutoTotem has priority");
+            return;
+        }
+        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for inventory access");
+            return;
+        }
+        int choice = PvpModules.get("offhand_item");
+        net.minecraft.world.item.Item preferred = switch (choice) {
+            case 1 -> Items.TOTEM_OF_UNDYING;
+            case 2 -> Items.SHIELD;
+            case 3 -> Items.ENCHANTED_GOLDEN_APPLE;
+            default -> Items.END_CRYSTAL;
+        };
+        if (mc.player.getOffhandItem().is(preferred)) {
+            STATUS.put(id, "Holding " + BuiltInRegistries.ITEM.getKey(preferred).getPath());
+            return;
+        }
+        if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.swapToOffhand(mc, stack -> stack.is(preferred))) {
+            PvpUtil.cooldown(id, PvpModules.get("offhand_delay"));
+            STATUS.put(id, "Holding " + BuiltInRegistries.ITEM.getKey(preferred).getPath());
+        } else STATUS.put(id, "Preferred item not found");
+    }
+
     /** Straight-line trajectory warning only; it never moves the player or sends movement packets. */
     private static void tickArrowDodge(Minecraft mc) {
         final String id = "arrowdodge";
@@ -214,14 +247,14 @@ public final class NebulaPvp {
         Vec3 playerPoint = mc.player.position().add(0.0, mc.player.getBbHeight() * 0.55, 0.0);
         boolean incoming = false;
         for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof AbstractArrow arrow) || !arrow.isAlive() || arrow.getOwner() == mc.player) continue;
-            Vec3 velocity = arrow.getDeltaMovement();
+            if (!entity.isAlive() || (entity.getType() != EntityType.ARROW && entity.getType() != EntityType.SPECTRAL_ARROW && entity.getType() != EntityType.TRIDENT)) continue;
+            Vec3 velocity = entity.getDeltaMovement();
             double speedSquared = velocity.lengthSqr();
             if (speedSquared < 0.0001) continue;
-            Vec3 relative = playerPoint.subtract(arrow.position());
+            Vec3 relative = playerPoint.subtract(entity.position());
             double t = relative.dot(velocity) / speedSquared;
             if (t < 0.0 || t > horizon) continue;
-            Vec3 closest = arrow.position().add(velocity.scale(t));
+            Vec3 closest = entity.position().add(velocity.scale(t));
             if (closest.distanceTo(playerPoint) <= radius) { incoming = true; break; }
         }
         if (incoming) {

@@ -2,7 +2,7 @@
 
 ## Target
 - Repository: Gofur12/nebula
-- Work branch: combat-migration
+- Work branch: combat-migration-next
 - Minecraft: 1.21.11
 - Fabric Loader: 0.18.1
 - Fabric API: 0.141.5+1.21.11
@@ -12,21 +12,24 @@
 All 28 filenames from combat-modules.zip are represented in the Nebula-native catalogue in PvpModules.java:
 AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, AutoEXP, AutoLog, AutoTotem, AutoTrap, AutoWeapon, AutoWeb, BedAura, BowAimbot, BowSpam, Burrow, Criticals, CrystalAura, Hitboxes, HoleFiller, KillAura, Offhand, Quiver, SelfAnvil, SelfTrap, SelfWeb, Surround.
 
-## Implemented in this pass
-- AutoTotem: uses Nebula config-backed options and inventory helper to move a totem into the offhand. It respects the offhand replacement toggle, cooldown, open-screen guard, one-action-per-tick arbitration, and existing policy gate.
-- ArrowDodge: predicts a straight-line arrow trajectory and displays an incoming-arrow warning. It does not move the player, change velocity, rotate the view, or send movement packets.
-- Nebula UI: Combat page exposes module toggles, option controls for implemented modules, server-policy status, and runtime status.
+## Implemented runtime
+- AutoTotem: moves a totem into the offhand with a replace-offhand option, cooldown, inventory-screen guard, and one-action-per-tick arbitration.
+- ArrowDodge: predicts straight-line arrow paths and displays a warning. It never moves the player, changes velocity, rotates the view, or sends movement packets.
+- AutoArmor: compares material tiers and remaining durability, then equips one better armor piece at a time using ordinary inventory clicks. It supports a cooldown, anti-break filter, and keep-elytra option. This is a material-tier heuristic, not a full enchantment/attribute optimizer.
+- AutoWeapon: while the vanilla crosshair is on a valid living target, selects a sword or axe from the hotbar based on material tier, durability, preferred weapon, and threshold. It does not aim or attack.
+- Offhand: keeps a selected End Crystal, Totem, Shield, or Enchanted Golden Apple in the offhand. AutoTotem takes priority when enabled; item selection and swap delay are configurable.
+- Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
-The remaining 26 entries are visible in the catalogue but intentionally do not execute. They report Not implemented yet while enabled. This avoids presenting placeholder behavior as a working feature. Each remaining module needs an individual Nebula-native design, bounded settings, runtime implementation, and test.
+The remaining 23 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
 - Runtime is called from NebulaAutomation only after NebulaPolicyGate allows the current world/server.
 - No Meteor runtime, settings, event bus, or dependency was added.
-- Combat automation that attacks other entities or attempts anti-cheat evasion is not part of this safe implementation scope.
+- No anti-cheat bypass, packet spoofing, concealment, randomization, automated aiming, or automatic attacks are included in this safe implementation scope.
 - The local allowlist is a user-controlled convenience, not proof of server permission; server rules remain authoritative.
 
 ## Validation
-- GitHub Actions build workflow is configured to run on push and pull request.
-- Latest build result must be checked in Actions before calling the branch build-verified.
+- GitHub Actions Build Nebula Client workflow runs on push and pull request.
+- Do not call the migration build-verified until the current CI job completes successfully.
