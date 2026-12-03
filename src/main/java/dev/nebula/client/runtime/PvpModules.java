@@ -67,7 +67,7 @@ public final class PvpModules {
         mod("Offhand", "Keeps a selected item in the offhand; AutoTotem takes priority when enabled.",
             num("offhand_item", "Preferred item (0 crystal, 1 totem, 2 shield, 3 enchanted golden apple)", 0, 0, 3, ""),
             num("offhand_delay", "Swap delay", 5, 1, 40, " ticks")),
-        mod("Quiver", "Selects and uses tipped arrows. Runtime pending."),
+        mod("Quiver", "Warns when a bow or crossbow is held but no arrows are available; does not select or fire ammunition."),
         mod("SelfAnvil", "Places an anvil above the player. Runtime pending."),
         mod("SelfTrap", "Builds a defensive enclosure around the player. Runtime pending."),
         mod("SelfWeb", "Places cobwebs around the player. Runtime pending."),
