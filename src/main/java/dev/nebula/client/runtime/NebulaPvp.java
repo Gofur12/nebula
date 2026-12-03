@@ -990,9 +990,13 @@ public final class NebulaPvp {
 
         BlockPos feet = mc.player.blockPosition();
         if (PvpModules.get("antibed_only_hole") != 0) {
-            boolean enclosed = mc.level.getBlockState(feet.below()).isFaceSturdy(mc.level, feet.below(), Direction.UP);
+            BlockPos floor = feet.below();
+            boolean enclosed = mc.level.getBlockState(floor).isFaceSturdy(mc.level, floor, Direction.UP);
             for (Direction side : PvpUtil.SIDES) {
-                if (mc.level.getBlockState(feet.relative(side)).isAir()) {
+                BlockPos wall = feet.relative(side);
+                // A non-air block is not necessarily a usable hole wall (for
+                // example, plants and fluids). Require a solid face toward the player.
+                if (!mc.level.getBlockState(wall).isFaceSturdy(mc.level, wall, side.getOpposite())) {
                     enclosed = false;
                     break;
                 }
