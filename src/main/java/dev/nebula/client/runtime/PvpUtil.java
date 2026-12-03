@@ -252,11 +252,11 @@ final class PvpUtil {
         Player p = mc.player;
         Level level = mc.level;
         if (!level.getBlockState(pos).canBeReplaced()) return false;
-        boolean allowEntityOverlap = item == COBWEB || item == STRING;
-        if (!allowEntityOverlap && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> !e.isSpectator()).isEmpty()) return false;
         Inventory inv = p.getInventory();
         int slot = hotbar(inv, item);
         if (slot < 0) return false;
+        boolean allowEntityOverlap = item == COBWEB || item == STRING || inv.getItem(slot).is(Items.COBWEB);
+        if (!allowEntityOverlap && !level.getEntitiesOfClass(LivingEntity.class, new AABB(pos), e -> !e.isSpectator()).isEmpty()) return false;
         Vec3 eye = p.getEyePosition();
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);

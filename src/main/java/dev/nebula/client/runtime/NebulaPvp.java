@@ -1064,57 +1064,135 @@ public final class NebulaPvp {
         }
     }
 
-    /** Manual hole-filling assist: identifies enclosed open floor cells and reminds the player to fill them. */
+    /** Finds smart-targeted single/double holes and fills them with ordinary block interactions. */
     private static void tickHoleFiller(Minecraft mc) {
         final String id = "hole_filler";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
-            return;
+            STATUS.put(id, "Waiting for world"); return;
+        }
+        if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
+
+        // The source module's default block list: obsidian, crying obsidian,
+        // netherite block, respawn anchor and cobweb. Only hotbar stacks are used.
+        java.util.function.Predicate<net.minecraft.world.item.ItemStack> filler =
+                stack -> stack.is(Items.OBSIDIAN) || stack.is(Items.CRYING_OBSIDIAN)
+                        || stack.is(Items.NETHERITE_BLOCK) || stack.is(Items.RESPAWN_ANCHOR)
+                        || stack.is(Items.COBWEB);
+        if (PvpUtil.hotbar(mc.player.getInventory(), filler) < 0) {
+            STATUS.put(id, "No configured filler blocks in hotbar"); return;
         }
 
-        boolean hasBlock = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            if (inventory.getItem(slot).getItem() instanceof net.minecraft.world.item.BlockItem) {
-                hasBlock = true;
-                break;
+        List<Player> targets = new ArrayList<>();
+        if (PvpModules.get("holefiller_smart") != 0
+                && PvpModules.get("holefiller_force_fill") == 0) {
+            double targetRange = PvpModules.get("holefiller_target_range");
+            for (Player target : mc.level.players()) {
+                if (target == mc.player || !target.isAlive() || target.isSpectator()
+                        || target.isCreative() || PvpUtil.isFriend(target)
+                        || target.distanceTo(mc.player) > targetRange) continue;
+                if (PvpModules.get("holefiller_ignore_safe") != 0) {
+                    boolean safe = true;
+                    for (Direction side : PvpUtil.SIDES) {
+                        if (mc.level.getBlockState(target.blockPosition().relative(side))
+                                .getBlock().getExplosionResistance() < 600.0F) {
+                            safe = false; break;
+                        }
+                    }
+                    if (safe) continue;
+                }
+                if (PvpModules.get("holefiller_only_moving") != 0
+                        && target.getDeltaMovement().horizontalDistanceSqr() < 1.0E-6
+                        && Math.abs(target.getY() - target.yo) < 1.0E-3) continue;
+                targets.add(target);
             }
-        }
-        if (!hasBlock) {
-            STATUS.put(id, "No placeable blocks in inventory");
-            return;
         }
 
         int radius = PvpModules.get("holefiller_radius");
-        BlockPos center = mc.player.blockPosition();
-        int holes = 0;
+        int placeRange = PvpModules.get("holefiller_place_range");
+        int wallsRange = PvpModules.get("holefiller_walls_range");
+        double feetRange = PvpModules.get("holefiller_feet_range");
+        Vec3 eye = mc.player.getEyePosition();
+        LinkedHashSet<BlockPos> holes = new LinkedHashSet<>();
+
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
-                if (dx == 0 && dz == 0) continue;
                 if (dx * dx + dz * dz > radius * radius) continue;
-                BlockPos cell = center.offset(dx, 0, dz);
-                if (!mc.level.getBlockState(cell).isAir()
-                        || !mc.level.getBlockState(cell.above()).isAir()
-                        || mc.level.getBlockState(cell.below()).isAir()) continue;
-                int solidSides = 0;
-                if (!mc.level.getBlockState(cell.north()).isAir()) solidSides++;
-                if (!mc.level.getBlockState(cell.south()).isAir()) solidSides++;
-                if (!mc.level.getBlockState(cell.east()).isAir()) solidSides++;
-                if (!mc.level.getBlockState(cell.west()).isAir()) solidSides++;
-                if (solidSides >= 3) holes++;
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos pos = mc.player.blockPosition().offset(dx, dy, dz);
+                    if (!mc.level.getBlockState(pos).canBeReplaced()
+                            || !mc.level.getBlockState(pos.above()).canBeReplaced()) continue;
+                    if (mc.level.getBlockState(pos.below()).getBlock().getExplosionResistance() < 600.0F) continue;
+
+                    int solidSides = 0;
+                    for (Direction side : PvpUtil.SIDES) {
+                        if (mc.level.getBlockState(pos.relative(side)).getBlock().getExplosionResistance() >= 600.0F) solidSides++;
+                    }
+                    if (solidSides < 4) continue;
+
+                    Vec3 aim = Vec3.atCenterOf(pos).add(0, 0.499, 0);
+                    double distance = eye.distanceTo(aim);
+                    if (distance > Math.max(placeRange, wallsRange)) continue;
+                    BlockHitResult ray = mc.level.clip(new ClipContext(eye, aim,
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+                    boolean visible = ray.getType() == HitResult.Type.BLOCK && ray.getBlockPos().equals(pos);
+                    if (visible && distance > placeRange) continue;
+                    if (!visible && distance > wallsRange) continue;
+
+                    if (PvpModules.get("holefiller_smart") != 0
+                            && PvpModules.get("holefiller_force_fill") == 0) {
+                        boolean wanted = false;
+                        for (Player target : targets) {
+                            if (target.getY() <= pos.getY()) continue;
+                            Vec3 predicted = target.position();
+                            if (PvpModules.get("holefiller_predict") != 0) {
+                                predicted = predicted.add(target.getDeltaMovement()
+                                        .scale(PvpModules.get("holefiller_ticks")));
+                            }
+                            double tx = predicted.x - (pos.getX() + 0.5);
+                            double ty = predicted.y - (pos.getY() + 1.0);
+                            double tz = predicted.z - (pos.getZ() + 0.5);
+                            if (Math.sqrt(tx * tx + ty * ty + tz * tz) < feetRange) {
+                                wanted = true; break;
+                            }
+                        }
+                        if (!wanted) continue;
+                    }
+                    holes.add(pos);
+
+                    // A double hole is a pair of adjacent open cells with a shared side.
+                    if (PvpModules.get("holefiller_doubles") != 0) {
+                        for (Direction side : PvpUtil.SIDES) {
+                            BlockPos second = pos.relative(side);
+                            if (!mc.level.getBlockState(second).canBeReplaced()
+                                    || !mc.level.getBlockState(second.above()).canBeReplaced()
+                                    || mc.level.getBlockState(second.below()).getBlock().getExplosionResistance() < 600.0F) continue;
+                            int secondWalls = 0;
+                            for (Direction outer : PvpUtil.SIDES) {
+                                if (outer == side.getOpposite()) continue;
+                                if (mc.level.getBlockState(second.relative(outer)).getBlock().getExplosionResistance() >= 600.0F) secondWalls++;
+                            }
+                            if (secondWalls >= 3) holes.add(second);
+                        }
+                    }
+                }
             }
         }
 
-        if (holes == 0) {
-            STATUS.put(id, "No enclosed floor openings nearby");
-            return;
+        if (holes.isEmpty()) { STATUS.put(id, "No valid holes to fill"); return; }
+        List<BlockPos> ordered = new ArrayList<>(holes);
+        ordered.sort(Comparator.comparingDouble(pos -> mc.player.distanceToSqr(Vec3.atCenterOf(pos))));
+        int budget = PvpModules.get("holefiller_blocks_per_tick");
+        int placed = 0;
+        for (BlockPos pos : ordered) {
+            if (placed >= budget || !PvpUtil.claim(budget)) break;
+            if (PvpUtil.place(mc, pos, filler)) placed++;
         }
-        STATUS.put(id, holes + " possible opening(s); fill manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal(
-                    "Nebula: " + holes + " possible hole(s) nearby — fill manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+        if (placed > 0) {
+            PvpUtil.cooldown(id + "_delay", PvpModules.get("holefiller_delay"));
+            STATUS.put(id, "Filled " + placed + " hole block(s)");
+        } else {
+            STATUS.put(id, "Holes detected; no valid placement face or hotbar item");
         }
     }
 
