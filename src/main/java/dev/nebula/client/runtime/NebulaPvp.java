@@ -40,10 +40,11 @@ public final class NebulaPvp {
             tickArrowDodge(mc);
             tickAntiAnvil(mc);
             tickAntiBed(mc);
+            tickAutoLog(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -314,6 +315,23 @@ public final class NebulaPvp {
                 PvpUtil.cooldown(id + "_alert", 40);
             }
         } else STATUS.put(id, "Clear");
+    }
+
+
+    /** Low-health warning only; never disconnects or changes the player's connection. */
+    private static void tickAutoLog(Minecraft mc) {
+        final String id = "autolog";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        float threshold = PvpModules.get("autolog_health");
+        float health = mc.player.getHealth();
+        if (health <= threshold) {
+            STATUS.put(id, "Low health: " + (int) health + " / " + (int) mc.player.getMaxHealth());
+            if (!PvpUtil.cooling(id + "_alert")) {
+                mc.player.displayClientMessage(Component.literal("Nebula: low health (" + (int) health + ")"), true);
+                PvpUtil.cooldown(id + "_alert", 40);
+            }
+        } else STATUS.put(id, "Health safe");
     }
 
     public static void stopAll(Minecraft mc) { PvpUtil.releaseAll(); }
