@@ -26,10 +26,11 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - Quiver: checks whether a bow or crossbow is held and whether any arrow item (including tipped and spectral arrows) is present in the inventory. It warns if ammunition is missing; it does not select, swap, or fire arrows.
 - AutoWeb: manual assist that checks for cobwebs and warns when a valid living entity under the crosshair is within a configurable range. It never places blocks or interacts with the target.
 - AutoAnvil: manual assist that checks for anvil variants and warns when a valid living entity under the crosshair is within a configurable range. It never places blocks or interacts with the target.
+- Criticals: manual timing reminder that warns when the player is falling with a valid living target under the crosshair. It never attacks or changes player movement.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
 ## Not yet implemented
-The remaining 15 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 14 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
