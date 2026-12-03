@@ -62,6 +62,8 @@ public final class NebulaPacketRuntime {
     public static boolean onSend(Packet<?> packet, Connection connection) {
         Minecraft mc = Minecraft.getInstance();
         if (REWRITING.get()) return true;
+        if (silentAcceptResourcePack && enabled("server_spoof")
+                && packet instanceof ServerboundResourcePackPacket) return false;
 
         if (enabled("server_spoof")) {
             if (packet instanceof ServerboundCustomPayloadPacket custom) {
@@ -127,7 +129,7 @@ public final class NebulaPacketRuntime {
         if (enabled("entity_control") && packet instanceof ServerboundMoveVehiclePacket vehicle
                 && option("entitycontrol_anti_kick", true) && mc.player != null
                 && mc.player.getVehicle() != null && !mc.player.getVehicle().isControlledByLocalInstance()) {
-            double y = vehicle.position().y;
+            double y = vehicle.movingTo().position().y;
             if (vehicleDelay <= 0 && lastVehicleY != Double.MAX_VALUE
                     && y >= lastVehicleY && mc.player.getVehicle().onGround() == false) {
                 vehicleDelay = Math.max(1, PvpModules.get("entitycontrol_delay"));
@@ -147,6 +149,9 @@ public final class NebulaPacketRuntime {
                 URL url = URI.create(pack.url()).toURL();
                 String protocol = url.getProtocol();
                 if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) return false;
+                connection.send(new ServerboundResourcePackPacket(pack.id(), ServerboundResourcePackPacket.Action.ACCEPTED));
+                connection.send(new ServerboundResourcePackPacket(pack.id(), ServerboundResourcePackPacket.Action.DOWNLOADED));
+                connection.send(new ServerboundResourcePackPacket(pack.id(), ServerboundResourcePackPacket.Action.SUCCESSFULLY_LOADED));
                 silentAcceptResourcePack = true;
                 mc.getDownloadedPackSource().pushPack(pack.id(), url, pack.hash());
                 if (mc.player != null) mc.player.displayClientMessage(
