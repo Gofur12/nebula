@@ -27,6 +27,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
+    private static boolean hitboxesOriginal;
+    private static boolean hitboxesApplied;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -54,10 +56,11 @@ public final class NebulaPvp {
             tickSurround(mc);
             tickSelfAnvil(mc);
             tickHoleFiller(mc);
+            tickHitboxes(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -826,7 +829,40 @@ public final class NebulaPvp {
         }
     }
 
-    public static void stopAll(Minecraft mc) { PvpUtil.releaseAll(); }
+    private static void tickHitboxes(Minecraft mc) {
+        final String id = "hitboxes";
+        if (!PvpUtil.on(id)) {
+            if (hitboxesApplied && mc.getEntityRenderDispatcher() != null) {
+                mc.getEntityRenderDispatcher().setRenderHitBoxes(hitboxesOriginal);
+                hitboxesApplied = false;
+            }
+            STATUS.put(id, "Off");
+            return;
+        }
+        if (mc.player == null || mc.level == null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        var dispatcher = mc.getEntityRenderDispatcher();
+        if (dispatcher == null) {
+            STATUS.put(id, "Renderer unavailable");
+            return;
+        }
+        if (!hitboxesApplied) {
+            hitboxesOriginal = dispatcher.shouldRenderHitBoxes();
+            hitboxesApplied = true;
+        }
+        dispatcher.setRenderHitBoxes(true);
+        STATUS.put(id, "Entity hitboxes visible (F3+B style)");
+    }
+
+    public static void stopAll(Minecraft mc) {
+        PvpUtil.releaseAll();
+        if (hitboxesApplied && mc != null && mc.getEntityRenderDispatcher() != null) {
+            mc.getEntityRenderDispatcher().setRenderHitBoxes(hitboxesOriginal);
+            hitboxesApplied = false;
+        }
+    }
     public static boolean disableAll() {
         boolean changed = false;
         NebulaConfig config = NebulaConfig.get();

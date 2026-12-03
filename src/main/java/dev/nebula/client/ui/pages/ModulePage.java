@@ -206,7 +206,7 @@ public final class ModulePage {
             int combatTop = ui.beginScroll(combatScroll, x, y, w, h);
             int combatX = x + 4, combatW = w - 14, combatY = combatTop + 3;
             combatY = AutomationPage.header(ui, st, page, combatX, combatY, combatW);
-            combatY = ui.paragraph("28 source modules are catalogued. AutoTotem, AutoArmor, AutoWeapon, Offhand, warning-only ArrowDodge, AntiAnvil, AntiBed, AutoLog, AutoEXP, manual-assist AutoTrap, AutoWeb, AutoAnvil, warning-only Criticals timing reminder, Quiver ammunition warning, and manual AutoCity mining assist, manual SelfTrap, SelfWeb, Surround, SelfAnvil, and HoleFiller floor-opening warnings currently execute; other entries remain inert until their Nebula-native runtime is implemented.",
+            combatY = ui.paragraph("28 source modules are catalogued. AutoTotem, AutoArmor, AutoWeapon, Offhand, warning-only ArrowDodge, AntiAnvil, AntiBed, AutoLog, AutoEXP, manual-assist AutoTrap, AutoWeb, AutoAnvil, warning-only Criticals timing reminder, Quiver ammunition warning, and manual AutoCity mining assist, manual SelfTrap, SelfWeb, Surround, SelfAnvil, HoleFiller floor-opening warnings, and Hitboxes entity outlines currently execute; other entries remain inert until their Nebula-native runtime is implemented.",
                     combatX + 3, combatY, combatW - 6, Ui.DIM);
             combatY += 6;
             for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {

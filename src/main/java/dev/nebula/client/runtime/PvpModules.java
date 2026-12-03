@@ -63,7 +63,7 @@ public final class PvpModules {
         mod("Burrow", "Places a block at the player's position. Runtime pending."),
         mod("Criticals", "Manual critical-hit timing reminder: warns while falling with a valid target under the crosshair; never attacks."),
         mod("CrystalAura", "End-crystal combat automation. Runtime pending."),
-        mod("Hitboxes", "Client-side entity hitbox visualization. Runtime pending."),
+        mod("Hitboxes", "Enables Minecraft entity hitbox outlines while active; restores the previous render setting when disabled."),
         mod("HoleFiller", "Manual assist: detects enclosed open floor cells near the player and warns when blocks are available; never places blocks.",\n            num("holefiller_radius", "Detection radius", 4, 2, 8, " blocks")),
         mod("KillAura", "Automatic attacks against entities. Runtime pending."),
         mod("Offhand", "Keeps a selected item in the offhand; AutoTotem takes priority when enabled.",

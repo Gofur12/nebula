@@ -33,8 +33,10 @@ AnchorAura, AntiAnvil, AntiBed, ArrowDodge, AutoAnvil, AutoArmor, AutoCity, Auto
 - HoleFiller: scans a configurable horizontal radius for air cells with a solid floor and at least three non-air horizontal neighbors, then warns when placeable blocks are available. This is a conservative hole-like opening heuristic; it never places blocks.\n- Criticals: manual timing reminder that warns when the player is falling with a valid living target under the crosshair. It never attacks or changes player movement.
 - Nebula UI: module toggles, settings, and runtime status are integrated into the Combat page.
 
+- Hitboxes: enables Minecraft's built-in entity hitbox rendering while the module is active and restores the previous renderer setting when disabled or the runtime stops.
+
 ## Not yet implemented
-The remaining 8 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
+The remaining 7 entries are catalogued but intentionally inert. They report Not implemented yet while enabled. They must not be represented as functional until each has a Nebula-native runtime and tests.
 
 ## Safety and compatibility
 - All modules are off by default.
