@@ -1922,59 +1922,45 @@ public final class NebulaPvp {
                 if (dx * dx + dz * dz > radius * radius) continue;
                 for (int dy = -1; dy <= 1; dy++) {
                     BlockPos pos = mc.player.blockPosition().offset(dx, dy, dz);
-                    if (!mc.level.getBlockState(pos).canBeReplaced()
-                            || !mc.level.getBlockState(pos.above()).canBeReplaced()) continue;
-                    if (mc.level.getBlockState(pos.below()).getBlock().getExplosionResistance() < 600.0F) continue;
+                    if (!holeFillerCellValid(mc, pos, eye, placeRange, wallsRange)) continue;
+                    if (PvpModules.get("holefiller_smart") != 0
+                            && PvpModules.get("holefiller_force_fill") == 0
+                            && !holeFillerTargeted(mc, targets, pos, feetRange)) continue;
 
                     int solidSides = 0;
                     for (Direction side : PvpUtil.SIDES) {
-                        if (mc.level.getBlockState(pos.relative(side)).getBlock().getExplosionResistance() >= 600.0F) solidSides++;
+                        if (mc.level.getBlockState(pos.relative(side)).getBlock().getExplosionResistance() >= 600.0F) {
+                            solidSides++;
+                        }
                     }
-                    if (solidSides < 4) continue;
 
-                    Vec3 aim = Vec3.atCenterOf(pos).add(0, 0.499, 0);
-                    double distance = eye.distanceTo(aim);
-                    if (distance > Math.max(placeRange, wallsRange)) continue;
-                    BlockHitResult ray = mc.level.clip(new ClipContext(eye, aim,
-                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
-                    boolean visible = ray.getType() == HitResult.Type.BLOCK && ray.getBlockPos().equals(pos);
-                    if (visible && distance > placeRange) continue;
-                    if (!visible && distance > wallsRange) continue;
+                    // The original module requires five surrounding blocks for a single hole:
+                    // four horizontal sides plus a blast-resistant floor.
+                    if (solidSides == 4) holes.add(pos);
 
-                    if (PvpModules.get("holefiller_smart") != 0
-                            && PvpModules.get("holefiller_force_fill") == 0) {
-                        boolean wanted = false;
-                        for (Player target : targets) {
-                            if (target.getY() <= pos.getY()) continue;
-                            Vec3 predicted = target.position();
-                            if (PvpModules.get("holefiller_predict") != 0) {
-                                predicted = predicted.add(target.getDeltaMovement()
-                                        .scale(PvpModules.get("holefiller_ticks")));
-                            }
-                            double tx = predicted.x - (pos.getX() + 0.5);
-                            double ty = predicted.y - (pos.getY() + 1.0);
-                            double tz = predicted.z - (pos.getZ() + 0.5);
-                            if (Math.sqrt(tx * tx + ty * ty + tz * tz) < feetRange) {
-                                wanted = true; break;
+                    if (PvpModules.get("holefiller_doubles") == 0) continue;
+                    for (Direction sharedSide : PvpUtil.SIDES) {
+                        BlockPos second = pos.relative(sharedSide);
+                        if (holes.contains(second)
+                                || !holeFillerCellValid(mc, second, eye, placeRange, wallsRange)) continue;
+                        if (PvpModules.get("holefiller_smart") != 0
+                                && PvpModules.get("holefiller_force_fill") == 0
+                                && !holeFillerTargeted(mc, targets, second, feetRange)) continue;
+
+                        // A double hole has two sturdy floors and six sturdy outer walls;
+                        // the two open cells share exactly one horizontal side.
+                        boolean enclosed = true;
+                        for (Direction outer : PvpUtil.SIDES) {
+                            if (outer == sharedSide.getOpposite()) continue;
+                            if (mc.level.getBlockState(pos.relative(outer)).getBlock().getExplosionResistance() < 600.0F
+                                    || mc.level.getBlockState(second.relative(outer)).getBlock().getExplosionResistance() < 600.0F) {
+                                enclosed = false;
+                                break;
                             }
                         }
-                        if (!wanted) continue;
-                    }
-                    holes.add(pos);
-
-                    // A double hole is a pair of adjacent open cells with a shared side.
-                    if (PvpModules.get("holefiller_doubles") != 0) {
-                        for (Direction side : PvpUtil.SIDES) {
-                            BlockPos second = pos.relative(side);
-                            if (!mc.level.getBlockState(second).canBeReplaced()
-                                    || !mc.level.getBlockState(second.above()).canBeReplaced()
-                                    || mc.level.getBlockState(second.below()).getBlock().getExplosionResistance() < 600.0F) continue;
-                            int secondWalls = 0;
-                            for (Direction outer : PvpUtil.SIDES) {
-                                if (outer == side.getOpposite()) continue;
-                                if (mc.level.getBlockState(second.relative(outer)).getBlock().getExplosionResistance() >= 600.0F) secondWalls++;
-                            }
-                            if (secondWalls >= 3) holes.add(second);
+                        if (enclosed) {
+                            holes.add(pos);
+                            holes.add(second);
                         }
                     }
                 }
@@ -1996,6 +1982,39 @@ public final class NebulaPvp {
         } else {
             STATUS.put(id, "Holes detected; no valid placement face or hotbar item");
         }
+    }
+
+    private static boolean holeFillerCellValid(Minecraft mc, BlockPos pos, Vec3 eye,
+                                                int placeRange, int wallsRange) {
+        if (!mc.level.getBlockState(pos).canBeReplaced()
+                || !mc.level.getBlockState(pos.above()).canBeReplaced()
+                || mc.level.getBlockState(pos.below()).getBlock().getExplosionResistance() < 600.0F) {
+            return false;
+        }
+
+        Vec3 aim = Vec3.atCenterOf(pos).add(0, 0.499, 0);
+        double distance = eye.distanceTo(aim);
+        if (distance > Math.max(placeRange, wallsRange)) return false;
+        BlockHitResult ray = mc.level.clip(new ClipContext(eye, aim,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        boolean visible = ray.getType() == HitResult.Type.BLOCK && ray.getBlockPos().equals(pos);
+        return visible ? distance <= placeRange : distance <= wallsRange;
+    }
+
+    private static boolean holeFillerTargeted(Minecraft mc, List<Player> targets,
+                                               BlockPos pos, double feetRange) {
+        for (Player target : targets) {
+            if (target.getY() <= pos.getY()) continue;
+            Vec3 predicted = target.position();
+            if (PvpModules.get("holefiller_predict") != 0) {
+                predicted = predicted.add(target.getDeltaMovement().scale(PvpModules.get("holefiller_ticks")));
+            }
+            double dx = predicted.x - (pos.getX() + 0.5);
+            double dy = predicted.y - (pos.getY() + 1.0);
+            double dz = predicted.z - (pos.getZ() + 0.5);
+            if (Math.sqrt(dx * dx + dy * dy + dz * dz) < feetRange) return true;
+        }
+        return false;
     }
 
     /** Places an anvil two blocks above the player, matching the original one-shot module. */
