@@ -38,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
+    private static int autoLogTotemPops;
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
     private static EquipmentSlot autoExpRepairSlot;
@@ -1006,7 +1007,7 @@ public final class NebulaPvp {
     /** Disconnects through the normal client connection when the configured health limit is reached. */
     private static void tickAutoLog(Minecraft mc) {
         final String id = "autolog";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (!PvpUtil.on(id)) { autoLogTotemPops = 0; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.player.connection == null) {
             STATUS.put(id, "Waiting for world"); return;
         }
@@ -1048,6 +1049,22 @@ public final class NebulaPvp {
         }
 
         STATUS.put(id, threshold <= 0 ? "Health trigger disabled; entity checks active" : "Health safe");
+    }
+
+    /** Called by the client packet mixin for the local player's protected-from-death event. */
+    public static void onAutoLogTotemPop() {
+        if (!PvpUtil.on("autolog")) { autoLogTotemPops = 0; return; }
+        int threshold = PvpModules.get("autolog_totem_pops");
+        if (threshold <= 0) return;
+        autoLogTotemPops++;
+        STATUS.put("autolog", "Totem pops: " + autoLogTotemPops + "/" + threshold);
+        if (autoLogTotemPops >= threshold) {
+            Minecraft mc = Minecraft.getInstance();
+            autoLogTotemPops = 0;
+            if (mc.player != null && mc.player.connection != null) {
+                triggerAutoLog(mc, "Totem pop count reached " + threshold + ".");
+            }
+        }
     }
 
     private static void triggerAutoLog(Minecraft mc, String reason) {

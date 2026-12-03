@@ -15,7 +15,8 @@
     "LevelRendererMixin",
     "FogRendererMixin",
     "ItemStackMixin",
-    "EnvironmentAttributeProbeMixin"
+    "EnvironmentAttributeProbeMixin",
+    "ClientPacketListenerMixin"
   ],
   "injectors": {
     "defaultRequire": 0
