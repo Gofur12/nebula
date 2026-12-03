@@ -733,34 +733,54 @@ public final class NebulaPvp {
     private static void tickAntiBed(Minecraft mc) {
         final String id = "anti_bed";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+
         BlockPos feet = mc.player.blockPosition();
         if (PvpModules.get("antibed_only_hole") != 0) {
             boolean enclosed = true;
             for (Direction side : PvpUtil.SIDES) {
-                if (mc.level.getBlockState(feet.relative(side)).isAir()) { enclosed = false; break; }
+                if (mc.level.getBlockState(feet.relative(side)).isAir()) {
+                    enclosed = false;
+                    break;
+                }
             }
-            if (!enclosed) { STATUS.put(id, "Waiting until inside a hole"); return; }
+            if (!enclosed) {
+                STATUS.put(id, "Waiting until inside a hole");
+                return;
+            }
         }
-        BlockPos head = feet.above();
-        if (mc.level.getBlockState(head).getBlock() instanceof BedBlock) {
-            if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
-            boolean broken = mc.gameMode.destroyBlock(head);
-            STATUS.put(id, broken ? "Breaking bed above player" : "Bed is not breakable from current position");
-            return;
+
+        int placed = 0;
+        boolean bedFound = mc.level.getBlockState(feet.above()).getBlock() instanceof BedBlock;
+        if (bedFound && PvpUtil.claim(4)) {
+            mc.gameMode.destroyBlock(feet.above());
         }
+
+        // The original performs each enabled placement in the same tick,
+        // rather than returning after the first string position.
         BlockPos[] positions = {feet.above(2), feet.above(), feet};
         String[] keys = {"antibed_top", "antibed_middle", "antibed_bottom"};
         for (int i = 0; i < positions.length; i++) {
-            if (PvpModules.get(keys[i]) == 0 || !mc.level.getBlockState(positions[i]).canBeReplaced()) continue;
-            if (!PvpUtil.claim()) break;
-            boolean placed = PvpUtil.place(mc, positions[i], PvpUtil.STRING);
-            STATUS.put(id, placed ? "String placed at " + keys[i].replace("antibed_", "") : "String placement unavailable");
-            return;
+            if (PvpModules.get(keys[i]) == 0) continue;
+            BlockPos pos = positions[i];
+            if (mc.level.getBlockState(pos).getBlock().asItem() == Items.STRING
+                    || !mc.level.getBlockState(pos).canBeReplaced()) continue;
+            if (!PvpUtil.claim(4)) break;
+            if (PvpUtil.place(mc, pos, PvpUtil.STRING)) placed++;
         }
-        STATUS.put(id, "Configured string positions are protected");
-    }
 
+        if (placed > 0) {
+            STATUS.put(id, "Placed string in " + placed + " configured position(s)"
+                    + (bedFound ? "; attempted to clear overhead bed" : ""));
+        } else if (bedFound) {
+            STATUS.put(id, "Attempted to clear overhead bed; no string placement needed");
+        } else {
+            STATUS.put(id, "Configured string positions are protected or already covered");
+        }
+    }
 
     /** Builds a simple obsidian enclosure around the nearest valid player target. */
     private static void tickAutoTrap(Minecraft mc) {
