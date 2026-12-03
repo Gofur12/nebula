@@ -204,20 +204,47 @@ public final class ModulePage {
         if (page == Page.COMBAT) {
             String combatScroll = "scroll:combat-info";
             int combatTop = ui.beginScroll(combatScroll, x, y, w, h);
-            int combatX = x + 4, combatW = w - 14, combatY = combatTop + 4;
-            combatY = ui.section("Combat visuals", combatX, combatY, combatW);
-            combatY = ui.paragraph("Combat indicators read vanilla target and input data. God Mode is available only in integrated single-player; no automatic attack actions are included.",
+            int combatX = x + 4, combatW = w - 14, combatY = combatTop + 3;
+            combatY = AutomationPage.header(ui, st, page, combatX, combatY, combatW);
+            combatY = ui.paragraph("28 source modules are catalogued. AutoTotem and warning-only ArrowDodge currently execute; other entries remain inert until their Nebula-native runtime is implemented.",
                     combatX + 3, combatY, combatW - 6, Ui.DIM);
-            combatY += 4;
-            for (Entry entry : CATALOG.getOrDefault(page, List.of())) {
-                boolean on = ui.cfg.moduleStates.getOrDefault(entry.id(), false);
-                ui.card(combatX, combatY, combatW, 29, 8, on);
-                ui.text(entry.name(), combatX + 8, combatY + 8, Ui.TEXT);
-                boolean next = ui.toggle("module:toggle:" + entry.id(), combatX + combatW - 27, combatY + 6, on);
-                if (next != on) { ui.cfg.moduleStates.put(entry.id(), next); save(ui.cfg); }
-                combatY += 34;
+            combatY += 6;
+            for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
+                boolean on = ui.cfg.moduleStates.getOrDefault(module.id(), false);
+                int cardHeight = 38 + module.opts().size() * 31;
+                ui.card(combatX, combatY, combatW, cardHeight, 8, on);
+                ui.text(ui.fit(module.name(), combatW - 48), combatX + 8, combatY + 5, on ? Ui.TEXT : 0xFFD8D7E6);
+                boolean next = ui.toggle("pvp:toggle:" + module.id(), combatX + combatW - 27, combatY + 5, on);
+                if (next != on) { ui.cfg.moduleStates.put(module.id(), next); save(ui.cfg); }
+                ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Draw.argb(0xAAB6D8, 0.72f));
+                int optionY = combatY + 36;
+                for (dev.nebula.client.runtime.PvpModules.Opt option : module.opts()) {
+                    if (option.min() == 0 && option.max() == 1) {
+                        ui.text(option.label(), combatX + 8, optionY + 3, Ui.TEXT);
+                        boolean value = dev.nebula.client.runtime.PvpModules.get(option.key()) != 0;
+                        boolean changed = ui.toggle("pvp:option:" + option.key(), combatX + combatW - 27, optionY + 1, value);
+                        if (changed != value) {
+                            dev.nebula.client.runtime.PvpModules.set(option.key(), changed ? 1 : 0);
+                            save(ui.cfg);
+                        }
+                    } else {
+                        ui.text(option.label(), combatX + 8, optionY + 2, Ui.TEXT);
+                        int value = dev.nebula.client.runtime.PvpModules.get(option.key());
+                        int updated = ui.slider("pvp:option:" + option.key(), combatX + 8, optionY + 14,
+                                combatW - 56, value, option.min(), option.max());
+                        ui.textRight(updated + option.suffix(), combatX + combatW - 8, optionY + 15, Ui.DIM);
+                        if (updated != value) {
+                            dev.nebula.client.runtime.PvpModules.set(option.key(), updated);
+                            save(ui.cfg);
+                        }
+                    }
+                    optionY += 30;
+                }
+                String status = dev.nebula.client.runtime.NebulaPvp.status(module.id());
+                ui.text(ui.fit("Status: " + status, combatW - 16), combatX + 8, combatY + cardHeight - 13, Ui.DIM);
+                combatY += cardHeight + 5;
             }
-            ui.endScroll(combatScroll, x, y, w, h, combatY + 6);
+            ui.endScroll(combatScroll, x, y, w, h, combatY + 4);
             return;
         }
 
