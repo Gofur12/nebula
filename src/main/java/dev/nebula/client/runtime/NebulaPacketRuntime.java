@@ -113,7 +113,7 @@ public final class NebulaPacketRuntime {
             double y = vehicle.position().y;
             if (vehicleDelay <= 0 && lastVehicleY != Double.MAX_VALUE
                     && (y >= lastVehicleY || lastVehicleY - y < 0.03130D)) {
-                ((Vec3Accessor) vehicle.movingTo().position()).nebulaclient$setY(lastVehicleY - 0.03130D);
+                ((Vec3Accessor) vehicle.position()).nebulaclient$setY(lastVehicleY - 0.03130D);
                 vehicleDelay = Math.max(1, PvpModules.get("entitycontrol_delay"));
                 restoreVehiclePacket = true;
             }
