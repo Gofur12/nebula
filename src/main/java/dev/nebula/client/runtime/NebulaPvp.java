@@ -1123,8 +1123,10 @@ public final class NebulaPvp {
         int mode = PvpModules.get("autoexp_mode"); // 0 both, 1 armor, 2 hands
         int min = PvpModules.get("autoexp_min_threshold");
         int max = PvpModules.get("autoexp_max_threshold");
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
-                EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
+        // Match EquipmentSlotGroup.ARMOR iteration order from the source module,
+        // then inspect main hand and offhand only when no armor item qualifies.
+        EquipmentSlot[] slots = {EquipmentSlot.FEET, EquipmentSlot.LEGS, EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var mending = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
         EquipmentSlot repairSlot = autoExpRepairSlot;
