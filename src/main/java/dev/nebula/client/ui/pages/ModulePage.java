@@ -78,7 +78,7 @@ public final class ModulePage {
             e("Triple Jump", "Two extra jumps in single-player worlds only"),
             e("Run Fast", "20% movement-speed boost in integrated single-player only"),
             e("Survival Flight", "Allow flight in integrated single-player only"),
-            e("No Fall Damage", "Cancel fall damage in integrated single-player only")
+            e("Anti Fall", "Prevent fall damage in integrated single-player only")
         ),
         Page.PLAYER, List.of(
             e("Health HUD", "Current and maximum health"),

@@ -99,7 +99,7 @@ public final class NebulaServerFeatures {
                 cfg.survivalFlight || modules.getOrDefault("survival_flight", false),
                 cfg.runFast || modules.getOrDefault("run_fast", false),
                 modules.getOrDefault("god_mode", false),
-                modules.getOrDefault("no_fall_damage", false));
+                modules.getOrDefault("anti_fall", false) || modules.getOrDefault("no_fall_damage", false));
     }
 
     private static void tick(MinecraftServer server) {
