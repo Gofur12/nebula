@@ -482,9 +482,6 @@ public final class NebulaAutomation {
             stopModule(mc,AUTO_FARM,"Auto Farm","another player is nearby"); return;
         }
         if (p.getInventory().getFreeSlot()<0) { stopModule(mc,AUTO_FARM,"Auto Farm","inventory is full"); return; }
-        if (farmWait>0) { farmWait--; return; }
-        farmWait=2;
-
         if (farmBreaking!=null) {
             if (level.getBlockState(farmBreaking).isAir()) {
                 farmReplant=farmBreaking; farmBreaking=null;
@@ -520,6 +517,8 @@ public final class NebulaAutomation {
             return;
         }
 
+        if (farmWait>0) { farmWait--; return; }
+        farmWait=2;
         int r=Math.max(1,Math.min(12,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
