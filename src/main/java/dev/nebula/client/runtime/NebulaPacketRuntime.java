@@ -19,6 +19,7 @@ import java.net.URI;
 import java.net.URL;
 import java.util.Locale;
 import dev.nebula.client.mixin.ServerboundMovePlayerPacketAccessor;
+import dev.nebula.client.mixin.Vec3Accessor;
 
 /** Central packet and rideable-entity bridge for the ported Meteor modules. */
 public final class NebulaPacketRuntime {
