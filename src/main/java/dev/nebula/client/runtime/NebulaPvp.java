@@ -27,8 +27,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
     private static boolean failedOnce;
-    private static boolean hitboxesOriginal;
-    private static boolean hitboxesApplied;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -39,6 +37,7 @@ public final class NebulaPvp {
             tickAnchorAura(mc);
             tickBedAura(mc);
             tickBowAimbot(mc);
+            tickBowSpam(mc);
             tickAutoTotem(mc);
             tickAutoArmor(mc);
             tickAutoWeapon(mc);
@@ -64,7 +63,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("anchor_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("anchor_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -184,6 +183,50 @@ public final class NebulaPvp {
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
                     "Nebula: bow target under crosshair — aim and fire manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
+        }
+    }
+
+    /** Bow rapid-fire readiness reminder only; never starts use or releases projectiles. */
+    private static void tickBowSpam(Minecraft mc) {
+        final String id = "bowspam";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        var held = mc.player.getMainHandItem();
+        if (!held.is(Items.BOW) && !held.is(Items.CROSSBOW)) {
+            STATUS.put(id, "Hold a bow or crossbow");
+            return;
+        }
+        boolean hasArrow = false;
+        Inventory inventory = mc.player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            if (inventory.getItem(slot).is(ItemTags.ARROWS)) {
+                hasArrow = true;
+                break;
+            }
+        }
+        if (!hasArrow) {
+            STATUS.put(id, "No arrows available");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Aim manually at a valid living target");
+            return;
+        }
+        double radius = PvpModules.get("bowspam_radius");
+        if (target.distanceToSqr(mc.player) > radius * radius) {
+            STATUS.put(id, "Target outside bow range");
+            return;
+        }
+        STATUS.put(id, "Bow and ammunition ready; fire manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: bow and ammunition ready — fire manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
@@ -977,39 +1020,19 @@ public final class NebulaPvp {
         }
     }
 
+    /** Manual hitbox reminder; use Minecraft's vanilla F3+B toggle. */
     private static void tickHitboxes(Minecraft mc) {
         final String id = "hitboxes";
-        if (!PvpUtil.on(id)) {
-            if (hitboxesApplied && mc.getEntityRenderDispatcher() != null) {
-                mc.getEntityRenderDispatcher().setRenderHitBoxes(hitboxesOriginal);
-                hitboxesApplied = false;
-            }
-            STATUS.put(id, "Off");
-            return;
-        }
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null) {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        var dispatcher = mc.getEntityRenderDispatcher();
-        if (dispatcher == null) {
-            STATUS.put(id, "Renderer unavailable");
-            return;
-        }
-        if (!hitboxesApplied) {
-            hitboxesOriginal = dispatcher.shouldRenderHitBoxes();
-            hitboxesApplied = true;
-        }
-        dispatcher.setRenderHitBoxes(true);
-        STATUS.put(id, "Entity hitboxes visible (F3+B style)");
+        STATUS.put(id, "Use vanilla F3+B to toggle entity hitboxes");
     }
 
     public static void stopAll(Minecraft mc) {
         PvpUtil.releaseAll();
-        if (hitboxesApplied && mc != null && mc.getEntityRenderDispatcher() != null) {
-            mc.getEntityRenderDispatcher().setRenderHitBoxes(hitboxesOriginal);
-            hitboxesApplied = false;
-        }
     }
     public static boolean disableAll() {
         boolean changed = false;
