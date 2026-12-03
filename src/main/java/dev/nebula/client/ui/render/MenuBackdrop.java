@@ -20,9 +20,5 @@ public final class MenuBackdrop {
             return;
         }
         g.fillGradient(0, 0, w, h, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
-        int big = Math.max(w, h) / 3;
-        Draw.radial(g, w / 4, h / 3, big, t.accent(), 0.30f);
-        Draw.radial(g, w * 3 / 4, h * 2 / 3, big, t.accent2(), 0.22f);
-        Draw.stars(g, 0, 0, w, h, now, Math.max(30, w * h / 9000), 0xFFFFFF);
     }
 }
