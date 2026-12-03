@@ -9,9 +9,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Catalogue and option store for the PvP page. Every module is OFF by default and only runs while
- * {@link NebulaPolicyGate} allows it (singleplayer, own LAN, or a server the user approved).
- * Option values live in {@code NebulaConfig.pvpOptions} (so profiles carry them); defaults are not stored.
+ * Nebula-native Combat catalogue and option store. Modules are OFF by default and only run
+ * while NebulaPolicyGate permits the current world/server.
  */
 public final class PvpModules {
     public record Opt(String key, String label, int def, int min, int max, String suffix, String[] choices) {}
@@ -36,11 +35,46 @@ public final class PvpModules {
         return new Mod(id, name, detail, List.of(opts));
     }
 
-    /** Timing shared by the placing and clicking modules (empty until new modules need it). */
     public static final List<Opt> SHARED = List.of();
 
-    /** Catalogue shown on the PvP page. Add new modules here with mod(name, detail, options...). */
-    public static final List<Mod> MODULES = List.of();
+    /** All 28 source modules are visible in Nebula's PvP catalogue. */
+    public static final List<Mod> MODULES = List.of(
+        mod("AnchorAura", "Places and detonates respawn anchors; implementation pending."),
+        mod("AntiAnvil", "Defensive anvil placement helper; implementation pending."),
+        mod("AntiBed", "Defensive bed-explosion helper; implementation pending."),
+        mod("ArrowDodge", "Predicts nearby arrow paths and warns; runtime implementation pending."),
+        mod("AutoAnvil", "Places an anvil near a target; implementation pending."),
+        mod("AutoArmor", "Equips the best available armor; implementation pending."),
+        mod("AutoCity", "Mines a target's surrounding block; implementation pending."),
+        mod("AutoEXP", "Uses experience bottles while a held item is damaged.",
+            num("autoexp_threshold", "Repair threshold", 80, 1, 100, "%"),
+            num("autoexp_delay", "Use delay", 8, 1, 40, " ticks")),
+        mod("AutoLog", "Disconnect helper; intentionally not implemented."),
+        mod("AutoTotem", "Moves a totem into the offhand when needed; runtime implementation pending."),
+        mod("AutoTrap", "Places blocks around a target; implementation pending."),
+        mod("AutoWeapon", "Selects a weapon for combat; implementation pending."),
+        mod("AutoWeb", "Places cobwebs around a target; implementation pending."),
+        mod("BedAura", "Bed-based combat; implementation pending."),
+        mod("BowAimbot", "Assisted bow aiming; implementation pending."),
+        mod("BowSpam", "Bow firing automation; implementation pending."),
+        mod("Burrow", "Places a block at the player's position; implementation pending."),
+        mod("Criticals", "Critical-hit helper; implementation pending."),
+        mod("CrystalAura", "End-crystal combat; implementation pending."),
+        mod("Hitboxes", "Entity hitbox visualization; implementation pending."),
+        mod("HoleFiller", "Fills nearby holes; implementation pending."),
+        mod("KillAura", "Automated melee targeting; implementation pending."),
+        mod("Offhand", "Keeps a selected item in the offhand.",
+            pick("offhand_item", "Preferred offhand item", 0, "Totem", "End Crystal", "Golden Apple", "Shield", "Obsidian", "Cobweb"),
+            num("offhand_delay", "Swap delay", 5, 1, 40, " ticks")),
+        mod("Quiver", "Bow-effect preparation helper; implementation pending."),
+        mod("SelfAnvil", "Places an anvil above the player; implementation pending."),
+        mod("SelfTrap", "Places a small obsidian shell above the player.",
+            num("selftrap_delay", "Place delay", 4, 1, 40, " ticks")),
+        mod("SelfWeb", "Places cobwebs around the player; implementation pending."),
+        mod("Surround", "Places obsidian around the player's feet.",
+            num("surround_delay", "Place delay", 2, 1, 40, " ticks"),
+            flag("surround_double", "Double height", false))
+    );
 
     private static final Map<String, Opt> OPTS = new HashMap<>();
     static {
@@ -65,5 +99,9 @@ public final class PvpModules {
         Opt o = OPTS.get(key);
         if (o == null) return;
         NebulaConfig.get().pvpOptions.put(key, Math.max(o.min(), Math.min(o.max(), value)));
+    }
+
+    public static boolean flag(String key) {
+        return get(key) != 0;
     }
 }
