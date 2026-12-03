@@ -36,6 +36,7 @@ public final class NebulaPvp {
     public static void tick(Minecraft mc) {
         PvpUtil.beginTick();
         try {
+            tickAnchorAura(mc);
             tickAutoTotem(mc);
             tickAutoArmor(mc);
             tickAutoWeapon(mc);
@@ -61,7 +62,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("anchor_aura") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -71,6 +72,48 @@ public final class NebulaPvp {
             }
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
+        }
+    }
+
+    /** Manual anchor preparation reminder; never charges, places, or detonates an anchor. */
+    private static void tickAnchorAura(Minecraft mc) {
+        final String id = "anchor_aura";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        Inventory inventory = mc.player.getInventory();
+        boolean hasAnchor = false;
+        boolean hasGlowstone = false;
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inventory.getItem(slot);
+            if (stack.is(Items.RESPAWN_ANCHOR)) hasAnchor = true;
+            if (stack.is(Items.GLOWSTONE)) hasGlowstone = true;
+        }
+        if (!hasAnchor || !hasGlowstone) {
+            STATUS.put(id, !hasAnchor ? "No respawn anchor in inventory" : "No glowstone in inventory");
+            return;
+        }
+        double radius = PvpModules.get("anchoraura_radius");
+        boolean threatNearby = false;
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
+            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
+            if (target.distanceToSqr(mc.player) <= radius * radius) {
+                threatNearby = true;
+                break;
+            }
+        }
+        if (!threatNearby) {
+            STATUS.put(id, "Anchor and glowstone ready; no valid target nearby");
+            return;
+        }
+        STATUS.put(id, "Anchor materials ready; use manually and check dimension rules");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal(
+                    "Nebula: anchor materials ready — check dimension rules; use manually"), true);
+            PvpUtil.cooldown(id + "_alert", 40);
         }
     }
 

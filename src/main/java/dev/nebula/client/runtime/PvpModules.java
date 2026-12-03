@@ -27,7 +27,8 @@ public final class PvpModules {
     public static final List<Opt> SHARED = List.of();
     /** Complete inventory, kept in the same order as combat-modules.zip. */
     public static final List<Mod> MODULES = List.of(
-        mod("AnchorAura", "Respawn-anchor combat automation. Nebula-native runtime pending."),
+        mod("AnchorAura", "Manual anchor assist: checks for a nearby valid target, a respawn anchor, and glowstone; never places, charges, or detonates anchors.",
+            num("anchoraura_radius", "Target warning range", 6, 2, 12, " blocks")),
         mod("AntiAnvil", "Warns when a falling anvil is close to the player; no movement automation.",
             num("antianvil_radius", "Warning radius", 6, 2, 12, " blocks")),
         mod("AntiBed", "Warns when a bed block is nearby; does not mine or interact with it.",
