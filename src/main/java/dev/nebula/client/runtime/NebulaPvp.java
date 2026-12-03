@@ -365,9 +365,23 @@ public final class NebulaPvp {
                 && mc.player.isFallFlying();
         boolean fallDanger = PvpModules.get("autototem_fall") != 0
                 && mc.player.getDeltaMovement().y < -0.5
-                && mc.player.fallDistance + Math.max(0.0, -mc.player.getDeltaMovement().y * 3.0)
+                && mc.player.fallDistance + (mc.player.getDeltaMovement().y * mc.player.getDeltaMovement().y) / 0.16
                     >= mc.player.getHealth() + mc.player.getAbsorptionAmount() + 3.0;
-        boolean shouldHold = strict || lowHealth || elytraDanger || fallDanger;
+        float predictedExplosionDamage = 0.0F;
+        if (PvpModules.get("autototem_explosion") != 0) {
+            for (var entity : mc.level.entitiesForRendering()) {
+                float power = entity.getType() == EntityType.END_CRYSTAL ? 6.0F
+                        : entity.getType() == EntityType.TNT ? 4.0F : 0.0F;
+                if (power > 0.0F) {
+                    predictedExplosionDamage = Math.max(predictedExplosionDamage,
+                            PvpUtil.estimate(entity.position(), mc.player, power));
+                }
+            }
+        }
+        boolean explosionDanger = predictedExplosionDamage > 0.0F
+                && mc.player.getHealth() + mc.player.getAbsorptionAmount() - predictedExplosionDamage
+                    <= PvpModules.get("autototem_health");
+        boolean shouldHold = strict || lowHealth || elytraDanger || fallDanger || explosionDanger;
         if (!shouldHold) {
             STATUS.put(id, "Smart mode: no immediate totem trigger");
             return;
