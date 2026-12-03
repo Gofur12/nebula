@@ -46,10 +46,11 @@ public final class NebulaPvp {
             tickQuiver(mc);
             tickAutoWeb(mc);
             tickAutoAnvil(mc);
+            tickCriticals(mc);
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil"))
+                else if (!id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -435,6 +436,31 @@ public final class NebulaPvp {
         }
     }
 
+
+    /** Manual critical-hit timing reminder; never attacks or changes player movement. */
+    private static void tickCriticals(Minecraft mc) {
+        final String id = "criticals";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for target");
+            return;
+        }
+        if (mc.player.fallDistance <= 0.0F) {
+            STATUS.put(id, "Wait for falling state");
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit)
+                || !(hit.getEntity() instanceof LivingEntity target)
+                || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
+            STATUS.put(id, "Falling; aim at a valid target");
+            return;
+        }
+        STATUS.put(id, "Critical timing window; attack manually");
+        if (!PvpUtil.cooling(id + "_alert")) {
+            mc.player.displayClientMessage(Component.literal("Nebula: falling with target in sight; attack manually for critical timing"), true);
+            PvpUtil.cooldown(id + "_alert", 20);
+        }
+    }
 
     /** Manual anvil reminder only; never places blocks or interacts with the target. */
     private static void tickAutoAnvil(Minecraft mc) {
