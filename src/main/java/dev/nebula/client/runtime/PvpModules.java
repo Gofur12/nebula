@@ -41,6 +41,7 @@ public final class PvpModules {
             num("arrowdodge_horizon", "Prediction horizon", 12, 2, 30, " ticks")),
         mod("AutoAnvil", "Targets a nearby player and places anvils above them, with optional pressure-plate/button setup.",
             num("autoanvil_radius", "Target range", 4, 1, 8, " blocks"),
+            num("autoanvil_priority", "Target priority (0 lowest health, 1 closest)", 0, 0, 1, ""),
             num("autoanvil_height", "Placement height", 2, 2, 5, " blocks"),
             num("autoanvil_delay", "Placement delay", 10, 0, 50, " ticks"),
             flag("autoanvil_place_button", "Place pressure plate/button at feet", true),

@@ -984,7 +984,9 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for target"); return;
         }
 
-        Player target = PvpUtil.lowestHealthEnemy(mc, PvpModules.get("autoanvil_radius"));
+        Player target = PvpModules.get("autoanvil_priority") == 1
+                ? PvpUtil.nearestEnemy(mc, PvpModules.get("autoanvil_radius"))
+                : PvpUtil.lowestHealthEnemy(mc, PvpModules.get("autoanvil_radius"));
         if (target == null) { STATUS.put(id, "No player in target range"); return; }
         if (PvpModules.get("autoanvil_toggle_break") != 0
                 && target.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) {
