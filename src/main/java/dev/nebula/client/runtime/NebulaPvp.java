@@ -40,6 +40,9 @@ public final class NebulaPvp {
     private static boolean failedOnce;
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
+    private static int surroundTimer;
+    private static int surroundStartY;
+    private static boolean surroundStarted;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -1012,56 +1015,117 @@ public final class NebulaPvp {
         }
     }
 
-    /** Defensive surround reminder only; detects exposed horizontal sides but never places blocks. */
+    /** Builds a vanilla-interaction surround ring; no packet spoofing or view rotation. */
     private static void tickSurround(Minecraft mc) {
         final String id = "surround";
-        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
+        if (!PvpUtil.on(id)) {
+            surroundStarted = false;
+            surroundTimer = 0;
+            STATUS.put(id, "Off");
+            return;
+        }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for world");
             return;
         }
-        double radius = 6.0;
-        boolean threatNearby = false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                threatNearby = true;
-                break;
-            }
-        }
-        if (!threatNearby) {
-            STATUS.put(id, "No valid threat nearby");
+        if (!mc.player.isAlive()) {
+            PvpUtil.off(id);
+            surroundStarted = false;
+            STATUS.put(id, "Disabled after death");
             return;
         }
+
+        int playerY = mc.player.blockPosition().getY();
+        if (!surroundStarted) {
+            surroundStarted = true;
+            surroundStartY = playerY;
+            surroundTimer = PvpModules.get("surround_delay");
+        }
+        if (PvpModules.get("surround_toggle_y") != 0 && playerY != surroundStartY) {
+            PvpUtil.off(id);
+            surroundStarted = false;
+            STATUS.put(id, "Disabled because player Y level changed");
+            return;
+        }
+        if (PvpModules.get("surround_only_ground") != 0 && !mc.player.onGround()) {
+            STATUS.put(id, "Waiting until grounded");
+            return;
+        }
+        if (surroundTimer > 0) {
+            surroundTimer--;
+            STATUS.put(id, "Placement delay");
+            return;
+        }
+
+        java.util.function.Predicate<net.minecraft.world.item.ItemStack> blocks =
+                stack -> stack.is(Items.OBSIDIAN) || stack.is(Items.CRYING_OBSIDIAN)
+                        || stack.is(Items.NETHERITE_BLOCK);
+        if (PvpUtil.hotbar(mc.player.getInventory(), blocks) < 0) {
+            STATUS.put(id, "No obsidian, crying obsidian, or netherite block in hotbar");
+            return;
+        }
+
         BlockPos feet = mc.player.blockPosition();
-        BlockPos[] sides = {feet.north(), feet.south(), feet.east(), feet.west()};
-        int exposedSides = 0;
-        for (BlockPos side : sides) {
-            if (mc.level.getBlockState(side).isAir()) exposedSides++;
+        int budget = PvpModules.get("surround_blocks_per_tick");
+        int attempts = 0;
+        boolean feetComplete = true;
+        for (Direction direction : PvpUtil.SIDES) {
+            BlockPos pos = feet.relative(direction);
+            if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+
+            if (PvpModules.get("surround_air_place") == 0 && surroundNeedsSupport(mc, pos)) {
+                BlockPos support = pos.below();
+                if (mc.level.getBlockState(support).canBeReplaced()) {
+                    if (!PvpUtil.claim(budget)) { feetComplete = false; break; }
+                    attempts++;
+                    PvpUtil.place(mc, support, blocks);
+                }
+            }
+
+            if (mc.level.getBlockState(pos).canBeReplaced()) {
+                if (attempts >= budget || !PvpUtil.claim(budget)) {
+                    feetComplete = false;
+                    break;
+                }
+                attempts++;
+                PvpUtil.place(mc, pos, blocks);
+            }
+            if (mc.level.getBlockState(pos).canBeReplaced()) feetComplete = false;
         }
-        if (exposedSides == 0) {
-            STATUS.put(id, "Horizontal surround appears complete");
-            return;
-        }
-        boolean hasBlock = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            var stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && stack.getItem() instanceof net.minecraft.world.item.BlockItem) {
-                hasBlock = true;
-                break;
+
+        boolean complete = feetComplete;
+        if (feetComplete && PvpModules.get("surround_double_height") != 0) {
+            for (Direction direction : PvpUtil.SIDES) {
+                BlockPos pos = feet.relative(direction).above();
+                if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+                if (attempts >= budget || !PvpUtil.claim(budget)) {
+                    complete = false;
+                    break;
+                }
+                attempts++;
+                PvpUtil.place(mc, pos, blocks);
+                if (mc.level.getBlockState(pos).canBeReplaced()) complete = false;
             }
         }
-        if (!hasBlock) {
-            STATUS.put(id, "Threat nearby; no building blocks");
-            return;
+
+        surroundTimer = PvpModules.get("surround_delay");
+        if (complete) {
+            STATUS.put(id, "Surround complete");
+            if (PvpModules.get("surround_toggle_complete") != 0) {
+                PvpUtil.off(id);
+                surroundStarted = false;
+                STATUS.put(id, "Surround complete; disabled");
+            }
+        } else {
+            STATUS.put(id, "Building surround (" + attempts + " placement attempt(s) this tick)");
         }
-        STATUS.put(id, "Threat nearby; " + exposedSides + " exposed side(s); build manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: surround assist — " + exposedSides + " exposed side(s); build manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+    }
+
+    private static boolean surroundNeedsSupport(Minecraft mc, BlockPos pos) {
+        for (Direction direction : Direction.values()) {
+            if (!mc.level.getBlockState(pos.relative(direction)).canBeReplaced()) return false;
         }
+        return true;
     }
 
     /** Finds smart-targeted single/double holes and fills them with ordinary block interactions. */

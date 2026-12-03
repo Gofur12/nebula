@@ -121,7 +121,14 @@ public final class PvpModules {
             flag("selfweb_smart", "Only activate near a player", false),
             flag("selfweb_double", "Place web in upper hitbox", false),
             flag("selfweb_toggle", "Disable after placement", true)),
-        mod("Surround", "Manual defensive assist: detects nearby threats and missing protective sides around the player; never places blocks.")
+        mod("Surround", "Builds a protective block ring around the player using ordinary block placement.",
+            num("surround_delay", "Placement delay", 0, 0, 20, " ticks"),
+            num("surround_blocks_per_tick", "Blocks per tick", 1, 1, 8, " blocks"),
+            flag("surround_double_height", "Build a second layer", false),
+            flag("surround_only_ground", "Place only while grounded", true),
+            flag("surround_air_place", "Allow unsupported air placement", true),
+            flag("surround_toggle_y", "Disable when player Y level changes", true),
+            flag("surround_toggle_complete", "Disable when surround is complete", false))
     );
 
     private static final Map<String, Opt> OPTS = new HashMap<>();
