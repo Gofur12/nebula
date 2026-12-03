@@ -75,6 +75,7 @@ public final class PvpModules {
             flag("autolog_disconnect", "Disconnect automatically instead of warning", true),
             flag("autolog_toggle_off", "Disable AutoLog after disconnect", true),
             flag("autolog_smart_toggle", "Re-enable AutoLog after reconnect and health recovery", false),
+            flag("autolog_predict_damage", "Predict imminent projectile and fall damage", true),
             flag("autolog_only_trusted", "Disconnect when a non-friend player appears", false),
             flag("autolog_instant_death", "Disconnect when a nearby player's base attack damage exceeds your health", false),
             num("autolog_entity_range", "End crystal detection range", 5, 1, 16, " blocks"),

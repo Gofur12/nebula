@@ -1031,6 +1031,15 @@ public final class NebulaPvp {
             triggerAutoLog(mc, "Health was lower than " + threshold + ".");
             return;
         }
+        if (threshold > 0 && PvpModules.get("autolog_predict_damage") != 0) {
+            float predictedDamage = predictAutoLogIncomingDamage(mc);
+            if (predictedDamage > 0.0F
+                    && health + mc.player.getAbsorptionAmount() - predictedDamage < threshold) {
+                triggerAutoLog(mc, "Health was predicted to fall below " + threshold
+                        + " from incoming damage (" + String.format(java.util.Locale.ROOT, "%.1f", predictedDamage) + ").");
+                return;
+            }
+        }
 
         double range = PvpModules.get("autolog_entity_range");
         for (var entity : mc.level.entitiesForRendering()) {
@@ -1062,6 +1071,40 @@ public final class NebulaPvp {
         }
 
         STATUS.put(id, threshold <= 0 ? "Health trigger disabled; entity checks active" : "Health safe");
+    }
+
+    /** Estimates imminent vanilla projectile and falling damage without packet prediction or rotation changes. */
+    private static float predictAutoLogIncomingDamage(Minecraft mc) {
+        if (mc.player == null || mc.level == null) return 0.0F;
+        Vec3 playerVelocity = mc.player.getDeltaMovement();
+        Vec3 playerPosition = mc.player.position();
+        float predicted = 0.0F;
+
+        if (mc.player.getDeltaMovement().y < -0.15) {
+            double projectedFall = mc.player.fallDistance
+                    + Math.max(0.0, -mc.player.getDeltaMovement().y * 8.0);
+            if (projectedFall > 3.0) {
+                predicted = Math.max(predicted, (float) Math.max(0.0, projectedFall - 3.0));
+            }
+        }
+
+        for (var entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof Projectile projectile) || !projectile.isAlive()) continue;
+            Vec3 projectileVelocity = projectile.getDeltaMovement();
+            if (projectileVelocity.lengthSqr() < 1.0E-5) continue;
+            double closestDistance = Double.MAX_VALUE;
+            for (int tick = 1; tick <= 8; tick++) {
+                Vec3 futurePlayer = playerPosition.add(playerVelocity.scale(tick));
+                Vec3 futureProjectile = projectile.position().add(projectileVelocity.scale(tick));
+                closestDistance = Math.min(closestDistance, futurePlayer.distanceTo(futureProjectile));
+            }
+            if (closestDistance <= 1.15) {
+                float damage = projectile instanceof net.minecraft.world.entity.projectile.AbstractArrow arrow
+                        ? (float) Math.max(1.0, arrow.getBaseDamage()) : 4.0F;
+                predicted = Math.max(predicted, damage);
+            }
+        }
+        return predicted;
     }
 
     /** Called by the client packet mixin for the local player's protected-from-death event. */
