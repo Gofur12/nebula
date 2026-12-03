@@ -40,6 +40,7 @@ public final class NebulaPvp {
     private static boolean failedOnce;
     private static boolean autoTrapPlaced;
     private static boolean selfTrapPlaced;
+    private static EquipmentSlot autoExpRepairSlot;
     private static int surroundTimer;
     private static int surroundStartY;
     private static boolean surroundStarted;
@@ -741,24 +742,44 @@ public final class NebulaPvp {
         int max = Math.max(min, PvpModules.get("autoexp_max_threshold"));
         EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET, EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND};
-        EquipmentSlot repairSlot = null;
-        int lowest = 101;
         var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         var mending = enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING);
-        for (EquipmentSlot slot : slots) {
-            boolean armor = slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
-            if ((mode == 1 && !armor) || (mode == 2 && armor)) continue;
-            var stack = mc.player.getItemBySlot(slot);
-            if (stack.isEmpty() || !stack.isDamageableItem()
-                    || stack.getEnchantments().getLevel(mending) <= 0) continue;
-            int percent = (int) Math.floor((stack.getMaxDamage() - stack.getDamageValue())
-                    * 100.0 / stack.getMaxDamage());
-            if (percent <= min && percent < lowest) {
-                lowest = percent;
-                repairSlot = slot;
+        EquipmentSlot repairSlot = autoExpRepairSlot;
+        int lowest = 101;
+        if (repairSlot != null) {
+            boolean armor = repairSlot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+            var activeStack = mc.player.getItemBySlot(repairSlot);
+            boolean allowed = (mode != 1 || armor) && (mode != 2 || !armor);
+            if (!allowed || activeStack.isEmpty() || !activeStack.isDamageableItem()
+                    || activeStack.getEnchantments().getLevel(mending) <= 0) {
+                autoExpRepairSlot = null;
+                repairSlot = null;
+            } else {
+                lowest = (int) Math.floor((activeStack.getMaxDamage() - activeStack.getDamageValue())
+                        * 100.0 / activeStack.getMaxDamage());
+                if (lowest >= max) {
+                    autoExpRepairSlot = null;
+                    repairSlot = null;
+                }
             }
         }
-        if (repairSlot == null) { STATUS.put(id, "No Mending equipment below repair threshold"); return; }
+        if (repairSlot == null) {
+            for (EquipmentSlot slot : slots) {
+                boolean armor = slot.getType() == EquipmentSlot.Type.HUMANOID_ARMOR;
+                if ((mode == 1 && !armor) || (mode == 2 && armor)) continue;
+                var stack = mc.player.getItemBySlot(slot);
+                if (stack.isEmpty() || !stack.isDamageableItem()
+                        || stack.getEnchantments().getLevel(mending) <= 0) continue;
+                int percent = (int) Math.floor((stack.getMaxDamage() - stack.getDamageValue())
+                        * 100.0 / stack.getMaxDamage());
+                if (percent <= min && percent < lowest) {
+                    lowest = percent;
+                    repairSlot = slot;
+                }
+            }
+            autoExpRepairSlot = repairSlot;
+        }
+        if (repairSlot == null) { STATUS.put(id, "No Mending equipment needs repair"); return; }
 
         Inventory inventory = mc.player.getInventory();
         int bottleSlot = -1;
