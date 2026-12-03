@@ -1196,50 +1196,26 @@ public final class NebulaPvp {
         }
     }
 
-    /** Manual self-anvil reminder; checks inventory and overhead clearance but never places an anvil. */
+    /** Places an anvil two blocks above the player, matching the original one-shot module. */
     private static void tickSelfAnvil(Minecraft mc) {
         final String id = "self_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
-            return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world"); return;
         }
-        boolean hasAnvil = false;
-        Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36; slot++) {
-            var stack = inventory.getItem(slot);
-            if (stack.is(Items.ANVIL) || stack.is(Items.CHIPPED_ANVIL) || stack.is(Items.DAMAGED_ANVIL)) {
-                hasAnvil = true;
-                break;
-            }
+        BlockPos pos = mc.player.blockPosition().above(2);
+        if (!mc.level.getBlockState(pos).canBeReplaced()) {
+            STATUS.put(id, "Anvil placement position is occupied"); return;
         }
-        if (!hasAnvil) {
-            STATUS.put(id, "No anvil in inventory");
-            return;
+        if (PvpUtil.hotbar(mc.player.getInventory(), PvpUtil.ANVIL) < 0) {
+            STATUS.put(id, "No anvil in hotbar"); return;
         }
-        double radius = PvpModules.get("selfanvil_radius");
-        boolean threatNearby = false;
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity target) || target == mc.player || !target.isAlive()) continue;
-            if (!PvpUtil.validTarget(mc.player, target, true, true, false)) continue;
-            if (target.distanceToSqr(mc.player) <= radius * radius) {
-                threatNearby = true;
-                break;
-            }
-        }
-        if (!threatNearby) {
-            STATUS.put(id, "No valid threat nearby");
-            return;
-        }
-        BlockPos placementSpace = mc.player.blockPosition().above(2);
-        if (!mc.level.getBlockState(placementSpace).isAir()) {
-            STATUS.put(id, "Overhead placement space blocked");
-            return;
-        }
-        STATUS.put(id, "Threat nearby; overhead space clear; place manually");
-        if (!PvpUtil.cooling(id + "_alert")) {
-            mc.player.displayClientMessage(Component.literal("Nebula: self-anvil assist — overhead space clear; place manually"), true);
-            PvpUtil.cooldown(id + "_alert", 40);
+        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (PvpUtil.place(mc, pos, PvpUtil.ANVIL)) {
+            PvpUtil.off(id);
+            STATUS.put(id, "Anvil placed; module disabled");
+        } else {
+            STATUS.put(id, "No valid placement face");
         }
     }
 
