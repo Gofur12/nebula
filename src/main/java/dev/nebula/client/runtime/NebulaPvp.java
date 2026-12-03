@@ -18,7 +18,6 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import java.util.Map;
@@ -255,6 +254,7 @@ public final class NebulaPvp {
             STATUS.put(id, "Holding " + BuiltInRegistries.ITEM.getKey(preferred).getPath());
         } else STATUS.put(id, "Preferred item not found");
     }
+
 
     /** Straight-line trajectory warning only; it never moves the player or sends movement packets. */
     private static void tickArrowDodge(Minecraft mc) {
@@ -568,7 +568,7 @@ public final class NebulaPvp {
         boolean hasPickaxe = false;
         Inventory inventory = mc.player.getInventory();
         for (int slot = 0; slot < 9; slot++) {
-            if (inventory.getItem(slot).getItem() instanceof PickaxeItem) {
+            if (inventory.getItem(slot).is(ItemTags.PICKAXES)) {
                 hasPickaxe = true;
                 break;
             }
