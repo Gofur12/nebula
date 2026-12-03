@@ -105,6 +105,10 @@ final class PvpUtil {
         WAIT.put(key, Math.max(1, ticks));
     }
 
+    static void resetCooldown(String key) {
+        WAIT.remove(key);
+    }
+
     static void hold(KeyMapping key, int forTicks) {
         key.setDown(true);
         HELD.put(key, forTicks);

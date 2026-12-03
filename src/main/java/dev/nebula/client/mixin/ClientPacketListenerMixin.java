@@ -19,6 +19,7 @@ public abstract class ClientPacketListenerMixin {
                 && packet.getEntity(mc.level) == mc.player
                 && packet.getEventId() == EntityEvent.PROTECTED_FROM_DEATH) {
             NebulaPvp.onAutoLogTotemPop();
+            NebulaPvp.onAutoTotemPop();
         }
     }
 }

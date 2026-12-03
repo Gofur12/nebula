@@ -399,7 +399,8 @@ public final class NebulaPvp {
         if (PvpUtil.cooling(id)) { STATUS.put(id, "Swap cooldown"); return; }
         if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
         if (PvpUtil.swapToOffhand(mc, PvpUtil.TOTEM)) {
-            PvpUtil.cooldown(id, PvpModules.get("autototem_delay"));
+            int delay = PvpModules.get("autototem_delay");
+            if (delay > 0) PvpUtil.cooldown(id, delay);
             STATUS.put(id, "Totem equipped");
         } else STATUS.put(id, "No totem in inventory");
     }
@@ -1124,6 +1125,14 @@ public final class NebulaPvp {
             }
         }
         return predicted;
+    }
+
+    /** Resets AutoTotem's delay counter when the local player consumes a totem. */
+    public static void onAutoTotemPop() {
+        if (PvpUtil.on("auto_totem")) {
+            PvpUtil.resetCooldown("auto_totem");
+            STATUS.put("auto_totem", "Totem pop detected; delay reset");
+        }
     }
 
     /** Called by the client packet mixin for the local player's protected-from-death event. */
