@@ -1180,21 +1180,26 @@ public final class NebulaPvp {
         BlockPos feet = mc.player.blockPosition();
         BlockPos[] positions = PvpModules.get("selfweb_double") != 0
                 ? new BlockPos[]{feet, feet.above()} : new BlockPos[]{feet};
+        int budget = positions.length;
+        int placed = 0;
+        boolean blocked = false;
+        for (BlockPos pos : positions) {
+            if (!mc.level.getBlockState(pos).canBeReplaced()) continue;
+            if (placed >= budget || !PvpUtil.claim(budget)) break;
+            if (PvpUtil.place(mc, pos, PvpUtil.COBWEB)) placed++;
+            else { blocked = true; break; }
+        }
         boolean complete = true;
         for (BlockPos pos : positions) {
-            if (mc.level.getBlockState(pos).canBeReplaced()) {
-                complete = false;
-                if (!PvpUtil.claim()) break;
-                if (PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
-                    STATUS.put(id, "Cobweb placed");
-                    if (PvpModules.get("selfweb_toggle") != 0 && positions.length == 1) PvpUtil.off(id);
-                } else STATUS.put(id, "No cobweb or valid placement face");
-                return;
-            }
+            if (mc.level.getBlockState(pos).canBeReplaced()) { complete = false; break; }
         }
         if (complete) {
-            STATUS.put(id, "Self-web positions occupied");
+            STATUS.put(id, placed > 0 ? "Self-web complete" : "Self-web positions occupied");
             if (PvpModules.get("selfweb_toggle") != 0) PvpUtil.off(id);
+        } else if (placed > 0) {
+            STATUS.put(id, "Placed " + placed + " cobweb layer(s)");
+        } else {
+            STATUS.put(id, blocked ? "No cobweb or valid placement face" : "Waiting for action slot");
         }
     }
 
