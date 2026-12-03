@@ -1446,7 +1446,7 @@ public final class NebulaPvp {
     }
 
 
-    /** Manual critical-hit timing reminder; never attacks or changes player movement. */
+    /** Defers a manual melee attack until a legitimate vanilla jump-fall critical window. */
     private static void tickCriticals(Minecraft mc) {
         final String id = "criticals";
         if (!PvpUtil.on(id)) {
@@ -1497,7 +1497,7 @@ public final class NebulaPvp {
         }
     }
 
-    /** Intercepts a manual melee click and resumes it during a legitimate vanilla jump fall. */
+    /** Intercepts a manual melee click and replays it during a legitimate vanilla jump fall. */
     public static boolean onCriticalAttack(Player attacker, net.minecraft.world.entity.Entity entity) {
         Minecraft mc = Minecraft.getInstance();
         if (criticalReplay || !PvpUtil.on("criticals") || mc.player == null
