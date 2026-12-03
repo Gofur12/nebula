@@ -394,13 +394,14 @@ public final class NebulaPvp {
             var worn = mc.player.getItemBySlot(equipment);
             if (equipment == EquipmentSlot.CHEST && PvpModules.get("autoarmor_ignore_elytra") != 0
                     && worn.is(Items.ELYTRA)) continue;
-            int wornScore = armorScore(worn);
+            int wornScore = hasBindingCurse(mc, worn) ? Integer.MAX_VALUE : armorScore(mc, worn);
             for (int i = 0; i < 36; i++) {
                 var stack = inv.getItem(i);
                 if (stack.isEmpty() || !isArmorFor(stack, equipment)) continue;
+                if (PvpModules.get("autoarmor_avoid_bad_enchants") != 0 && hasAvoidedArmorEnchant(mc, stack)) continue;
                 if (PvpModules.get("autoarmor_anti_break") != 0 && stack.isDamageableItem()
                         && stack.getMaxDamage() - stack.getDamageValue() <= 10) continue;
-                int score = armorScore(stack);
+                int score = armorScore(mc, stack);
                 if (score > wornScore && score > bestScore) {
                     bestScore = score;
                     bestInventorySlot = i;
@@ -435,13 +436,37 @@ public final class NebulaPvp {
     }
 
     /** Material-tier comparison is deterministic and deliberately avoids hidden attack calculations. */
-    private static int armorScore(net.minecraft.world.item.ItemStack stack) {
+    private static boolean hasBindingCurse(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        return stack.getEnchantments().getLevel(enchantments.getOrThrow(
+                net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE)) > 0;
+    }
+
+    private static boolean hasAvoidedArmorEnchant(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var applied = stack.getEnchantments();
+        return applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE)) > 0
+                || applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FROST_WALKER)) > 0;
+    }
+
+    private static int armorScore(Minecraft mc, net.minecraft.world.item.ItemStack stack) {
         if (stack.isEmpty()) return 0;
         String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         int tier = materialTier(path);
         int remaining = stack.isDamageableItem()
                 ? Math.max(0, stack.getMaxDamage() - stack.getDamageValue()) : 1000;
-        return tier * 10000 + Math.min(999, remaining);
+        var enchantments = mc.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var applied = stack.getEnchantments();
+        int enchantScore = 0;
+        enchantScore += 3 * applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROTECTION));
+        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.BLAST_PROTECTION));
+        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FIRE_PROTECTION));
+        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PROJECTILE_PROTECTION));
+        enchantScore += applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING));
+        enchantScore += 2 * applied.getLevel(enchantments.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MENDING));
+        return tier * 100000 + enchantScore * 1000 + Math.min(999, remaining);
     }
 
     private static int materialTier(String itemPath) {
