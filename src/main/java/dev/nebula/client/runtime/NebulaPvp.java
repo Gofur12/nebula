@@ -1022,12 +1022,13 @@ public final class NebulaPvp {
             predicted = predicted.add(target.getDeltaMovement().scale(PvpModules.get("autoweb_ticks")));
         }
         BlockPos pos = BlockPos.containing(predicted);
-        if (PvpUtil.claim() && PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
+        int actionBudget = PvpModules.get("autoweb_double") != 0 ? 2 : 1;
+        if (PvpUtil.claim(actionBudget) && PvpUtil.place(mc, pos, PvpUtil.COBWEB)) {
             STATUS.put(id, "Cobweb placed at predicted target position");
             return;
         }
         if (PvpModules.get("autoweb_double") != 0 && mc.level.getBlockState(pos.above()).canBeReplaced()
-                && PvpUtil.claim() && PvpUtil.place(mc, pos.above(), PvpUtil.COBWEB)) {
+                && PvpUtil.claim(actionBudget) && PvpUtil.place(mc, pos.above(), PvpUtil.COBWEB)) {
             STATUS.put(id, "Upper cobweb placed");
             return;
         }
