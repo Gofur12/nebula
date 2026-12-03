@@ -15,7 +15,8 @@
     "LevelRendererMixin",
     "ItemStackMixin",
     "ClientPacketListenerMixin",
-    "MultiPlayerGameModeMixin"
+    "MultiPlayerGameModeMixin",
+    "EntityHitboxMixin"
   ],
   "injectors": {
     "defaultRequire": 0
