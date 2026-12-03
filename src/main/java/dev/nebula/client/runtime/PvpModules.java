@@ -89,7 +89,7 @@ public final class PvpModules {
             num("autototem_health", "Smart health threshold", 10, 0, 36, " health"),
             flag("autototem_elytra", "Equip while flying with elytra", true),
             flag("autototem_fall", "Equip when a fall could be lethal", true),
-            flag("autototem_explosion", "Equip when nearby TNT or crystals could be lethal", true),
+            flag("autototem_explosion", "Equip when nearby explosives could be lethal", true),
             flag("autototem_replace", "Replace a non-empty offhand", true),
             num("autototem_delay", "Swap cooldown", 0, 0, 40, " ticks")),
         mod("AutoTrap", "Builds the selected enclosure around a target using obsidian or crying obsidian.",

@@ -356,7 +356,7 @@ public final class NebulaPvp {
     private static void tickAutoTotem(Minecraft mc) {
         final String id = "auto_totem";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         boolean strict = PvpModules.get("autototem_mode") == 1;
@@ -371,12 +371,34 @@ public final class NebulaPvp {
                     >= mc.player.getHealth() + mc.player.getAbsorptionAmount() + 3.0;
         float predictedExplosionDamage = 0.0F;
         if (PvpModules.get("autototem_explosion") != 0) {
+            // Moving explosives: crystal and primed TNT.
             for (var entity : mc.level.entitiesForRendering()) {
                 float power = entity.getType() == EntityType.END_CRYSTAL ? 6.0F
                         : entity.getType() == EntityType.TNT ? 4.0F : 0.0F;
                 if (power > 0.0F) {
                     predictedExplosionDamage = Math.max(predictedExplosionDamage,
                             PvpUtil.estimate(entity.position(), mc.player, power));
+                }
+            }
+
+            // Static explosive blocks are only dangerous in dimensions where they explode.
+            BlockPos center = mc.player.blockPosition();
+            boolean bedsExplode = PvpUtil.explosiveBeds(mc);
+            boolean anchorsExplode = PvpUtil.explosiveAnchors(mc);
+            if (bedsExplode || anchorsExplode) {
+                for (int x = -10; x <= 10; x++) {
+                    for (int y = -6; y <= 6; y++) {
+                        for (int z = -10; z <= 10; z++) {
+                            BlockPos pos = center.offset(x, y, z);
+                            var state = mc.level.getBlockState(pos);
+                            boolean explosiveBed = bedsExplode && state.getBlock() instanceof BedBlock;
+                            boolean explosiveAnchor = anchorsExplode
+                                    && state.is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR);
+                            if (!explosiveBed && !explosiveAnchor) continue;
+                            predictedExplosionDamage = Math.max(predictedExplosionDamage,
+                                    PvpUtil.estimate(Vec3.atCenterOf(pos), mc.player, 5.0F));
+                        }
+                    }
                 }
             }
         }
