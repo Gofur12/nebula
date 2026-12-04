@@ -11,6 +11,7 @@ public enum Page {
     MOVEMENT("Movement", "Movement indicators and options", Icons.WIND, true),
     PLAYER("Player", "Player HUD preferences", Icons.PLAYER, true),
     PERFORMANCE("Performance", "Performance presets and live monitor", Icons.BOLT, true),
+    CYBERSPACE("Cyberspace", "Animated digital ground field", Icons.BOLT, true),
     HUD_EDITOR("HUD Editor", "Build and tune your in-game layout", Icons.LAYOUT, true),
     AUTOMATION("Auto", "Trigger Bot, Auto Farm and Auto Mining (Server Policy Gate)", Icons.CROSSHAIR, true),
     MACRO("Macro", "Hotbar macros (Server Policy Gate)", Icons.BOLT, true),
