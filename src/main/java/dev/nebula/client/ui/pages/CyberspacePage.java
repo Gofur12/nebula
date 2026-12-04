@@ -59,6 +59,16 @@ public final class CyberspacePage {
         }
         cy += 38;
 
+        ui.text("Effect Density", px + 2, cy + 2, Ui.TEXT);
+        int density = ui.slider("cyberspace:density", px + 2, cy + 15, pw - 50,
+                cfg.cyberspaceEffectDensity, 25, 100);
+        ui.textRight(density + "%", px + pw - 2, cy + 16, Ui.DIM);
+        if (density != cfg.cyberspaceEffectDensity) {
+            cfg.cyberspaceEffectDensity = density;
+            save(cfg);
+        }
+        cy += 38;
+
         cy = ui.paragraph("The ground field is rendered in world coordinates. Its grid stays anchored to the world while the camera moves. Visuals are client-side and do not change blocks, collision, or gameplay.", px + 2, cy + 4, pw - 4, Ui.DIM);
         ui.endScroll(id, x, y, w, h, cy);
     }
