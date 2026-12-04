@@ -89,6 +89,15 @@ public final class NebulaConfig {
     public boolean survivalFlight = false;
     public boolean runFast = false;
 
+    // ---- Cyberspace visual module ----
+    public boolean cyberspaceEnabled = false;
+    public boolean cyberspaceGroundEnabled = true;
+    public boolean cyberspaceCircuitEnabled = true;
+    public boolean cyberspaceEnergyEnabled = true;
+    public boolean cyberspaceScanEnabled = true;
+    public int cyberspaceAnimationSpeed = 100; // 25..200 percent
+    public int cyberspaceGlowIntensity = 70;   // 0..100
+
     // ---- Shockwave tuning ----
 
     // ---- Custom Sky style + Falling Stars tuning ----
@@ -223,6 +232,13 @@ public final class NebulaConfig {
         starterKitPremiumLocal = d.starterKitPremiumLocal;
         survivalFlight = d.survivalFlight;
         runFast = d.runFast;
+        cyberspaceEnabled = d.cyberspaceEnabled;
+        cyberspaceGroundEnabled = d.cyberspaceGroundEnabled;
+        cyberspaceCircuitEnabled = d.cyberspaceCircuitEnabled;
+        cyberspaceEnergyEnabled = d.cyberspaceEnergyEnabled;
+        cyberspaceScanEnabled = d.cyberspaceScanEnabled;
+        cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
+        cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -297,6 +313,13 @@ public final class NebulaConfig {
         starterKitPremiumLocal = p.starterKitPremiumLocal;
         survivalFlight = p.survivalFlight;
         runFast = p.runFast;
+        cyberspaceEnabled = p.cyberspaceEnabled;
+        cyberspaceGroundEnabled = p.cyberspaceGroundEnabled;
+        cyberspaceCircuitEnabled = p.cyberspaceCircuitEnabled;
+        cyberspaceEnergyEnabled = p.cyberspaceEnergyEnabled;
+        cyberspaceScanEnabled = p.cyberspaceScanEnabled;
+        cyberspaceAnimationSpeed = p.cyberspaceAnimationSpeed;
+        cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
@@ -332,6 +355,8 @@ public final class NebulaConfig {
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
+        cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
+        cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
