@@ -134,8 +134,8 @@ public final class CyberspaceRenderer {
                 double phase = ((mix(x * 31L + z * 131L) & 2047L) / 2047.0) * 6.283185307;
                 double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
                 if (p > 0.76) {
-                    int a = (int) ((70 + (p - 0.76) * 650) * opacity);
-                    node(out, pose, x, y + 0.014, z, argb(Math.min(220, a), 245, 220, 255));
+                    int a = (int) (70 + (p - 0.76) * 650);
+                    node(out, pose, x, y + 0.014, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
                 }
             }
         }
