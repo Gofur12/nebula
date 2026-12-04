@@ -109,20 +109,20 @@ public final class CyberspaceRenderer {
         for (int x = minX; x <= maxX; x += spacing) {
             for (int z = minZ; z <= maxZ; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
-                if ((hash & 3L) != 0L) continue;
-                int run = 1 + (int) ((hash >>> 5) & 3L);
+                if ((hash & 1L) != 0L) continue;
+                int run = 2 + (int) ((hash >>> 5) & 3L);
                 int direction = (int) ((hash >>> 9) & 1L);
                 double phase = ((hash >>> 13) & 1023L) / 1023.0 * Math.PI * 2.0;
                 double glow = 0.5 + 0.5 * Math.sin(time * speed * 2.0 + phase);
-                int a = (int) (alpha * (0.78 + glow * 0.65));
+                int a = (int) Math.min(255, alpha * (1.15 + glow * 0.85));
                 int color = argb(a, 190, 125, 255);
                 if (direction == 0) {
-                    line(out, pose, x, y + 0.035, z, x + run, y + 0.008, z, color);
-                    line(out, pose, x + run, y + 0.008, z, x + run, y + 0.008, z + 1.5, color);
+                    line(out, pose, x, y + 0.16, z, x + run, y + 0.16, z, color);
+                    line(out, pose, x + run, y + 0.16, z, x + run, y + 0.16, z + 1.5, color);
                     node(out, pose, x + run, y + 0.045, z, argb(a, 225, 205, 255));
                 } else {
-                    line(out, pose, x, y + 0.008, z, x, y + 0.008, z + run, color);
-                    line(out, pose, x, y + 0.008, z + run, x + 1.5, y + 0.008, z + run, color);
+                    line(out, pose, x, y + 0.16, z, x, y + 0.16, z + run, color);
+                    line(out, pose, x, y + 0.16, z + run, x + 1.5, y + 0.16, z + run, color);
                     node(out, pose, x, y + 0.012, z + run, argb(a, 225, 205, 255));
                 }
             }
@@ -180,15 +180,15 @@ public final class CyberspaceRenderer {
     }
 
     private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
-        line(out, pose, x - 0.09, y, z, x + 0.09, y, z, color);
-        line(out, pose, x, y, z - 0.09, x, y, z + 0.09, color);
+        line(out, pose, x - 0.24, y, z, x + 0.24, y, z, color);
+        line(out, pose, x, y, z - 0.24, x, y, z + 0.24, color);
     }
 
     private static void line(VertexConsumer out, PoseStack.Pose pose,
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
     }
