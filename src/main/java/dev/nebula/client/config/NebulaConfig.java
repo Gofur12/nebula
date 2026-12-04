@@ -92,6 +92,7 @@ public final class NebulaConfig {
     // ---- Cyberspace visual module ----
     public boolean cyberspaceEnabled = false;
     public boolean cyberspaceGroundEnabled = true;
+    public boolean cyberspaceSkyEnabled = true;
     public boolean cyberspaceCircuitEnabled = true;
     public boolean cyberspaceEnergyEnabled = true;
     public boolean cyberspaceScanEnabled = true;
@@ -235,6 +236,7 @@ public final class NebulaConfig {
         runFast = d.runFast;
         cyberspaceEnabled = d.cyberspaceEnabled;
         cyberspaceGroundEnabled = d.cyberspaceGroundEnabled;
+        cyberspaceSkyEnabled = d.cyberspaceSkyEnabled;
         cyberspaceCircuitEnabled = d.cyberspaceCircuitEnabled;
         cyberspaceEnergyEnabled = d.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = d.cyberspaceScanEnabled;
@@ -317,6 +319,7 @@ public final class NebulaConfig {
         runFast = p.runFast;
         cyberspaceEnabled = p.cyberspaceEnabled;
         cyberspaceGroundEnabled = p.cyberspaceGroundEnabled;
+        cyberspaceSkyEnabled = p.cyberspaceSkyEnabled;
         cyberspaceCircuitEnabled = p.cyberspaceCircuitEnabled;
         cyberspaceEnergyEnabled = p.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = p.cyberspaceScanEnabled;
