@@ -70,7 +70,7 @@ public final class CyberspaceRenderer {
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
         int radius = Math.max(8, Math.min(20, 10 + density / 10));
-        int alpha = (int) (Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2)) * opacity);
+        int alpha = (int) (Math.max(90, Math.min(235, 90 + cfg.cyberspaceGlowIntensity * 1.45)) * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
         // World-anchored grid. Integer world coordinates keep the pattern from sliding with camera motion.
@@ -81,13 +81,13 @@ public final class CyberspaceRenderer {
 
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
-            int a = (int) (alpha * (0.20 + pulse * 0.18));
+            int a = (int) (alpha * (0.34 + pulse * 0.28));
             int color = argb(a, 145, 75, 255);
             line(lines, pose, x, groundY, minZ, x, groundY, maxZ, color);
         }
         for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
-            int a = (int) (alpha * (0.18 + pulse * 0.16));
+            int a = (int) (alpha * (0.30 + pulse * 0.25));
             line(lines, pose, minX, groundY, z, maxX, groundY, z, argb(a, 125, 65, 235));
         }
 
@@ -272,9 +272,9 @@ public final class CyberspaceRenderer {
         int width = maxX - minX;
         double x = minX + (time * speed * 2.1 % Math.max(1, width));
         line(out, pose, x, y + 0.016, minZ, x, y + 0.016, maxZ,
-                argb((int) (95 * opacity), 205, 150, 255));
+                argb((int) (175 * opacity), 225, 185, 255));
         line(out, pose, x - 0.35, y + 0.014, minZ, x - 0.35, y + 0.014, maxZ,
-                argb((int) (28 * opacity), 135, 95, 255));
+                argb((int) (85 * opacity), 165, 125, 255));
     }
 
     private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
