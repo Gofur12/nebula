@@ -1,0 +1,198 @@
+package dev.nebula.client.visual.cyberspace;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.nebula.client.config.NebulaConfig;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Camera-independent, world-anchored animated circuit field.
+ *
+ * The first implementation deliberately uses Fabric's supported world-render event and
+ * vanilla line render type: no framebuffer, custom shader, block mutation, or GL state changes.
+ */
+public final class CyberspaceRenderer {
+    private static final int GRID_RADIUS = 18;
+    private static final double GRID_STEP = 1.0;
+    private static final double SURFACE_OFFSET = 0.025;
+
+    private static boolean registered;
+
+    private CyberspaceRenderer() {}
+
+    public static void initialize() {
+        if (registered) return;
+        registered = true;
+        WorldRenderEvents.AFTER_ENTITIES.register(CyberspaceRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        NebulaConfig cfg = NebulaConfig.get();
+        Minecraft mc = Minecraft.getInstance();
+        if (!cfg.cyberspaceEnabled || !cfg.cyberspaceGroundEnabled
+                || mc.player == null || mc.level == null || context.consumers() == null) {
+            return;
+        }
+
+        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        double centerX = mc.player.getX();
+        double centerZ = mc.player.getZ();
+        double groundY = Math.floor(mc.player.getY()) - SURFACE_OFFSET;
+        double time = (System.nanoTime() - cfg.cyberspaceAnimationEpochNanos) / 1_000_000_000.0;
+        if (cfg.cyberspaceAnimationEpochNanos == 0L) {
+            cfg.cyberspaceAnimationEpochNanos = System.nanoTime();
+            time = 0.0;
+        }
+
+        PoseStack matrices = context.matrices();
+        matrices.pushPose();
+        matrices.translate(-camera.x, -camera.y, -camera.z);
+        PoseStack.Pose pose = matrices.last();
+        VertexConsumer lines = context.consumers().getBuffer(RenderType.lines());
+
+        int radius = GRID_RADIUS;
+        int alpha = Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2));
+        double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
+
+        // World-anchored grid. Integer world coordinates keep the pattern from sliding with camera motion.
+        int minX = (int) Math.floor(centerX) - radius;
+        int maxX = (int) Math.floor(centerX) + radius;
+        int minZ = (int) Math.floor(centerZ) - radius;
+        int maxZ = (int) Math.floor(centerZ) + radius;
+
+        for (int x = Math.floorDiv(minX, (int) GRID_STEP) * (int) GRID_STEP; x <= maxX; x++) {
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
+            int a = (int) (alpha * (0.34 + pulse * 0.28));
+            int color = argb(a, 145, 75, 255);
+            line(lines, pose, x, groundY, minZ, x, groundY, maxZ, color);
+        }
+        for (int z = Math.floorDiv(minZ, (int) GRID_STEP) * (int) GRID_STEP; z <= maxZ; z++) {
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
+            int a = (int) (alpha * (0.30 + pulse * 0.25));
+            line(lines, pose, minX, groundY, z, maxX, groundY, z, argb(a, 125, 65, 235));
+        }
+
+        if (cfg.cyberspaceCircuitEnabled) {
+            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha);
+        }
+        if (cfg.cyberspaceEnergyEnabled) {
+            drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed);
+        }
+        if (cfg.cyberspaceScanEnabled) {
+            drawScan(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed);
+        }
+
+        matrices.popPose();
+    }
+
+    private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
+                                    int minX, int maxX, int minZ, int maxZ,
+                                    double y, double time, double speed, int alpha) {
+        // Deterministic circuit traces: connected orthogonal runs with stable world-space anchors.
+        for (int x = minX; x <= maxX; x += 4) {
+            for (int z = minZ; z <= maxZ; z += 4) {
+                long hash = mix(x * 73428767L + z * 912931L);
+                if ((hash & 3L) != 0L) continue;
+                int run = 1 + (int) ((hash >>> 5) & 3L);
+                int direction = (int) ((hash >>> 9) & 1L);
+                double phase = ((hash >>> 13) & 1023L) / 1023.0 * Math.PI * 2.0;
+                double glow = 0.5 + 0.5 * Math.sin(time * speed * 2.0 + phase);
+                int a = (int) (alpha * (0.55 + glow * 0.4));
+                int color = argb(a, 190, 125, 255);
+                if (direction == 0) {
+                    line(out, pose, x, y + 0.008, z, x + run, y + 0.008, z, color);
+                    line(out, pose, x + run, y + 0.008, z, x + run, y + 0.008, z + 1.5, color);
+                    node(out, pose, x + run, y + 0.012, z, argb(a, 225, 205, 255));
+                } else {
+                    line(out, pose, x, y + 0.008, z, x, y + 0.008, z + run, color);
+                    line(out, pose, x, y + 0.008, z + run, x + 1.5, y + 0.008, z + run, color);
+                    node(out, pose, x, y + 0.012, z + run, argb(a, 225, 205, 255));
+                }
+            }
+        }
+
+        // A small subset of regular intersections pulse asynchronously.
+        for (int x = minX; x <= maxX; x += 4) {
+            for (int z = minZ; z <= maxZ; z += 4) {
+                double phase = ((mix(x * 31L + z * 131L) & 2047L) / 2047.0) * 6.283185307;
+                double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
+                if (p > 0.76) {
+                    int a = (int) (70 + (p - 0.76) * 650);
+                    node(out, pose, x, y + 0.014, z, argb(Math.min(220, a), 245, 220, 255));
+                }
+            }
+        }
+    }
+
+    private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
+                                         int minX, int maxX, int minZ, int maxZ,
+                                         double y, double time, double speed) {
+        int spanX = Math.max(1, maxX - minX);
+        int spanZ = Math.max(1, maxZ - minZ);
+        for (int i = 0; i < 7; i++) {
+            double phase = time * speed * (2.0 + i * 0.13) + i * 5.17;
+            double progress = phase - Math.floor(phase / spanX) * spanX;
+            int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
+            double x = minX + progress;
+            double tail = Math.max(0.0, progress - 1.8);
+            line(out, pose, x - 1.8, y + 0.018, row, x, y + 0.018, row,
+                    argb(35, 170, 105, 255));
+            line(out, pose, x - 0.45, y + 0.021, row, x, y + 0.021, row,
+                    argb(190, 235, 215, 255));
+            node(out, pose, x, y + 0.024, row, argb(230, 245, 230, 255));
+        }
+        for (int i = 0; i < 5; i++) {
+            double phase = time * speed * (1.4 + i * 0.11) + i * 3.9;
+            double progress = phase - Math.floor(phase / spanZ) * spanZ;
+            int column = minX + Math.floorMod(i * 7 + 3, spanX);
+            double z = minZ + progress;
+            line(out, pose, column, y + 0.019, z - 1.4, column, y + 0.019, z,
+                    argb(65, 145, 95, 255));
+            node(out, pose, column, y + 0.023, z, argb(210, 240, 225, 255));
+        }
+    }
+
+    private static void drawScan(VertexConsumer out, PoseStack.Pose pose,
+                                 int minX, int maxX, int minZ, int maxZ,
+                                 double y, double time, double speed) {
+        int width = maxX - minX;
+        double x = minX + (time * speed * 2.1 % Math.max(1, width));
+        line(out, pose, x, y + 0.016, minZ, x, y + 0.016, maxZ,
+                argb(95, 205, 150, 255));
+        line(out, pose, x - 0.35, y + 0.014, minZ, x - 0.35, y + 0.014, maxZ,
+                argb(28, 135, 95, 255));
+    }
+
+    private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
+        line(out, pose, x - 0.09, y, z, x + 0.09, y, z, color);
+        line(out, pose, x, y, z - 0.09, x, y, z + 0.09, color);
+    }
+
+    private static void line(VertexConsumer out, PoseStack.Pose pose,
+                             double x1, double y1, double z1,
+                             double x2, double y2, double z2, int color) {
+        out.addVertex(pose, (float) x1, (float) y1, (float) z1)
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, (float) x2, (float) y2, (float) z2)
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+    }
+
+    private static int argb(int a, int r, int g, int b) {
+        return (Math.max(0, Math.min(255, a)) << 24)
+                | (Math.max(0, Math.min(255, r)) << 16)
+                | (Math.max(0, Math.min(255, g)) << 8)
+                | Math.max(0, Math.min(255, b));
+    }
+
+    private static long mix(long value) {
+        value ^= value >>> 30;
+        value *= 0xbf58476d1ce4e5b9L;
+        value ^= value >>> 27;
+        value *= 0x94d049bb133111ebL;
+        return value ^ (value >>> 31);
+    }
+}
