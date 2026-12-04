@@ -48,7 +48,7 @@ public final class CyberspaceAtmosphereRenderer {
         double time = now / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
-        int baseAlpha = (int) (opacity * (24.0 + glow * 62.0));
+        int baseAlpha = (int) (opacity * (42.0 + glow * 88.0));
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
@@ -61,10 +61,10 @@ public final class CyberspaceAtmosphereRenderer {
         int segments = density >= 75 ? 48 : density >= 45 ? 32 : 24;
         // Three gently breathing horizon bands create depth without covering terrain or HUD.
         for (int band = 0; band < 3; band++) {
-            double radius = 17.0 + band * 3.2;
-            double height = cy - 1.2 + band * 2.6
+            double radius = 19.0 + band * 4.0;
+            double height = cy - 1.0 + band * 2.8
                     + Math.sin(time * speed * 0.45 + band * 1.3) * 0.28;
-            int alpha = Math.max(0, Math.min(255, baseAlpha - band * 7));
+            int alpha = Math.max(0, Math.min(255, baseAlpha - band * 9));
             int color = argb(alpha, 112 + band * 16, 48 + band * 7, 220 + band * 10);
             for (int i = 0; i < segments; i++) {
                 double a1 = Math.PI * 2.0 * i / segments;
@@ -76,14 +76,14 @@ public final class CyberspaceAtmosphereRenderer {
         }
 
         // Sparse vertical links turn the horizon bands into a subtle digital atmosphere cage.
-        for (int i = 0; i < 24; i++) {
-            double angle = Math.PI * 2.0 * i / 24.0;
-            double radius = 18.0 + (i % 3) * 3.0;
+        for (int i = 0; i < 32; i++) {
+            double angle = Math.PI * 2.0 * i / 32.0;
+            double radius = 20.0 + (i % 3) * 4.0;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + i * 0.71);
             int alpha = (int) (baseAlpha * (0.35 + pulse * 0.45));
-            line(out, pose, x, cy - 1.2, z, x, cy + 4.0, z,
+            line(out, pose, x, cy - 1.0, z, x, cy + 5.5, z,
                     argb(alpha, 145, 75, 255));
         }
 
