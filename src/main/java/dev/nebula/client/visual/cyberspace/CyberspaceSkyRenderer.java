@@ -15,8 +15,6 @@ import net.minecraft.world.phys.Vec3;
  * avoiding custom shaders and framebuffer requirements on mobile GL drivers.
  */
 public final class CyberspaceSkyRenderer {
-    private static final int LONGITUDES = 32;
-    private static final int LATITUDES = 9;
     private static final double RADIUS = 30.0;
     private static boolean registered;
     private static long epoch;
@@ -50,15 +48,19 @@ public final class CyberspaceSkyRenderer {
         PoseStack.Pose pose = poseStack.last();
         VertexConsumer out = context.consumers().getBuffer(RenderTypes.LINES);
 
+        // Scale dome tessellation with the module density to keep mobile vertex counts bounded.
+        int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
+        int longitudes = density >= 75 ? 32 : density >= 45 ? 24 : 16;
+        int latitudes = density >= 75 ? 9 : density >= 45 ? 7 : 5;
         // Latitude rings form a broad overhead dome; longitude arcs create the digital canopy.
-        for (int ring = 1; ring <= LATITUDES; ring++) {
-            double theta = (Math.PI * 0.5) * ring / (LATITUDES + 1.0);
+        for (int ring = 1; ring <= latitudes; ring++) {
+            double theta = (Math.PI * 0.5) * ring / (latitudes + 1.0);
             double ringRadius = RADIUS * Math.cos(theta);
             double height = RADIUS * Math.sin(theta);
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + ring * 0.91);
             int color = color((int) (intensity * (48 + pulse * 75)), 75, 185, 255);
-            for (int seg = 0; seg < LONGITUDES; seg++) {
-                double a1 = Math.PI * 2.0 * seg / LONGITUDES;
+            for (int seg = 0; seg < longitudes; seg++) {
+                double a1 = Math.PI * 2.0 * seg / longitudes;
                 double a2 = Math.PI * 2.0 * (seg + 1) / LONGITUDES;
                 line(out, pose, cx + Math.cos(a1) * ringRadius, cy + height,
                         cz + Math.sin(a1) * ringRadius, cx + Math.cos(a2) * ringRadius,
@@ -66,15 +68,15 @@ public final class CyberspaceSkyRenderer {
             }
         }
 
-        for (int meridian = 0; meridian < LONGITUDES; meridian += 2) {
+        for (int meridian = 0; meridian < longitudes; meridian += (longitudes >= 24 ? 2 : 1)) {
             double angle = Math.PI * 2.0 * meridian / LONGITUDES;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.1 + meridian * 0.43);
             int c = color((int) (intensity * (42 + pulse * 90)), 105, 195, 255);
             double previousX = cx + Math.cos(angle) * RADIUS;
             double previousZ = cz + Math.sin(angle) * RADIUS;
             double previousY = cy;
-            for (int step = 1; step <= 12; step++) {
-                double t = (Math.PI * 0.5) * step / 12.0;
+            for (int step = 1; step <= (latitudes + 3); step++) {
+                double t = (Math.PI * 0.5) * step / (double) (latitudes + 3);
                 double x = cx + Math.cos(angle) * RADIUS * Math.cos(t);
                 double z = cz + Math.sin(angle) * RADIUS * Math.cos(t);
                 double y = cy + RADIUS * Math.sin(t);
