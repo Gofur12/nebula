@@ -43,7 +43,9 @@ public final class CyberspaceSkyRenderer {
         if (epoch == 0L) epoch = now;
         double time = (now - epoch) / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
-        double intensity = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0)) * opacity;
+        double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
+        // Keep a strong visibility floor so the lattice remains readable against a bright daytime sky.
+        double intensity = (0.82 + glow * 0.18) * opacity;
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double cx = mc.player.getX();
         double cy = mc.player.getY() + 3.0;
@@ -155,7 +157,7 @@ public final class CyberspaceSkyRenderer {
                 double x = cx + sx * half;
                 double z = cz + sz * half;
                 line(out, pose, x, bottom, z, x, top, z,
-                        color((int) (intensity * 190), 105, 185, 255));
+                        color((int) (intensity * 225), 95, 195, 255));
             }
         }
         for (int i = 0; i < 6; i++) {
