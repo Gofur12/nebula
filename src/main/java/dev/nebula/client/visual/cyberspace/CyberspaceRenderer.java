@@ -6,7 +6,6 @@ import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 
@@ -23,6 +22,7 @@ public final class CyberspaceRenderer {
 
     private static boolean registered;
     private static long animationEpochNanos;
+    private static double lastGroundY = Double.NaN;
 
     private CyberspaceRenderer() {}
 
@@ -43,7 +43,13 @@ public final class CyberspaceRenderer {
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double centerX = mc.player.getX();
         double centerZ = mc.player.getZ();
-        double groundY = Math.floor(mc.player.getY()) + SURFACE_OFFSET;
+        // Lock the grid to the last grounded surface while jumping; refresh on landing or teleport.
+        double playerY = mc.player.getY();
+        if (mc.player.onGround() || Double.isNaN(lastGroundY)
+                || Math.abs(playerY - lastGroundY) > 6.0) {
+            lastGroundY = Math.floor(playerY) + SURFACE_OFFSET;
+        }
+        double groundY = lastGroundY;
         if (animationEpochNanos == 0L) animationEpochNanos = System.nanoTime();
         double time = (System.nanoTime() - animationEpochNanos) / 1_000_000_000.0;
 
@@ -54,7 +60,8 @@ public final class CyberspaceRenderer {
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
-        int radius = Math.max(8, GRID_RADIUS * density / 65);
+        // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
+        int radius = Math.max(8, Math.min(20, 10 + density / 10));
         int alpha = Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2));
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
