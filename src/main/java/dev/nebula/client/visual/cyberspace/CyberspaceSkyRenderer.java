@@ -94,6 +94,10 @@ public final class CyberspaceSkyRenderer {
             }
         }
 
+        // A cubic digital enclosure extends the canopy into a room-like cyberspace volume.
+        // It is intentionally sparse and density-scaled for mobile GPUs.
+        drawDigitalCube(out, pose, cx, cy, cz, time, speed, intensity, density);
+
         // Moving light points travel around the dome without allocating per-frame objects.
         for (int i = 0; i < 8; i++) {
             double a = time * speed * (0.12 + i * 0.009) + i * 0.785;
@@ -108,6 +112,59 @@ public final class CyberspaceSkyRenderer {
         }
 
         poseStack.popPose();
+    }
+
+
+    private static void drawDigitalCube(VertexConsumer out, PoseStack.Pose pose,
+                                        double cx, double cy, double cz,
+                                        double time, double speed, double intensity, int density) {
+        double half = RADIUS * 0.88;
+        double bottom = cy - 5.0;
+        double top = cy + RADIUS * 0.82;
+        int divisions = density >= 75 ? 8 : density >= 45 ? 6 : 4;
+        int levels = density >= 75 ? 6 : 4;
+
+        // Horizontal square lattice planes create the perspective "digital room".
+        for (int level = 0; level <= levels; level++) {
+            double y = bottom + (top - bottom) * level / (double) levels;
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.75 + level * 0.9);
+            int c = color((int) (intensity * (72 + pulse * 92)), 65, 145, 255);
+            line(out, pose, cx - half, y, cz - half, cx + half, y, cz - half, c);
+            line(out, pose, cx + half, y, cz - half, cx + half, y, cz + half, c);
+            line(out, pose, cx + half, y, cz + half, cx - half, y, cz + half, c);
+            line(out, pose, cx - half, y, cz + half, cx - half, y, cz - half, c);
+        }
+
+        // Vertical face divisions connect the horizontal planes into cube-like panels.
+        for (int i = 1; i < divisions; i++) {
+            double t = -half + (2.0 * half * i / divisions);
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.55 + i * 1.31);
+            int c = color((int) (intensity * (48 + pulse * 76)), 75, 155, 255);
+            line(out, pose, cx + t, bottom, cz - half, cx + t, top, cz - half, c);
+            line(out, pose, cx + t, bottom, cz + half, cx + t, top, cz + half, c);
+            line(out, pose, cx - half, bottom, cz + t, cx - half, top, cz + t, c);
+            line(out, pose, cx + half, bottom, cz + t, cx + half, top, cz + t, c);
+        }
+
+        // Four corner pillars and a few moving signal nodes emphasize depth and motion.
+        for (int sx : new int[]{-1, 1}) {
+            for (int sz : new int[]{-1, 1}) {
+                double x = cx + sx * half;
+                double z = cz + sz * half;
+                line(out, pose, x, bottom, z, x, top, z,
+                        color((int) (intensity * 190), 105, 185, 255));
+            }
+        }
+        for (int i = 0; i < 6; i++) {
+            double progress = (time * speed * (0.10 + i * 0.012) + i / 6.0) % 1.0;
+            double y = bottom + (top - bottom) * progress;
+            double side = (i & 1) == 0 ? -half : half;
+            double x = cx + Math.sin(time * speed * 0.32 + i * 1.7) * half * 0.82;
+            int c = color((int) (intensity * 235), 175, 225, 255);
+            line(out, pose, x - 0.22, y, side == -half ? cz - half : cz + half,
+                    x + 0.22, y, side == -half ? cz - half : cz + half, c);
+            line(out, pose, side, y, cz - 0.22, side, y, cz + 0.22, c);
+        }
     }
 
     private static void line(VertexConsumer out, PoseStack.Pose pose,
