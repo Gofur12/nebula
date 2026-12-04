@@ -48,7 +48,7 @@ public final class CyberspaceAtmosphereRenderer {
         double time = now / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
-        int baseAlpha = (int) (opacity * (105.0 + glow * 130.0));
+        int baseAlpha = (int) (opacity * (155.0 + glow * 100.0));
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
@@ -65,7 +65,7 @@ public final class CyberspaceAtmosphereRenderer {
             double height = cy + 1.5 + band * 3.2
                     + Math.sin(time * speed * 0.45 + band * 1.3) * 0.28;
             int alpha = Math.max(0, Math.min(255, baseAlpha - band * 9));
-            int color = argb(alpha, 112 + band * 16, 48 + band * 7, 220 + band * 10);
+            int color = argb(alpha, 155 + band * 12, 80 + band * 8, 255);
             for (int i = 0; i < segments; i++) {
                 double a1 = Math.PI * 2.0 * i / segments;
                 double a2 = Math.PI * 2.0 * (i + 1) / segments;
@@ -84,7 +84,7 @@ public final class CyberspaceAtmosphereRenderer {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + i * 0.71);
             int alpha = (int) (baseAlpha * (0.35 + pulse * 0.45));
             line(out, pose, x, cy + 1.5, z, x, cy + 11.0, z,
-                    argb(alpha, 145, 75, 255));
+                    argb(alpha, 105, 205, 255));
         }
 
         matrices.popPose();
