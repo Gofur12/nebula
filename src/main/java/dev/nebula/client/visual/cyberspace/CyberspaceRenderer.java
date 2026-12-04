@@ -114,12 +114,12 @@ public final class CyberspaceRenderer {
                 int direction = (int) ((hash >>> 9) & 1L);
                 double phase = ((hash >>> 13) & 1023L) / 1023.0 * Math.PI * 2.0;
                 double glow = 0.5 + 0.5 * Math.sin(time * speed * 2.0 + phase);
-                int a = (int) (alpha * (0.55 + glow * 0.4));
+                int a = (int) (alpha * (0.78 + glow * 0.65));
                 int color = argb(a, 190, 125, 255);
                 if (direction == 0) {
-                    line(out, pose, x, y + 0.008, z, x + run, y + 0.008, z, color);
+                    line(out, pose, x, y + 0.035, z, x + run, y + 0.008, z, color);
                     line(out, pose, x + run, y + 0.008, z, x + run, y + 0.008, z + 1.5, color);
-                    node(out, pose, x + run, y + 0.012, z, argb(a, 225, 205, 255));
+                    node(out, pose, x + run, y + 0.045, z, argb(a, 225, 205, 255));
                 } else {
                     line(out, pose, x, y + 0.008, z, x, y + 0.008, z + run, color);
                     line(out, pose, x, y + 0.008, z + run, x + 1.5, y + 0.008, z + run, color);
@@ -135,7 +135,7 @@ public final class CyberspaceRenderer {
                 double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
                 if (p > 0.76) {
                     int a = (int) (70 + (p - 0.76) * 650);
-                    node(out, pose, x, y + 0.014, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
+                    node(out, pose, x, y + 0.052, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
                 }
             }
         }
@@ -151,11 +151,11 @@ public final class CyberspaceRenderer {
             double progress = phase - Math.floor(phase / spanX) * spanX;
             int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
             double x = minX + progress;
-            line(out, pose, x - 1.8, y + 0.018, row, x, y + 0.018, row,
+            line(out, pose, x - 1.8, y + 0.065, row, x, y + 0.018, row,
                     argb((int) (35 * opacity), 170, 105, 255));
-            line(out, pose, x - 0.45, y + 0.021, row, x, y + 0.021, row,
+            line(out, pose, x - 0.45, y + 0.072, row, x, y + 0.021, row,
                     argb((int) (190 * opacity), 235, 215, 255));
-            node(out, pose, x, y + 0.024, row, argb((int) (230 * opacity), 245, 230, 255));
+            node(out, pose, x, y + 0.080, row, argb((int) (230 * opacity), 245, 230, 255));
         }
         for (int i = 0; i < 5; i++) {
             double phase = time * speed * (1.4 + i * 0.11) + i * 3.9;
