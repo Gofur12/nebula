@@ -350,17 +350,71 @@ public final class NebulaAutomation {
         startMacro(mc, id);
     }
 
-    /** Starts one End Crystal macro automatically on a right-click hold. */
+    /** Repeats the player's normal right-click interaction while Macro End Crystal is enabled and right-click is held. */
+    private static int crystalMacroClickWait;
+
     private static void tickAutoCrystalMacro(Minecraft mc) {
-        if (!mc.options.keyUse.isDown()) {
+        boolean active = enabled(MACRO_CRYSTAL) && mc.player != null && mc.level != null
+                && mc.gameMode != null && mc.screen == null && mc.options != null
+                && mc.options.keyUse.isDown();
+        if (!active) {
+            crystalMacroClickWait = 0;
             crystalMacroUseLatch = false;
             return;
         }
-        if (crystalMacroUseLatch) return;
+
+        if (!NebulaPolicyGate.allowed()) {
+            crystalMacroClickWait = 0;
+            return;
+        }
+
+        if (crystalMacroClickWait > 0) {
+            crystalMacroClickWait--;
+            return;
+        }
+
+        // Macro Crystal deliberately follows the crosshair. It never searches for a base,
+        // rotates the player, swaps slots, or attacks an existing crystal.
+        if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
+            macroStatus = "Macro Crystal: aim at obsidian or bedrock";
+            return;
+        }
+
+        BlockPos base = hit.getBlockPos();
+        var state = mc.level.getBlockState(base);
+        if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
+                && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK)) {
+            macroStatus = "Macro Crystal: target must be obsidian or bedrock";
+            return;
+        }
+
+        InteractionHand hand;
+        if (mc.player.getMainHandItem().is(Items.END_CRYSTAL)) {
+            hand = InteractionHand.MAIN_HAND;
+        } else if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) {
+            hand = InteractionHand.OFF_HAND;
+        } else {
+            macroStatus = "Macro Crystal: hold an End Crystal";
+            return;
+        }
+
+        if (!mc.level.getBlockState(base.above()).isAir()
+                || !mc.level.getBlockState(base.above(2)).isAir()) {
+            macroStatus = "Macro Crystal: placement space is blocked";
+            return;
+        }
+
+        var result = mc.gameMode.useItemOn(mc.player, hand, hit);
+        if (result.consumesAction()) {
+            mc.player.swing(hand);
+            // 3 client ticks is approximately 6.7 clicks per second at 20 TPS.
+            crystalMacroClickWait = 2;
+            macroStatus = "Macro Crystal: repeating right-click";
+        } else {
+            crystalMacroClickWait = 1;
+            macroStatus = "Macro Crystal: waiting for placement to become possible";
+        }
         crystalMacroUseLatch = true;
-        if (!enabled(MACRO_CRYSTAL) || mc.screen != null || !macro.isEmpty()
-                || mc.player == null || !mc.player.getMainHandItem().is(Items.END_CRYSTAL)) return;
-        startMacro(mc, MACRO_CRYSTAL);
     }
 
     private static void tickMacro(Minecraft mc) {

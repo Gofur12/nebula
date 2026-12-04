@@ -24,6 +24,8 @@ public final class SettingsPage {
         int cy = top + 2;
         NebulaConfig c = ui.cfg;
 
+        cy = languageSection(ui, st, px, cy, pw, c);
+        cy += 8;
         cy = themeSection(ui, st, px, cy, pw, c);
         cy += 8;
         cy = fontSection(ui, st, px, cy, pw, c);
@@ -39,6 +41,28 @@ public final class SettingsPage {
         cy += 8;
         cy = resetSection(ui, st, px, cy, pw, c);
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    // ------------------------------------------------------------------ language
+
+    private static int languageSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Language", x, y, w);
+        cy = ui.paragraph("Choose the language used by the Nebula interface.", x + 2, cy, w - 4, Ui.DIM);
+        dev.nebula.client.ui.LanguageManager.Language[] languages =
+                dev.nebula.client.ui.LanguageManager.LANGUAGES;
+        int gap = 4;
+        int bw = (w - gap * (languages.length - 1)) / languages.length;
+        for (int i = 0; i < languages.length; i++) {
+            var language = languages[i];
+            int bx = x + i * (bw + gap);
+            boolean selected = language.id().equals(c.language);
+            if (ui.button("set:language:" + language.id(), bx, cy, bw, 22, language.label(), selected)) {
+                c.language = language.id();
+                dev.nebula.client.config.NebulaConfig.save();
+                st.toast("Language: " + language.label(), false);
+            }
+        }
+        return cy + 30;
     }
 
     // ------------------------------------------------------------------ theme

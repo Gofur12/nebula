@@ -72,7 +72,7 @@ public final class PortraitLayout extends Layout {
         String qs = q.toString().trim().toLowerCase();
         if (!qs.isEmpty() && !qs.equals(lastQuery)) {
             for (int i = 0; i < n; i++) {
-                if (pages[i].title.toLowerCase().contains(qs)) {
+                if (ui.tr(pages[i].title).toLowerCase().contains(qs)) {
                     st.carouselIndex = nearest(st.carouselIndex, i, n);
                     break;
                 }

@@ -22,6 +22,8 @@ public final class Pages {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
+            case VISUAL -> VisualPage.render(ui, st, x, y, w, h);
+            case COSMETICS, CUSTOM_SKY, CYBERSPACE, SHOCKWAVE -> VisualPage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case HUD_EDITOR -> CustomPages.hud(ui, st, x, y, w, h);
             case SETTINGS -> SettingsPage.render(ui, st, x, y, w, h);
@@ -46,8 +48,8 @@ public final class Pages {
         int active = ModulePage.enabledCount(c);
 
         ui.card(px, cy, pw, 64, 10, true);
-        ui.text("NEBULA CLIENT", px + 10, cy + 8, Ui.TEXT);
-        ui.text("Premium by ImzyyXEnjokXBreze", px + 10, cy + 23, 0xFFD8D0FF);
+        ui.text("DEVZB CLIENT", px + 10, cy + 8, Ui.TEXT);
+        ui.text("by DevZB", px + 10, cy + 23, 0xFFD8D0FF);
         ui.text("v" + version() + "  ·  " + minecraftVersion(), px + 10, cy + 40, Ui.DIM);
         ui.chip(c.performancePreset, px + pw - ui.tw(c.performancePreset) - 24, cy + 8, true);
         cy += 72;
@@ -161,7 +163,7 @@ public final class Pages {
         int px = x + 4, pw = w - 14;
         int cy = top + 2;
         ui.card(px, cy, pw, 44, 10, true);
-        ui.text("Nebula Client", px + 10, cy + 9, Ui.TEXT);
+        ui.text("DevZB Client", px + 10, cy + 9, Ui.TEXT);
         ui.text("Version " + version(), px + 10, cy + 24, Ui.DIM);
         cy += 52;
         cy = ui.section("Environment", px, cy, pw);

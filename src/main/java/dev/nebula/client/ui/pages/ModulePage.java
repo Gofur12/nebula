@@ -23,6 +23,7 @@ public final class ModulePage {
     private static final Map<Page, List<Entry>> CATALOG = Map.of(
         Page.RENDERER, List.of(
             e("Fullbright", "Client lightmap brightness"),
+            e("Custom Sky", "Load a replaceable PNG sky texture from config/nebulaclient/sky/custom.png"),
             e("Custom Crosshair", "Draw a configurable crosshair"),
             e("Dynamic Crosshair", "Expand crosshair gap while moving"),
             e("Damage Tint", "Brief screen tint when health decreases"),

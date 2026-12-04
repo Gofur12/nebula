@@ -106,6 +106,7 @@ public final class Ui {
 
     /** Text drawn with a pose scale, horizontally centred on cx. */
     public void textScaled(String s, int cx, int y, float scale, int color) {
+        s = tr(s);
         g.pose().pushMatrix();
         g.pose().translate(cx, y);
         g.pose().scale(scale, scale);
@@ -216,10 +217,15 @@ public final class Ui {
 
     // ------------------------------------------------------------------ text
 
+    public String tr(String value) {
+        return LanguageManager.translate(cfg == null ? "en_us" : cfg.language, value);
+    }
+
     private final Map<String, Integer> widthCache = new HashMap<>();
     private String widthCacheFont = "";
 
     public int tw(String s) {
+        s = tr(s);
         String fid = cfg.font;
         if (!fid.equals(widthCacheFont)) {
             widthCache.clear();
@@ -239,11 +245,13 @@ public final class Ui {
     }
 
     public void text(String s, int x, int y, int color) {
+        s = tr(s);
         if (s == null || s.isEmpty() || Draw.culled(y, 10)) return;
         g.drawString(font, FontManager.styled(s), x, y, Draw.col(color), false);
     }
 
     public void textFont(String s, dev.nebula.client.font.NebulaFont f, int x, int y, int color) {
+        s = tr(s);
         if (s == null || s.isEmpty() || Draw.culled(y, 10)) return;
         g.drawString(font, FontManager.styled(s, f), x, y, Draw.col(color), false);
     }
@@ -257,6 +265,7 @@ public final class Ui {
     }
 
     public String fit(String s, int maxW) {
+        s = tr(s);
         if (tw(s) <= maxW) return s;
         String ell = "...";
         int n = s.length();
@@ -265,6 +274,7 @@ public final class Ui {
     }
 
     public List<String> wrap(String s, int maxW) {
+        s = tr(s);
         List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : s.split(" ")) {
@@ -453,6 +463,7 @@ public final class Ui {
 
     /** Small pill label. @return width drawn. */
     public int chip(String s, int x, int y, boolean accent) {
+        s = tr(s);
         int w = tw(s) + 12;
         int h = th() + 5;
         Draw.round(g, x, y, w, h, h / 2, accent ? accentA(0.22f) : Draw.argb(0xFFFFFF, 0.07f));
@@ -521,6 +532,7 @@ public final class Ui {
 
     /** Draws a section title with an accent bar. @return next y. */
     public int section(String title, int x, int y, int w) {
+        title = tr(title);
         Draw.rect(g, x, y + 1, 2, th(), accent());
         text(title.toUpperCase(), x + 6, y + 1, 0xFFC9B4F0);
         return y + th() + 8;

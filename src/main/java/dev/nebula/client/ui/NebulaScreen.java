@@ -50,7 +50,7 @@ public final class NebulaScreen extends Screen {
     private double lastClickX, lastClickY;
 
     public NebulaScreen(UiMode mode, Screen parent) {
-        super(Component.literal("Nebula Client"));
+        super(Component.literal("DevZB Client"));
         this.mode = mode;
         this.parent = parent;
         this.layout = mode == UiMode.IN_GAME ? new PortraitLayout() : new LandscapeLayout();
@@ -276,7 +276,9 @@ public final class NebulaScreen extends Screen {
         }
         if (ui.focusText != null) {
             StringBuilder sb = ui.textBuffer(ui.focusText);
-            if (key == GLFW.GLFW_KEY_BACKSPACE) {
+            if (key == GLFW.GLFW_KEY_A && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
+                sb.setLength(0);
+            } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
                 if (sb.length() > 0) sb.setLength(sb.length() - 1);
             } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
                 ui.focusText = null;

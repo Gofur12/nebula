@@ -2,24 +2,17 @@
   "schemaVersion": 1,
   "id": "nebulaclient",
   "version": "${version}",
-  "name": "Nebula Client",
-  "description": "Client-side Nebula UI, configurable renderer options, live HUD, performance controls and cosmetic trails for Minecraft 1.21.11.",
-  "authors": [
-    "Nebula Client"
-  ],
+  "name": "DevZB Client",
+  "description": "DevZB Minecraft client and server-side gameplay effects for Minecraft 1.21.11.",
+  "authors": ["DevZB Client"],
   "license": "MIT",
   "icon": "assets/nebulaclient/icon.png",
-  "environment": "client",
-  "mixins": [
-    "nebulaclient.mixins.json"
-  ],
+  "environment": "*",
+  "mixins": ["nebulaclient.mixins.json"],
   "entrypoints": {
-    "client": [
-      "dev.nebula.client.NebulaClient"
-    ],
-    "modmenu": [
-      "dev.nebula.client.integration.NebulaModMenu"
-    ]
+    "main": ["dev.nebula.server.NebulaServerInitializer"],
+    "client": ["dev.nebula.client.NebulaClient"],
+    "modmenu": ["dev.nebula.client.integration.NebulaModMenu"]
   },
   "depends": {
     "fabricloader": ">=0.18.1",

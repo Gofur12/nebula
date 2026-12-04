@@ -3,6 +3,9 @@
   "minVersion": "0.8",
   "package": "dev.nebula.client.mixin",
   "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LivingEntityShockwaveMixin"
+  ],
   "client": [
     "MinecraftMixin",
     "ScreenMixin",
@@ -13,6 +16,7 @@
     "EntityGlowMixin",
     "EntityRendererMixin",
     "LevelRendererMixin",
+    "SkyRendererMixin",
     "ItemStackMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",
@@ -23,6 +27,7 @@
     "Vec3Accessor"
   ],
   "injectors": {
+    "_comment": "Keep 0 until every target is confirmed against real 1.21.11 mappings: with 1, any single mismatched target aborts client startup. Raise per-mixin with require = 1 once verified.",
     "defaultRequire": 0
   }
 }
