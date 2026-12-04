@@ -32,6 +32,8 @@ public final class CyberspacePage {
                 cfg.cyberspaceSkyEnabled, v -> cfg.cyberspaceSkyEnabled = v, px, cy, pw);
         cy = toggle(ui, cfg, "Purple Atmosphere", "Fading world-space horizon lattice", "cyberspace:atmosphere",
                 cfg.cyberspaceAtmosphereEnabled, v -> cfg.cyberspaceAtmosphereEnabled = v, px, cy, pw);
+        cy = toggle(ui, cfg, "Player Hologram", "Animated purple scan bands around your character", "cyberspace:hologram",
+                cfg.cyberspaceHologramEnabled, v -> cfg.cyberspaceHologramEnabled = v, px, cy, pw);
 
         cy = ui.section("Ground field", px, cy, pw);
         cy = toggle(ui, cfg, "Ground Field", "Render the world-anchored neon grid", "cyberspace:ground",

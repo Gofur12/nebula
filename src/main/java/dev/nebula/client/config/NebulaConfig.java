@@ -97,6 +97,7 @@ public final class NebulaConfig {
     public boolean cyberspaceCircuitEnabled = true;
     public boolean cyberspaceEnergyEnabled = true;
     public boolean cyberspaceScanEnabled = true;
+    public boolean cyberspaceHologramEnabled = true;
     public int cyberspaceAnimationSpeed = 100; // 25..200 percent
     public int cyberspaceGlowIntensity = 70;   // 0..100
     public int cyberspaceEffectDensity = 65;    // 25..100
@@ -242,6 +243,7 @@ public final class NebulaConfig {
         cyberspaceCircuitEnabled = d.cyberspaceCircuitEnabled;
         cyberspaceEnergyEnabled = d.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = d.cyberspaceScanEnabled;
+        cyberspaceHologramEnabled = d.cyberspaceHologramEnabled;
         cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
@@ -326,6 +328,7 @@ public final class NebulaConfig {
         cyberspaceCircuitEnabled = p.cyberspaceCircuitEnabled;
         cyberspaceEnergyEnabled = p.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = p.cyberspaceScanEnabled;
+        cyberspaceHologramEnabled = p.cyberspaceHologramEnabled;
         cyberspaceAnimationSpeed = p.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
