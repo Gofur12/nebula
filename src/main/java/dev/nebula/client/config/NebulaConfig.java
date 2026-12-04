@@ -97,6 +97,7 @@ public final class NebulaConfig {
     public boolean cyberspaceScanEnabled = true;
     public int cyberspaceAnimationSpeed = 100; // 25..200 percent
     public int cyberspaceGlowIntensity = 70;   // 0..100
+    public int cyberspaceEffectDensity = 65;    // 25..100
 
     // ---- Shockwave tuning ----
 
@@ -239,6 +240,7 @@ public final class NebulaConfig {
         cyberspaceScanEnabled = d.cyberspaceScanEnabled;
         cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
+        cyberspaceEffectDensity = d.cyberspaceEffectDensity;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -357,6 +359,7 @@ public final class NebulaConfig {
         glow = clamp(glow, 0, 100);
         cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
+        cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
