@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
  * vanilla line render type: no framebuffer, custom shader, block mutation, or GL state changes.
  */
 public final class CyberspaceRenderer {
-    private static final int GRID_RADIUS = 18;
     private static final double GRID_STEP = 1.0;
     private static final double SURFACE_OFFSET = 0.025;
 
