@@ -32,12 +32,6 @@ public final class NebulaClient implements ClientModInitializer {
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            CustomSkyAssets.tick();
-            CustomSkyRenderer.prepare(client);
-            CosmeticAssetManager.tick();
-            CosmeticTextureManager.tick();
-            CosmeticTransformStore.tick();
-            CosmeticTrail.tick(client);
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
