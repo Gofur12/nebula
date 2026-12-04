@@ -42,7 +42,7 @@ public final class CyberspaceRenderer {
         Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
         double centerX = mc.player.getX();
         double centerZ = mc.player.getZ();
-        double groundY = Math.floor(mc.player.getY()) - SURFACE_OFFSET;
+        double groundY = Math.floor(mc.player.getY()) + SURFACE_OFFSET;
         if (animationEpochNanos == 0L) animationEpochNanos = System.nanoTime();
         double time = (System.nanoTime() - animationEpochNanos) / 1_000_000_000.0;
 
@@ -52,7 +52,8 @@ public final class CyberspaceRenderer {
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderType.lines());
 
-        int radius = GRID_RADIUS;
+        int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
+        int radius = Math.max(8, GRID_RADIUS * density / 65);
         int alpha = Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2));
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
@@ -75,7 +76,7 @@ public final class CyberspaceRenderer {
         }
 
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha);
+            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density);
         }
         if (cfg.cyberspaceEnergyEnabled) {
             drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed);
@@ -89,10 +90,11 @@ public final class CyberspaceRenderer {
 
     private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
-                                    double y, double time, double speed, int alpha) {
+                                    double y, double time, double speed, int alpha, int density) {
         // Deterministic circuit traces: connected orthogonal runs with stable world-space anchors.
-        for (int x = minX; x <= maxX; x += 4) {
-            for (int z = minZ; z <= maxZ; z += 4) {
+        int spacing = density >= 75 ? 3 : density >= 45 ? 4 : 6;
+        for (int x = minX; x <= maxX; x += spacing) {
+            for (int z = minZ; z <= maxZ; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
                 if ((hash & 3L) != 0L) continue;
                 int run = 1 + (int) ((hash >>> 5) & 3L);
