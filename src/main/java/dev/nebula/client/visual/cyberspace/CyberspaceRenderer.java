@@ -193,28 +193,66 @@ public final class CyberspaceRenderer {
     private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
                                          int minX, int maxX, int minZ, int maxZ,
                                          double y, double time, double speed, double opacity) {
-        int spanX = Math.max(1, maxX - minX);
-        int spanZ = Math.max(1, maxZ - minZ);
-        for (int i = 0; i < 7; i++) {
-            double phase = time * speed * (2.0 + i * 0.13) + i * 5.17;
-            double progress = phase - Math.floor(phase / spanX) * spanX;
-            int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
-            double x = minX + progress;
-            line(out, pose, x - 1.8, y + 0.065, row, x, y + 0.16, row,
-                    argb((int) (35 * opacity), 170, 105, 255));
-            line(out, pose, x - 0.45, y + 0.072, row, x, y + 0.16, row,
-                    argb((int) (190 * opacity), 235, 215, 255));
-            node(out, pose, x, y + 0.16, row, argb((int) (230 * opacity), 245, 230, 255));
+        // Pulses travel along multi-turn circuit routes instead of sliding over straight grid rows.
+        int width = Math.max(1, maxX - minX - 5);
+        int depth = Math.max(1, maxZ - minZ - 5);
+        for (int i = 0; i < 6; i++) {
+            double sx = minX + 2.0 + Math.floorMod(i * 7 + 1, width);
+            double sz = minZ + 2.0 + Math.floorMod(i * 11 + 3, depth);
+            double horizontal = 2.5 + (i % 3) * 1.5;
+            double vertical = 2.0 + ((i + 1) % 3) * 1.4;
+            boolean east = (i & 1) == 0;
+            boolean south = (i & 2) == 0;
+            double x1 = sx + (east ? horizontal : -horizontal);
+            double z1 = sz;
+            double x2 = x1;
+            double z2 = z1 + (south ? vertical : -vertical);
+            double x3 = x2 + (east ? -1.6 : 1.6);
+            double z3 = z2;
+            double total = horizontal + vertical + 1.6;
+            double progress = (time * speed * (2.0 + i * 0.17) + i * 2.73) % total;
+
+            // A fading tail is sampled behind the moving head across each route segment.
+            for (int t = 7; t >= 1; t--) {
+                double distance = progress - t * 0.24;
+                while (distance < 0.0) distance += total;
+                double[] point = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                        horizontal, vertical, distance);
+                double[] next = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                        horizontal, vertical, Math.min(total, distance + 0.20));
+                int a = (int)(opacity * (18 + (8 - t) * 19));
+                int color = argb(a, 105 + (8 - t) * 18, 115 + (8 - t) * 16, 255);
+                line(out, pose, point[0], y + 0.20, point[1],
+                        next[0], y + 0.20, next[1], color);
+            }
+            double[] head = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                    horizontal, vertical, progress);
+            node(out, pose, head[0], y + 0.205, head[1],
+                    argb((int)(opacity * 245), 235, 245, 255));
+            line(out, pose, head[0] - 0.12, y + 0.205, head[1],
+                    head[0] + 0.12, y + 0.205, head[1],
+                    argb((int)(opacity * 210), 90, 225, 255));
         }
-        for (int i = 0; i < 5; i++) {
-            double phase = time * speed * (1.4 + i * 0.11) + i * 3.9;
-            double progress = phase - Math.floor(phase / spanZ) * spanZ;
-            int column = minX + Math.floorMod(i * 7 + 3, spanX);
-            double z = minZ + progress;
-            line(out, pose, column, y + 0.16, z - 1.4, column, y + 0.16, z,
-                    argb((int) (65 * opacity), 145, 95, 255));
-            node(out, pose, column, y + 0.16, z, argb((int) (210 * opacity), 240, 225, 255));
+    }
+
+    /** Samples a three-turn orthogonal route without allocating per frame. */
+    private static double[] routePoint(double sx, double sz,
+                                       double x1, double z1, double x2, double z2,
+                                       double x3, double z3,
+                                       double firstLength, double secondLength, double distance) {
+        double thirdLength = Math.abs(x3 - x2);
+        if (distance <= firstLength) {
+            double t = distance / Math.max(0.001, firstLength);
+            return new double[]{sx + (x1 - sx) * t, sz};
         }
+        distance -= firstLength;
+        if (distance <= secondLength) {
+            double t = distance / Math.max(0.001, secondLength);
+            return new double[]{x1, z1 + (z2 - z1) * t};
+        }
+        distance -= secondLength;
+        double t = Math.min(1.0, distance / Math.max(0.001, thirdLength));
+        return new double[]{x2 + (x3 - x2) * t, z3};
     }
 
     private static void drawScan(VertexConsumer out, PoseStack.Pose pose,
