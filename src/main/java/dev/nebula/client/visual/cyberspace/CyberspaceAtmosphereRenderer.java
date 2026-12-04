@@ -94,9 +94,9 @@ public final class CyberspaceAtmosphereRenderer {
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
     }
 
     private static int argb(int a, int r, int g, int b) {
