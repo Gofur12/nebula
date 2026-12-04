@@ -1,0 +1,84 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+
+/** Dedicated controls for the independent Cyberspace world visual. */
+public final class CyberspacePage {
+    private CyberspacePage() {}
+
+    public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        String id = "scroll:cyberspace";
+        int top = ui.beginScroll(id, x, y, w, h);
+        int px = x + 4;
+        int pw = w - 14;
+        int cy = top + 2;
+        NebulaConfig cfg = ui.cfg;
+
+        ui.card(px, cy, pw, 48, 9, cfg.cyberspaceEnabled);
+        ui.text("CYBERSPACE WORLD FIELD", px + 9, cy + 7, Ui.TEXT);
+        ui.text("Animated world-space circuit grid", px + 9, cy + 22, Ui.DIM);
+        boolean enabled = ui.toggle("cyberspace:master", px + pw - 29, cy + 13, cfg.cyberspaceEnabled);
+        if (enabled != cfg.cyberspaceEnabled) {
+            cfg.cyberspaceEnabled = enabled;
+            save(cfg);
+            st.toast(enabled ? "Cyberspace enabled" : "Cyberspace disabled", false);
+        }
+        cy += 56;
+
+        cy = ui.section("Ground field", px, cy, pw);
+        cy = toggle(ui, cfg, "Ground Field", "Render the world-anchored neon grid", "cyberspace:ground",
+                cfg.cyberspaceGroundEnabled, v -> cfg.cyberspaceGroundEnabled = v, px, cy, pw);
+        cy = toggle(ui, cfg, "Animated Circuit", "Branching paths and pulsing circuit nodes", "cyberspace:circuit",
+                cfg.cyberspaceCircuitEnabled, v -> cfg.cyberspaceCircuitEnabled = v, px, cy, pw);
+        cy = toggle(ui, cfg, "Energy Pulse", "Traveling light pulses along grid lanes", "cyberspace:energy",
+                cfg.cyberspaceEnergyEnabled, v -> cfg.cyberspaceEnergyEnabled = v, px, cy, pw);
+        cy = toggle(ui, cfg, "Ground Scan", "Moving scan beam across the field", "cyberspace:scan",
+                cfg.cyberspaceScanEnabled, v -> cfg.cyberspaceScanEnabled = v, px, cy, pw);
+
+        cy += 4;
+        cy = ui.section("Animation", px, cy, pw);
+        ui.text("Animation Speed", px + 2, cy + 2, Ui.TEXT);
+        int speed = ui.slider("cyberspace:speed", px + 2, cy + 15, pw - 50,
+                cfg.cyberspaceAnimationSpeed, 25, 200);
+        ui.textRight(speed + "%", px + pw - 2, cy + 16, Ui.DIM);
+        if (speed != cfg.cyberspaceAnimationSpeed) {
+            cfg.cyberspaceAnimationSpeed = speed;
+            save(cfg);
+        }
+        cy += 38;
+
+        ui.text("Glow Intensity", px + 2, cy + 2, Ui.TEXT);
+        int glow = ui.slider("cyberspace:glow", px + 2, cy + 15, pw - 50,
+                cfg.cyberspaceGlowIntensity, 0, 100);
+        ui.textRight(glow + "%", px + pw - 2, cy + 16, Ui.DIM);
+        if (glow != cfg.cyberspaceGlowIntensity) {
+            cfg.cyberspaceGlowIntensity = glow;
+            save(cfg);
+        }
+        cy += 38;
+
+        cy = ui.paragraph("The ground field is rendered in world coordinates. Its grid stays anchored to the world while the camera moves. Visuals are client-side and do not change blocks, collision, or gameplay.", px + 2, cy + 4, pw - 4, Ui.DIM);
+        ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private interface BooleanSetter { void set(boolean value); }
+
+    private static int toggle(Ui ui, NebulaConfig cfg, String name, String detail, String key,
+                              boolean value, BooleanSetter setter, int x, int y, int w) {
+        ui.card(x, y, w, 32, 7, value);
+        ui.text(name, x + 8, y + 4, Ui.TEXT);
+        ui.text(detail, x + 8, y + 17, Ui.DIM);
+        boolean next = ui.toggle(key, x + w - 27, y + 8, value);
+        if (next != value) {
+            setter.set(next);
+            save(cfg);
+        }
+        return y + 36;
+    }
+
+    private static void save(NebulaConfig cfg) {
+        if (cfg.autoSave) NebulaConfig.save();
+    }
+}
