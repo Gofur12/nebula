@@ -48,7 +48,7 @@ public final class CyberspaceAtmosphereRenderer {
         double time = now / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
-        int baseAlpha = (int) (opacity * (42.0 + glow * 88.0));
+        int baseAlpha = (int) (opacity * (105.0 + glow * 130.0));
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
@@ -61,8 +61,8 @@ public final class CyberspaceAtmosphereRenderer {
         int segments = density >= 75 ? 48 : density >= 45 ? 32 : 24;
         // Three gently breathing horizon bands create depth without covering terrain or HUD.
         for (int band = 0; band < 3; band++) {
-            double radius = 19.0 + band * 4.0;
-            double height = cy - 1.0 + band * 2.8
+            double radius = 11.0 + band * 3.5;
+            double height = cy + 1.5 + band * 3.2
                     + Math.sin(time * speed * 0.45 + band * 1.3) * 0.28;
             int alpha = Math.max(0, Math.min(255, baseAlpha - band * 9));
             int color = argb(alpha, 112 + band * 16, 48 + band * 7, 220 + band * 10);
@@ -76,14 +76,14 @@ public final class CyberspaceAtmosphereRenderer {
         }
 
         // Sparse vertical links turn the horizon bands into a subtle digital atmosphere cage.
-        for (int i = 0; i < 32; i++) {
-            double angle = Math.PI * 2.0 * i / 32.0;
-            double radius = 20.0 + (i % 3) * 4.0;
+        for (int i = 0; i < 40; i++) {
+            double angle = Math.PI * 2.0 * i / 40.0;
+            double radius = 11.0 + (i % 3) * 3.5;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + i * 0.71);
             int alpha = (int) (baseAlpha * (0.35 + pulse * 0.45));
-            line(out, pose, x, cy - 1.0, z, x, cy + 5.5, z,
+            line(out, pose, x, cy + 1.5, z, x, cy + 11.0, z,
                     argb(alpha, 145, 75, 255));
         }
 
@@ -94,7 +94,7 @@ public final class CyberspaceAtmosphereRenderer {
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
     }
