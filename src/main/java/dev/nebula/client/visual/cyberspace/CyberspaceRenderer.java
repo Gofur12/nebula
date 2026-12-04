@@ -24,6 +24,9 @@ public final class CyberspaceRenderer {
     private static long lastFadeNanos;
     private static double opacity;
     private static double lastGroundY = Double.NaN;
+    private static final double[] PULSE_POINT = new double[2];
+    private static final double[] PULSE_NEXT = new double[2];
+    private static final double[] PULSE_HEAD = new double[2];
 
     private CyberspaceRenderer() {}
 
@@ -193,7 +196,7 @@ public final class CyberspaceRenderer {
     private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
                                          int minX, int maxX, int minZ, int maxZ,
                                          double y, double time, double speed, double opacity) {
-        // Pulses travel along multi-turn circuit routes instead of sliding over straight grid rows.
+        // Each pulse loops around a rectangular multi-turn trace, with a bright head and fading tail.
         int width = Math.max(1, maxX - minX - 5);
         int depth = Math.max(1, maxZ - minZ - 5);
         for (int i = 0; i < 6; i++) {
@@ -201,58 +204,66 @@ public final class CyberspaceRenderer {
             double sz = minZ + 2.0 + Math.floorMod(i * 11 + 3, depth);
             double horizontal = 2.5 + (i % 3) * 1.5;
             double vertical = 2.0 + ((i + 1) % 3) * 1.4;
-            boolean east = (i & 1) == 0;
-            boolean south = (i & 2) == 0;
-            double x1 = sx + (east ? horizontal : -horizontal);
+            double directionX = (i & 1) == 0 ? 1.0 : -1.0;
+            double directionZ = (i & 2) == 0 ? 1.0 : -1.0;
+            double x1 = sx + horizontal * directionX;
             double z1 = sz;
             double x2 = x1;
-            double z2 = z1 + (south ? vertical : -vertical);
-            double x3 = x2 + (east ? -1.6 : 1.6);
+            double z2 = sz + vertical * directionZ;
+            double x3 = sx;
             double z3 = z2;
-            double total = horizontal + vertical + 1.6;
+            double total = 2.0 * (horizontal + vertical);
             double progress = (time * speed * (2.0 + i * 0.17) + i * 2.73) % total;
 
-            // A fading tail is sampled behind the moving head across each route segment.
             for (int t = 7; t >= 1; t--) {
                 double distance = progress - t * 0.24;
-                while (distance < 0.0) distance += total;
-                double[] point = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
-                        horizontal, vertical, distance);
-                double[] next = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
-                        horizontal, vertical, Math.min(total, distance + 0.20));
+                if (distance < 0.0) continue;
+                routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                        horizontal, vertical, distance, PULSE_POINT);
+                routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                        horizontal, vertical, Math.min(total, distance + 0.20), PULSE_NEXT);
                 int a = (int)(opacity * (18 + (8 - t) * 19));
                 int color = argb(a, 105 + (8 - t) * 18, 115 + (8 - t) * 16, 255);
-                line(out, pose, point[0], y + 0.20, point[1],
-                        next[0], y + 0.20, next[1], color);
+                line(out, pose, PULSE_POINT[0], y + 0.20, PULSE_POINT[1],
+                        PULSE_NEXT[0], y + 0.20, PULSE_NEXT[1], color);
             }
-            double[] head = routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
-                    horizontal, vertical, progress);
-            node(out, pose, head[0], y + 0.205, head[1],
+            routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
+                    horizontal, vertical, progress, PULSE_HEAD);
+            node(out, pose, PULSE_HEAD[0], y + 0.205, PULSE_HEAD[1],
                     argb((int)(opacity * 245), 235, 245, 255));
-            line(out, pose, head[0] - 0.12, y + 0.205, head[1],
-                    head[0] + 0.12, y + 0.205, head[1],
+            line(out, pose, PULSE_HEAD[0] - 0.12, y + 0.205, PULSE_HEAD[1],
+                    PULSE_HEAD[0] + 0.12, y + 0.205, PULSE_HEAD[1],
                     argb((int)(opacity * 210), 90, 225, 255));
         }
     }
 
-    /** Samples a three-turn orthogonal route without allocating per frame. */
-    private static double[] routePoint(double sx, double sz,
-                                       double x1, double z1, double x2, double z2,
-                                       double x3, double z3,
-                                       double firstLength, double secondLength, double distance) {
-        double thirdLength = Math.abs(x3 - x2);
-        if (distance <= firstLength) {
-            double t = distance / Math.max(0.001, firstLength);
-            return new double[]{sx + (x1 - sx) * t, sz};
+    /** Samples a closed four-sided orthogonal route into a reusable coordinate pair. */
+    private static void routePoint(double sx, double sz,
+                                   double x1, double z1, double x2, double z2,
+                                   double x3, double z3,
+                                   double firstLength, double secondLength, double distance,
+                                   double[] result) {
+        double thirdLength = firstLength;
+        double fourthLength = secondLength;
+        double d = distance % (2.0 * (firstLength + secondLength));
+        if (d <= firstLength) {
+            double t = d / Math.max(0.001, firstLength);
+            result[0] = sx + (x1 - sx) * t;
+            result[1] = sz;
+        } else if ((d -= firstLength) <= secondLength) {
+            double t = d / Math.max(0.001, secondLength);
+            result[0] = x1;
+            result[1] = z1 + (z2 - z1) * t;
+        } else if ((d -= secondLength) <= thirdLength) {
+            double t = d / Math.max(0.001, thirdLength);
+            result[0] = x2 + (x3 - x2) * t;
+            result[1] = z3;
+        } else {
+            d -= thirdLength;
+            double t = d / Math.max(0.001, fourthLength);
+            result[0] = sx;
+            result[1] = z3 + (sz - z3) * t;
         }
-        distance -= firstLength;
-        if (distance <= secondLength) {
-            double t = distance / Math.max(0.001, secondLength);
-            return new double[]{x1, z1 + (z2 - z1) * t};
-        }
-        distance -= secondLength;
-        double t = Math.min(1.0, distance / Math.max(0.001, thirdLength));
-        return new double[]{x2 + (x3 - x2) * t, z3};
     }
 
     private static void drawScan(VertexConsumer out, PoseStack.Pose pose,
