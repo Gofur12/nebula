@@ -116,8 +116,8 @@ public final class CyberspaceRenderer {
         }
 
         // A small subset of regular intersections pulse asynchronously.
-        for (int x = minX; x <= maxX; x += 4) {
-            for (int z = minZ; z <= maxZ; z += 4) {
+        for (int x = minX; x <= maxX; x += spacing) {
+            for (int z = minZ; z <= maxZ; z += spacing) {
                 double phase = ((mix(x * 31L + z * 131L) & 2047L) / 2047.0) * 6.283185307;
                 double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
                 if (p > 0.76) {
