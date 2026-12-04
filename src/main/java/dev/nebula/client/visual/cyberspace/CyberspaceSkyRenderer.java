@@ -17,6 +17,8 @@ public final class CyberspaceSkyRenderer {
     private static final double RADIUS = 30.0;
     private static boolean registered;
     private static long epoch;
+    private static long lastFadeNanos;
+    private static double opacity;
 
     private CyberspaceSkyRenderer() {}
 
@@ -29,13 +31,19 @@ public final class CyberspaceSkyRenderer {
     private static void render(WorldRenderContext context) {
         NebulaConfig cfg = NebulaConfig.get();
         Minecraft mc = Minecraft.getInstance();
-        if (!cfg.cyberspaceEnabled || !cfg.cyberspaceSkyEnabled
-                || mc.player == null || mc.level == null || context.consumers() == null) return;
+        if (mc.player == null || mc.level == null || context.consumers() == null) return;
+        long now = System.nanoTime();
+        if (lastFadeNanos == 0L) lastFadeNanos = now;
+        double fadeStep = Math.min(1.0, (double) (now - lastFadeNanos) / 450_000_000L);
+        lastFadeNanos = now;
+        boolean targetEnabled = cfg.cyberspaceEnabled && cfg.cyberspaceSkyEnabled;
+        opacity = Math.max(0.0, Math.min(1.0, opacity + (targetEnabled ? fadeStep : -fadeStep)));
+        if (opacity <= 0.001) return;
 
-        if (epoch == 0L) epoch = System.nanoTime();
-        double time = (System.nanoTime() - epoch) / 1_000_000_000.0;
+        if (epoch == 0L) epoch = now;
+        double time = (now - epoch) / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
-        double intensity = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
+        double intensity = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0)) * opacity;
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double cx = mc.player.getX();
         double cy = mc.player.getY() + 3.0;
