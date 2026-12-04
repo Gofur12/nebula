@@ -14,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
  * avoiding custom shaders and framebuffer requirements on mobile GL drivers.
  */
 public final class CyberspaceSkyRenderer {
-    private static final double RADIUS = 42.0;
+    private static final double RADIUS = 24.0;
     private static boolean registered;
     private static long epoch;
     private static long lastFadeNanos;
@@ -65,7 +65,7 @@ public final class CyberspaceSkyRenderer {
             double ringRadius = RADIUS * Math.cos(theta);
             double height = RADIUS * Math.sin(theta);
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + ring * 0.91);
-            int color = color((int) (intensity * (105 + pulse * 105)), 75, 185, 255);
+            int color = color((int) (intensity * (175 + pulse * 80)), 75, 185, 255);
             for (int seg = 0; seg < longitudes; seg++) {
                 double a1 = Math.PI * 2.0 * seg / longitudes;
                 double a2 = Math.PI * 2.0 * (seg + 1) / longitudes;
@@ -78,7 +78,7 @@ public final class CyberspaceSkyRenderer {
         for (int meridian = 0; meridian < longitudes; meridian += (longitudes >= 24 ? 2 : 1)) {
             double angle = Math.PI * 2.0 * meridian / longitudes;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.1 + meridian * 0.43);
-            int c = color((int) (intensity * (90 + pulse * 115)), 105, 195, 255);
+            int c = color((int) (intensity * (165 + pulse * 90)), 105, 195, 255);
             double previousX = cx + Math.cos(angle) * RADIUS;
             double previousZ = cz + Math.sin(angle) * RADIUS;
             double previousY = cy;
@@ -114,7 +114,7 @@ public final class CyberspaceSkyRenderer {
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
     }
