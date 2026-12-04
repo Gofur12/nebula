@@ -6,7 +6,6 @@ import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 
@@ -61,7 +60,7 @@ public final class CyberspaceSkyRenderer {
             int color = color((int) (intensity * (48 + pulse * 75)), 75, 185, 255);
             for (int seg = 0; seg < longitudes; seg++) {
                 double a1 = Math.PI * 2.0 * seg / longitudes;
-                double a2 = Math.PI * 2.0 * (seg + 1) / LONGITUDES;
+                double a2 = Math.PI * 2.0 * (seg + 1) / longitudes;
                 line(out, pose, cx + Math.cos(a1) * ringRadius, cy + height,
                         cz + Math.sin(a1) * ringRadius, cx + Math.cos(a2) * ringRadius,
                         cy + height, cz + Math.sin(a2) * ringRadius, color);
@@ -69,7 +68,7 @@ public final class CyberspaceSkyRenderer {
         }
 
         for (int meridian = 0; meridian < longitudes; meridian += (longitudes >= 24 ? 2 : 1)) {
-            double angle = Math.PI * 2.0 * meridian / LONGITUDES;
+            double angle = Math.PI * 2.0 * meridian / longitudes;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.1 + meridian * 0.43);
             int c = color((int) (intensity * (42 + pulse * 90)), 105, 195, 255);
             double previousX = cx + Math.cos(angle) * RADIUS;
