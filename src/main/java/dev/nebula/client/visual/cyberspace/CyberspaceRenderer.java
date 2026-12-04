@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -39,7 +40,7 @@ public final class CyberspaceRenderer {
             return;
         }
 
-        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double centerX = mc.player.getX();
         double centerZ = mc.player.getZ();
         double groundY = Math.floor(mc.player.getY()) + SURFACE_OFFSET;
@@ -50,7 +51,7 @@ public final class CyberspaceRenderer {
         matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
-        VertexConsumer lines = context.consumers().getBuffer(RenderType.lines());
+        VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         int radius = Math.max(8, GRID_RADIUS * density / 65);
