@@ -78,13 +78,13 @@ public final class CyberspaceRenderer {
 
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
-            int a = (int) (alpha * (0.34 + pulse * 0.28));
+            int a = (int) (alpha * (0.20 + pulse * 0.18));
             int color = argb(a, 145, 75, 255);
             line(lines, pose, x, groundY, minZ, x, groundY, maxZ, color);
         }
         for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
-            int a = (int) (alpha * (0.30 + pulse * 0.25));
+            int a = (int) (alpha * (0.18 + pulse * 0.16));
             line(lines, pose, minX, groundY, z, maxX, groundY, z, argb(a, 125, 65, 235));
         }
 
@@ -134,41 +134,60 @@ public final class CyberspaceRenderer {
     private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
                                     double y, double time, double speed, int alpha, int density, double opacity) {
-        // Deterministic circuit traces: connected orthogonal runs with stable world-space anchors.
-        int spacing = density >= 75 ? 3 : density >= 45 ? 4 : 6;
-        for (int x = minX; x <= maxX; x += spacing) {
-            for (int z = minZ; z <= maxZ; z += spacing) {
+        // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
+        // not simply a second set of square grid lines.
+        int spacing = density >= 75 ? 4 : density >= 45 ? 5 : 7;
+        double traceY = y + 0.19;
+        for (int x = minX; x < maxX - 3; x += spacing) {
+            for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
-                if ((hash & 1L) != 0L) continue;
-                int run = 2 + (int) ((hash >>> 5) & 3L);
-                int direction = (int) ((hash >>> 9) & 1L);
-                double phase = ((hash >>> 13) & 1023L) / 1023.0 * Math.PI * 2.0;
-                double glow = 0.5 + 0.5 * Math.sin(time * speed * 2.0 + phase);
-                int a = (int) Math.min(255, alpha * (1.15 + glow * 0.85));
-                int color = argb(a, 190, 125, 255);
-                if (direction == 0) {
-                    line(out, pose, x, y + 0.16, z, x + run, y + 0.16, z, color);
-                    line(out, pose, x + run, y + 0.16, z, x + run, y + 0.16, z + 1.5, color);
-                    node(out, pose, x + run, y + 0.16, z, argb(a, 225, 205, 255));
-                } else {
-                    line(out, pose, x, y + 0.16, z, x, y + 0.16, z + run, color);
-                    line(out, pose, x, y + 0.16, z + run, x + 1.5, y + 0.16, z + run, color);
-                    node(out, pose, x, y + 0.16, z + run, argb(a, 225, 205, 255));
-                }
-            }
-        }
+                if ((hash & 3L) == 0L) continue;
+                int length = 2 + (int) ((hash >>> 5) & 3L);
+                boolean east = (hash & 8L) == 0L;
+                double sx = x + 0.32 + ((hash >>> 12) & 1L) * 0.22;
+                double sz = z + 0.32 + ((hash >>> 13) & 1L) * 0.22;
+                double ex = sx + (east ? length : 0.0);
+                double ez = sz + (east ? 0.0 : length);
+                double phase = ((hash >>> 18) & 1023L) / 1023.0 * Math.PI * 2.0;
+                double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.3 + phase);
+                int a = (int) Math.min(255, opacity * alpha * (0.90 + pulse * 0.95));
+                int violet = argb(a, 188 + (int)(pulse * 45), 105 + (int)(pulse * 65), 255);
+                line(out, pose, sx, traceY, sz, ex, traceY, ez, violet);
 
-        // A small subset of regular intersections pulse asynchronously.
-        for (int x = minX; x <= maxX; x += spacing) {
-            for (int z = minZ; z <= maxZ; z += spacing) {
-                double phase = ((mix(x * 31L + z * 131L) & 2047L) / 2047.0) * 6.283185307;
-                double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
-                if (p > 0.76) {
-                    int a = (int) (70 + (p - 0.76) * 650);
-                    node(out, pose, x, y + 0.16, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
+                // A perpendicular branch and a short terminal cap make the trace visibly fork.
+                double branchX = east ? sx + length * 0.55 : ex;
+                double branchZ = east ? ez : sz + length * 0.55;
+                double branchEndX = branchX + (east ? 0.0 : 1.15);
+                double branchEndZ = branchZ + (east ? 1.15 : 0.0);
+                line(out, pose, branchX, traceY, branchZ, branchEndX, traceY, branchEndZ,
+                        argb((int)(a * 0.88), 75, 220, 255));
+                if (east) {
+                    line(out, pose, ex, traceY, ez, ex + 0.55, traceY, ez, argb((int)(a * 0.75), 105, 205, 255));
+                } else {
+                    line(out, pose, ex, traceY, ez, ex, traceY, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
+                }
+
+                // Bright junctions are larger than the old tiny grid intersections.
+                circuitNode(out, pose, sx, traceY, sz, 0.22, argb((int)(a * 0.95), 220, 205, 255));
+                circuitNode(out, pose, branchEndX, traceY, branchEndZ, 0.28,
+                        argb((int)(a * (0.72 + pulse * 0.28)), 115, 230, 255));
+                if (pulse > 0.72) {
+                    circuitNode(out, pose, ex, traceY, ez, 0.34,
+                            argb((int)(opacity * 245), 245, 245, 255));
                 }
             }
         }
+    }
+
+    private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
+                                    double x, double y, double z, double size, int color) {
+        // Four-sided diamond plus a bright center cross gives each junction a readable 3D marker.
+        line(out, pose, x, y, z - size, x + size, y, z, color);
+        line(out, pose, x + size, y, z, x, y, z + size, color);
+        line(out, pose, x, y, z + size, x - size, y, z, color);
+        line(out, pose, x - size, y, z, x, y, z - size, color);
+        line(out, pose, x - size * 0.45, y, z, x + size * 0.45, y, z, color);
+        line(out, pose, x, y, z - size * 0.45, x, y, z + size * 0.45, color);
     }
 
     private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
