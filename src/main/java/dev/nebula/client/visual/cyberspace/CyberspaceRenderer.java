@@ -16,7 +16,7 @@ import net.minecraft.world.phys.Vec3;
  * vanilla line render type: no framebuffer, custom shader, block mutation, or GL state changes.
  */
 public final class CyberspaceRenderer {
-    private static final double GRID_STEP = 1.0;
+    private static final int GRID_STEP = 1;
     private static final double SURFACE_OFFSET = 0.025;
 
     private static boolean registered;
@@ -70,13 +70,13 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        for (int x = Math.floorDiv(minX, (int) GRID_STEP) * (int) GRID_STEP; x <= maxX; x++) {
+        for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
             int color = argb(a, 145, 75, 255);
             line(lines, pose, x, groundY, minZ, x, groundY, maxZ, color);
         }
-        for (int z = Math.floorDiv(minZ, (int) GRID_STEP) * (int) GRID_STEP; z <= maxZ; z++) {
+        for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
             int a = (int) (alpha * (0.30 + pulse * 0.25));
             line(lines, pose, minX, groundY, z, maxX, groundY, z, argb(a, 125, 65, 235));
