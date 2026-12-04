@@ -21,6 +21,8 @@ public final class CyberspaceRenderer {
 
     private static boolean registered;
     private static long animationEpochNanos;
+    private static long lastFadeNanos;
+    private static double opacity;
     private static double lastGroundY = Double.NaN;
 
     private CyberspaceRenderer() {}
@@ -34,10 +36,14 @@ public final class CyberspaceRenderer {
     private static void render(WorldRenderContext context) {
         NebulaConfig cfg = NebulaConfig.get();
         Minecraft mc = Minecraft.getInstance();
-        if (!cfg.cyberspaceEnabled || !cfg.cyberspaceGroundEnabled
-                || mc.player == null || mc.level == null || context.consumers() == null) {
-            return;
-        }
+        if (mc.player == null || mc.level == null || context.consumers() == null) return;
+        long now = System.nanoTime();
+        if (lastFadeNanos == 0L) lastFadeNanos = now;
+        double fadeStep = Math.min(1.0, (double) (now - lastFadeNanos) / 450_000_000L);
+        lastFadeNanos = now;
+        boolean targetEnabled = cfg.cyberspaceEnabled && cfg.cyberspaceGroundEnabled;
+        opacity = Math.max(0.0, Math.min(1.0, opacity + (targetEnabled ? fadeStep : -fadeStep)));
+        if (opacity <= 0.001) return;
 
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double centerX = mc.player.getX();
@@ -61,7 +67,7 @@ public final class CyberspaceRenderer {
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
         int radius = Math.max(8, Math.min(20, 10 + density / 10));
-        int alpha = Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2));
+        int alpha = (int) (Math.max(24, Math.min(220, cfg.cyberspaceGlowIntensity * 2)) * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
         // World-anchored grid. Integer world coordinates keep the pattern from sliding with camera motion.
@@ -83,13 +89,13 @@ public final class CyberspaceRenderer {
         }
 
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density);
+            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
-            drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed);
+            drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
         }
         if (cfg.cyberspaceScanEnabled) {
-            drawScan(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed);
+            drawScan(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
         }
 
         matrices.popPose();
@@ -97,7 +103,7 @@ public final class CyberspaceRenderer {
 
     private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
-                                    double y, double time, double speed, int alpha, int density) {
+                                    double y, double time, double speed, int alpha, int density, double opacity) {
         // Deterministic circuit traces: connected orthogonal runs with stable world-space anchors.
         int spacing = density >= 75 ? 3 : density >= 45 ? 4 : 6;
         for (int x = minX; x <= maxX; x += spacing) {
@@ -128,7 +134,7 @@ public final class CyberspaceRenderer {
                 double phase = ((mix(x * 31L + z * 131L) & 2047L) / 2047.0) * 6.283185307;
                 double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
                 if (p > 0.76) {
-                    int a = (int) (70 + (p - 0.76) * 650);
+                    int a = (int) ((70 + (p - 0.76) * 650) * opacity);
                     node(out, pose, x, y + 0.014, z, argb(Math.min(220, a), 245, 220, 255));
                 }
             }
@@ -137,7 +143,7 @@ public final class CyberspaceRenderer {
 
     private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
                                          int minX, int maxX, int minZ, int maxZ,
-                                         double y, double time, double speed) {
+                                         double y, double time, double speed, double opacity) {
         int spanX = Math.max(1, maxX - minX);
         int spanZ = Math.max(1, maxZ - minZ);
         for (int i = 0; i < 7; i++) {
@@ -146,10 +152,10 @@ public final class CyberspaceRenderer {
             int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
             double x = minX + progress;
             line(out, pose, x - 1.8, y + 0.018, row, x, y + 0.018, row,
-                    argb(35, 170, 105, 255));
+                    argb((int) (35 * opacity), 170, 105, 255));
             line(out, pose, x - 0.45, y + 0.021, row, x, y + 0.021, row,
-                    argb(190, 235, 215, 255));
-            node(out, pose, x, y + 0.024, row, argb(230, 245, 230, 255));
+                    argb((int) (190 * opacity), 235, 215, 255));
+            node(out, pose, x, y + 0.024, row, argb((int) (230 * opacity), 245, 230, 255));
         }
         for (int i = 0; i < 5; i++) {
             double phase = time * speed * (1.4 + i * 0.11) + i * 3.9;
@@ -157,20 +163,20 @@ public final class CyberspaceRenderer {
             int column = minX + Math.floorMod(i * 7 + 3, spanX);
             double z = minZ + progress;
             line(out, pose, column, y + 0.019, z - 1.4, column, y + 0.019, z,
-                    argb(65, 145, 95, 255));
-            node(out, pose, column, y + 0.023, z, argb(210, 240, 225, 255));
+                    argb((int) (65 * opacity), 145, 95, 255));
+            node(out, pose, column, y + 0.023, z, argb((int) (210 * opacity), 240, 225, 255));
         }
     }
 
     private static void drawScan(VertexConsumer out, PoseStack.Pose pose,
                                  int minX, int maxX, int minZ, int maxZ,
-                                 double y, double time, double speed) {
+                                 double y, double time, double speed, double opacity) {
         int width = maxX - minX;
         double x = minX + (time * speed * 2.1 % Math.max(1, width));
         line(out, pose, x, y + 0.016, minZ, x, y + 0.016, maxZ,
-                argb(95, 205, 150, 255));
+                argb((int) (95 * opacity), 205, 150, 255));
         line(out, pose, x - 0.35, y + 0.014, minZ, x - 0.35, y + 0.014, maxZ,
-                argb(28, 135, 95, 255));
+                argb((int) (28 * opacity), 135, 95, 255));
     }
 
     private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
