@@ -98,6 +98,9 @@ public final class CyberspaceSkyRenderer {
         // It is intentionally sparse and density-scaled for mobile GPUs.
         drawDigitalCube(out, pose, cx, cy, cz, time, speed, intensity, density);
 
+        // Violet/cyan comets sweep across the upper digital sky with fading segmented tails.
+        drawComets(out, pose, cx, cy, cz, time, speed, intensity);
+
         // Moving light points travel around the dome without allocating per-frame objects.
         for (int i = 0; i < 8; i++) {
             double a = time * speed * (0.12 + i * 0.009) + i * 0.785;
@@ -164,6 +167,43 @@ public final class CyberspaceSkyRenderer {
             line(out, pose, x - 0.22, y, side == -half ? cz - half : cz + half,
                     x + 0.22, y, side == -half ? cz - half : cz + half, c);
             line(out, pose, side, y, cz - 0.22, side, y, cz + 0.22, c);
+        }
+    }
+
+
+    private static void drawComets(VertexConsumer out, PoseStack.Pose pose,
+                                   double cx, double cy, double cz,
+                                   double time, double speed, double intensity) {
+        for (int comet = 0; comet < 3; comet++) {
+            double cycle = 7.5 + comet * 2.1;
+            double progress = (time * speed / cycle + comet * 0.37) % 1.0;
+            double x = cx - 20.0 + progress * 40.0;
+            double z = cz + (comet - 1) * 8.5 + Math.sin(time * speed * 0.22 + comet) * 2.0;
+            double y = cy + 11.0 + Math.sin(progress * Math.PI) * 7.0
+                    + Math.sin(time * speed * 0.3 + comet * 2.0) * 1.4;
+
+            // Tail points backward along the trajectory; alpha decays toward the end.
+            double tailX = 5.8;
+            double tailY = -2.2;
+            for (int segment = 0; segment < 7; segment++) {
+                double t0 = segment / 7.0;
+                double t1 = (segment + 1) / 7.0;
+                double fade0 = (1.0 - t0) * (1.0 - t0);
+                double fade1 = (1.0 - t1) * (1.0 - t1);
+                int a0 = (int) (intensity * (45.0 + fade0 * 185.0));
+                int a1 = (int) (intensity * (45.0 + fade1 * 185.0));
+                int c0 = comet == 1 ? color(a0, 125, 85, 255) : color(a0, 75, 205, 255);
+                int c1 = comet == 1 ? color(a1, 125, 85, 255) : color(a1, 75, 205, 255);
+                double x0 = x - tailX * t0;
+                double y0 = y - tailY * t0;
+                double x1 = x - tailX * t1;
+                double y1 = y - tailY * t1;
+                line(out, pose, x0, y0, z, x1, y1, z, c0);
+            }
+
+            int head = color((int) (intensity * 255.0), 205, 235, 255);
+            line(out, pose, x - 0.48, y - 0.18, z, x + 0.48, y + 0.18, z, head);
+            line(out, pose, x, y - 0.48, z, x, y + 0.48, z, head);
         }
     }
 
