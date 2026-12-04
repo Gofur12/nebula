@@ -119,11 +119,11 @@ public final class CyberspaceRenderer {
                 if (direction == 0) {
                     line(out, pose, x, y + 0.16, z, x + run, y + 0.16, z, color);
                     line(out, pose, x + run, y + 0.16, z, x + run, y + 0.16, z + 1.5, color);
-                    node(out, pose, x + run, y + 0.045, z, argb(a, 225, 205, 255));
+                    node(out, pose, x + run, y + 0.16, z, argb(a, 225, 205, 255));
                 } else {
                     line(out, pose, x, y + 0.16, z, x, y + 0.16, z + run, color);
                     line(out, pose, x, y + 0.16, z + run, x + 1.5, y + 0.16, z + run, color);
-                    node(out, pose, x, y + 0.012, z + run, argb(a, 225, 205, 255));
+                    node(out, pose, x, y + 0.16, z + run, argb(a, 225, 205, 255));
                 }
             }
         }
@@ -135,7 +135,7 @@ public final class CyberspaceRenderer {
                 double p = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + phase);
                 if (p > 0.76) {
                     int a = (int) (70 + (p - 0.76) * 650);
-                    node(out, pose, x, y + 0.052, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
+                    node(out, pose, x, y + 0.16, z, argb((int) (Math.min(220, a) * opacity), 245, 220, 255));
                 }
             }
         }
@@ -151,20 +151,20 @@ public final class CyberspaceRenderer {
             double progress = phase - Math.floor(phase / spanX) * spanX;
             int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
             double x = minX + progress;
-            line(out, pose, x - 1.8, y + 0.065, row, x, y + 0.018, row,
+            line(out, pose, x - 1.8, y + 0.065, row, x, y + 0.16, row,
                     argb((int) (35 * opacity), 170, 105, 255));
-            line(out, pose, x - 0.45, y + 0.072, row, x, y + 0.021, row,
+            line(out, pose, x - 0.45, y + 0.072, row, x, y + 0.16, row,
                     argb((int) (190 * opacity), 235, 215, 255));
-            node(out, pose, x, y + 0.080, row, argb((int) (230 * opacity), 245, 230, 255));
+            node(out, pose, x, y + 0.16, row, argb((int) (230 * opacity), 245, 230, 255));
         }
         for (int i = 0; i < 5; i++) {
             double phase = time * speed * (1.4 + i * 0.11) + i * 3.9;
             double progress = phase - Math.floor(phase / spanZ) * spanZ;
             int column = minX + Math.floorMod(i * 7 + 3, spanX);
             double z = minZ + progress;
-            line(out, pose, column, y + 0.019, z - 1.4, column, y + 0.019, z,
+            line(out, pose, column, y + 0.16, z - 1.4, column, y + 0.16, z,
                     argb((int) (65 * opacity), 145, 95, 255));
-            node(out, pose, column, y + 0.023, z, argb((int) (210 * opacity), 240, 225, 255));
+            node(out, pose, column, y + 0.16, z, argb((int) (210 * opacity), 240, 225, 255));
         }
     }
 
@@ -190,7 +190,7 @@ public final class CyberspaceRenderer {
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
-                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(1.0F);
+                .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
     }
 
     private static int argb(int a, int r, int g, int b) {
