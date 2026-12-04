@@ -21,6 +21,7 @@ public final class CyberspaceRenderer {
     private static final double SURFACE_OFFSET = 0.025;
 
     private static boolean registered;
+    private static long animationEpochNanos;
 
     private CyberspaceRenderer() {}
 
@@ -42,11 +43,8 @@ public final class CyberspaceRenderer {
         double centerX = mc.player.getX();
         double centerZ = mc.player.getZ();
         double groundY = Math.floor(mc.player.getY()) - SURFACE_OFFSET;
-        double time = (System.nanoTime() - cfg.cyberspaceAnimationEpochNanos) / 1_000_000_000.0;
-        if (cfg.cyberspaceAnimationEpochNanos == 0L) {
-            cfg.cyberspaceAnimationEpochNanos = System.nanoTime();
-            time = 0.0;
-        }
+        if (animationEpochNanos == 0L) animationEpochNanos = System.nanoTime();
+        double time = (System.nanoTime() - animationEpochNanos) / 1_000_000_000.0;
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
@@ -138,7 +136,6 @@ public final class CyberspaceRenderer {
             double progress = phase - Math.floor(phase / spanX) * spanX;
             int row = minZ + Math.floorMod(i * 5 + 2, spanZ);
             double x = minX + progress;
-            double tail = Math.max(0.0, progress - 1.8);
             line(out, pose, x - 1.8, y + 0.018, row, x, y + 0.018, row,
                     argb(35, 170, 105, 255));
             line(out, pose, x - 0.45, y + 0.021, row, x, y + 0.021, row,
