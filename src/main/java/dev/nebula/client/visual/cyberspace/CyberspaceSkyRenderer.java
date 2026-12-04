@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -38,7 +39,7 @@ public final class CyberspaceSkyRenderer {
         double time = (System.nanoTime() - epoch) / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double intensity = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
-        Vec3 camera = mc.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double cx = mc.player.getX();
         double cy = mc.player.getY() + 3.0;
         double cz = mc.player.getZ();
@@ -47,7 +48,7 @@ public final class CyberspaceSkyRenderer {
         poseStack.pushPose();
         poseStack.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = poseStack.last();
-        VertexConsumer out = context.consumers().getBuffer(RenderType.lines());
+        VertexConsumer out = context.consumers().getBuffer(RenderTypes.LINES);
 
         // Latitude rings form a broad overhead dome; longitude arcs create the digital canopy.
         for (int ring = 1; ring <= LATITUDES; ring++) {
