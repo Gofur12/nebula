@@ -12,16 +12,6 @@ public final class UiState {
     public float carouselPos = 0f;
     public float tabOffset = 0f;
 
-    // cosmetic catalog selection
-    public dev.nebula.client.visual.cosmetic.CosmeticLoadoutManager.Slot cosmeticSelectedSlot =
-            dev.nebula.client.visual.cosmetic.CosmeticLoadoutManager.Slot.HEAD;
-    public String cosmeticSearch = "";
-    public String cosmeticPreviewId = "";
-    public float cosmeticPreviewRotation = 0f;
-    public float cosmeticPreviewLastMouseX = 0f;
-    public int cosmeticPreviewZoom = 100;
-    public boolean cosmeticPreviewDragging = false;
-
     // settings
     public NebulaFont.Category fontCategory = NebulaFont.Category.MODERN;
     public int colorSlot = 0;

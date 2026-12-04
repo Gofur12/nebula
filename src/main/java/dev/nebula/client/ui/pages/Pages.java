@@ -22,8 +22,6 @@ public final class Pages {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
-            case VISUAL -> VisualPage.render(ui, st, x, y, w, h);
-            case COSMETICS, CUSTOM_SKY, CYBERSPACE, SHOCKWAVE -> VisualPage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case HUD_EDITOR -> CustomPages.hud(ui, st, x, y, w, h);
             case SETTINGS -> SettingsPage.render(ui, st, x, y, w, h);

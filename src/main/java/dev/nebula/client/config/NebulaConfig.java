@@ -88,45 +88,11 @@ public final class NebulaConfig {
     public boolean starterKitPremiumLocal = false;
     public boolean survivalFlight = false;
     public boolean runFast = false;
-    public boolean cosmeticsEnabled = true;
-    public boolean customSkyEnabled = true;
-    public boolean shockwaveEnabled = true;
-    public boolean fallingStarsEnabled = true;
-    public boolean cyberspaceEnabled = false;
-    public boolean cosmeticTrailEnabled = false;
-    public String cosmeticTrailShape = "SPIRAL";
-    public String cosmeticTrailCustom = "0,0;0.5,0.5;-0.5,1;0,1.5";
-    public int cosmeticTrailColor = 0x8B5CF6;
-    public String cosmeticTrailColorMode = "NEBULA";
-    public int customSkyGradientTop = 0xFFFFFF;
-    public int customSkyGradientBottom = 0xFFFFFF;
-    public int cyberspaceGradientTop = 0xFFFFFF;
-    public int cyberspaceGradientBottom = 0xFFFFFF;
 
     // ---- Shockwave tuning ----
-    public int shockwaveRadius = 5;          // 1..5 blocks
-    public int shockwaveLiftHeight = 4;      // 1..4 blocks
-    public int shockwaveSpeed = 2;           // 1..5 ticks between wave steps
-    public int shockwaveBlockLimit = 100;    // 10..100 blocks
-    public int shockwaveIntensity = 3;
-    public int shockwaveDebrisAmount = 18;
-    public int shockwaveDebrisSize = 2;
-    public int shockwaveDebrisForce = 3;
-    public int shockwaveFractureColor = 0xF53DFF;
-    public String shockwaveColorMode = "NEBULA";
-    public boolean shockwaveSound = true;
-    public boolean shockwaveFractures = true;
-    public boolean shockwaveBlockLift = true;
-    public boolean shockwaveDebris = true;
-    public boolean shockwaveImpact = true;   // landing impact particles
 
     // ---- Custom Sky style + Falling Stars tuning ----
     /** IMAGE = PNG tinted by the gradient, GRADIENT = custom top/bottom colours only, NEBULA = built-in gradient. */
-    public String customSkyStyle = "IMAGE";
-    public int fallingStarsSpeed = 3;        // 1..5
-    public int fallingStarsSize = 2;         // 1..5
-    public int fallingStarsDensity = 2;      // 1..5
-    public int fallingStarsLifetime = 3;     // 1..5
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
     /** Server addresses (host or host:port) whose rules allow Auto / Trigger Bot / Macro modules. */
@@ -257,40 +223,6 @@ public final class NebulaConfig {
         starterKitPremiumLocal = d.starterKitPremiumLocal;
         survivalFlight = d.survivalFlight;
         runFast = d.runFast;
-        cosmeticsEnabled = d.cosmeticsEnabled;
-        customSkyEnabled = d.customSkyEnabled;
-        shockwaveEnabled = d.shockwaveEnabled;
-        fallingStarsEnabled = d.fallingStarsEnabled;
-        cyberspaceEnabled = d.cyberspaceEnabled;
-        cosmeticTrailEnabled = d.cosmeticTrailEnabled;
-        cosmeticTrailShape = d.cosmeticTrailShape;
-        cosmeticTrailCustom = d.cosmeticTrailCustom;
-        cosmeticTrailColor = d.cosmeticTrailColor;
-        cosmeticTrailColorMode = d.cosmeticTrailColorMode;
-        customSkyGradientTop = d.customSkyGradientTop;
-        customSkyGradientBottom = d.customSkyGradientBottom;
-        cyberspaceGradientTop = d.cyberspaceGradientTop;
-        cyberspaceGradientBottom = d.cyberspaceGradientBottom;
-        shockwaveRadius = d.shockwaveRadius;
-        shockwaveLiftHeight = d.shockwaveLiftHeight;
-        shockwaveSpeed = d.shockwaveSpeed;
-        shockwaveBlockLimit = d.shockwaveBlockLimit;
-        shockwaveIntensity = d.shockwaveIntensity;
-        shockwaveDebrisAmount = d.shockwaveDebrisAmount;
-        shockwaveDebrisSize = d.shockwaveDebrisSize;
-        shockwaveDebrisForce = d.shockwaveDebrisForce;
-        shockwaveFractureColor = d.shockwaveFractureColor;
-        shockwaveColorMode = d.shockwaveColorMode;
-        shockwaveSound = d.shockwaveSound;
-        shockwaveFractures = d.shockwaveFractures;
-        shockwaveBlockLift = d.shockwaveBlockLift;
-        shockwaveDebris = d.shockwaveDebris;
-        shockwaveImpact = d.shockwaveImpact;
-        customSkyStyle = d.customSkyStyle;
-        fallingStarsSpeed = d.fallingStarsSpeed;
-        fallingStarsSize = d.fallingStarsSize;
-        fallingStarsDensity = d.fallingStarsDensity;
-        fallingStarsLifetime = d.fallingStarsLifetime;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -365,40 +297,6 @@ public final class NebulaConfig {
         starterKitPremiumLocal = p.starterKitPremiumLocal;
         survivalFlight = p.survivalFlight;
         runFast = p.runFast;
-        cosmeticsEnabled = p.cosmeticsEnabled;
-        customSkyEnabled = p.customSkyEnabled;
-        shockwaveEnabled = p.shockwaveEnabled;
-        fallingStarsEnabled = p.fallingStarsEnabled;
-        cyberspaceEnabled = p.cyberspaceEnabled;
-        cosmeticTrailEnabled = p.cosmeticTrailEnabled;
-        cosmeticTrailShape = p.cosmeticTrailShape;
-        cosmeticTrailCustom = p.cosmeticTrailCustom;
-        cosmeticTrailColor = p.cosmeticTrailColor;
-        cosmeticTrailColorMode = p.cosmeticTrailColorMode;
-        customSkyGradientTop = p.customSkyGradientTop;
-        customSkyGradientBottom = p.customSkyGradientBottom;
-        cyberspaceGradientTop = p.cyberspaceGradientTop;
-        cyberspaceGradientBottom = p.cyberspaceGradientBottom;
-        shockwaveRadius = p.shockwaveRadius;
-        shockwaveLiftHeight = p.shockwaveLiftHeight;
-        shockwaveSpeed = p.shockwaveSpeed;
-        shockwaveBlockLimit = p.shockwaveBlockLimit;
-        shockwaveIntensity = p.shockwaveIntensity;
-        shockwaveDebrisAmount = p.shockwaveDebrisAmount;
-        shockwaveDebrisSize = p.shockwaveDebrisSize;
-        shockwaveDebrisForce = p.shockwaveDebrisForce;
-        shockwaveFractureColor = p.shockwaveFractureColor;
-        shockwaveColorMode = p.shockwaveColorMode;
-        shockwaveSound = p.shockwaveSound;
-        shockwaveFractures = p.shockwaveFractures;
-        shockwaveBlockLift = p.shockwaveBlockLift;
-        shockwaveDebris = p.shockwaveDebris;
-        shockwaveImpact = p.shockwaveImpact;
-        customSkyStyle = p.customSkyStyle;
-        fallingStarsSpeed = p.fallingStarsSpeed;
-        fallingStarsSize = p.fallingStarsSize;
-        fallingStarsDensity = p.fallingStarsDensity;
-        fallingStarsLifetime = p.fallingStarsLifetime;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
@@ -469,21 +367,6 @@ public final class NebulaConfig {
         miningDirection = clamp(miningDirection, 0, 3);
         miningMinHealth = clamp(miningMinHealth, 2, 19);
         miningMinDurability = clamp(miningMinDurability, 5, 100);
-        shockwaveRadius = clamp(shockwaveRadius, 1, 5);
-        fallingStarsSpeed = clamp(fallingStarsSpeed, 1, 5);
-        fallingStarsSize = clamp(fallingStarsSize, 1, 5);
-        fallingStarsDensity = clamp(fallingStarsDensity, 1, 5);
-        fallingStarsLifetime = clamp(fallingStarsLifetime, 1, 5);
-        if (customSkyStyle == null || !java.util.Set.of("IMAGE", "GRADIENT", "NEBULA").contains(customSkyStyle)) customSkyStyle = "IMAGE";
-        shockwaveLiftHeight = clamp(shockwaveLiftHeight, 1, 4);
-        shockwaveSpeed = clamp(shockwaveSpeed, 1, 5);
-        shockwaveBlockLimit = clamp(shockwaveBlockLimit, 10, 100);
-        shockwaveIntensity = clamp(shockwaveIntensity, 1, 5);
-        shockwaveDebrisAmount = clamp(shockwaveDebrisAmount, 0, 50);
-        shockwaveDebrisSize = clamp(shockwaveDebrisSize, 1, 5);
-        shockwaveDebrisForce = clamp(shockwaveDebrisForce, 1, 5);
-        shockwaveFractureColor &= 0xFFFFFF;
-        if (shockwaveColorMode == null || !java.util.Set.of("CUSTOM", "RGB", "NEBULA", "RAINBOW").contains(shockwaveColorMode)) shockwaveColorMode = "NEBULA";
         if (moduleKeys == null) moduleKeys = new LinkedHashMap<>();
         if (performancePreset == null) performancePreset = "Custom";
         if (moduleStates == null) moduleStates = new LinkedHashMap<>();
@@ -498,14 +381,6 @@ public final class NebulaConfig {
         customBg &= 0xFFFFFF;
         customAccent &= 0xFFFFFF;
         customGradient &= 0xFFFFFF;
-        customSkyGradientTop &= 0xFFFFFF;
-        customSkyGradientBottom &= 0xFFFFFF;
-        cyberspaceGradientTop &= 0xFFFFFF;
-        cyberspaceGradientBottom &= 0xFFFFFF;
-        cosmeticTrailColor &= 0xFFFFFF;
-        if (cosmeticTrailColorMode == null || !java.util.Set.of("CUSTOM", "RGB", "NEBULA", "RAINBOW").contains(cosmeticTrailColorMode)) cosmeticTrailColorMode = "NEBULA";
-        if (cosmeticTrailShape == null || !java.util.Set.of("SPIRAL", "RING", "WINGS", "HEART", "CUSTOM").contains(cosmeticTrailShape)) cosmeticTrailShape = "SPIRAL";
-        if (cosmeticTrailCustom == null || cosmeticTrailCustom.length() > 512) cosmeticTrailCustom = "0,0;0.5,0.5;-0.5,1;0,1.5";
         panelX = Float.isNaN(panelX) ? 0.88f : Math.max(0f, Math.min(1f, panelX));
         panelY = Float.isNaN(panelY) ? 0.5f : Math.max(0f, Math.min(1f, panelY));
     }
