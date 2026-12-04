@@ -10,31 +10,6 @@ base {
     archivesName = project.archives_base_name
 }
 
-// Package the supplied Bedrock cosmetic pack and a deterministic resource index.
-def cosmeticAssetsDir = file("allcosmet")
-def generatedCosmeticResources = layout.buildDirectory.dir("generated/resources/cosmeticAssets")
-sourceSets.main.resources.srcDir(cosmeticAssetsDir)
-sourceSets.main.resources.srcDir(generatedCosmeticResources)
-
-tasks.register("generateCosmeticAssetIndex") {
-    inputs.dir(cosmeticAssetsDir)
-    outputs.file(generatedCosmeticResources.map { it.file("assets/nebulaclient/cosmetics/index.txt") })
-    doLast {
-        def root = cosmeticAssetsDir
-        def index = generatedCosmeticResources.get().file("assets/nebulaclient/cosmetics/index.txt").asFile
-        index.parentFile.mkdirs()
-        def entries = fileTree(root).matching { include "**/*.json" }
-                .files.collect { root.toPath().relativize(it.toPath()).toString().replace('\\', '/') }
-                .sort()
-        index.setText(entries.join("\n") + (entries.isEmpty() ? "" : "\n"), "UTF-8")
-    }
-}
-
-processResources.dependsOn(tasks.named("generateCosmeticAssetIndex"))
-tasks.matching { it.name == "sourcesJar" }.configureEach {
-    dependsOn(tasks.named("generateCosmeticAssetIndex"))
-}
-
 repositories {
     // Fabric artifacts are resolved through the Loom plugin repositories.
 }
@@ -46,7 +21,7 @@ dependencies {
     mappings loom.officialMojangMappings()
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation "net.fabricmc:fabric-api:fabric-api:${project.fabric_version}"
 }
 
 processResources {
