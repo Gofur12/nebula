@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -64,14 +64,19 @@ public abstract class EntityRendererMixin<T extends Entity> {
 
     private static void nebula$holoRect(VertexConsumer out, PoseStack.Pose pose,
                                          float half, float y, float r, float g, float b, int alpha) {
-        out.vertex(pose, -half, y, -half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, half, y, -half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, half, y, -half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, half, y, half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, half, y, half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, -half, y, half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, -half, y, half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
-        out.vertex(pose, -half, y, -half).color(r, g, b, alpha).normal(pose, 0, 1, 0).setLineWidth(1.5F);
+        int packed = (Math.max(0, Math.min(255, alpha)) << 24)
+                | ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
+        nebula$holoLine(out, pose, -half, y, -half, half, y, -half, packed);
+        nebula$holoLine(out, pose, half, y, -half, half, y, half, packed);
+        nebula$holoLine(out, pose, half, y, half, -half, y, half, packed);
+        nebula$holoLine(out, pose, -half, y, half, -half, y, -half, packed);
+    }
+
+    private static void nebula$holoLine(VertexConsumer out, PoseStack.Pose pose,
+                                         float x1, float y1, float z1,
+                                         float x2, float y2, float z2, int color) {
+        out.addVertex(pose, x1, y1, z1).setColor(color).setNormal(pose, 0, 1, 0).setLineWidth(1.5F);
+        out.addVertex(pose, x2, y2, z2).setColor(color).setNormal(pose, 0, 1, 0).setLineWidth(1.5F);
     }
 
 }
