@@ -68,7 +68,7 @@ public final class CyberspaceAtmosphereRenderer {
             int color = argb(alpha, 112 + band * 16, 48 + band * 7, 220 + band * 10);
             for (int i = 0; i < segments; i++) {
                 double a1 = Math.PI * 2.0 * i / segments;
-                double a2 = Math.PI * 2.0 * (i + 1) / SEGMENTS;
+                double a2 = Math.PI * 2.0 * (i + 1) / segments;
                 line(out, pose,
                         cx + Math.cos(a1) * radius, height, cz + Math.sin(a1) * radius,
                         cx + Math.cos(a2) * radius, height, cz + Math.sin(a2) * radius, color);
