@@ -97,8 +97,38 @@ public final class CyberspaceRenderer {
         if (cfg.cyberspaceScanEnabled) {
             drawScan(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
         }
+        drawDigitalParticles(lines, pose, centerX, centerZ, groundY, time, speed, density, opacity);
 
         matrices.popPose();
+    }
+
+    /**
+     * Lightweight world-space digital motes. Deterministic anchors avoid per-frame allocation
+     * and keep the effect stable while the camera moves; animation is only a vertical drift/pulse.
+     */
+    private static void drawDigitalParticles(VertexConsumer out, PoseStack.Pose pose,
+                                             double centerX, double centerZ, double groundY,
+                                             double time, double speed, int density, double opacity) {
+        int count = density >= 75 ? 34 : density >= 45 ? 24 : 14;
+        for (int i = 0; i < count; i++) {
+            long hash = mix(i * 0x9E3779B97F4A7C15L + 0x51EDL);
+            double angle = ((hash & 0xFFFFL) / 65535.0) * Math.PI * 2.0;
+            double radius = 3.5 + ((hash >>> 16) & 0xFFL) / 255.0 * 13.0;
+            double phase = ((hash >>> 24) & 0xFFFFL) / 65535.0 * Math.PI * 2.0;
+            double drift = (time * speed * (0.22 + (i % 5) * 0.055) + phase) % 3.8;
+            double x = centerX + Math.cos(angle) * radius;
+            double z = centerZ + Math.sin(angle) * radius;
+            double y = groundY + 0.7 + drift;
+            double pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * speed * 2.2 + phase));
+            int alpha = (int) (opacity * (55.0 + pulse * 150.0));
+            int color = argb(alpha, 155 + (int) (pulse * 75), 105 + (int) (pulse * 100), 255);
+            double size = 0.035 + pulse * 0.045;
+            line(out, pose, x - size, y, z, x + size, y, z, color);
+            line(out, pose, x, y - size, z, x, y + size, z, color);
+            if ((i & 3) == 0) {
+                line(out, pose, x, y, z - size, x, y, z + size, color);
+            }
+        }
     }
 
     private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
