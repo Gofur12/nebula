@@ -14,7 +14,6 @@ import net.minecraft.world.phys.Vec3;
  * It is a world-space visual accent, not a replacement for Minecraft's global fog.
  */
 public final class CyberspaceAtmosphereRenderer {
-    private static final int SEGMENTS = 48;
     private static final long FADE_NANOS = 550_000_000L;
     private static boolean registered;
     private static long lastFrame;
@@ -57,6 +56,9 @@ public final class CyberspaceAtmosphereRenderer {
         PoseStack.Pose pose = matrices.last();
         VertexConsumer out = context.consumers().getBuffer(RenderTypes.LINES);
 
+        // Lower tessellation on mobile-friendly density settings to reduce line vertices.
+        int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
+        int segments = density >= 75 ? 48 : density >= 45 ? 32 : 24;
         // Three gently breathing horizon bands create depth without covering terrain or HUD.
         for (int band = 0; band < 3; band++) {
             double radius = 17.0 + band * 3.2;
@@ -64,8 +66,8 @@ public final class CyberspaceAtmosphereRenderer {
                     + Math.sin(time * speed * 0.45 + band * 1.3) * 0.28;
             int alpha = Math.max(0, Math.min(255, baseAlpha - band * 7));
             int color = argb(alpha, 112 + band * 16, 48 + band * 7, 220 + band * 10);
-            for (int i = 0; i < SEGMENTS; i++) {
-                double a1 = Math.PI * 2.0 * i / SEGMENTS;
+            for (int i = 0; i < segments; i++) {
+                double a1 = Math.PI * 2.0 * i / segments;
                 double a2 = Math.PI * 2.0 * (i + 1) / SEGMENTS;
                 line(out, pose,
                         cx + Math.cos(a1) * radius, height, cz + Math.sin(a1) * radius,
