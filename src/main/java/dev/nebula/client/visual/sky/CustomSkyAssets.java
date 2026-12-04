@@ -1,10 +1,11 @@
 package dev.nebula.client.visual.sky;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.nebula.client.NebulaClient;
+import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.Identifier;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -14,40 +15,46 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Stream;
 
-/** Client-local PNG sky picker with numbered-frame animation support. */
+/**
+ * Client-local PNG sky picker with numbered-frame animation support.
+ *
+ * <p>Any PNG file name works. {@code frame_0.png ... frame_N.png} (up to 32) form an animation and
+ * take priority over a single image. Textures are created and replaced only from the client tick
+ * or the menu, never from inside a render pass, and every replaced texture is closed.</p>
+ */
 public final class CustomSkyAssets {
-    private static final Identifier TEXTURE_ID =
-            Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "custom_sky");
     private static final Path DIRECTORY =
             FabricLoader.getInstance().getConfigDir().resolve("nebulaclient/sky");
+    private static final String DEFAULT_NAME = "default_nebula.png";
     private static final int MAX_FRAMES = 32;
     private static final int TICKS_PER_FRAME = 2;
 
     private static List<DynamicTexture> frames = List.of();
+    private static DynamicTexture whiteTexture;
     private static Path selectedImage;
     private static FileTime lastModified;
     private static long ticksUntilCheck;
     private static int animationTicks;
     private static int currentFrame;
+    private static boolean panorama;
 
     private CustomSkyAssets() {}
 
     public static void initialize() {
         try {
             Files.createDirectories(DIRECTORY);
-            Path bundled = DIRECTORY.resolve("default_nebula.png");
+            Path bundled = DIRECTORY.resolve(DEFAULT_NAME);
             if (!Files.exists(bundled)) {
                 try (InputStream input = CustomSkyAssets.class.getResourceAsStream(
                         "/assets/nebulaclient/textures/sky/default_nebula.png")) {
                     if (input != null) Files.copy(input, bundled);
                 }
             }
-            selectedImage = findPngs().stream()
-                    .filter(path -> path.getFileName().toString().equalsIgnoreCase("default_nebula.png"))
-                    .findFirst().orElse(null);
+            selectedImage = pickDefault();
             lastModified = null;
             ticksUntilCheck = 0;
             NebulaClient.LOGGER.info("Custom Sky PNG folder: {}", DIRECTORY.toAbsolutePath());
@@ -56,51 +63,65 @@ public final class CustomSkyAssets {
         }
     }
 
-    /** Loads the selected PNG; numbered frame_0.png..frame_N.png take priority for animation. */
+    /** The bundled image when present, otherwise the first PNG in the folder (any file name). */
+    private static Path pickDefault() throws IOException {
+        List<Path> choices = singleImages();
+        for (Path path : choices) {
+            if (path.getFileName().toString().equalsIgnoreCase(DEFAULT_NAME)) return path;
+        }
+        return choices.isEmpty() ? null : choices.get(0);
+    }
+
+    private static List<Path> singleImages() throws IOException {
+        return findPngs().stream()
+                .filter(path -> !path.getFileName().toString().toLowerCase(Locale.ROOT).matches("frame_[0-9]+\\.png"))
+                .toList();
+    }
+
+    /** Loads the selected PNG; numbered frames take priority. Safe to call repeatedly. */
     public static boolean reload() {
         Minecraft client = Minecraft.getInstance();
         if (client == null) return false;
         List<DynamicTexture> replacement = new ArrayList<>();
         try {
             Files.createDirectories(DIRECTORY);
+            if (selectedImage == null || !Files.isRegularFile(selectedImage)) selectedImage = pickDefault();
+
             List<Path> animation = new ArrayList<>();
             for (int i = 0; i < MAX_FRAMES; i++) {
                 Path frame = DIRECTORY.resolve("frame_" + i + ".png");
                 if (!Files.isRegularFile(frame)) break;
                 animation.add(frame);
             }
-            List<Path> source = animation.isEmpty()
-                    ? (selectedImage != null && Files.isRegularFile(selectedImage)
-                        ? List.of(selectedImage) : List.of())
-                    : animation;
+            List<Path> source = !animation.isEmpty() ? animation
+                    : selectedImage != null ? List.of(selectedImage) : List.of();
             if (source.isEmpty()) {
                 lastModified = latestTimestamp();
+                release();
                 return false;
             }
+
+            boolean wide = false;
             for (int i = 0; i < source.size(); i++) {
                 Path path = source.get(i);
                 try (InputStream input = Files.newInputStream(path)) {
-                    replacement.add(new DynamicTexture(() -> "Nebula Sky: " + path.getFileName(),
-                            com.mojang.blaze3d.platform.NativeImage.read(input)));
+                    NativeImage image = NativeImage.read(input);
+                    if (i == 0) wide = image.getWidth() >= image.getHeight() * 1.9F;
+                    try {
+                        replacement.add(new DynamicTexture(() -> "Nebula Sky: " + path.getFileName(), image));
+                    } catch (RuntimeException exception) {
+                        image.close();
+                        throw exception;
+                    }
                 }
             }
-            // Registering under a stable id replaces the old entry, but the old
-            // DynamicTexture must still be released or its GPU texture leaks on every
-            // reload. Register first so the renderer never sees an unregistered texture.
             List<DynamicTexture> previous = frames;
-            List<DynamicTexture> registered = new ArrayList<>();
-            for (int i = 0; i < replacement.size(); i++) {
-                Identifier id = frameId(i);
-                client.getTextureManager().register(id, replacement.get(i));
-                registered.add(replacement.get(i));
-            }
-            frames = List.copyOf(registered);
+            frames = List.copyOf(replacement);
+            panorama = wide;
             currentFrame = animationTicks = 0;
             lastModified = latestTimestamp();
-            for (DynamicTexture old : previous) {
-                old.close();
-            }
-            NebulaClient.LOGGER.info("Loaded Custom Sky image(s): {}", source);
+            previous.forEach(DynamicTexture::close);
+            NebulaClient.LOGGER.info("Loaded Custom Sky image(s): {} (panorama mapping: {})", source, wide);
             return true;
         } catch (IOException | RuntimeException exception) {
             replacement.forEach(DynamicTexture::close);
@@ -111,9 +132,7 @@ public final class CustomSkyAssets {
 
     public static boolean selectRandom() {
         try {
-            List<Path> choices = findPngs().stream()
-                    .filter(path -> !path.getFileName().toString().matches("frame_[0-9]+\\.png"))
-                    .toList();
+            List<Path> choices = singleImages();
             if (choices.isEmpty()) return false;
             selectedImage = choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
             return reload();
@@ -124,10 +143,11 @@ public final class CustomSkyAssets {
     }
 
     private static List<Path> findPngs() throws IOException {
+        if (!Files.isDirectory(DIRECTORY)) return List.of();
         try (Stream<Path> files = Files.list(DIRECTORY)) {
             return files.filter(Files::isRegularFile)
-                    .filter(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".png"))
-                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(java.util.Locale.ROOT)))
+                    .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png"))
+                    .sorted(Comparator.comparing(path -> path.getFileName().toString().toLowerCase(Locale.ROOT)))
                     .toList();
         }
     }
@@ -141,50 +161,77 @@ public final class CustomSkyAssets {
         return latest;
     }
 
+    /** True when the image texture is what the active style needs. */
+    private static boolean imageWanted() {
+        NebulaConfig config = NebulaConfig.get();
+        return config.customSkyEnabled && !config.cyberspaceEnabled && "IMAGE".equals(config.customSkyStyle);
+    }
+
+    /** Client tick: advances the animation and hot-reloads changed PNG files. */
     public static void tick() {
-        if (!frames.isEmpty() && frames.size() > 1 && ++animationTicks >= TICKS_PER_FRAME) {
+        if (!imageWanted()) {
+            // Free the GPU copies while the image is not in use; they reload on demand.
+            if (!frames.isEmpty()) release();
+            lastModified = null;
+            ticksUntilCheck = 0;
+            return;
+        }
+        if (frames.size() > 1 && ++animationTicks >= TICKS_PER_FRAME) {
             animationTicks = 0;
             currentFrame = (currentFrame + 1) % frames.size();
-         }
-        if (--ticksUntilCheck > 0) return;
+        }
+        if (--ticksUntilCheck > 0 && !frames.isEmpty()) return;
         ticksUntilCheck = 40;
         try {
             FileTime current = latestTimestamp();
-            if (lastModified == null || !lastModified.equals(current)) reload();
+            if (frames.isEmpty() || lastModified == null || !lastModified.equals(current)) reload();
         } catch (IOException exception) {
             NebulaClient.LOGGER.warn("Could not check Custom Sky PNG timestamps", exception);
         }
-    }
-
-    /** Per-frame texture id, so animation can bind different frames without re-registering. */
-    private static Identifier frameId(int frame) {
-        return frame == 0 ? TEXTURE_ID
-                : Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "custom_sky_" + frame);
-    }
-
-    public static Identifier textureId() {
-        return frames.isEmpty() ? null
-                : frameId(Math.max(0, Math.min(currentFrame, frames.size() - 1)));
     }
 
     public static DynamicTexture texture() {
         return frames.isEmpty() ? null : frames.get(Math.min(currentFrame, frames.size() - 1));
     }
 
+    /** A 1x1 white texture so gradient-only styles can reuse the textured sky pipeline. */
+    public static DynamicTexture whiteTexture() {
+        if (whiteTexture != null) return whiteTexture;
+        NativeImage image = null;
+        try {
+            image = new NativeImage(1, 1, false);
+            image.setPixel(0, 0, 0xFFFFFFFF);
+            whiteTexture = new DynamicTexture(() -> "Nebula Sky gradient base", image);
+        } catch (RuntimeException exception) {
+            if (image != null) image.close();
+            whiteTexture = null;
+            NebulaClient.LOGGER.warn("Could not create the gradient base texture", exception);
+        }
+        return whiteTexture;
+    }
+
     public static boolean isLoaded() { return !frames.isEmpty(); }
     public static int frameCount() { return frames.size(); }
+    /** True for 2:1 (or wider) images, which are mapped as full equirectangular panoramas. */
+    public static boolean isPanorama() { return panorama; }
     public static String selectedName() {
         return selectedImage == null ? "No PNG selected" : selectedImage.getFileName().toString();
     }
     public static Path imagePath() { return DIRECTORY; }
 
-    public static void close() {
-        Minecraft client = Minecraft.getInstance();
-        for (int i = 0; i < frames.size(); i++) {
-            client.getTextureManager().release(frameId(i));
-        }
+    private static void release() {
+        List<DynamicTexture> old = frames;
         frames = List.of();
         currentFrame = animationTicks = 0;
+        old.forEach(DynamicTexture::close);
+    }
+
+    public static void close() {
+        release();
+        if (whiteTexture != null) {
+            whiteTexture.close();
+            whiteTexture = null;
+        }
         ticksUntilCheck = 0;
         lastModified = null;
     }

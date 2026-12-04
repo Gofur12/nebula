@@ -28,6 +28,7 @@ public final class CosmeticTrail {
         double forwardX = -Math.sin(yaw), forwardZ = Math.cos(yaw);
         double sideX = Math.cos(yaw), sideZ = Math.sin(yaw);
         List<double[]> points = points(config.cosmeticTrailShape, config.cosmeticTrailCustom, ticks);
+        int index = 0;
         for (double[] point : points) {
             double side = point[0] * 0.42;
             double up = point[1] * 0.55;
@@ -35,10 +36,7 @@ public final class CosmeticTrail {
             double x = origin.x + sideX * side - forwardX * back;
             double y = origin.y + up;
             double z = origin.z + sideZ * side - forwardZ * back;
-            int color = color(config.cosmeticTrailColorMode, config.cosmeticTrailColor, ticks, points.indexOf(point));
-            float red = ((color >> 16) & 0xFF) / 255.0f;
-            float green = ((color >> 8) & 0xFF) / 255.0f;
-            float blue = (color & 0xFF) / 255.0f;
+            int color = color(config.cosmeticTrailColorMode, config.cosmeticTrailColor, ticks, index++);
             client.level.addParticle(new DustParticleOptions(color, 1.0f),
                     x, y, z, 0, 0.012, 0);
         }

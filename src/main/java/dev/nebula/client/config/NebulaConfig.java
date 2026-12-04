@@ -118,6 +118,15 @@ public final class NebulaConfig {
     public boolean shockwaveFractures = true;
     public boolean shockwaveBlockLift = true;
     public boolean shockwaveDebris = true;
+    public boolean shockwaveImpact = true;   // landing impact particles
+
+    // ---- Custom Sky style + Falling Stars tuning ----
+    /** IMAGE = PNG tinted by the gradient, GRADIENT = custom top/bottom colours only, NEBULA = built-in gradient. */
+    public String customSkyStyle = "IMAGE";
+    public int fallingStarsSpeed = 3;        // 1..5
+    public int fallingStarsSize = 2;         // 1..5
+    public int fallingStarsDensity = 2;      // 1..5
+    public int fallingStarsLifetime = 3;     // 1..5
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
     /** Server addresses (host or host:port) whose rules allow Auto / Trigger Bot / Macro modules. */
@@ -276,6 +285,12 @@ public final class NebulaConfig {
         shockwaveFractures = d.shockwaveFractures;
         shockwaveBlockLift = d.shockwaveBlockLift;
         shockwaveDebris = d.shockwaveDebris;
+        shockwaveImpact = d.shockwaveImpact;
+        customSkyStyle = d.customSkyStyle;
+        fallingStarsSpeed = d.fallingStarsSpeed;
+        fallingStarsSize = d.fallingStarsSize;
+        fallingStarsDensity = d.fallingStarsDensity;
+        fallingStarsLifetime = d.fallingStarsLifetime;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -378,6 +393,12 @@ public final class NebulaConfig {
         shockwaveFractures = p.shockwaveFractures;
         shockwaveBlockLift = p.shockwaveBlockLift;
         shockwaveDebris = p.shockwaveDebris;
+        shockwaveImpact = p.shockwaveImpact;
+        customSkyStyle = p.customSkyStyle;
+        fallingStarsSpeed = p.fallingStarsSpeed;
+        fallingStarsSize = p.fallingStarsSize;
+        fallingStarsDensity = p.fallingStarsDensity;
+        fallingStarsLifetime = p.fallingStarsLifetime;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
@@ -449,6 +470,11 @@ public final class NebulaConfig {
         miningMinHealth = clamp(miningMinHealth, 2, 19);
         miningMinDurability = clamp(miningMinDurability, 5, 100);
         shockwaveRadius = clamp(shockwaveRadius, 1, 5);
+        fallingStarsSpeed = clamp(fallingStarsSpeed, 1, 5);
+        fallingStarsSize = clamp(fallingStarsSize, 1, 5);
+        fallingStarsDensity = clamp(fallingStarsDensity, 1, 5);
+        fallingStarsLifetime = clamp(fallingStarsLifetime, 1, 5);
+        if (customSkyStyle == null || !java.util.Set.of("IMAGE", "GRADIENT", "NEBULA").contains(customSkyStyle)) customSkyStyle = "IMAGE";
         shockwaveLiftHeight = clamp(shockwaveLiftHeight, 1, 4);
         shockwaveSpeed = clamp(shockwaveSpeed, 1, 5);
         shockwaveBlockLimit = clamp(shockwaveBlockLimit, 10, 100);

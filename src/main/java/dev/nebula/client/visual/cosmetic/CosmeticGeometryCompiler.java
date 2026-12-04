@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * Converts Bedrock 1.12 geometry JSON into immutable, renderer-friendly model data.
- * Coordinates and pivots stay in Bedrock model units; the renderer applies the
- * Minecraft model-unit conversion and attachment transform at draw time.
+ * Coordinates and pivots stay in Bedrock model units. {@link CosmeticMesh} converts
+ * them once, at load time, into Minecraft model space; nothing here runs per frame.
  */
 public final class CosmeticGeometryCompiler {
     public record Vec3(float x, float y, float z) {
@@ -33,9 +33,10 @@ public final class CosmeticGeometryCompiler {
     public record FaceUv(float u, float v, float width, float height) {}
 
     public record Cube(Vec3 origin, Vec3 size, Vec3 pivot, Vec3 rotation,
-                       Uv uv, Map<String, FaceUv> faceUvs, float inflate) {}
+                       Uv uv, Map<String, FaceUv> faceUvs, float inflate, boolean mirror) {}
 
-    public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) {}
+    public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes,
+                       boolean mirror, boolean neverRender) {}
 
     public record Geometry(String identifier, int textureWidth, int textureHeight, List<Bone> bones) {}
 
@@ -92,13 +93,13 @@ public final class CosmeticGeometryCompiler {
                             }
                             if (baseUv == null && faceUvs.isEmpty()) continue;
                             cubes.add(new Cube(
-                                    normalizeNegativeSize(
-                                            Vec3.read(cube, "origin", new Vec3(0, 0, 0)),
-                                            Vec3.read(cube, "size", new Vec3(0, 0, 0))),
-                                    normalizeSize(Vec3.read(cube, "size", new Vec3(0, 0, 0))),
+                                    Vec3.read(cube, "origin", new Vec3(0, 0, 0)),
+                                    Vec3.read(cube, "size", new Vec3(0, 0, 0)),
                                     Vec3.read(cube, "pivot", Vec3.read(bone, "pivot", new Vec3(0, 0, 0))),
                                     Vec3.read(cube, "rotation", new Vec3(0, 0, 0)),
-                                    baseUv, Map.copyOf(faceUvs), number(cube, "inflate", 0.0f)
+                                    baseUv, Map.copyOf(faceUvs),
+                                    number(cube, "inflate", number(bone, "inflate", 0.0f)),
+                                    bool(cube, "mirror", bool(bone, "mirror", false))
                             ));
                         }
                     }
@@ -107,29 +108,15 @@ public final class CosmeticGeometryCompiler {
                             string(bone, "parent", ""),
                             Vec3.read(bone, "pivot", new Vec3(0, 0, 0)),
                             Vec3.read(bone, "rotation", new Vec3(0, 0, 0)),
-                            List.copyOf(cubes)
+                            List.copyOf(cubes),
+                            bool(bone, "mirror", false),
+                            bool(bone, "neverRender", false)
                     ));
                 }
             }
             compiled.add(new Geometry(identifier, textureWidth, textureHeight, List.copyOf(bones)));
         }
         return List.copyOf(compiled);
-    }
-
-    /**
-     * Bedrock allows a negative size to mirror a cube across that axis. The renderer
-     * works in positive extents, so a negative size is turned into a positive one and
-     * the origin is shifted to the far edge. Rejecting these files instead (the
-     * previous behaviour) silently dropped valid bundled cosmetics.
-     */
-    private static Vec3 normalizeSize(Vec3 size) {
-        return new Vec3(Math.abs(size.x()), Math.abs(size.y()), Math.abs(size.z()));
-    }
-
-    private static Vec3 normalizeNegativeSize(Vec3 origin, Vec3 size) {
-        return new Vec3(size.x() < 0 ? origin.x() - Math.abs(size.x()) : origin.x(),
-                size.y() < 0 ? origin.y() - Math.abs(size.y()) : origin.y(),
-                size.z() < 0 ? origin.z() - Math.abs(size.z()) : origin.z());
     }
 
     private static String string(JsonObject object, String key, String fallback) {
@@ -140,6 +127,12 @@ public final class CosmeticGeometryCompiler {
     private static int positiveInt(JsonObject object, String key, int fallback) {
         int value = object.has(key) ? object.get(key).getAsInt() : fallback;
         return value > 0 ? value : fallback;
+    }
+
+    private static boolean bool(JsonObject object, String key, boolean fallback) {
+        JsonElement value = object.get(key);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()
+                ? value.getAsBoolean() : fallback;
     }
 
     private static float number(JsonObject object, String key, float fallback) {

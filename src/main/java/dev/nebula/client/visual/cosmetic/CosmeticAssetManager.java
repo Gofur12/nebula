@@ -6,14 +6,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
-import javax.imageio.ImageIO;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -41,12 +41,13 @@ public final class CosmeticAssetManager {
             byte[] texturePng,
             int textureWidth,
             int textureHeight,
-            List<CosmeticGeometryCompiler.Geometry> geometry
+            List<CosmeticGeometryCompiler.Geometry> geometry,
+            CosmeticMesh mesh,
+            CosmeticTransform defaultTransform
     ) {}
 
     private static volatile List<CosmeticAsset> assets = List.of();
-    /** Immutable id -> asset index, swapped atomically whenever {@link #assets} is. */
-    private static volatile java.util.Map<String, CosmeticAsset> byId = java.util.Map.of();
+    private static volatile Map<String, CosmeticAsset> assetsById = Map.of();
     private static volatile List<String> errors = List.of();
     private static long ticksUntilScan;
     private static long fileSnapshot = Long.MIN_VALUE;
@@ -65,13 +66,9 @@ public final class CosmeticAssetManager {
         return assets;
     }
 
-    /**
-     * O(1) id lookup for the render path. The render layer runs once per player per
-     * frame, so a linear scan of every installed cosmetic there showed up as steady
-     * allocation on mobile GPUs; this index is rebuilt only when the assets reload.
-     */
-    public static CosmeticAsset asset(String id) {
-        return id == null ? null : byId.get(id);
+    /** O(1) lookup used by the render layer; avoids scanning the catalog every frame. */
+    public static CosmeticAsset find(String id) {
+        return id == null ? null : assetsById.get(id);
     }
 
     public static List<String> errors() {
@@ -94,10 +91,10 @@ public final class CosmeticAssetManager {
         } catch (IOException exception) {
             rejected.add("Could not scan " + root + ": " + exception.getMessage());
         }
-        java.util.Map<String, CosmeticAsset> index = new java.util.HashMap<>(loaded.size() * 2);
-        for (CosmeticAsset asset : loaded) index.put(asset.id(), asset);
+        Map<String, CosmeticAsset> index = new HashMap<>();
+        for (CosmeticAsset asset : loaded) index.putIfAbsent(asset.id(), asset);
+        assetsById = Collections.unmodifiableMap(index);
         assets = Collections.unmodifiableList(loaded);
-        byId = java.util.Map.copyOf(index);
         errors = Collections.unmodifiableList(rejected);
         GENERATION.incrementAndGet();
         fileSnapshot = snapshot(root);
@@ -189,10 +186,9 @@ public final class CosmeticAssetManager {
             } catch (IllegalArgumentException exception) {
                 throw new IOException("texture is not valid Base64", exception);
             }
-            var image = ImageIO.read(new ByteArrayInputStream(png));
-            if (image == null) throw new IOException("embedded texture is not a supported image");
-            long pixels = (long) image.getWidth() * image.getHeight();
-            if (image.getWidth() <= 0 || image.getHeight() <= 0 || pixels > MAX_TEXTURE_PIXELS) {
+            int[] dimensions = pngDimensions(png);
+            long pixels = (long) dimensions[0] * dimensions[1];
+            if (dimensions[0] <= 0 || dimensions[1] <= 0 || pixels > MAX_TEXTURE_PIXELS) {
                 throw new IOException("texture dimensions exceed supported limits");
             }
 
@@ -212,11 +208,35 @@ public final class CosmeticAssetManager {
             if (compiledGeometry.isEmpty()) {
                 throw new IOException("geometry compiler produced no renderable geometry");
             }
+            CosmeticMesh mesh = CosmeticMesh.bake(compiledGeometry);
+            if (mesh.isEmpty()) throw new IOException("geometry baked to zero faces");
             loaded.add(new CosmeticAsset(id, name, author, category, path, root.deepCopy(),
-                    png, image.getWidth(), image.getHeight(), compiledGeometry));
+                    png, dimensions[0], dimensions[1], compiledGeometry, mesh,
+                    CosmeticTransform.fromDefinition(root)));
         } catch (Exception exception) {
             rejected.add(directory().relativize(path) + ": " + exception.getMessage());
         }
+    }
+
+    private static final byte[] PNG_SIGNATURE =
+            {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+
+    /**
+     * Reads the PNG IHDR width/height without java.awt or javax.imageio (neither is
+     * reliably present on Android runtimes). Full decoding happens later through
+     * Minecraft's own NativeImage when the texture is uploaded.
+     */
+    static int[] pngDimensions(byte[] png) throws IOException {
+        if (png.length < 24) throw new IOException("embedded texture is too small to be a PNG");
+        for (int i = 0; i < PNG_SIGNATURE.length; i++) {
+            if (png[i] != PNG_SIGNATURE[i]) throw new IOException("embedded texture is not a PNG");
+        }
+        if (png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R') {
+            throw new IOException("PNG is missing its IHDR header");
+        }
+        int width = ((png[16] & 0xFF) << 24) | ((png[17] & 0xFF) << 16) | ((png[18] & 0xFF) << 8) | (png[19] & 0xFF);
+        int height = ((png[20] & 0xFF) << 24) | ((png[21] & 0xFF) << 16) | ((png[22] & 0xFF) << 8) | (png[23] & 0xFF);
+        return new int[]{width, height};
     }
 
     /**
@@ -251,18 +271,10 @@ public final class CosmeticAssetManager {
                     validateVector(cube, "rotation", false, 3600.0);
                     validateVector(cube, "pivot", false, 512.0);
                     validateCubeUv(cube);
-                    // Bedrock cosmetics are very often flat planes (a tattoo, an eye,
-                    // a sign): at least one dimension is 0. Those are valid and render
-                    // as a single textured face, so only reject a cube with no area at
-                    // all or a negative dimension.
                     JsonArray size = cube.getAsJsonArray("size");
-                    double sx = size.get(0).getAsDouble();
-                    double sy = size.get(1).getAsDouble();
-                    double sz = size.get(2).getAsDouble();
-                    // Negative size is a Bedrock mirror and is normalised by the
-                    // compiler, so only a cube with no area at all is invalid.
-                    if ((sx == 0 && sy == 0) || (sx == 0 && sz == 0) || (sy == 0 && sz == 0)) {
-                        throw new IOException("cube size must have at least two non-zero axes");
+                    if (size.get(0).getAsDouble() <= 0 || size.get(1).getAsDouble() <= 0
+                            || size.get(2).getAsDouble() <= 0) {
+                        throw new IOException("cube size must be positive");
                     }
                 }
             }

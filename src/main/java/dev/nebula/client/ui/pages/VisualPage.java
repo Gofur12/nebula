@@ -6,6 +6,8 @@ import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.visual.cosmetic.CosmeticAssetManager;
 import dev.nebula.client.visual.cosmetic.CosmeticLoadoutManager;
 import dev.nebula.client.visual.cosmetic.CosmeticRenderLayer;
+import dev.nebula.client.visual.cosmetic.CosmeticTransform;
+import dev.nebula.client.visual.cosmetic.CosmeticTransformStore;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -122,6 +124,7 @@ public final class VisualPage {
                 cy += 18;
                 ui.text("Preview only · Equip to apply to your player", px + 4, cy, Ui.DIM);
                 cy += 20;
+                cy = placementControls(ui, st, px, cy, pw, previewAsset);
             }
 
             ui.text("Cosmetic catalog · " + assets.size() + " item(s)", px + 3, cy, Ui.TEXT);
@@ -300,6 +303,50 @@ public final class VisualPage {
         ui.text(config.fallingStarsEnabled ? "ON · glowing comets fade as they fall" : "OFF · comet overlay disabled",
                 px + 3, cy, config.fallingStarsEnabled ? Ui.OK : Ui.DIM);
         cy += 17;
+        if (config.fallingStarsEnabled) {
+            int oldSpeed = config.fallingStarsSpeed, oldSize = config.fallingStarsSize;
+            int oldDensity = config.fallingStarsDensity, oldLifetime = config.fallingStarsLifetime;
+            ui.text("Comet speed", px + 4, cy, Ui.TEXT);
+            ui.textRight(String.valueOf(config.fallingStarsSpeed), px + pw - 4, cy, Ui.DIM);
+            config.fallingStarsSpeed = ui.slider("visual:sky:stars-speed", px + 4, cy + 13, pw - 8, config.fallingStarsSpeed, 1, 5);
+            cy += 32;
+            ui.text("Comet size", px + 4, cy, Ui.TEXT);
+            ui.textRight(String.valueOf(config.fallingStarsSize), px + pw - 4, cy, Ui.DIM);
+            config.fallingStarsSize = ui.slider("visual:sky:stars-size", px + 4, cy + 13, pw - 8, config.fallingStarsSize, 1, 5);
+            cy += 32;
+            ui.text("Comet density", px + 4, cy, Ui.TEXT);
+            ui.textRight(String.valueOf(config.fallingStarsDensity), px + pw - 4, cy, Ui.DIM);
+            config.fallingStarsDensity = ui.slider("visual:sky:stars-density", px + 4, cy + 13, pw - 8, config.fallingStarsDensity, 1, 5);
+            cy += 32;
+            ui.text("Comet lifetime", px + 4, cy, Ui.TEXT);
+            ui.textRight(String.valueOf(config.fallingStarsLifetime), px + pw - 4, cy, Ui.DIM);
+            config.fallingStarsLifetime = ui.slider("visual:sky:stars-lifetime", px + 4, cy + 13, pw - 8, config.fallingStarsLifetime, 1, 5);
+            cy += 34;
+            if (oldSpeed != config.fallingStarsSpeed || oldSize != config.fallingStarsSize
+                    || oldDensity != config.fallingStarsDensity || oldLifetime != config.fallingStarsLifetime) {
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+        }
+        ui.text("Sky style", px + 3, cy, Ui.TEXT);
+        cy += 16;
+        String[] skyStyles = {"IMAGE", "GRADIENT", "NEBULA"};
+        int styleW = (pw - 6) / 3;
+        for (int i = 0; i < skyStyles.length; i++) {
+            String style = skyStyles[i];
+            if (ui.button("visual:sky:style:" + style, px + i * (styleW + 3), cy, styleW, 20,
+                    style.substring(0, 1) + style.substring(1).toLowerCase(java.util.Locale.ROOT),
+                    config.customSkyStyle.equals(style))) {
+                config.customSkyStyle = style;
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+        }
+        cy += 25;
+        cy = ui.paragraph(config.customSkyStyle.equals("IMAGE")
+                ? "Image · your PNG, tinted by the gradient colors below (white = no tint)."
+                : config.customSkyStyle.equals("GRADIENT")
+                ? "Gradient · smooth blend from the Bottom color (horizon) to the Top color (zenith)."
+                : "Nebula · built-in violet gradient. Top/Bottom colors are ignored.",
+                px + 2, cy, pw - 4, Ui.DIM);
         ui.text("Gradient colors · HEX", px + 3, cy, Ui.TEXT);
         cy += 15;
         editColor(ui, "visual:sky:gradient-top", "Top", px + 3, cy, colorW,
@@ -362,6 +409,7 @@ public final class VisualPage {
         boolean oldFractures = shockwaveConfig.shockwaveFractures;
         boolean oldBlockLift = shockwaveConfig.shockwaveBlockLift;
         boolean oldDebris = shockwaveConfig.shockwaveDebris;
+        boolean oldImpact = shockwaveConfig.shockwaveImpact;
         ui.text("Wave Radius", px + 4, cy, Ui.TEXT);
         ui.textRight(shockwaveConfig.shockwaveRadius + " blocks", px + pw - 4, cy, Ui.DIM);
         shockwaveConfig.shockwaveRadius = ui.slider("visual:shockwave:radius", px + 4, cy + 13, pw - 8,
@@ -434,6 +482,9 @@ public final class VisualPage {
         cy += 21;
         ui.text("Particle Debris", px + 4, cy + 2, Ui.TEXT);
         shockwaveConfig.shockwaveDebris = ui.toggle("visual:shockwave:debris", px + pw - 28, cy, shockwaveConfig.shockwaveDebris);
+        cy += 21;
+        ui.text("Landing Impact", px + 4, cy + 2, Ui.TEXT);
+        shockwaveConfig.shockwaveImpact = ui.toggle("visual:shockwave:impact", px + pw - 28, cy, shockwaveConfig.shockwaveImpact);
         cy += 22;
         if (oldShockwaveRadius != shockwaveConfig.shockwaveRadius
                 || oldShockwaveLift != shockwaveConfig.shockwaveLiftHeight
@@ -446,7 +497,8 @@ public final class VisualPage {
                 || oldSound != shockwaveConfig.shockwaveSound
                 || oldFractures != shockwaveConfig.shockwaveFractures
                 || oldBlockLift != shockwaveConfig.shockwaveBlockLift
-                || oldDebris != shockwaveConfig.shockwaveDebris) {
+                || oldDebris != shockwaveConfig.shockwaveDebris
+                || oldImpact != shockwaveConfig.shockwaveImpact) {
             dev.nebula.client.config.NebulaConfig.save();
         }
 
@@ -498,9 +550,7 @@ public final class VisualPage {
         int bottom = y + height - 7;
         float mouseYaw = (float) Math.sin(Math.toRadians(state.cosmeticPreviewRotation)) * 42.0f;
         float mousePitch = (float) Math.cos(Math.toRadians(state.cosmeticPreviewRotation)) * 12.0f;
-        // Pass the live player so the preview captures its entity id; the preview then
-        // renders even when AvatarRenderState.id cannot be resolved to a level entity.
-        CosmeticRenderLayer.beginPreview(player, slot, asset.id());
+        CosmeticRenderLayer.beginPreview(player.getUUID(), slot, asset.id());
         try {
             InventoryScreen.renderEntityInInventoryFollowsMouse(ui.g,
                     left, y + 12, left + boxWidth, bottom,
@@ -576,6 +626,53 @@ public final class VisualPage {
         }
         ui.text("LIVE CONFIG PREVIEW", x + 8, y + 6, Ui.DIM);
     }
+
+    /**
+     * Per-item placement sliders. They edit the same {@link CosmeticTransformStore} entry the render
+     * layer reads, so the preview above and the equipped cosmetic in the world always match.
+     */
+    private static int placementControls(Ui ui, UiState st, int px, int cy, int pw,
+                                         CosmeticAssetManager.CosmeticAsset asset) {
+        CosmeticTransform t = CosmeticTransformStore.get(asset);
+        cy = ui.section("Placement · this item only", px, cy, pw);
+        int[] before = {
+                pct(t.uniform()), pct(t.scaleX()), pct(t.scaleY()), pct(t.scaleZ()),
+                half(t.posX()), half(t.posY()), half(t.posZ()),
+                Math.round(t.rotX()), Math.round(t.rotY()), Math.round(t.rotZ())};
+        int[] v = before.clone();
+        String id = "visual:cosmetic:place:";
+        v[0] = placementSlider(ui, id + "uniform", "Uniform scale", v[0] + "%", px, cy, pw, v[0], 5, 400); cy += 32;
+        v[1] = placementSlider(ui, id + "sx", "Scale X", v[1] + "%", px, cy, pw, v[1], 5, 400); cy += 32;
+        v[2] = placementSlider(ui, id + "sy", "Scale Y", v[2] + "%", px, cy, pw, v[2], 5, 400); cy += 32;
+        v[3] = placementSlider(ui, id + "sz", "Scale Z", v[3] + "%", px, cy, pw, v[3], 5, 400); cy += 32;
+        v[4] = placementSlider(ui, id + "px", "Position X", (v[4] / 2.0f) + " px", px, cy, pw, v[4], -64, 64); cy += 32;
+        v[5] = placementSlider(ui, id + "py", "Position Y (up)", (v[5] / 2.0f) + " px", px, cy, pw, v[5], -64, 64); cy += 32;
+        v[6] = placementSlider(ui, id + "pz", "Position Z", (v[6] / 2.0f) + " px", px, cy, pw, v[6], -64, 64); cy += 32;
+        v[7] = placementSlider(ui, id + "rx", "Rotation X", v[7] + "°", px, cy, pw, v[7], -180, 180); cy += 32;
+        v[8] = placementSlider(ui, id + "ry", "Rotation Y", v[8] + "°", px, cy, pw, v[8], -180, 180); cy += 32;
+        v[9] = placementSlider(ui, id + "rz", "Rotation Z", v[9] + "°", px, cy, pw, v[9], -180, 180); cy += 34;
+        if (!java.util.Arrays.equals(before, v)) {
+            CosmeticTransformStore.set(asset.id(), new CosmeticTransform(
+                    v[4] / 2.0f, v[5] / 2.0f, v[6] / 2.0f, v[7], v[8], v[9],
+                    v[1] / 100.0f, v[2] / 100.0f, v[3] / 100.0f, v[0] / 100.0f));
+        }
+        if (ui.button("visual:cosmetic:reset-placement", px, cy, pw, 20,
+                "Reset to original size & position", false)) {
+            CosmeticTransformStore.reset(asset.id());
+            st.toast("Placement reset", false);
+        }
+        return cy + 28;
+    }
+
+    private static int placementSlider(Ui ui, String id, String label, String value, int px, int cy, int pw,
+                                       int current, int min, int max) {
+        ui.text(label, px + 4, cy, Ui.TEXT);
+        ui.textRight(value, px + pw - 4, cy, Ui.DIM);
+        return ui.slider(id, px + 4, cy + 13, pw - 8, Math.max(min, Math.min(max, current)), min, max);
+    }
+
+    private static int pct(float scale) { return Math.round(scale * 100.0f); }
+    private static int half(float pixels) { return Math.round(pixels * 2.0f); }
 
     private static void editColor(Ui ui, String id, String label, int x, int y, int width,
                                   int current, java.util.function.IntConsumer setter) {

@@ -10,6 +10,7 @@ import dev.nebula.client.runtime.NebulaPacketRuntime;
 import dev.nebula.client.visual.cosmetic.CosmeticAssetManager;
 import dev.nebula.client.visual.cosmetic.CosmeticTextureManager;
 import dev.nebula.client.visual.cosmetic.CosmeticLoadoutManager;
+import dev.nebula.client.visual.cosmetic.CosmeticTransformStore;
 import dev.nebula.client.visual.cosmetic.CosmeticRenderLayer;
 import dev.nebula.client.visual.cosmetic.CosmeticTrail;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
@@ -19,6 +20,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.sky.CyberspaceRenderer;
+import dev.nebula.client.visual.VisualDiagnostics;
 import dev.nebula.client.visual.sky.FallingStarsOverlay;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,6 +35,7 @@ public final class NebulaClient implements ClientModInitializer {
         CustomSkyAssets.initialize();
         int cosmetics = CosmeticAssetManager.reload();
         CosmeticLoadoutManager.reload();
+        CosmeticTransformStore.reload();
         CosmeticRenderLayer.register();
         LOGGER.info("Loaded {} cosmetic definitions from {}", cosmetics, CosmeticAssetManager.directory());
         if (!CosmeticAssetManager.errors().isEmpty()) {
@@ -50,22 +53,17 @@ public final class NebulaClient implements ClientModInitializer {
             CyberspaceRenderer.close();
             FallingStarsOverlay.close();
             CustomSkyAssets.close();
+            CosmeticTransformStore.flush();
         });
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             CustomSkyAssets.tick();
-            // Sky animation must advance on the client tick, never inside the sky
-            // render pass: both of these mutate NativeImage pixels and upload them.
-            if (NebulaConfig.get().cyberspaceEnabled) {
-                CyberspaceRenderer.tick();
-                CyberspaceRenderer.uploadPending();
-            }
-            if (NebulaConfig.get().fallingStarsEnabled) {
-                FallingStarsOverlay.tick();
-            }
+            CustomSkyRenderer.prepare(client);
+            VisualDiagnostics.tick(client);
             CosmeticAssetManager.tick();
             CosmeticTextureManager.tick();
+            CosmeticTransformStore.tick();
             CosmeticTrail.tick(client);
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
