@@ -82,7 +82,7 @@ public final class CyberspaceAtmosphereRenderer {
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + i * 0.71);
-            int alpha = (int) (baseAlpha * (0.35 + pulse * 0.45));
+            int alpha = (int) (baseAlpha * (0.58 + pulse * 0.42));
             line(out, pose, x, cy + 1.5, z, x, cy + 11.0, z,
                     argb(alpha, 105, 205, 255));
         }
