@@ -12,6 +12,7 @@
     "MouseHandlerMixin",
     "EntityGlowMixin",
     "EntityRendererMixin",
+    "LivingEntityRendererMixin",
     "LevelRendererMixin",
     "ItemStackMixin",
     "ClientPacketListenerMixin",
