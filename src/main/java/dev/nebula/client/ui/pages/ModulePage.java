@@ -280,6 +280,16 @@ public final class ModulePage {
         NebulaConfig cfg = ui.cfg;
 
         if (page == Page.CUSTOM_SKY) {
+            cy = ui.section("Custom Sky", px, cy, pw);
+            boolean skyEnabled = ui.toggle("custom-sky:enabled", px + pw - 30, cy + 1, cfg.customSkyEnabled);
+            ui.text("Enable Custom Sky", px + 3, cy + 4, Ui.TEXT);
+            if (skyEnabled != cfg.customSkyEnabled) {
+                cfg.customSkyEnabled = skyEnabled;
+                cfg.moduleStates.put("custom_sky", skyEnabled);
+                save(cfg);
+                st.toast(skyEnabled ? "Custom Sky enabled" : "Custom Sky disabled", false);
+            }
+            cy += 25;
             cy = ui.section("Sky presets", px, cy, pw);
             String[] presets = {"cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus", "custom"};
             String[] labels = {"Cosmic Sunset", "Milky Way", "Blue Nebula", "Anime Cumulus", "Custom"};
