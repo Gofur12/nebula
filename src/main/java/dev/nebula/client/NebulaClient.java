@@ -39,6 +39,7 @@ public final class NebulaClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
+            dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
         });
 
