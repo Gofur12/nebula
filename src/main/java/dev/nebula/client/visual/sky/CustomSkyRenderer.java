@@ -46,7 +46,7 @@ public final class CustomSkyRenderer {
     private static final int GALACTIC_ARM_COUNT = 2;
     private static final int GALACTIC_ARM_SEGMENTS = 96;
     private static final int AURORA_SEGMENTS = 96;
-    private static final int AURORA_BANDS = 2;
+    private static final int AURORA_BANDS = 4;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
@@ -108,11 +108,14 @@ public final class CustomSkyRenderer {
         long time = minecraft.level == null ? 18_000L : minecraft.level.getDayTime();
         float phase = (time % 24_000L) / 24_000.0F;
         float solar = (float) Math.sin(phase * Math.PI * 2.0D);
-        float daylight = smoothstep(-0.12F, 0.28F, solar);
-        float twilight = (float) Math.pow(1.0F - Math.min(1.0F, Math.abs(solar)), 5.0D);
-        float red = lerp(0.010F, 0.040F, daylight) + twilight * 0.045F;
-        float green = lerp(0.004F, 0.025F, daylight) + twilight * 0.006F;
-        float blue = lerp(0.022F, 0.105F, daylight) + twilight * 0.030F;
+        // This value is used only for LevelRenderer's color/depth clear.
+        // Keep daytime luminance healthy: do not turn the world lighting down.
+        float daylight = smoothstep(-0.18F, 0.35F, solar);
+        float twilight = (float) Math.pow(
+                1.0F - Math.min(1.0F, Math.abs(solar)), 7.0D);
+        float red = lerp(0.010F, 0.245F, daylight) + twilight * 0.205F;
+        float green = lerp(0.006F, 0.125F, daylight) + twilight * 0.045F;
+        float blue = lerp(0.028F, 0.405F, daylight) + twilight * 0.135F;
         return new Vector4f(red, green, blue, 1.0F);
     }
 
@@ -310,7 +313,7 @@ public final class CustomSkyRenderer {
                         new Vector4f(brightness * tintRed * 0.72F,
                                 brightness * tintGreen * 0.92F,
                                 brightness * tintBlue * 1.18F,
-                                opacity * nightFactor * 0.62F),
+                                opacity * nightFactor * 0.92F),
                         new Vector3f(), new Matrix4f());
                 try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                         () -> "Nebula Night Aurora Curtains", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
@@ -488,7 +491,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer createAuroraCurtains() {
         int vertexCount = AURORA_BANDS * AURORA_SEGMENTS * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
-        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.976F);
+        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.972F);
         Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
         Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
 
@@ -496,28 +499,40 @@ public final class CustomSkyRenderer {
             BufferBuilder builder = new BufferBuilder(
                     bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (int band = 0; band < AURORA_BANDS; band++) {
-                float phase = band * 2.15F + 0.7F;
-                float baseY = 8.0F + band * 5.2F;
-                int red = band == 0 ? 105 : 142;
-                int green = band == 0 ? 92 : 118;
+                float phase = band * 1.47F + 0.7F;
+                float baseY = 8.0F + band * 3.8F;
+                int red = band < 2 ? 72 + band * 18 : 105 + band * 10;
+                int green = band < 2 ? 205 + band * 18 : 112 + band * 18;
                 int blue = 255;
                 for (int segment = 0; segment < AURORA_SEGMENTS; segment++) {
                     float t0 = (float) segment / AURORA_SEGMENTS;
                     float t1 = (float) (segment + 1) / AURORA_SEGMENTS;
-                    float x0 = (t0 - 0.5F) * 64.0F;
-                    float x1 = (t1 - 0.5F) * 64.0F;
-                    float wave0 = (float) Math.sin(t0 * Math.PI * 3.0D + phase);
-                    float wave1 = (float) Math.sin(t1 * Math.PI * 3.0D + phase);
-                    float lower0 = baseY + wave0 * 1.8F;
-                    float lower1 = baseY + wave1 * 1.8F;
-                    float upper0 = lower0 + 4.0F + 2.2F * (float) Math.sin(t0 * Math.PI * 2.0D + phase);
-                    float upper1 = lower1 + 4.0F + 2.2F * (float) Math.sin(t1 * Math.PI * 2.0D + phase);
-                    int edgeAlpha0 = Math.round(4.0F + 12.0F * (float) Math.sin(Math.PI * t0));
-                    int edgeAlpha1 = Math.round(4.0F + 12.0F * (float) Math.sin(Math.PI * t1));
-                    addNebulaVertex(builder, center, right, up, x0, lower0, red, green, blue, edgeAlpha0);
-                    addNebulaVertex(builder, center, right, up, x0, upper0, red, green, blue, edgeAlpha0 / 2);
-                    addNebulaVertex(builder, center, right, up, x1, upper1, red, green, blue, edgeAlpha1 / 2);
-                    addNebulaVertex(builder, center, right, up, x1, lower1, red, green, blue, edgeAlpha1);
+                    float x0 = (t0 - 0.5F) * 92.0F;
+                    float x1 = (t1 - 0.5F) * 92.0F;
+                    float wave0 = (float) Math.sin(t0 * Math.PI * 3.0D + phase)
+                            + 0.32F * (float) Math.sin(t0 * Math.PI * 7.0D + phase * 1.8F);
+                    float wave1 = (float) Math.sin(t1 * Math.PI * 3.0D + phase)
+                            + 0.32F * (float) Math.sin(t1 * Math.PI * 7.0D + phase * 1.8F);
+                    float lower0 = baseY + wave0 * 2.8F;
+                    float lower1 = baseY + wave1 * 2.8F;
+                    float upper0 = lower0 + 8.0F + 4.5F
+                            * (float) Math.sin(t0 * Math.PI * 2.0D + phase);
+                    float upper1 = lower1 + 8.0F + 4.5F
+                            * (float) Math.sin(t1 * Math.PI * 2.0D + phase);
+                    float envelope0 = (float) Math.pow(Math.sin(Math.PI * t0), 0.7D);
+                    float envelope1 = (float) Math.pow(Math.sin(Math.PI * t1), 0.7D);
+                    int lowerAlpha0 = Math.round((34.0F + 78.0F * envelope0));
+                    int lowerAlpha1 = Math.round((34.0F + 78.0F * envelope1));
+                    int upperAlpha0 = Math.round(lowerAlpha0 * 0.62F);
+                    int upperAlpha1 = Math.round(lowerAlpha1 * 0.62F);
+                    addNebulaVertex(builder, center, right, up,
+                            x0, lower0, red, green, blue, lowerAlpha0);
+                    addNebulaVertex(builder, center, right, up,
+                            x0, upper0, red, green, blue, upperAlpha0);
+                    addNebulaVertex(builder, center, right, up,
+                            x1, upper1, red, green, blue, upperAlpha1);
+                    addNebulaVertex(builder, center, right, up,
+                            x1, lower1, red, green, blue, lowerAlpha1);
                 }
             }
             try (MeshData mesh = builder.buildOrThrow()) {
