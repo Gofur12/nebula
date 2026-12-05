@@ -246,11 +246,11 @@ public final class CyberspaceRenderer {
                                     double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
         // not simply a second set of square grid lines.
-        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
+        int spacing = 1;
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
-                if ((hash & 3L) == 0L) continue;
+                if ((hash & 7L) == 0L) continue;
                 int length = 2 + (int) ((hash >>> 5) & 3L);
                 boolean east = (hash & 8L) == 0L;
                 double sx = x + 0.32 + ((hash >>> 12) & 1L) * 0.22;
@@ -263,20 +263,20 @@ public final class CyberspaceRenderer {
                 int violet = argb(a, 188 + (int)(pulse * 45), 105 + (int)(pulse * 65), 255);
                 double sy = terrainSurfaceY(mc, (int) Math.floor(sx), (int) Math.floor(sz)) + 0.19;
                 double ey = terrainSurfaceY(mc, (int) Math.floor(ex), (int) Math.floor(ez)) + 0.19;
-                line(out, pose, sx, sy, sz, ex, ey, ez, violet);
+                glowLine(out, pose, sx, sy, sz, ex, ey, ez, violet);
 
                 // A perpendicular branch and a short terminal cap make the trace visibly fork.
                 double branchX = east ? sx + length * 0.55 : ex;
                 double branchZ = east ? ez : sz + length * 0.55;
                 double branchEndX = branchX + (east ? 0.0 : 1.15);
                 double branchEndZ = branchZ + (east ? 1.15 : 0.0);
-                line(out, pose, branchX, terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19, branchZ,
+                glowLine(out, pose, branchX, terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19, branchZ,
                         branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ,
                         argb((int)(a * 0.88), 75, 220, 255));
                 if (east) {
-                    line(out, pose, ex, ey, ez, ex + 0.55, terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez, argb((int)(a * 0.75), 105, 205, 255));
+                    glowLine(out, pose, ex, ey, ez, ex + 0.55, terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez, argb((int)(a * 0.75), 105, 205, 255));
                 } else {
-                    line(out, pose, ex, ey, ez, ex, terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
+                    glowLine(out, pose, ex, ey, ez, ex, terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
                 }
 
                 // Bright junctions are larger than the old tiny grid intersections.
@@ -614,11 +614,11 @@ public final class CyberspaceRenderer {
                 Math.min(255, g + 18), Math.min(255, b + 8));
         VertexConsumer consumer = out.getBuffer(RenderTypes.LINES);
         consumer.addVertex(pose, (float) x1, (float) y1 + 0.012F, (float) z1)
-                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(7.0F);
+                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(10.0F);
         consumer.addVertex(pose, (float) x2, (float) y2 + 0.012F, (float) z2)
                 .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(7.0F);
         consumer.addVertex(pose, (float) x1, (float) y1 + 0.018F, (float) z1)
-                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(4.0F);
+                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(6.0F);
         consumer.addVertex(pose, (float) x2, (float) y2 + 0.018F, (float) z2)
                 .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(4.0F);
         line(out, pose, x1, y1 + 0.024, z1, x2, y2 + 0.024, z2,
