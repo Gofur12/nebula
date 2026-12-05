@@ -959,8 +959,12 @@ public final class CustomSkyRenderer {
                     bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             for (int cloud = 0; cloud < NEBULA_COUNT; cloud++) {
-                double y = random.nextDouble() * 2.0D - 1.0D;
                 double azimuth = random.nextDouble() * Math.PI * 2.0D;
+                double y = "milky_way".equals(preset)
+                        ? Math.max(-0.34D, Math.min(0.34D, random.nextGaussian() * 0.105D))
+                        : Math.max(-0.88D, Math.min(0.88D,
+                                ("blue_nebula".equals(preset) ? 0.24D : -0.18D)
+                                        + random.nextGaussian() * ("blue_nebula".equals(preset) ? 0.34D : 0.38D)));
                 double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
                 Vector3f normal = new Vector3f(
                         (float) (ring * Math.cos(azimuth)),
@@ -973,6 +977,8 @@ public final class CustomSkyRenderer {
                 Vector3f up = normal.cross(right, new Vector3f()).normalize();
                 Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.982F);
                 float extent = 5.0F + random.nextFloat() * 8.0F;
+                if ("milky_way".equals(preset)) extent *= 1.45F;
+                else if ("blue_nebula".equals(preset)) extent *= 1.25F;
                 float phase = random.nextFloat() * (float) (Math.PI * 2.0D);
                 float twist = random.nextFloat() * (float) (Math.PI * 2.0D);
 
