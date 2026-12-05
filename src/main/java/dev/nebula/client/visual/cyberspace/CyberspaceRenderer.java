@@ -139,6 +139,8 @@ public final class CyberspaceRenderer {
             }
         }
 
+        drawTransitionBoundary(mc, lines, pose, minX, maxX, minZ, maxZ,
+                time, speed, opacity);
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
@@ -164,6 +166,42 @@ public final class CyberspaceRenderer {
     private static double terrainSurfaceY(Minecraft mc, int x, int z) {
         // Heightmap queries only read the client world's already available terrain data.
         return mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + SURFACE_OFFSET;
+    }
+
+    /**
+     * Bright perimeter separating the transformed circuit field from the untouched world.
+     * The two animated strokes follow terrain height so the transition remains grounded.
+     */
+    private static void drawTransitionBoundary(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+                                               int minX, int maxX, int minZ, int maxZ,
+                                               double time, double speed, double opacity) {
+        double pulse = 0.72 + 0.28 * Math.sin(time * speed * 2.0);
+        int core = argb((int) (opacity * (185.0 + pulse * 65.0)), 238, 232, 255);
+        int aura = argb((int) (opacity * (72.0 + pulse * 68.0)), 155, 105, 255);
+        int left = minX + 1;
+        int right = maxX - 1;
+        int near = minZ + 1;
+        int far = maxZ - 1;
+        for (int x = left; x < right; x++) {
+            double y0 = terrainSurfaceY(mc, x, near) + 0.045;
+            double y1 = terrainSurfaceY(mc, x + 1, near) + 0.045;
+            line(out, pose, x, y0, near, x + 1, y1, near, core);
+            line(out, pose, x, y0 + 0.018, near, x + 1, y1 + 0.018, near, aura);
+            y0 = terrainSurfaceY(mc, x, far) + 0.045;
+            y1 = terrainSurfaceY(mc, x + 1, far) + 0.045;
+            line(out, pose, x, y0, far, x + 1, y1, far, core);
+            line(out, pose, x, y0 + 0.018, far, x + 1, y1 + 0.018, far, aura);
+        }
+        for (int z = near; z < far; z++) {
+            double y0 = terrainSurfaceY(mc, left, z) + 0.045;
+            double y1 = terrainSurfaceY(mc, left, z + 1) + 0.045;
+            line(out, pose, left, y0, z, left, y1, z + 1, core);
+            line(out, pose, left, y0 + 0.018, z, left, y1 + 0.018, z + 1, aura);
+            y0 = terrainSurfaceY(mc, right, z) + 0.045;
+            y1 = terrainSurfaceY(mc, right, z + 1) + 0.045;
+            line(out, pose, right, y0, z, right, y1, z + 1, core);
+            line(out, pose, right, y0 + 0.018, z, right, y1 + 0.018, z + 1, aura);
+        }
     }
 
     private static void drawDigitalParticles(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
