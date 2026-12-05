@@ -80,6 +80,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer starBuffer;
     private static GpuBuffer dustBuffer;
     private static GpuBuffer coreGlowBuffer;
+    private static GpuBuffer coreHaloBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
@@ -100,6 +101,7 @@ public final class CustomSkyRenderer {
             if (starBuffer == null) starBuffer = createStarfield();
             if (dustBuffer == null) dustBuffer = createCosmicDust();
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
+            if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
@@ -191,6 +193,30 @@ public final class CustomSkyRenderer {
                     RenderSystem.bindDefaultUniforms(pass);
                     pass.setUniform("DynamicTransforms", coreTransforms);
                     pass.setVertexBuffer(0, coreGlowBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = CORE_GLOW_RINGS * CORE_GLOW_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+
+                // A wider, dimmer halo sits slightly behind the central glow,
+                // adding a second depth cue without a texture or extra shader.
+                modelView.pushMatrix();
+                modelView.scale(1.035F + (corePulse - 1.0F) * 0.45F,
+                        1.035F + (corePulse - 1.0F) * 0.45F, 1.0F);
+                GpuBufferSlice haloTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed * 0.78F,
+                                brightness * tintGreen * 0.82F,
+                                brightness * tintBlue * 1.08F, opacity * 0.38F),
+                        new Vector3f(), new Matrix4f());
+                modelView.popMatrix();
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Diffuse Core Halo", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", haloTransforms);
+                    pass.setVertexBuffer(0, coreHaloBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
                     int indexCount = CORE_GLOW_RINGS * CORE_GLOW_SEGMENTS * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
@@ -378,6 +404,45 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Cosmic Core Glow", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static GpuBuffer createCoreHalo() {
+        int vertexCount = CORE_GLOW_RINGS * CORE_GLOW_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        float[] radii = {0.0F, 0.16F, 0.34F, 0.56F, 0.78F, 1.0F, 1.22F};
+        int[] alpha = {15, 17, 14, 9, 4, 1, 0};
+        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.974F);
+        Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
+        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int ring = 0; ring < CORE_GLOW_RINGS; ring++) {
+                float inner = radii[ring] * 15.0F;
+                float outer = radii[ring + 1] * 15.0F;
+                for (int segment = 0; segment < CORE_GLOW_SEGMENTS; segment++) {
+                    double a0 = Math.PI * 2.0D * segment / CORE_GLOW_SEGMENTS;
+                    double a1 = Math.PI * 2.0D * (segment + 1) / CORE_GLOW_SEGMENTS;
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a0) * inner, (float) Math.sin(a0) * inner,
+                            130, 105, 235, alpha[ring]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a0) * outer, (float) Math.sin(a0) * outer,
+                            130, 105, 235, alpha[ring + 1]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a1) * outer, (float) Math.sin(a1) * outer,
+                            130, 105, 235, alpha[ring + 1]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a1) * inner, (float) Math.sin(a1) * inner,
+                            130, 105, 235, alpha[ring]);
+                }
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Diffuse Core Halo", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -787,6 +852,10 @@ public final class CustomSkyRenderer {
         if (coreGlowBuffer != null) {
             coreGlowBuffer.close();
             coreGlowBuffer = null;
+        }
+        if (coreHaloBuffer != null) {
+            coreHaloBuffer.close();
+            coreHaloBuffer = null;
         }
         if (dustBuffer != null) {
             dustBuffer.close();
