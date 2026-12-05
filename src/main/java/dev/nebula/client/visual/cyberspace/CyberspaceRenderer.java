@@ -366,8 +366,30 @@ public final class CyberspaceRenderer {
                         cx - insetX, y1 + 0.012, cz + insetZ, edge);
                 line(out, pose, cx - insetX, y1 + 0.012, cz + insetZ,
                         cx - insetX, y1 + 0.012, cz - insetZ, edge);
-                circuitNode(out, pose, cx, y1 + 0.025, cz, 0.11,
-                        argb((int)(opacity * (165 + pulse * 90)), 225, 220, 255));
+                // Raised secondary die: a smaller 3D package sits above the main chip,
+                // matching the stacked electronic components visible in the reference frames.
+                double dieHalfX = width * 0.19;
+                double dieHalfZ = depth * 0.19;
+                double dieBase = y1 + 0.045;
+                double dieTop = y1 + 0.16;
+                double dx0 = cx - dieHalfX;
+                double dx1 = cx + dieHalfX;
+                double dz0 = cz - dieHalfZ;
+                double dz1 = cz + dieHalfZ;
+                line(out, pose, dx0, dieBase, dz0, dx1, dieBase, dz0, body);
+                line(out, pose, dx1, dieBase, dz0, dx1, dieBase, dz1, body);
+                line(out, pose, dx1, dieBase, dz1, dx0, dieBase, dz1, body);
+                line(out, pose, dx0, dieBase, dz1, dx0, dieBase, dz0, body);
+                line(out, pose, dx0, dieTop, dz0, dx1, dieTop, dz0, edge);
+                line(out, pose, dx1, dieTop, dz0, dx1, dieTop, dz1, edge);
+                line(out, pose, dx1, dieTop, dz1, dx0, dieTop, dz1, edge);
+                line(out, pose, dx0, dieTop, dz1, dx0, dieTop, dz0, edge);
+                line(out, pose, dx0, dieBase, dz0, dx0, dieTop, dz0, edge);
+                line(out, pose, dx1, dieBase, dz0, dx1, dieTop, dz0, edge);
+                line(out, pose, dx1, dieBase, dz1, dx1, dieTop, dz1, edge);
+                line(out, pose, dx0, dieBase, dz1, dx0, dieTop, dz1, edge);
+                circuitNode(out, pose, cx, dieTop + 0.012, cz, 0.075,
+                        argb((int)(opacity * (185 + pulse * 70)), 225, 235, 255));
                 drawn++;
             }
         }
