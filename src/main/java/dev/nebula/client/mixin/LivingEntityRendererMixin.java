@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -25,9 +25,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
     @Shadow protected EntityModel<?> model;
+    @Shadow protected abstract void setupRotations(LivingEntityRenderState state, PoseStack poseStack,
+                                                   float bodyRot, float entityScale);
+    @Shadow protected abstract void scale(LivingEntityRenderState state, PoseStack poseStack);
 
     @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
-    private void nebula$submitCyberspaceHologram(EntityRenderState renderState, PoseStack poseStack,
+    private void nebula$submitCyberspaceHologram(LivingEntityRenderState renderState, PoseStack poseStack,
                                                   SubmitNodeCollector collector,
                                                   CameraRenderState camera,
                                                   CallbackInfo ci) {
@@ -35,6 +38,18 @@ public abstract class LivingEntityRendererMixin {
 
         NebulaConfig cfg = NebulaConfig.get();
         if (!cfg.cyberspaceEnabled || !cfg.cyberspaceHologramEnabled) return;
+
+        // Mirror LivingEntityRenderer.submit's model transform before replacing vanilla geometry.
+        // The previous hook ran at HEAD with the raw entity pose, so the projection was detached
+        // from the avatar transform even when the injection matched.
+        poseStack.pushPose();
+        float entityScale = renderState.scale;
+        poseStack.scale(entityScale, entityScale, entityScale);
+        setupRotations(renderState, poseStack, renderState.bodyRot, entityScale);
+        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        scale(renderState, poseStack);
+        poseStack.translate(0.0F, -1.501F, 0.0F);
+        this.model.setupAnim(renderState);
 
         float phase = (System.nanoTime() / 1_000_000_000.0F)
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
@@ -73,6 +88,7 @@ public abstract class LivingEntityRendererMixin {
 
         // Replace the vanilla textured player and its render layers with the projection.
         // This prevents a normal skin/model from showing through the hologram.
+        poseStack.popPose();
         ci.cancel();
     }
 
