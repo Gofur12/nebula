@@ -105,6 +105,15 @@ public final class NebulaConfig {
     public int cyberspaceEffectDensity = 65;    // 25..100
     public int cyberspaceFogIntensity = 70;     // 0..100
 
+    // ---- Lyrics module ----
+    public boolean lyricsEnabled = false;
+    public String lyricsPlacement = "sky"; // sky or camera
+    public String lyricsStyle = "cinematic";
+    public int lyricsScale = 100; // 50..200 percent
+    public int lyricsOpacity = 90; // 0..100 percent
+    public int lyricsYOffset = 0; // -100..100
+    public int lyricsLineSpacing = 100; // 70..160 percent
+
     // ---- Shockwave tuning ----
 
     // ---- Custom Sky ----
@@ -270,6 +279,13 @@ public final class NebulaConfig {
         cyberspaceHologramEnabled = d.cyberspaceHologramEnabled;
         cyberspaceHologramOpacity = d.cyberspaceHologramOpacity;
         cyberspacePlayerSkinOpacity = d.cyberspacePlayerSkinOpacity;
+        lyricsEnabled = d.lyricsEnabled;
+        lyricsPlacement = d.lyricsPlacement;
+        lyricsStyle = d.lyricsStyle;
+        lyricsScale = d.lyricsScale;
+        lyricsOpacity = d.lyricsOpacity;
+        lyricsYOffset = d.lyricsYOffset;
+        lyricsLineSpacing = d.lyricsLineSpacing;
         cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
@@ -379,6 +395,13 @@ public final class NebulaConfig {
         cyberspaceHologramEnabled = p.cyberspaceHologramEnabled;
         cyberspaceHologramOpacity = p.cyberspaceHologramOpacity;
         cyberspacePlayerSkinOpacity = p.cyberspacePlayerSkinOpacity;
+        lyricsEnabled = p.lyricsEnabled;
+        lyricsPlacement = p.lyricsPlacement;
+        lyricsStyle = p.lyricsStyle;
+        lyricsScale = p.lyricsScale;
+        lyricsOpacity = p.lyricsOpacity;
+        lyricsYOffset = p.lyricsYOffset;
+        lyricsLineSpacing = p.lyricsLineSpacing;
         cyberspaceAnimationSpeed = p.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = p.cyberspaceEffectDensity;
@@ -445,6 +468,12 @@ public final class NebulaConfig {
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
         cyberspaceHologramOpacity = clamp(cyberspaceHologramOpacity, 0, 100);
         cyberspacePlayerSkinOpacity = clamp(cyberspacePlayerSkinOpacity, 0, 100);
+        if (!"sky".equals(lyricsPlacement) && !"camera".equals(lyricsPlacement)) lyricsPlacement = "sky";
+        if (!"minimal".equals(lyricsStyle) && !"cinematic".equals(lyricsStyle) && !"neon".equals(lyricsStyle) && !"karaoke".equals(lyricsStyle)) lyricsStyle = "cinematic";
+        lyricsScale = clamp(lyricsScale, 50, 200);
+        lyricsOpacity = clamp(lyricsOpacity, 0, 100);
+        lyricsYOffset = clamp(lyricsYOffset, -100, 100);
+        lyricsLineSpacing = clamp(lyricsLineSpacing, 70, 160);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
         if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
         try {
