@@ -244,27 +244,35 @@ public final class CyberspaceRenderer {
                 double width = 0.72 + ((hash >>> 20) & 3L) * 0.12;
                 double depth = 0.62 + ((hash >>> 24) & 3L) * 0.12;
                 double height = 0.22 + ((hash >>> 28) & 3L) * 0.10;
-                double y0 = terrainSurfaceY(mc, (int) Math.floor(x0 + width * 0.5),
-                        (int) Math.floor(z0 + depth * 0.5)) + 0.06;
-                double y1 = y0 + height;
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.8 + (hash & 1023L) * 0.021);
                 int body = argb((int)(opacity * (105 + pulse * 90)), 105, 76, 174);
-
                 int edge = argb((int)(opacity * (150 + pulse * 100)), 190, 170, 255);
                 int pin = argb((int)(opacity * (125 + pulse * 100)), 105, 220, 255);
 
-                // Four raised corner posts and top/bottom perimeter: a small 3D chip package.
+                // Each package corner samples its own terrain height. The chip now follows slopes
+                // and stepped block surfaces instead of floating on one averaged horizontal base.
                 double[][] corners = {
                         {x0, z0}, {x0 + width, z0},
                         {x0 + width, z0 + depth}, {x0, z0 + depth}
                 };
+                double[] baseY = new double[4];
+                double[] topY = new double[4];
                 for (int c = 0; c < 4; c++) {
-                    double[] a = corners[c];
-                    double[] b = corners[(c + 1) & 3];
-                    line(out, pose, a[0], y0, a[1], b[0], y0, b[1], body);
-                    line(out, pose, a[0], y1, a[1], b[0], y1, b[1], edge);
-                    line(out, pose, a[0], y0, a[1], a[0], y1, a[1], edge);
+                    baseY[c] = terrainSurfaceY(mc, (int) Math.floor(corners[c][0]),
+                            (int) Math.floor(corners[c][1])) + 0.06;
+                    topY[c] = baseY[c] + height;
                 }
+                // Four raised corner posts and a terrain-conforming 3D chip perimeter.
+                for (int c = 0; c < 4; c++) {
+                    int next = (c + 1) & 3;
+                    double[] a = corners[c];
+                    double[] b = corners[next];
+                    line(out, pose, a[0], baseY[c], a[1], b[0], baseY[next], b[1], body);
+                    line(out, pose, a[0], topY[c], a[1], b[0], topY[next], b[1], edge);
+                    line(out, pose, a[0], baseY[c], a[1], a[0], topY[c], a[1], edge);
+                }
+                double y0 = (baseY[0] + baseY[1] + baseY[2] + baseY[3]) * 0.25;
+                double y1 = y0 + height;
 
                 // Small solder pins project outward from each side of the package.
                 for (int p = 1; p <= 2; p++) {
