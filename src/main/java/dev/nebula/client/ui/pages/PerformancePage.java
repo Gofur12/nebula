@@ -130,7 +130,7 @@ public final class PerformancePage {
                 cfg.liquidGlass = false;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 45;
-                applyVideoQuality(mc, true, true, 0.55, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.55, 0);
             }
             case "Low" -> {
                 cfg.quality = 0;
@@ -138,7 +138,7 @@ public final class PerformancePage {
                 cfg.simulationDistance = 5;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 50;
-                applyVideoQuality(mc, true, false, 0.65, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.65, 0);
             }
             case "Balanced" -> {
                 cfg.quality = 1;
@@ -150,7 +150,7 @@ public final class PerformancePage {
                 cfg.liquidGlass = true;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, false, false, 0.80, 2);
+                applyVideoQuality(mc, ParticleStatus.ALL, CloudStatus.FANCY, GraphicsStatus.FANCY, 0.80, 2);
             }
             case "High FPS" -> {
                 cfg.quality = 1;
@@ -158,7 +158,7 @@ public final class PerformancePage {
                 cfg.simulationDistance = 5;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, true, false, 0.70, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.70, 0);
             }
             case "Ultra Performance" -> {
                 // Aggressive profile: reduce chunk work, particles, clouds, entity
@@ -174,7 +174,7 @@ public final class PerformancePage {
                 cfg.blur = 0;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, true, true, 0.50, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.50, 0);
             }
             default -> { return; }
         }
@@ -183,13 +183,14 @@ public final class PerformancePage {
     }
 
     /** Applies real vanilla video options; Nebula quality alone only affects its own UI. */
-    private static void applyVideoQuality(Minecraft mc, boolean minimalParticles,
-                                          boolean cloudsOff, double entityDistance,
-                                          int biomeBlendRadius) {
+    private static void applyVideoQuality(Minecraft mc, ParticleStatus particles,
+                                          CloudStatus clouds, GraphicsStatus graphics,
+                                          double entityDistance, int biomeBlendRadius) {
         if (mc == null || mc.options == null) return;
-        if (minimalParticles) mc.options.particles().set(ParticleStatus.MINIMAL);
-        if (cloudsOff) mc.options.cloudStatus().set(CloudStatus.OFF);
-        mc.options.graphicsMode().set(GraphicsStatus.FAST);
+        // Always set every managed option so switching back from Ultra restores quality.
+        mc.options.particles().set(particles);
+        mc.options.cloudStatus().set(clouds);
+        mc.options.graphicsMode().set(graphics);
         mc.options.entityDistanceScaling().set(entityDistance);
         mc.options.biomeBlendRadius().set(biomeBlendRadius);
     }
