@@ -364,13 +364,16 @@ public final class ModulePage {
             cy += 28;
             java.util.List<String> pngFiles = dev.nebula.client.visual.sky.CustomSkyAssets.presets();
             int pngGap = 4, pngW = (pw - pngGap) / 2;
+            int pngCardHeight = 78;
             for (int i = 0; i < pngFiles.size(); i++) {
                 String file = pngFiles.get(i);
                 String label = file.replace(".png", "").replace('_', ' ');
                 label = java.util.Arrays.stream(label.split(" ")).map(s -> s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1)).collect(java.util.stream.Collectors.joining(" "));
                 int bx = px + (i % 2) * (pngW + pngGap);
-                int by = cy + (i / 2) * 22;
-                if (ui.button("custom-sky:png:" + file, bx, by, pngW, 20, label,
+                int by = cy + (i / 2) * pngCardHeight;
+                dev.nebula.client.visual.sky.CustomSkyPreview.render(
+                        ui.g, bx, by, pngW, 52, file);
+                if (ui.button("custom-sky:png:" + file, bx, by + 54, pngW, 20, label,
                         file.equals(cfg.customSkyTexture))) {
                     cfg.customSkyTexture = file;
                     StringBuilder selectedFile = ui.textBuffer("custom-sky:file");
@@ -379,7 +382,7 @@ public final class ModulePage {
                     save(cfg);
                 }
             }
-            cy += ((pngFiles.size() + 1) / 2) * 22 + 5;
+            cy += ((pngFiles.size() + 1) / 2) * pngCardHeight + 5;
             String selectedLabel = cfg.customSkyTexture.replace(".png", "").replace('_', ' ');
             ui.text("Selected: " + selectedLabel, px + 3, cy, Ui.TEXT);
             cy += 14;
