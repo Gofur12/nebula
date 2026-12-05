@@ -98,6 +98,7 @@ public final class NebulaConfig {
     public boolean cyberspaceEnergyEnabled = true;
     public boolean cyberspaceScanEnabled = true;
     public boolean cyberspaceHologramEnabled = true;
+    public int cyberspaceHologramOpacity = 82; // 0..100 percent
     public int cyberspaceAnimationSpeed = 100; // 25..200 percent
     public int cyberspaceGlowIntensity = 70;   // 0..100
     public int cyberspaceEffectDensity = 65;    // 25..100
@@ -265,6 +266,7 @@ public final class NebulaConfig {
         cyberspaceEnergyEnabled = d.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = d.cyberspaceScanEnabled;
         cyberspaceHologramEnabled = d.cyberspaceHologramEnabled;
+        cyberspaceHologramOpacity = d.cyberspaceHologramOpacity;
         cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
@@ -371,6 +373,7 @@ public final class NebulaConfig {
         cyberspaceEnergyEnabled = p.cyberspaceEnergyEnabled;
         cyberspaceScanEnabled = p.cyberspaceScanEnabled;
         cyberspaceHologramEnabled = p.cyberspaceHologramEnabled;
+        cyberspaceHologramOpacity = p.cyberspaceHologramOpacity;
         cyberspaceAnimationSpeed = p.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = p.cyberspaceEffectDensity;
@@ -434,6 +437,7 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
+        cyberspaceHologramOpacity = clamp(cyberspaceHologramOpacity, 0, 100);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
         if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
         try {
