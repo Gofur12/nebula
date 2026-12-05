@@ -400,7 +400,12 @@ public final class NebulaConfig {
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
         if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
-        customSkyTexture = java.nio.file.Path.of(customSkyTexture).getFileName().toString();
+        try {
+            String fileName = java.nio.file.Path.of(customSkyTexture).getFileName().toString();
+            customSkyTexture = fileName.isBlank() ? "custom.png" : fileName;
+        } catch (java.nio.file.InvalidPathException ignored) {
+            customSkyTexture = "custom.png";
+        }
         customSkyRotation = clamp(customSkyRotation, 0, 360);
         customSkyBrightness = clamp(customSkyBrightness, 0, 200);
         customSkyOpacity = clamp(customSkyOpacity, 0, 100);
