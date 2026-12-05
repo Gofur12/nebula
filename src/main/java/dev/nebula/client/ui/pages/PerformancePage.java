@@ -138,7 +138,7 @@ public final class PerformancePage {
                 cfg.simulationDistance = 5;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 50;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.65, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.65, 0);
             }
             case "Balanced" -> {
                 cfg.quality = 1;
@@ -158,7 +158,7 @@ public final class PerformancePage {
                 cfg.simulationDistance = 5;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.70, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.70, 0);
             }
             case "Ultra Performance" -> {
                 // Aggressive profile: reduce chunk work, particles, clouds, entity
@@ -174,7 +174,7 @@ public final class PerformancePage {
                 cfg.blur = 0;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.50, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.50, 0);
             }
             default -> { return; }
         }
