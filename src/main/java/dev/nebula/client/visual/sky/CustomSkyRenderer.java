@@ -532,7 +532,7 @@ public final class CustomSkyRenderer {
         int color = blendColor(horizonColor, zenithColor, vertical);
         float radius = BASE_RADIUS * 1.012F;
         float cosLat = (float) Math.cos(latitude);
-        int alpha = Math.round(strength * 2.55F);
+        int alpha = 255; // Gradient strength is applied once by the render transform.
         builder.addVertex((float) Math.cos(longitude) * cosLat * radius,
                 y * radius, (float) Math.sin(longitude) * cosLat * radius)
                 .setColor((color >> 16) & 255, (color >> 8) & 255, color & 255, alpha);
