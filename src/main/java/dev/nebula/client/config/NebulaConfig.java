@@ -105,8 +105,16 @@ public final class NebulaConfig {
 
     // ---- Shockwave tuning ----
 
-    // ---- Custom Sky style + Falling Stars tuning ----
-    /** IMAGE = PNG tinted by the gradient, GRADIENT = custom top/bottom colours only, NEBULA = built-in gradient. */
+    // ---- Custom Sky ----
+    public boolean customSkyEnabled = false;
+    public String customSkyPreset = "cosmic_sunset";
+    public String customSkyTexture = "custom.png";
+    public int customSkyRotation = 0;       // 0..360 degrees
+    public int customSkyBrightness = 100;   // 0..200 percent
+    public int customSkyOpacity = 100;      // 0..100 percent
+    public int customSkyScale = 100;        // 25..300 percent
+    public int customSkySpeed = 100;        // 0..300 percent
+    /** Assets are stored in config/nebula/sky/. */
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
     /** Server addresses (host or host:port) whose rules allow Auto / Trigger Bot / Macro modules. */
@@ -249,6 +257,14 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
         cyberspaceFogIntensity = d.cyberspaceFogIntensity;
+        customSkyEnabled = d.customSkyEnabled;
+        customSkyPreset = d.customSkyPreset;
+        customSkyTexture = d.customSkyTexture;
+        customSkyRotation = d.customSkyRotation;
+        customSkyBrightness = d.customSkyBrightness;
+        customSkyOpacity = d.customSkyOpacity;
+        customSkyScale = d.customSkyScale;
+        customSkySpeed = d.customSkySpeed;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -335,6 +351,14 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = p.cyberspaceEffectDensity;
         cyberspaceFogIntensity = p.cyberspaceFogIntensity;
+        customSkyEnabled = p.customSkyEnabled;
+        customSkyPreset = p.customSkyPreset;
+        customSkyTexture = p.customSkyTexture;
+        customSkyRotation = p.customSkyRotation;
+        customSkyBrightness = p.customSkyBrightness;
+        customSkyOpacity = p.customSkyOpacity;
+        customSkyScale = p.customSkyScale;
+        customSkySpeed = p.customSkySpeed;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
@@ -374,6 +398,14 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
+        if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
+        if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
+        customSkyTexture = java.nio.file.Path.of(customSkyTexture).getFileName().toString();
+        customSkyRotation = clamp(customSkyRotation, 0, 360);
+        customSkyBrightness = clamp(customSkyBrightness, 0, 200);
+        customSkyOpacity = clamp(customSkyOpacity, 0, 100);
+        customSkyScale = clamp(customSkyScale, 25, 300);
+        customSkySpeed = clamp(customSkySpeed, 0, 300);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
