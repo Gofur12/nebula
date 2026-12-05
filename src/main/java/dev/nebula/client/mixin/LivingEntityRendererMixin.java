@@ -104,6 +104,27 @@ public abstract class LivingEntityRendererMixin {
                         halfWidth, y, halfDepth + 0.012F, inner);
             }
 
+            // Thin vertical data filaments add holographic volume between scan bands.
+            // Their short bright segments travel independently on each animated body part.
+            int filament = (92 << 24) | 0x007B9FFF;
+            int stream = (205 << 24) | 0x00E8F7FF;
+            float travel = (float) ((phase * 0.19F) % 1.0F);
+            for (int column = 0; column < 3; column++) {
+                float x = (column - 1) * halfWidth * 0.58F;
+                nebula$line(pose, out, x, bottom + 0.025F, -halfDepth - 0.014F,
+                        x, top - 0.025F, -halfDepth - 0.014F, filament);
+                nebula$line(pose, out, x, bottom + 0.025F, halfDepth + 0.014F,
+                        x, top - 0.025F, halfDepth + 0.014F, filament);
+
+                float available = Math.max(0.04F, top - bottom - 0.12F);
+                float streamY = bottom + 0.06F + travel * available;
+                float streamTop = Math.min(top - 0.025F, streamY + 0.085F);
+                nebula$line(pose, out, x, streamY, -halfDepth - 0.018F,
+                        x, streamTop, -halfDepth - 0.018F, stream);
+                nebula$line(pose, out, x, streamY, halfDepth + 0.018F,
+                        x, streamTop, halfDepth + 0.018F, stream);
+            }
+
             int rail = (150 << 24) | 0x009477FF;
             for (float x : new float[]{-halfWidth, halfWidth}) {
                 for (float z : new float[]{-halfDepth, halfDepth}) {
