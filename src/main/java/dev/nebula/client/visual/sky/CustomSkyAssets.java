@@ -4,7 +4,8 @@ import dev.nebula.client.NebulaClient;
 import net.fabricmc.loader.api.FabricLoader;
 
 import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,6 +20,8 @@ import java.util.List;
 public final class CustomSkyAssets {
     public static final long MAX_FILE_BYTES = 32L * 1024L * 1024L;
     public static final int MAX_DIMENSION = 8192;
+    /** Limits decoded image memory to roughly 64 MiB at 4 bytes per pixel. */
+    public static final long MAX_PIXELS = 16L * 1024L * 1024L;
     private static final List<String> PRESETS = List.of(
             "cosmic_sunset", "milky_way", "blue_nebula"
     );
@@ -69,9 +72,23 @@ public final class CustomSkyAssets {
                     || !file.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
                 return false;
             }
-            BufferedImage image = ImageIO.read(file.toFile());
-            return image != null && image.getWidth() > 0 && image.getHeight() > 0
-                    && image.getWidth() <= MAX_DIMENSION && image.getHeight() <= MAX_DIMENSION;
+            try (ImageInputStream input = ImageIO.createImageInputStream(file.toFile())) {
+                if (input == null) return false;
+                var readers = ImageIO.getImageReaders(input);
+                if (!readers.hasNext()) return false;
+                ImageReader reader = readers.next();
+                try {
+                    reader.setInput(input, true, true);
+                    if (!"png".equalsIgnoreCase(reader.getFormatName())) return false;
+                    int width = reader.getWidth(0);
+                    int height = reader.getHeight(0);
+                    return width > 0 && height > 0
+                            && width <= MAX_DIMENSION && height <= MAX_DIMENSION
+                            && (long) width * height <= MAX_PIXELS;
+                } finally {
+                    reader.dispose();
+                }
+            }
         } catch (IOException | RuntimeException e) {
             return false;
         }
