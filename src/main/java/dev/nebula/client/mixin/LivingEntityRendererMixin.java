@@ -44,24 +44,36 @@ public abstract class LivingEntityRendererMixin {
         int accent = (Math.min(245, alpha + 45) << 24) | 0x00F0E9FF;
 
         // Submit each panel using the live model-part transform so limbs follow animation.
-        nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, phase, primary, accent, 24);
-        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.125F, phase + 0.5F, primary, accent, 30);
-        nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, phase + 1.0F, primary, accent, 24);
-        nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, phase + 1.5F, primary, accent, 24);
-        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, phase + 2.0F, primary, accent, 27);
-        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, phase + 2.5F, primary, accent, 27);
+        // Player model coordinates are in sixteenths (pixel-sized model units), not world units.
+        // Use the actual vanilla cuboid proportions so the projection wraps the complete limbs.
+        nebula$submitPart(collector, poseStack, playerModel.head, -8.0F, 0.0F, 4.0F, 4.0F,
+                phase, primary, accent, 34);
+        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 12.0F, 4.0F, 2.0F,
+                phase + 0.5F, primary, accent, 42);
+        nebula$submitPart(collector, poseStack, playerModel.rightArm, -2.0F, 10.0F, 2.0F, 2.0F,
+                phase + 1.0F, primary, accent, 34);
+        nebula$submitPart(collector, poseStack, playerModel.leftArm, -2.0F, 10.0F, 2.0F, 2.0F,
+                phase + 1.5F, primary, accent, 34);
+        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 12.0F, 2.0F, 2.0F,
+                phase + 2.0F, primary, accent, 38);
+        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 12.0F, 2.0F, 2.0F,
+                phase + 2.5F, primary, accent, 38);
 
         // Global scan beam sweeps through the avatar projection.
         collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
-            float scannerY = 0.05F + (float) ((phase * 0.72F) % 1.0F) * 1.65F;
+            float scannerY = (float) ((phase * 5.4F) % 32.0F);
             int beam = (245 << 24) | 0x00F3EAFF;
-            nebula$line(pose, out, -0.42F, scannerY, 0.0F, 0.42F, scannerY, 0.0F, beam);
+            int beamAura = (105 << 24) | 0x00A879FF;
+            // A full-width sweep crosses the avatar from feet to head.
+            nebula$line(pose, out, -4.8F, scannerY, -2.5F, 4.8F, scannerY, -2.5F, beam);
+            nebula$line(pose, out, -4.8F, scannerY, 2.5F, 4.8F, scannerY, 2.5F, beam);
+            nebula$line(pose, out, -4.8F, scannerY + 0.18F, -2.5F, 4.8F, scannerY + 0.18F, -2.5F, beamAura);
         });
     }
 
     private static void nebula$submitPart(SubmitNodeCollector collector, PoseStack stack,
                                            ModelPart part, float bottom, float top,
-                                           float halfDepth, float phase,
+                                           float halfWidth, float halfDepth, float phase,
                                            int primary, int accent, int bands) {
         stack.pushPose();
         part.translateAndRotate(stack);
@@ -70,17 +82,38 @@ public abstract class LivingEntityRendererMixin {
             for (int i = 0; i < bands; i++) {
                 float y = bottom + (i + 0.5F) * step
                         + (float) Math.sin(phase * 1.8F + i * 0.7F) * step * 0.035F;
-                int color = (i % 3 == 0) ? accent : primary;
-                nebula$line(pose, out, -0.25F, y, -halfDepth, 0.25F, y, -halfDepth, color);
-                nebula$line(pose, out, 0.25F, y, -halfDepth, 0.25F, y, halfDepth, color);
-                nebula$line(pose, out, 0.25F, y, halfDepth, -0.25F, y, halfDepth, color);
-                nebula$line(pose, out, -0.25F, y, halfDepth, -0.25F, y, -halfDepth, color);
+                int color = (i % 4 == 0) ? accent : primary;
+
+                // Dense horizontal scan bands wrap all four sides of each model cuboid.
+                nebula$line(pose, out, -halfWidth, y, -halfDepth, halfWidth, y, -halfDepth, color);
+                nebula$line(pose, out, halfWidth, y, -halfDepth, halfWidth, y, halfDepth, color);
+                nebula$line(pose, out, halfWidth, y, halfDepth, -halfWidth, y, halfDepth, color);
+                nebula$line(pose, out, -halfWidth, y, halfDepth, -halfWidth, y, -halfDepth, color);
+
+                // A finer inner pass gives the front/back projection a filled-scan appearance
+                // without textures, quads, or a second copy of the vanilla player model.
+                int inner = (i % 3 == 0) ? accent : primary;
+                nebula$line(pose, out, -halfWidth, y, -halfDepth - 0.012F,
+                        halfWidth, y, -halfDepth - 0.012F, inner);
+                nebula$line(pose, out, -halfWidth, y, halfDepth + 0.012F,
+                        halfWidth, y, halfDepth + 0.012F, inner);
             }
-            int rail = (135 << 24) | 0x009477FF;
-            for (float x : new float[]{-0.25F, 0.25F}) {
+
+            int rail = (150 << 24) | 0x009477FF;
+            for (float x : new float[]{-halfWidth, halfWidth}) {
                 for (float z : new float[]{-halfDepth, halfDepth}) {
                     nebula$line(pose, out, x, bottom, z, x, top, z, rail);
                 }
+            }
+
+            // Short luminous corner ticks make the hologram silhouette readable at distance.
+            float tick = Math.min(1.15F, halfWidth * 0.55F);
+            int corner = (185 << 24) | 0x00E8DDFF;
+            for (float y : new float[]{bottom, top}) {
+                nebula$line(pose, out, -halfWidth, y, -halfDepth, -halfWidth + tick, y, -halfDepth, corner);
+                nebula$line(pose, out, halfWidth, y, -halfDepth, halfWidth - tick, y, -halfDepth, corner);
+                nebula$line(pose, out, -halfWidth, y, halfDepth, -halfWidth + tick, y, halfDepth, corner);
+                nebula$line(pose, out, halfWidth, y, halfDepth, halfWidth - tick, y, halfDepth, corner);
             }
         });
         stack.popPose();
