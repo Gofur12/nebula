@@ -37,8 +37,10 @@ public abstract class BlockModelRendererMixin {
             return wrapper;
         }
 
-        private static int shade(int channel, float factor) {
-            return Math.max(0, Math.min(255, Math.round(channel * factor)));
+        private static int shade(int channel, float factor, int purpleLift) {
+            // Keep the original texture's luminance variation, but lift its darkest values
+            // into a restrained violet-black palette instead of crushing them to pure black.
+            return Math.max(0, Math.min(255, Math.round(channel * factor) + purpleLift));
         }
 
         @Override
@@ -53,8 +55,8 @@ public abstract class BlockModelRendererMixin {
             int red = (color >>> 16) & 0xFF;
             int green = (color >>> 8) & 0xFF;
             int blue = color & 0xFF;
-            delegate.setColor(shade(red, 0.24F), shade(green, 0.19F),
-                    shade(blue, 0.48F), alpha);
+            delegate.setColor(shade(red, 0.22F, 7), shade(green, 0.16F, 3),
+                    shade(blue, 0.42F, 13), alpha);
             return this;
         }
 
