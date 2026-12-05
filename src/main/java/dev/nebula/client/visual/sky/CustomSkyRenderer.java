@@ -145,7 +145,8 @@ public final class CustomSkyRenderer {
 
         // A user panorama is optional: the procedural sky must still render
         // when no PNG has been placed in config/nebula/sky/.
-        DynamicTexture texture = CustomSkyTextureCache.getOrLoad(minecraft);
+        DynamicTexture texture = config.customSkyPngEnabled
+                ? CustomSkyTextureCache.getOrLoad(minecraft) : null;
 
         try {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
@@ -964,7 +965,9 @@ public final class CustomSkyRenderer {
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x4E4542554C414CL);
         float[] radii = {0.0F, 0.16F, 0.36F, 0.60F, 0.82F, 1.0F};
-        int[] alpha = {34, 42, 36, 23, 8, 0};
+        int[] alpha = "anime_cumulus".equals(preset)
+                ? new int[]{158, 194, 164, 92, 28, 0}
+                : new int[]{34, 42, 36, 23, 8, 0};
 
         try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
             BufferBuilder builder = new BufferBuilder(
@@ -1010,7 +1013,7 @@ public final class CustomSkyRenderer {
                 } else if ("blue_nebula".equals(preset)) {
                     cloudRadius *= 1.35F + random.nextFloat() * 0.55F;
                 } else if ("anime_cumulus".equals(preset)) {
-                    cloudRadius *= 0.82F + random.nextFloat() * 0.34F;
+                    cloudRadius *= 1.22F + random.nextFloat() * 0.72F;
                 } else {
                     cloudRadius *= 0.92F + random.nextFloat() * 0.28F;
                 }
@@ -1028,8 +1031,8 @@ public final class CustomSkyRenderer {
                 } else if ("anime_cumulus".equals(preset)) {
                     // Narrow footprint + taller lobes gives a restrained cumulus
                     // silhouette, not giant fantasy storm towers.
-                    aspectX = 0.58F + random.nextFloat() * 0.34F;
-                    aspectY = 1.18F + random.nextFloat() * 0.48F;
+                    aspectX = 0.82F + random.nextFloat() * 0.62F;
+                    aspectY = 1.12F + random.nextFloat() * 0.62F;
                 } else {
                     aspectX = 1.25F + random.nextFloat() * 0.85F;
                     aspectY = 0.42F + random.nextFloat() * 0.38F;
@@ -1123,8 +1126,8 @@ public final class CustomSkyRenderer {
                             double angle0 = Math.PI * 2.0D * segment / NEBULA_SEGMENTS;
                             double angle1 = Math.PI * 2.0D * (segment + 1) / NEBULA_SEGMENTS;
                             float organic = "anime_cumulus".equals(preset) ? 1.0F : 0.0F;
-                            float warp0 = 1.0F + (0.17F + organic * 0.075F) * (float) Math.sin(angle0 * 3.0D + phaseA)
-                                    + (0.085F + organic * 0.035F) * (float) Math.sin(angle0 * 7.0D + phaseB)
+                            float warp0 = 1.0F + (0.17F + organic * 0.13F) * (float) Math.sin(angle0 * 3.0D + phaseA)
+                                    + (0.085F + organic * 0.075F) * (float) Math.sin(angle0 * 7.0D + phaseB)
                                     + 0.045F * (float) Math.sin(angle0 * 11.0D + phaseA * 0.63D + layer);
                             float warp1 = 1.0F + (0.17F + organic * 0.075F) * (float) Math.sin(angle1 * 3.0D + phaseA)
                                     + (0.085F + organic * 0.035F) * (float) Math.sin(angle1 * 7.0D + phaseB)
