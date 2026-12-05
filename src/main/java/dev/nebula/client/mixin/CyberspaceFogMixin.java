@@ -43,9 +43,13 @@ public abstract class CyberspaceFogMixin {
         float intensity = Math.max(0.0F, Math.min(1.0F, cfg.cyberspaceFogIntensity / 100.0F));
         float strength = nebula$opacity * 0.72F * intensity;
         // Deep indigo with a cool cyan lift; blend preserves the world's day/night luminance.
-        float targetR = 0.105F;
-        float targetG = 0.075F;
-        float targetB = 0.245F;
+        double time = now / 1_000_000_000.0;
+        float speed = Math.max(0.25F, Math.min(3.0F, cfg.cyberspaceAnimationSpeed / 100.0F));
+        // Keep the fog hue breathing in phase with the atmosphere lattice renderer.
+        float latticePulse = (float) (0.5 + 0.5 * Math.sin(time * speed * 0.62));
+        float targetR = 0.101F + latticePulse * 0.008F;
+        float targetG = 0.070F + latticePulse * 0.018F;
+        float targetB = 0.225F + latticePulse * 0.035F;
         float daylight = Math.max(0.0F, Math.min(1.0F, skyDarkness));
         targetR += daylight * 0.025F;
         targetG += daylight * 0.035F;
