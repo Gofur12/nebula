@@ -50,15 +50,37 @@ public abstract class EntityRendererMixin<T extends Entity> {
         int purple = Math.max(40, Math.min(255, (int) (185 * alpha)));
         int cyan = Math.max(35, Math.min(255, (int) (225 * alpha)));
         out.setLineWidth(1.5F);
-        for (int band = 0; band < 5; band++) {
-            float y = 0.12F + (height - 0.24F) * band / 4.0F;
-            int a = band == 2 ? cyan : purple;
-            float r = band == 2 ? 0.35F : 0.68F;
-            float g = band == 2 ? 0.82F : 0.35F;
+
+        // Dense horizontal bands reproduce the segmented hologram surface in the reference.
+        // Their alpha alternates so the vanilla skin remains visible between the light strips.
+        int bandCount = Math.max(10, Math.min(18, (int) (height * 8.0F)));
+        for (int band = 0; band < bandCount; band++) {
+            float t = band / (float) (bandCount - 1);
+            float y = 0.10F + (height - 0.20F) * t;
+            float wave = 0.5F + 0.5F * (float) Math.sin(phase * 2.1F + band * 0.72F);
+            boolean accent = band % 4 == 0;
+            int a = Math.max(24, Math.min(190,
+                    (int) ((accent ? 78.0F : 42.0F) + wave * (accent ? 68.0F : 38.0F))));
+            float r = accent ? 0.78F : 0.54F;
+            float g = accent ? 0.56F : 0.43F;
             float b = 1.0F;
-            nebula$holoRect(out, pose, half, y, r, g, b, a);
+            nebula$holoRect(out, pose, half * (accent ? 1.035F : 1.0F), y, r, g, b, a);
         }
-        nebula$holoRect(out, pose, half * 1.015F, scanY, 0.55F, 0.88F, 1.0F, 235);
+
+        // Four faint vertical rails give the scan bands a holographic volume without
+        // changing the player's model, dimensions, or collision.
+        int rail = Math.max(25, Math.min(105, (int) (105.0F * alpha)));
+        nebula$holoLine(out, pose, -half, 0.10F, -half, -half, height - 0.10F, -half,
+                0xFF000000 | (rail << 16) | (rail << 8) | 255);
+        nebula$holoLine(out, pose, half, 0.10F, -half, half, height - 0.10F, -half,
+                0xFF000000 | (rail << 16) | (rail << 8) | 255);
+        nebula$holoLine(out, pose, -half, 0.10F, half, -half, height - 0.10F, half,
+                0xFF000000 | (rail << 16) | (rail << 8) | 255);
+        nebula$holoLine(out, pose, half, 0.10F, half, half, height - 0.10F, half,
+                0xFF000000 | (rail << 16) | (rail << 8) | 255);
+
+        // A brighter scan beam travels continuously from feet to head.
+        nebula$holoRect(out, pose, half * 1.045F, scanY, 0.55F, 0.88F, 1.0F, 235);
         out.setLineWidth(1.0F);
     }
 
