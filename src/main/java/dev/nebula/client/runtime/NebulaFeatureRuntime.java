@@ -122,7 +122,9 @@ public final class NebulaFeatureRuntime {
                 || automaticParticles || fpsBooster;
         if (particles) {
             if (oldParticles == null) oldParticles = mc.options.particles().get();
-            if (!automaticParticles) mc.options.particles().set(ParticleStatus.MINIMAL);
+            if (!automaticParticles && mc.options.particles().get() != ParticleStatus.MINIMAL) {
+                mc.options.particles().set(ParticleStatus.MINIMAL);
+            }
         } else if (oldParticles != null) {
             mc.options.particles().set(oldParticles);
             oldParticles = null;
@@ -132,7 +134,9 @@ public final class NebulaFeatureRuntime {
         boolean entities = enabled("entity_optimization") || autoEntityDistance || fpsBooster;
         if (entities) {
             if (oldEntityDistance == null) oldEntityDistance = mc.options.entityDistanceScaling().get();
-            if (!autoEntityDistance) mc.options.entityDistanceScaling().set(0.5);
+            if (!autoEntityDistance && Double.compare(mc.options.entityDistanceScaling().get(), 0.5) != 0) {
+                mc.options.entityDistanceScaling().set(0.5);
+            }
         } else if (oldEntityDistance != null) {
             mc.options.entityDistanceScaling().set(oldEntityDistance);
             oldEntityDistance = null;
@@ -142,8 +146,8 @@ public final class NebulaFeatureRuntime {
         if (weather) {
             if (oldWeatherRadius == null) oldWeatherRadius = mc.options.weatherRadius().get();
             if (oldHideLightning == null) oldHideLightning = mc.options.hideLightningFlash().get();
-            mc.options.weatherRadius().set(3);
-            mc.options.hideLightningFlash().set(true);
+            if (mc.options.weatherRadius().get() != 3) mc.options.weatherRadius().set(3);
+            if (!mc.options.hideLightningFlash().get()) mc.options.hideLightningFlash().set(true);
         } else if (oldWeatherRadius != null || oldHideLightning != null) {
             if (oldWeatherRadius != null) mc.options.weatherRadius().set(oldWeatherRadius);
             if (oldHideLightning != null) mc.options.hideLightningFlash().set(oldHideLightning);
@@ -154,7 +158,9 @@ public final class NebulaFeatureRuntime {
         boolean clouds = enabled("cloud_optimization") || fpsBooster;
         if (clouds) {
             if (oldCloudStatus == null) oldCloudStatus = mc.options.cloudStatus().get();
-            mc.options.cloudStatus().set(CloudStatus.OFF);
+            if (mc.options.cloudStatus().get() != CloudStatus.OFF) {
+                mc.options.cloudStatus().set(CloudStatus.OFF);
+            }
         } else if (oldCloudStatus != null) {
             mc.options.cloudStatus().set(oldCloudStatus);
             oldCloudStatus = null;
@@ -163,7 +169,7 @@ public final class NebulaFeatureRuntime {
         boolean autoJump = enabled("auto_jump");
         if (autoJump) {
             if (oldAutoJump == null) oldAutoJump = mc.options.autoJump().get();
-            mc.options.autoJump().set(true);
+            if (!mc.options.autoJump().get()) mc.options.autoJump().set(true);
         } else if (oldAutoJump != null) {
             mc.options.autoJump().set(oldAutoJump);
             oldAutoJump = null;
@@ -172,7 +178,7 @@ public final class NebulaFeatureRuntime {
         boolean noVignette = enabled("no_vignette");
         if (noVignette) {
             if (oldVignette == null) oldVignette = mc.options.vignette().get();
-            mc.options.vignette().set(false);
+            if (mc.options.vignette().get()) mc.options.vignette().set(false);
         } else if (oldVignette != null) {
             mc.options.vignette().set(oldVignette);
             oldVignette = null;
@@ -181,7 +187,8 @@ public final class NebulaFeatureRuntime {
         boolean fpsCap = enabled("smooth_fps");
         if (fpsCap) {
             if (oldFrameRateLimit == null) oldFrameRateLimit = mc.options.framerateLimit().get();
-            mc.options.framerateLimit().set(Math.max(30, Math.min(144, NebulaConfig.get().targetUiFps)));
+            int targetLimit = Math.max(30, Math.min(144, NebulaConfig.get().targetUiFps));
+            if (mc.options.framerateLimit().get() != targetLimit) mc.options.framerateLimit().set(targetLimit);
         } else if (oldFrameRateLimit != null) {
             mc.options.framerateLimit().set(oldFrameRateLimit);
             oldFrameRateLimit = null;
@@ -203,7 +210,7 @@ public final class NebulaFeatureRuntime {
             int desired = Math.max(2, Math.min(32, cfg.renderDistance));
             if (fps > 0 && fps < Math.max(30, cfg.targetUiFps - 20)) desired = Math.max(2, current - 1);
             else if (fps >= cfg.targetUiFps && current < desired) desired = Math.min(desired, current + 1);
-            mc.options.renderDistance().set(desired);
+            if (current != desired) mc.options.renderDistance().set(desired);
         } else if (autoRenderWasEnabled) {
             if (oldRenderDistance != null) mc.options.renderDistance().set(oldRenderDistance);
             oldRenderDistance = null;
@@ -216,7 +223,7 @@ public final class NebulaFeatureRuntime {
             int desired = Math.max(5, Math.min(32, cfg.simulationDistance));
             if (fps > 0 && fps < Math.max(30, cfg.targetUiFps - 20)) desired = Math.max(5, current - 1);
             else if (fps >= cfg.targetUiFps && current < desired) desired = Math.min(desired, current + 1);
-            mc.options.simulationDistance().set(desired);
+            if (current != desired) mc.options.simulationDistance().set(desired);
         } else if (autoSimulationWasEnabled) {
             if (oldSimulationDistance != null) mc.options.simulationDistance().set(oldSimulationDistance);
             oldSimulationDistance = null;
@@ -225,14 +232,19 @@ public final class NebulaFeatureRuntime {
 
         if (autoParticles) {
             if (oldParticles == null) oldParticles = mc.options.particles().get();
-            mc.options.particles().set(fps > 0 && fps < cfg.targetUiFps - 15
-                    ? ParticleStatus.MINIMAL : ParticleStatus.DECREASED);
+            ParticleStatus desiredParticles = fps > 0 && fps < cfg.targetUiFps - 15
+                    ? ParticleStatus.MINIMAL : ParticleStatus.DECREASED;
+            if (mc.options.particles().get() != desiredParticles) {
+                mc.options.particles().set(desiredParticles);
+            }
         }
 
         if (autoEntityDistance) {
             if (oldEntityDistance == null) oldEntityDistance = mc.options.entityDistanceScaling().get();
             double desired = fps > 0 && fps < cfg.targetUiFps - 15 ? 0.5 : oldEntityDistance;
-            mc.options.entityDistanceScaling().set(desired);
+            if (Double.compare(mc.options.entityDistanceScaling().get(), desired) != 0) {
+                mc.options.entityDistanceScaling().set(desired);
+            }
         }
     }
 
