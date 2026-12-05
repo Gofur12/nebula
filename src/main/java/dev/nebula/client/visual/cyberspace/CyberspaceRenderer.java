@@ -92,6 +92,9 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
+        // Filled package faces use the quad vertex format. Keep this consumer separate from
+        // LINES: the line format requires LineWidth, while debugQuads does not.
+        VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
@@ -151,7 +154,7 @@ public final class CyberspaceRenderer {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(mc, lines, pose, minX, maxX, minZ, maxZ,
+            drawCircuitComponents(mc, lines, chipFaces, pose, minX, maxX, minZ, maxZ,
                     time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
@@ -293,8 +296,8 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
-                                              int minX, int maxX, int minZ, int maxZ,
+    private static void drawCircuitComponents(Minecraft mc, VertexConsumer out, VertexConsumer faces,
+                                              PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
         int spacing = density >= 75 ? 5 : density >= 45 ? 6 : 8;
@@ -329,6 +332,32 @@ public final class CyberspaceRenderer {
                             (int) Math.floor(corners[c][1])) + 0.06;
                     topY[c] = baseY[c] + height;
                 }
+                // Opaque, filled package body: top plate plus four side walls.
+                // This is the key visual difference from the previous wireframe-only chips.
+                int topFace = argb((int)(opacity * (105 + pulse * 75)), 48, 35, 82);
+                int sideFace = argb((int)(opacity * (145 + pulse * 55)), 25, 18, 48);
+                int sideFaceDark = argb((int)(opacity * (155 + pulse * 45)), 15, 12, 31);
+                quad(faces, pose,
+                        x0, topY[0], z0, x0, topY[3], z0 + depth,
+                        x0 + width, topY[2], z0 + depth, x0 + width, topY[1], z0,
+                        topFace);
+                quad(faces, pose,
+                        x0, baseY[0], z0, x0 + width, baseY[1], z0,
+                        x0 + width, topY[1], z0, x0, topY[0], z0,
+                        sideFaceDark);
+                quad(faces, pose,
+                        x0 + width, baseY[1], z0, x0 + width, baseY[2], z0 + depth,
+                        x0 + width, topY[2], z0 + depth, x0 + width, topY[1], z0,
+                        sideFace);
+                quad(faces, pose,
+                        x0 + width, baseY[2], z0 + depth, x0, baseY[3], z0 + depth,
+                        x0, topY[3], z0 + depth, x0 + width, topY[2], z0 + depth,
+                        sideFaceDark);
+                quad(faces, pose,
+                        x0, baseY[3], z0 + depth, x0, baseY[0], z0,
+                        x0, topY[0], z0, x0, topY[3], z0 + depth,
+                        sideFace);
+
                 // Four raised corner posts and a terrain-conforming 3D chip perimeter.
                 for (int c = 0; c < 4; c++) {
                     int next = (c + 1) & 3;
@@ -393,6 +422,18 @@ public final class CyberspaceRenderer {
                 drawn++;
             }
         }
+    }
+
+    /** Emits a filled quad through the quad-format consumer (never the line-format buffer). */
+    private static void quad(VertexConsumer out, PoseStack.Pose pose,
+                             double x0, double y0, double z0,
+                             double x1, double y1, double z1,
+                             double x2, double y2, double z2,
+                             double x3, double y3, double z3, int color) {
+        out.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(color);
+        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color);
+        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color);
+        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color);
     }
 
     private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
