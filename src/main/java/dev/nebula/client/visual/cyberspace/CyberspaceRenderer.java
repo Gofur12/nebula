@@ -536,7 +536,7 @@ public final class CyberspaceRenderer {
                                        double x, double y, double z, float u, float v,
                                        float nx, float ny, float nz) {
         out.addVertex(pose, (float) x, (float) y, (float) z)
-                .setColor(112, 82, 150, 255)
+                .setColor(255, 255, 255, 255)
                 .setUv(u, v)
                 .setUv1(0, 0)
                 .setUv2(240, 240)
