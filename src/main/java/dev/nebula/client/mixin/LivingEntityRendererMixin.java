@@ -1,10 +1,11 @@
 package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -20,9 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
     @Inject(method = "submit", at = @At("TAIL"))
-    private void nebula$submitCyberspaceHologram(Object renderState, PoseStack poseStack,
+    private void nebula$submitCyberspaceHologram(EntityRenderState renderState, PoseStack poseStack,
                                                   SubmitNodeCollector collector,
-                                                  net.minecraft.client.renderer.entity.state.CameraRenderState camera,
+                                                  CameraRenderState camera,
                                                   CallbackInfo ci) {
         if (!(renderState instanceof AvatarRenderState)) return;
 
