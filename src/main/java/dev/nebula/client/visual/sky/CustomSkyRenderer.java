@@ -362,15 +362,15 @@ public final class CustomSkyRenderer {
                 // Soft aurora curtains are most visible at night and fade out
                 // continuously through daylight. Their mesh is static; only
                 // the transform alpha changes, avoiding frame-time uploads.
-                // Keep the aurora anchored to one region of the sky. Only its
-                // curtain folds sway gently and its emission breathes, like real
-                // field-aligned auroral curtains rather than a rotating sky decal.
+                // Rotate the complete aurora field continuously around the vertical
+                // axis so curtains travel across the sky instead of staying fixed.
+                // Keep independent low-amplitude folds and emission breathing layered on top.
+                float auroraRotation = (float) (animationTime * 0.055D);
                 float auroraSway = (float) Math.sin(animationTime * 0.34D) * 0.026F
                         + (float) Math.sin(animationTime * 0.71D) * 0.012F;
                 float auroraBreath = 0.72F + 0.28F * (float) Math.sin(animationTime * 0.92D);
-                float auroraDrift = (float) Math.sin(animationTime * 0.19D) * 0.012F;
                 modelView.pushMatrix();
-                modelView.rotateY(auroraDrift);
+                modelView.rotateY(auroraRotation);
                 modelView.rotateZ(auroraSway);
                 modelView.rotateX((float) Math.sin(animationTime * 0.27D) * 0.010F);
                 GpuBufferSlice auroraTransforms = RenderSystem.getDynamicUniforms().writeTransform(
