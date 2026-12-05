@@ -44,6 +44,16 @@ public final class CyberspacePage {
         }
         cy += 38;
 
+        ui.text("Player Skin Opacity", px + 2, cy + 2, Ui.TEXT);
+        int skinOpacity = ui.slider("cyberspace:skin-opacity", px + 2, cy + 15, pw - 50,
+                cfg.cyberspacePlayerSkinOpacity, 0, 100);
+        ui.textRight(skinOpacity + "%", px + pw - 2, cy + 16, Ui.DIM);
+        if (skinOpacity != cfg.cyberspacePlayerSkinOpacity) {
+            cfg.cyberspacePlayerSkinOpacity = skinOpacity;
+            save(cfg);
+        }
+        cy += 38;
+
         cy = ui.section("Ground field", px, cy, pw);
         cy = toggle(ui, cfg, "Ground Field", "Render the world-anchored neon grid", "cyberspace:ground",
                 cfg.cyberspaceGroundEnabled, v -> cfg.cyberspaceGroundEnabled = v, px, cy, pw);
