@@ -34,11 +34,12 @@ public abstract class EntityRendererMixin<T extends Entity> {
                                            int packedLight, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
         NebulaConfig cfg = NebulaConfig.get();
-        if (!(entity instanceof Player) || entity != mc.player
+        if (!(entity instanceof Player)
                 || !cfg.cyberspaceEnabled || !cfg.cyberspaceHologramEnabled) return;
 
-        // Lightweight world-space scanline cage. It follows the vanilla player model transform
-        // and never changes model dimensions, hitbox, skin, armor, or entity state.
+        // Lightweight world-space scanline cage for rendered player entities. It follows each
+        // vanilla player model transform and never changes model dimensions, hitbox, skin,
+        // armor, or entity state.
         float half = entity.getBbWidth() * 0.53F;
         float height = entity.getBbHeight();
         float phase = (System.nanoTime() / 1_000_000_000.0F)
