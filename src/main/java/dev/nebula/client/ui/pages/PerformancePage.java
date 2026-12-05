@@ -6,8 +6,8 @@ import dev.nebula.client.ui.UiState;
 import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.CloudStatus;
-import net.minecraft.client.GraphicsStatus;
-import net.minecraft.core.particles.ParticleStatus;
+import net.minecraft.client.GraphicsPreset;
+import net.minecraft.server.level.ParticleStatus;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -130,7 +130,7 @@ public final class PerformancePage {
                 cfg.liquidGlass = false;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 45;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsStatus.FAST, 0.55, 0);
+                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.55, 0);
             }
             case "Low" -> {
                 cfg.quality = 0;
@@ -150,7 +150,7 @@ public final class PerformancePage {
                 cfg.liquidGlass = true;
                 cfg.adaptiveUi = true;
                 cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.ALL, CloudStatus.FANCY, GraphicsStatus.FANCY, 0.80, 2);
+                applyVideoQuality(mc, ParticleStatus.ALL, CloudStatus.FANCY, GraphicsPreset.FANCY, 0.80, 2);
             }
             case "High FPS" -> {
                 cfg.quality = 1;
@@ -184,13 +184,13 @@ public final class PerformancePage {
 
     /** Applies real vanilla video options; Nebula quality alone only affects its own UI. */
     private static void applyVideoQuality(Minecraft mc, ParticleStatus particles,
-                                          CloudStatus clouds, GraphicsStatus graphics,
+                                          CloudStatus clouds, GraphicsPreset graphics,
                                           double entityDistance, int biomeBlendRadius) {
         if (mc == null || mc.options == null) return;
         // Always set every managed option so switching back from Ultra restores quality.
         mc.options.particles().set(particles);
         mc.options.cloudStatus().set(clouds);
-        mc.options.graphicsMode().set(graphics);
+        mc.options.applyGraphicsPreset(graphics);
         mc.options.entityDistanceScaling().set(entityDistance);
         mc.options.biomeBlendRadius().set(biomeBlendRadius);
     }
