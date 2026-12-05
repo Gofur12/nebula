@@ -40,6 +40,8 @@ public final class CustomSkyRenderer {
     private static final int NEBULA_COUNT = 28;
     private static final int NEBULA_SEGMENTS = 32;
     private static final int NEBULA_RINGS = 5;
+    private static final int NEBULA_FILAMENTS = 3;
+    private static final int FILAMENT_SEGMENTS = 28;
     private static final float BASE_RADIUS = 100.0F;
 
     private static final RenderPipeline TEXTURE_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
@@ -72,6 +74,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer starBuffer;
     private static GpuBuffer nebulaBuffer;
+    private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
     private static boolean warnedRenderFailure;
 
@@ -93,6 +96,8 @@ public final class CustomSkyRenderer {
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
                 nebulaBuffer = createNebulaClouds(selectedPreset);
+                if (filamentBuffer != null) filamentBuffer.close();
+                filamentBuffer = createNebulaFilaments(selectedPreset);
                 nebulaPreset = selectedPreset;
             }
 
@@ -174,6 +179,29 @@ public final class CustomSkyRenderer {
                     pass.setVertexBuffer(0, nebulaBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
                     int indexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+
+                // Fine luminous filaments add structure inside the broad cloud masses.
+                // Tapered ribbons create wisps without hard-edged line primitives.
+                GpuBufferSlice filamentTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed * 1.12F,
+                                brightness * tintGreen * 1.12F,
+                                brightness * tintBlue * 1.18F,
+                                opacity * 0.72F),
+                        new Vector3f(),
+                        new Matrix4f()
+                );
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Luminous Filaments", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", filamentTransforms);
+                    pass.setVertexBuffer(0, filamentBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = NEBULA_COUNT * NEBULA_FILAMENTS * FILAMENT_SEGMENTS * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -411,6 +439,95 @@ public final class CustomSkyRenderer {
         }
     }
 
+    private static GpuBuffer createNebulaFilaments(String preset) {
+        int vertexCount = NEBULA_COUNT * NEBULA_FILAMENTS * FILAMENT_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Random random = new Random(0x46494C414D454E54L);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            for (int cloud = 0; cloud < NEBULA_COUNT; cloud++) {
+                double y = random.nextDouble() * 2.0D - 1.0D;
+                double azimuth = random.nextDouble() * Math.PI * 2.0D;
+                double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+                Vector3f normal = new Vector3f(
+                        (float) (ring * Math.cos(azimuth)),
+                        (float) y,
+                        (float) (ring * Math.sin(azimuth))).normalize();
+                Vector3f referenceUp = Math.abs(normal.y) > 0.92F
+                        ? new Vector3f(1.0F, 0.0F, 0.0F)
+                        : new Vector3f(0.0F, 1.0F, 0.0F);
+                Vector3f right = referenceUp.cross(normal, new Vector3f()).normalize();
+                Vector3f up = normal.cross(right, new Vector3f()).normalize();
+                Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.982F);
+                float extent = 5.0F + random.nextFloat() * 8.0F;
+                float phase = random.nextFloat() * (float) (Math.PI * 2.0D);
+                float twist = random.nextFloat() * (float) (Math.PI * 2.0D);
+
+                int red;
+                int green;
+                int blue;
+                switch (preset) {
+                    case "milky_way" -> { red = 175; green = 205; blue = 255; }
+                    case "blue_nebula" -> { red = 115; green = 175; blue = 255; }
+                    default -> { red = 255; green = 165; blue = 225; }
+                }
+
+                for (int filament = 0; filament < NEBULA_FILAMENTS; filament++) {
+                    float angle = twist + filament * 2.0943951F;
+                    float axisX = (float) Math.cos(angle);
+                    float axisY = (float) Math.sin(angle);
+                    float crossX = -axisY;
+                    float crossY = axisX;
+                    float bend = 0.18F + random.nextFloat() * 0.24F;
+                    float wave = 0.22F + random.nextFloat() * 0.20F;
+
+                    for (int segment = 0; segment < FILAMENT_SEGMENTS; segment++) {
+                        float t0 = (float) segment / FILAMENT_SEGMENTS;
+                        float t1 = (float) (segment + 1) / FILAMENT_SEGMENTS;
+                        float[] p0 = filamentPoint(t0, extent, axisX, axisY, crossX, crossY, bend, wave, phase);
+                        float[] p1 = filamentPoint(t1, extent, axisX, axisY, crossX, crossY, bend, wave, phase);
+                        float width0 = (0.055F + 0.11F * (float) Math.sin(Math.PI * t0))
+                                * (0.72F + 0.28F * (float) Math.sin(phase + t0 * 11.0F));
+                        float width1 = (0.055F + 0.11F * (float) Math.sin(Math.PI * t1))
+                                * (0.72F + 0.28F * (float) Math.sin(phase + t1 * 11.0F));
+                        int alpha0 = Math.round(8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t0), 1.4D));
+                        int alpha1 = Math.round(8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t1), 1.4D));
+
+                        addNebulaVertex(builder, center, right, up, p0[0] - crossX * width0,
+                                p0[1] - crossY * width0, red, green, blue, alpha0);
+                        addNebulaVertex(builder, center, right, up, p0[0] + crossX * width0,
+                                p0[1] + crossY * width0, red, green, blue, alpha0);
+                        addNebulaVertex(builder, center, right, up, p1[0] + crossX * width1,
+                                p1[1] + crossY * width1, red, green, blue, alpha1);
+                        addNebulaVertex(builder, center, right, up, p1[0] - crossX * width1,
+                                p1[1] - crossY * width1, red, green, blue, alpha1);
+                    }
+                }
+            }
+
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Luminous Filaments", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static float[] filamentPoint(float t, float extent,
+                                         float axisX, float axisY,
+                                         float crossX, float crossY,
+                                         float bend, float wave, float phase) {
+        float along = (t - 0.5F) * extent * 2.0F;
+        float curve = (float) Math.sin(t * Math.PI * 2.0F + phase) * extent * bend;
+        float ripple = (float) Math.sin(t * Math.PI * 5.0F + phase * 0.7F) * extent * wave * 0.16F;
+        return new float[] {
+                axisX * along + crossX * (curve + ripple),
+                axisY * along + crossY * (curve + ripple)
+        };
+    }
+
     private static float[] nebulaPoint(double angle, float radius,
                                        float aspectX, float aspectY,
                                        float rotationCos, float rotationSin) {
@@ -462,6 +579,10 @@ public final class CustomSkyRenderer {
         if (nebulaBuffer != null) {
             nebulaBuffer.close();
             nebulaBuffer = null;
+        }
+        if (filamentBuffer != null) {
+            filamentBuffer.close();
+            filamentBuffer = null;
         }
         nebulaPreset = null;
         warnedRenderFailure = false;
