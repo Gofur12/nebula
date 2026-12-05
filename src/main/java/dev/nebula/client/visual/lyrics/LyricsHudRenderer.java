@@ -55,9 +55,9 @@ public final class LyricsHudRenderer {
         int panelHeight = minimal ? 28 : lineGap * 2 + 12;
         int panelAlpha = alpha * ("neon".equals(cfg.lyricsStyle) ? 42 : 28) / 100;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(centerX, centerY, 0.0F);
-        graphics.pose().scale(scale, scale, 1.0F);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(centerX, centerY);
+        graphics.pose().scale(scale, scale);
         graphics.fill(-panelWidth / 2, -panelHeight / 2, panelWidth / 2, panelHeight / 2,
                 (panelAlpha << 24) | 0x00130D24);
         if (minimal) {
@@ -72,6 +72,6 @@ public final class LyricsHudRenderer {
                 graphics.fill(-panelWidth / 2 + 8, lineGap + 3, panelWidth / 2 - 8, lineGap + 4, lineColor);
             }
         }
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }
