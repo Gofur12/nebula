@@ -16,7 +16,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Cyberspace player projection for Minecraft 1.21.11's render-state submit pipeline.
@@ -28,6 +30,39 @@ public abstract class LivingEntityRendererMixin {
     @Shadow protected abstract void setupRotations(LivingEntityRenderState state, PoseStack poseStack,
                                                    float bodyRot, float entityScale);
     @Shadow protected abstract void scale(LivingEntityRenderState state, PoseStack poseStack);
+
+    /**
+     * Route the vanilla player model through the translucent render layer when skin opacity
+     * is reduced. The hologram's own opacity remains controlled independently.
+     */
+    @ModifyArg(
+            method = "submit",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;"),
+            index = 2
+    )
+    private boolean nebula$useTranslucentPlayerSkin(boolean translucent) {
+        NebulaConfig cfg = NebulaConfig.get();
+        return this.model instanceof PlayerModel
+                && cfg.cyberspaceEnabled
+                && cfg.cyberspaceHologramEnabled
+                && cfg.cyberspacePlayerSkinOpacity < 100
+                || translucent;
+    }
+
+    /** Apply the selected alpha to the vanilla skin model, not the hologram lines. */
+    @Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)
+    private void nebula$applyPlayerSkinOpacity(LivingEntityRenderState state,
+                                                CallbackInfoReturnable<Integer> cir) {
+        NebulaConfig cfg = NebulaConfig.get();
+        if (!(state instanceof AvatarRenderState) || !(this.model instanceof PlayerModel)
+                || !cfg.cyberspaceEnabled || !cfg.cyberspaceHologramEnabled) return;
+        int opacity = Math.max(0, Math.min(100, cfg.cyberspacePlayerSkinOpacity));
+        int original = cir.getReturnValue();
+        int alpha = (original >>> 24) & 0xFF;
+        int adjustedAlpha = Math.round(alpha * opacity / 100.0F);
+        cir.setReturnValue((adjustedAlpha << 24) | (original & 0x00FFFFFF));
+    }
 
     @Inject(method = "submit", at = @At("HEAD"))
     private void nebula$submitCyberspaceHologram(LivingEntityRenderState renderState, PoseStack poseStack,
