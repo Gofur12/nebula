@@ -100,11 +100,12 @@ public final class CustomSkyRenderer {
         NebulaConfig config = NebulaConfig.get();
         if (!config.customSkyEnabled) return false;
 
+        // A user panorama is optional: the procedural sky must still render
+        // when no PNG has been placed in config/nebula/sky/.
         DynamicTexture texture = CustomSkyTextureCache.getOrLoad(minecraft);
-        if (texture == null) return false;
 
         try {
-            if (sphereBuffer == null) sphereBuffer = createSphere();
+            if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
             if (starBuffer == null) starBuffer = createStarfield();
             if (dustBuffer == null) dustBuffer = createCosmicDust();
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
@@ -170,18 +171,21 @@ public final class CustomSkyRenderer {
                 GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
                 GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
 
-                // Base panorama: a denser sphere reduces visible faceting at high resolutions.
-                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                        () -> "Nebula Custom Sky Panorama", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
-                    pass.setPipeline(TEXTURE_PIPELINE);
-                    RenderSystem.bindDefaultUniforms(pass);
-                    pass.setUniform("DynamicTransforms", transforms);
-                    pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
-                    pass.setVertexBuffer(0, sphereBuffer);
-                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
-                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
-                    pass.drawIndexed(0, 0, indexCount, 1);
+                // Base panorama is optional. Without a PNG, keep the procedural
+                // nebula, stars, dust and core layers active and still suppress vanilla.
+                if (texture != null) {
+                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Nebula Custom Sky Panorama", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        pass.setPipeline(TEXTURE_PIPELINE);
+                        RenderSystem.bindDefaultUniforms(pass);
+                        pass.setUniform("DynamicTransforms", transforms);
+                        pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
+                        pass.setVertexBuffer(0, sphereBuffer);
+                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                        int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                        pass.drawIndexed(0, 0, indexCount, 1);
+                    }
                 }
 
                 // A broad radial core glow gives the nebula a luminous focal point.
