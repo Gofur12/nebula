@@ -40,21 +40,21 @@ public abstract class LivingEntityRendererMixin {
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
         float scan = 0.5F + 0.5F * (float) Math.sin(phase * 2.4F);
         int alpha = Math.max(70, Math.min(210, (int) (125 + scan * 65)));
-        int primary = (alpha << 24) | 0x00A878FF;
-        int accent = (Math.min(235, alpha + 35) << 24) | 0x00D5FFFF;
+        int primary = (alpha << 24) | 0x00B69CFF;
+        int accent = (Math.min(245, alpha + 45) << 24) | 0x00F0E9FF;
 
         // Submit each panel using the live model-part transform so limbs follow animation.
-        nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, phase, primary, accent, 8);
-        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.125F, phase + 0.5F, primary, accent, 10);
-        nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, phase + 1.0F, primary, accent, 8);
-        nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, phase + 1.5F, primary, accent, 8);
-        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, phase + 2.0F, primary, accent, 9);
-        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, phase + 2.5F, primary, accent, 9);
+        nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, phase, primary, accent, 24);
+        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.125F, phase + 0.5F, primary, accent, 30);
+        nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, phase + 1.0F, primary, accent, 24);
+        nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, phase + 1.5F, primary, accent, 24);
+        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, phase + 2.0F, primary, accent, 27);
+        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, phase + 2.5F, primary, accent, 27);
 
         // Global scan beam sweeps through the avatar projection.
         collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
             float scannerY = 0.05F + (float) ((phase * 0.72F) % 1.0F) * 1.65F;
-            int beam = (235 << 24) | 0x00C8FFFF;
+            int beam = (245 << 24) | 0x00F3EAFF;
             nebula$line(pose, out, -0.42F, scannerY, 0.0F, 0.42F, scannerY, 0.0F, beam);
         });
     }
@@ -76,7 +76,7 @@ public abstract class LivingEntityRendererMixin {
                 nebula$line(pose, out, 0.25F, y, halfDepth, -0.25F, y, halfDepth, color);
                 nebula$line(pose, out, -0.25F, y, halfDepth, -0.25F, y, -halfDepth, color);
             }
-            int rail = (105 << 24) | 0x007CDFFF;
+            int rail = (135 << 24) | 0x009477FF;
             for (float x : new float[]{-0.25F, 0.25F}) {
                 for (float z : new float[]{-halfDepth, halfDepth}) {
                     nebula$line(pose, out, x, bottom, z, x, top, z, rail);
