@@ -107,9 +107,10 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        // Follow the actual terrain height instead of drawing one floating horizontal plane.
-        // Two-block sampling bounds vertex work on mobile while preserving visible contours.
-        int terrainStride = 1;
+        // Follow terrain height while sampling the base grid every two blocks.
+        // Per-block circuit traces below retain the fine PCB detail; this base pass
+        // supplies broad structure without doubling the mobile line workload.
+        int terrainStride = 2;
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
