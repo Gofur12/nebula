@@ -633,25 +633,45 @@ public final class CyberspaceRenderer {
     private static void drawScan(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                  int minX, int maxX, int minZ, int maxZ,
                                  double time, double speed, double opacity) {
-        int width = maxX - minX;
-        double x = minX + (time * speed * 2.1 % Math.max(1, width));
-        // Segment the moving scan plane over terrain contours instead of drawing it at one
-        // world Y. A two-block interval keeps the additional mobile vertex cost bounded.
-        int scanX = (int) Math.floor(x);
-        int previousZ = minZ;
-        double previousY = terrainSurfaceY(mc, scanX, previousZ) + 0.016;
-        for (int z = minZ + 2; z <= maxZ; z += 2) {
-            int nextZ = Math.min(maxZ, z);
-            double nextY = terrainSurfaceY(mc, scanX, nextZ) + 0.016;
-            line(out, pose, x, previousY, previousZ, x, nextY, nextZ,
-                    argb((int) (175 * opacity), 225, 185, 255));
-            double trailPreviousY = previousY - 0.002;
-            double trailNextY = nextY - 0.002;
-            line(out, pose, x - 0.35, trailPreviousY, previousZ,
-                    x - 0.35, trailNextY, nextZ,
-                    argb((int) (85 * opacity), 165, 125, 255));
-            previousZ = nextZ;
-            previousY = nextY;
+        int width = Math.max(1, maxX - minX);
+        // A broad scan front sweeps across the PCB field. Every stroke samples the heightmap,
+        // so the beam hugs slopes and steps instead of cutting through the terrain.
+        double progress = (time * speed * 2.1) % (width + 8.0);
+        double scanX = minX - 4.0 + progress;
+        int scanColumn = (int) Math.floor(scanX);
+
+        // Layered trailing bands create the luminous scanner wake seen in the reference.
+        for (int layer = 4; layer >= 0; layer--) {
+            double offset = layer * 0.42;
+            double x = scanX - offset;
+            int column = (int) Math.floor(x);
+            int a = (int) (opacity * (layer == 0 ? 225 : 105 - layer * 15));
+            int color = layer == 0
+                    ? argb(a, 235, 225, 255)
+                    : argb(a, 125 + layer * 8, 85 + layer * 5, 255);
+            int previousZ = minZ;
+            double previousY = terrainSurfaceY(mc, column, previousZ) + 0.045 + layer * 0.003;
+            for (int z = minZ + 2; z <= maxZ; z += 2) {
+                int nextZ = Math.min(maxZ, z);
+                double nextY = terrainSurfaceY(mc, column, nextZ) + 0.045 + layer * 0.003;
+                line(out, pose, x, previousY, previousZ, x, nextY, nextZ, color);
+                previousZ = nextZ;
+                previousY = nextY;
+            }
+        }
+
+        // Short transverse ticks and bright junctions make the moving scan read as a
+        // ground sweep, not a lone vertical line. They remain anchored to PCB surface height.
+        for (int z = minZ + 2; z < maxZ; z += 4) {
+            double y = terrainSurfaceY(mc, scanColumn, z) + 0.065;
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 7.0 + z * 0.8);
+            int a = (int) (opacity * (115 + pulse * 115));
+            line(out, pose, scanX - 0.28, y, z, scanX + 0.28, y, z,
+                    argb(a, 170, 225, 255));
+            if (pulse > 0.72) {
+                circuitNode(out, pose, scanX, y + 0.008, z, 0.10,
+                        argb((int) (opacity * 225), 235, 230, 255));
+            }
         }
     }
 
@@ -663,10 +683,10 @@ public final class CyberspaceRenderer {
     private static void line(MultiBufferSource out, PoseStack.Pose pose,
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
-        VertexConsumer out = buffers.getBuffer(RenderTypes.LINES);
-        out.addVertex(pose, (float) x1, (float) y1, (float) z1)
+        VertexConsumer consumer = out.getBuffer(RenderTypes.LINES);
+        consumer.addVertex(pose, (float) x1, (float) y1, (float) z1)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
-        out.addVertex(pose, (float) x2, (float) y2, (float) z2)
+        consumer.addVertex(pose, (float) x2, (float) y2, (float) z2)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
     }
 
