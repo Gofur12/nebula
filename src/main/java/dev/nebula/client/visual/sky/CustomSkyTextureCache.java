@@ -27,6 +27,13 @@ public final class CustomSkyTextureCache {
     private static Path loadedPath;
     private static FileTime loadedModified;
     private static long loadedSize = -1L;
+
+    // PNG metadata validation is relatively expensive on mobile. Cache the result
+    // against file identity so an unchanged image is not reopened every frame.
+    private static Path validatedPath;
+    private static FileTime validatedModified;
+    private static long validatedSize = -1L;
+    private static boolean validatedPng;
     private static boolean warnedForCurrentFile;
 
     private CustomSkyTextureCache() {}
@@ -38,18 +45,40 @@ public final class CustomSkyTextureCache {
     public static DynamicTexture getOrLoad(Minecraft minecraft) {
         if (!NebulaConfigAccess.enabled()) {
             release(minecraft);
+            clearValidation();
             return null;
         }
 
         Path selected = CustomSkyAssets.selectedTexture();
-        if (!CustomSkyAssets.isValidPng(selected)) {
-            release(minecraft);
-            return null;
-        }
-
         try {
+            if (!Files.isRegularFile(selected)) {
+                release(minecraft);
+                clearValidation();
+                return null;
+            }
+
             FileTime modified = Files.getLastModifiedTime(selected);
             long size = Files.size(selected);
+            boolean sameValidation = selected.equals(validatedPath)
+                    && modified.equals(validatedModified) && size == validatedSize;
+
+            if (!sameValidation) {
+                validatedPng = CustomSkyAssets.isValidPng(selected);
+                validatedPath = selected;
+                validatedModified = modified;
+                validatedSize = size;
+                warnedForCurrentFile = false;
+            }
+
+            if (!validatedPng) {
+                release(minecraft);
+                if (!warnedForCurrentFile) {
+                    NebulaClient.LOGGER.warn("Custom Sky image is not a valid supported PNG: {}", selected);
+                    warnedForCurrentFile = true;
+                }
+                return null;
+            }
+
             if (texture != null && selected.equals(loadedPath)
                     && modified.equals(loadedModified) && size == loadedSize) {
                 return texture;
@@ -68,13 +97,24 @@ public final class CustomSkyTextureCache {
                 }
             }
 
+            // Avoid caching a texture under stale metadata if an editor replaced
+            // the image while it was being decoded.
+            FileTime loadedAfterRead = Files.getLastModifiedTime(selected);
+            long sizeAfterRead = Files.size(selected);
+            if (!modified.equals(loadedAfterRead) || size != sizeAfterRead) {
+                release(minecraft);
+                clearValidation();
+                return null;
+            }
+
             loadedPath = selected;
-            loadedModified = modified;
-            loadedSize = size;
+            loadedModified = loadedAfterRead;
+            loadedSize = sizeAfterRead;
             warnedForCurrentFile = false;
             return texture;
         } catch (IOException | RuntimeException exception) {
             release(minecraft);
+            clearValidation();
             if (!warnedForCurrentFile) {
                 NebulaClient.LOGGER.warn("Could not load Custom Sky texture: {}", selected, exception);
                 warnedForCurrentFile = true;
@@ -94,9 +134,17 @@ public final class CustomSkyTextureCache {
         loadedSize = -1L;
     }
 
+    private static void clearValidation() {
+        validatedPath = null;
+        validatedModified = null;
+        validatedSize = -1L;
+        validatedPng = false;
+    }
+
     /** Called during client shutdown to release any cached GPU resources. */
     public static void close(Minecraft minecraft) {
         release(minecraft);
+        clearValidation();
         warnedForCurrentFile = false;
     }
 
