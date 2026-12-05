@@ -94,6 +94,10 @@ public final class CyberspaceRenderer {
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density, opacity);
         }
+        if (cfg.cyberspaceCircuitEnabled) {
+            drawCircuitComponents(lines, pose, minX, maxX, minZ, maxZ,
+                    groundY, time, speed, density, opacity);
+        }
         if (cfg.cyberspaceEnergyEnabled) {
             drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
         }
@@ -178,6 +182,80 @@ public final class CyberspaceRenderer {
                     circuitNode(out, pose, ex, traceY, ez, 0.34,
                             argb((int)(opacity * 245), 245, 245, 255));
                 }
+            }
+        }
+    }
+
+    /**
+     * Raised, world-anchored electronic packages that make the field read as a circuit board
+     * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
+     */
+    private static void drawCircuitComponents(VertexConsumer out, PoseStack.Pose pose,
+                                              int minX, int maxX, int minZ, int maxZ,
+                                              double groundY, double time, double speed,
+                                              int density, double opacity) {
+        int spacing = density >= 75 ? 5 : density >= 45 ? 6 : 8;
+        int budget = density >= 75 ? 22 : density >= 45 ? 16 : 10;
+        int drawn = 0;
+        for (int x = Math.floorDiv(minX, spacing) * spacing; x <= maxX - 2 && drawn < budget; x += spacing) {
+            for (int z = Math.floorDiv(minZ, spacing) * spacing; z <= maxZ - 2 && drawn < budget; z += spacing) {
+                long hash = mix(x * 0x632BE59BD9B4E019L + z * 0x9E3779B97F4A7C15L);
+                if ((hash & 3L) == 0L) continue;
+                double ox = ((hash >>> 8) & 15L) / 32.0;
+                double oz = ((hash >>> 12) & 15L) / 32.0;
+                double x0 = x + 0.28 + ox;
+                double z0 = z + 0.28 + oz;
+                double width = 0.72 + ((hash >>> 20) & 3L) * 0.12;
+                double depth = 0.62 + ((hash >>> 24) & 3L) * 0.12;
+                double height = 0.22 + ((hash >>> 28) & 3L) * 0.10;
+                double y0 = groundY + 0.06;
+                double y1 = y0 + height;
+                double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.8 + (hash & 1023L) * 0.021);
+                int body = argb((int)(opacity * (105 + pulse * 90)), 105, 76, 174);
+                int edge = argb((int)(opacity * (150 + pulse * 100)), 190, 170, 255);
+                int pin = argb((int)(opacity * (125 + pulse * 100)), 105, 220, 255);
+
+                // Four raised corner posts and top/bottom perimeter: a small 3D chip package.
+                double[][] corners = {
+                        {x0, z0}, {x0 + width, z0},
+                        {x0 + width, z0 + depth}, {x0, z0 + depth}
+                };
+                for (int c = 0; c < 4; c++) {
+                    double[] a = corners[c];
+                    double[] b = corners[(c + 1) & 3];
+                    line(out, pose, a[0], y0, a[1], b[0], y0, b[1], body);
+                    line(out, pose, a[0], y1, a[1], b[0], y1, b[1], edge);
+                    line(out, pose, a[0], y0, a[1], a[0], y1, a[1], edge);
+                }
+
+                // Small solder pins project outward from each side of the package.
+                for (int p = 1; p <= 2; p++) {
+                    double t = p / 3.0;
+                    double px = x0 + width * t;
+                    double pz = z0 + depth * t;
+                    double pinY = y0 + 0.035;
+                    line(out, pose, px, pinY, z0, px, pinY, z0 - 0.19, pin);
+                    line(out, pose, px, pinY, z0 + depth, px, pinY, z0 + depth + 0.19, pin);
+                    line(out, pose, x0, pinY, pz, x0 - 0.19, pinY, pz, pin);
+                    line(out, pose, x0 + width, pinY, pz, x0 + width + 0.19, pinY, pz, pin);
+                }
+
+                // A luminous center die and corner status lights provide readable scale.
+                double cx = x0 + width * 0.5;
+                double cz = z0 + depth * 0.5;
+                double insetX = width * 0.22;
+                double insetZ = depth * 0.22;
+                line(out, pose, cx - insetX, y1 + 0.012, cz - insetZ,
+                        cx + insetX, y1 + 0.012, cz - insetZ, edge);
+                line(out, pose, cx + insetX, y1 + 0.012, cz - insetZ,
+                        cx + insetX, y1 + 0.012, cz + insetZ, edge);
+                line(out, pose, cx + insetX, y1 + 0.012, cz + insetZ,
+                        cx - insetX, y1 + 0.012, cz + insetZ, edge);
+                line(out, pose, cx - insetX, y1 + 0.012, cz + insetZ,
+                        cx - insetX, y1 + 0.012, cz - insetZ, edge);
+                circuitNode(out, pose, cx, y1 + 0.025, cz, 0.11,
+                        argb((int)(opacity * (165 + pulse * 90)), 225, 220, 255));
+                drawn++;
             }
         }
     }
