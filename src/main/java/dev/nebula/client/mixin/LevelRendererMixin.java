@@ -2,10 +2,10 @@ package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
+import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.phys.BlockHitResult;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -23,7 +23,7 @@ public abstract class LevelRendererMixin {
     @ModifyVariable(method = "renderLevel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private Vector4f nebula$customSkyClearColor(Vector4f vanillaColor) {
         if (!NebulaConfig.get().customSkyEnabled) return vanillaColor;
-        return new Vector4f(0.012F, 0.004F, 0.026F, 1.0F);
+        return CustomSkyRenderer.getDaylightClearColor(Minecraft.getInstance());
     }
     @ModifyVariable(method = "renderHitOutline", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int nebula$customBlockOutlineColor(int vanillaColor) {
