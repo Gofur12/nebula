@@ -92,6 +92,13 @@ public final class CyberspaceRenderer {
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, x, nextZ);
                 line(lines, pose, x, y0, z, x, y1, nextZ, color);
+                // Mark exposed terrain steps as vertical PCB traces on block-side boundaries.
+                if (Math.abs(y1 - y0) >= 1.0) {
+                    double low = Math.min(y0, y1);
+                    double high = Math.max(y0, y1);
+                    line(lines, pose, x, low, nextZ, x, high, nextZ,
+                            argb((int) (a * 0.72), 105, 70, 220));
+                }
             }
         }
         for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
@@ -103,6 +110,13 @@ public final class CyberspaceRenderer {
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, nextX, z);
                 line(lines, pose, x, y0, z, nextX, y1, z, color);
+                // The perpendicular pass outlines vertical risers on the other block faces.
+                if (Math.abs(y1 - y0) >= 1.0) {
+                    double low = Math.min(y0, y1);
+                    double high = Math.max(y0, y1);
+                    line(lines, pose, nextX, low, z, nextX, high, z,
+                            argb((int) (a * 0.72), 105, 70, 220));
+                }
             }
         }
 
