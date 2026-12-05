@@ -298,20 +298,21 @@ public final class ModulePage {
             cy += 5;
 
             cy = ui.section("Custom Sky", px, cy, pw);
-            String[] skyPresets = {"cosmic_sunset", "milky_way", "blue_nebula"};
-            String[] skyLabels = {"Cosmic Sunset", "Milky Way", "Blue Nebula"};
+            String[] skyPresets = {"cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus"};
+            String[] skyLabels = {"Cosmic Sunset", "Milky Way", "Blue Nebula", "Anime Cumulus"};
             int presetGap = 4;
-            int presetW = (pw - presetGap * 2) / 3;
+            int presetW = (pw - presetGap) / 2;
             for (int i = 0; i < skyPresets.length; i++) {
                 final String preset = skyPresets[i];
-                int presetX = px + i * (presetW + presetGap);
-                if (ui.button("custom-sky:preset:" + preset, presetX, cy, presetW, 20,
+                int presetX = px + (i % 2) * (presetW + presetGap);
+                int presetY = cy + (i / 2) * 22;
+                if (ui.button("custom-sky:preset:" + preset, presetX, presetY, presetW, 20,
                         skyLabels[i], preset.equals(cfg.customSkyPreset))) {
                     cfg.customSkyPreset = preset;
                     save(cfg);
                 }
             }
-            cy += 25;
+            cy += 47;
             cy = crosshairSlider(ui, "custom-sky:rotation", "Rotation", px, cy, pw,
                     cfg.customSkyRotation, 0, 360, "°", v -> cfg.customSkyRotation = v);
             cy = crosshairSlider(ui, "custom-sky:brightness", "Brightness", px, cy, pw,
