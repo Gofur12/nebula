@@ -45,7 +45,7 @@ public final class CyberspaceSkyRenderer {
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
         // Keep a strong visibility floor so the lattice remains readable against a bright daytime sky.
-        double intensity = (0.82 + glow * 0.18) * opacity;
+        double intensity = (0.42 + glow * 0.18) * opacity;
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double cx = mc.player.getX();
         double cy = mc.player.getY() + 3.0;
@@ -67,7 +67,7 @@ public final class CyberspaceSkyRenderer {
             double ringRadius = RADIUS * Math.cos(theta);
             double height = RADIUS * Math.sin(theta);
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + ring * 0.91);
-            int color = color((int) (intensity * (175 + pulse * 80)), 75, 185, 255);
+            int color = color((int) (intensity * (92 + pulse * 58)), 112, 58, 205);
             for (int seg = 0; seg < longitudes; seg++) {
                 double a1 = Math.PI * 2.0 * seg / longitudes;
                 double a2 = Math.PI * 2.0 * (seg + 1) / longitudes;
@@ -80,7 +80,7 @@ public final class CyberspaceSkyRenderer {
         for (int meridian = 0; meridian < longitudes; meridian += (longitudes >= 24 ? 2 : 1)) {
             double angle = Math.PI * 2.0 * meridian / longitudes;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.1 + meridian * 0.43);
-            int c = color((int) (intensity * (165 + pulse * 90)), 105, 195, 255);
+            int c = color((int) (intensity * (82 + pulse * 55)), 148, 82, 226);
             double previousX = cx + Math.cos(angle) * RADIUS;
             double previousZ = cz + Math.sin(angle) * RADIUS;
             double previousY = cy;
@@ -98,7 +98,7 @@ public final class CyberspaceSkyRenderer {
 
         // A cubic digital enclosure extends the canopy into a room-like cyberspace volume.
         // It is intentionally sparse and density-scaled for mobile GPUs.
-        drawDigitalCube(out, pose, cx, cy, cz, time, speed, intensity, density);
+        // The former full-volume cube read as bright cyan debug geometry in normal gameplay.\n        // Keep the sky canopy open; the ground renderer owns the digital-room language.
 
         // Violet/cyan comets sweep across the upper digital sky with fading segmented tails.
         drawComets(out, pose, cx, cy, cz, time, speed, intensity);
@@ -111,7 +111,7 @@ public final class CyberspaceSkyRenderer {
             double x = cx + Math.cos(a) * rr;
             double z = cz + Math.sin(a) * rr;
             double y = cy + RADIUS * Math.sin(elevation);
-            int c = color((int) (intensity * 255), 190, 225, 255);
+            int c = color((int) (intensity * 185), 220, 205, 255);
             line(out, pose, x - 0.18, y, z, x + 0.18, y, z, c);
             line(out, pose, x, y - 0.18, z, x, y + 0.18, z, c);
         }
@@ -194,8 +194,8 @@ public final class CyberspaceSkyRenderer {
                 double fade1 = (1.0 - t1) * (1.0 - t1);
                 int a0 = (int) (intensity * (45.0 + fade0 * 185.0));
                 int a1 = (int) (intensity * (45.0 + fade1 * 185.0));
-                int c0 = comet == 1 ? color(a0, 125, 85, 255) : color(a0, 75, 205, 255);
-                int c1 = comet == 1 ? color(a1, 125, 85, 255) : color(a1, 75, 205, 255);
+                int c0 = comet == 1 ? color(a0, 185, 95, 255) : color(a0, 115, 65, 225);
+                int c1 = comet == 1 ? color(a1, 185, 95, 255) : color(a1, 115, 65, 225);
                 double x0 = x - tailX * t0;
                 double y0 = y - tailY * t0;
                 double x1 = x - tailX * t1;
