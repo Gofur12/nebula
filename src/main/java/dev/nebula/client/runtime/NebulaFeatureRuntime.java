@@ -187,7 +187,8 @@ public final class NebulaFeatureRuntime {
         boolean fpsCap = enabled("smooth_fps");
         if (fpsCap) {
             if (oldFrameRateLimit == null) oldFrameRateLimit = mc.options.framerateLimit().get();
-            int targetLimit = Math.max(30, Math.min(144, NebulaConfig.get().targetUiFps));
+            // Minecraft uses 260 as its "Unlimited" framerate-limit value.
+            int targetLimit = 260;
             if (mc.options.framerateLimit().get() != targetLimit) mc.options.framerateLimit().set(targetLimit);
         } else if (oldFrameRateLimit != null) {
             mc.options.framerateLimit().set(oldFrameRateLimit);
