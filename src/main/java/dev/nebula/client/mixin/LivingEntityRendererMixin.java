@@ -166,7 +166,11 @@ public abstract class LivingEntityRendererMixin {
     private static void nebula$line(PoseStack.Pose pose, VertexConsumer out,
                                      float x1, float y1, float z1,
                                      float x2, float y2, float z2, int color) {
-        out.addVertex(pose, x1, y1, z1).setColor(color).setNormal(pose, 0, 1, 0).setLineWidth(1.35F);
-        out.addVertex(pose, x2, y2, z2).setColor(color).setNormal(pose, 0, 1, 0).setLineWidth(1.35F);
+        int opacity = NebulaConfig.get().cyberspaceHologramOpacity;
+        int adjustedAlpha = Math.max(0, Math.min(255,
+                Math.round(((color >>> 24) & 0xFF) * opacity / 100.0F)));
+        int adjustedColor = (adjustedAlpha << 24) | (color & 0x00FFFFFF);
+        out.addVertex(pose, x1, y1, z1).setColor(adjustedColor).setNormal(pose, 0, 1, 0).setLineWidth(1.35F);
+        out.addVertex(pose, x2, y2, z2).setColor(adjustedColor).setNormal(pose, 0, 1, 0).setLineWidth(1.35F);
     }
 }
