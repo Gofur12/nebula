@@ -380,6 +380,12 @@ public final class ModulePage {
                 }
             }
             cy += ((pngFiles.size() + 1) / 2) * 22 + 5;
+            String selectedLabel = cfg.customSkyTexture.replace(".png", "").replace('_', ' ');
+            ui.text("Selected: " + selectedLabel, px + 3, cy, Ui.TEXT);
+            cy += 14;
+            dev.nebula.client.visual.sky.CustomSkyPreview.render(
+                    ui.g, px + 2, cy, pw - 4, 64, cfg.customSkyTexture);
+            cy += 70;
             StringBuilder skyFile = ui.textBuffer("custom-sky:file");
             if (skyFile.isEmpty()) skyFile.append(cfg.customSkyTexture);
             ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
