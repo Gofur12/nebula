@@ -47,6 +47,9 @@ public final class CustomSkyRenderer {
     private static final int GALACTIC_ARM_SEGMENTS = 96;
     private static final int AURORA_SEGMENTS = 96;
     private static final int AURORA_BANDS = 4;
+    private static final int AURORA_RAYS = 36;
+    private static final int AURORA_RAY_SEGMENTS = 8;
+    private static final int COMET_COUNT = 7;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
@@ -94,6 +97,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer coreGlowBuffer;
     private static GpuBuffer coreHaloBuffer;
     private static GpuBuffer auroraBuffer;
+    private static GpuBuffer cometBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
@@ -174,6 +178,7 @@ public final class CustomSkyRenderer {
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
             if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
+            if (cometBuffer == null) cometBuffer = createCometField();
             if (nebulaBuffer == null || !cloudPreset.equals(nebulaPreset)) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
                 nebulaBuffer = createNebulaClouds(cloudPreset);
@@ -371,11 +376,36 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", auroraTransforms);
                     pass.setVertexBuffer(0, auroraBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = AURORA_BANDS * AURORA_SEGMENTS * 6;
+                    int indexCount = (AURORA_BANDS * AURORA_SEGMENTS + AURORA_RAYS * AURORA_RAY_SEGMENTS) * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
+                }
+
+                if (!customMix || config.customSkyComets) {
+                    modelView.pushMatrix();
+                    float cometDrift = (float) (animationTime * 0.012D);
+                    modelView.rotateY(cometDrift);
+                    modelView.rotateX((float) Math.sin(animationTime * 0.18D) * 0.012F);
+                    float cometPulse = 0.72F + 0.28F * (float) Math.sin(animationTime * 1.7D);
+                    GpuBufferSlice cometTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                            modelView,
+                            new Vector4f(brightness * 1.08F, brightness * 1.12F,
+                                    brightness * 1.22F, opacity * cometPulse),
+                            new Vector3f(), new Matrix4f());
+                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Nebula Comets and Falling Stars", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        pass.setPipeline(STAR_PIPELINE);
+                        RenderSystem.bindDefaultUniforms(pass);
+                        pass.setUniform("DynamicTransforms", cometTransforms);
+                        pass.setVertexBuffer(0, cometBuffer);
+                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                        int indexCount = COMET_COUNT * 2 * 6;
+                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                        pass.drawIndexed(0, 0, indexCount, 1);
+                    }
+                    modelView.popMatrix();
                 }
 
                 if (!customMix || config.customSkyClouds) {
@@ -675,7 +705,7 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createAuroraCurtains() {
-        int vertexCount = AURORA_BANDS * AURORA_SEGMENTS * 4;
+        int vertexCount = (AURORA_BANDS * AURORA_SEGMENTS + AURORA_RAYS * AURORA_RAY_SEGMENTS) * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.972F);
         Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
@@ -721,9 +751,40 @@ public final class CustomSkyRenderer {
                             x1, lower1, red, green, blue, lowerAlpha1);
                 }
             }
+            // Fine field-aligned rays cut through the broad curtains. Their
+            // widths and brightness taper toward the top, while their lower
+            // endpoints follow irregular folds in the main auroral bands.
+            for (int ray = 0; ray < AURORA_RAYS; ray++) {
+                float xBase = -43.0F + ray * (86.0F / (AURORA_RAYS - 1));
+                float phase = ray * 1.713F + 0.9F;
+                float rayWidth = 0.10F + (ray % 5) * 0.035F;
+                int rayRed = ray % 4 == 0 ? 160 : 92;
+                int rayGreen = ray % 4 == 0 ? 128 : 226;
+                int rayBlue = 255;
+                for (int segment = 0; segment < AURORA_RAY_SEGMENTS; segment++) {
+                    float t0 = (float) segment / AURORA_RAY_SEGMENTS;
+                    float t1 = (float) (segment + 1) / AURORA_RAY_SEGMENTS;
+                    float bend0 = (float) Math.sin(phase + t0 * 3.4F) * (1.2F + t0 * 2.0F);
+                    float bend1 = (float) Math.sin(phase + t1 * 3.4F) * (1.2F + t1 * 2.0F);
+                    float x0 = xBase + bend0;
+                    float x1 = xBase + bend1;
+                    float y0 = 10.0F + t0 * (13.0F + 5.0F * (float) Math.sin(phase));
+                    float y1 = 10.0F + t1 * (13.0F + 5.0F * (float) Math.sin(phase));
+                    float width0 = rayWidth * (1.0F - t0 * 0.72F);
+                    float width1 = rayWidth * (1.0F - t1 * 0.72F);
+                    float envelope0 = (float) Math.pow(Math.sin(Math.PI * (0.08F + t0 * 0.84F)), 0.65D);
+                    float envelope1 = (float) Math.pow(Math.sin(Math.PI * (0.08F + t1 * 0.84F)), 0.65D);
+                    int alpha0 = Math.round((68.0F * (1.0F - t0 * 0.66F)) * envelope0);
+                    int alpha1 = Math.round((68.0F * (1.0F - t1 * 0.66F)) * envelope1);
+                    addNebulaVertex(builder, center, right, up, x0 - width0, y0, rayRed, rayGreen, rayBlue, alpha0);
+                    addNebulaVertex(builder, center, right, up, x0 + width0, y0, rayRed, rayGreen, rayBlue, alpha0);
+                    addNebulaVertex(builder, center, right, up, x1 + width1, y1, rayRed, rayGreen, rayBlue, alpha1);
+                    addNebulaVertex(builder, center, right, up, x1 - width1, y1, rayRed, rayGreen, rayBlue, alpha1);
+                }
+            }
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
-                        () -> "Nebula Procedural Aurora Curtains", 32, mesh.vertexBuffer());
+                        () -> "Nebula Procedural Aurora Curtains and Rays", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -763,6 +824,55 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Diffuse Core Halo", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static GpuBuffer createCometField() {
+        int vertexCount = COMET_COUNT * 2 * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Random random = new Random(0x434F4D4554464945L);
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int i = 0; i < COMET_COUNT; i++) {
+                double y = -0.48D + random.nextDouble() * 0.96D;
+                double angle = random.nextDouble() * Math.PI * 2.0D;
+                double ring = Math.sqrt(1.0D - y * y);
+                Vector3f normal = new Vector3f((float) (ring * Math.cos(angle)),
+                        (float) y, (float) (ring * Math.sin(angle))).normalize();
+                Vector3f axis = Math.abs(normal.y) > 0.92F
+                        ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0);
+                Vector3f right = axis.cross(normal, new Vector3f()).normalize();
+                Vector3f up = normal.cross(right, new Vector3f()).normalize();
+                Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.979F);
+                float angleTail = random.nextFloat() * 6.2831853F;
+                float tx = (float) Math.cos(angleTail);
+                float ty = (float) Math.sin(angleTail);
+                float sx = -ty, sy = tx;
+                float length = 2.8F + random.nextFloat() * 3.8F;
+                float width = 0.045F + random.nextFloat() * 0.045F;
+                // Long tapered ion tail: nearly white at the nucleus, fading to cyan.
+                addNebulaVertex(builder, center, right, up,
+                        -sx * width, -sy * width, 180, 225, 255, 8);
+                addNebulaVertex(builder, center, right, up,
+                        sx * width, sy * width, 180, 225, 255, 8);
+                addNebulaVertex(builder, center, right, up,
+                        -tx * length - sx * width * 0.08F,
+                        -ty * length - sy * width * 0.08F, 95, 175, 255, 0);
+                addNebulaVertex(builder, center, right, up,
+                        -tx * length + sx * width * 0.08F,
+                        -ty * length + sy * width * 0.08F, 95, 175, 255, 0);
+                // Compact bright head and soft halo, kept separate from the tail.
+                float head = 0.12F;
+                addNebulaVertex(builder, center, right, up, -head, -head, 215, 239, 255, 90);
+                addNebulaVertex(builder, center, right, up, -head, head, 215, 239, 255, 90);
+                addNebulaVertex(builder, center, right, up, head, head, 255, 255, 255, 210);
+                addNebulaVertex(builder, center, right, up, head, -head, 255, 255, 255, 210);
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Comet and Falling Star Field", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -1259,14 +1369,14 @@ public final class CustomSkyRenderer {
                         float t1 = (float) (segment + 1) / FILAMENT_SEGMENTS;
                         float[] p0 = filamentPoint(t0, extent, axisX, axisY, crossX, crossY, bend, wave, phase);
                         float[] p1 = filamentPoint(t1, extent, axisX, axisY, crossX, crossY, bend, wave, phase);
-                        float width0 = (0.055F + 0.11F * (float) Math.sin(Math.PI * t0))
+                        float width0 = (0.075F + 0.15F * (float) Math.sin(Math.PI * t0))
                                 * (0.72F + 0.28F * (float) Math.sin(phase + t0 * 11.0F));
-                        float width1 = (0.055F + 0.11F * (float) Math.sin(Math.PI * t1))
+                        float width1 = (0.075F + 0.15F * (float) Math.sin(Math.PI * t1))
                                 * (0.72F + 0.28F * (float) Math.sin(phase + t1 * 11.0F));
                         float shimmer0 = 0.88F + 0.12F * (float) Math.sin(phase + t0 * 17.0F);
                         float shimmer1 = 0.88F + 0.12F * (float) Math.sin(phase + t1 * 17.0F);
-                        int alpha0 = Math.round((8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t0), 1.4D)) * shimmer0);
-                        int alpha1 = Math.round((8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t1), 1.4D)) * shimmer1);
+                        int alpha0 = Math.round((12.0F + 76.0F * (float) Math.pow(Math.sin(Math.PI * t0), 1.25D)) * shimmer0);
+                        int alpha1 = Math.round((12.0F + 76.0F * (float) Math.pow(Math.sin(Math.PI * t1), 1.25D)) * shimmer1);
                         int edgeRed = Math.max(0, red - 10);
                         int edgeGreen = Math.min(255, green + 5);
                         int edgeBlue = Math.min(255, blue + 12);
@@ -1412,6 +1522,10 @@ public final class CustomSkyRenderer {
         if (auroraBuffer != null) {
             auroraBuffer.close();
             auroraBuffer = null;
+        }
+        if (cometBuffer != null) {
+            cometBuffer.close();
+            cometBuffer = null;
         }
         if (coreHaloBuffer != null) {
             coreHaloBuffer.close();
