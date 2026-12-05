@@ -49,7 +49,9 @@ public abstract class LivingEntityRendererMixin {
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         scale(renderState, poseStack);
         poseStack.translate(0.0F, -1.501F, 0.0F);
-        this.model.setupAnim(renderState);
+        // The mixin shadows the renderer model with an erased wildcard type; use the
+        // runtime renderer's matching state/model pair after the AvatarRenderState guard.
+        ((EntityModel) this.model).setupAnim(renderState);
 
         float phase = (System.nanoTime() / 1_000_000_000.0F)
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
