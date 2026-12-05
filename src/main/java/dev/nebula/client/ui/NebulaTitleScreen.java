@@ -29,7 +29,7 @@ public final class NebulaTitleScreen extends Screen {
     private float pw, ph;
 
     public NebulaTitleScreen() {
-        super(Component.literal("DevZB Client"));
+        super(Component.literal("Nebula Client"));
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
@@ -84,18 +84,18 @@ public final class NebulaTitleScreen extends Screen {
     private void content() {
         // hero
         Layout.orb(ui, 150, 104, 34);
-        ui.textScaled("DEVZB", 150, 160, 3.2f, Ui.TEXT);
+        ui.textScaled("NEBULA", 150, 160, 3.2f, Ui.TEXT);
         ui.textCentered("C L I E N T", 150, 192, Ui.DIM);
         ui.textCentered("Minecraft " + mcVersion() + "  -  v" + Pages.version(), 150, 214, Draw.argb(0xA99BC7, 0.7f));
 
         // menu card
         ui.panel(300, 14, 244, 272, 16);
-        String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "DevZB Client", "Quit Game"};
+        String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "Nebula Client", "Quit Game"};
         for (int i = 0; i < labels.length; i++) {
             boolean primary = i == 0;
             if (ui.button("title:" + i, 320, 30 + i * 41, 204, 31, labels[i], primary)) action(i);
         }
-        ui.textCentered("F12 in game opens DevZB Client", 150, H - 22, Draw.argb(0xA99BC7, 0.55f));
+        ui.textCentered("F12 in game opens Nebula Client", 150, H - 22, Draw.argb(0xA99BC7, 0.55f));
     }
 
     private static String mcVersion() {
