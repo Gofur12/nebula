@@ -99,6 +99,7 @@ public final class NebulaConfig {
     public boolean cyberspaceScanEnabled = true;
     public boolean cyberspaceHologramEnabled = true;
     public int cyberspaceHologramOpacity = 82; // 0..100 percent
+    public int cyberspacePlayerSkinOpacity = 100; // 0..100 percent; vanilla player skin
     public int cyberspaceAnimationSpeed = 100; // 25..200 percent
     public int cyberspaceGlowIntensity = 70;   // 0..100
     public int cyberspaceEffectDensity = 65;    // 25..100
@@ -268,6 +269,7 @@ public final class NebulaConfig {
         cyberspaceScanEnabled = d.cyberspaceScanEnabled;
         cyberspaceHologramEnabled = d.cyberspaceHologramEnabled;
         cyberspaceHologramOpacity = d.cyberspaceHologramOpacity;
+        cyberspacePlayerSkinOpacity = d.cyberspacePlayerSkinOpacity;
         cyberspaceAnimationSpeed = d.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
@@ -376,6 +378,7 @@ public final class NebulaConfig {
         cyberspaceScanEnabled = p.cyberspaceScanEnabled;
         cyberspaceHologramEnabled = p.cyberspaceHologramEnabled;
         cyberspaceHologramOpacity = p.cyberspaceHologramOpacity;
+        cyberspacePlayerSkinOpacity = p.cyberspacePlayerSkinOpacity;
         cyberspaceAnimationSpeed = p.cyberspaceAnimationSpeed;
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = p.cyberspaceEffectDensity;
@@ -441,6 +444,7 @@ public final class NebulaConfig {
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
         cyberspaceHologramOpacity = clamp(cyberspaceHologramOpacity, 0, 100);
+        cyberspacePlayerSkinOpacity = clamp(cyberspacePlayerSkinOpacity, 0, 100);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
         if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
         try {
