@@ -511,13 +511,26 @@ public final class CyberspaceRenderer {
 
     private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
                                     double x, double y, double z, double size, int color) {
-        // Four-sided diamond plus a bright center cross gives each junction a readable 3D marker.
+        // PCB solder pads read as circular plated vias in the reference, not only square grid nodes.
+        // Keep the diamond/cross core, then add an eight-segment ring with a small inner aperture.
         line(out, pose, x, y, z - size, x + size, y, z, color);
         line(out, pose, x + size, y, z, x, y, z + size, color);
         line(out, pose, x, y, z + size, x - size, y, z, color);
         line(out, pose, x - size, y, z, x, y, z - size, color);
         line(out, pose, x - size * 0.45, y, z, x + size * 0.45, y, z, color);
         line(out, pose, x, y, z - size * 0.45, x, y, z + size * 0.45, color);
+        double ring = size * 0.68;
+        double previousX = x + ring;
+        double previousZ = z;
+        for (int segment = 1; segment <= 8; segment++) {
+            double angle = segment * (Math.PI / 4.0);
+            double nextX = x + Math.cos(angle) * ring;
+            double nextZ = z + Math.sin(angle) * ring;
+            line(out, pose, previousX, y + 0.006, previousZ,
+                    nextX, y + 0.006, nextZ, color);
+            previousX = nextX;
+            previousZ = nextZ;
+        }
     }
 
     private static void drawEnergyPulses(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
