@@ -1,7 +1,6 @@
 package dev.nebula.client.visual.cyberspace;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -9,7 +8,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,7 +22,6 @@ import java.util.Map;
  */
 public final class CyberspaceRenderer {
     private static final int GRID_STEP = 1;
-    private static final Identifier PCB_GROUND_TEXTURE = Identifier.fromNamespaceAndPath("nebula", "textures/cyberspace/pcb_ground.png");
     private static final double SURFACE_OFFSET = 0.025;
 
     private static boolean registered;
@@ -95,8 +92,6 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         MultiBufferSource lines = context.consumers();
-        // Filled chip faces use the normal entity vertex format and a real texture.
-        // Avoid debugQuads: its debug pipeline can request incompatible vertex elements on mobile.
 
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
@@ -110,9 +105,6 @@ public final class CyberspaceRenderer {
         int maxX = (int) Math.floor(centerX) + radius;
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
-        if (cfg.cyberspaceGroundEnabled) {
-            drawPcbSurface(mc, context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE)), pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
-        }
 
         // Follow the actual terrain height instead of drawing one floating horizontal plane.
         // Two-block sampling bounds vertex work on mobile while preserving visible contours.
@@ -160,7 +152,7 @@ public final class CyberspaceRenderer {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(mc, lines, lines, pose, minX, maxX, minZ, maxZ,
+            drawCircuitComponents(mc, lines, pose, minX, maxX, minZ, maxZ,
                     time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
@@ -302,7 +294,7 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(Minecraft mc, MultiBufferSource out, MultiBufferSource faces,
+    private static void drawCircuitComponents(Minecraft mc, MultiBufferSource out,
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
@@ -338,31 +330,13 @@ public final class CyberspaceRenderer {
                             (int) Math.floor(corners[c][1])) + 0.06;
                     topY[c] = baseY[c] + height;
                 }
-                // Opaque, filled package body: top plate plus four side walls.
-                // This is the key visual difference from the previous wireframe-only chips.
-                int topFace = argb((int)(opacity * (105 + pulse * 75)), 48, 35, 82);
-                int sideFace = argb((int)(opacity * (145 + pulse * 55)), 25, 18, 48);
-                int sideFaceDark = argb((int)(opacity * (155 + pulse * 45)), 15, 12, 31);
-                quad(faces, pose,
-                        x0, topY[0], z0, x0, topY[3], z0 + depth,
-                        x0 + width, topY[2], z0 + depth, x0 + width, topY[1], z0,
-                        topFace);
-                quad(faces, pose,
-                        x0, baseY[0], z0, x0 + width, baseY[1], z0,
-                        x0 + width, topY[1], z0, x0, topY[0], z0,
-                        sideFaceDark);
-                quad(faces, pose,
-                        x0 + width, baseY[1], z0, x0 + width, baseY[2], z0 + depth,
-                        x0 + width, topY[2], z0 + depth, x0 + width, topY[1], z0,
-                        sideFace);
-                quad(faces, pose,
-                        x0 + width, baseY[2], z0 + depth, x0, baseY[3], z0 + depth,
-                        x0, topY[3], z0 + depth, x0 + width, topY[2], z0 + depth,
-                        sideFaceDark);
-                quad(faces, pose,
-                        x0, baseY[3], z0 + depth, x0, baseY[0], z0,
-                        x0, topY[0], z0, x0, topY[3], z0 + depth,
-                        sideFace);
+                // Procedural 3D package silhouette: all visible surfaces are outlined directly
+                // by renderer lines, avoiding texture-backed quads and atlas dependencies.
+                
+                
+                
+                
+                
 
                 // Four raised corner posts and a terrain-conforming 3D chip perimeter.
                 for (int c = 0; c < 4; c++) {
@@ -411,23 +385,11 @@ public final class CyberspaceRenderer {
                 double dx1 = cx + dieHalfX;
                 double dz0 = cz - dieHalfZ;
                 double dz1 = cz + dieHalfZ;
-                int dieFill = argb((int)(opacity * (175 + pulse * 65)), 65, 48, 112);
-                int dieSide = argb((int)(opacity * (190 + pulse * 55)), 28, 22, 58);
-                quad(faces, pose,
-                        dx0, dieTop, dz0, dx0, dieTop, dz1,
-                        dx1, dieTop, dz1, dx1, dieTop, dz0, dieFill);
-                quad(faces, pose,
-                        dx0, dieBase, dz0, dx1, dieBase, dz0,
-                        dx1, dieTop, dz0, dx0, dieTop, dz0, dieSide);
-                quad(faces, pose,
-                        dx1, dieBase, dz0, dx1, dieBase, dz1,
-                        dx1, dieTop, dz1, dx1, dieTop, dz0, dieSide);
-                quad(faces, pose,
-                        dx1, dieBase, dz1, dx0, dieBase, dz1,
-                        dx0, dieTop, dz1, dx1, dieTop, dz1, dieSide);
-                quad(faces, pose,
-                        dx0, dieBase, dz1, dx0, dieBase, dz0,
-                        dx0, dieTop, dz0, dx0, dieTop, dz1, dieSide);
+                
+                
+                
+                
+                
                 line(out, pose, dx0, dieBase, dz0, dx1, dieBase, dz0, body);
                 line(out, pose, dx1, dieBase, dz0, dx1, dieBase, dz1, body);
                 line(out, pose, dx1, dieBase, dz1, dx0, dieBase, dz1, body);
@@ -447,114 +409,6 @@ public final class CyberspaceRenderer {
         }
     }
 
-
-    /**
-     * Textured PCB skin over the loaded terrain footprint. Each block top receives a
-     * world-anchored tile; exposed height changes receive matching vertical side panels.
-     */
-    private static void drawPcbSurface(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
-                                       int minX, int maxX, int minZ, int maxZ) {
-        for (int x = minX; x < maxX; x++) {
-            for (int z = minZ; z < maxZ; z++) {
-                double y = terrainSurfaceY(mc, x, z) + 0.035;
-                // Two-block world-anchored UV tiles prevent the entire PCB artwork from
-                // being stretched independently over every single block top.
-                float u0 = Math.floorMod(x, 2) * 0.5F;
-                float u1 = u0 + 0.5F;
-                float v0 = Math.floorMod(z, 2) * 0.5F;
-                float v1 = v0 + 0.5F;
-                texturedQuad(out, pose,
-                        x, y, z, x, y, z + 1, x + 1, y, z + 1, x + 1, y, z,
-                        u0, v0, u0, v1, u1, v1, u1, v0,
-                        0.0F, 1.0F, 0.0F);
-                double west = terrainSurfaceY(mc, x - 1, z);
-                double east = terrainSurfaceY(mc, x + 1, z);
-                double north = terrainSurfaceY(mc, x, z - 1);
-                double south = terrainSurfaceY(mc, x, z + 1);
-                // Side panels use the same half-texture tile scale as the top faces.
-                // Their horizontal UV follows the world axis; vertical UV follows the
-                // exposed wall's world height so the PCB artwork does not stretch full-size.
-                float westU0 = Math.floorMod(z, 2) * 0.5F;
-                float westU1 = westU0 + 0.5F;
-                float westV0 = Math.floorMod((int) Math.floor(west), 2) * 0.5F;
-                float westV1 = westV0 + 0.5F;
-                if (west < y - 0.5) {
-                    texturedQuad(out, pose, x, west, z, x, west, z + 1,
-                            x, y, z + 1, x, y, z,
-                            westU0, westV0, westU1, westV0, westU1, westV1, westU0, westV1,
-                            -1, 0, 0);
-                }
-                float eastU0 = westU0;
-                float eastU1 = westU1;
-                float eastV0 = Math.floorMod((int) Math.floor(east), 2) * 0.5F;
-                float eastV1 = eastV0 + 0.5F;
-                if (east < y - 0.5) {
-                    texturedQuad(out, pose, x + 1, east, z + 1,
-                            x + 1, east, z, x + 1, y, z, x + 1, y, z + 1,
-                            eastU1, eastV0, eastU0, eastV0, eastU0, eastV1, eastU1, eastV1,
-                            1, 0, 0);
-                }
-                float northU0 = Math.floorMod(x, 2) * 0.5F;
-                float northU1 = northU0 + 0.5F;
-                float northV0 = Math.floorMod((int) Math.floor(north), 2) * 0.5F;
-                float northV1 = northV0 + 0.5F;
-                if (north < y - 0.5) {
-                    texturedQuad(out, pose, x + 1, north, z, x, north, z,
-                            x, y, z, x + 1, y, z,
-                            northU1, northV0, northU0, northV0, northU0, northV1, northU1, northV1,
-                            0, 0, -1);
-                }
-                float southU0 = northU0;
-                float southU1 = northU1;
-                float southV0 = Math.floorMod((int) Math.floor(south), 2) * 0.5F;
-                float southV1 = southV0 + 0.5F;
-                if (south < y - 0.5) {
-                    texturedQuad(out, pose, x, south, z + 1, x + 1, south, z + 1,
-                            x + 1, y, z + 1, x, y, z + 1,
-                            southU0, southV0, southU1, southV0, southU1, southV1, southU0, southV1,
-                            0, 0, 1);
-                }
-            }
-        }
-    }
-
-    private static void texturedQuad(VertexConsumer out, PoseStack.Pose pose,
-                                     double x0, double y0, double z0,
-                                     double x1, double y1, double z1,
-                                     double x2, double y2, double z2,
-                                     double x3, double y3, double z3,
-                                     float u0, float v0, float u1, float v1,
-                                     float u2, float v2, float u3, float v3,
-                                     float nx, float ny, float nz) {
-        texturedVertex(out, pose, x0, y0, z0, u0, v0, nx, ny, nz);
-        texturedVertex(out, pose, x1, y1, z1, u1, v1, nx, ny, nz);
-        texturedVertex(out, pose, x2, y2, z2, u2, v2, nx, ny, nz);
-        texturedVertex(out, pose, x3, y3, z3, u3, v3, nx, ny, nz);
-    }
-
-    private static void texturedVertex(VertexConsumer out, PoseStack.Pose pose,
-                                       double x, double y, double z, float u, float v,
-                                       float nx, float ny, float nz) {
-        out.addVertex(pose, (float) x, (float) y, (float) z)
-                .setColor(255, 255, 255, 255)
-                .setUv(u, v)
-                .setUv1(0, 0)
-                .setUv2(240, 240)
-                .setNormal(pose, nx, ny, nz);
-    }
-
-    /** Emits a filled quad through the quad-format consumer (never the line-format buffer). */
-    private static void quad(MultiBufferSource buffers, PoseStack.Pose pose,
-                             double x0, double y0, double z0,
-                             double x1, double y1, double z1,
-                             double x2, double y2, double z2,
-                             double x3, double y3, double z3, int color) {
-        VertexConsumer out = buffers.getBuffer(RenderTypes.entityTranslucent(PCB_GROUND_TEXTURE));
-        out.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(color).setUv(0.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color).setUv(0.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color).setUv(1.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color).setUv(1.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
-    }
 
     private static void circuitNode(MultiBufferSource out, PoseStack.Pose pose,
                                     double x, double y, double z, double size, int color) {
