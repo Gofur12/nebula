@@ -17,6 +17,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
@@ -38,7 +39,7 @@ public final class CustomSkyRenderer {
     private static final int STAR_COUNT = 560;
     private static final float BASE_RADIUS = 100.0F;
 
-    private static final RenderPipeline TEXTURE_PIPELINE = RenderPipeline.builder()
+    private static final RenderPipeline TEXTURE_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "pipeline/custom_sky"))
             .withVertexShader("core/position_tex")
             .withFragmentShader("core/position_tex")
@@ -50,9 +51,9 @@ public final class CustomSkyRenderer {
             .withDepthWrite(false)
             .withCull(false)
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX, VertexFormat.Mode.QUADS)
-            .build();
+            .build());
 
-    private static final RenderPipeline STAR_PIPELINE = RenderPipeline.builder()
+    private static final RenderPipeline STAR_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
             .withLocation(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "pipeline/custom_sky_stars"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
@@ -63,7 +64,7 @@ public final class CustomSkyRenderer {
             .withDepthWrite(false)
             .withCull(false)
             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
-            .build();
+            .build());
 
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer starBuffer;
