@@ -293,6 +293,35 @@ public final class ModulePage {
                 }
             }
             cy += 3 * 22 + 3;
+            cy = ui.section("Quality preset", px, cy, pw);
+            String[] qualityNames = {"Potato", "Low", "Medium", "High", "Ultra"};
+            int[] brightness = {78, 88, 100, 112, 125};
+            int[] opacity = {72, 82, 92, 100, 100};
+            int[] scale = {85, 92, 100, 108, 118};
+            int[] speed = {35, 55, 80, 105, 125};
+            int presetGap = 4, presetW = (pw - presetGap * 2) / 3;
+            for (int i = 0; i < qualityNames.length; i++) {
+                int col = i % 3, row = i / 3;
+                int bx = px + col * (presetW + presetGap);
+                int by = cy + row * 23;
+                final int tier = i;
+                if (ui.button("custom-sky:quality:" + i, bx, by, presetW, 20, qualityNames[i],
+                        cfg.customSkyBrightness == brightness[i]
+                                && cfg.customSkyOpacity == opacity[i]
+                                && cfg.customSkyScale == scale[i]
+                                && cfg.customSkySpeed == speed[i])) {
+                    cfg.customSkyBrightness = brightness[tier];
+                    cfg.customSkyOpacity = opacity[tier];
+                    cfg.customSkyScale = scale[tier];
+                    cfg.customSkySpeed = speed[tier];
+                    cfg.customSkyMilkyWay = tier >= 1;
+                    cfg.customSkyStars = tier >= 2;
+                    cfg.customSkyClouds = tier >= 3;
+                    cfg.customSkyAurora = tier >= 4;
+                    save(cfg);
+                }
+            }
+            cy += 2 * 23 + 5;
             cy = crosshairSlider(ui, "custom-sky:rotation", "Rotation", px, cy, pw, cfg.customSkyRotation, 0, 360, "°", v -> cfg.customSkyRotation = v);
             cy = crosshairSlider(ui, "custom-sky:brightness", "Brightness", px, cy, pw, cfg.customSkyBrightness, 0, 200, "%", v -> cfg.customSkyBrightness = v);
             cy = crosshairSlider(ui, "custom-sky:opacity", "Opacity", px, cy, pw, cfg.customSkyOpacity, 0, 100, "%", v -> cfg.customSkyOpacity = v);
