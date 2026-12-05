@@ -457,9 +457,15 @@ public final class CyberspaceRenderer {
         for (int x = minX; x < maxX; x++) {
             for (int z = minZ; z < maxZ; z++) {
                 double y = terrainSurfaceY(mc, x, z) + 0.035;
+                // Two-block world-anchored UV tiles prevent the entire PCB artwork from
+                // being stretched independently over every single block top.
+                float u0 = Math.floorMod(x, 2) * 0.5F;
+                float u1 = u0 + 0.5F;
+                float v0 = Math.floorMod(z, 2) * 0.5F;
+                float v1 = v0 + 0.5F;
                 texturedQuad(out, pose,
                         x, y, z, x, y, z + 1, x + 1, y, z + 1, x + 1, y, z,
-                        0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 0.0F,
+                        u0, v0, u0, v1, u1, v1, u1, v0,
                         0.0F, 1.0F, 0.0F);
                 double west = terrainSurfaceY(mc, x - 1, z);
                 double east = terrainSurfaceY(mc, x + 1, z);
@@ -468,22 +474,22 @@ public final class CyberspaceRenderer {
                 if (west < y - 0.5) {
                     texturedQuad(out, pose, x, west, z, x, west, z + 1,
                             x, y, z + 1, x, y, z,
-                            0, 0, 1, 1, 0, 1, 1, 0, -1, 0, 0);
+                            0, 1, 1, 1, 1, 0, 0, 0, -1, 0, 0);
                 }
                 if (east < y - 0.5) {
                     texturedQuad(out, pose, x + 1, east, z + 1,
                             x + 1, east, z, x + 1, y, z, x + 1, y, z + 1,
-                            0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0);
+                            0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0);
                 }
                 if (north < y - 0.5) {
                     texturedQuad(out, pose, x + 1, north, z, x, north, z,
                             x, y, z, x + 1, y, z,
-                            0, 0, 1, 1, 0, 1, 1, 0, 0, 0, -1);
+                            0, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1);
                 }
                 if (south < y - 0.5) {
                     texturedQuad(out, pose, x, south, z + 1, x + 1, south, z + 1,
                             x + 1, y, z + 1, x, y, z + 1,
-                            0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1);
+                            0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1);
                 }
             }
         }
