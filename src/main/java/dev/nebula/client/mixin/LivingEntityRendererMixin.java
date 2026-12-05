@@ -31,7 +31,7 @@ public abstract class LivingEntityRendererMixin {
                                                   SubmitNodeCollector collector,
                                                   CameraRenderState camera,
                                                   CallbackInfo ci) {
-        if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel<?> playerModel)) return;
+        if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel playerModel)) return;
 
         NebulaConfig cfg = NebulaConfig.get();
         if (!cfg.cyberspaceEnabled || !cfg.cyberspaceHologramEnabled) return;
