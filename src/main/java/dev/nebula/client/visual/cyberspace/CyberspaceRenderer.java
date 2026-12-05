@@ -7,9 +7,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -69,7 +66,6 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
-        VertexConsumer componentFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
@@ -83,8 +79,7 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        // Skin visible terrain tops with a dark digital substrate before drawing the PCB traces.
-        drawDigitalSurface(mc, context, pose, minX, maxX, minZ, maxZ, opacity);
+        // Geometry in this event uses the already-supported LINES render type only.
 
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
@@ -102,7 +97,7 @@ public final class CyberspaceRenderer {
             drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(lines, componentFaces, pose, minX, maxX, minZ, maxZ,
+            drawCircuitComponents(lines, pose, minX, maxX, minZ, maxZ,
                     groundY, time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
@@ -114,53 +109,6 @@ public final class CyberspaceRenderer {
         drawDigitalParticles(lines, pose, centerX, centerZ, groundY, time, speed, density, opacity);
 
         matrices.popPose();
-    }
-
-    /**
-     * Covers exposed terrain top faces with a near-opaque navy substrate.
-     * This removes the vanilla grass/dirt top texture from the Cyberspace play area
-     * while following hills and block heightmaps instead of drawing one floating plane.
-     */
-    /**
-     * Applies one consistent dark substrate to exposed terrain tops.
-     *
-     * The reference floor is a continuous dark PCB plane; per-block random shades and
-     * per-block pseudo-traces made the previous pass read like another Minecraft texture.
-     * Keep the terrain-following coverage for uneven worlds, but let the global circuit
-     * network below provide the printed paths independently of block coordinates.
-     */
-    private static void drawDigitalSurface(Minecraft mc, WorldRenderContext context,
-                                           PoseStack.Pose pose,
-                                           int minX, int maxX, int minZ, int maxZ,
-                                           double opacity) {
-        VertexConsumer surface = context.consumers().getBuffer(RenderTypes.debugQuads());
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int alpha = (int) (255.0 * Math.max(0.0, Math.min(1.0, opacity)));
-        int substrate = argb(alpha, 4, 5, 18);
-
-        for (int x = minX; x < maxX; x++) {
-            for (int z = minZ; z < maxZ; z++) {
-                int topY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                if (topY <= mc.level.getMinY()) continue;
-                pos.set(x, topY - 1, z);
-                BlockState state = mc.level.getBlockState(pos);
-                if (state.isAir() || !state.getFluidState().isEmpty()) continue;
-
-                // Identical opaque color on every exposed top removes the block-by-block
-                // brightness pattern while retaining terrain-following placement.
-                float y = topY + 0.035F;
-                quad(surface, pose, x, y, z, x + 1.0, y, z + 1.0, substrate);
-            }
-        }
-    }
-
-    private static void quad(VertexConsumer out, PoseStack.Pose pose,
-                             double x1, double y, double z1,
-                             double x2, double y2, double z2, int color) {
-        out.addVertex(pose, (float) x1, (float) y, (float) z1).setColor(color);
-        out.addVertex(pose, (float) x1, (float) y, (float) z2).setColor(color);
-        out.addVertex(pose, (float) x2, (float) y, (float) z2).setColor(color);
-        out.addVertex(pose, (float) x2, (float) y, (float) z1).setColor(color);
     }
 
     /**
@@ -244,8 +192,7 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(VertexConsumer out, VertexConsumer faces,
-                                              PoseStack.Pose pose,
+    private static void drawCircuitComponents(VertexConsumer out, PoseStack.Pose pose,
                                               int minX, int maxX, int minZ, int maxZ,
                                               double groundY, double time, double speed,
                                               int density, double opacity) {
@@ -268,25 +215,6 @@ public final class CyberspaceRenderer {
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.8 + (hash & 1023L) * 0.021);
                 int body = argb((int)(opacity * (105 + pulse * 90)), 105, 76, 174);
 
-                // Filled translucent package shell: the reference uses raised solid components,
-                // not only floating wireframe outlines.
-                int sideFill = argb((int)(opacity * (72 + pulse * 34)), 48, 35, 92);
-                int topFill = argb((int)(opacity * (105 + pulse * 45)), 91, 65, 151);
-                face(faces, pose,
-                        x0, y1, z0, x0 + width, y1, z0,
-                        x0 + width, y1, z0 + depth, x0, y1, z0 + depth, topFill);
-                face(faces, pose,
-                        x0, y0, z0, x0 + width, y0, z0,
-                        x0 + width, y1, z0, x0, y1, z0, sideFill);
-                face(faces, pose,
-                        x0 + width, y0, z0, x0 + width, y0, z0 + depth,
-                        x0 + width, y1, z0 + depth, x0 + width, y1, z0, sideFill);
-                face(faces, pose,
-                        x0 + width, y0, z0 + depth, x0, y0, z0 + depth,
-                        x0, y1, z0 + depth, x0 + width, y1, z0 + depth, sideFill);
-                face(faces, pose,
-                        x0, y0, z0 + depth, x0, y0, z0,
-                        x0, y1, z0, x0, y1, z0 + depth, sideFill);
                 int edge = argb((int)(opacity * (150 + pulse * 100)), 190, 170, 255);
                 int pin = argb((int)(opacity * (125 + pulse * 100)), 105, 220, 255);
 
@@ -333,17 +261,6 @@ public final class CyberspaceRenderer {
                 drawn++;
             }
         }
-    }
-
-    private static void face(VertexConsumer out, PoseStack.Pose pose,
-                             double x1, double y1, double z1,
-                             double x2, double y2, double z2,
-                             double x3, double y3, double z3,
-                             double x4, double y4, double z4, int color) {
-        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color);
-        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color);
-        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color);
-        out.addVertex(pose, (float) x4, (float) y4, (float) z4).setColor(color);
     }
 
     private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
