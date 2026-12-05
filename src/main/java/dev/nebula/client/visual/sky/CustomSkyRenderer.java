@@ -304,8 +304,8 @@ public final class CustomSkyRenderer {
         int vertexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x4E4542554C414CL);
-        float[] radii = {0.0F, 0.22F, 0.48F, 0.74F, 1.0F};
-        int[] alpha = {38, 43, 31, 15, 0};
+        float[] radii = {0.0F, 0.16F, 0.36F, 0.60F, 0.82F, 1.0F};
+        int[] alpha = {36, 43, 37, 24, 9, 0};
 
         try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
             BufferBuilder builder = new BufferBuilder(
