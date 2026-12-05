@@ -582,8 +582,12 @@ public final class NebulaPvp {
                 STATUS.put(id, "Charging bow");
             }
         } else {
+            // A KeyMapping#setDown(true) only changes the held-state; it does not
+            // generate the click edge that vanilla uses to begin item use.
+            // Start the normal client interaction explicitly so the bow actually draws.
             mc.options.keyUse.setDown(true);
-            STATUS.put(id, "Charging bow");
+            mc.startUseItem();
+            STATUS.put(id, "Starting bow draw");
         }
     }
 
