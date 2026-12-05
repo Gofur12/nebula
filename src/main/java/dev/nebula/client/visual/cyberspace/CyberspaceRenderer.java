@@ -133,7 +133,7 @@ public final class CyberspaceRenderer {
         if (cfg.cyberspaceScanEnabled) {
             drawScan(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, opacity);
         }
-        drawDigitalParticles(lines, pose, centerX, centerZ, groundY, time, speed, density, opacity);
+        drawDigitalParticles(mc, lines, pose, centerX, centerZ, time, speed, density, opacity);
 
         matrices.popPose();
     }
@@ -147,8 +147,8 @@ public final class CyberspaceRenderer {
         return mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + SURFACE_OFFSET;
     }
 
-    private static void drawDigitalParticles(VertexConsumer out, PoseStack.Pose pose,
-                                             double centerX, double centerZ, double groundY,
+    private static void drawDigitalParticles(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+                                             double centerX, double centerZ,
                                              double time, double speed, int density, double opacity) {
         int count = density >= 75 ? 34 : density >= 45 ? 24 : 14;
         for (int i = 0; i < count; i++) {
@@ -159,7 +159,7 @@ public final class CyberspaceRenderer {
             double drift = (time * speed * (0.22 + (i % 5) * 0.055) + phase) % 3.8;
             double x = centerX + Math.cos(angle) * radius;
             double z = centerZ + Math.sin(angle) * radius;
-            double y = groundY + 0.7 + drift;
+            double y = terrainSurfaceY(mc, (int) Math.floor(x), (int) Math.floor(z)) + 0.7 + drift;
             double pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(time * speed * 2.2 + phase));
             int alpha = (int) (opacity * (55.0 + pulse * 150.0));
             int color = argb(alpha, 155 + (int) (pulse * 75), 105 + (int) (pulse * 100), 255);
