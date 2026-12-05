@@ -48,7 +48,9 @@ public final class CyberspaceAtmosphereRenderer {
         double time = now / 1_000_000_000.0;
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
         double glow = Math.max(0.0, Math.min(1.0, cfg.cyberspaceGlowIntensity / 100.0));
-        int baseAlpha = (int) (opacity * (155.0 + glow * 100.0));
+        // This control tunes the horizon lattice only; vanilla world fog stays untouched.
+        double latticeIntensity = Math.max(0.0, Math.min(1.0, cfg.cyberspaceFogIntensity / 100.0));
+        int baseAlpha = (int) (opacity * (155.0 + glow * 100.0) * latticeIntensity);
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
