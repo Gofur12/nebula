@@ -46,6 +46,33 @@ public final class CyberspacePage {
                 cfg.cyberspaceScanEnabled, v -> cfg.cyberspaceScanEnabled = v, px, cy, pw);
 
         cy += 4;
+        cy = ui.section("Quality preset", px, cy, pw);
+        String[] qualityNames = {"Potato", "Low", "Medium", "High", "Ultra"};
+        int[] qualityDensity = {25, 38, 55, 78, 100};
+        int[] qualityGlow = {38, 48, 62, 80, 100};
+        int[] qualitySpeed = {65, 80, 100, 115, 130};
+        int[] qualityFog = {28, 42, 58, 76, 92};
+        int presetGap = 4, presetW = (pw - presetGap * 2) / 3;
+        for (int i = 0; i < qualityNames.length; i++) {
+            int col = i % 3, row = i / 3;
+            int bx = px + col * (presetW + presetGap);
+            int by = cy + row * 23;
+            final int tier = i;
+            if (ui.button("cyberspace:quality:" + i, bx, by, presetW, 20,
+                    qualityNames[i], cfg.cyberspaceEffectDensity == qualityDensity[i]
+                            && cfg.cyberspaceGlowIntensity == qualityGlow[i]
+                            && cfg.cyberspaceAnimationSpeed == qualitySpeed[i]
+                            && cfg.cyberspaceFogIntensity == qualityFog[i])) {
+                cfg.cyberspaceEffectDensity = qualityDensity[tier];
+                cfg.cyberspaceGlowIntensity = qualityGlow[tier];
+                cfg.cyberspaceAnimationSpeed = qualitySpeed[tier];
+                cfg.cyberspaceFogIntensity = qualityFog[tier];
+                save(cfg);
+                st.toast("Cyberspace " + qualityNames[tier] + " preset applied", false);
+            }
+        }
+        cy += 2 * 23 + 5;
+
         cy = ui.section("Animation", px, cy, pw);
         ui.text("Animation Speed", px + 2, cy + 2, Ui.TEXT);
         int speed = ui.slider("cyberspace:speed", px + 2, cy + 15, pw - 50,
