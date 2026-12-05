@@ -586,7 +586,7 @@ public final class NebulaPvp {
             // generate the click edge that vanilla uses to begin item use.
             // Start the normal client interaction explicitly so the bow actually draws.
             mc.options.keyUse.setDown(true);
-            mc.startUseItem();
+            mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             STATUS.put(id, "Starting bow draw");
         }
     }
