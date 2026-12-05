@@ -347,7 +347,7 @@ public final class CyberspaceRenderer {
                     double hatchZ = z0 + depth * t;
                     double leftY = topY[0] + (topY[3] - topY[0]) * t + 0.008;
                     double rightY = topY[1] + (topY[2] - topY[1]) * t + 0.008;
-                    line(out, pose, x0 + 0.06, leftY, z,
+                    line(out, pose, x0 + 0.06, leftY, hatchZ,
                             x0 + width - 0.06, rightY, hatchZ, plate);
                 }
                 // Fine side hatching gives the raised package readable volume on stepped terrain.
