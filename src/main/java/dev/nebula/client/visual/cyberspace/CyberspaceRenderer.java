@@ -114,10 +114,10 @@ public final class CyberspaceRenderer {
                     time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
-            drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
+            drawEnergyPulses(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, opacity);
         }
         if (cfg.cyberspaceScanEnabled) {
-            drawScan(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
+            drawScan(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, opacity);
         }
         drawDigitalParticles(lines, pose, centerX, centerZ, groundY, time, speed, density, opacity);
 
@@ -295,9 +295,9 @@ public final class CyberspaceRenderer {
         line(out, pose, x, y, z - size * 0.45, x, y, z + size * 0.45, color);
     }
 
-    private static void drawEnergyPulses(VertexConsumer out, PoseStack.Pose pose,
+    private static void drawEnergyPulses(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
                                          int minX, int maxX, int minZ, int maxZ,
-                                         double y, double time, double speed, double opacity) {
+                                         double time, double speed, double opacity) {
         // Each pulse loops around a rectangular multi-turn trace, with a bright head and fading tail.
         int width = Math.max(1, maxX - minX - 5);
         int depth = Math.max(1, maxZ - minZ - 5);
@@ -326,15 +326,21 @@ public final class CyberspaceRenderer {
                         horizontal, vertical, Math.min(total, distance + 0.20), PULSE_NEXT);
                 int a = (int)(opacity * (18 + (8 - t) * 19));
                 int color = argb(a, 105 + (8 - t) * 18, 115 + (8 - t) * 16, 255);
-                line(out, pose, PULSE_POINT[0], y + 0.20, PULSE_POINT[1],
-                        PULSE_NEXT[0], y + 0.20, PULSE_NEXT[1], color);
+                double pointY = terrainSurfaceY(mc, (int) Math.floor(PULSE_POINT[0]),
+                        (int) Math.floor(PULSE_POINT[1])) + 0.20;
+                double nextY = terrainSurfaceY(mc, (int) Math.floor(PULSE_NEXT[0]),
+                        (int) Math.floor(PULSE_NEXT[1])) + 0.20;
+                line(out, pose, PULSE_POINT[0], pointY, PULSE_POINT[1],
+                        PULSE_NEXT[0], nextY, PULSE_NEXT[1], color);
             }
             routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
                     horizontal, vertical, progress, PULSE_HEAD);
-            node(out, pose, PULSE_HEAD[0], y + 0.205, PULSE_HEAD[1],
+            double headY = terrainSurfaceY(mc, (int) Math.floor(PULSE_HEAD[0]),
+                    (int) Math.floor(PULSE_HEAD[1])) + 0.205;
+            node(out, pose, PULSE_HEAD[0], headY, PULSE_HEAD[1],
                     argb((int)(opacity * 245), 235, 245, 255));
-            line(out, pose, PULSE_HEAD[0] - 0.12, y + 0.205, PULSE_HEAD[1],
-                    PULSE_HEAD[0] + 0.12, y + 0.205, PULSE_HEAD[1],
+            line(out, pose, PULSE_HEAD[0] - 0.12, headY, PULSE_HEAD[1],
+                    PULSE_HEAD[0] + 0.12, headY, PULSE_HEAD[1],
                     argb((int)(opacity * 210), 90, 225, 255));
         }
     }
@@ -368,15 +374,29 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawScan(VertexConsumer out, PoseStack.Pose pose,
+    private static void drawScan(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
                                  int minX, int maxX, int minZ, int maxZ,
-                                 double y, double time, double speed, double opacity) {
+                                 double time, double speed, double opacity) {
         int width = maxX - minX;
         double x = minX + (time * speed * 2.1 % Math.max(1, width));
-        line(out, pose, x, y + 0.016, minZ, x, y + 0.016, maxZ,
-                argb((int) (175 * opacity), 225, 185, 255));
-        line(out, pose, x - 0.35, y + 0.014, minZ, x - 0.35, y + 0.014, maxZ,
-                argb((int) (85 * opacity), 165, 125, 255));
+        // Segment the moving scan plane over terrain contours instead of drawing it at one
+        // world Y. A two-block interval keeps the additional mobile vertex cost bounded.
+        int scanX = (int) Math.floor(x);
+        int previousZ = minZ;
+        double previousY = terrainSurfaceY(mc, scanX, previousZ) + 0.016;
+        for (int z = minZ + 2; z <= maxZ; z += 2) {
+            int nextZ = Math.min(maxZ, z);
+            double nextY = terrainSurfaceY(mc, scanX, nextZ) + 0.016;
+            line(out, pose, x, previousY, previousZ, x, nextY, nextZ,
+                    argb((int) (175 * opacity), 225, 185, 255));
+            double trailPreviousY = previousY - 0.002;
+            double trailNextY = nextY - 0.002;
+            line(out, pose, x - 0.35, trailPreviousY, previousZ,
+                    x - 0.35, trailNextY, nextZ,
+                    argb((int) (85 * opacity), 165, 125, 255));
+            previousZ = nextZ;
+            previousY = nextY;
+        }
     }
 
     private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
