@@ -373,6 +373,9 @@ public final class ModulePage {
                 if (ui.button("custom-sky:png:" + file, bx, by, pngW, 20, label,
                         file.equals(cfg.customSkyTexture))) {
                     cfg.customSkyTexture = file;
+                    StringBuilder selectedFile = ui.textBuffer("custom-sky:file");
+                    selectedFile.setLength(0);
+                    selectedFile.append(file);
                     save(cfg);
                 }
             }
