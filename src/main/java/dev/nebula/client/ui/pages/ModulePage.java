@@ -359,7 +359,17 @@ public final class ModulePage {
                 }
                 save(cfg);
             }
-            cy = ui.section("PNG Sky Library", px, cy + 2, pw);
+            cy = ui.section("PNG sky layer", px, cy + 2, pw);
+            ui.text("Render selected PNG artwork", px + 3, cy + 3, Ui.TEXT);
+            boolean pngEnabled = ui.toggle("custom-sky:png-enabled", px + pw - 30, cy, cfg.customSkyPngEnabled);
+            if (pngEnabled != cfg.customSkyPngEnabled) {
+                cfg.customSkyPngEnabled = pngEnabled;
+                save(cfg);
+            }
+            cy += 23;
+            ui.paragraph("OFF keeps the procedural sky, clouds, stars and celestial objects running without drawing the selected PNG.", px + 3, cy, pw - 6, Ui.DIM);
+            cy += 28;
+            cy = ui.section("PNG Sky Library", px, cy, pw);
             ui.paragraph("12 bundled high-quality PNG skies are copied automatically on first launch. Select a sky, then adjust its transparency above. Custom PNG files remain supported.", px + 3, cy, pw - 6, Ui.DIM);
             cy += 28;
             java.util.List<String> pngFiles = dev.nebula.client.visual.sky.CustomSkyAssets.presets();
