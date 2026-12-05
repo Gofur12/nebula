@@ -9,7 +9,6 @@ import net.minecraft.resources.Identifier;
 
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.util.LinkedHashMap;
@@ -32,7 +31,8 @@ public final class CustomSkyPreview {
                 fallback(graphics, x, y, width, height, "Invalid image");
                 return;
             }
-            if (!Files.isRegularFile(file) || !CustomSkyAssets.isValidPng(file)) {
+            if (!Files.isRegularFile(file)) {
+                remove(filename);
                 fallback(graphics, x, y, width, height, "Preview unavailable");
                 return;
             }
@@ -42,6 +42,10 @@ public final class CustomSkyPreview {
             if (entry == null || !entry.path().equals(file)
                     || !entry.modified().equals(modified) || entry.size() != size) {
                 remove(filename);
+                if (!CustomSkyAssets.isValidPng(file)) {
+                    fallback(graphics, x, y, width, height, "Invalid PNG");
+                    return;
+                }
                 entry = load(filename, file, modified, size);
                 if (entry == null) {
                     fallback(graphics, x, y, width, height, "Preview load failed");
