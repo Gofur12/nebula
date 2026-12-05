@@ -71,8 +71,18 @@ public abstract class EntityRendererMixin<T extends Entity> {
         int beam = ((int) (235 * beamAlpha) << 24) | 0x00BCEBFF;
         nebula$holoLine(buffers, pose, -half * 1.65F, scanY, 0,
                 half * 1.65F, scanY, 0, beam);
+        // Front/back beam rails keep the scan visible from every camera angle.
+        nebula$holoLine(buffers, pose, -half * 1.65F, scanY, -depth * 1.2F,
+                half * 1.65F, scanY, -depth * 1.2F, beam);
+        nebula$holoLine(buffers, pose, -half * 1.65F, scanY, depth * 1.2F,
+                half * 1.65F, scanY, depth * 1.2F, beam);
+        int echo = (beam & 0x00FFFFFF) | 0x55000000;
         nebula$holoLine(buffers, pose, -half * 1.45F, scanY - 0.035F, 0,
-                half * 1.45F, scanY - 0.035F, 0, (beam & 0x00FFFFFF) | 0x55000000);
+                half * 1.45F, scanY - 0.035F, 0, echo);
+        nebula$holoLine(buffers, pose, -half * 1.45F, scanY - 0.035F, -depth * 1.2F,
+                half * 1.45F, scanY - 0.035F, -depth * 1.2F, echo);
+        nebula$holoLine(buffers, pose, -half * 1.45F, scanY - 0.035F, depth * 1.2F,
+                half * 1.45F, scanY - 0.035F, depth * 1.2F, echo);
 
     }
 
