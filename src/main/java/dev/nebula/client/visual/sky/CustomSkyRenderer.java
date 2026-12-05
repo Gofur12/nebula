@@ -793,8 +793,21 @@ public final class CustomSkyRenderer {
                     bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             for (int cloud = 0; cloud < NEBULA_COUNT; cloud++) {
-                double y = random.nextDouble() * 2.0D - 1.0D;
                 double azimuth = random.nextDouble() * Math.PI * 2.0D;
+                double y;
+                if ("milky_way".equals(preset)) {
+                    // Edge-on galaxy: a narrow galactic plane with a thicker central bulge.
+                    double latitude = random.nextGaussian() * 0.105D;
+                    double centreWeight = Math.pow(Math.max(0.0D, Math.cos(azimuth)), 5.0D);
+                    y = Math.max(-0.34D, Math.min(0.34D,
+                            latitude * (1.0D - centreWeight * 0.38D)));
+                } else if ("blue_nebula".equals(preset)) {
+                    y = Math.max(-0.82D, Math.min(0.82D,
+                            0.24D + random.nextGaussian() * 0.34D));
+                } else {
+                    y = Math.max(-0.88D, Math.min(0.88D,
+                            -0.18D + random.nextGaussian() * 0.38D));
+                }
                 double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
                 Vector3f normal = new Vector3f(
                         (float) (ring * Math.cos(azimuth)),
@@ -808,20 +821,38 @@ public final class CustomSkyRenderer {
                 Vector3f up = normal.cross(right, new Vector3f()).normalize();
                 Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.985F);
                 float cloudRadius = 5.5F + random.nextFloat() * 9.5F;
+                if ("milky_way".equals(preset)) {
+                    float centreWeight = (float) Math.pow(Math.max(0.0D, Math.cos(azimuth)), 4.0D);
+                    cloudRadius *= 1.05F + centreWeight * 1.35F;
+                } else if ("blue_nebula".equals(preset)) {
+                    cloudRadius *= 1.35F + random.nextFloat() * 0.55F;
+                } else {
+                    cloudRadius *= 0.92F + random.nextFloat() * 0.28F;
+                }
                 float phaseA = random.nextFloat() * (float) (Math.PI * 2.0D);
                 float phaseB = random.nextFloat() * (float) (Math.PI * 2.0D);
                 float orientation = random.nextFloat() * (float) (Math.PI * 2.0D);
-                float aspectX = 0.95F + random.nextFloat() * 0.75F;
-                float aspectY = 0.58F + random.nextFloat() * 0.48F;
+                float aspectX;
+                float aspectY;
+                if ("milky_way".equals(preset)) {
+                    aspectX = 1.65F + random.nextFloat() * 0.85F;
+                    aspectY = 0.24F + random.nextFloat() * 0.22F;
+                } else if ("blue_nebula".equals(preset)) {
+                    aspectX = 1.05F + random.nextFloat() * 0.90F;
+                    aspectY = 0.72F + random.nextFloat() * 0.62F;
+                } else {
+                    aspectX = 1.25F + random.nextFloat() * 0.85F;
+                    aspectY = 0.42F + random.nextFloat() * 0.38F;
+                }
 
                 int red;
                 int green;
                 int blue;
                 switch (preset) {
                     case "milky_way" -> {
-                        red = 112 + random.nextInt(58);
-                        green = 145 + random.nextInt(65);
-                        blue = 205 + random.nextInt(50);
+                        red = 178 + random.nextInt(55);
+                        green = 184 + random.nextInt(54);
+                        blue = 190 + random.nextInt(55);
                     }
                     case "blue_nebula" -> {
                         red = 75 + random.nextInt(65);
