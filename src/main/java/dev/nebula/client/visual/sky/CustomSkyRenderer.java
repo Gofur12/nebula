@@ -45,6 +45,8 @@ public final class CustomSkyRenderer {
     private static final int NEBULA_RINGS = 5;
     private static final int NEBULA_FILAMENTS = 3;
     private static final int FILAMENT_SEGMENTS = 28;
+    private static final int NEBULA_WISPS = 4;
+    private static final int WISP_SEGMENTS = 36;
     private static final float BASE_RADIUS = 100.0F;
 
     private static final RenderPipeline TEXTURE_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
@@ -243,7 +245,8 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", filamentTransforms);
                     pass.setVertexBuffer(0, filamentBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = NEBULA_COUNT * NEBULA_FILAMENTS * FILAMENT_SEGMENTS * 6;
+                    int indexCount = NEBULA_COUNT * (NEBULA_FILAMENTS * FILAMENT_SEGMENTS
+                            + NEBULA_WISPS * WISP_SEGMENTS) * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -598,7 +601,8 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createNebulaFilaments(String preset) {
-        int vertexCount = NEBULA_COUNT * NEBULA_FILAMENTS * FILAMENT_SEGMENTS * 4;
+        int vertexCount = NEBULA_COUNT * (NEBULA_FILAMENTS * FILAMENT_SEGMENTS
+                + NEBULA_WISPS * WISP_SEGMENTS) * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x46494C414D454E54L);
 
@@ -662,6 +666,52 @@ public final class CustomSkyRenderer {
                                 p1[1] + crossY * width1, red, green, blue, alpha1);
                         addNebulaVertex(builder, center, right, up, p1[0] - crossX * width1,
                                 p1[1] - crossY * width1, red, green, blue, alpha1);
+                    }
+                }
+
+                // Narrow secondary wisps branch away from the main ribbons.
+                // Their offset, curvature and alpha vary per cloud for a gaseous,
+                // thread-like silhouette rather than evenly spaced spokes.
+                for (int wisp = 0; wisp < NEBULA_WISPS; wisp++) {
+                    float angle = twist + random.nextFloat() * 2.0F * (float) Math.PI;
+                    float axisX = (float) Math.cos(angle);
+                    float axisY = (float) Math.sin(angle);
+                    float crossX = -axisY;
+                    float crossY = axisX;
+                    float wispExtent = extent * (0.34F + random.nextFloat() * 0.34F);
+                    float offsetX = (random.nextFloat() - 0.5F) * extent * 0.72F;
+                    float offsetY = (random.nextFloat() - 0.5F) * extent * 0.72F;
+                    float bend = 0.28F + random.nextFloat() * 0.42F;
+                    float wave = 0.30F + random.nextFloat() * 0.36F;
+                    float wispPhase = phase + random.nextFloat() * 6.2831853F;
+
+                    for (int segment = 0; segment < WISP_SEGMENTS; segment++) {
+                        float t0 = (float) segment / WISP_SEGMENTS;
+                        float t1 = (float) (segment + 1) / WISP_SEGMENTS;
+                        float[] p0 = filamentPoint(t0, wispExtent, axisX, axisY,
+                                crossX, crossY, bend, wave, wispPhase);
+                        float[] p1 = filamentPoint(t1, wispExtent, axisX, axisY,
+                                crossX, crossY, bend, wave, wispPhase);
+                        float width0 = 0.018F + 0.035F * (float) Math.sin(Math.PI * t0);
+                        float width1 = 0.018F + 0.035F * (float) Math.sin(Math.PI * t1);
+                        int alpha0 = Math.round(3.0F + 23.0F
+                                * (float) Math.pow(Math.sin(Math.PI * t0), 1.25D));
+                        int alpha1 = Math.round(3.0F + 23.0F
+                                * (float) Math.pow(Math.sin(Math.PI * t1), 1.25D));
+                        Vector3f wispCenter = new Vector3f(center)
+                                .fma(offsetX, right).fma(offsetY, up);
+                        addNebulaVertex(builder, wispCenter, right, up,
+                                p0[0] - crossX * width0, p0[1] - crossY * width0,
+                                red, green, blue, alpha0);
+                        addNebulaVertex(builder, wispCenter, right, up,
+                                p0[0] + crossX * width0, p0[1] + crossY * width0,
+                                red, green, blue, alpha0);
+                        addNebulaVertex(builder, wispCenter, right, up,
+                                p1[0] + crossX * width1, p1[1] + crossY * width1,
+                                red, green, blue, alpha1);
+                        addNebulaVertex(builder, wispCenter, right, up,
+                                p1[0] - crossX * width1, p1[1] - crossY * width1,
+                                red, green, blue, alpha1);
                     }
                 }
             }
