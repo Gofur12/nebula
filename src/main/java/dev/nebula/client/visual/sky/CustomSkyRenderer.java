@@ -45,10 +45,10 @@ public final class CustomSkyRenderer {
     private static final int DUST_LANE_SEGMENTS = 72;
     private static final int GALACTIC_ARM_COUNT = 2;
     private static final int GALACTIC_ARM_SEGMENTS = 96;
-    private static final int AURORA_SEGMENTS = 96;
-    private static final int AURORA_BANDS = 6;
-    private static final int AURORA_RAYS = 72;
-    private static final int AURORA_RAY_SEGMENTS = 12;
+    private static final int AURORA_SEGMENTS = 128;
+    private static final int AURORA_BANDS = 8;
+    private static final int AURORA_RAYS = 108;
+    private static final int AURORA_RAY_SEGMENTS = 18;
     private static final int COMET_COUNT = 7;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
@@ -365,17 +365,19 @@ public final class CustomSkyRenderer {
                 // Keep the aurora anchored to one region of the sky. Only its
                 // curtain folds sway gently and its emission breathes, like real
                 // field-aligned auroral curtains rather than a rotating sky decal.
-                float auroraSway = (float) Math.sin(animationTime * 0.34D) * 0.010F
-                        + (float) Math.sin(animationTime * 0.71D) * 0.004F;
-                float auroraBreath = 0.84F + 0.16F * (float) Math.sin(animationTime * 0.92D);
+                float auroraSway = (float) Math.sin(animationTime * 0.34D) * 0.026F
+                        + (float) Math.sin(animationTime * 0.71D) * 0.012F;
+                float auroraBreath = 0.72F + 0.28F * (float) Math.sin(animationTime * 0.92D);
+                float auroraDrift = (float) Math.sin(animationTime * 0.19D) * 0.012F;
                 modelView.pushMatrix();
+                modelView.rotateY(auroraDrift);
                 modelView.rotateZ(auroraSway);
-                modelView.rotateX((float) Math.sin(animationTime * 0.27D) * 0.0035F);
+                modelView.rotateX((float) Math.sin(animationTime * 0.27D) * 0.010F);
                 GpuBufferSlice auroraTransforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
-                        new Vector4f(brightness * tintRed * 0.78F,
-                                brightness * tintGreen * 1.08F,
-                                brightness * tintBlue * 1.12F,
+                        new Vector4f(brightness * tintRed * 0.92F,
+                                brightness * tintGreen * 1.24F,
+                                brightness * tintBlue * 1.20F,
                                 opacity * nightFactor * auroraBreath),
                         new Vector3f(), new Matrix4f());
                 modelView.popMatrix();
@@ -726,7 +728,7 @@ public final class CustomSkyRenderer {
                     bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
             for (int band = 0; band < AURORA_BANDS; band++) {
                 float phase = band * 1.47F + 0.7F;
-                float baseY = 7.0F + band * 2.65F;
+                float baseY = 3.0F + band * 2.15F;
                 // Natural aurora palette: emerald curtains dominate, with
                 // cyan and restrained violet edges in alternating sheets.
                 int red = switch (band % 3) { case 0 -> 42; case 1 -> 52; default -> 112; };
@@ -735,24 +737,24 @@ public final class CustomSkyRenderer {
                 for (int segment = 0; segment < AURORA_SEGMENTS; segment++) {
                     float t0 = (float) segment / AURORA_SEGMENTS;
                     float t1 = (float) (segment + 1) / AURORA_SEGMENTS;
-                    float x0 = (t0 - 0.5F) * 92.0F;
-                    float x1 = (t1 - 0.5F) * 92.0F;
+                    float x0 = (t0 - 0.5F) * 132.0F;
+                    float x1 = (t1 - 0.5F) * 132.0F;
                     float wave0 = (float) Math.sin(t0 * Math.PI * 3.0D + phase)
                             + 0.32F * (float) Math.sin(t0 * Math.PI * 7.0D + phase * 1.8F);
                     float wave1 = (float) Math.sin(t1 * Math.PI * 3.0D + phase)
                             + 0.32F * (float) Math.sin(t1 * Math.PI * 7.0D + phase * 1.8F);
-                    float lower0 = baseY + wave0 * 3.4F;
-                    float lower1 = baseY + wave1 * 3.4F;
-                    float upper0 = lower0 + 13.0F + 7.0F
+                    float lower0 = baseY + wave0 * 4.8F;
+                    float lower1 = baseY + wave1 * 4.8F;
+                    float upper0 = lower0 + 25.0F + 13.0F
                             * (float) Math.sin(t0 * Math.PI * 2.0D + phase);
-                    float upper1 = lower1 + 13.0F + 7.0F
+                    float upper1 = lower1 + 25.0F + 13.0F
                             * (float) Math.sin(t1 * Math.PI * 2.0D + phase);
                     float envelope0 = (float) Math.pow(Math.sin(Math.PI * t0), 0.7D);
                     float envelope1 = (float) Math.pow(Math.sin(Math.PI * t1), 0.7D);
-                    int lowerAlpha0 = Math.round((34.0F + 78.0F * envelope0));
-                    int lowerAlpha1 = Math.round((34.0F + 78.0F * envelope1));
-                    int upperAlpha0 = Math.round(lowerAlpha0 * 0.62F);
-                    int upperAlpha1 = Math.round(lowerAlpha1 * 0.62F);
+                    int lowerAlpha0 = Math.round((58.0F + 112.0F * envelope0));
+                    int lowerAlpha1 = Math.round((58.0F + 112.0F * envelope1));
+                    int upperAlpha0 = Math.round(lowerAlpha0 * 0.78F);
+                    int upperAlpha1 = Math.round(lowerAlpha1 * 0.78F);
                     addNebulaVertex(builder, center, right, up,
                             x0, lower0, red, green, blue, lowerAlpha0);
                     addNebulaVertex(builder, center, right, up,
@@ -767,7 +769,7 @@ public final class CustomSkyRenderer {
             // widths and brightness taper toward the top, while their lower
             // endpoints follow irregular folds in the main auroral bands.
             for (int ray = 0; ray < AURORA_RAYS; ray++) {
-                float xBase = -43.0F + ray * (86.0F / (AURORA_RAYS - 1));
+                float xBase = -64.0F + ray * (128.0F / (AURORA_RAYS - 1));
                 float phase = ray * 1.713F + 0.9F;
                 float rayWidth = 0.10F + (ray % 5) * 0.035F;
                 int rayRed = ray % 4 == 0 ? 160 : 92;
@@ -780,14 +782,14 @@ public final class CustomSkyRenderer {
                     float bend1 = (float) Math.sin(phase + t1 * 3.4F) * (1.2F + t1 * 2.0F);
                     float x0 = xBase + bend0;
                     float x1 = xBase + bend1;
-                    float y0 = 10.0F + t0 * (13.0F + 5.0F * (float) Math.sin(phase));
-                    float y1 = 10.0F + t1 * (13.0F + 5.0F * (float) Math.sin(phase));
+                    float y0 = 3.0F + t0 * (39.0F + 11.0F * (float) Math.sin(phase));
+                    float y1 = 3.0F + t1 * (39.0F + 11.0F * (float) Math.sin(phase));
                     float width0 = rayWidth * (1.0F - t0 * 0.72F);
                     float width1 = rayWidth * (1.0F - t1 * 0.72F);
                     float envelope0 = (float) Math.pow(Math.sin(Math.PI * (0.08F + t0 * 0.84F)), 0.65D);
                     float envelope1 = (float) Math.pow(Math.sin(Math.PI * (0.08F + t1 * 0.84F)), 0.65D);
-                    int alpha0 = Math.round((68.0F * (1.0F - t0 * 0.66F)) * envelope0);
-                    int alpha1 = Math.round((68.0F * (1.0F - t1 * 0.66F)) * envelope1);
+                    int alpha0 = Math.round((112.0F * (1.0F - t0 * 0.52F)) * envelope0);
+                    int alpha1 = Math.round((112.0F * (1.0F - t1 * 0.52F)) * envelope1);
                     addNebulaVertex(builder, center, right, up, x0 - width0, y0, rayRed, rayGreen, rayBlue, alpha0);
                     addNebulaVertex(builder, center, right, up, x0 + width0, y0, rayRed, rayGreen, rayBlue, alpha0);
                     addNebulaVertex(builder, center, right, up, x1 + width1, y1, rayRed, rayGreen, rayBlue, alpha1);
