@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Cyberspace player projection for Minecraft 1.21.11's render-state submit pipeline.
- * Geometry is queued through SubmitNodeCollector; no immediate buffer is retained.
+ * The vanilla textured player remains visible underneath this transparent overlay.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
@@ -29,7 +29,7 @@ public abstract class LivingEntityRendererMixin {
                                                    float bodyRot, float entityScale);
     @Shadow protected abstract void scale(LivingEntityRenderState state, PoseStack poseStack);
 
-    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submit", at = @At("HEAD"))
     private void nebula$submitCyberspaceHologram(LivingEntityRenderState renderState, PoseStack poseStack,
                                                   SubmitNodeCollector collector,
                                                   CameraRenderState camera,
@@ -88,10 +88,9 @@ public abstract class LivingEntityRendererMixin {
                     0.34F, scannerY + 0.018F, -0.27F, beamAura);
         });
 
-        // Replace the vanilla textured player and its render layers with the projection.
-        // This prevents a normal skin/model from showing through the hologram.
+        // Keep vanilla player rendering enabled: the Minecraft skin/model is the
+        // base layer and this procedural projection is only a transparent overlay.
         poseStack.popPose();
-        ci.cancel();
     }
 
     private static void nebula$submitPart(SubmitNodeCollector collector, PoseStack stack,
