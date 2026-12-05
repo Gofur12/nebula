@@ -5,6 +5,9 @@ import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.GraphicsStatus;
+import net.minecraft.core.particles.ParticleStatus;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -64,7 +67,7 @@ public final class PerformancePage {
         cy += 19;
         cy = slider(ui, "perf:target", "UI FPS Target", px, cy, pw,
                 cfg.targetUiFps, 30, 144, " FPS", v -> cfg.targetUiFps = v);
-        cy = ui.paragraph("This adjusts decorative effects when frame time is over budget. It cannot force Minecraft or the device to render at 90 FPS.",
+        cy = ui.paragraph("This reduces Nebula interface decoration when frame time exceeds the target. It does not change Minecraft world rendering or guarantee a target FPS.",
                 px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
         cy += 6;
 
@@ -115,15 +118,80 @@ public final class PerformancePage {
 
     private static void applyPreset(NebulaConfig cfg, String preset) {
         cfg.performancePreset = preset;
+        Minecraft mc = Minecraft.getInstance();
         switch (preset) {
-            case "Potato" -> { cfg.quality = 0; cfg.renderDistance = 3; cfg.simulationDistance = 5; cfg.adaptiveUi = true; }
-            case "Low" -> { cfg.quality = 0; cfg.renderDistance = 4; cfg.simulationDistance = 5; cfg.adaptiveUi = true; }
-            case "Balanced" -> { cfg.quality = 1; cfg.renderDistance = 6; cfg.simulationDistance = 6; cfg.adaptiveUi = true; }
-            case "High FPS" -> { cfg.quality = 1; cfg.renderDistance = 5; cfg.simulationDistance = 5; cfg.adaptiveUi = true; }
-            case "Ultra Performance" -> { cfg.quality = 0; cfg.renderDistance = 3; cfg.simulationDistance = 5; cfg.adaptiveUi = true; }
-            default -> { }
+            case "Potato" -> {
+                cfg.quality = 0;
+                cfg.renderDistance = 3;
+                cfg.simulationDistance = 5;
+                cfg.animations = false;
+                cfg.glowEnabled = false;
+                cfg.glossyEnabled = false;
+                cfg.liquidGlass = false;
+                cfg.adaptiveUi = true;
+                cfg.targetUiFps = 45;
+                applyVideoQuality(mc, true, true, 0.55, 0);
+            }
+            case "Low" -> {
+                cfg.quality = 0;
+                cfg.renderDistance = 4;
+                cfg.simulationDistance = 5;
+                cfg.adaptiveUi = true;
+                cfg.targetUiFps = 50;
+                applyVideoQuality(mc, true, false, 0.65, 0);
+            }
+            case "Balanced" -> {
+                cfg.quality = 1;
+                cfg.renderDistance = 6;
+                cfg.simulationDistance = 6;
+                cfg.animations = true;
+                cfg.glowEnabled = true;
+                cfg.glossyEnabled = true;
+                cfg.liquidGlass = true;
+                cfg.adaptiveUi = true;
+                cfg.targetUiFps = 60;
+                applyVideoQuality(mc, false, false, 0.80, 2);
+            }
+            case "High FPS" -> {
+                cfg.quality = 1;
+                cfg.renderDistance = 5;
+                cfg.simulationDistance = 5;
+                cfg.adaptiveUi = true;
+                cfg.targetUiFps = 60;
+                applyVideoQuality(mc, true, false, 0.70, 0);
+            }
+            case "Ultra Performance" -> {
+                // Aggressive profile: reduce chunk work, particles, clouds, entity
+                // rendering distance, biome blending and every expensive Nebula UI layer.
+                cfg.quality = 0;
+                cfg.renderDistance = 2;
+                cfg.simulationDistance = 5;
+                cfg.animations = false;
+                cfg.glowEnabled = false;
+                cfg.glossyEnabled = false;
+                cfg.liquidGlass = false;
+                cfg.glow = 0;
+                cfg.blur = 0;
+                cfg.adaptiveUi = true;
+                cfg.targetUiFps = 60;
+                applyVideoQuality(mc, true, true, 0.50, 0);
+            }
+            default -> { return; }
         }
         applyDistances(cfg);
+        if (mc != null && mc.options != null) mc.options.save();
+    }
+
+    /** Applies real vanilla video options; Nebula quality alone only affects its own UI. */
+    private static void applyVideoQuality(Minecraft mc, boolean minimalParticles,
+                                          boolean cloudsOff, double entityDistance,
+                                          int biomeBlendRadius) {
+        if (mc == null || mc.options == null) return;
+        if (minimalParticles) mc.options.particles().set(ParticleStatus.MINIMAL);
+        if (cloudsOff) mc.options.cloudStatus().set(CloudStatus.OFF);
+        mc.options.graphicsMode().set(GraphicsStatus.FAST);
+        mc.options.entityDistanceScaling().set(entityDistance);
+        mc.options.biomeBlendRadius().set(biomeBlendRadius);
     }
 
     /** Applies the saved distances to the vanilla Minecraft client options. */
