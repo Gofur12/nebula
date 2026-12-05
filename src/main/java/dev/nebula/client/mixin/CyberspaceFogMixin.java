@@ -2,7 +2,6 @@ package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.world.level.Level;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
 import org.joml.Vector4f;
