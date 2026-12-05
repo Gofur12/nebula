@@ -619,10 +619,12 @@ public final class CustomSkyRenderer {
                     double lon0 = Math.PI * 2.0D * u0;
                     double lon1 = Math.PI * 2.0D * u1;
 
-                    addTextureVertex(builder, lat0, lon0, u0, v0);
-                    addTextureVertex(builder, lat1, lon0, u0, v1);
-                    addTextureVertex(builder, lat1, lon1, u1, v1);
-                    addTextureVertex(builder, lat0, lon1, u1, v0);
+                    // NativeImage UV origin is top-left. Flip latitude so the PNG top edge
+                    // stays at the sky zenith instead of being mapped to the south pole.
+                    addTextureVertex(builder, lat0, lon0, u0, 1.0F - v0);
+                    addTextureVertex(builder, lat1, lon0, u0, 1.0F - v1);
+                    addTextureVertex(builder, lat1, lon1, u1, 1.0F - v1);
+                    addTextureVertex(builder, lat0, lon1, u1, 1.0F - v0);
                 }
             }
 
