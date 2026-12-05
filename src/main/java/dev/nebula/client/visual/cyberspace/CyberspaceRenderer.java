@@ -455,7 +455,7 @@ public final class CyberspaceRenderer {
         line(out, pose, x, y, z - size, x + size, y, z, color);
         line(out, pose, x + size, y, z, x, y, z + size, color);
         line(out, pose, x, y, z + size, x - size, y, z, color);
-        line(out, pose, x - size, z, x, y, z - size, color);
+        line(out, pose, x - size, y, z, x, y, z - size, color);
     }
 
     private static void circuitNode(MultiBufferSource out, PoseStack.Pose pose,
