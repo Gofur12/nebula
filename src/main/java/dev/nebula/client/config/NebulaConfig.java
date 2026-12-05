@@ -109,6 +109,7 @@ public final class NebulaConfig {
     public boolean customSkyEnabled = false;
     public String customSkyPreset = "cosmic_sunset";
     public String customSkyTexture = "custom.png";
+    public boolean customSkyPngEnabled = true;
     public int customSkyRotation = 0;       // 0..360 degrees
     public int customSkyBrightness = 100;   // 0..200 percent
     public int customSkyOpacity = 100;      // 0..100 percent
@@ -271,6 +272,7 @@ public final class NebulaConfig {
         customSkyEnabled = d.customSkyEnabled;
         customSkyPreset = d.customSkyPreset;
         customSkyTexture = d.customSkyTexture;
+        customSkyPngEnabled = d.customSkyPngEnabled;
         customSkyRotation = d.customSkyRotation;
         customSkyBrightness = d.customSkyBrightness;
         customSkyOpacity = d.customSkyOpacity;
@@ -376,6 +378,7 @@ public final class NebulaConfig {
         customSkyEnabled = p.customSkyEnabled;
         customSkyPreset = p.customSkyPreset;
         customSkyTexture = p.customSkyTexture;
+        customSkyPngEnabled = p.customSkyPngEnabled;
         customSkyRotation = p.customSkyRotation;
         customSkyBrightness = p.customSkyBrightness;
         customSkyOpacity = p.customSkyOpacity;
