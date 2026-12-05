@@ -86,6 +86,7 @@ public final class CustomSkyRenderer {
             .build());
 
     private static GpuBuffer sphereBuffer;
+    private static GpuBuffer animeSkyGradientBuffer;
     private static GpuBuffer starBuffer;
     private static GpuBuffer dustBuffer;
     private static GpuBuffer coreGlowBuffer;
@@ -148,6 +149,9 @@ public final class CustomSkyRenderer {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
+            if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
+                animeSkyGradientBuffer = createAnimeSkyGradient();
+            }
             if (starBuffer == null || !selectedPreset.equals(starPreset)) {
                 if (starBuffer != null) starBuffer.close();
                 starBuffer = createStarfield(selectedPreset);
@@ -216,6 +220,26 @@ public final class CustomSkyRenderer {
 
                 GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
                 GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
+
+                // Your Name-inspired painted daytime atmosphere: saturated blue
+                // zenith, airy cyan middle, and a luminous warm horizon. Drawn as
+                // real procedural sky geometry, not a flat clear-color tint.
+                if ("anime_cumulus".equals(selectedPreset)) {
+                    GpuBufferSlice skyGradientTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                            modelView, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
+                            new Vector3f(), new Matrix4f());
+                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Nebula Anime Painted Sky Gradient", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        pass.setPipeline(STAR_PIPELINE);
+                        RenderSystem.bindDefaultUniforms(pass);
+                        pass.setUniform("DynamicTransforms", skyGradientTransforms);
+                        pass.setVertexBuffer(0, animeSkyGradientBuffer);
+                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                        int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                        pass.drawIndexed(0, 0, indexCount, 1);
+                    }
+                }
 
                 // Base panorama is optional. Without a PNG, keep the procedural
                 // nebula, stars, dust and core layers active and still suppress vanilla.
@@ -413,6 +437,66 @@ public final class CustomSkyRenderer {
             }
             return false;
         }
+    }
+
+    private static GpuBuffer createAnimeSkyGradient() {
+        int vertexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int latitude = 0; latitude < LATITUDE_SEGMENTS; latitude++) {
+                float v0 = (float) latitude / LATITUDE_SEGMENTS;
+                float v1 = (float) (latitude + 1) / LATITUDE_SEGMENTS;
+                double lat0 = -Math.PI * 0.5D + Math.PI * v0;
+                double lat1 = -Math.PI * 0.5D + Math.PI * v1;
+                for (int longitude = 0; longitude < LONGITUDE_SEGMENTS; longitude++) {
+                    double lon0 = Math.PI * 2.0D * longitude / LONGITUDE_SEGMENTS;
+                    double lon1 = Math.PI * 2.0D * (longitude + 1) / LONGITUDE_SEGMENTS;
+                    addAnimeSkyVertex(builder, lon0, lat0);
+                    addAnimeSkyVertex(builder, lon0, lat1);
+                    addAnimeSkyVertex(builder, lon1, lat1);
+                    addAnimeSkyVertex(builder, lon1, lat0);
+                }
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Anime Painted Sky Gradient", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static void addAnimeSkyVertex(BufferBuilder builder, double longitude, double latitude) {
+        float y = (float) Math.sin(latitude);
+        float t = Math.max(0.0F, Math.min(1.0F, (y + 0.08F) / 0.92F));
+        // Three broad painted bands blended smoothly: warm luminous horizon,
+        // pale cyan atmosphere, then a deeper clean blue overhead.
+        float red;
+        float green;
+        float blue;
+        if (t < 0.42F) {
+            float blend = smoothstep(0.0F, 0.42F, t);
+            red = lerp(0.91F, 0.43F, blend);
+            green = lerp(0.73F, 0.72F, blend);
+            blue = lerp(0.72F, 0.91F, blend);
+        } else {
+            float blend = smoothstep(0.42F, 1.0F, t);
+            red = lerp(0.43F, 0.12F, blend);
+            green = lerp(0.72F, 0.39F, blend);
+            blue = lerp(0.91F, 0.78F, blend);
+        }
+        float sunGlow = (float) Math.pow(Math.max(0.0D, Math.cos(longitude - 1.2D)), 10.0D)
+                * (1.0F - smoothstep(0.02F, 0.48F, t)) * 0.10F;
+        red = Math.min(1.0F, red + sunGlow);
+        green = Math.min(1.0F, green + sunGlow * 0.62F);
+        blue = Math.min(1.0F, blue + sunGlow * 0.48F);
+        float radius = BASE_RADIUS * 0.995F;
+        float cosLat = (float) Math.cos(latitude);
+        float x = (float) Math.cos(longitude) * cosLat * radius;
+        float z = (float) Math.sin(longitude) * cosLat * radius;
+        builder.addVertex(x, y * radius, z).setColor(
+                Math.round(red * 255.0F), Math.round(green * 255.0F),
+                Math.round(blue * 255.0F), 255);
     }
 
     private static GpuBuffer createSphere() {
