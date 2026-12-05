@@ -344,8 +344,8 @@ public final class ModulePage {
                 cy = crosshairColor(ui, "custom-sky:night-color", "Night Color (RGB)", px, cy, pw,
                         cfg.customSkyNightColor, v -> cfg.customSkyNightColor = v);
                 cy = ui.section("Mix components", px, cy + 2, pw);
-                boolean[] components = {cfg.customSkyMilkyWay, cfg.customSkyClouds, cfg.customSkyStars, cfg.customSkyAurora};
-                String[] componentNames = {"Milky Way", "Anime clouds", "Stars", "Aurora"};
+                boolean[] components = {cfg.customSkyMilkyWay, cfg.customSkyClouds, cfg.customSkyStars, cfg.customSkyAurora, cfg.customSkyComets};
+                String[] componentNames = {"Milky Way", "Cosmic clouds", "Stars", "Aurora curtains", "Comets / falling stars"};
                 for (int i = 0; i < components.length; i++) {
                     boolean next = ui.toggle("custom-sky:component:" + i, px + pw - 30, cy + 1, components[i]);
                     ui.text(componentNames[i], px + 3, cy + 4, Ui.TEXT);
@@ -353,7 +353,8 @@ public final class ModulePage {
                         if (i == 0) cfg.customSkyMilkyWay = next;
                         else if (i == 1) cfg.customSkyClouds = next;
                         else if (i == 2) cfg.customSkyStars = next;
-                        else cfg.customSkyAurora = next;
+                        else if (i == 3) cfg.customSkyAurora = next;
+                        else cfg.customSkyComets = next;
                     }
                     cy += 22;
                 }
