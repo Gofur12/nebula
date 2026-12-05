@@ -94,10 +94,6 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
-        if (cfg.cyberspaceGroundEnabled) {
-            VertexConsumer pcb = context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE));
-            drawPcbSurface(mc, pcb, pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
-        }
         // Filled package faces use the quad vertex format. Keep this consumer separate from
         // LINES: the line format requires LineWidth, while debugQuads does not.
         VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
@@ -113,6 +109,10 @@ public final class CyberspaceRenderer {
         int maxX = (int) Math.floor(centerX) + radius;
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
+        if (cfg.cyberspaceGroundEnabled) {
+            VertexConsumer pcb = context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE));
+            drawPcbSurface(mc, pcb, pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
+        }
 
         // Follow the actual terrain height instead of drawing one floating horizontal plane.
         // Two-block sampling bounds vertex work on mobile while preserving visible contours.
@@ -454,7 +454,7 @@ public final class CyberspaceRenderer {
                             0, 0, 1, 1, 0, 1, 1, 0, -1, 0, 0);
                 }
                 if (east < y - 0.5) {
-                    texturedQuad(out, pose, x + 1, west < y ? east : y, z + 1,
+                    texturedQuad(out, pose, x + 1, east, z + 1,
                             x + 1, east, z, x + 1, y, z, x + 1, y, z + 1,
                             0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0);
                 }
