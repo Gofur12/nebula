@@ -69,6 +69,7 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
+        VertexConsumer componentFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
@@ -101,7 +102,7 @@ public final class CyberspaceRenderer {
             drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(lines, pose, minX, maxX, minZ, maxZ,
+            drawCircuitComponents(lines, componentFaces, pose, minX, maxX, minZ, maxZ,
                     groundY, time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
@@ -243,7 +244,8 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(VertexConsumer out, PoseStack.Pose pose,
+    private static void drawCircuitComponents(VertexConsumer out, VertexConsumer faces,
+                                              PoseStack.Pose pose,
                                               int minX, int maxX, int minZ, int maxZ,
                                               double groundY, double time, double speed,
                                               int density, double opacity) {
@@ -265,6 +267,26 @@ public final class CyberspaceRenderer {
                 double y1 = y0 + height;
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.8 + (hash & 1023L) * 0.021);
                 int body = argb((int)(opacity * (105 + pulse * 90)), 105, 76, 174);
+
+                // Filled translucent package shell: the reference uses raised solid components,
+                // not only floating wireframe outlines.
+                int sideFill = argb((int)(opacity * (72 + pulse * 34)), 48, 35, 92);
+                int topFill = argb((int)(opacity * (105 + pulse * 45)), 91, 65, 151);
+                face(faces, pose,
+                        x0, y1, z0, x0 + width, y1, z0,
+                        x0 + width, y1, z0 + depth, x0, y1, z0 + depth, topFill);
+                face(faces, pose,
+                        x0, y0, z0, x0 + width, y0, z0,
+                        x0 + width, y1, z0, x0, y1, z0, sideFill);
+                face(faces, pose,
+                        x0 + width, y0, z0, x0 + width, y0, z0 + depth,
+                        x0 + width, y1, z0 + depth, x0 + width, y1, z0, sideFill);
+                face(faces, pose,
+                        x0 + width, y0, z0 + depth, x0, y0, z0 + depth,
+                        x0, y1, z0 + depth, x0 + width, y1, z0 + depth, sideFill);
+                face(faces, pose,
+                        x0, y0, z0 + depth, x0, y0, z0,
+                        x0, y1, z0, x0, y1, z0 + depth, sideFill);
                 int edge = argb((int)(opacity * (150 + pulse * 100)), 190, 170, 255);
                 int pin = argb((int)(opacity * (125 + pulse * 100)), 105, 220, 255);
 
@@ -311,6 +333,17 @@ public final class CyberspaceRenderer {
                 drawn++;
             }
         }
+    }
+
+    private static void face(VertexConsumer out, PoseStack.Pose pose,
+                             double x1, double y1, double z1,
+                             double x2, double y2, double z2,
+                             double x3, double y3, double z3,
+                             double x4, double y4, double z4, int color) {
+        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color);
+        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color);
+        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color);
+        out.addVertex(pose, (float) x4, (float) y4, (float) z4).setColor(color);
     }
 
     private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
