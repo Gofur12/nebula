@@ -107,11 +107,11 @@ public final class CyberspaceRenderer {
         }
 
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuit(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, alpha, density, opacity);
+            drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(lines, pose, minX, maxX, minZ, maxZ,
-                    groundY, time, speed, density, opacity);
+            drawCircuitComponents(mc, lines, pose, minX, maxX, minZ, maxZ,
+                    time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
             drawEnergyPulses(lines, pose, minX, maxX, minZ, maxZ, groundY, time, speed, opacity);
@@ -158,13 +158,12 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawCircuit(VertexConsumer out, PoseStack.Pose pose,
+    private static void drawCircuit(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
-                                    double y, double time, double speed, int alpha, int density, double opacity) {
+                                    double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
         // not simply a second set of square grid lines.
         int spacing = density >= 75 ? 4 : density >= 45 ? 5 : 7;
-        double traceY = y + 0.19;
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
@@ -179,27 +178,30 @@ public final class CyberspaceRenderer {
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.3 + phase);
                 int a = (int) Math.min(255, opacity * alpha * (0.90 + pulse * 0.95));
                 int violet = argb(a, 188 + (int)(pulse * 45), 105 + (int)(pulse * 65), 255);
-                line(out, pose, sx, traceY, sz, ex, traceY, ez, violet);
+                double sy = terrainSurfaceY(mc, (int) Math.floor(sx), (int) Math.floor(sz)) + 0.19;
+                double ey = terrainSurfaceY(mc, (int) Math.floor(ex), (int) Math.floor(ez)) + 0.19;
+                line(out, pose, sx, sy, sz, ex, ey, ez, violet);
 
                 // A perpendicular branch and a short terminal cap make the trace visibly fork.
                 double branchX = east ? sx + length * 0.55 : ex;
                 double branchZ = east ? ez : sz + length * 0.55;
                 double branchEndX = branchX + (east ? 0.0 : 1.15);
                 double branchEndZ = branchZ + (east ? 1.15 : 0.0);
-                line(out, pose, branchX, traceY, branchZ, branchEndX, traceY, branchEndZ,
+                line(out, pose, branchX, terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19, branchZ,
+                        branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ,
                         argb((int)(a * 0.88), 75, 220, 255));
                 if (east) {
-                    line(out, pose, ex, traceY, ez, ex + 0.55, traceY, ez, argb((int)(a * 0.75), 105, 205, 255));
+                    line(out, pose, ex, ey, ez, ex + 0.55, terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez, argb((int)(a * 0.75), 105, 205, 255));
                 } else {
-                    line(out, pose, ex, traceY, ez, ex, traceY, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
+                    line(out, pose, ex, ey, ez, ex, terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
                 }
 
                 // Bright junctions are larger than the old tiny grid intersections.
-                circuitNode(out, pose, sx, traceY, sz, 0.22, argb((int)(a * 0.95), 220, 205, 255));
-                circuitNode(out, pose, branchEndX, traceY, branchEndZ, 0.28,
+                circuitNode(out, pose, sx, sy, sz, 0.22, argb((int)(a * 0.95), 220, 205, 255));
+                circuitNode(out, pose, branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ, 0.28,
                         argb((int)(a * (0.72 + pulse * 0.28)), 115, 230, 255));
                 if (pulse > 0.72) {
-                    circuitNode(out, pose, ex, traceY, ez, 0.34,
+                    circuitNode(out, pose, ex, ey, ez, 0.34,
                             argb((int)(opacity * 245), 245, 245, 255));
                 }
             }
@@ -210,9 +212,9 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(VertexConsumer out, PoseStack.Pose pose,
+    private static void drawCircuitComponents(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
                                               int minX, int maxX, int minZ, int maxZ,
-                                              double groundY, double time, double speed,
+                                              double time, double speed,
                                               int density, double opacity) {
         int spacing = density >= 75 ? 5 : density >= 45 ? 6 : 8;
         int budget = density >= 75 ? 22 : density >= 45 ? 16 : 10;
@@ -228,7 +230,8 @@ public final class CyberspaceRenderer {
                 double width = 0.72 + ((hash >>> 20) & 3L) * 0.12;
                 double depth = 0.62 + ((hash >>> 24) & 3L) * 0.12;
                 double height = 0.22 + ((hash >>> 28) & 3L) * 0.10;
-                double y0 = groundY + 0.06;
+                double y0 = terrainSurfaceY(mc, (int) Math.floor(x0 + width * 0.5),
+                        (int) Math.floor(z0 + depth * 0.5)) + 0.06;
                 double y1 = y0 + height;
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.8 + (hash & 1023L) * 0.021);
                 int body = argb((int)(opacity * (105 + pulse * 90)), 105, 76, 174);
