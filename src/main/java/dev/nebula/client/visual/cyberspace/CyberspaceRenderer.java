@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -93,10 +94,10 @@ public final class CyberspaceRenderer {
         matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
-        VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
+        MultiBufferSource lines = context.consumers();
         // Filled chip faces use the normal entity vertex format and a real texture.
         // Avoid debugQuads: its debug pipeline can request incompatible vertex elements on mobile.
-        VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.entityTranslucent(PCB_GROUND_TEXTURE));
+
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
@@ -110,8 +111,7 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
         if (cfg.cyberspaceGroundEnabled) {
-            VertexConsumer pcb = context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE));
-            drawPcbSurface(mc, pcb, pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
+            drawPcbSurface(mc, context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE)), pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
         }
 
         // Follow the actual terrain height instead of drawing one floating horizontal plane.
@@ -160,7 +160,7 @@ public final class CyberspaceRenderer {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuitComponents(mc, lines, chipFaces, pose, minX, maxX, minZ, maxZ,
+            drawCircuitComponents(mc, lines, lines, pose, minX, maxX, minZ, maxZ,
                     time, speed, density, opacity);
         }
         if (cfg.cyberspaceEnergyEnabled) {
@@ -191,7 +191,7 @@ public final class CyberspaceRenderer {
      * Bright perimeter separating the transformed circuit field from the untouched world.
      * The two animated strokes follow terrain height so the transition remains grounded.
      */
-    private static void drawTransitionBoundary(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+    private static void drawTransitionBoundary(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                                int minX, int maxX, int minZ, int maxZ,
                                                double time, double speed, double opacity) {
         double pulse = 0.72 + 0.28 * Math.sin(time * speed * 2.0);
@@ -223,7 +223,7 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawDigitalParticles(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+    private static void drawDigitalParticles(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                              double centerX, double centerZ,
                                              double time, double speed, int density, double opacity) {
         int count = density >= 75 ? 34 : density >= 45 ? 24 : 14;
@@ -248,7 +248,7 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawCircuit(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+    private static void drawCircuit(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
                                     double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
@@ -302,7 +302,7 @@ public final class CyberspaceRenderer {
      * Raised, world-anchored electronic packages that make the field read as a circuit board
      * rather than a flat wire grid. Built only from vanilla line primitives for mobile GL drivers.
      */
-    private static void drawCircuitComponents(Minecraft mc, VertexConsumer out, VertexConsumer faces,
+    private static void drawCircuitComponents(Minecraft mc, MultiBufferSource out, MultiBufferSource faces,
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
@@ -515,18 +515,19 @@ public final class CyberspaceRenderer {
     }
 
     /** Emits a filled quad through the quad-format consumer (never the line-format buffer). */
-    private static void quad(VertexConsumer out, PoseStack.Pose pose,
+    private static void quad(MultiBufferSource buffers, PoseStack.Pose pose,
                              double x0, double y0, double z0,
                              double x1, double y1, double z1,
                              double x2, double y2, double z2,
                              double x3, double y3, double z3, int color) {
+        VertexConsumer out = buffers.getBuffer(RenderTypes.entityTranslucent(PCB_GROUND_TEXTURE));
         out.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(color).setUv(0.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
         out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color).setUv(0.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color).setUv(1.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
         out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color).setUv(1.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 
-    private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
+    private static void circuitNode(MultiBufferSource out, PoseStack.Pose pose,
                                     double x, double y, double z, double size, int color) {
         // PCB solder pads read as circular plated vias in the reference, not only square grid nodes.
         // Keep the diamond/cross core, then add an eight-segment ring with a small inner aperture.
@@ -550,7 +551,7 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawEnergyPulses(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+    private static void drawEnergyPulses(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                          int minX, int maxX, int minZ, int maxZ,
                                          double time, double speed, double opacity) {
         // Each pulse loops around a rectangular multi-turn trace, with a bright head and fading tail.
@@ -629,7 +630,7 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void drawScan(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+    private static void drawScan(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                  int minX, int maxX, int minZ, int maxZ,
                                  double time, double speed, double opacity) {
         int width = maxX - minX;
@@ -654,14 +655,15 @@ public final class CyberspaceRenderer {
         }
     }
 
-    private static void node(VertexConsumer out, PoseStack.Pose pose, double x, double y, double z, int color) {
+    private static void node(MultiBufferSource out, PoseStack.Pose pose, double x, double y, double z, int color) {
         line(out, pose, x - 0.24, y, z, x + 0.24, y, z, color);
         line(out, pose, x, y, z - 0.24, x, y, z + 0.24, color);
     }
 
-    private static void line(VertexConsumer out, PoseStack.Pose pose,
+    private static void line(MultiBufferSource out, PoseStack.Pose pose,
                              double x1, double y1, double z1,
                              double x2, double y2, double z2, int color) {
+        VertexConsumer out = buffers.getBuffer(RenderTypes.LINES);
         out.addVertex(pose, (float) x1, (float) y1, (float) z1)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, (float) x2, (float) y2, (float) z2)
