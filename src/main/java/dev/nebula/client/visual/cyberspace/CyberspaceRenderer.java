@@ -339,6 +339,31 @@ public final class CyberspaceRenderer {
                 
                 
 
+                // Procedural top plating: close-spaced strokes create a dark filled-face
+                // impression without a texture, sprite, or unsupported quad render type.
+                int plate = argb((int) (opacity * (58 + pulse * 28)), 78, 58, 132);
+                for (int row = 1; row <= 4; row++) {
+                    double t = row / 5.0;
+                    double z = z0 + depth * t;
+                    double leftY = topY[0] + (topY[3] - topY[0]) * t + 0.008;
+                    double rightY = topY[1] + (topY[2] - topY[1]) * t + 0.008;
+                    line(out, pose, x0 + 0.06, leftY, z,
+                            x0 + width - 0.06, rightY, z, plate);
+                }
+                // Fine side hatching gives the raised package readable volume on stepped terrain.
+                for (int edgeIndex = 1; edgeIndex <= 2; edgeIndex++) {
+                    double t = edgeIndex / 3.0;
+                    double x = x0 + width * t;
+                    double bottom = baseY[0] + (baseY[1] - baseY[0]) * t;
+                    double top = topY[0] + (topY[1] - topY[0]) * t;
+                    line(out, pose, x, bottom + 0.025, z0,
+                            x, top - 0.015, z0, plate);
+                    bottom = baseY[3] + (baseY[2] - baseY[3]) * t;
+                    top = topY[3] + (topY[2] - topY[3]) * t;
+                    line(out, pose, x, bottom + 0.025, z0 + depth,
+                            x, top - 0.015, z0 + depth, plate);
+                }
+
                 // Four raised corner posts and a terrain-conforming 3D chip perimeter.
                 for (int c = 0; c < 4; c++) {
                     int next = (c + 1) & 3;
@@ -386,11 +411,13 @@ public final class CyberspaceRenderer {
                 double dx1 = cx + dieHalfX;
                 double dz0 = cz - dieHalfZ;
                 double dz1 = cz + dieHalfZ;
-                
-                
-                
-                
-                
+                int diePlate = argb((int) (opacity * (85 + pulse * 35)), 92, 74, 158);
+                for (int row = 1; row <= 3; row++) {
+                    double z = dz0 + (dz1 - dz0) * row / 4.0;
+                    line(out, pose, dx0 + 0.025, dieTop, z,
+                            dx1 - 0.025, dieTop, z, diePlate);
+                }
+
                 line(out, pose, dx0, dieBase, dz0, dx1, dieBase, dz0, body);
                 line(out, pose, dx1, dieBase, dz0, dx1, dieBase, dz1, body);
                 line(out, pose, dx1, dieBase, dz1, dx0, dieBase, dz1, body);
