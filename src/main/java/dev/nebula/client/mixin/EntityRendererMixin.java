@@ -52,7 +52,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
 
         // Match the reference's blocky humanoid silhouette: independent head, torso,
         // arms and legs instead of one rectangular cage around the whole player.
-        int bands = Math.max(3, Math.min(8, (int) (height * 4.0F)));
+        int bands = Math.max(5, Math.min(10, (int) (height * 5.2F)));
         nebula$holoBodyPart(buffers, pose, 0.0F, height * 0.835F, height * 0.985F,
                 half * 0.78F, depth * 0.92F, bands, phase, alpha); // head
         nebula$holoBodyPart(buffers, pose, 0.0F, height * 0.405F, height * 0.835F,
@@ -92,17 +92,20 @@ public abstract class EntityRendererMixin<T extends Entity> {
                                              float halfX, float halfZ, int bands,
                                              float phase, float alpha) {
         for (int band = 0; band < bands; band++) {
+            float bandHeight = (top - bottom) / bands;
             float t = (band + 0.5F) / bands;
-            float y = bottom + (top - bottom) * t;
             float wave = 0.5F + 0.5F * (float) Math.sin(phase * 2.2F + band * 0.9F);
+            float flicker = 0.82F + 0.18F * (float) Math.sin(phase * 8.0F + band * 2.7F);
+            float scanDrift = (float) Math.sin(phase * 1.7F + band * 0.38F) * bandHeight * 0.07F;
+            float y = bottom + (top - bottom) * t + scanDrift;
             boolean accent = band % 3 == 0;
-            int a = Math.max(35, Math.min(190, (int) ((accent ? 95 : 54) + wave * 65)));
-            int color = (a << 24) | ((accent ? 178 : 115) << 16)
-                    | ((accent ? 145 : 105) << 8) | 255;
-            float gap = (top - bottom) / bands * 0.12F;
+            int a = Math.max(30, Math.min(195, (int) (((accent ? 92 : 50) + wave * 70) * flicker)));
+            int color = (a << 24) | ((accent ? 190 : 112) << 16)
+                    | ((accent ? 160 : 100) << 8) | 255;
+            float gap = bandHeight * 0.10F;
             nebula$holoPanel(buffers, pose, centerX, halfX, halfZ,
-                    y - (top - bottom) / bands * 0.40F + gap,
-                    y + (top - bottom) / bands * 0.40F - gap, color);
+                    y - bandHeight * 0.40F + gap,
+                    y + bandHeight * 0.40F - gap, color);
         }
         // Fine vertical edge rails make each segmented body part read as holographic volume.
         int rail = Math.max(35, Math.min(125, (int) (alpha * 210.0F)));
