@@ -97,8 +97,8 @@ public final class CyberspaceRenderer {
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
-        int radius = Math.max(8, Math.min(20, 10 + density / 10));
-        int alpha = (int) (Math.max(90, Math.min(235, 90 + cfg.cyberspaceGlowIntensity * 1.45)) * opacity);
+        int radius = Math.max(24, Math.min(42, 22 + density / 5));
+        int alpha = (int) (Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35)) * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
         // World-anchored grid. Integer world coordinates keep the pattern from sliding with camera motion.
@@ -109,7 +109,7 @@ public final class CyberspaceRenderer {
 
         // Follow the actual terrain height instead of drawing one floating horizontal plane.
         // Two-block sampling bounds vertex work on mobile while preserving visible contours.
-        int terrainStride = density >= 75 ? 1 : 2;
+        int terrainStride = 1;
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
@@ -118,7 +118,7 @@ public final class CyberspaceRenderer {
                 int nextZ = Math.min(maxZ, z + terrainStride);
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, x, nextZ);
-                line(lines, pose, x, y0, z, x, y1, nextZ, color);
+                glowLine(lines, pose, x, y0, z, x, y1, nextZ, color);
                 // Mark exposed terrain steps as vertical PCB traces on block-side boundaries.
                 if (Math.abs(y1 - y0) >= 1.0) {
                     double low = Math.min(y0, y1);
@@ -136,7 +136,7 @@ public final class CyberspaceRenderer {
                 int nextX = Math.min(maxX, x + terrainStride);
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, nextX, z);
-                line(lines, pose, x, y0, z, nextX, y1, z, color);
+                glowLine(lines, pose, x, y0, z, nextX, y1, z, color);
                 // The perpendicular pass outlines vertical risers on the other block faces.
                 if (Math.abs(y1 - y0) >= 1.0) {
                     double low = Math.min(y0, y1);
@@ -246,7 +246,7 @@ public final class CyberspaceRenderer {
                                     double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
         // not simply a second set of square grid lines.
-        int spacing = density >= 75 ? 4 : density >= 45 ? 5 : 7;
+        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
@@ -299,8 +299,8 @@ public final class CyberspaceRenderer {
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
-        int spacing = density >= 75 ? 5 : density >= 45 ? 6 : 8;
-        int budget = density >= 75 ? 22 : density >= 45 ? 16 : 10;
+        int spacing = density >= 75 ? 3 : density >= 45 ? 4 : 5;
+        int budget = density >= 75 ? 48 : density >= 45 ? 36 : 24;
         int drawn = 0;
         for (int x = Math.floorDiv(minX, spacing) * spacing; x <= maxX - 2 && drawn < budget; x += spacing) {
             for (int z = Math.floorDiv(minZ, spacing) * spacing; z <= maxZ - 2 && drawn < budget; z += spacing) {
@@ -599,6 +599,31 @@ public final class CyberspaceRenderer {
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         consumer.addVertex(pose, (float) x2, (float) y2, (float) z2)
                 .setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
+    }
+
+    /** Layered line strokes fake a soft emissive halo on mobile-compatible vanilla pipelines. */
+    private static void glowLine(MultiBufferSource out, PoseStack.Pose pose,
+                                 double x1, double y1, double z1,
+                                 double x2, double y2, double z2, int color) {
+        int a = (color >>> 24) & 0xFF;
+        int r = (color >>> 16) & 0xFF;
+        int g = (color >>> 8) & 0xFF;
+        int b = color & 0xFF;
+        int halo = argb((int) (a * 0.16F), r, g, b);
+        int mid = argb((int) (a * 0.34F), Math.min(255, r + 18),
+                Math.min(255, g + 18), Math.min(255, b + 8));
+        VertexConsumer consumer = out.getBuffer(RenderTypes.LINES);
+        consumer.addVertex(pose, (float) x1, (float) y1 + 0.012F, (float) z1)
+                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(7.0F);
+        consumer.addVertex(pose, (float) x2, (float) y2 + 0.012F, (float) z2)
+                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(7.0F);
+        consumer.addVertex(pose, (float) x1, (float) y1 + 0.018F, (float) z1)
+                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(4.0F);
+        consumer.addVertex(pose, (float) x2, (float) y2 + 0.018F, (float) z2)
+                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(4.0F);
+        line(out, pose, x1, y1 + 0.024, z1, x2, y2 + 0.024, z2,
+                argb(Math.min(255, (int) (a * 1.12F)), Math.min(255, r + 35),
+                        Math.min(255, g + 35), 255));
     }
 
     private static int argb(int a, int r, int g, int b) {
