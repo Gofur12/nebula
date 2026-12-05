@@ -127,6 +127,7 @@ public final class NebulaConfig {
     public boolean customSkyClouds = false;
     public boolean customSkyStars = true;
     public boolean customSkyAurora = false;
+    public boolean customSkyComets = true;
     /** Assets are stored in config/nebula/sky/. */
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
@@ -291,6 +292,7 @@ public final class NebulaConfig {
         customSkyClouds = d.customSkyClouds;
         customSkyStars = d.customSkyStars;
         customSkyAurora = d.customSkyAurora;
+        customSkyComets = d.customSkyComets;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -398,6 +400,7 @@ public final class NebulaConfig {
         customSkyClouds = p.customSkyClouds;
         customSkyStars = p.customSkyStars;
         customSkyAurora = p.customSkyAurora;
+        customSkyComets = p.customSkyComets;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
