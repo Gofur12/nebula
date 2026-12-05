@@ -360,7 +360,7 @@ public final class ModulePage {
                 save(cfg);
             }
             cy = ui.section("PNG Sky Library", px, cy + 2, pw);
-            ui.paragraph("Built-in artwork is generated locally on first launch. Select a layer, then adjust its transparency above. Your own PNG files can still be selected by filename.", px + 3, cy, pw - 6, Ui.DIM);
+            ui.paragraph("12 bundled high-quality PNG skies are copied automatically on first launch. Select a sky, then adjust its transparency above. Custom PNG files remain supported.", px + 3, cy, pw - 6, Ui.DIM);
             cy += 28;
             java.util.List<String> pngFiles = dev.nebula.client.visual.sky.CustomSkyAssets.presets();
             int pngGap = 4, pngW = (pw - pngGap) / 2;
