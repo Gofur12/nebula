@@ -121,34 +121,34 @@ public abstract class EntityRendererMixin<T extends Entity> {
 
     /** Four translucent faces form a narrow scan band around a cuboid body segment. */
     private static void nebula$holoPanel(MultiBufferSource buffers, PoseStack.Pose pose,
-                                          float centerX, float halfX, float back, float zOffset,
+                                          float centerX, float halfX, float halfZ, float zOffset,
                                           float bottom, float top, int color) {
         Identifier texture = Identifier.fromNamespaceAndPath("nebula", "textures/cyberspace/pcb_ground.png");
         VertexConsumer out = buffers.getBuffer(RenderTypes.entityTranslucent(texture));
         float left = centerX - halfX;
         float right = centerX + halfX;
         float front = zOffset - halfZ;
-        float back = zOffset + halfZ;
+        float backFace = zOffset + halfZ;
         nebula$holoQuad(out, pose,
-                left, bottom, front, right, bottom, -halfZ,
-                right, top, -halfZ, left, top, -halfZ, 0, 0, -1, color);
+                left, bottom, front, right, bottom, front,
+                right, top, front, left, top, front, 0, 0, -1, color);
         nebula$holoQuad(out, pose,
-                right, bottom, halfZ, left, bottom, halfZ,
-                left, top, halfZ, right, top, halfZ, 0, 0, 1, color);
+                right, bottom, backFace, left, bottom, backFace,
+                left, top, backFace, right, top, backFace, 0, 0, 1, color);
         nebula$holoQuad(out, pose,
-                left, bottom, halfZ, left, bottom, -halfZ,
-                left, top, -halfZ, left, top, halfZ, -1, 0, 0, color);
+                left, bottom, backFace, left, bottom, front,
+                left, top, front, left, top, backFace, -1, 0, 0, color);
         nebula$holoQuad(out, pose,
-                right, bottom, -halfZ, right, bottom, halfZ,
-                right, top, halfZ, right, top, -halfZ, 1, 0, 0, color);
+                right, bottom, front, right, bottom, backFace,
+                right, top, backFace, right, top, front, 1, 0, 0, color);
         // Close the upper/lower edges so the hologram reads as a volumetric projection
         // instead of four floating strips when viewed from above or below.
         nebula$holoQuad(out, pose,
-                left, top, -halfZ, right, top, -halfZ,
-                right, top, halfZ, left, top, halfZ, 0, 1, 0, color);
+                left, top, front, right, top, front,
+                right, top, backFace, left, top, backFace, 0, 1, 0, color);
         nebula$holoQuad(out, pose,
-                left, bottom, halfZ, right, bottom, halfZ,
-                right, bottom, -halfZ, left, bottom, -halfZ, 0, -1, 0, color);
+                left, bottom, backFace, right, bottom, backFace,
+                right, bottom, front, left, bottom, front, 0, -1, 0, color);
     }
 
     private static void nebula$holoQuad(VertexConsumer out, PoseStack.Pose pose,
