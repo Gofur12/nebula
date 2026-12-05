@@ -359,6 +359,24 @@ public final class ModulePage {
                 }
                 save(cfg);
             }
+            cy = ui.section("PNG Sky Library", px, cy + 2, pw);
+            ui.paragraph("Built-in artwork is generated locally on first launch. Select a layer, then adjust its transparency above. Your own PNG files can still be selected by filename.", px + 3, cy, pw - 6, Ui.DIM);
+            cy += 28;
+            java.util.List<String> pngFiles = dev.nebula.client.visual.sky.CustomSkyAssets.presets();
+            int pngGap = 4, pngW = (pw - pngGap) / 2;
+            for (int i = 0; i < pngFiles.size(); i++) {
+                String file = pngFiles.get(i);
+                String label = file.replace(".png", "").replace('_', ' ');
+                label = java.util.Arrays.stream(label.split(" ")).map(s -> s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1)).collect(java.util.stream.Collectors.joining(" "));
+                int bx = px + (i % 2) * (pngW + pngGap);
+                int by = cy + (i / 2) * 22;
+                if (ui.button("custom-sky:png:" + file, bx, by, pngW, 20, label,
+                        file.equals(cfg.customSkyTexture))) {
+                    cfg.customSkyTexture = file;
+                    save(cfg);
+                }
+            }
+            cy += ((pngFiles.size() + 1) / 2) * 22 + 5;
             StringBuilder skyFile = ui.textBuffer("custom-sky:file");
             if (skyFile.isEmpty()) skyFile.append(cfg.customSkyTexture);
             ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
