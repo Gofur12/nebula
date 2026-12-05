@@ -607,7 +607,10 @@ public final class CustomSkyRenderer {
                             : (layer == 1 ? -lobeOffsetY * 0.72F : lobeOffsetY * 0.42F);
                     Vector3f layerCenter = new Vector3f(cloudCenter)
                             .fma(offsetX, right).fma(offsetY, up);
-                    if (layer == 2) layerCenter.fma(-0.34F, normal);
+                    // Separate shell planes along the cloud normal to create
+                    // real parallax depth instead of perfectly coplanar discs.
+                    if (layer == 1) layerCenter.fma(0.42F, normal);
+                    if (layer == 2) layerCenter.fma(-0.82F, normal);
                     float layerRadius = cloudRadius * layerScale;
                     float layerAspectX = aspectX * (layer == 0 ? 1.0F : (layer == 1 ? 0.82F : 1.52F));
                     float layerAspectY = aspectY * (layer == 0 ? 1.0F : (layer == 1 ? 1.18F : 0.72F));
