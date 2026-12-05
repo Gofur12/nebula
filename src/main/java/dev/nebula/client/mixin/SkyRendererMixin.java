@@ -1,5 +1,6 @@
 package dev.nebula.client.mixin;
 
+import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.sky.CelestialReplacements;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,14 +16,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyRendererMixin {
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceSun(float alpha, PoseStack poseStack, CallbackInfo ci) {
-        CelestialReplacements.renderBlackHole(poseStack, alpha);
-        ci.cancel();
+        if (NebulaConfig.get().customSkyEnabled) {
+            CelestialReplacements.renderBlackHole(poseStack, alpha);
+            ci.cancel();
+        }
     }
 
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceMoon(MoonPhase moonPhase, float alpha, PoseStack poseStack, CallbackInfo ci) {
-        CelestialReplacements.renderAndromeda(poseStack, alpha);
-        ci.cancel();
+        if (NebulaConfig.get().customSkyEnabled) {
+            CelestialReplacements.renderAndromeda(poseStack, alpha);
+            ci.cancel();
+        }
     }
 
     @Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
