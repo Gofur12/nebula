@@ -37,10 +37,20 @@ public abstract class BlockModelRendererMixin {
             return wrapper;
         }
 
-        private static int shade(int channel, float factor, int purpleLift) {
-            // Keep the original texture's luminance variation, but lift its darkest values
-            // into a restrained violet-black palette instead of crushing them to pure black.
-            return Math.max(0, Math.min(255, Math.round(channel * factor) + purpleLift));
+        private static int[] pcbPalette(int red, int green, int blue) {
+            // Collapse the vanilla block's strong hue identity into a near-black PCB substrate.
+            // A narrow luminance range preserves just enough surface relief to read block geometry,
+            // while the blue/violet bias matches the reference's dark electronic ground.
+            double luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+            return new int[] {
+                    clamp((int) Math.round(5.0 + luminance * 0.105)),
+                    clamp((int) Math.round(3.0 + luminance * 0.075)),
+                    clamp((int) Math.round(12.0 + luminance * 0.205))
+            };
+        }
+
+        private static int clamp(int value) {
+            return Math.max(0, Math.min(255, value));
         }
 
         @Override
@@ -55,15 +65,15 @@ public abstract class BlockModelRendererMixin {
             int red = (color >>> 16) & 0xFF;
             int green = (color >>> 8) & 0xFF;
             int blue = color & 0xFF;
-            delegate.setColor(shade(red, 0.22F, 7), shade(green, 0.16F, 3),
-                    shade(blue, 0.42F, 13), alpha);
+            int[] pcb = pcbPalette(red, green, blue);
+            delegate.setColor(pcb[0], pcb[1], pcb[2], alpha);
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(shade(red, 0.22F, 7), shade(green, 0.16F, 3),
-                    shade(blue, 0.42F, 13), alpha);
+            int[] pcb = pcbPalette(red, green, blue);
+            delegate.setColor(pcb[0], pcb[1], pcb[2], alpha);
             return this;
         }
 
