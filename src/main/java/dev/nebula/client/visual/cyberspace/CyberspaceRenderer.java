@@ -94,9 +94,9 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
-        // Filled package faces use the quad vertex format. Keep this consumer separate from
-        // LINES: the line format requires LineWidth, while debugQuads does not.
-        VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
+        // Filled chip faces use the normal entity vertex format and a real texture.
+        // Avoid debugQuads: its debug pipeline can request incompatible vertex elements on mobile.
+        VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.entityTranslucent(PCB_GROUND_TEXTURE));
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
@@ -411,6 +411,23 @@ public final class CyberspaceRenderer {
                 double dx1 = cx + dieHalfX;
                 double dz0 = cz - dieHalfZ;
                 double dz1 = cz + dieHalfZ;
+                int dieFill = argb((int)(opacity * (175 + pulse * 65)), 65, 48, 112);
+                int dieSide = argb((int)(opacity * (190 + pulse * 55)), 28, 22, 58);
+                quad(faces, pose,
+                        dx0, dieTop, dz0, dx0, dieTop, dz1,
+                        dx1, dieTop, dz1, dx1, dieTop, dz0, dieFill);
+                quad(faces, pose,
+                        dx0, dieBase, dz0, dx1, dieBase, dz0,
+                        dx1, dieTop, dz0, dx0, dieTop, dz0, dieSide);
+                quad(faces, pose,
+                        dx1, dieBase, dz0, dx1, dieBase, dz1,
+                        dx1, dieTop, dz1, dx1, dieTop, dz0, dieSide);
+                quad(faces, pose,
+                        dx1, dieBase, dz1, dx0, dieBase, dz1,
+                        dx0, dieTop, dz1, dx1, dieTop, dz1, dieSide);
+                quad(faces, pose,
+                        dx0, dieBase, dz1, dx0, dieBase, dz0,
+                        dx0, dieTop, dz0, dx0, dieTop, dz1, dieSide);
                 line(out, pose, dx0, dieBase, dz0, dx1, dieBase, dz0, body);
                 line(out, pose, dx1, dieBase, dz0, dx1, dieBase, dz1, body);
                 line(out, pose, dx1, dieBase, dz1, dx0, dieBase, dz1, body);
@@ -503,10 +520,10 @@ public final class CyberspaceRenderer {
                              double x1, double y1, double z1,
                              double x2, double y2, double z2,
                              double x3, double y3, double z3, int color) {
-        out.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(color);
-        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color);
-        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color);
-        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color);
+        out.addVertex(pose, (float) x0, (float) y0, (float) z0).setColor(color).setUv(0.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, (float) x1, (float) y1, (float) z1).setColor(color).setUv(0.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, (float) x2, (float) y2, (float) z2).setColor(color).setUv(1.0F, 1.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, (float) x3, (float) y3, (float) z3).setColor(color).setUv(1.0F, 0.0F).setUv1(0, 0).setUv2(240, 240).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 
     private static void circuitNode(VertexConsumer out, PoseStack.Pose pose,
