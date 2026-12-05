@@ -32,7 +32,13 @@ public final class CustomSkyAssets {
     public static Path selectedTexture() {
         String name = dev.nebula.client.config.NebulaConfig.get().customSkyTexture;
         if (name == null || name.isBlank()) name = "custom.png";
-        return directory().resolve(Path.of(name).getFileName().toString());
+        try {
+            String fileName = Path.of(name).getFileName().toString();
+            if (fileName.isBlank()) fileName = "custom.png";
+            return directory().resolve(fileName).normalize();
+        } catch (java.nio.file.InvalidPathException ignored) {
+            return directory().resolve("custom.png");
+        }
     }
 
     public static List<String> presets() {
