@@ -37,6 +37,7 @@ public final class CustomSkyRenderer {
     private static final int LONGITUDE_SEGMENTS = 96;
     private static final int LATITUDE_SEGMENTS = 48;
     private static final int STAR_COUNT = 560;
+    private static final int DUST_COUNT = 960;
     private static final int NEBULA_COUNT = 28;
     private static final int NEBULA_SEGMENTS = 32;
     private static final int NEBULA_RINGS = 5;
@@ -73,6 +74,7 @@ public final class CustomSkyRenderer {
 
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer starBuffer;
+    private static GpuBuffer dustBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
@@ -91,6 +93,7 @@ public final class CustomSkyRenderer {
         try {
             if (sphereBuffer == null) sphereBuffer = createSphere();
             if (starBuffer == null) starBuffer = createStarfield();
+            if (dustBuffer == null) dustBuffer = createCosmicDust();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
@@ -206,6 +209,26 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
+                // Fine dust motes add a quiet depth layer behind the brighter stars.
+                GpuBufferSlice dustTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed, brightness * tintGreen,
+                                brightness * tintBlue, opacity * 0.52F),
+                        new Vector3f(),
+                        new Matrix4f()
+                );
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Cosmic Dust", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", dustTransforms);
+                    pass.setVertexBuffer(0, dustBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = DUST_COUNT * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+
                 // Procedural stars are independent of the supplied PNG, so even a
                 // simple panorama gains depth and a consistent Nebula identity.
                 GpuBufferSlice starTransforms = RenderSystem.getDynamicUniforms().writeTransform(
@@ -273,6 +296,46 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Custom Sky Sphere", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static GpuBuffer createCosmicDust() {
+        int vertexCount = DUST_COUNT * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Random random = new Random(0x44555354434C4F55L);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int i = 0; i < DUST_COUNT; i++) {
+                double y = random.nextDouble() * 2.0D - 1.0D;
+                double angle = random.nextDouble() * Math.PI * 2.0D;
+                double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+                Vector3f normal = new Vector3f(
+                        (float) (ring * Math.cos(angle)), (float) y,
+                        (float) (ring * Math.sin(angle))).normalize();
+                Vector3f axis = Math.abs(normal.y) > 0.94F
+                        ? new Vector3f(1.0F, 0.0F, 0.0F)
+                        : new Vector3f(0.0F, 1.0F, 0.0F);
+                Vector3f right = axis.cross(normal, new Vector3f()).normalize();
+                Vector3f up = normal.cross(right, new Vector3f()).normalize();
+                Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.990F);
+                float size = 0.025F + random.nextFloat() * 0.065F;
+                float half = size * 0.5F;
+                int shade = 165 + random.nextInt(76);
+                int alpha = 18 + random.nextInt(48);
+                int red = shade - random.nextInt(12);
+                int green = shade + random.nextInt(8);
+                int blue = Math.min(255, shade + random.nextInt(30));
+                addStarVertex(builder, center, right, up, -half, -half, red, green, blue, alpha);
+                addStarVertex(builder, center, right, up, -half, half, red, green, blue, alpha);
+                addStarVertex(builder, center, right, up, half, half, red, green, blue, alpha);
+                addStarVertex(builder, center, right, up, half, -half, red, green, blue, alpha);
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Cosmic Dust Motes", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -575,6 +638,10 @@ public final class CustomSkyRenderer {
         if (starBuffer != null) {
             starBuffer.close();
             starBuffer = null;
+        }
+        if (dustBuffer != null) {
+            dustBuffer.close();
+            dustBuffer = null;
         }
         if (nebulaBuffer != null) {
             nebulaBuffer.close();
