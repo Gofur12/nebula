@@ -37,6 +37,9 @@ public final class CustomSkyRenderer {
     private static final int LONGITUDE_SEGMENTS = 96;
     private static final int LATITUDE_SEGMENTS = 48;
     private static final int STAR_COUNT = 560;
+    private static final int NEBULA_COUNT = 28;
+    private static final int NEBULA_SEGMENTS = 32;
+    private static final int NEBULA_RINGS = 5;
     private static final float BASE_RADIUS = 100.0F;
 
     private static final RenderPipeline TEXTURE_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
@@ -68,6 +71,8 @@ public final class CustomSkyRenderer {
 
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer starBuffer;
+    private static GpuBuffer nebulaBuffer;
+    private static String nebulaPreset;
     private static boolean warnedRenderFailure;
 
     private CustomSkyRenderer() {}
@@ -83,6 +88,13 @@ public final class CustomSkyRenderer {
         try {
             if (sphereBuffer == null) sphereBuffer = createSphere();
             if (starBuffer == null) starBuffer = createStarfield();
+            String selectedPreset = config.customSkyPreset == null
+                    ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
+            if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
+                if (nebulaBuffer != null) nebulaBuffer.close();
+                nebulaBuffer = createNebulaClouds(selectedPreset);
+                nebulaPreset = selectedPreset;
+            }
 
             float brightness = config.customSkyBrightness / 100.0F;
             float opacity = config.customSkyOpacity / 100.0F;
@@ -141,6 +153,27 @@ public final class CustomSkyRenderer {
                     pass.setVertexBuffer(0, sphereBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
                     int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+
+                // Soft, layered nebula clouds sit between the panorama and stars.
+                // Tessellated radial alpha falloff avoids hard-edged billboard quads.
+                GpuBufferSlice nebulaTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed, brightness * tintGreen,
+                                brightness * tintBlue, opacity * 0.82F),
+                        new Vector3f(),
+                        new Matrix4f()
+                );
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Cosmic Cloud Layer", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", nebulaTransforms);
+                    pass.setVertexBuffer(0, nebulaBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -267,6 +300,112 @@ public final class CustomSkyRenderer {
         }
     }
 
+    private static GpuBuffer createNebulaClouds(String preset) {
+        int vertexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Random random = new Random(0x4E4542554C414CL);
+        float[] radii = {0.0F, 0.22F, 0.48F, 0.74F, 1.0F};
+        int[] alpha = {38, 43, 31, 15, 0};
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            for (int cloud = 0; cloud < NEBULA_COUNT; cloud++) {
+                double y = random.nextDouble() * 2.0D - 1.0D;
+                double azimuth = random.nextDouble() * Math.PI * 2.0D;
+                double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
+                Vector3f normal = new Vector3f(
+                        (float) (ring * Math.cos(azimuth)),
+                        (float) y,
+                        (float) (ring * Math.sin(azimuth))
+                ).normalize();
+                Vector3f referenceUp = Math.abs(normal.y) > 0.92F
+                        ? new Vector3f(1.0F, 0.0F, 0.0F)
+                        : new Vector3f(0.0F, 1.0F, 0.0F);
+                Vector3f right = referenceUp.cross(normal, new Vector3f()).normalize();
+                Vector3f up = normal.cross(right, new Vector3f()).normalize();
+                Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.985F);
+                float cloudRadius = 5.0F + random.nextFloat() * 9.0F;
+
+                int red;
+                int green;
+                int blue;
+                switch (preset) {
+                    case "milky_way" -> {
+                        red = 112 + random.nextInt(58);
+                        green = 145 + random.nextInt(65);
+                        blue = 205 + random.nextInt(50);
+                    }
+                    case "blue_nebula" -> {
+                        red = 75 + random.nextInt(65);
+                        green = 105 + random.nextInt(75);
+                        blue = 220 + random.nextInt(35);
+                    }
+                    default -> {
+                        red = 165 + random.nextInt(75);
+                        green = 90 + random.nextInt(65);
+                        blue = 175 + random.nextInt(70);
+                    }
+                }
+
+                float lobeOffsetX = (random.nextFloat() - 0.5F) * cloudRadius * 0.55F;
+                float lobeOffsetY = (random.nextFloat() - 0.5F) * cloudRadius * 0.55F;
+                Vector3f cloudCenter = new Vector3f(center)
+                        .fma(lobeOffsetX, right).fma(lobeOffsetY, up);
+
+                for (int layer = 0; layer < 2; layer++) {
+                    float layerScale = layer == 0 ? 1.0F : 0.62F;
+                    float offsetX = layer == 0 ? 0.0F : -lobeOffsetX * 0.7F;
+                    float offsetY = layer == 0 ? 0.0F : -lobeOffsetY * 0.7F;
+                    Vector3f layerCenter = new Vector3f(cloudCenter)
+                            .fma(offsetX, right).fma(offsetY, up);
+                    float layerRadius = cloudRadius * layerScale;
+
+                    for (int radial = 0; radial < NEBULA_RINGS; radial++) {
+                        float innerRadius = radii[radial] * layerRadius;
+                        float outerRadius = radii[radial + 1] * layerRadius;
+                        float alphaScale = layer == 0 ? 1.0F : 0.58F;
+                        int innerAlpha = Math.round(alpha[radial] * alphaScale);
+                        int outerAlpha = Math.round(alpha[radial + 1] * alphaScale);
+
+                        for (int segment = 0; segment < NEBULA_SEGMENTS; segment++) {
+                            double angle0 = Math.PI * 2.0D * segment / NEBULA_SEGMENTS;
+                            double angle1 = Math.PI * 2.0D * (segment + 1) / NEBULA_SEGMENTS;
+                            float inX0 = (float) Math.cos(angle0) * innerRadius;
+                            float inY0 = (float) Math.sin(angle0) * innerRadius;
+                            float inX1 = (float) Math.cos(angle1) * innerRadius;
+                            float inY1 = (float) Math.sin(angle1) * innerRadius;
+                            float outX0 = (float) Math.cos(angle0) * outerRadius;
+                            float outY0 = (float) Math.sin(angle0) * outerRadius;
+                            float outX1 = (float) Math.cos(angle1) * outerRadius;
+                            float outY1 = (float) Math.sin(angle1) * outerRadius;
+
+                            addNebulaVertex(builder, layerCenter, right, up, inX0, inY0, red, green, blue, innerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, outX0, outY0, red, green, blue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, outX1, outY1, red, green, blue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, inX1, inY1, red, green, blue, innerAlpha);
+                        }
+                    }
+                }
+            }
+
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Procedural Cosmic Clouds", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static void addNebulaVertex(BufferBuilder builder, Vector3f center,
+                                        Vector3f right, Vector3f up, float x, float y,
+                                        int red, int green, int blue, int alpha) {
+        float px = center.x + right.x * x + up.x * y;
+        float py = center.y + right.y * x + up.y * y;
+        float pz = center.z + right.z * x + up.z * y;
+        builder.addVertex(px, py, pz).setColor(red, green, blue, alpha);
+    }
+
     private static void addStarVertex(BufferBuilder builder, Vector3f center,
                                       Vector3f right, Vector3f up, float rightScale, float upScale,
                                       int red, int green, int blue, int alpha) {
@@ -295,6 +434,11 @@ public final class CustomSkyRenderer {
             starBuffer.close();
             starBuffer = null;
         }
+        if (nebulaBuffer != null) {
+            nebulaBuffer.close();
+            nebulaBuffer = null;
+        }
+        nebulaPreset = null;
         warnedRenderFailure = false;
     }
 }
