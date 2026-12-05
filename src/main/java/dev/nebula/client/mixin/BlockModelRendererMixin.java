@@ -38,15 +38,11 @@ public abstract class BlockModelRendererMixin {
         }
 
         private static int[] pcbPalette(int red, int green, int blue) {
-            // Collapse the vanilla block's strong hue identity into a near-black PCB substrate.
-            // A narrow luminance range preserves just enough surface relief to read block geometry,
-            // while the blue/violet bias matches the reference's dark electronic ground.
-            double luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722;
-            return new int[] {
-                    clamp((int) Math.round(5.0 + luminance * 0.105)),
-                    clamp((int) Math.round(3.0 + luminance * 0.075)),
-                    clamp((int) Math.round(12.0 + luminance * 0.205))
-            };
+            // Use a fixed near-black substrate instead of preserving vanilla luminance.
+            // The world-anchored PCB texture, circuit traces and raised components are rendered
+            // separately by CyberspaceRenderer; allowing block texture luminance through here
+            // makes grass/stone/dirt patterns remain visible beneath that overlay.
+            return new int[] {4, 3, 12};
         }
 
         private static int clamp(int value) {
