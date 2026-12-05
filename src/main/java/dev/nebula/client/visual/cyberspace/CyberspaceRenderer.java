@@ -267,27 +267,35 @@ public final class CyberspaceRenderer {
                 double ey = terrainSurfaceY(mc, (int) Math.floor(ex), (int) Math.floor(ez)) + 0.19;
                 glowLine(out, pose, sx, sy, sz, ex, ey, ez, violet);
 
-                // A perpendicular branch and a short terminal cap make the trace visibly fork.
+                // One compact side branch per block keeps the PCB pattern continuous
+                // without multiplying wide halo geometry across the entire mobile render radius.
                 double branchX = east ? sx + length * 0.55 : ex;
                 double branchZ = east ? ez : sz + length * 0.55;
                 double branchEndX = branchX + (east ? 0.0 : 1.15);
                 double branchEndZ = branchZ + (east ? 1.15 : 0.0);
-                glowLine(out, pose, branchX, terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19, branchZ,
-                        branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ,
-                        argb((int)(a * 0.88), 75, 220, 255));
+                double branchY = terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19;
+                double branchEndY = terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19;
+                line(out, pose, branchX, branchY, branchZ, branchEndX, branchEndY, branchEndZ,
+                        argb((int)(a * 0.92), 75, 220, 255));
                 if (east) {
-                    glowLine(out, pose, ex, ey, ez, ex + 0.55, terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez, argb((int)(a * 0.75), 105, 205, 255));
+                    line(out, pose, ex, ey, ez, ex + 0.55,
+                            terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez,
+                            argb((int)(a * 0.82), 105, 205, 255));
                 } else {
-                    glowLine(out, pose, ex, ey, ez, ex, terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55, argb((int)(a * 0.75), 105, 205, 255));
+                    line(out, pose, ex, ey, ez, ex,
+                            terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55,
+                            argb((int)(a * 0.82), 105, 205, 255));
                 }
 
-                // Bright junctions are larger than the old tiny grid intersections.
-                // Every block receives a visible solder junction at its own trace origin.
-                circuitNode(out, pose, sx, sy, sz, 0.15, argb((int)(a * 0.95), 220, 205, 255));
-                circuitNode(out, pose, branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ, 0.28,
+                // Small plated pads retain the circuit-board detail at a fraction of the
+                // previous vertex count; every terrain block still receives its own trace.
+                circuitPad(out, pose, sx, sy, sz, 0.13, argb((int)(a * 0.95), 220, 205, 255));
+                circuitPad(out, pose, branchEndX, branchEndY, branchEndZ, 0.22,
                         argb((int)(a * (0.72 + pulse * 0.28)), 115, 230, 255));
                 if (pulse > 0.72) {
-                    circuitNode(out, pose, ex, ey, ez, 0.34,
+                    line(out, pose, ex - 0.16, ey, ez, ex + 0.16, ey, ez,
+                            argb((int)(opacity * 245), 245, 245, 255));
+                    line(out, pose, ex, ey, ez - 0.16, ex, ey, ez + 0.16,
                             argb((int)(opacity * 245), 245, 245, 255));
                 }
             }
@@ -440,6 +448,15 @@ public final class CyberspaceRenderer {
         }
     }
 
+
+    /** Four-stroke plated pad used by the dense ground field to limit mobile vertex work. */
+    private static void circuitPad(MultiBufferSource out, PoseStack.Pose pose,
+                                   double x, double y, double z, double size, int color) {
+        line(out, pose, x, y, z - size, x + size, y, z, color);
+        line(out, pose, x + size, y, z, x, y, z + size, color);
+        line(out, pose, x, y, z + size, x - size, y, z, color);
+        line(out, pose, x - size, z, x, y, z - size, color);
+    }
 
     private static void circuitNode(MultiBufferSource out, PoseStack.Pose pose,
                                     double x, double y, double z, double size, int color) {
