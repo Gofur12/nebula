@@ -45,11 +45,9 @@ public abstract class EntityRendererMixin<T extends Entity> {
         float height = entity.getBbHeight();
         float phase = (System.nanoTime() / 1_000_000_000.0F)
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
-        float scanY = 0.12F + (float) ((phase * 0.72F) % 1.0F) * Math.max(0.1F, height - 0.24F);
         PoseStack.Pose pose = poseStack.last();
         float alpha = 0.48F + (float) Math.sin(phase * 3.2F) * 0.10F;
         float scanY = 0.08F + (float) ((phase * 0.72F) % 1.0F) * Math.max(0.1F, height - 0.16F);
-        float half = entity.getBbWidth() * 0.53F;
         float depth = half * 0.82F;
 
         // Match the reference's blocky humanoid silhouette: independent head, torso,
