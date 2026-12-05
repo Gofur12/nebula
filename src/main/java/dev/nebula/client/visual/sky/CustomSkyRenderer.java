@@ -38,6 +38,8 @@ public final class CustomSkyRenderer {
     private static final int LATITUDE_SEGMENTS = 48;
     private static final int STAR_COUNT = 560;
     private static final int DUST_COUNT = 960;
+    private static final int CORE_GLOW_SEGMENTS = 48;
+    private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
     private static final int NEBULA_SEGMENTS = 32;
     private static final int NEBULA_RINGS = 5;
@@ -75,6 +77,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer starBuffer;
     private static GpuBuffer dustBuffer;
+    private static GpuBuffer coreGlowBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
@@ -94,6 +97,7 @@ public final class CustomSkyRenderer {
             if (sphereBuffer == null) sphereBuffer = createSphere();
             if (starBuffer == null) starBuffer = createStarfield();
             if (dustBuffer == null) dustBuffer = createCosmicDust();
+            if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
@@ -133,7 +137,11 @@ public final class CustomSkyRenderer {
                     tintBlue = 0.92F;
                 }
             }
-            float starPulse = 0.94F + 0.06F * (float) Math.sin(System.nanoTime() * 0.0000000017D);
+            double animationTime = System.nanoTime() * 0.000000001D;
+            float starPulse = 0.94F + 0.06F * (float) Math.sin(animationTime * 1.7D);
+            float cloudDrift = (float) Math.sin(animationTime * 0.075D) * 0.018F;
+            float cloudTilt = (float) Math.cos(animationTime * 0.052D) * 0.009F;
+            float corePulse = 1.0F + 0.035F * (float) Math.sin(animationTime * 0.82D);
 
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();
@@ -165,8 +173,33 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
-                // Soft, layered nebula clouds sit between the panorama and stars.
-                // Tessellated radial alpha falloff avoids hard-edged billboard quads.
+                // A broad radial core glow gives the nebula a luminous focal point.
+                modelView.pushMatrix();
+                modelView.scale(corePulse, corePulse, 1.0F);
+                GpuBufferSlice coreTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed * 1.08F,
+                                brightness * tintGreen * 1.04F,
+                                brightness * tintBlue * 1.16F, opacity * 0.72F),
+                        new Vector3f(), new Matrix4f());
+                modelView.popMatrix();
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Cosmic Core Glow", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", coreTransforms);
+                    pass.setVertexBuffer(0, coreGlowBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = CORE_GLOW_RINGS * CORE_GLOW_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+
+                // Slowly drifting cloud layers animate through matrix transforms;
+                // meshes remain static, avoiding per-frame CPU rebuilds and GPU uploads.
+                modelView.pushMatrix();
+                modelView.rotateY(cloudDrift);
+                modelView.rotateX(cloudTilt);
                 GpuBufferSlice nebulaTransforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
                         new Vector4f(brightness * tintRed, brightness * tintGreen,
@@ -185,6 +218,12 @@ public final class CustomSkyRenderer {
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
+                modelView.popMatrix();
+
+                // Filaments follow the cloud drift with a tiny phase offset.
+                modelView.pushMatrix();
+                modelView.rotateY(cloudDrift * 1.12F);
+                modelView.rotateX(cloudTilt * 0.85F);
 
                 // Fine luminous filaments add structure inside the broad cloud masses.
                 // Tapered ribbons create wisps without hard-edged line primitives.
@@ -208,6 +247,7 @@ public final class CustomSkyRenderer {
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
+                modelView.popMatrix();
 
                 // Fine dust motes add a quiet depth layer behind the brighter stars.
                 GpuBufferSlice dustTransforms = RenderSystem.getDynamicUniforms().writeTransform(
@@ -296,6 +336,45 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Custom Sky Sphere", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static GpuBuffer createCoreGlow() {
+        int vertexCount = CORE_GLOW_RINGS * CORE_GLOW_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        float[] radii = {0.0F, 0.12F, 0.28F, 0.48F, 0.72F, 1.0F, 1.18F};
+        int[] alpha = {42, 38, 29, 18, 8, 2, 0};
+        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.978F);
+        Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
+        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int ring = 0; ring < CORE_GLOW_RINGS; ring++) {
+                float inner = radii[ring] * 11.5F;
+                float outer = radii[ring + 1] * 11.5F;
+                for (int segment = 0; segment < CORE_GLOW_SEGMENTS; segment++) {
+                    double a0 = Math.PI * 2.0D * segment / CORE_GLOW_SEGMENTS;
+                    double a1 = Math.PI * 2.0D * (segment + 1) / CORE_GLOW_SEGMENTS;
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a0) * inner, (float) Math.sin(a0) * inner,
+                            192, 145, 255, alpha[ring]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a0) * outer, (float) Math.sin(a0) * outer,
+                            192, 145, 255, alpha[ring + 1]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a1) * outer, (float) Math.sin(a1) * outer,
+                            192, 145, 255, alpha[ring + 1]);
+                    addNebulaVertex(builder, center, right, up,
+                            (float) Math.cos(a1) * inner, (float) Math.sin(a1) * inner,
+                            192, 145, 255, alpha[ring]);
+                }
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Cosmic Core Glow", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -638,6 +717,10 @@ public final class CustomSkyRenderer {
         if (starBuffer != null) {
             starBuffer.close();
             starBuffer = null;
+        }
+        if (coreGlowBuffer != null) {
+            coreGlowBuffer.close();
+            coreGlowBuffer = null;
         }
         if (dustBuffer != null) {
             dustBuffer.close();
