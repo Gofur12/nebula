@@ -34,6 +34,15 @@ public final class CyberspacePage {
                 cfg.cyberspaceAtmosphereEnabled, v -> cfg.cyberspaceAtmosphereEnabled = v, px, cy, pw);
         cy = toggle(ui, cfg, "Player Hologram", "Animated purple scan bands around your character", "cyberspace:hologram",
                 cfg.cyberspaceHologramEnabled, v -> cfg.cyberspaceHologramEnabled = v, px, cy, pw);
+        ui.text("Hologram Opacity", px + 2, cy + 2, Ui.TEXT);
+        int hologramOpacity = ui.slider("cyberspace:hologram-opacity", px + 2, cy + 15, pw - 50,
+                cfg.cyberspaceHologramOpacity, 0, 100);
+        ui.textRight(hologramOpacity + "%", px + pw - 2, cy + 16, Ui.DIM);
+        if (hologramOpacity != cfg.cyberspaceHologramOpacity) {
+            cfg.cyberspaceHologramOpacity = hologramOpacity;
+            save(cfg);
+        }
+        cy += 38;
 
         cy = ui.section("Ground field", px, cy, pw);
         cy = toggle(ui, cfg, "Ground Field", "Render the world-anchored neon grid", "cyberspace:ground",
