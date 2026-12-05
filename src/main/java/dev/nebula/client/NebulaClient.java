@@ -4,6 +4,7 @@ import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.input.NebulaKeybinds;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
+import dev.nebula.client.visual.sky.CustomSkyAssets;
 import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
@@ -29,6 +30,7 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
+        CustomSkyAssets.initialize();
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
