@@ -43,6 +43,8 @@ public final class CustomSkyRenderer {
     private static final int DUST_COUNT = 960;
     private static final int DUST_LANE_COUNT = 3;
     private static final int DUST_LANE_SEGMENTS = 72;
+    private static final int GALACTIC_ARM_COUNT = 2;
+    private static final int GALACTIC_ARM_SEGMENTS = 96;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
@@ -298,7 +300,8 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", dustTransforms);
                     pass.setVertexBuffer(0, dustBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS) * 6;
+                    int indexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS
+                            + GALACTIC_ARM_COUNT * GALACTIC_ARM_SEGMENTS) * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -453,7 +456,8 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createCosmicDust() {
-        int vertexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS) * 4;
+        int vertexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS
+                + GALACTIC_ARM_COUNT * GALACTIC_ARM_SEGMENTS) * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x44555354434C4F55L);
 
@@ -529,9 +533,50 @@ public final class CustomSkyRenderer {
                 }
             }
 
+            // Two logarithmic spiral arms curl around the luminous galactic core.
+            // Their tapered translucent ribbons add a readable galaxy silhouette
+            // without a texture, line primitive, or per-frame mesh upload.
+            Vector3f spiralCenter = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.979F);
+            Vector3f spiralRight = new Vector3f(1.0F, 0.0F, 0.0F);
+            Vector3f spiralUp = new Vector3f(0.0F, 1.0F, 0.0F);
+            for (int arm = 0; arm < GALACTIC_ARM_COUNT; arm++) {
+                float phase = arm * (float) Math.PI;
+                for (int segment = 0; segment < GALACTIC_ARM_SEGMENTS; segment++) {
+                    float t0 = (float) segment / GALACTIC_ARM_SEGMENTS;
+                    float t1 = (float) (segment + 1) / GALACTIC_ARM_SEGMENTS;
+                    float angle0 = phase + t0 * 4.8F * (float) Math.PI;
+                    float angle1 = phase + t1 * 4.8F * (float) Math.PI;
+                    float radius0 = 1.8F + t0 * 18.0F;
+                    float radius1 = 1.8F + t1 * 18.0F;
+                    float width0 = (0.10F + 0.42F * t0)
+                            * (0.72F + 0.28F * (float) Math.sin(Math.PI * t0));
+                    float width1 = (0.10F + 0.42F * t1)
+                            * (0.72F + 0.28F * (float) Math.sin(Math.PI * t1));
+                    float x0 = (float) Math.cos(angle0) * radius0;
+                    float y0 = (float) Math.sin(angle0) * radius0;
+                    float x1 = (float) Math.cos(angle1) * radius1;
+                    float y1 = (float) Math.sin(angle1) * radius1;
+                    int alpha0 = Math.round(5.0F + 22.0F
+                            * (float) Math.pow(Math.sin(Math.PI * t0), 0.8D));
+                    int alpha1 = Math.round(5.0F + 22.0F
+                            * (float) Math.pow(Math.sin(Math.PI * t1), 0.8D));
+                    int red = arm == 0 ? 156 : 118;
+                    int green = arm == 0 ? 126 : 145;
+                    int blue = arm == 0 ? 232 : 255;
+                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
+                            x0, y0 - width0, red, green, blue, alpha0);
+                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
+                            x0, y0 + width0, red, green, blue, alpha0);
+                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
+                            x1, y1 + width1, red, green, blue, alpha1);
+                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
+                            x1, y1 - width1, red, green, blue, alpha1);
+                }
+            }
+
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
-                        () -> "Nebula Cosmic Dust Motes and Galactic Lanes", 32, mesh.vertexBuffer());
+                        () -> "Nebula Cosmic Dust, Lanes and Spiral Arms", 32, mesh.vertexBuffer());
             }
         }
     }
