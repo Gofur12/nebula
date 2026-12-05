@@ -45,6 +45,8 @@ public final class CustomSkyRenderer {
     private static final int DUST_LANE_SEGMENTS = 72;
     private static final int GALACTIC_ARM_COUNT = 2;
     private static final int GALACTIC_ARM_SEGMENTS = 96;
+    private static final int AURORA_SEGMENTS = 96;
+    private static final int AURORA_BANDS = 2;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
@@ -88,6 +90,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer dustBuffer;
     private static GpuBuffer coreGlowBuffer;
     private static GpuBuffer coreHaloBuffer;
+    private static GpuBuffer auroraBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
@@ -143,6 +146,7 @@ public final class CustomSkyRenderer {
             if (dustBuffer == null) dustBuffer = createCosmicDust();
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
+            if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
@@ -292,6 +296,28 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
                 modelView.popMatrix();
+
+                // Soft aurora curtains are most visible at night and fade out
+                // continuously through daylight. Their mesh is static; only
+                // the transform alpha changes, avoiding frame-time uploads.
+                GpuBufferSlice auroraTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness * tintRed * 0.72F,
+                                brightness * tintGreen * 0.92F,
+                                brightness * tintBlue * 1.18F,
+                                opacity * nightFactor * 0.62F),
+                        new Vector3f(), new Matrix4f());
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Night Aurora Curtains", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(STAR_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", auroraTransforms);
+                    pass.setVertexBuffer(0, auroraBuffer);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = AURORA_BANDS * AURORA_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
 
                 // Filaments follow the cloud drift with a tiny phase offset.
                 modelView.pushMatrix();
@@ -450,6 +476,48 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Cosmic Core Glow", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static GpuBuffer createAuroraCurtains() {
+        int vertexCount = AURORA_BANDS * AURORA_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.976F);
+        Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
+        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int band = 0; band < AURORA_BANDS; band++) {
+                float phase = band * 2.15F + 0.7F;
+                float baseY = 8.0F + band * 5.2F;
+                int red = band == 0 ? 105 : 142;
+                int green = band == 0 ? 92 : 118;
+                int blue = 255;
+                for (int segment = 0; segment < AURORA_SEGMENTS; segment++) {
+                    float t0 = (float) segment / AURORA_SEGMENTS;
+                    float t1 = (float) (segment + 1) / AURORA_SEGMENTS;
+                    float x0 = (t0 - 0.5F) * 64.0F;
+                    float x1 = (t1 - 0.5F) * 64.0F;
+                    float wave0 = (float) Math.sin(t0 * Math.PI * 3.0D + phase);
+                    float wave1 = (float) Math.sin(t1 * Math.PI * 3.0D + phase);
+                    float lower0 = baseY + wave0 * 1.8F;
+                    float lower1 = baseY + wave1 * 1.8F;
+                    float upper0 = lower0 + 4.0F + 2.2F * (float) Math.sin(t0 * Math.PI * 2.0D + phase);
+                    float upper1 = lower1 + 4.0F + 2.2F * (float) Math.sin(t1 * Math.PI * 2.0D + phase);
+                    int edgeAlpha0 = Math.round(4.0F + 12.0F * (float) Math.sin(Math.PI * t0));
+                    int edgeAlpha1 = Math.round(4.0F + 12.0F * (float) Math.sin(Math.PI * t1));
+                    addNebulaVertex(builder, center, right, up, x0, lower0, red, green, blue, edgeAlpha0);
+                    addNebulaVertex(builder, center, right, up, x0, upper0, red, green, blue, edgeAlpha0 / 2);
+                    addNebulaVertex(builder, center, right, up, x1, upper1, red, green, blue, edgeAlpha1 / 2);
+                    addNebulaVertex(builder, center, right, up, x1, lower1, red, green, blue, edgeAlpha1);
+                }
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Procedural Aurora Curtains", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -1041,6 +1109,10 @@ public final class CustomSkyRenderer {
         if (coreGlowBuffer != null) {
             coreGlowBuffer.close();
             coreGlowBuffer = null;
+        }
+        if (auroraBuffer != null) {
+            auroraBuffer.close();
+            auroraBuffer = null;
         }
         if (coreHaloBuffer != null) {
             coreHaloBuffer.close();
