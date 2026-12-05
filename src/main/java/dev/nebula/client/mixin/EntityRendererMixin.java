@@ -59,8 +59,8 @@ public abstract class EntityRendererMixin<T extends Entity> {
             float y = 0.10F + (height - 0.20F) * t;
             float wave = 0.5F + 0.5F * (float) Math.sin(phase * 2.1F + band * 0.72F);
             boolean accent = band % 4 == 0;
-            int a = Math.max(24, Math.min(190,
-                    (int) ((accent ? 78.0F : 42.0F) + wave * (accent ? 68.0F : 38.0F))));
+            int a = Math.max(38, Math.min(210,
+                    (int) ((accent ? 96.0F : 58.0F) + wave * (accent ? 82.0F : 48.0F))));
             float r = accent ? 0.78F : 0.54F;
             float g = accent ? 0.56F : 0.43F;
             float b = 1.0F;
@@ -88,10 +88,23 @@ public abstract class EntityRendererMixin<T extends Entity> {
                                          float half, float y, float r, float g, float b, int alpha) {
         int packed = (Math.max(0, Math.min(255, alpha)) << 24)
                 | ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
+        // Outer silhouette plus inner scan strips across the front, back and side faces.
         nebula$holoLine(out, pose, -half, y, -half, half, y, -half, packed);
         nebula$holoLine(out, pose, half, y, -half, half, y, half, packed);
         nebula$holoLine(out, pose, half, y, half, -half, y, half, packed);
         nebula$holoLine(out, pose, -half, y, half, -half, y, -half, packed);
+        int innerAlpha = Math.max(18, alpha * 3 / 5);
+        int inner = (innerAlpha << 24) | ((int) (r * 220) << 16)
+                | ((int) (g * 220) << 8) | (int) (b * 220);
+        float inset = half * 0.34F;
+        float front = -half * 0.985F;
+        float back = half * 0.985F;
+        // Three parallel scan strokes on each visible face make the hologram read as
+        // a surface treatment rather than a floating rectangular wire cage.
+        nebula$holoLine(out, pose, -inset, y, front, inset, y, front, inner);
+        nebula$holoLine(out, pose, -inset, y, back, inset, y, back, inner);
+        nebula$holoLine(out, pose, -half, y, -inset, -half, y, inset, inner);
+        nebula$holoLine(out, pose, half, y, -inset, half, y, inset, inner);
     }
 
     private static void nebula$holoLine(VertexConsumer out, PoseStack.Pose pose,
