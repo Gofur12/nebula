@@ -6,6 +6,7 @@ import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
 import dev.nebula.client.visual.sky.CustomSkyTextureCache;
+import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
@@ -36,7 +37,10 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(CustomSkyTextureCache::close);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            CustomSkyTextureCache.close(client);
+            CustomSkyRenderer.close();
+        });
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
