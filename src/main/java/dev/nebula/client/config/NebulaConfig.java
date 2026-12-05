@@ -114,6 +114,17 @@ public final class NebulaConfig {
     public int customSkyOpacity = 100;      // 0..100 percent
     public int customSkyScale = 100;        // 25..300 percent
     public int customSkySpeed = 100;        // 0..300 percent
+    public int customSkyDawnColor = 0xF2A7A0;
+    public int customSkyDayColor = 0x4D91D8;
+    public int customSkyDuskColor = 0xE98B91;
+    public int customSkyNightColor = 0x090D2B;
+    public int customSkyTime = 1200;          // 0..24000 world-time slider
+    public int customSkyGradientStrength = 100;
+    public boolean customSkyGradientEnabled = true;
+    public boolean customSkyMilkyWay = true;
+    public boolean customSkyClouds = false;
+    public boolean customSkyStars = true;
+    public boolean customSkyAurora = false;
     /** Assets are stored in config/nebula/sky/. */
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
@@ -265,6 +276,17 @@ public final class NebulaConfig {
         customSkyOpacity = d.customSkyOpacity;
         customSkyScale = d.customSkyScale;
         customSkySpeed = d.customSkySpeed;
+        customSkyDawnColor = d.customSkyDawnColor;
+        customSkyDayColor = d.customSkyDayColor;
+        customSkyDuskColor = d.customSkyDuskColor;
+        customSkyNightColor = d.customSkyNightColor;
+        customSkyTime = d.customSkyTime;
+        customSkyGradientStrength = d.customSkyGradientStrength;
+        customSkyGradientEnabled = d.customSkyGradientEnabled;
+        customSkyMilkyWay = d.customSkyMilkyWay;
+        customSkyClouds = d.customSkyClouds;
+        customSkyStars = d.customSkyStars;
+        customSkyAurora = d.customSkyAurora;
         serverAllowlist = new ArrayList<>();
         pvpOptions = new LinkedHashMap<>();
         triggerDelay = d.triggerDelay;
@@ -359,6 +381,17 @@ public final class NebulaConfig {
         customSkyOpacity = p.customSkyOpacity;
         customSkyScale = p.customSkyScale;
         customSkySpeed = p.customSkySpeed;
+        customSkyDawnColor = p.customSkyDawnColor;
+        customSkyDayColor = p.customSkyDayColor;
+        customSkyDuskColor = p.customSkyDuskColor;
+        customSkyNightColor = p.customSkyNightColor;
+        customSkyTime = p.customSkyTime;
+        customSkyGradientStrength = p.customSkyGradientStrength;
+        customSkyGradientEnabled = p.customSkyGradientEnabled;
+        customSkyMilkyWay = p.customSkyMilkyWay;
+        customSkyClouds = p.customSkyClouds;
+        customSkyStars = p.customSkyStars;
+        customSkyAurora = p.customSkyAurora;
         serverAllowlist = p.serverAllowlist == null ? new ArrayList<>() : new ArrayList<>(p.serverAllowlist);
         pvpOptions = p.pvpOptions == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.pvpOptions);
         triggerDelay = p.triggerDelay;
@@ -411,6 +444,8 @@ public final class NebulaConfig {
         customSkyOpacity = clamp(customSkyOpacity, 0, 100);
         customSkyScale = clamp(customSkyScale, 25, 300);
         customSkySpeed = clamp(customSkySpeed, 0, 300);
+        customSkyTime = clamp(customSkyTime, 0, 24000);
+        customSkyGradientStrength = clamp(customSkyGradientStrength, 0, 100);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
