@@ -1,6 +1,9 @@
 package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -10,6 +13,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -20,12 +24,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin {
+    @Shadow protected EntityModel<?> model;
+
     @Inject(method = "submit", at = @At("TAIL"))
     private void nebula$submitCyberspaceHologram(EntityRenderState renderState, PoseStack poseStack,
                                                   SubmitNodeCollector collector,
                                                   CameraRenderState camera,
                                                   CallbackInfo ci) {
-        if (!(renderState instanceof AvatarRenderState)) return;
+        if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel<?> playerModel)) return;
 
         NebulaConfig cfg = NebulaConfig.get();
         if (!cfg.cyberspaceEnabled || !cfg.cyberspaceHologramEnabled) return;
@@ -38,22 +44,47 @@ public abstract class LivingEntityRendererMixin {
         int accent = (Math.min(235, alpha + 35) << 24) | 0x00D5FFFF;
         float scannerY = 0.06F + (float) ((phase * 0.72F) % 1.0F) * 1.68F;
 
-        // 1.21.11 queues custom geometry. The callback receives the final pose and a
-        // consumer owned by the renderer, avoiding the old "Not building!" buffer crash.
-        collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
-            nebula$drawPart(pose, out, 0.0F, 1.48F, 1.80F, 0.25F, 0.22F, primary, accent, phase, 8);
-            nebula$drawPart(pose, out, 0.0F, 0.72F, 1.48F, 0.25F, 0.16F, primary, accent, phase + 0.6F, 9);
-            nebula$drawPart(pose, out, -0.31F, 0.72F, 1.43F, 0.125F, 0.14F, primary, accent, phase + 1.2F, 8);
-            nebula$drawPart(pose, out, 0.31F, 0.72F, 1.43F, 0.125F, 0.14F, primary, accent, phase + 1.8F, 8);
-            nebula$drawPart(pose, out, -0.125F, 0.04F, 0.72F, 0.14F, 0.15F, primary, accent, phase + 2.4F, 8);
-            nebula$drawPart(pose, out, 0.125F, 0.04F, 0.72F, 0.14F, 0.15F, primary, accent, phase + 3.0F, 8);
+        // Submit each panel using the live model-part transform so limbs follow animation.
+        nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, phase, primary, accent, 8);
+        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.125F, phase + 0.5F, primary, accent, 10);
+        nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, phase + 1.0F, primary, accent, 8);
+        nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, phase + 1.5F, primary, accent, 8);
+        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, phase + 2.0F, primary, accent, 9);
+        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, phase + 2.5F, primary, accent, 9);
 
-            // A bright horizontal scan beam sweeps through the projected silhouette.
+        // Global scan beam sweeps through the avatar projection.
+        collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
+            float scannerY = 0.05F + (float) ((phase * 0.72F) % 1.0F) * 1.65F;
             int beam = (235 << 24) | 0x00C8FFFF;
-            nebula$line(pose, out, -0.52F, scannerY, 0.0F, 0.52F, scannerY, 0.0F, beam);
-            nebula$line(pose, out, -0.52F, scannerY, -0.25F, 0.52F, scannerY, -0.25F, beam);
-            nebula$line(pose, out, -0.52F, scannerY, 0.25F, 0.52F, scannerY, 0.25F, beam);
+            nebula$line(pose, out, -0.42F, scannerY, 0.0F, 0.42F, scannerY, 0.0F, beam);
         });
+    }
+
+    private static void nebula$submitPart(SubmitNodeCollector collector, PoseStack stack,
+                                           ModelPart part, float bottom, float top,
+                                           float halfDepth, float phase,
+                                           int primary, int accent, int bands) {
+        stack.pushPose();
+        part.translateAndRotate(stack);
+        collector.submitCustomGeometry(stack, RenderTypes.LINES, (pose, out) -> {
+            float step = (top - bottom) / bands;
+            for (int i = 0; i < bands; i++) {
+                float y = bottom + (i + 0.5F) * step
+                        + (float) Math.sin(phase * 1.8F + i * 0.7F) * step * 0.035F;
+                int color = (i % 3 == 0) ? accent : primary;
+                nebula$line(pose, out, -0.25F, y, -halfDepth, 0.25F, y, -halfDepth, color);
+                nebula$line(pose, out, 0.25F, y, -halfDepth, 0.25F, y, halfDepth, color);
+                nebula$line(pose, out, 0.25F, y, halfDepth, -0.25F, y, halfDepth, color);
+                nebula$line(pose, out, -0.25F, y, halfDepth, -0.25F, y, -halfDepth, color);
+            }
+            int rail = (105 << 24) | 0x007CDFFF;
+            for (float x : new float[]{-0.25F, 0.25F}) {
+                for (float z : new float[]{-halfDepth, halfDepth}) {
+                    nebula$line(pose, out, x, bottom, z, x, top, z, rail);
+                }
+            }
+        });
+        stack.popPose();
     }
 
     private static void nebula$drawPart(PoseStack.Pose pose, VertexConsumer out,
