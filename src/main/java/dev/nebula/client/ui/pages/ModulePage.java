@@ -23,7 +23,6 @@ public final class ModulePage {
     private static final Map<Page, List<Entry>> CATALOG = Map.of(
         Page.RENDERER, List.of(
             e("Fullbright", "Client lightmap brightness"),
-            e("Custom Sky", "Cosmic sky presets and validated PNG assets in config/nebula/sky/"),
             e("Custom Crosshair", "Draw a configurable crosshair"),
             e("Dynamic Crosshair", "Expand crosshair gap while moving"),
             e("Damage Tint", "Brief screen tint when health decreases"),
@@ -47,6 +46,7 @@ public final class ModulePage {
             e("Coordinates HUD", "World position"),
             e("Direction HUD", "Cardinal direction")
         ),
+        Page.CUSTOM_SKY, List.of(e("Custom Sky", "Layered procedural sky and time-based color controls")),
         Page.COMBAT, List.of(
             e("Damage Tint", "Brief screen tint when health decreases"),
             e("Hit Color Indicator", "Change crosshair color while targeting an entity"),
@@ -279,6 +279,81 @@ public final class ModulePage {
         int cy = top + 2;
         NebulaConfig cfg = ui.cfg;
 
+        if (page == Page.CUSTOM_SKY) {
+            cy = ui.section("Sky presets", px, cy, pw);
+            String[] presets = {"cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus", "custom"};
+            String[] labels = {"Cosmic Sunset", "Milky Way", "Blue Nebula", "Anime Cumulus", "Custom"};
+            int gap = 4, bw = (pw - gap) / 2;
+            for (int i = 0; i < presets.length; i++) {
+                int bx = px + (i % 2) * (bw + gap);
+                int by = cy + (i / 2) * 22;
+                if (ui.button("custom-sky:preset:" + presets[i], bx, by, bw, 20,
+                        labels[i], presets[i].equals(cfg.customSkyPreset))) {
+                    cfg.customSkyPreset = presets[i]; save(cfg);
+                }
+            }
+            cy += 3 * 22 + 3;
+            cy = crosshairSlider(ui, "custom-sky:rotation", "Rotation", px, cy, pw, cfg.customSkyRotation, 0, 360, "°", v -> cfg.customSkyRotation = v);
+            cy = crosshairSlider(ui, "custom-sky:brightness", "Brightness", px, cy, pw, cfg.customSkyBrightness, 0, 200, "%", v -> cfg.customSkyBrightness = v);
+            cy = crosshairSlider(ui, "custom-sky:opacity", "Opacity", px, cy, pw, cfg.customSkyOpacity, 0, 100, "%", v -> cfg.customSkyOpacity = v);
+            cy = crosshairSlider(ui, "custom-sky:scale", "Scale", px, cy, pw, cfg.customSkyScale, 25, 300, "%", v -> cfg.customSkyScale = v);
+            cy = crosshairSlider(ui, "custom-sky:speed", "Animation Speed", px, cy, pw, cfg.customSkySpeed, 0, 300, "%", v -> cfg.customSkySpeed = v);
+            if ("custom".equals(cfg.customSkyPreset)) {
+                cy = ui.section("Time gradient", px, cy + 2, pw);
+                boolean gradient = ui.toggle("custom-sky:gradient-enabled", px + pw - 30, cy + 1, cfg.customSkyGradientEnabled);
+                ui.text("Enable sky gradient", px + 3, cy + 4, Ui.TEXT);
+                if (gradient != cfg.customSkyGradientEnabled) cfg.customSkyGradientEnabled = gradient;
+                cy += 22;
+                cy = crosshairSlider(ui, "custom-sky:time", "World time", px, cy, pw, cfg.customSkyTime, 0, 24000, " ticks", v -> cfg.customSkyTime = v);
+                cy = crosshairSlider(ui, "custom-sky:gradient-strength", "Gradient strength", px, cy, pw, cfg.customSkyGradientStrength, 0, 100, "%", v -> cfg.customSkyGradientStrength = v);
+                String[] colorNames = {"Dawn HEX", "Day HEX", "Dusk HEX", "Night HEX"};
+                int[] colors = {cfg.customSkyDawnColor, cfg.customSkyDayColor, cfg.customSkyDuskColor, cfg.customSkyNightColor};
+                for (int i = 0; i < colors.length; i++) {
+                    String id = "custom-sky:hex:" + i;
+                    StringBuilder hex = ui.textBuffer(id);
+                    if (hex.isEmpty()) hex.append(String.format(java.util.Locale.ROOT, "#%06X", colors[i] & 0xFFFFFF));
+                    ui.text(colorNames[i], px + 3, cy + 2, Ui.TEXT);
+                    ui.textField(id, px + 82, cy - 2, pw - 86, 20, "#RRGGBB");
+                    try {
+                        String raw = hex.toString().trim().replace("#", "");
+                        if (raw.matches("[0-9a-fA-F]{6}")) {
+                            int value = Integer.parseInt(raw, 16);
+                            if (i == 0) cfg.customSkyDawnColor = value;
+                            else if (i == 1) cfg.customSkyDayColor = value;
+                            else if (i == 2) cfg.customSkyDuskColor = value;
+                            else cfg.customSkyNightColor = value;
+                        }
+                    } catch (NumberFormatException ignored) {}
+                    cy += 24;
+                }
+                cy = ui.section("Mix components", px, cy + 2, pw);
+                boolean[] components = {cfg.customSkyMilkyWay, cfg.customSkyClouds, cfg.customSkyStars, cfg.customSkyAurora};
+                String[] componentNames = {"Milky Way", "Anime clouds", "Stars", "Aurora"};
+                for (int i = 0; i < components.length; i++) {
+                    boolean next = ui.toggle("custom-sky:component:" + i, px + pw - 30, cy + 1, components[i]);
+                    ui.text(componentNames[i], px + 3, cy + 4, Ui.TEXT);
+                    if (next != components[i]) {
+                        if (i == 0) cfg.customSkyMilkyWay = next;
+                        else if (i == 1) cfg.customSkyClouds = next;
+                        else if (i == 2) cfg.customSkyStars = next;
+                        else cfg.customSkyAurora = next;
+                    }
+                    cy += 22;
+                }
+                save(cfg);
+            }
+            StringBuilder skyFile = ui.textBuffer("custom-sky:file");
+            if (skyFile.isEmpty()) skyFile.append(cfg.customSkyTexture);
+            ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
+            String nextSkyFile = skyFile.toString().trim();
+            if (!nextSkyFile.isEmpty() && !nextSkyFile.equals(cfg.customSkyTexture)) {
+                cfg.customSkyTexture = nextSkyFile; save(cfg);
+            }
+            cy += 26;
+            ui.endScroll(scrollId, x, y, w, h, cy);
+            return;
+        }
+
         if (page == Page.RENDERER) {
             cy = ui.section("Crosshair settings", px, cy, pw);
             cy = crosshairSlider(ui, "render:crosshair-size", "Crosshair Size", px, cy, pw,
@@ -297,41 +372,6 @@ public final class ModulePage {
                     cfg.nametagDistance, 8, 256, " blocks", v -> cfg.nametagDistance = v);
             cy += 5;
 
-            cy = ui.section("Custom Sky", px, cy, pw);
-            String[] skyPresets = {"cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus"};
-            String[] skyLabels = {"Cosmic Sunset", "Milky Way", "Blue Nebula", "Anime Cumulus"};
-            int presetGap = 4;
-            int presetW = (pw - presetGap) / 2;
-            for (int i = 0; i < skyPresets.length; i++) {
-                final String preset = skyPresets[i];
-                int presetX = px + (i % 2) * (presetW + presetGap);
-                int presetY = cy + (i / 2) * 22;
-                if (ui.button("custom-sky:preset:" + preset, presetX, presetY, presetW, 20,
-                        skyLabels[i], preset.equals(cfg.customSkyPreset))) {
-                    cfg.customSkyPreset = preset;
-                    save(cfg);
-                }
-            }
-            cy += 47;
-            cy = crosshairSlider(ui, "custom-sky:rotation", "Rotation", px, cy, pw,
-                    cfg.customSkyRotation, 0, 360, "°", v -> cfg.customSkyRotation = v);
-            cy = crosshairSlider(ui, "custom-sky:brightness", "Brightness", px, cy, pw,
-                    cfg.customSkyBrightness, 0, 200, "%", v -> cfg.customSkyBrightness = v);
-            cy = crosshairSlider(ui, "custom-sky:opacity", "Opacity", px, cy, pw,
-                    cfg.customSkyOpacity, 0, 100, "%", v -> cfg.customSkyOpacity = v);
-            cy = crosshairSlider(ui, "custom-sky:scale", "Scale", px, cy, pw,
-                    cfg.customSkyScale, 25, 300, "%", v -> cfg.customSkyScale = v);
-            cy = crosshairSlider(ui, "custom-sky:speed", "Animation Speed", px, cy, pw,
-                    cfg.customSkySpeed, 0, 300, "%", v -> cfg.customSkySpeed = v);
-            StringBuilder skyFile = ui.textBuffer("custom-sky:file");
-            if (skyFile.isEmpty()) skyFile.append(cfg.customSkyTexture);
-            ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
-            String nextSkyFile = skyFile.toString().trim();
-            if (!nextSkyFile.isEmpty() && !nextSkyFile.equals(cfg.customSkyTexture)) {
-                cfg.customSkyTexture = nextSkyFile;
-                save(cfg);
-            }
-            cy += 26;
         }
 
         if (gated(page)) {
