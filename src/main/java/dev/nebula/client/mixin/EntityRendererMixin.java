@@ -52,19 +52,22 @@ public abstract class EntityRendererMixin<T extends Entity> {
 
         // Match the reference's blocky humanoid silhouette: independent head, torso,
         // arms and legs instead of one rectangular cage around the whole player.
+        double horizontalSpeed = entity.getDeltaMovement().horizontalDistance();
+        float gaitStrength = Math.min(1.0F, (float) (horizontalSpeed * 5.5));
+        float gait = (float) Math.sin(phase * 8.5F) * gaitStrength * half * 0.72F;
         int bands = Math.max(5, Math.min(10, (int) (height * 5.2F)));
         nebula$holoBodyPart(buffers, pose, 0.0F, height * 0.835F, height * 0.985F,
-                half * 0.78F, depth * 0.92F, bands, phase, alpha); // head
+                half * 0.78F, depth * 0.92F, 0.0F, bands, phase, alpha); // head
         nebula$holoBodyPart(buffers, pose, 0.0F, height * 0.405F, height * 0.835F,
-                half * 0.78F, depth * 0.66F, bands, phase + 0.8F, alpha); // torso
+                half * 0.78F, depth * 0.66F, 0.0F, bands, phase + 0.8F, alpha); // torso
         nebula$holoBodyPart(buffers, pose, -half * 1.18F, height * 0.405F, height * 0.82F,
-                half * 0.39F, depth * 0.58F, bands, phase + 1.4F, alpha); // left arm
+                half * 0.39F, depth * 0.58F, gait, bands, phase + 1.4F, alpha); // left arm
         nebula$holoBodyPart(buffers, pose, half * 1.18F, height * 0.405F, height * 0.82F,
-                half * 0.39F, depth * 0.58F, bands, phase + 2.0F, alpha); // right arm
+                half * 0.39F, depth * 0.58F, -gait, bands, phase + 2.0F, alpha); // right arm
         nebula$holoBodyPart(buffers, pose, -half * 0.43F, 0.025F, height * 0.405F,
-                half * 0.36F, depth * 0.62F, bands, phase + 2.6F, alpha); // left leg
+                half * 0.36F, depth * 0.62F, -gait, bands, phase + 2.6F, alpha); // left leg
         nebula$holoBodyPart(buffers, pose, half * 0.43F, 0.025F, height * 0.405F,
-                half * 0.36F, depth * 0.62F, bands, phase + 3.2F, alpha); // right leg
+                half * 0.36F, depth * 0.62F, gait, bands, phase + 3.2F, alpha); // right leg
 
         // A bright horizontal scanner sweeps from feet to head, with a short trailing echo.
         float beamAlpha = 0.65F + 0.35F * (0.5F + 0.5F * (float) Math.sin(phase * 5.0F));
@@ -89,7 +92,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
     /** Draw animated segmented bands on one cuboid body part. */
     private static void nebula$holoBodyPart(MultiBufferSource buffers, PoseStack.Pose pose,
                                              float centerX, float bottom, float top,
-                                             float halfX, float halfZ, int bands,
+                                             float halfX, float halfZ, float zOffset, int bands,
                                              float phase, float alpha) {
         for (int band = 0; band < bands; band++) {
             float bandHeight = (top - bottom) / bands;
@@ -103,29 +106,31 @@ public abstract class EntityRendererMixin<T extends Entity> {
             int color = (a << 24) | ((accent ? 190 : 112) << 16)
                     | ((accent ? 160 : 100) << 8) | 255;
             float gap = bandHeight * 0.10F;
-            nebula$holoPanel(buffers, pose, centerX, halfX, halfZ,
+            nebula$holoPanel(buffers, pose, centerX, halfX, halfZ, zOffset,
                     y - bandHeight * 0.40F + gap,
                     y + bandHeight * 0.40F - gap, color);
         }
         // Fine vertical edge rails make each segmented body part read as holographic volume.
         int rail = Math.max(35, Math.min(125, (int) (alpha * 210.0F)));
         int railColor = (rail << 24) | 0x008FDFFF;
-        nebula$holoLine(buffers, pose, centerX - halfX, bottom, -halfZ,
-                centerX - halfX, top, -halfZ, railColor);
-        nebula$holoLine(buffers, pose, centerX + halfX, bottom, -halfZ,
-                centerX + halfX, top, -halfZ, railColor);
+        nebula$holoLine(buffers, pose, centerX - halfX, bottom, zOffset - halfZ,
+                centerX - halfX, top, zOffset - halfZ, railColor);
+        nebula$holoLine(buffers, pose, centerX + halfX, bottom, zOffset - halfZ,
+                centerX + halfX, top, zOffset - halfZ, railColor);
     }
 
     /** Four translucent faces form a narrow scan band around a cuboid body segment. */
     private static void nebula$holoPanel(MultiBufferSource buffers, PoseStack.Pose pose,
-                                          float centerX, float halfX, float halfZ,
+                                          float centerX, float halfX, float back, float zOffset,
                                           float bottom, float top, int color) {
         Identifier texture = Identifier.fromNamespaceAndPath("nebula", "textures/cyberspace/pcb_ground.png");
         VertexConsumer out = buffers.getBuffer(RenderTypes.entityTranslucent(texture));
         float left = centerX - halfX;
         float right = centerX + halfX;
+        float front = zOffset - halfZ;
+        float back = zOffset + halfZ;
         nebula$holoQuad(out, pose,
-                left, bottom, -halfZ, right, bottom, -halfZ,
+                left, bottom, front, right, bottom, -halfZ,
                 right, top, -halfZ, left, top, -halfZ, 0, 0, -1, color);
         nebula$holoQuad(out, pose,
                 right, bottom, halfZ, left, bottom, halfZ,
