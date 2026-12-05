@@ -120,13 +120,23 @@ public final class CyberspaceRenderer {
      * This removes the vanilla grass/dirt top texture from the Cyberspace play area
      * while following hills and block heightmaps instead of drawing one floating plane.
      */
+    /**
+     * Applies one consistent dark substrate to exposed terrain tops.
+     *
+     * The reference floor is a continuous dark PCB plane; per-block random shades and
+     * per-block pseudo-traces made the previous pass read like another Minecraft texture.
+     * Keep the terrain-following coverage for uneven worlds, but let the global circuit
+     * network below provide the printed paths independently of block coordinates.
+     */
     private static void drawDigitalSurface(Minecraft mc, WorldRenderContext context,
                                            PoseStack.Pose pose,
                                            int minX, int maxX, int minZ, int maxZ,
                                            double opacity) {
         VertexConsumer surface = context.consumers().getBuffer(RenderTypes.debugQuads());
-        VertexConsumer traces = context.consumers().getBuffer(RenderTypes.LINES);
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int alpha = (int) (255.0 * Math.max(0.0, Math.min(1.0, opacity)));
+        int substrate = argb(alpha, 4, 5, 18);
+
         for (int x = minX; x < maxX; x++) {
             for (int z = minZ; z < maxZ; z++) {
                 int topY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
@@ -135,43 +145,10 @@ public final class CyberspaceRenderer {
                 BlockState state = mc.level.getBlockState(pos);
                 if (state.isAir() || !state.getFluidState().isEmpty()) continue;
 
-                long hash = mix((x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL));
-                int shade = (int) (hash & 7L);
-                int alpha = (int) (248.0 * opacity);
+                // Identical opaque color on every exposed top removes the block-by-block
+                // brightness pattern while retaining terrain-following placement.
                 float y = topY + 0.035F;
-                // Opaque dark substrate hides vanilla grass/dirt top textures.
-                quad(surface, pose, x, y, z, x + 1.0, y, z + 1.0,
-                        argb(alpha, 5 + shade, 7 + shade, 20 + shade * 2));
-
-                // Fine PCB traces are anchored to each block's own height, so they follow slopes.
-                int pattern = (int) ((hash >>> 8) & 7L);
-                if (pattern == 0 || pattern == 3 || pattern == 5) {
-                    double inset = 0.16 + ((hash >>> 12) & 3L) * 0.07;
-                    double run = 0.42 + ((hash >>> 16) & 3L) * 0.12;
-                    int traceAlpha = (int) (opacity * (150 + ((hash >>> 20) & 63L)));
-                    int traceColor = argb(traceAlpha, 190, 170, 255);
-                    double sx = x + inset;
-                    double sz = z + inset;
-                    double mx = sx + run;
-                    double mz = sz + (((hash >>> 24) & 1L) == 0L ? 0.0 : run);
-                    double ex = mx + (((hash >>> 25) & 1L) == 0L ? 0.0 : 0.24);
-                    double ez = mz + (ex == mx ? 0.24 : 0.0);
-                    line(traces, pose, sx, y + 0.012, sz, mx, y + 0.012, mz, traceColor);
-                    line(traces, pose, mx, y + 0.012, mz, ex, y + 0.012, ez,
-                            argb(traceAlpha, 105, 220, 255));
-                    // Terminal via and a short branch create the printed-circuit-board language.
-                    double vx = ex + 0.08;
-                    double vz = ez + 0.08;
-                    double vr = 0.055;
-                    for (int side = 0; side < 8; side++) {
-                        double a1 = Math.PI * 2.0 * side / 8.0;
-                        double a2 = Math.PI * 2.0 * (side + 1) / 8.0;
-                        line(traces, pose,
-                                vx + Math.cos(a1) * vr, y + 0.014, vz + Math.sin(a1) * vr,
-                                vx + Math.cos(a2) * vr, y + 0.014, vz + Math.sin(a2) * vr,
-                                traceColor);
-                    }
-                }
+                quad(surface, pose, x, y, z, x + 1.0, y, z + 1.0, substrate);
             }
         }
     }
