@@ -37,7 +37,12 @@ public final class CustomSkyRenderer {
     private static final int LONGITUDE_SEGMENTS = 96;
     private static final int LATITUDE_SEGMENTS = 48;
     private static final int STAR_COUNT = 560;
+    private static final int STAR_CLUSTER_COUNT = 5;
+    private static final int STARS_PER_CLUSTER = 44;
+    private static final int TOTAL_STAR_COUNT = STAR_COUNT + STAR_CLUSTER_COUNT * STARS_PER_CLUSTER;
     private static final int DUST_COUNT = 960;
+    private static final int DUST_LANE_COUNT = 3;
+    private static final int DUST_LANE_SEGMENTS = 72;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
     private static final int NEBULA_COUNT = 28;
@@ -293,7 +298,7 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", dustTransforms);
                     pass.setVertexBuffer(0, dustBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = DUST_COUNT * 6;
+                    int indexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS) * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -316,7 +321,7 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", starTransforms);
                     pass.setVertexBuffer(0, starBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = STAR_COUNT * 6;
+                    int indexCount = TOTAL_STAR_COUNT * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -448,7 +453,7 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createCosmicDust() {
-        int vertexCount = DUST_COUNT * 4;
+        int vertexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS) * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x44555354434C4F55L);
 
@@ -480,15 +485,59 @@ public final class CustomSkyRenderer {
                 addStarVertex(builder, center, right, up, half, half, red, green, blue, alpha);
                 addStarVertex(builder, center, right, up, half, -half, red, green, blue, alpha);
             }
+            // Three broad, softly broken galactic dust lanes arc across the
+            // celestial sphere. Each is a tapered ribbon with a low-opacity core.
+            for (int lane = 0; lane < DUST_LANE_COUNT; lane++) {
+                double anchorY = -0.48D + lane * 0.48D;
+                double anchorAngle = lane * 2.0943951023931953D + 1.1D;
+                double anchorRing = Math.sqrt(1.0D - anchorY * anchorY);
+                Vector3f normal = new Vector3f(
+                        (float) (anchorRing * Math.cos(anchorAngle)),
+                        (float) anchorY,
+                        (float) (anchorRing * Math.sin(anchorAngle))).normalize();
+                Vector3f axis = Math.abs(normal.y) > 0.92F
+                        ? new Vector3f(1.0F, 0.0F, 0.0F)
+                        : new Vector3f(0.0F, 1.0F, 0.0F);
+                Vector3f tangent = axis.cross(normal, new Vector3f()).normalize();
+                Vector3f side = normal.cross(tangent, new Vector3f()).normalize();
+                float phase = lane * 1.73F;
+                float arc = 0.62F + lane * 0.12F;
+                for (int segment = 0; segment < DUST_LANE_SEGMENTS; segment++) {
+                    float t0 = (float) segment / DUST_LANE_SEGMENTS;
+                    float t1 = (float) (segment + 1) / DUST_LANE_SEGMENTS;
+                    float a0 = (t0 - 0.5F) * arc;
+                    float a1 = (t1 - 0.5F) * arc;
+                    float bend0 = (float) Math.sin(t0 * Math.PI * 2.0F + phase) * 0.035F;
+                    float bend1 = (float) Math.sin(t1 * Math.PI * 2.0F + phase) * 0.035F;
+                    Vector3f p0 = new Vector3f(normal).mul((float) Math.cos(a0))
+                            .fma((float) Math.sin(a0), tangent).fma(bend0, side).normalize()
+                            .mul(BASE_RADIUS * 0.988F);
+                    Vector3f p1 = new Vector3f(normal).mul((float) Math.cos(a1))
+                            .fma((float) Math.sin(a1), tangent).fma(bend1, side).normalize()
+                            .mul(BASE_RADIUS * 0.988F);
+                    float envelope0 = (float) Math.pow(Math.sin(Math.PI * t0), 0.65D);
+                    float envelope1 = (float) Math.pow(Math.sin(Math.PI * t1), 0.65D);
+                    float width0 = (0.18F + 0.20F * (float) Math.sin(t0 * Math.PI)) * envelope0;
+                    float width1 = (0.18F + 0.20F * (float) Math.sin(t1 * Math.PI)) * envelope1;
+                    int alpha0 = Math.round(10.0F + 22.0F * envelope0);
+                    int alpha1 = Math.round(10.0F + 22.0F * envelope1);
+                    int shade = lane == 1 ? 150 : 175;
+                    addStarVertex(builder, p0, side, side, 0.0F, -width0, shade - 12, shade, 220, alpha0);
+                    addStarVertex(builder, p0, side, side, 0.0F, width0, shade - 12, shade, 220, alpha0);
+                    addStarVertex(builder, p1, side, side, 0.0F, width1, shade - 12, shade, 220, alpha1);
+                    addStarVertex(builder, p1, side, side, 0.0F, -width1, shade - 12, shade, 220, alpha1);
+                }
+            }
+
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
-                        () -> "Nebula Cosmic Dust Motes", 32, mesh.vertexBuffer());
+                        () -> "Nebula Cosmic Dust Motes and Galactic Lanes", 32, mesh.vertexBuffer());
             }
         }
     }
 
     private static GpuBuffer createStarfield() {
-        int vertexCount = STAR_COUNT * 4;
+        int vertexCount = TOTAL_STAR_COUNT * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x4E4542554C41L);
 
@@ -529,6 +578,49 @@ public final class CustomSkyRenderer {
                 addStarVertex(builder, center, r, u, -1.0F,  1.0F, red, green, blue, alpha);
                 addStarVertex(builder, center, r, u,  1.0F,  1.0F, red, green, blue, alpha);
                 addStarVertex(builder, center, r, u,  1.0F, -1.0F, red, green, blue, alpha);
+            }
+
+            // Compact stellar clusters use a spherical Gaussian-like spread
+            // around five deterministic anchor directions, complementing the
+            // uniform background without forming obvious latitude bands.
+            for (int cluster = 0; cluster < STAR_CLUSTER_COUNT; cluster++) {
+                double anchorY = -0.72D + cluster * 0.36D;
+                double anchorAngle = cluster * 2.399963229728653D + 0.4D;
+                double anchorRing = Math.sqrt(1.0D - anchorY * anchorY);
+                Vector3f anchor = new Vector3f(
+                        (float) (anchorRing * Math.cos(anchorAngle)),
+                        (float) anchorY,
+                        (float) (anchorRing * Math.sin(anchorAngle))).normalize();
+                Vector3f axis = Math.abs(anchor.y) > 0.92F
+                        ? new Vector3f(1.0F, 0.0F, 0.0F)
+                        : new Vector3f(0.0F, 1.0F, 0.0F);
+                Vector3f clusterRight = axis.cross(anchor, new Vector3f()).normalize();
+                Vector3f clusterUp = anchor.cross(clusterRight, new Vector3f()).normalize();
+                for (int star = 0; star < STARS_PER_CLUSTER; star++) {
+                    float spread = 0.055F + random.nextFloat() * 0.16F;
+                    float dx = (float) random.nextGaussian() * spread;
+                    float dy = (float) random.nextGaussian() * spread * 0.72F;
+                    Vector3f normal = new Vector3f(anchor)
+                            .fma(dx, clusterRight).fma(dy, clusterUp).normalize();
+                    Vector3f localAxis = Math.abs(normal.y) > 0.92F
+                            ? new Vector3f(1.0F, 0.0F, 0.0F)
+                            : new Vector3f(0.0F, 1.0F, 0.0F);
+                    Vector3f right = localAxis.cross(normal, new Vector3f()).normalize();
+                    Vector3f up = normal.cross(right, new Vector3f()).normalize();
+                    Vector3f center = new Vector3f(normal).mul(BASE_RADIUS * 0.991F);
+                    float size = 0.075F + random.nextFloat() * 0.19F;
+                    int warmth = random.nextInt(3);
+                    int red = warmth == 0 ? 255 : (warmth == 1 ? 190 : 220);
+                    int green = warmth == 0 ? 228 : 205;
+                    int blue = warmth == 2 ? 255 : 238;
+                    int alpha = 145 + random.nextInt(100);
+                    Vector3f r = new Vector3f(right).mul(size);
+                    Vector3f u = new Vector3f(up).mul(size);
+                    addStarVertex(builder, center, r, u, -1.0F, -1.0F, red, green, blue, alpha);
+                    addStarVertex(builder, center, r, u, -1.0F, 1.0F, red, green, blue, alpha);
+                    addStarVertex(builder, center, r, u, 1.0F, 1.0F, red, green, blue, alpha);
+                    addStarVertex(builder, center, r, u, 1.0F, -1.0F, red, green, blue, alpha);
+                }
             }
 
             try (MeshData mesh = builder.buildOrThrow()) {
