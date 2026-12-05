@@ -306,26 +306,14 @@ public final class ModulePage {
                 cy += 22;
                 cy = crosshairSlider(ui, "custom-sky:time", "World time", px, cy, pw, cfg.customSkyTime, 0, 24000, " ticks", v -> cfg.customSkyTime = v);
                 cy = crosshairSlider(ui, "custom-sky:gradient-strength", "Gradient strength", px, cy, pw, cfg.customSkyGradientStrength, 0, 100, "%", v -> cfg.customSkyGradientStrength = v);
-                String[] colorNames = {"Dawn HEX", "Day HEX", "Dusk HEX", "Night HEX"};
-                int[] colors = {cfg.customSkyDawnColor, cfg.customSkyDayColor, cfg.customSkyDuskColor, cfg.customSkyNightColor};
-                for (int i = 0; i < colors.length; i++) {
-                    String id = "custom-sky:hex:" + i;
-                    StringBuilder hex = ui.textBuffer(id);
-                    if (hex.isEmpty()) hex.append(String.format(java.util.Locale.ROOT, "#%06X", colors[i] & 0xFFFFFF));
-                    ui.text(colorNames[i], px + 3, cy + 2, Ui.TEXT);
-                    ui.textField(id, px + 82, cy - 2, pw - 86, 20, "#RRGGBB");
-                    try {
-                        String raw = hex.toString().trim().replace("#", "");
-                        if (raw.matches("[0-9a-fA-F]{6}")) {
-                            int value = Integer.parseInt(raw, 16);
-                            if (i == 0) cfg.customSkyDawnColor = value;
-                            else if (i == 1) cfg.customSkyDayColor = value;
-                            else if (i == 2) cfg.customSkyDuskColor = value;
-                            else cfg.customSkyNightColor = value;
-                        }
-                    } catch (NumberFormatException ignored) {}
-                    cy += 24;
-                }
+                cy = crosshairColor(ui, "custom-sky:dawn-color", "Dawn Color (RGB)", px, cy, pw,
+                        cfg.customSkyDawnColor, v -> cfg.customSkyDawnColor = v);
+                cy = crosshairColor(ui, "custom-sky:day-color", "Day Color (RGB)", px, cy, pw,
+                        cfg.customSkyDayColor, v -> cfg.customSkyDayColor = v);
+                cy = crosshairColor(ui, "custom-sky:dusk-color", "Dusk Color (RGB)", px, cy, pw,
+                        cfg.customSkyDuskColor, v -> cfg.customSkyDuskColor = v);
+                cy = crosshairColor(ui, "custom-sky:night-color", "Night Color (RGB)", px, cy, pw,
+                        cfg.customSkyNightColor, v -> cfg.customSkyNightColor = v);
                 cy = ui.section("Mix components", px, cy + 2, pw);
                 boolean[] components = {cfg.customSkyMilkyWay, cfg.customSkyClouds, cfg.customSkyStars, cfg.customSkyAurora};
                 String[] componentNames = {"Milky Way", "Anime clouds", "Stars", "Aurora"};
