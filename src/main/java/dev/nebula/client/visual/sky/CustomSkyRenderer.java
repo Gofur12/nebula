@@ -95,6 +95,39 @@ public final class CustomSkyRenderer {
 
     private CustomSkyRenderer() {}
 
+    /**
+     * Smoothly colors the world background across Minecraft's day cycle.
+     * Daylight keeps a readable blue-violet atmosphere, twilight adds a
+     * magenta horizon tint, and night returns to deep cosmic purple.
+     */
+    public static Vector4f getDaylightClearColor(Minecraft minecraft) {
+        long time = minecraft.level == null ? 18_000L : minecraft.level.getDayTime();
+        float phase = (time % 24_000L) / 24_000.0F;
+        float solar = (float) Math.sin(phase * Math.PI * 2.0D);
+        float daylight = smoothstep(-0.12F, 0.28F, solar);
+        float twilight = (float) Math.pow(1.0F - Math.min(1.0F, Math.abs(solar)), 5.0D);
+        float red = lerp(0.010F, 0.040F, daylight) + twilight * 0.045F;
+        float green = lerp(0.004F, 0.025F, daylight) + twilight * 0.006F;
+        float blue = lerp(0.022F, 0.105F, daylight) + twilight * 0.030F;
+        return new Vector4f(red, green, blue, 1.0F);
+    }
+
+    private static float smoothstep(float edge0, float edge1, float value) {
+        float t = Math.max(0.0F, Math.min(1.0F, (value - edge0) / (edge1 - edge0)));
+        return t * t * (3.0F - 2.0F * t);
+    }
+
+    private static float lerp(float start, float end, float amount) {
+        return start + (end - start) * amount;
+    }
+
+    private static float getNightFactor(Minecraft minecraft) {
+        if (minecraft.level == null) return 1.0F;
+        long time = minecraft.level.getDayTime();
+        float solar = (float) Math.sin((time % 24_000L) / 24_000.0F * Math.PI * 2.0D);
+        return 1.0F - smoothstep(-0.08F, 0.30F, solar);
+    }
+
     /** Draws the custom sky. False means the caller should retain vanilla's sky disc. */
     public static boolean render(Minecraft minecraft) {
         NebulaConfig config = NebulaConfig.get();
@@ -122,6 +155,7 @@ public final class CustomSkyRenderer {
 
             float brightness = config.customSkyBrightness / 100.0F;
             float opacity = config.customSkyOpacity / 100.0F;
+            float nightFactor = getNightFactor(minecraft);
             float rotationDegrees = config.customSkyRotation
                     + (System.currentTimeMillis() % 3_600_000L)
                     * config.customSkySpeed * 0.00004F;
@@ -317,7 +351,7 @@ public final class CustomSkyRenderer {
                         new Vector4f(brightness * tintRed * 1.18F * starPulse,
                                 brightness * tintGreen * 1.12F * starPulse,
                                 brightness * tintBlue * 1.30F * starPulse,
-                                Math.min(1.0F, opacity * 1.15F)),
+                                Math.min(1.0F, opacity * (0.035F + nightFactor * 1.115F))),
                         new Vector3f(),
                         new Matrix4f()
                 );
