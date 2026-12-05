@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -21,6 +22,7 @@ public final class CyberspaceRenderer {
     private static final double SURFACE_OFFSET = 0.025;
 
     private static boolean registered;
+    private static Boolean lastMaterialEnabled;
     private static long animationEpochNanos;
     private static long lastFadeNanos;
     private static double opacity;
@@ -35,6 +37,23 @@ public final class CyberspaceRenderer {
         if (registered) return;
         registered = true;
         WorldRenderEvents.AFTER_ENTITIES.register(CyberspaceRenderer::render);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            boolean materialEnabled = NebulaConfig.get().cyberspaceEnabled
+                    && NebulaConfig.get().cyberspaceGroundEnabled;
+            if (lastMaterialEnabled == null) {
+                lastMaterialEnabled = materialEnabled;
+                if (!materialEnabled) return;
+            } else if (lastMaterialEnabled == materialEnabled) {
+                return;
+            } else {
+                lastMaterialEnabled = materialEnabled;
+            }
+            // The material mixin runs while chunk meshes are baked. Rebuild once when
+            // the toggle changes so already-cached vanilla chunks receive the new palette.
+            if (client.level != null && client.levelRenderer != null) {
+                client.levelRenderer.allChanged();
+            }
+        });
     }
 
     private static void render(WorldRenderContext context) {
