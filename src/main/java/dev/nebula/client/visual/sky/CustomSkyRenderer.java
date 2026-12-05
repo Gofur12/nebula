@@ -544,6 +544,15 @@ public final class CustomSkyRenderer {
                     float layerAspectX = aspectX * (layer == 0 ? 1.0F : (layer == 1 ? 0.82F : 1.52F));
                     float layerAspectY = aspectY * (layer == 0 ? 1.0F : (layer == 1 ? 1.18F : 0.72F));
                     float layerAlphaScale = layer == 0 ? 1.0F : (layer == 1 ? 0.54F : 0.24F);
+                    // Give each shell its own color temperature instead of tinting
+                    // the entire cloud uniformly. Outer veils lean cooler; inner
+                    // lobes carry a restrained magenta highlight.
+                    int hueShift = layer == 1 ? 17 : (layer == 2 ? -20 : 0);
+                    int layerRed = Math.max(0, Math.min(255, red + hueShift));
+                    int layerGreen = Math.max(0, Math.min(255,
+                            green + (layer == 1 ? -5 : (layer == 2 ? 12 : 0))));
+                    int layerBlue = Math.max(0, Math.min(255,
+                            blue + (layer == 1 ? 8 : (layer == 2 ? 22 : 0))));
                     float rotationCos = (float) Math.cos(orientation + layer * 0.42F);
                     float rotationSin = (float) Math.sin(orientation + layer * 0.42F);
 
@@ -572,10 +581,10 @@ public final class CustomSkyRenderer {
                             float[] p3 = nebulaPoint(angle1, innerRadius * warp1,
                                     layerAspectX, layerAspectY, rotationCos, rotationSin);
 
-                            addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], red, green, blue, innerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], red, green, blue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], red, green, blue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], red, green, blue, innerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], layerRed, layerGreen, layerBlue, innerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], layerRed, layerGreen, layerBlue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], layerRed, layerGreen, layerBlue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], layerRed, layerGreen, layerBlue, innerAlpha);
                         }
                     }
                 }
