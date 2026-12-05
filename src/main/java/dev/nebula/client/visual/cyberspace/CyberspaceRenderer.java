@@ -471,25 +471,48 @@ public final class CyberspaceRenderer {
                 double east = terrainSurfaceY(mc, x + 1, z);
                 double north = terrainSurfaceY(mc, x, z - 1);
                 double south = terrainSurfaceY(mc, x, z + 1);
+                // Side panels use the same half-texture tile scale as the top faces.
+                // Their horizontal UV follows the world axis; vertical UV follows the
+                // exposed wall's world height so the PCB artwork does not stretch full-size.
+                float westU0 = Math.floorMod(z, 2) * 0.5F;
+                float westU1 = westU0 + 0.5F;
+                float westV0 = Math.floorMod((int) Math.floor(west), 2) * 0.5F;
+                float westV1 = westV0 + 0.5F;
                 if (west < y - 0.5) {
                     texturedQuad(out, pose, x, west, z, x, west, z + 1,
                             x, y, z + 1, x, y, z,
-                            0, 1, 1, 1, 1, 0, 0, 0, -1, 0, 0);
+                            westU0, westV0, westU1, westV0, westU1, westV1, westU0, westV1,
+                            -1, 0, 0);
                 }
+                float eastU0 = westU0;
+                float eastU1 = westU1;
+                float eastV0 = Math.floorMod((int) Math.floor(east), 2) * 0.5F;
+                float eastV1 = eastV0 + 0.5F;
                 if (east < y - 0.5) {
                     texturedQuad(out, pose, x + 1, east, z + 1,
                             x + 1, east, z, x + 1, y, z, x + 1, y, z + 1,
-                            0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0);
+                            eastU1, eastV0, eastU0, eastV0, eastU0, eastV1, eastU1, eastV1,
+                            1, 0, 0);
                 }
+                float northU0 = Math.floorMod(x, 2) * 0.5F;
+                float northU1 = northU0 + 0.5F;
+                float northV0 = Math.floorMod((int) Math.floor(north), 2) * 0.5F;
+                float northV1 = northV0 + 0.5F;
                 if (north < y - 0.5) {
                     texturedQuad(out, pose, x + 1, north, z, x, north, z,
                             x, y, z, x + 1, y, z,
-                            0, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1);
+                            northU1, northV0, northU0, northV0, northU0, northV1, northU1, northV1,
+                            0, 0, -1);
                 }
+                float southU0 = northU0;
+                float southU1 = northU1;
+                float southV0 = Math.floorMod((int) Math.floor(south), 2) * 0.5F;
+                float southV1 = southV0 + 0.5F;
                 if (south < y - 0.5) {
                     texturedQuad(out, pose, x, south, z + 1, x + 1, south, z + 1,
                             x + 1, y, z + 1, x, y, z + 1,
-                            0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1);
+                            southU0, southV0, southU1, southV0, southU1, southV1, southU0, southV1,
+                            0, 0, 1);
                 }
             }
         }
