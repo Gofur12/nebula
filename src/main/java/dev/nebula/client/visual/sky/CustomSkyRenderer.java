@@ -115,7 +115,10 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", transforms);
                     pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
                     pass.setVertexBuffer(0, sphereBuffer);
-                    pass.draw(0, LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
                 // Procedural stars are independent of the supplied PNG, so even a
@@ -133,7 +136,10 @@ public final class CustomSkyRenderer {
                     RenderSystem.bindDefaultUniforms(pass);
                     pass.setUniform("DynamicTransforms", starTransforms);
                     pass.setVertexBuffer(0, starBuffer);
-                    pass.draw(0, STAR_COUNT * 4);
+                    var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                    int indexCount = STAR_COUNT * 6;
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
                 }
             } finally {
                 modelView.popMatrix();
