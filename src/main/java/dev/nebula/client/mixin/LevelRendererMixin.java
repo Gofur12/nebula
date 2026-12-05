@@ -5,6 +5,7 @@ import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.world.phys.BlockHitResult;
+import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
@@ -12,6 +13,18 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 /** Applies the configured color to the vanilla target-block outline. */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    /**
+     * LevelRenderer clears the main framebuffer with fogColor before the sky pass.
+     * Vanilla's daytime sky is largely this clear color, so replacing only the
+     * SkyRenderer disc leaves a blue/white background visible during daytime.
+     * Keep the clear color in the same deep-cosmic range while Custom Sky is on;
+     * terrain fog remains supplied separately through terrainFog.
+     */
+    @ModifyVariable(method = "renderLevel", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private Vector4f nebula$customSkyClearColor(Vector4f vanillaColor) {
+        if (!NebulaConfig.get().customSkyEnabled) return vanillaColor;
+        return new Vector4f(0.012F, 0.004F, 0.026F, 1.0F);
+    }
     @ModifyVariable(method = "renderHitOutline", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int nebula$customBlockOutlineColor(int vanillaColor) {
         Minecraft mc = Minecraft.getInstance();
