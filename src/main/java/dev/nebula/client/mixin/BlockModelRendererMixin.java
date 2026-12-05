@@ -48,6 +48,17 @@ public abstract class BlockModelRendererMixin {
         }
 
         @Override
+        public VertexConsumer setColor(int color) {
+            int alpha = (color >>> 24) & 0xFF;
+            int red = (color >>> 16) & 0xFF;
+            int green = (color >>> 8) & 0xFF;
+            int blue = color & 0xFF;
+            delegate.setColor(shade(red, 0.24F), shade(green, 0.19F),
+                    shade(blue, 0.48F), alpha);
+            return this;
+        }
+
+        @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
             delegate.setColor(shade(red, 0.24F), shade(green, 0.19F),
                     shade(blue, 0.48F), alpha);
