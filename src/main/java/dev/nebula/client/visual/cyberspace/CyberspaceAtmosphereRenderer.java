@@ -87,6 +87,65 @@ public final class CyberspaceAtmosphereRenderer {
                     argb(alpha, 105, 205, 255));
         }
 
+        // Curved vertical meridians connect the horizon bands into a continuous
+        // translucent lattice wall, rather than three isolated glowing circles.
+        int meridians = density >= 75 ? 40 : density >= 45 ? 32 : 24;
+        int tiers = density >= 75 ? 5 : 4;
+        double lower = cy + 0.8;
+        double upper = cy + 12.8;
+        for (int i = 0; i < meridians; i++) {
+            double angle = Math.PI * 2.0 * i / meridians;
+            double wave = 0.5 + 0.5 * Math.sin(time * speed * 0.62 + i * 0.47);
+            double radius = 11.0 + (i % 3) * 3.5;
+            double x = cx + Math.cos(angle) * radius;
+            double z = cz + Math.sin(angle) * radius;
+            for (int tier = 0; tier < tiers; tier++) {
+                double t0 = tier / (double) tiers;
+                double t1 = (tier + 1) / (double) tiers;
+                double y0 = lower + (upper - lower) * t0;
+                double y1 = lower + (upper - lower) * t1;
+                double bend = Math.sin(t0 * Math.PI) * 0.42;
+                double bendNext = Math.sin(t1 * Math.PI) * 0.42;
+                double x0 = x + Math.cos(angle + Math.PI * 0.5) * bend;
+                double z0 = z + Math.sin(angle + Math.PI * 0.5) * bend;
+                double x1 = x + Math.cos(angle + Math.PI * 0.5) * bendNext;
+                double z1 = z + Math.sin(angle + Math.PI * 0.5) * bendNext;
+                int a = (int) (opacity * (62.0 + wave * 105.0) * (1.0 - t0 * 0.28));
+                line(out, pose, x0, y0, z0, x1, y1, z1,
+                        argb(a, 105, 175, 255));
+            }
+        }
+
+        // Fine horizontal cross-links make the volume read as a digital atmosphere grid.
+        for (int tier = 1; tier <= tiers; tier++) {
+            double y = lower + (upper - lower) * tier / (double) tiers;
+            for (int i = 0; i < meridians; i++) {
+                double a1 = Math.PI * 2.0 * i / meridians;
+                double a2 = Math.PI * 2.0 * (i + 1) / meridians;
+                double r1 = 11.0 + (i % 3) * 3.5;
+                double r2 = 11.0 + ((i + 1) % 3) * 3.5;
+                double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.9 + i * 0.63 + tier);
+                int a = (int) (opacity * (38.0 + pulse * 72.0));
+                line(out, pose,
+                        cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1,
+                        cx + Math.cos(a2) * r2, y, cz + Math.sin(a2) * r2,
+                        argb(a, 125, 105, 255));
+            }
+        }
+
+        // Short vertical signal bars drift in brightness along the horizon edge.
+        for (int i = 0; i < 18; i++) {
+            double angle = Math.PI * 2.0 * i / 18.0;
+            double radius = 15.0 + Math.sin(time * speed * 0.35 + i) * 0.8;
+            double x = cx + Math.cos(angle) * radius;
+            double z = cz + Math.sin(angle) * radius;
+            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + i * 1.9);
+            double h = 0.45 + pulse * 1.55;
+            int a = (int) (opacity * (95.0 + pulse * 125.0));
+            line(out, pose, x, cy + 2.0, z, x, cy + 2.0 + h, z,
+                    argb(a, 155, 205, 255));
+        }
+
         matrices.popPose();
     }
 
