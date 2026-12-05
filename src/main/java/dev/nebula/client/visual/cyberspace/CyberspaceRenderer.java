@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -22,6 +23,7 @@ import java.util.Map;
  */
 public final class CyberspaceRenderer {
     private static final int GRID_STEP = 1;
+    private static final Identifier PCB_GROUND_TEXTURE = Identifier.fromNamespaceAndPath("nebula", "textures/cyberspace/pcb_ground.png");
     private static final double SURFACE_OFFSET = 0.025;
 
     private static boolean registered;
@@ -92,6 +94,10 @@ public final class CyberspaceRenderer {
         matrices.translate(-camera.x, -camera.y, -camera.z);
         PoseStack.Pose pose = matrices.last();
         VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
+        if (cfg.cyberspaceGroundEnabled) {
+            VertexConsumer pcb = context.consumers().getBuffer(RenderTypes.entityCutout(PCB_GROUND_TEXTURE));
+            drawPcbSurface(mc, pcb, pose, ((int) Math.floor(centerX) - radius), ((int) Math.floor(centerX) + radius), ((int) Math.floor(centerZ) - radius), ((int) Math.floor(centerZ) + radius));
+        }
         // Filled package faces use the quad vertex format. Keep this consumer separate from
         // LINES: the line format requires LineWidth, while debugQuads does not.
         VertexConsumer chipFaces = context.consumers().getBuffer(RenderTypes.debugQuads());
@@ -422,6 +428,73 @@ public final class CyberspaceRenderer {
                 drawn++;
             }
         }
+    }
+
+
+    /**
+     * Textured PCB skin over the loaded terrain footprint. Each block top receives a
+     * world-anchored tile; exposed height changes receive matching vertical side panels.
+     */
+    private static void drawPcbSurface(Minecraft mc, VertexConsumer out, PoseStack.Pose pose,
+                                       int minX, int maxX, int minZ, int maxZ) {
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                double y = terrainSurfaceY(mc, x, z) + 0.035;
+                texturedQuad(out, pose,
+                        x, y, z, x, y, z + 1, x + 1, y, z + 1, x + 1, y, z,
+                        0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 1.0F, 1.0F, 0.0F,
+                        0.0F, 1.0F, 0.0F);
+                double west = terrainSurfaceY(mc, x - 1, z);
+                double east = terrainSurfaceY(mc, x + 1, z);
+                double north = terrainSurfaceY(mc, x, z - 1);
+                double south = terrainSurfaceY(mc, x, z + 1);
+                if (west < y - 0.5) {
+                    texturedQuad(out, pose, x, west, z, x, west, z + 1,
+                            x, y, z + 1, x, y, z,
+                            0, 0, 1, 1, 0, 1, 1, 0, -1, 0, 0);
+                }
+                if (east < y - 0.5) {
+                    texturedQuad(out, pose, x + 1, west < y ? east : y, z + 1,
+                            x + 1, east, z, x + 1, y, z, x + 1, y, z + 1,
+                            0, 0, 1, 1, 0, 1, 1, 0, 1, 0, 0);
+                }
+                if (north < y - 0.5) {
+                    texturedQuad(out, pose, x + 1, north, z, x, north, z,
+                            x, y, z, x + 1, y, z,
+                            0, 0, 1, 1, 0, 1, 1, 0, 0, 0, -1);
+                }
+                if (south < y - 0.5) {
+                    texturedQuad(out, pose, x, south, z + 1, x + 1, south, z + 1,
+                            x + 1, y, z + 1, x, y, z + 1,
+                            0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1);
+                }
+            }
+        }
+    }
+
+    private static void texturedQuad(VertexConsumer out, PoseStack.Pose pose,
+                                     double x0, double y0, double z0,
+                                     double x1, double y1, double z1,
+                                     double x2, double y2, double z2,
+                                     double x3, double y3, double z3,
+                                     float u0, float v0, float u1, float v1,
+                                     float u2, float v2, float u3, float v3,
+                                     float nx, float ny, float nz) {
+        texturedVertex(out, pose, x0, y0, z0, u0, v0, nx, ny, nz);
+        texturedVertex(out, pose, x1, y1, z1, u1, v1, nx, ny, nz);
+        texturedVertex(out, pose, x2, y2, z2, u2, v2, nx, ny, nz);
+        texturedVertex(out, pose, x3, y3, z3, u3, v3, nx, ny, nz);
+    }
+
+    private static void texturedVertex(VertexConsumer out, PoseStack.Pose pose,
+                                       double x, double y, double z, float u, float v,
+                                       float nx, float ny, float nz) {
+        out.addVertex(pose, (float) x, (float) y, (float) z)
+                .setColor(255, 255, 255, 255)
+                .setUv(u, v)
+                .setUv1(0, 0)
+                .setUv2(240, 240)
+                .setNormal(pose, nx, ny, nz);
     }
 
     /** Emits a filled quad through the quad-format consumer (never the line-format buffer). */
