@@ -197,8 +197,14 @@ public final class ModulePage {
         return count;
     }
 
+    private static void setModuleEnabled(NebulaConfig cfg, String id, boolean enabled) {
+        cfg.moduleStates.put(id, enabled);
+        if ("custom_sky".equals(id)) cfg.customSkyEnabled = enabled;
+    }
+
     public static void disableAll(NebulaConfig c) {
         c.moduleStates.replaceAll((key, value) -> false);
+        c.customSkyEnabled = false;
     }
 
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
@@ -347,12 +353,12 @@ public final class ModulePage {
 
         int half = (pw - 6) / 2;
         if (ui.button("module:enable:" + page, px, cy, half, 19, "Enable All", true)) {
-            for (Entry entry : entries) cfg.moduleStates.put(entry.id(), true);
+            for (Entry entry : entries) setModuleEnabled(cfg, entry.id(), true);
             save(cfg);
             st.toast("All " + page.title + " modules enabled", false);
         }
         if (ui.button("module:disable:" + page, px + half + 6, cy, half, 19, "Disable All", false)) {
-            for (Entry entry : entries) cfg.moduleStates.put(entry.id(), false);
+            for (Entry entry : entries) setModuleEnabled(cfg, entry.id(), false);
             save(cfg);
             st.toast("All " + page.title + " modules disabled", false);
         }
@@ -368,7 +374,7 @@ public final class ModulePage {
                 anyEnabled ? "Global: OFF" : "Global: ON", !anyEnabled)) {
             boolean turnOn = !anyEnabled;
             for (var pageEntry : CATALOG.entrySet()) {
-                for (Entry entry : pageEntry.getValue()) cfg.moduleStates.put(entry.id(), turnOn);
+                for (Entry entry : pageEntry.getValue()) setModuleEnabled(cfg, entry.id(), turnOn);
             }
             save(cfg);
             st.toast(turnOn ? "Available modules enabled" : "Available modules disabled", false);
@@ -410,8 +416,7 @@ public final class ModulePage {
             }
             boolean next = ui.toggle("module:toggle:" + entry.id(), px + pw - 27, cy + 9, enabled);
             if (next != enabled) {
-                cfg.moduleStates.put(entry.id(), next);
-                if (entry.id().equals("custom_sky")) cfg.customSkyEnabled = next;
+                setModuleEnabled(cfg, entry.id(), next);
                 touchRecent(cfg, entry.id());
                 if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
                 save(cfg);
@@ -432,7 +437,7 @@ public final class ModulePage {
             ui.text(ui.fit(entry.name(), w - 44), x + 7, cy + 7, enabled ? Ui.TEXT : 0xFFD8D7E6);
             boolean next = ui.toggle("module:toggle:" + entry.id(), x + w - 27, cy + 7, enabled);
             if (next != enabled) {
-                cfg.moduleStates.put(entry.id(), next);
+                setModuleEnabled(cfg, entry.id(), next);
                 touchRecent(cfg, entry.id());
                 if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
                 save(cfg);
