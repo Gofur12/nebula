@@ -10,8 +10,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Mobile-safe purple horizon lattice that fades independently without shaders or fog hooks.
- * It is a world-space visual accent, not a replacement for Minecraft's global fog.
+ * Mobile-safe purple horizon lattice paired with the Cyberspace world-fog tint.
+ * Geometry stays world-space and uses vanilla line rendering; no custom shader or framebuffer.
  */
 public final class CyberspaceAtmosphereRenderer {
     private static final long FADE_NANOS = 550_000_000L;
