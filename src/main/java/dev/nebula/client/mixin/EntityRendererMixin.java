@@ -54,7 +54,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
 
         // Dense horizontal bands reproduce the segmented hologram surface in the reference.
         // Their alpha alternates so the vanilla skin remains visible between the light strips.
-        int bandCount = Math.max(10, Math.min(18, (int) (height * 8.0F)));
+        int bandCount = Math.max(16, Math.min(26, (int) (height * 12.0F)));
         for (int band = 0; band < bandCount; band++) {
             float t = band / (float) (bandCount - 1);
             float y = 0.10F + (height - 0.20F) * t;
@@ -97,7 +97,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
         int innerAlpha = Math.max(18, alpha * 3 / 5);
         int inner = (innerAlpha << 24) | ((int) (r * 220) << 16)
                 | ((int) (g * 220) << 8) | (int) (b * 220);
-        float inset = half * 0.34F;
+        float inset = half * 0.82F;
         float front = -half * 0.985F;
         float back = half * 0.985F;
         // Three parallel scan strokes on each visible face make the hologram read as
