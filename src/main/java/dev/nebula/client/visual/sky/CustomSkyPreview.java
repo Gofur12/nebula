@@ -64,7 +64,7 @@ public final class CustomSkyPreview {
             graphics.fill(x, y + height - 1, x + width, y + height, 0x995E3CA8);
             graphics.fill(x, y, x + 1, y + height, 0x995E3CA8);
             graphics.fill(x + width - 1, y, x + width, y + height, 0x995E3CA8);
-        } catch (InvalidPathException | java.io.IOException | RuntimeException exception) {
+        } catch (java.io.IOException | RuntimeException exception) {
             fallback(graphics, x, y, width, height, "Preview unavailable");
         }
     }
