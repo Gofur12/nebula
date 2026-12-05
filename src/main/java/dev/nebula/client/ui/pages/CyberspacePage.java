@@ -77,7 +77,7 @@ public final class CyberspacePage {
         }
         cy += 38;
 
-        ui.text("Fog Intensity", px + 2, cy + 2, Ui.TEXT);
+        ui.text("Horizon Lattice Intensity", px + 2, cy + 2, Ui.TEXT);
         int fog = ui.slider("cyberspace:fog", px + 2, cy + 15, pw - 50,
                 cfg.cyberspaceFogIntensity, 0, 100);
         ui.textRight(fog + "%", px + pw - 2, cy + 16, Ui.DIM);
@@ -87,7 +87,7 @@ public final class CyberspacePage {
         }
         cy += 38;
 
-        cy = ui.paragraph("The ground field is rendered in world coordinates. Its grid stays anchored to the world while the camera moves. Visuals are client-side and do not change blocks, collision, or gameplay.", px + 2, cy + 4, pw - 4, Ui.DIM);
+        cy = ui.paragraph("The ground field is rendered in world coordinates. Its grid stays anchored to the world while the camera moves. The horizon control changes only the Cyberspace lattice; vanilla world fog remains unchanged. Visuals are client-side and do not change blocks, collision, or gameplay.", px + 2, cy + 4, pw - 4, Ui.DIM);
         ui.endScroll(id, x, y, w, h, cy);
     }
 
