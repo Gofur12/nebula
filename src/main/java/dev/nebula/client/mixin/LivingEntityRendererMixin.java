@@ -42,7 +42,6 @@ public abstract class LivingEntityRendererMixin {
         int alpha = Math.max(70, Math.min(210, (int) (125 + scan * 65)));
         int primary = (alpha << 24) | 0x00A878FF;
         int accent = (Math.min(235, alpha + 35) << 24) | 0x00D5FFFF;
-        float scannerY = 0.06F + (float) ((phase * 0.72F) % 1.0F) * 1.68F;
 
         // Submit each panel using the live model-part transform so limbs follow animation.
         nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, phase, primary, accent, 8);
@@ -85,29 +84,6 @@ public abstract class LivingEntityRendererMixin {
             }
         });
         stack.popPose();
-    }
-
-    private static void nebula$drawPart(PoseStack.Pose pose, VertexConsumer out,
-                                         float cx, float bottom, float top,
-                                         float hx, float hz, int primary, int accent,
-                                         float phase, int bands) {
-        float step = (top - bottom) / bands;
-        for (int i = 0; i < bands; i++) {
-            float y = bottom + (i + 0.5F) * step
-                    + (float) Math.sin(phase * 1.8F + i * 0.7F) * step * 0.035F;
-            int color = (i % 3 == 0) ? accent : primary;
-            float x0 = cx - hx, x1 = cx + hx, z0 = -hz, z1 = hz;
-            nebula$line(pose, out, x0, y, z0, x1, y, z0, color);
-            nebula$line(pose, out, x1, y, z0, x1, y, z1, color);
-            nebula$line(pose, out, x1, y, z1, x0, y, z1, color);
-            nebula$line(pose, out, x0, y, z1, x0, y, z0, color);
-        }
-        int rail = (105 << 24) | 0x007CDFFF;
-        for (float x : new float[]{cx - hx, cx + hx}) {
-            for (float z : new float[]{-hz, hz}) {
-                nebula$line(pose, out, x, bottom, z, x, top, z, rail);
-            }
-        }
     }
 
     private static void nebula$line(PoseStack.Pose pose, VertexConsumer out,
