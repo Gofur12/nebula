@@ -22,7 +22,7 @@
     "ServerboundMovePlayerPacketAccessor",
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
-    "BlockModelRendererMixin"
+    "BlockRenderDispatcherMixin"
   ],
   "injectors": {
     "defaultRequire": 0
