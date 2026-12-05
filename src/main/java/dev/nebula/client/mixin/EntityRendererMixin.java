@@ -71,7 +71,7 @@ public abstract class EntityRendererMixin<T extends Entity> {
         // changing the player's model, dimensions, or collision.
         int rail = Math.max(25, Math.min(105, (int) (105.0F * alpha)));
         nebula$holoLine(out, pose, -half, 0.10F, -half, -half, height - 0.10F, -half,
-                0xFF000000 | (rail << 16) | (rail << 8) | 255);
+                (rail << 24) | (rail << 16) | (rail << 8) | 255);
         nebula$holoLine(out, pose, half, 0.10F, -half, half, height - 0.10F, -half,
                 0xFF000000 | (rail << 16) | (rail << 8) | 255);
         nebula$holoLine(out, pose, -half, 0.10F, half, -half, height - 0.10F, half,
