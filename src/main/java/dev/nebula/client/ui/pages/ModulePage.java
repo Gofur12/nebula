@@ -316,8 +316,9 @@ public final class ModulePage {
                     cfg.customSkyScale, 25, 300, "%", v -> cfg.customSkyScale = v);
             cy = crosshairSlider(ui, "custom-sky:speed", "Animation Speed", px, cy, pw,
                     cfg.customSkySpeed, 0, 300, "%", v -> cfg.customSkySpeed = v);
-            StringBuilder skyFile = ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21,
-                    cfg.customSkyTexture);
+            StringBuilder skyFile = ui.textBuffer("custom-sky:file");
+            if (skyFile.isEmpty()) skyFile.append(cfg.customSkyTexture);
+            ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
             String nextSkyFile = skyFile.toString().trim();
             if (!nextSkyFile.isEmpty() && !nextSkyFile.equals(cfg.customSkyTexture)) {
                 cfg.customSkyTexture = nextSkyFile;
@@ -394,7 +395,9 @@ public final class ModulePage {
         }
         if (visible.isEmpty()) cy = ui.paragraph("No modules match this filter.", px + 2, cy + 5, pw - 4, Ui.DIM);
         for (Entry entry : visible) {
-            boolean enabled = cfg.moduleStates.getOrDefault(entry.id(), false);
+            boolean enabled = entry.id().equals("custom_sky")
+                    ? cfg.customSkyEnabled
+                    : cfg.moduleStates.getOrDefault(entry.id(), false);
             boolean fav = cfg.favoriteModules.contains(entry.id());
             ui.card(px, cy, pw, 31, 8, enabled);
             ui.text(ui.fit(entry.name(), pw - 92), px + 8, cy + 5, enabled ? Ui.TEXT : 0xFFD8D7E6);
@@ -408,6 +411,7 @@ public final class ModulePage {
             boolean next = ui.toggle("module:toggle:" + entry.id(), px + pw - 27, cy + 9, enabled);
             if (next != enabled) {
                 cfg.moduleStates.put(entry.id(), next);
+                if (entry.id().equals("custom_sky")) cfg.customSkyEnabled = next;
                 touchRecent(cfg, entry.id());
                 if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
                 save(cfg);
