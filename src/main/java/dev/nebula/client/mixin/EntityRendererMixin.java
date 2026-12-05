@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -46,6 +47,8 @@ public abstract class EntityRendererMixin<T extends Entity> {
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
         float scanY = 0.12F + (float) ((phase * 0.72F) % 1.0F) * Math.max(0.1F, height - 0.24F);
         VertexConsumer out = buffers.getBuffer(RenderTypes.LINES);
+        Identifier holoTexture = Identifier.fromNamespaceAndPath("nebula", "textures/cyberspace/pcb_ground.png");
+        VertexConsumer panels = buffers.getBuffer(RenderTypes.entityTranslucent(holoTexture));
         PoseStack.Pose pose = poseStack.last();
         float alpha = 0.42F + (float) Math.sin(phase * 3.2F) * 0.12F;
         int purple = Math.max(40, Math.min(255, (int) (185 * alpha)));
@@ -65,6 +68,10 @@ public abstract class EntityRendererMixin<T extends Entity> {
             float r = accent ? 0.78F : 0.54F;
             float g = accent ? 0.56F : 0.43F;
             float b = 1.0F;
+            int panelAlpha = Math.min(150, (int) ((accent ? 76.0F : 42.0F) + wave * (accent ? 34.0F : 28.0F)));
+            int panelColor = (panelAlpha << 24) | ((accent ? 174 : 110) << 16)
+                    | ((accent ? 118 : 90) << 8) | 255;
+            nebula$holoPanel(panels, pose, half * 0.985F, y - 0.018F, y + 0.018F, panelColor);
             nebula$holoRect(out, pose, half * (accent ? 1.035F : 1.0F), y, r, g, b, a);
         }
 
@@ -83,6 +90,46 @@ public abstract class EntityRendererMixin<T extends Entity> {
         // A brighter scan beam travels continuously from feet to head.
         nebula$holoRect(out, pose, half * 1.045F, scanY, 0.55F, 0.88F, 1.0F, 235);
         out.setLineWidth(1.0F);
+    }
+
+    /**
+     * Thin translucent PCB strips turn the player cage into a segmented hologram surface.
+     * Small vertical gaps between strips retain the horizontal scanline rhythm of the reference.
+     */
+    private static void nebula$holoPanel(VertexConsumer out, PoseStack.Pose pose,
+                                          float half, float bottom, float top, int color) {
+        nebula$holoQuad(out, pose,
+                -half, bottom, -half, half, bottom, -half,
+                half, top, -half, -half, top, -half, 0, 0, -1, color);
+        nebula$holoQuad(out, pose,
+                half, bottom, half, -half, bottom, half,
+                -half, top, half, half, top, half, 0, 0, 1, color);
+        nebula$holoQuad(out, pose,
+                -half, bottom, half, -half, bottom, -half,
+                -half, top, -half, -half, top, half, -1, 0, 0, color);
+        nebula$holoQuad(out, pose,
+                half, bottom, -half, half, bottom, half,
+                half, top, half, half, top, -half, 1, 0, 0, color);
+    }
+
+    private static void nebula$holoQuad(VertexConsumer out, PoseStack.Pose pose,
+                                         float x0, float y0, float z0,
+                                         float x1, float y1, float z1,
+                                         float x2, float y2, float z2,
+                                         float x3, float y3, float z3,
+                                         float nx, float ny, float nz, int color) {
+        nebula$holoVertex(out, pose, x0, y0, z0, 0, 0, nx, ny, nz, color);
+        nebula$holoVertex(out, pose, x1, y1, z1, 1, 0, nx, ny, nz, color);
+        nebula$holoVertex(out, pose, x2, y2, z2, 1, 1, nx, ny, nz, color);
+        nebula$holoVertex(out, pose, x3, y3, z3, 0, 1, nx, ny, nz, color);
+    }
+
+    private static void nebula$holoVertex(VertexConsumer out, PoseStack.Pose pose,
+                                           float x, float y, float z, float u, float v,
+                                           float nx, float ny, float nz, int color) {
+        out.addVertex(pose, x, y, z).setColor(color)
+                .setUv(u, v).setUv1(0, 0).setUv2(240, 240)
+                .setNormal(pose, nx, ny, nz);
     }
 
     private static void nebula$holoRect(VertexConsumer out, PoseStack.Pose pose,
