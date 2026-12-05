@@ -26,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class LivingEntityRendererMixin {
     @Shadow protected EntityModel<?> model;
 
-    @Inject(method = "submit", at = @At("TAIL"))
+    @Inject(method = "submit", at = @At("HEAD"), cancellable = true)
     private void nebula$submitCyberspaceHologram(EntityRenderState renderState, PoseStack poseStack,
                                                   SubmitNodeCollector collector,
                                                   CameraRenderState camera,
@@ -44,31 +44,36 @@ public abstract class LivingEntityRendererMixin {
         int accent = (Math.min(245, alpha + 45) << 24) | 0x00F0E9FF;
 
         // Submit each panel using the live model-part transform so limbs follow animation.
-        // Player model coordinates are in sixteenths (pixel-sized model units), not world units.
-        // Use the actual vanilla cuboid proportions so the projection wraps the complete limbs.
-        nebula$submitPart(collector, poseStack, playerModel.head, -8.0F, 0.0F, 4.0F, 4.0F,
+        // ModelPart pivots are already transformed in world units here. Match vanilla cuboid
+        // dimensions after its 1/16 vertex conversion; never use raw pixel coordinates.
+        nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, 0.25F,
                 phase, primary, accent, 34);
-        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 12.0F, 4.0F, 2.0F,
+        nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.25F, 0.125F,
                 phase + 0.5F, primary, accent, 42);
-        nebula$submitPart(collector, poseStack, playerModel.rightArm, -2.0F, 10.0F, 2.0F, 2.0F,
+        nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, 0.125F,
                 phase + 1.0F, primary, accent, 34);
-        nebula$submitPart(collector, poseStack, playerModel.leftArm, -2.0F, 10.0F, 2.0F, 2.0F,
+        nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, 0.125F,
                 phase + 1.5F, primary, accent, 34);
-        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 12.0F, 2.0F, 2.0F,
+        nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, 0.125F,
                 phase + 2.0F, primary, accent, 38);
-        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 12.0F, 2.0F, 2.0F,
+        nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, 0.125F,
                 phase + 2.5F, primary, accent, 38);
 
         // Global scan beam sweeps through the avatar projection.
         collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
-            float scannerY = (float) ((phase * 5.4F) % 32.0F);
+            float scannerY = 0.05F + (float) ((phase * 0.72F) % 1.0F) * 1.65F;
             int beam = (245 << 24) | 0x00F3EAFF;
             int beamAura = (105 << 24) | 0x00A879FF;
             // A full-width sweep crosses the avatar from feet to head.
-            nebula$line(pose, out, -4.8F, scannerY, -2.5F, 4.8F, scannerY, -2.5F, beam);
-            nebula$line(pose, out, -4.8F, scannerY, 2.5F, 4.8F, scannerY, 2.5F, beam);
-            nebula$line(pose, out, -4.8F, scannerY + 0.18F, -2.5F, 4.8F, scannerY + 0.18F, -2.5F, beamAura);
+            nebula$line(pose, out, -0.34F, scannerY, -0.27F, 0.34F, scannerY, -0.27F, beam);
+            nebula$line(pose, out, -0.34F, scannerY, 0.27F, 0.34F, scannerY, 0.27F, beam);
+            nebula$line(pose, out, -0.34F, scannerY + 0.018F, -0.27F,
+                    0.34F, scannerY + 0.018F, -0.27F, beamAura);
         });
+
+        // Replace the vanilla textured player and its render layers with the projection.
+        // This prevents a normal skin/model from showing through the hologram.
+        ci.cancel();
     }
 
     private static void nebula$submitPart(SubmitNodeCollector collector, PoseStack stack,
