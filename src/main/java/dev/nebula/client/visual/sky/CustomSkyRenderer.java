@@ -36,7 +36,7 @@ import java.util.Random;
 public final class CustomSkyRenderer {
     private static final int LONGITUDE_SEGMENTS = 96;
     private static final int LATITUDE_SEGMENTS = 48;
-    private static final int STAR_COUNT = 560;
+    private static final int STAR_COUNT = 900;
     private static final int STAR_CLUSTER_COUNT = 5;
     private static final int STARS_PER_CLUSTER = 44;
     private static final int TOTAL_STAR_COUNT = STAR_COUNT + STAR_CLUSTER_COUNT * STARS_PER_CLUSTER;
@@ -94,6 +94,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
     private static String nebulaPreset;
+    private static String starPreset;
     private static boolean warnedRenderFailure;
 
     private CustomSkyRenderer() {}
@@ -142,13 +143,17 @@ public final class CustomSkyRenderer {
 
         try {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
-            if (starBuffer == null) starBuffer = createStarfield();
+            String selectedPreset = config.customSkyPreset == null
+                    ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
+            if (starBuffer == null || !selectedPreset.equals(starPreset)) {
+                if (starBuffer != null) starBuffer.close();
+                starBuffer = createStarfield(selectedPreset);
+                starPreset = selectedPreset;
+            }
             if (dustBuffer == null) dustBuffer = createCosmicDust();
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
             if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
-            String selectedPreset = config.customSkyPreset == null
-                    ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
                 nebulaBuffer = createNebulaClouds(selectedPreset);
@@ -562,8 +567,7 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createCosmicDust() {
-        int vertexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS
-                + GALACTIC_ARM_COUNT * GALACTIC_ARM_SEGMENTS) * 4;
+        int vertexCount = (DUST_COUNT + DUST_LANE_COUNT * DUST_LANE_SEGMENTS) * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x44555354434C4F55L);
 
@@ -639,46 +643,10 @@ public final class CustomSkyRenderer {
                 }
             }
 
-            // Two logarithmic spiral arms curl around the luminous galactic core.
-            // Their tapered translucent ribbons add a readable galaxy silhouette
-            // without a texture, line primitive, or per-frame mesh upload.
-            Vector3f spiralCenter = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.979F);
-            Vector3f spiralRight = new Vector3f(1.0F, 0.0F, 0.0F);
-            Vector3f spiralUp = new Vector3f(0.0F, 1.0F, 0.0F);
-            for (int arm = 0; arm < GALACTIC_ARM_COUNT; arm++) {
-                float phase = arm * (float) Math.PI;
-                for (int segment = 0; segment < GALACTIC_ARM_SEGMENTS; segment++) {
-                    float t0 = (float) segment / GALACTIC_ARM_SEGMENTS;
-                    float t1 = (float) (segment + 1) / GALACTIC_ARM_SEGMENTS;
-                    float angle0 = phase + t0 * 4.8F * (float) Math.PI;
-                    float angle1 = phase + t1 * 4.8F * (float) Math.PI;
-                    float radius0 = 1.8F + t0 * 18.0F;
-                    float radius1 = 1.8F + t1 * 18.0F;
-                    float width0 = (0.10F + 0.42F * t0)
-                            * (0.72F + 0.28F * (float) Math.sin(Math.PI * t0));
-                    float width1 = (0.10F + 0.42F * t1)
-                            * (0.72F + 0.28F * (float) Math.sin(Math.PI * t1));
-                    float x0 = (float) Math.cos(angle0) * radius0;
-                    float y0 = (float) Math.sin(angle0) * radius0;
-                    float x1 = (float) Math.cos(angle1) * radius1;
-                    float y1 = (float) Math.sin(angle1) * radius1;
-                    int alpha0 = Math.round(5.0F + 22.0F
-                            * (float) Math.pow(Math.sin(Math.PI * t0), 0.8D));
-                    int alpha1 = Math.round(5.0F + 22.0F
-                            * (float) Math.pow(Math.sin(Math.PI * t1), 0.8D));
-                    int red = arm == 0 ? 156 : 118;
-                    int green = arm == 0 ? 126 : 145;
-                    int blue = arm == 0 ? 232 : 255;
-                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
-                            x0, y0 - width0, red, green, blue, alpha0);
-                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
-                            x0, y0 + width0, red, green, blue, alpha0);
-                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
-                            x1, y1 + width1, red, green, blue, alpha1);
-                    addStarVertex(builder, spiralCenter, spiralRight, spiralUp,
-                            x1, y1 - width1, red, green, blue, alpha1);
-                }
-            }
+            // Face-on spiral arms are intentionally not part of the shared
+            // dust layer: they looked like a generic galaxy decal in every preset.
+            // The Milky Way preset now builds its edge-on galactic structure from
+            // a preset-specific stellar disk and clustered central bulge.
 
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
@@ -687,7 +655,7 @@ public final class CustomSkyRenderer {
         }
     }
 
-    private static GpuBuffer createStarfield() {
+    private static GpuBuffer createStarfield(String preset) {
         int vertexCount = TOTAL_STAR_COUNT * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x4E4542554C41L);
@@ -697,9 +665,12 @@ public final class CustomSkyRenderer {
                     bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             for (int i = 0; i < STAR_COUNT; i++) {
-                // Uniform spherical distribution avoids the equatorial clustering
-                // produced by choosing latitude and longitude independently.
-                double y = random.nextDouble() * 2.0D - 1.0D;
+                // The Milky Way is seen from inside its own disk: most visible
+                // stars therefore concentrate into a narrow galactic belt, while
+                // a smaller spherical population preserves depth outside the band.
+                double y = "milky_way".equals(preset) && random.nextFloat() < 0.82F
+                        ? Math.max(-0.24D, Math.min(0.24D, random.nextGaussian() * 0.072D))
+                        : random.nextDouble() * 2.0D - 1.0D;
                 double azimuth = random.nextDouble() * Math.PI * 2.0D;
                 double ring = Math.sqrt(Math.max(0.0D, 1.0D - y * y));
                 Vector3f normal = new Vector3f(
@@ -718,9 +689,15 @@ public final class CustomSkyRenderer {
                 float size = 0.10F + random.nextFloat() * 0.23F;
                 if (random.nextFloat() > 0.94F) size *= 1.8F;
                 int tint = random.nextInt(3);
-                int red = tint == 0 ? 210 : (tint == 1 ? 165 : 225);
-                int green = tint == 2 ? 205 : (tint == 1 ? 175 : 215);
-                int blue = tint == 1 ? 255 : (tint == 2 ? 255 : 245);
+                int red = "milky_way".equals(preset)
+                        ? (tint == 0 ? 255 : (tint == 1 ? 218 : 238))
+                        : (tint == 0 ? 210 : (tint == 1 ? 165 : 225));
+                int green = "milky_way".equals(preset)
+                        ? (tint == 0 ? 244 : (tint == 1 ? 226 : 238))
+                        : (tint == 2 ? 205 : (tint == 1 ? 175 : 215));
+                int blue = "milky_way".equals(preset)
+                        ? (tint == 1 ? 218 : 202)
+                        : (tint == 1 ? 255 : (tint == 2 ? 255 : 245));
                 int alpha = 125 + random.nextInt(111);
 
                 Vector3f r = new Vector3f(right).mul(size);
@@ -735,7 +712,8 @@ public final class CustomSkyRenderer {
             // around five deterministic anchor directions, complementing the
             // uniform background without forming obvious latitude bands.
             for (int cluster = 0; cluster < STAR_CLUSTER_COUNT; cluster++) {
-                double anchorY = -0.72D + cluster * 0.36D;
+                double anchorY = "milky_way".equals(preset)
+                        ? random.nextGaussian() * 0.045D : -0.72D + cluster * 0.36D;
                 double anchorAngle = cluster * 2.399963229728653D + 0.4D;
                 double anchorRing = Math.sqrt(1.0D - anchorY * anchorY);
                 Vector3f anchor = new Vector3f(
@@ -748,7 +726,9 @@ public final class CustomSkyRenderer {
                 Vector3f clusterRight = axis.cross(anchor, new Vector3f()).normalize();
                 Vector3f clusterUp = anchor.cross(clusterRight, new Vector3f()).normalize();
                 for (int star = 0; star < STARS_PER_CLUSTER; star++) {
-                    float spread = 0.055F + random.nextFloat() * 0.16F;
+                    float spread = "milky_way".equals(preset)
+                            ? 0.025F + random.nextFloat() * 0.075F
+                            : 0.055F + random.nextFloat() * 0.16F;
                     float dx = (float) random.nextGaussian() * spread;
                     float dy = (float) random.nextGaussian() * spread * 0.72F;
                     Vector3f normal = new Vector3f(anchor)
