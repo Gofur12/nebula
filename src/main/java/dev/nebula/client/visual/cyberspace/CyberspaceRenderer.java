@@ -7,6 +7,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -79,6 +82,9 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
+        // Skin visible terrain tops with a dark digital substrate before drawing the PCB traces.
+        drawDigitalSurface(mc, context, pose, minX, maxX, minZ, maxZ, opacity);
+
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
@@ -107,6 +113,44 @@ public final class CyberspaceRenderer {
         drawDigitalParticles(lines, pose, centerX, centerZ, groundY, time, speed, density, opacity);
 
         matrices.popPose();
+    }
+
+    /**
+     * Covers exposed terrain top faces with a near-opaque navy substrate.
+     * This removes the vanilla grass/dirt top texture from the Cyberspace play area
+     * while following hills and block heightmaps instead of drawing one floating plane.
+     */
+    private static void drawDigitalSurface(Minecraft mc, WorldRenderContext context,
+                                           PoseStack.Pose pose,
+                                           int minX, int maxX, int minZ, int maxZ,
+                                           double opacity) {
+        VertexConsumer surface = context.consumers().getBuffer(RenderTypes.debugQuads());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                int topY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (topY <= mc.level.getMinY()) continue;
+                pos.set(x, topY - 1, z);
+                BlockState state = mc.level.getBlockState(pos);
+                if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+
+                long hash = (x * 0x9E3779B97F4A7C15L) ^ (z * 0xC2B2AE3D27D4EB4FL);
+                int shade = (int) (hash & 7L);
+                int alpha = (int) (248.0 * opacity);
+                int color = argb(alpha, 5 + shade, 8 + shade, 22 + shade * 2);
+                float y = topY + 0.028F;
+                quad(surface, pose, x, y, z, x + 1.0, y, z + 1.0, color);
+            }
+        }
+    }
+
+    private static void quad(VertexConsumer out, PoseStack.Pose pose,
+                             double x1, double y, double z1,
+                             double x2, double y2, double z2, int color) {
+        out.addVertex(pose, (float) x1, (float) y, (float) z1).setColor(color);
+        out.addVertex(pose, (float) x1, (float) y, (float) z2).setColor(color);
+        out.addVertex(pose, (float) x2, (float) y, (float) z2).setColor(color);
+        out.addVertex(pose, (float) x2, (float) y, (float) z1).setColor(color);
     }
 
     /**
