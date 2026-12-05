@@ -6,7 +6,6 @@ import dev.nebula.client.ui.UiState;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.Util;
 
 import java.lang.reflect.Method;
 import java.net.URI;
