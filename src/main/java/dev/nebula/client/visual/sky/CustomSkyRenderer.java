@@ -214,7 +214,7 @@ public final class CustomSkyRenderer {
                     pass.setUniform("DynamicTransforms", nebulaTransforms);
                     pass.setVertexBuffer(0, nebulaBuffer);
                     var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                    int indexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 6;
+                    int indexCount = NEBULA_COUNT * 3 * NEBULA_RINGS * NEBULA_SEGMENTS * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
@@ -471,7 +471,7 @@ public final class CustomSkyRenderer {
     }
 
     private static GpuBuffer createNebulaClouds(String preset) {
-        int vertexCount = NEBULA_COUNT * 2 * NEBULA_RINGS * NEBULA_SEGMENTS * 4;
+        int vertexCount = NEBULA_COUNT * 3 * NEBULA_RINGS * NEBULA_SEGMENTS * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
         Random random = new Random(0x4E4542554C414CL);
         float[] radii = {0.0F, 0.16F, 0.36F, 0.60F, 0.82F, 1.0F};
@@ -529,16 +529,21 @@ public final class CustomSkyRenderer {
                 Vector3f cloudCenter = new Vector3f(center)
                         .fma(lobeOffsetX, right).fma(lobeOffsetY, up);
 
-                for (int layer = 0; layer < 2; layer++) {
-                    float layerScale = layer == 0 ? 1.0F : 0.64F;
-                    float offsetX = layer == 0 ? 0.0F : -lobeOffsetX * 0.72F;
-                    float offsetY = layer == 0 ? 0.0F : -lobeOffsetY * 0.72F;
+                for (int layer = 0; layer < 3; layer++) {
+                    // Three differently scaled shells create overlapping cloud masses:
+                    // a dense core, a broken inner lobe, and a broad translucent outer veil.
+                    float layerScale = layer == 0 ? 1.0F : (layer == 1 ? 0.64F : 1.28F);
+                    float offsetX = layer == 0 ? 0.0F
+                            : (layer == 1 ? -lobeOffsetX * 0.72F : lobeOffsetX * 0.38F);
+                    float offsetY = layer == 0 ? 0.0F
+                            : (layer == 1 ? -lobeOffsetY * 0.72F : lobeOffsetY * 0.42F);
                     Vector3f layerCenter = new Vector3f(cloudCenter)
                             .fma(offsetX, right).fma(offsetY, up);
+                    if (layer == 2) layerCenter.fma(-0.34F, normal);
                     float layerRadius = cloudRadius * layerScale;
-                    float layerAspectX = aspectX * (layer == 0 ? 1.0F : 0.82F);
-                    float layerAspectY = aspectY * (layer == 0 ? 1.0F : 1.18F);
-                    float layerAlphaScale = layer == 0 ? 1.0F : 0.54F;
+                    float layerAspectX = aspectX * (layer == 0 ? 1.0F : (layer == 1 ? 0.82F : 1.52F));
+                    float layerAspectY = aspectY * (layer == 0 ? 1.0F : (layer == 1 ? 1.18F : 0.72F));
+                    float layerAlphaScale = layer == 0 ? 1.0F : (layer == 1 ? 0.54F : 0.24F);
                     float rotationCos = (float) Math.cos(orientation + layer * 0.42F);
                     float rotationSin = (float) Math.sin(orientation + layer * 0.42F);
 
@@ -552,9 +557,11 @@ public final class CustomSkyRenderer {
                             double angle0 = Math.PI * 2.0D * segment / NEBULA_SEGMENTS;
                             double angle1 = Math.PI * 2.0D * (segment + 1) / NEBULA_SEGMENTS;
                             float warp0 = 1.0F + 0.17F * (float) Math.sin(angle0 * 3.0D + phaseA)
-                                    + 0.085F * (float) Math.sin(angle0 * 7.0D + phaseB);
+                                    + 0.085F * (float) Math.sin(angle0 * 7.0D + phaseB)
+                                    + 0.045F * (float) Math.sin(angle0 * 11.0D + phaseA * 0.63D + layer);
                             float warp1 = 1.0F + 0.17F * (float) Math.sin(angle1 * 3.0D + phaseA)
-                                    + 0.085F * (float) Math.sin(angle1 * 7.0D + phaseB);
+                                    + 0.085F * (float) Math.sin(angle1 * 7.0D + phaseB)
+                                    + 0.045F * (float) Math.sin(angle1 * 11.0D + phaseA * 0.63D + layer);
 
                             float[] p0 = nebulaPoint(angle0, innerRadius * warp0,
                                     layerAspectX, layerAspectY, rotationCos, rotationSin);
