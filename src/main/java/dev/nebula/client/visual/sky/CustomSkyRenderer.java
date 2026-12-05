@@ -799,6 +799,11 @@ public final class CustomSkyRenderer {
                 } else if ("blue_nebula".equals(preset)) {
                     y = Math.max(-0.82D, Math.min(0.82D,
                             0.24D + random.nextGaussian() * 0.34D));
+                } else if ("anime_cumulus".equals(preset)) {
+                    // Keep the painted cumulus belt near the horizon, with a few
+                    // higher towers so the sky feels expansive rather than crowded.
+                    y = Math.max(-0.12D, Math.min(0.58D,
+                            0.16D + random.nextGaussian() * 0.19D));
                 } else {
                     y = Math.max(-0.88D, Math.min(0.88D,
                             -0.18D + random.nextGaussian() * 0.38D));
@@ -821,6 +826,8 @@ public final class CustomSkyRenderer {
                     cloudRadius *= 1.05F + centreWeight * 1.35F;
                 } else if ("blue_nebula".equals(preset)) {
                     cloudRadius *= 1.35F + random.nextFloat() * 0.55F;
+                } else if ("anime_cumulus".equals(preset)) {
+                    cloudRadius *= 0.82F + random.nextFloat() * 0.34F;
                 } else {
                     cloudRadius *= 0.92F + random.nextFloat() * 0.28F;
                 }
@@ -835,6 +842,11 @@ public final class CustomSkyRenderer {
                 } else if ("blue_nebula".equals(preset)) {
                     aspectX = 1.05F + random.nextFloat() * 0.90F;
                     aspectY = 0.72F + random.nextFloat() * 0.62F;
+                } else if ("anime_cumulus".equals(preset)) {
+                    // Narrow footprint + taller lobes gives a restrained cumulus
+                    // silhouette, not giant fantasy storm towers.
+                    aspectX = 0.58F + random.nextFloat() * 0.34F;
+                    aspectY = 1.18F + random.nextFloat() * 0.48F;
                 } else {
                     aspectX = 1.25F + random.nextFloat() * 0.85F;
                     aspectY = 0.42F + random.nextFloat() * 0.38F;
@@ -853,6 +865,11 @@ public final class CustomSkyRenderer {
                         red = 75 + random.nextInt(65);
                         green = 105 + random.nextInt(75);
                         blue = 220 + random.nextInt(35);
+                    }
+                    case "anime_cumulus" -> {
+                        red = 206 + random.nextInt(32);
+                        green = 222 + random.nextInt(28);
+                        blue = 242 + random.nextInt(14);
                     }
                     default -> {
                         red = 165 + random.nextInt(75);
@@ -884,6 +901,11 @@ public final class CustomSkyRenderer {
                     float layerAspectX = aspectX * (layer == 0 ? 1.0F : (layer == 1 ? 0.82F : 1.52F));
                     float layerAspectY = aspectY * (layer == 0 ? 1.0F : (layer == 1 ? 1.18F : 0.72F));
                     float layerAlphaScale = layer == 0 ? 1.0F : (layer == 1 ? 0.54F : 0.24F);
+                    if ("anime_cumulus".equals(preset)) {
+                        layerAspectX *= layer == 2 ? 1.34F : 1.0F;
+                        layerAspectY *= layer == 2 ? 0.82F : (layer == 1 ? 1.10F : 1.0F);
+                        layerAlphaScale *= layer == 0 ? 1.0F : (layer == 1 ? 0.70F : 0.32F);
+                    }
                     // Give each shell its own color temperature instead of tinting
                     // the entire cloud uniformly. Outer veils lean cooler; inner
                     // lobes carry a restrained magenta highlight.
@@ -893,6 +915,12 @@ public final class CustomSkyRenderer {
                             green + (layer == 1 ? -5 : (layer == 2 ? 12 : 0))));
                     int layerBlue = Math.max(0, Math.min(255,
                             blue + (layer == 1 ? 8 : (layer == 2 ? 22 : 0))));
+                    if ("anime_cumulus".equals(preset)) {
+                        // Bright sunlit crowns and cool blue-violet undersides.
+                        layerRed = Math.max(0, Math.min(255, red + (layer == 0 ? 12 : -8)));
+                        layerGreen = Math.max(0, Math.min(255, green + (layer == 0 ? 12 : -12)));
+                        layerBlue = Math.max(0, Math.min(255, blue + (layer == 0 ? 8 : 8)));
+                    }
                     float rotationCos = (float) Math.cos(orientation + layer * 0.42F);
                     float rotationSin = (float) Math.sin(orientation + layer * 0.42F);
 
@@ -911,11 +939,12 @@ public final class CustomSkyRenderer {
                         for (int segment = 0; segment < NEBULA_SEGMENTS; segment++) {
                             double angle0 = Math.PI * 2.0D * segment / NEBULA_SEGMENTS;
                             double angle1 = Math.PI * 2.0D * (segment + 1) / NEBULA_SEGMENTS;
-                            float warp0 = 1.0F + 0.17F * (float) Math.sin(angle0 * 3.0D + phaseA)
-                                    + 0.085F * (float) Math.sin(angle0 * 7.0D + phaseB)
+                            float organic = "anime_cumulus".equals(preset) ? 1.0F : 0.0F;
+                            float warp0 = 1.0F + (0.17F + organic * 0.075F) * (float) Math.sin(angle0 * 3.0D + phaseA)
+                                    + (0.085F + organic * 0.035F) * (float) Math.sin(angle0 * 7.0D + phaseB)
                                     + 0.045F * (float) Math.sin(angle0 * 11.0D + phaseA * 0.63D + layer);
-                            float warp1 = 1.0F + 0.17F * (float) Math.sin(angle1 * 3.0D + phaseA)
-                                    + 0.085F * (float) Math.sin(angle1 * 7.0D + phaseB)
+                            float warp1 = 1.0F + (0.17F + organic * 0.075F) * (float) Math.sin(angle1 * 3.0D + phaseA)
+                                    + (0.085F + organic * 0.035F) * (float) Math.sin(angle1 * 7.0D + phaseB)
                                     + 0.045F * (float) Math.sin(angle1 * 11.0D + phaseA * 0.63D + layer);
 
                             float[] p0 = nebulaPoint(angle0, innerRadius * warp0,
@@ -927,10 +956,27 @@ public final class CustomSkyRenderer {
                             float[] p3 = nebulaPoint(angle1, innerRadius * warp1,
                                     layerAspectX, layerAspectY, rotationCos, rotationSin);
 
-                            addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], radialRed, radialGreen, radialBlue, innerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], radialRed, radialGreen, radialBlue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], radialRed, radialGreen, radialBlue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], radialRed, radialGreen, radialBlue, innerAlpha);
+                            if ("anime_cumulus".equals(preset)) {
+                                int top0 = Math.round(Math.max(0.58F, Math.min(1.0F,
+                                        0.82F + (float) Math.sin(angle0) * 0.18F)) * 255.0F);
+                                int top1 = Math.round(Math.max(0.58F, Math.min(1.0F,
+                                        0.82F + (float) Math.sin(angle1) * 0.18F)) * 255.0F);
+                                int shadeR0 = Math.min(255, radialRed * top0 / 255 + 8);
+                                int shadeG0 = Math.min(255, radialGreen * top0 / 255 + 10);
+                                int shadeB0 = Math.min(255, radialBlue * top0 / 255 + 16);
+                                int shadeR1 = Math.min(255, radialRed * top1 / 255 + 8);
+                                int shadeG1 = Math.min(255, radialGreen * top1 / 255 + 10);
+                                int shadeB1 = Math.min(255, radialBlue * top1 / 255 + 16);
+                                addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], shadeR0, shadeG0, shadeB0, innerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], shadeR0, shadeG0, shadeB0, outerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], shadeR1, shadeG1, shadeB1, outerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], shadeR1, shadeG1, shadeB1, innerAlpha);
+                            } else {
+                                addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], radialRed, radialGreen, radialBlue, innerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], radialRed, radialGreen, radialBlue, outerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], radialRed, radialGreen, radialBlue, outerAlpha);
+                                addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], radialRed, radialGreen, radialBlue, innerAlpha);
+                            }
                         }
                     }
                 }
