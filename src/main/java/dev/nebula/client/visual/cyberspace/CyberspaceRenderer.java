@@ -11,6 +11,9 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Camera-independent, world-anchored animated circuit field.
  *
@@ -30,6 +33,8 @@ public final class CyberspaceRenderer {
     private static final double[] PULSE_POINT = new double[2];
     private static final double[] PULSE_NEXT = new double[2];
     private static final double[] PULSE_HEAD = new double[2];
+    // Reused per-frame cache: circuit branches and grid segments frequently sample the same columns.
+    private static final Map<Long, Double> TERRAIN_HEIGHT_CACHE = new HashMap<>(2048);
 
     private CyberspaceRenderer() {}
 
@@ -61,6 +66,7 @@ public final class CyberspaceRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || context.consumers() == null) return;
         long now = System.nanoTime();
+        TERRAIN_HEIGHT_CACHE.clear();
         if (lastFadeNanos == 0L) lastFadeNanos = now;
         double fadeStep = Math.min(1.0, (double) (now - lastFadeNanos) / 450_000_000L);
         lastFadeNanos = now;
@@ -164,8 +170,12 @@ public final class CyberspaceRenderer {
      * and keep the effect stable while the camera moves; animation is only a vertical drift/pulse.
      */
     private static double terrainSurfaceY(Minecraft mc, int x, int z) {
-        // Heightmap queries only read the client world's already available terrain data.
-        return mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + SURFACE_OFFSET;
+        // Reuse each column's height for this frame. Circuit branches, chip corners, and grid
+        // segments overlap heavily; caching avoids repeated heightmap lookups on mobile GPUs/CPUs.
+        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
+        return TERRAIN_HEIGHT_CACHE.computeIfAbsent(key,
+                ignored -> (double) mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
+                        + SURFACE_OFFSET);
     }
 
     /**
