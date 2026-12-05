@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -79,18 +80,30 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        // Geometry in this event uses the already-supported LINES render type only.
-
+        // Follow the actual terrain height instead of drawing one floating horizontal plane.
+        // Two-block sampling bounds vertex work on mobile while preserving visible contours.
+        int terrainStride = density >= 75 ? 1 : 2;
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
             int color = argb(a, 145, 75, 255);
-            line(lines, pose, x, groundY, minZ, x, groundY, maxZ, color);
+            for (int z = minZ; z < maxZ; z += terrainStride) {
+                int nextZ = Math.min(maxZ, z + terrainStride);
+                double y0 = terrainSurfaceY(mc, x, z);
+                double y1 = terrainSurfaceY(mc, x, nextZ);
+                line(lines, pose, x, y0, z, x, y1, nextZ, color);
+            }
         }
         for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
             int a = (int) (alpha * (0.30 + pulse * 0.25));
-            line(lines, pose, minX, groundY, z, maxX, groundY, z, argb(a, 125, 65, 235));
+            int color = argb(a, 125, 65, 235);
+            for (int x = minX; x < maxX; x += terrainStride) {
+                int nextX = Math.min(maxX, x + terrainStride);
+                double y0 = terrainSurfaceY(mc, x, z);
+                double y1 = terrainSurfaceY(mc, nextX, z);
+                line(lines, pose, x, y0, z, nextX, y1, z, color);
+            }
         }
 
         if (cfg.cyberspaceCircuitEnabled) {
@@ -115,6 +128,11 @@ public final class CyberspaceRenderer {
      * Lightweight world-space digital motes. Deterministic anchors avoid per-frame allocation
      * and keep the effect stable while the camera moves; animation is only a vertical drift/pulse.
      */
+    private static double terrainSurfaceY(Minecraft mc, int x, int z) {
+        // Heightmap queries only read the client world's already available terrain data.
+        return mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + SURFACE_OFFSET;
+    }
+
     private static void drawDigitalParticles(VertexConsumer out, PoseStack.Pose pose,
                                              double centerX, double centerZ, double groundY,
                                              double time, double speed, int density, double opacity) {
