@@ -83,27 +83,31 @@ public final class CustomSkyRenderer {
 
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();
-            modelView.rotateY((float) Math.toRadians(rotationDegrees));
-            modelView.scale(radius / BASE_RADIUS, radius / BASE_RADIUS, radius / BASE_RADIUS);
+            try {
+                modelView.rotateY((float) Math.toRadians(rotationDegrees));
+                modelView.scale(radius / BASE_RADIUS, radius / BASE_RADIUS, radius / BASE_RADIUS);
 
-            GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
-                    modelView,
-                    new Vector4f(brightness, brightness, brightness, opacity),
-                    new Vector3f(),
-                    new Matrix4f()
-            );
+                GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness, brightness, brightness, opacity),
+                        new Vector3f(),
+                        new Matrix4f()
+                );
 
-            GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
-            GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
-            try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "Nebula Custom Sky", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
-                pass.setPipeline(PIPELINE);
-                RenderSystem.bindDefaultUniforms(pass);
-                pass.setUniform("DynamicTransforms", transforms);
-                pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
-                pass.setVertexBuffer(0, sphereBuffer);
-                pass.draw(0, LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4);
+                GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
+                GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula Custom Sky", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", transforms);
+                    pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
+                    pass.setVertexBuffer(0, sphereBuffer);
+                    pass.draw(0, LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4);
+                }
             } finally {
+                // Always restore the shared model-view stack, even if uniform or
+                // render-pass creation fails and vanilla sky fallback takes over.
                 modelView.popMatrix();
             }
 
