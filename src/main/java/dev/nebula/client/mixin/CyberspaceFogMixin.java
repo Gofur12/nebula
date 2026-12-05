@@ -32,15 +32,16 @@ public abstract class CyberspaceFogMixin {
         if (nebula$lastUpdate == 0L) nebula$lastUpdate = now;
         float delta = Math.min(1.0F, (now - nebula$lastUpdate) / 500_000_000.0F);
         nebula$lastUpdate = now;
-        boolean enabled = NebulaConfig.get().cyberspaceEnabled
-                && NebulaConfig.get().cyberspaceAtmosphereEnabled;
+        NebulaConfig cfg = NebulaConfig.get();
+        boolean enabled = cfg.cyberspaceEnabled && cfg.cyberspaceAtmosphereEnabled;
         nebula$opacity = Math.max(0.0F, Math.min(1.0F,
                 nebula$opacity + (enabled ? delta : -delta)));
         if (nebula$opacity <= 0.001F) return;
 
         Vector4f vanilla = cir.getReturnValue();
         if (vanilla == null) return;
-        float strength = nebula$opacity * 0.72F;
+        float intensity = Math.max(0.0F, Math.min(1.0F, cfg.cyberspaceFogIntensity / 100.0F));
+        float strength = nebula$opacity * 0.72F * intensity;
         // Deep indigo with a cool cyan lift; blend preserves the world's day/night luminance.
         float targetR = 0.105F;
         float targetG = 0.075F;
