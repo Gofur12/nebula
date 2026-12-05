@@ -91,6 +91,30 @@ public final class CustomSkyRenderer {
                     * config.customSkySpeed * 0.00004F;
             float radius = BASE_RADIUS * config.customSkyScale / 100.0F;
 
+            // Presets tint the panorama itself instead of only changing a UI label.
+            // Values are deliberately restrained so user artwork remains recognizable.
+            float tintRed;
+            float tintGreen;
+            float tintBlue;
+            switch (config.customSkyPreset == null ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT)) {
+                case "milky_way" -> {
+                    tintRed = 0.78F;
+                    tintGreen = 0.86F;
+                    tintBlue = 1.12F;
+                }
+                case "blue_nebula" -> {
+                    tintRed = 0.56F;
+                    tintGreen = 0.78F;
+                    tintBlue = 1.18F;
+                }
+                default -> {
+                    tintRed = 1.16F;
+                    tintGreen = 0.72F;
+                    tintBlue = 0.92F;
+                }
+            }
+            float starPulse = 0.94F + 0.06F * (float) Math.sin(System.nanoTime() * 0.0000000017D);
+
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();
             try {
@@ -99,7 +123,7 @@ public final class CustomSkyRenderer {
 
                 GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
-                        new Vector4f(brightness, brightness, brightness, opacity),
+                        new Vector4f(brightness * tintRed, brightness * tintGreen, brightness * tintBlue, opacity),
                         new Vector3f(),
                         new Matrix4f()
                 );
@@ -125,7 +149,9 @@ public final class CustomSkyRenderer {
                 // simple panorama gains depth and a consistent Nebula identity.
                 GpuBufferSlice starTransforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
-                        new Vector4f(brightness * 1.18F, brightness * 1.12F, brightness * 1.30F,
+                        new Vector4f(brightness * tintRed * 1.18F * starPulse,
+                                brightness * tintGreen * 1.12F * starPulse,
+                                brightness * tintBlue * 1.30F * starPulse,
                                 Math.min(1.0F, opacity * 1.15F)),
                         new Vector3f(),
                         new Matrix4f()
