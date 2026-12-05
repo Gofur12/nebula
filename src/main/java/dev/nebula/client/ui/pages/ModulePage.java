@@ -371,10 +371,29 @@ public final class ModulePage {
                 label = java.util.Arrays.stream(label.split(" ")).map(s -> s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1)).collect(java.util.stream.Collectors.joining(" "));
                 int bx = px + (i % 2) * (pngW + pngGap);
                 int by = cy + (i / 2) * pngCardHeight;
+                String cardId = "custom-sky:png:" + file;
+                boolean selected = file.equals(cfg.customSkyTexture);
+                boolean hovered = ui.hover(bx, by, pngW, 52);
+                float hoverFx = ui.anim(cardId + ":preview-hover", hovered ? 1f : 0f, 13f);
                 dev.nebula.client.visual.sky.CustomSkyPreview.render(
                         ui.g, bx, by, pngW, 52, file);
-                if (ui.button("custom-sky:png:" + file, bx, by + 54, pngW, 20, label,
-                        file.equals(cfg.customSkyTexture))) {
+                if (hoverFx > 0.01f) {
+                    int overlayAlpha = Math.min(72, Math.round(72f * hoverFx));
+                    ui.g.fill(bx, by, bx + pngW, by + 52, (overlayAlpha << 24) | 0x008C5CFF);
+                }
+                int frameColor = selected ? 0xFFE5C7FF
+                        : (0x55000000 | (ui.theme.accent() & 0x00FFFFFF));
+                ui.g.fill(bx, by, bx + pngW, by + 1, frameColor);
+                ui.g.fill(bx, by + 51, bx + pngW, by + 52, frameColor);
+                ui.g.fill(bx, by, bx + 1, by + 52, frameColor);
+                ui.g.fill(bx + pngW - 1, by, bx + pngW, by + 52, frameColor);
+                if (selected) {
+                    ui.g.fill(bx + 4, by + 4, bx + 52, by + 17, 0xCC24113F);
+                    ui.text("SELECTED", bx + 7, by + 6, 0xFFFFFFFF);
+                }
+                boolean imageClicked = ui.click(bx, by, pngW, 52);
+                boolean buttonClicked = ui.button(cardId, bx, by + 54, pngW, 20, label, selected);
+                if (imageClicked || buttonClicked) {
                     cfg.customSkyTexture = file;
                     StringBuilder selectedFile = ui.textBuffer("custom-sky:file");
                     selectedFile.setLength(0);
