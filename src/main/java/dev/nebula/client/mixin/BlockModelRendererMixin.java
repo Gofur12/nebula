@@ -37,17 +37,9 @@ public abstract class BlockModelRendererMixin {
             return wrapper;
         }
 
-        private static int[] pcbPalette(int red, int green, int blue) {
-            // Use a fixed near-black substrate instead of preserving vanilla luminance.
-            // The world-anchored PCB texture, circuit traces and raised components are rendered
-            // separately by CyberspaceRenderer; allowing block texture luminance through here
-            // makes grass/stone/dirt patterns remain visible beneath that overlay.
-            return new int[] {4, 3, 12};
-        }
-
-        private static int clamp(int value) {
-            return Math.max(0, Math.min(255, value));
-        }
+        // The PCB skin and circuit details are drawn by CyberspaceRenderer. Force the
+        // baked terrain RGB to black so vanilla grass/stone/dirt texels cannot bleed through;
+        // retain alpha so cutout foliage and other transparent geometry keep their shape.
 
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
@@ -58,18 +50,13 @@ public abstract class BlockModelRendererMixin {
         @Override
         public VertexConsumer setColor(int color) {
             int alpha = (color >>> 24) & 0xFF;
-            int red = (color >>> 16) & 0xFF;
-            int green = (color >>> 8) & 0xFF;
-            int blue = color & 0xFF;
-            int[] pcb = pcbPalette(red, green, blue);
-            delegate.setColor(pcb[0], pcb[1], pcb[2], alpha);
+            delegate.setColor(0, 0, 0, alpha);
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            int[] pcb = pcbPalette(red, green, blue);
-            delegate.setColor(pcb[0], pcb[1], pcb[2], alpha);
+            delegate.setColor(0, 0, 0, alpha);
             return this;
         }
 
