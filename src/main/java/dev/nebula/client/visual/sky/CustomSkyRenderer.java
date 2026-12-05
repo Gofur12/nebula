@@ -632,6 +632,12 @@ public final class CustomSkyRenderer {
                         float outerRadius = radii[radial + 1] * layerRadius;
                         int innerAlpha = Math.round(alpha[radial] * layerAlphaScale);
                         int outerAlpha = Math.round(alpha[radial + 1] * layerAlphaScale);
+                        // Ionized edge tint: the inner gas keeps a warmer core,
+                        // while the brighter middle shell shifts toward violet/cyan.
+                        int edgeShift = radial == 0 ? 8 : (radial >= 3 ? 24 : 0);
+                        int radialRed = Math.max(0, Math.min(255, layerRed - edgeShift));
+                        int radialGreen = Math.max(0, Math.min(255, layerGreen + (radial >= 1 && radial <= 3 ? 9 : 0)));
+                        int radialBlue = Math.max(0, Math.min(255, layerBlue + edgeShift));
 
                         for (int segment = 0; segment < NEBULA_SEGMENTS; segment++) {
                             double angle0 = Math.PI * 2.0D * segment / NEBULA_SEGMENTS;
@@ -652,10 +658,10 @@ public final class CustomSkyRenderer {
                             float[] p3 = nebulaPoint(angle1, innerRadius * warp1,
                                     layerAspectX, layerAspectY, rotationCos, rotationSin);
 
-                            addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], layerRed, layerGreen, layerBlue, innerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], layerRed, layerGreen, layerBlue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], layerRed, layerGreen, layerBlue, outerAlpha);
-                            addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], layerRed, layerGreen, layerBlue, innerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], radialRed, radialGreen, radialBlue, innerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], radialRed, radialGreen, radialBlue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], radialRed, radialGreen, radialBlue, outerAlpha);
+                            addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], radialRed, radialGreen, radialBlue, innerAlpha);
                         }
                     }
                 }
@@ -723,17 +729,22 @@ public final class CustomSkyRenderer {
                                 * (0.72F + 0.28F * (float) Math.sin(phase + t0 * 11.0F));
                         float width1 = (0.055F + 0.11F * (float) Math.sin(Math.PI * t1))
                                 * (0.72F + 0.28F * (float) Math.sin(phase + t1 * 11.0F));
-                        int alpha0 = Math.round(8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t0), 1.4D));
-                        int alpha1 = Math.round(8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t1), 1.4D));
+                        float shimmer0 = 0.88F + 0.12F * (float) Math.sin(phase + t0 * 17.0F);
+                        float shimmer1 = 0.88F + 0.12F * (float) Math.sin(phase + t1 * 17.0F);
+                        int alpha0 = Math.round((8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t0), 1.4D)) * shimmer0);
+                        int alpha1 = Math.round((8.0F + 48.0F * (float) Math.pow(Math.sin(Math.PI * t1), 1.4D)) * shimmer1);
+                        int edgeRed = Math.max(0, red - 10);
+                        int edgeGreen = Math.min(255, green + 5);
+                        int edgeBlue = Math.min(255, blue + 12);
 
                         addNebulaVertex(builder, center, right, up, p0[0] - crossX * width0,
-                                p0[1] - crossY * width0, red, green, blue, alpha0);
+                                p0[1] - crossY * width0, edgeRed, edgeGreen, edgeBlue, alpha0);
                         addNebulaVertex(builder, center, right, up, p0[0] + crossX * width0,
-                                p0[1] + crossY * width0, red, green, blue, alpha0);
+                                p0[1] + crossY * width0, edgeRed, edgeGreen, edgeBlue, alpha0);
                         addNebulaVertex(builder, center, right, up, p1[0] + crossX * width1,
-                                p1[1] + crossY * width1, red, green, blue, alpha1);
+                                p1[1] + crossY * width1, edgeRed, edgeGreen, edgeBlue, alpha1);
                         addNebulaVertex(builder, center, right, up, p1[0] - crossX * width1,
-                                p1[1] - crossY * width1, red, green, blue, alpha1);
+                                p1[1] - crossY * width1, edgeRed, edgeGreen, edgeBlue, alpha1);
                     }
                 }
 
