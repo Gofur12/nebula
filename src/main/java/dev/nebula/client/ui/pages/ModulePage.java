@@ -289,7 +289,41 @@ public final class ModulePage {
                     cfg.hitColor, v -> cfg.hitColor = v);
             cy = crosshairSlider(ui, "render:nametag-distance", "Nametag Distance", px, cy, pw,
                     cfg.nametagDistance, 8, 256, " blocks", v -> cfg.nametagDistance = v);
-            cy += 3;
+            cy += 5;
+
+            cy = ui.section("Custom Sky", px, cy, pw);
+            String[] skyPresets = {"cosmic_sunset", "milky_way", "blue_nebula"};
+            String[] skyLabels = {"Cosmic Sunset", "Milky Way", "Blue Nebula"};
+            int presetGap = 4;
+            int presetW = (pw - presetGap * 2) / 3;
+            for (int i = 0; i < skyPresets.length; i++) {
+                final String preset = skyPresets[i];
+                int presetX = px + i * (presetW + presetGap);
+                if (ui.button("custom-sky:preset:" + preset, presetX, cy, presetW, 20,
+                        skyLabels[i], preset.equals(cfg.customSkyPreset))) {
+                    cfg.customSkyPreset = preset;
+                    save(cfg);
+                }
+            }
+            cy += 25;
+            cy = crosshairSlider(ui, "custom-sky:rotation", "Rotation", px, cy, pw,
+                    cfg.customSkyRotation, 0, 360, "°", v -> cfg.customSkyRotation = v);
+            cy = crosshairSlider(ui, "custom-sky:brightness", "Brightness", px, cy, pw,
+                    cfg.customSkyBrightness, 0, 200, "%", v -> cfg.customSkyBrightness = v);
+            cy = crosshairSlider(ui, "custom-sky:opacity", "Opacity", px, cy, pw,
+                    cfg.customSkyOpacity, 0, 100, "%", v -> cfg.customSkyOpacity = v);
+            cy = crosshairSlider(ui, "custom-sky:scale", "Scale", px, cy, pw,
+                    cfg.customSkyScale, 25, 300, "%", v -> cfg.customSkyScale = v);
+            cy = crosshairSlider(ui, "custom-sky:speed", "Animation Speed", px, cy, pw,
+                    cfg.customSkySpeed, 0, 300, "%", v -> cfg.customSkySpeed = v);
+            StringBuilder skyFile = ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21,
+                    cfg.customSkyTexture);
+            String nextSkyFile = skyFile.toString().trim();
+            if (!nextSkyFile.isEmpty() && !nextSkyFile.equals(cfg.customSkyTexture)) {
+                cfg.customSkyTexture = nextSkyFile;
+                save(cfg);
+            }
+            cy += 26;
         }
 
         if (gated(page)) {
