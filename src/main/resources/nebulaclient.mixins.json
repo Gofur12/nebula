@@ -13,7 +13,6 @@
     "EntityGlowMixin",
     "EntityRendererMixin",
     "LevelRendererMixin",
-    "CyberspaceFogMixin",
     "ItemStackMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",
