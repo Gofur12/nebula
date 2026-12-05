@@ -250,8 +250,10 @@ public final class CyberspaceRenderer {
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
-                if ((hash & 7L) == 0L) continue;
-                int length = 2 + (int) ((hash >>> 5) & 3L);
+
+                // One deterministic trace starts in every terrain block; short lengths
+                // keep the PCB routing visually dense instead of leaving empty squares.
+                int length = 1 + (int) ((hash >>> 5) & 1L);
                 boolean east = (hash & 8L) == 0L;
                 double sx = x + 0.32 + ((hash >>> 12) & 1L) * 0.22;
                 double sz = z + 0.32 + ((hash >>> 13) & 1L) * 0.22;
@@ -280,7 +282,8 @@ public final class CyberspaceRenderer {
                 }
 
                 // Bright junctions are larger than the old tiny grid intersections.
-                circuitNode(out, pose, sx, sy, sz, 0.22, argb((int)(a * 0.95), 220, 205, 255));
+                // Every block receives a visible solder junction at its own trace origin.
+                circuitNode(out, pose, sx, sy, sz, 0.15, argb((int)(a * 0.95), 220, 205, 255));
                 circuitNode(out, pose, branchEndX, terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19, branchEndZ, 0.28,
                         argb((int)(a * (0.72 + pulse * 0.28)), 115, 230, 255));
                 if (pulse > 0.72) {
@@ -299,8 +302,8 @@ public final class CyberspaceRenderer {
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
-        int spacing = density >= 75 ? 3 : density >= 45 ? 4 : 5;
-        int budget = density >= 75 ? 48 : density >= 45 ? 36 : 24;
+        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
+        int budget = density >= 75 ? 360 : density >= 45 ? 240 : 144;
         int drawn = 0;
         for (int x = Math.floorDiv(minX, spacing) * spacing; x <= maxX - 2 && drawn < budget; x += spacing) {
             for (int z = Math.floorDiv(minZ, spacing) * spacing; z <= maxZ - 2 && drawn < budget; z += spacing) {
@@ -609,18 +612,18 @@ public final class CyberspaceRenderer {
         int r = (color >>> 16) & 0xFF;
         int g = (color >>> 8) & 0xFF;
         int b = color & 0xFF;
-        int halo = argb((int) (a * 0.16F), r, g, b);
-        int mid = argb((int) (a * 0.34F), Math.min(255, r + 18),
-                Math.min(255, g + 18), Math.min(255, b + 8));
+        int halo = argb((int) (a * 0.30F), r, g, b);
+        int mid = argb((int) (a * 0.56F), Math.min(255, r + 28),
+                Math.min(255, g + 28), Math.min(255, b + 18));
         VertexConsumer consumer = out.getBuffer(RenderTypes.LINES);
         consumer.addVertex(pose, (float) x1, (float) y1 + 0.012F, (float) z1)
-                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(10.0F);
+                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(16.0F);
         consumer.addVertex(pose, (float) x2, (float) y2 + 0.012F, (float) z2)
-                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(7.0F);
+                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(12.0F);
         consumer.addVertex(pose, (float) x1, (float) y1 + 0.018F, (float) z1)
-                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(6.0F);
+                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(9.0F);
         consumer.addVertex(pose, (float) x2, (float) y2 + 0.018F, (float) z2)
-                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(4.0F);
+                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(6.0F);
         line(out, pose, x1, y1 + 0.024, z1, x2, y2 + 0.024, z2,
                 argb(Math.min(255, (int) (a * 1.12F)), Math.min(255, r + 35),
                         Math.min(255, g + 35), 255));
