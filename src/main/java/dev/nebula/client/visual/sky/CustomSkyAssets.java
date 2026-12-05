@@ -23,7 +23,7 @@ public final class CustomSkyAssets {
     /** Limits decoded image memory to roughly 64 MiB at 4 bytes per pixel. */
     public static final long MAX_PIXELS = 16L * 1024L * 1024L;
     private static final List<String> PRESETS = List.of(
-            "cosmic_sunset", "milky_way", "blue_nebula"
+            "cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus"
     );
 
     private CustomSkyAssets() {}
