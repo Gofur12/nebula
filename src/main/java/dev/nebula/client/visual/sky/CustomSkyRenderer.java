@@ -87,6 +87,8 @@ public final class CustomSkyRenderer {
 
     private static GpuBuffer sphereBuffer;
     private static GpuBuffer animeSkyGradientBuffer;
+    private static GpuBuffer customSkyGradientBuffer;
+    private static int customSkyGradientKey;
     private static GpuBuffer starBuffer;
     private static GpuBuffer dustBuffer;
     private static GpuBuffer coreGlowBuffer;
@@ -152,6 +154,16 @@ public final class CustomSkyRenderer {
             if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
             }
+            if ("custom".equals(selectedPreset)) {
+                int gradientKey = gradientKey(config);
+                if (customSkyGradientBuffer == null || gradientKey != customSkyGradientKey) {
+                    if (customSkyGradientBuffer != null) customSkyGradientBuffer.close();
+                    customSkyGradientBuffer = createCustomSkyGradient(config);
+                    customSkyGradientKey = gradientKey;
+                }
+            }
+            boolean customMix = "custom".equals(selectedPreset);
+            String cloudPreset = customMix && config.customSkyClouds ? "anime_cumulus" : selectedPreset;
             if (starBuffer == null || !selectedPreset.equals(starPreset)) {
                 if (starBuffer != null) starBuffer.close();
                 starBuffer = createStarfield(selectedPreset);
@@ -161,12 +173,12 @@ public final class CustomSkyRenderer {
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
             if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
-            if (nebulaBuffer == null || !selectedPreset.equals(nebulaPreset)) {
+            if (nebulaBuffer == null || !cloudPreset.equals(nebulaPreset)) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
-                nebulaBuffer = createNebulaClouds(selectedPreset);
+                nebulaBuffer = createNebulaClouds(cloudPreset);
                 if (filamentBuffer != null) filamentBuffer.close();
-                filamentBuffer = createNebulaFilaments(selectedPreset);
-                nebulaPreset = selectedPreset;
+                filamentBuffer = createNebulaFilaments(cloudPreset);
+                nebulaPreset = cloudPreset;
             }
 
             float brightness = config.customSkyBrightness / 100.0F;
@@ -221,26 +233,6 @@ public final class CustomSkyRenderer {
                 GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
                 GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
 
-                // Your Name-inspired painted daytime atmosphere: saturated blue
-                // zenith, airy cyan middle, and a luminous warm horizon. Drawn as
-                // real procedural sky geometry, not a flat clear-color tint.
-                if ("anime_cumulus".equals(selectedPreset)) {
-                    GpuBufferSlice skyGradientTransforms = RenderSystem.getDynamicUniforms().writeTransform(
-                            modelView, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F),
-                            new Vector3f(), new Matrix4f());
-                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                            () -> "Nebula Anime Painted Sky Gradient", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
-                        pass.setPipeline(STAR_PIPELINE);
-                        RenderSystem.bindDefaultUniforms(pass);
-                        pass.setUniform("DynamicTransforms", skyGradientTransforms);
-                        pass.setVertexBuffer(0, animeSkyGradientBuffer);
-                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
-                        int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
-                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
-                        pass.drawIndexed(0, 0, indexCount, 1);
-                    }
-                }
-
                 // Base panorama is optional. Without a PNG, keep the procedural
                 // nebula, stars, dust and core layers active and still suppress vanilla.
                 if (texture != null) {
@@ -258,6 +250,32 @@ public final class CustomSkyRenderer {
                     }
                 }
 
+                // Draw the procedural atmosphere AFTER the optional panorama so
+                // its gradient cannot be hidden by the larger texture sphere.
+                if ("anime_cumulus".equals(selectedPreset) || customMix && config.customSkyGradientEnabled) {
+                    GpuBuffer gradientBuffer = customMix ? customSkyGradientBuffer : animeSkyGradientBuffer;
+                    float gradientAlpha = customMix
+                            ? Math.max(0.0F, Math.min(1.0F, config.customSkyGradientStrength / 100.0F))
+                            : 1.0F;
+                    GpuBufferSlice skyGradientTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                            modelView, new Vector4f(1.0F, 1.0F, 1.0F, gradientAlpha),
+                            new Vector3f(), new Matrix4f());
+                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Nebula Procedural Sky Gradient", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        pass.setPipeline(STAR_PIPELINE);
+                        RenderSystem.bindDefaultUniforms(pass);
+                        pass.setUniform("DynamicTransforms", skyGradientTransforms);
+                        pass.setVertexBuffer(0, gradientBuffer);
+                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                        int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                        pass.drawIndexed(0, 0, indexCount, 1);
+                    }
+                }
+
+                // Custom mix toggles each visual family independently. Legacy presets
+                // retain their original complete composition.
+                if (!customMix || config.customSkyMilkyWay) {
                 // A broad radial core glow gives the nebula a luminous focal point.
                 modelView.pushMatrix();
                 modelView.scale(corePulse, corePulse, 1.0F);
@@ -304,6 +322,9 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
+                }
+
+                if (!customMix || config.customSkyClouds) {
                 // Slowly drifting cloud layers animate through matrix transforms;
                 // meshes remain static, avoiding per-frame CPU rebuilds and GPU uploads.
                 modelView.pushMatrix();
@@ -329,6 +350,9 @@ public final class CustomSkyRenderer {
                 }
                 modelView.popMatrix();
 
+                }
+
+                if (!customMix || config.customSkyAurora) {
                 // Soft aurora curtains are most visible at night and fade out
                 // continuously through daylight. Their mesh is static; only
                 // the transform alpha changes, avoiding frame-time uploads.
@@ -351,6 +375,9 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
+                }
+
+                if (!customMix || config.customSkyClouds) {
                 // Filaments follow the cloud drift with a tiny phase offset.
                 modelView.pushMatrix();
                 modelView.rotateY(cloudDrift * 1.12F);
@@ -381,6 +408,8 @@ public final class CustomSkyRenderer {
                 }
                 modelView.popMatrix();
 
+                }
+                if (!customMix || config.customSkyMilkyWay) {
                 // Fine dust motes add a quiet depth layer behind the brighter stars.
                 GpuBufferSlice dustTransforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
@@ -402,6 +431,8 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
 
+                }
+                if (!customMix || config.customSkyStars) {
                 // Procedural stars are independent of the supplied PNG, so even a
                 // simple panorama gains depth and a consistent Nebula identity.
                 GpuBufferSlice starTransforms = RenderSystem.getDynamicUniforms().writeTransform(
@@ -424,6 +455,7 @@ public final class CustomSkyRenderer {
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
+                }
             } finally {
                 modelView.popMatrix();
             }
@@ -437,6 +469,73 @@ public final class CustomSkyRenderer {
             }
             return false;
         }
+    }
+
+    private static int gradientKey(NebulaConfig config) {
+        int key = config.customSkyDawnColor;
+        key = 31 * key + config.customSkyDayColor;
+        key = 31 * key + config.customSkyDuskColor;
+        key = 31 * key + config.customSkyNightColor;
+        key = 31 * key + config.customSkyTime;
+        return 31 * key + config.customSkyGradientStrength;
+    }
+
+    private static GpuBuffer createCustomSkyGradient(NebulaConfig config) {
+        int vertexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        int time = Math.floorMod(config.customSkyTime, 24_000);
+        int timeColor = colorAtTime(config, time);
+        int night = config.customSkyNightColor & 0xFFFFFF;
+        int zenith = blendColor(timeColor, night, 0.58F);
+        int strength = Math.max(0, Math.min(100, config.customSkyGradientStrength));
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int latitude = 0; latitude < LATITUDE_SEGMENTS; latitude++) {
+                double lat0 = -Math.PI * 0.5D + Math.PI * latitude / LATITUDE_SEGMENTS;
+                double lat1 = -Math.PI * 0.5D + Math.PI * (latitude + 1) / LATITUDE_SEGMENTS;
+                for (int longitude = 0; longitude < LONGITUDE_SEGMENTS; longitude++) {
+                    double lon0 = Math.PI * 2.0D * longitude / LONGITUDE_SEGMENTS;
+                    double lon1 = Math.PI * 2.0D * (longitude + 1) / LONGITUDE_SEGMENTS;
+                    addCustomSkyVertex(builder, lon0, lat0, timeColor, zenith, strength);
+                    addCustomSkyVertex(builder, lon0, lat1, timeColor, zenith, strength);
+                    addCustomSkyVertex(builder, lon1, lat1, timeColor, zenith, strength);
+                    addCustomSkyVertex(builder, lon1, lat0, timeColor, zenith, strength);
+                }
+            }
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula User Gradient Sky", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    private static int colorAtTime(NebulaConfig config, int time) {
+        int[] colors = {config.customSkyNightColor, config.customSkyDawnColor,
+                config.customSkyDayColor, config.customSkyDuskColor, config.customSkyNightColor};
+        int segment = Math.min(3, time / 6_000);
+        float blend = smoothstep(0.0F, 1.0F, (time - segment * 6_000) / 6_000.0F);
+        return blendColor(colors[segment], colors[segment + 1], blend);
+    }
+
+    private static int blendColor(int first, int second, float amount) {
+        int r = Math.round(lerp((first >> 16) & 255, (second >> 16) & 255, amount));
+        int g = Math.round(lerp((first >> 8) & 255, (second >> 8) & 255, amount));
+        int b = Math.round(lerp(first & 255, second & 255, amount));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static void addCustomSkyVertex(BufferBuilder builder, double longitude, double latitude,
+                                           int horizonColor, int zenithColor, int strength) {
+        float y = (float) Math.sin(latitude);
+        float vertical = smoothstep(-0.12F, 0.88F, y);
+        int color = blendColor(horizonColor, zenithColor, vertical);
+        float radius = BASE_RADIUS * 1.012F;
+        float cosLat = (float) Math.cos(latitude);
+        int alpha = Math.round(strength * 2.55F);
+        builder.addVertex((float) Math.cos(longitude) * cosLat * radius,
+                y * radius, (float) Math.sin(longitude) * cosLat * radius)
+                .setColor((color >> 16) & 255, (color >> 8) & 255, color & 255, alpha);
     }
 
     private static GpuBuffer createAnimeSkyGradient() {
@@ -1288,6 +1387,14 @@ public final class CustomSkyRenderer {
         if (sphereBuffer != null) {
             sphereBuffer.close();
             sphereBuffer = null;
+        }
+        if (animeSkyGradientBuffer != null) {
+            animeSkyGradientBuffer.close();
+            animeSkyGradientBuffer = null;
+        }
+        if (customSkyGradientBuffer != null) {
+            customSkyGradientBuffer.close();
+            customSkyGradientBuffer = null;
         }
         if (starBuffer != null) {
             starBuffer.close();
