@@ -136,6 +136,14 @@ public abstract class EntityRendererMixin<T extends Entity> {
         nebula$holoQuad(out, pose,
                 right, bottom, -halfZ, right, bottom, halfZ,
                 right, top, halfZ, right, top, -halfZ, 1, 0, 0, color);
+        // Close the upper/lower edges so the hologram reads as a volumetric projection
+        // instead of four floating strips when viewed from above or below.
+        nebula$holoQuad(out, pose,
+                left, top, -halfZ, right, top, -halfZ,
+                right, top, halfZ, left, top, halfZ, 0, 1, 0, color);
+        nebula$holoQuad(out, pose,
+                left, bottom, halfZ, right, bottom, halfZ,
+                right, bottom, -halfZ, left, bottom, -halfZ, 0, -1, 0, color);
     }
 
     private static void nebula$holoQuad(VertexConsumer out, PoseStack.Pose pose,
