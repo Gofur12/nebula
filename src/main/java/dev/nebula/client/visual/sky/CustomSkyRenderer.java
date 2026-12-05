@@ -957,20 +957,20 @@ public final class CustomSkyRenderer {
                                     layerAspectX, layerAspectY, rotationCos, rotationSin);
 
                             if ("anime_cumulus".equals(preset)) {
-                                int top0 = Math.round(Math.max(0.58F, Math.min(1.0F,
-                                        0.82F + (float) Math.sin(angle0) * 0.18F)) * 255.0F);
-                                int top1 = Math.round(Math.max(0.58F, Math.min(1.0F,
-                                        0.82F + (float) Math.sin(angle1) * 0.18F)) * 255.0F);
-                                int shadeR0 = Math.min(255, radialRed * top0 / 255 + 8);
-                                int shadeG0 = Math.min(255, radialGreen * top0 / 255 + 10);
-                                int shadeB0 = Math.min(255, radialBlue * top0 / 255 + 16);
-                                int shadeR1 = Math.min(255, radialRed * top1 / 255 + 8);
-                                int shadeG1 = Math.min(255, radialGreen * top1 / 255 + 10);
-                                int shadeB1 = Math.min(255, radialBlue * top1 / 255 + 16);
-                                addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], shadeR0, shadeG0, shadeB0, innerAlpha);
-                                addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], shadeR0, shadeG0, shadeB0, outerAlpha);
-                                addNebulaVertex(builder, layerCenter, right, up, p2[0], p2[1], shadeR1, shadeG1, shadeB1, outerAlpha);
-                                addNebulaVertex(builder, layerCenter, right, up, p3[0], p3[1], shadeR1, shadeG1, shadeB1, innerAlpha);
+                                // Film-like painted lighting: one consistent upper-left sun,
+                                // pearly white crowns, and cool periwinkle undersides.
+                                addAnimeCumulusVertex(builder, layerCenter, right, up,
+                                        p0, radialRed, radialGreen, radialBlue, innerAlpha,
+                                        layerRadius, layerAspectX, layerAspectY);
+                                addAnimeCumulusVertex(builder, layerCenter, right, up,
+                                        p1, radialRed, radialGreen, radialBlue, outerAlpha,
+                                        layerRadius, layerAspectX, layerAspectY);
+                                addAnimeCumulusVertex(builder, layerCenter, right, up,
+                                        p2, radialRed, radialGreen, radialBlue, outerAlpha,
+                                        layerRadius, layerAspectX, layerAspectY);
+                                addAnimeCumulusVertex(builder, layerCenter, right, up,
+                                        p3, radialRed, radialGreen, radialBlue, innerAlpha,
+                                        layerRadius, layerAspectX, layerAspectY);
                             } else {
                                 addNebulaVertex(builder, layerCenter, right, up, p0[0], p0[1], radialRed, radialGreen, radialBlue, innerAlpha);
                                 addNebulaVertex(builder, layerCenter, right, up, p1[0], p1[1], radialRed, radialGreen, radialBlue, outerAlpha);
@@ -987,6 +987,31 @@ public final class CustomSkyRenderer {
                         () -> "Nebula Procedural Cosmic Clouds", 32, mesh.vertexBuffer());
             }
         }
+    }
+
+    private static void addAnimeCumulusVertex(
+            BufferBuilder builder, Vector3f center, Vector3f right, Vector3f up,
+            float[] point, int red, int green, int blue, int alpha,
+            float radius, float aspectX, float aspectY) {
+        float nx = point[0] / Math.max(0.001F, radius * aspectX);
+        float ny = point[1] / Math.max(0.001F, radius * aspectY);
+
+        // A fixed upper-left light direction keeps the shading coherent across
+        // every lobe; vertical position controls the broad sunlit/shadow split.
+        float directional = Math.max(0.0F, Math.min(1.0F,
+                0.68F + ny * 0.27F - nx * 0.10F));
+        float underside = Math.max(0.0F, Math.min(1.0F, (0.18F - ny) * 0.72F));
+        float crown = Math.max(0.0F, Math.min(1.0F, (ny - 0.12F) * 0.62F));
+
+        int shadedRed = Math.max(0, Math.min(255,
+                Math.round(red * directional + crown * 12.0F - underside * 18.0F)));
+        int shadedGreen = Math.max(0, Math.min(255,
+                Math.round(green * directional + crown * 13.0F - underside * 10.0F)));
+        int shadedBlue = Math.max(0, Math.min(255,
+                Math.round(blue * directional + crown * 10.0F + underside * 20.0F)));
+
+        addNebulaVertex(builder, center, right, up, point[0], point[1],
+                shadedRed, shadedGreen, shadedBlue, alpha);
     }
 
     private static GpuBuffer createNebulaFilaments(String preset) {
