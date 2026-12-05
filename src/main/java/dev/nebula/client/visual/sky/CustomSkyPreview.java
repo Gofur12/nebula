@@ -9,85 +9,108 @@ import net.minecraft.resources.Identifier;
 
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-/** Small render-thread preview cache for the currently selected Custom Sky PNG. */
+/** Render-thread-owned, bounded GPU cache for Custom Sky menu thumbnails. */
 public final class CustomSkyPreview {
-    private static final Identifier ID = Identifier.fromNamespaceAndPath("nebulaclient", "custom_sky/menu_preview");
-    private static Path cachedPath;
-    private static FileTime cachedModified;
-    private static long cachedSize = -1L;
-    private static DynamicTexture texture;
-    private static int imageWidth;
-    private static int imageHeight;
-    private static String error;
+    private record Entry(Path path, FileTime modified, long size, Identifier id,
+                         DynamicTexture texture, int width, int height) {}
 
+    private static final int MAX_CACHED = 12;
+    private static final Map<String, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private CustomSkyPreview() {}
 
     public static void render(GuiGraphics graphics, int x, int y, int width, int height, String filename) {
-        Path file = CustomSkyAssets.directory().resolve(Path.of(filename).getFileName()).normalize();
-        if (!file.startsWith(CustomSkyAssets.directory().normalize())) {
-            drawFallback(graphics, x, y, width, height, "Invalid image path");
-            return;
-        }
+        if (width <= 0 || height <= 0) return;
         try {
+            Path file = CustomSkyAssets.directory().resolve(Path.of(filename).getFileName()).normalize();
+            if (!file.startsWith(CustomSkyAssets.directory().normalize())) {
+                fallback(graphics, x, y, width, height, "Invalid image");
+                return;
+            }
             if (!Files.isRegularFile(file) || !CustomSkyAssets.isValidPng(file)) {
-                release();
-                drawFallback(graphics, x, y, width, height, "Preview unavailable");
+                fallback(graphics, x, y, width, height, "Preview unavailable");
                 return;
             }
             FileTime modified = Files.getLastModifiedTime(file);
             long size = Files.size(file);
-            if (texture == null || !file.equals(cachedPath) || !modified.equals(cachedModified) || size != cachedSize) {
-                release();
-                try (InputStream input = Files.newInputStream(file)) {
-                    NativeImage image = NativeImage.read(input);
-                    imageWidth = image.getWidth();
-                    imageHeight = image.getHeight();
-                    texture = new DynamicTexture(() -> "Nebula Custom Sky Preview", image);
-                    Minecraft.getInstance().getTextureManager().register(ID, texture);
+            Entry entry = CACHE.get(filename);
+            if (entry == null || !entry.path().equals(file)
+                    || !entry.modified().equals(modified) || entry.size() != size) {
+                remove(filename);
+                entry = load(filename, file, modified, size);
+                if (entry == null) {
+                    fallback(graphics, x, y, width, height, "Preview load failed");
+                    return;
                 }
-                cachedPath = file;
-                cachedModified = modified;
-                cachedSize = size;
+                CACHE.put(filename, entry);
+                trimCache();
             }
             graphics.fill(x, y, x + width, y + height, 0xFF100B20);
-            float imageAspect = imageWidth / (float) imageHeight;
+            float imageAspect = entry.width() / (float) entry.height();
             float boxAspect = width / (float) height;
-            int drawWidth = width;
-            int drawHeight = height;
+            int drawWidth = width, drawHeight = height;
             if (imageAspect > boxAspect) drawHeight = Math.max(1, Math.round(width / imageAspect));
             else drawWidth = Math.max(1, Math.round(height * imageAspect));
             int dx = x + (width - drawWidth) / 2;
             int dy = y + (height - drawHeight) / 2;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, ID, dx, dy, 0f, 0f,
-                    drawWidth, drawHeight, imageWidth, imageHeight, imageWidth, imageHeight);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, entry.id(), dx, dy, 0f, 0f,
+                    drawWidth, drawHeight, entry.width(), entry.height(), entry.width(), entry.height());
             graphics.fill(x, y, x + width, y + 1, 0x995E3CA8);
             graphics.fill(x, y + height - 1, x + width, y + height, 0x995E3CA8);
             graphics.fill(x, y, x + 1, y + height, 0x995E3CA8);
             graphics.fill(x + width - 1, y, x + width, y + height, 0x995E3CA8);
-        } catch (Exception exception) {
-            release();
-            error = exception.getClass().getSimpleName();
-            drawFallback(graphics, x, y, width, height, "Preview load failed");
+        } catch (InvalidPathException | java.io.IOException | RuntimeException exception) {
+            fallback(graphics, x, y, width, height, "Preview unavailable");
         }
     }
 
-    private static void drawFallback(GuiGraphics graphics, int x, int y, int width, int height, String label) {
+    private static Entry load(String filename, Path file, FileTime modified, long size) throws java.io.IOException {
+        Identifier id = Identifier.fromNamespaceAndPath("nebulaclient", "custom_sky/preview/" + safeKey(filename));
+        try (InputStream input = Files.newInputStream(file)) {
+            NativeImage image = NativeImage.read(input);
+            int width = image.getWidth(), height = image.getHeight();
+            DynamicTexture texture;
+            try {
+                texture = new DynamicTexture(() -> "Nebula Sky Preview: " + filename, image);
+                Minecraft.getInstance().getTextureManager().register(id, texture);
+            } catch (RuntimeException | Error failure) {
+                image.close();
+                throw failure;
+            }
+            return new Entry(file, modified, size, id, texture, width, height);
+        }
+    }
+
+    private static String safeKey(String filename) {
+        return filename.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_.-]", "_");
+    }
+
+    private static void trimCache() {
+        while (CACHE.size() > MAX_CACHED) {
+            String eldest = CACHE.keySet().iterator().next();
+            remove(eldest);
+        }
+    }
+
+    private static void remove(String filename) {
+        Entry old = CACHE.remove(filename);
+        if (old != null) Minecraft.getInstance().getTextureManager().release(old.id());
+    }
+
+    private static void fallback(GuiGraphics graphics, int x, int y, int width, int height, String label) {
         graphics.fill(x, y, x + width, y + height, 0xFF100B20);
-        graphics.drawCenteredString(Minecraft.getInstance().font, label, x + width / 2, y + height / 2 - 4, 0xFFA99BC7);
+        graphics.drawCenteredString(Minecraft.getInstance().font, label,
+                x + width / 2, y + height / 2 - 4, 0xFFA99BC7);
     }
 
     public static void release() {
-        if (texture != null) {
-            Minecraft.getInstance().getTextureManager().release(ID);
-            texture = null;
-        }
-        cachedPath = null;
-        cachedModified = null;
-        cachedSize = -1L;
-        imageWidth = imageHeight = 0;
+        for (Entry entry : CACHE.values()) Minecraft.getInstance().getTextureManager().release(entry.id());
+        CACHE.clear();
     }
 
     public static void close() { release(); }
