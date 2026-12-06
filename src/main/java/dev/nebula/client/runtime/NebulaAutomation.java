@@ -842,6 +842,15 @@ public final class NebulaAutomation {
         return f.is(FluidTags.LAVA) || f.is(FluidTags.WATER);
     }
 
+    private static boolean lavaHazardNear(Minecraft mc, BlockPos pos) {
+        if (mc.level == null) return false;
+        if (mc.level.getFluidState(pos.below()).is(FluidTags.LAVA)) return true;
+        for (Direction side : Direction.Plane.HORIZONTAL) {
+            if (mc.level.getFluidState(pos.relative(side)).is(FluidTags.LAVA)) return true;
+        }
+        return false;
+    }
+
     private static void releaseWalk(Minecraft mc) {
         if (miningWalking && mc.options != null) {
             mc.options.keyUp.setDown(false);
@@ -1004,9 +1013,10 @@ public final class NebulaAutomation {
             clear.add(a); clear.add(a.above());
         }
 
-        // Never dig toward or walk into fluid, and never drop more than one block.
+        // Never dig toward fluid or approach exposed lava beside/below the route.
         for (BlockPos c : clear) {
-            if (fluidAt(mc, c) || fluidAt(mc, c.relative(dir)) || fluidAt(mc, c.above())) {
+            if (fluidAt(mc, c) || fluidAt(mc, c.relative(dir)) || fluidAt(mc, c.above())
+                    || lavaHazardNear(mc, c)) {
                 releaseWalk(mc);
                 if (miningGoal != null) miningUnsafeGoals.add(miningGoal.immutable());
                 miningGoal = null;
