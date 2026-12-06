@@ -22,8 +22,6 @@ public final class PvpModules {
     private static Mod mod(String name, String detail, Opt... opts) {
         // Keep runtime IDs stable for camel-cased combat modules whose handlers use snake_case.
         String id = switch (name) {
-            case "AnchorAura" -> "anchor_aura";
-            case "CrystalAura" -> "crystal_aura";
             default -> name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
         };
         return new Mod(id, name, detail, List.of(opts));
@@ -32,8 +30,6 @@ public final class PvpModules {
     public static final List<Opt> SHARED = List.of();
     /** Complete inventory, kept in the same order as combat-modules.zip. */
     public static final List<Mod> MODULES = List.of(
-        mod("AnchorAura", "Automatically places, charges, and activates respawn anchors near valid targets where vanilla anchor explosions are enabled.",
-            num("anchoraura_radius", "Target warning range", 6, 2, 12, " blocks")),
         mod("AntiAnvil", "Places obsidian below an anvil positioned above the player.",
             num("antianvil_radius", "Vertical scan range", 6, 2, 12, " blocks")),
         mod("AntiBed", "Places string at selected player-height positions and breaks a bed directly above the player.",
@@ -122,6 +118,12 @@ public final class PvpModules {
             num("bowaimbot_radius", "Target range", 24, 4, 64, " blocks"),
             flag("bowaimbot_players", "Target players", true),
             flag("bowaimbot_hostiles", "Target hostile mobs", true)),
+        mod("AimAssist", "Smooth visible aim assistance for close-range melee while holding a sword or axe and attacking.",
+            num("aimassist_radius", "Target range", 4, 2, 8, " blocks"),
+            num("aimassist_strength", "Aim strength", 35, 5, 100, " percent"),
+            num("aimassist_fov", "Aim field of view", 100, 10, 180, " degrees"),
+            flag("aimassist_players", "Target players", true),
+            flag("aimassist_hostiles", "Target hostile mobs", false)),
         mod("BowSpam", "Automatically charges and releases a held bow and fires loaded held crossbows using normal vanilla item interactions.",
             num("bowspam_charge", "Bow charge", 5, 4, 20, " ticks"),
             flag("bowspam_only_right_click", "Only activate while holding right-click", false),
@@ -153,12 +155,6 @@ public final class PvpModules {
             num("criticals_mode", "Mode (0 off, 1 packet, 2 updated NCP, 3 old NCP, 4 vanilla jump)", 4, 0, 4, ""),
             flag("criticals_mace", "Always perform mace smash packet sequence", true),
             num("criticals_extra_height", "Additional mace height", 0, 0, 100, " x0.01 blocks")),
-        mod("CrystalAura", "Automatically places and breaks end crystals on valid obsidian/bedrock bases using visible vanilla interactions; obeys vanilla reach and server rules.",
-            num("crystalaura_radius", "Target range", 6, 2, 12, " blocks"),
-            num("crystalaura_cps", "Auto Click CPS", 8, 1, 20, " CPS"),
-            num("crystalaura_swap_delay", "Swap delay", 1, 0, 6, " ticks"),
-            flag("crystalaura_players", "Target players", true),
-            flag("crystalaura_hostiles", "Target hostile mobs", false)),
         mod("Hitboxes", "Expands local entity pick radii for selected entity classes; this is client-side targeting only and does not change server hitboxes.",
             num("hitboxes_expand", "Hitbox expansion", 50, 0, 300, " x0.01 blocks"),
             flag("hitboxes_players", "Target players", true),
