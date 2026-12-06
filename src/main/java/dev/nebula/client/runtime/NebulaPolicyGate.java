@@ -9,9 +9,9 @@ import net.minecraft.client.multiplayer.ServerData;
 import java.util.Locale;
 
 /**
- * Server Policy Gate. Auto / Trigger Bot / Macro modules only run in singleplayer, on a LAN
- * world hosted by this client, or on a multiplayer server the user put on the allowlist
- * because that server's rules permit such tools. Nothing here hides or disguises anything.
+ * Client automation policy gate. Enables modules while the player is in a loaded world;
+ * remote servers remain authoritative and may reject or correct client interactions.
+ * Nothing here hides or disguises automation or grants server-side permissions.
  */
 public final class NebulaPolicyGate {
     public record Status(boolean allowed, String text) {}
@@ -42,13 +42,13 @@ public final class NebulaPolicyGate {
         return server == null || server.ip == null ? "" : normalize(server.ip);
     }
 
-    /** True only after the user explicitly confirms that this server permits the tools. */
+    /** Legacy allowlist lookup for UI/config compatibility; it does not control runtime access. */
     public static boolean currentServerApproved() {
         String address = currentAddress();
         return !address.isEmpty() && isAllowlisted(address);
     }
 
-    /** Approve the automatically detected current server; never accepts a typed address. */
+    /** Add the automatically detected server to the legacy allowlist; runtime access does not depend on it. */
     public static boolean approveCurrentServer() {
         String address = currentAddress();
         return !address.isEmpty() && addToAllowlist(address);
