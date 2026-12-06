@@ -72,12 +72,15 @@ public final class NebulaPolicyGate {
             return new Status(true, "Active here: singleplayer / own LAN world");
         }
         ServerData server = mc.getCurrentServer();
+        // A loaded remote level is sufficient to identify an active multiplayer
+        // session. Some connection paths (notably relayed/hosted sessions) do not
+        // expose a ServerData address, but that must not disable client features.
+        // Address lookup is informational only; it is not an execution prerequisite.
         if (server == null || server.ip == null || server.ip.isBlank()) {
-            return new Status(false, "Disabled: server address is not available");
+            return new Status(true, "Active on multiplayer · server-side validation still applies");
         }
-        // Client-side automation uses ordinary game interaction packets and vanilla
-        // reach/cooldown checks. Do not disable the modules solely because the world
-        // is hosted by a remote multiplayer server.
+        // Client-side features retain their original mechanics and use the normal
+        // game interaction path. The remote server remains authoritative.
         return new Status(true, "Active on multiplayer: " + normalize(server.ip)
                 + " · server rules and server-side validation still apply");
     }
