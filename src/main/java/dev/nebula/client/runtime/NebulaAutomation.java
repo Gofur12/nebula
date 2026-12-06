@@ -40,7 +40,9 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 
@@ -107,6 +109,7 @@ public final class NebulaAutomation {
     private static boolean miningWalking;
     private static BlockPos miningTarget;
     private static BlockPos miningGoal;
+    private static final Set<BlockPos> miningUnsafeGoals = new HashSet<>();
     private static int miningScanWait;
     private static volatile String miningStatus = "Off";
 
@@ -847,6 +850,7 @@ public final class NebulaAutomation {
         if (miningTarget != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
         miningTarget = null;
         miningGoal = null;
+        miningUnsafeGoals.clear();
         miningScanWait = 0;
         miningStarted = false;
     }
@@ -864,7 +868,7 @@ public final class NebulaAutomation {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (dx * dx + dy * dy + dz * dz > radiusSq) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
-                    if (!wantedOre(level.getBlockState(pos), mask)) continue;
+                    if (!wantedOre(level.getBlockState(pos), mask) || miningUnsafeGoals.contains(pos)) continue;
                     double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
                     if (distance < nearestDistance) {
                         nearest = pos.immutable();
@@ -983,7 +987,13 @@ public final class NebulaAutomation {
         }
         BlockPos floor = dy < 0 ? a.below(2) : (up ? a : a.below());
         if (fluidAt(mc, floor) || !level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)) {
-            stopModule(mc, AUTO_MINING, "Auto Mining", "no safe floor ahead");
+            // Do not walk into a drop. Keep Auto Mining enabled and skip this unreachable ore,
+            // then continue scanning for another selected ore with a safe route.
+            releaseWalk(mc);
+            if (miningGoal != null) miningUnsafeGoals.add(miningGoal.immutable());
+            miningGoal = null;
+            miningScanWait = 0;
+            miningStatus = "Searching another ore (unsafe path skipped)";
             return;
         }
 
