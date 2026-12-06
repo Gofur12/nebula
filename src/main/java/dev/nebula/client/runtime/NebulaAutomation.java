@@ -319,7 +319,7 @@ public final class NebulaAutomation {
 
     private static void startMacro(Minecraft mc, String id) {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) return;
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) return;
         if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
         if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
         if (!macro.isEmpty()) { say(mc, "A macro is already running"); return; }
@@ -354,7 +354,7 @@ public final class NebulaAutomation {
     public static void runMacro(String id) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) return;
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) return;
         if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
         if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
         // The Macro page itself is a screen; close it before the first macro tick.
@@ -368,7 +368,7 @@ public final class NebulaAutomation {
     private static void tickAutoCrystalMacro(Minecraft mc) {
         boolean active = enabled(MACRO_CRYSTAL) && mc.player != null && mc.level != null
                 && mc.gameMode != null && mc.getConnection() != null && mc.options != null
-                && mc.player.isAlive() && !mc.player.isSpectator()
+                && mc.player.isAlive() && !mc.player.isSpectator() && mc.player.level() == mc.level
                 && mc.screen == null && mc.options.keyUse.isDown();
         if (!active) {
             crystalMacroClickWait = 0;
@@ -497,7 +497,7 @@ public final class NebulaAutomation {
 
     private static boolean placeMacroObsidian(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             abortMacro(mc, "Multiplayer session ended");
             return false;
         }
@@ -526,7 +526,7 @@ public final class NebulaAutomation {
 
     private static boolean placeMacroCrystal(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             abortMacro(mc, "Multiplayer session ended");
             return false;
         }
@@ -559,7 +559,7 @@ public final class NebulaAutomation {
 
     private static boolean attackMacroCrystal(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             abortMacro(mc, "Multiplayer session ended");
             return false;
         }
