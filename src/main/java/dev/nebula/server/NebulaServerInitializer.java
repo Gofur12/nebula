@@ -5,6 +5,12 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.resources.Identifier;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +29,9 @@ public final class NebulaServerInitializer implements ModInitializer {
     private static final Set<UUID> GOD_MODE = new HashSet<>();
     private static final Map<UUID, AbilitiesState> FLIGHT_ORIGINAL = new HashMap<>();
     private static final Set<UUID> SURVIVAL_FLIGHT = new HashSet<>();
+    private static final Set<UUID> RUN_FAST = new HashSet<>();
+    private static final Set<UUID> ANTI_FALL = new HashSet<>();
+    private static final Identifier RUN_FAST_MODIFIER = Identifier.fromNamespaceAndPath("nebulaclient", "server_run_fast");
 
     private record AbilitiesState(boolean mayfly, boolean flying) {}
 
@@ -72,16 +81,80 @@ public final class NebulaServerInitializer implements ModInitializer {
                                                             "Nebula Survival Flight " + (enabled ? "enabled" : "disabled")
                                                                     + " for " + player.getGameProfile().name()), true);
                                                     return 1;
-                                                }))))));
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-                !(entity instanceof ServerPlayer player) || !GOD_MODE.contains(player.getUUID()));
+                                                }))))
+                        .then(Commands.literal("runfast")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+                                                    if (enabled) RUN_FAST.add(player.getUUID());
+                                                    else RUN_FAST.remove(player.getUUID());
+                                                    applyRunFast(player, enabled);
+                                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                                                            "Nebula Run Fast " + (enabled ? "enabled" : "disabled")
+                                                                    + " for " + player.getGameProfile().name()), true);
+                                                    return 1;
+                                                }))))
+                        .then(Commands.literal("antifall")
+                                .then(Commands.argument("player", EntityArgument.player())
+                                        .then(Commands.argument("enabled", BoolArgumentType.bool())
+                                                .executes(ctx -> {
+                                                    ServerPlayer player = EntityArgument.getPlayer(ctx, "player");
+                                                    boolean enabled = BoolArgumentType.getBool(ctx, "enabled");
+                                                    if (enabled) ANTI_FALL.add(player.getUUID());
+                                                    else ANTI_FALL.remove(player.getUUID());
+                                                    ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
+                                                            "Nebula Anti Fall " + (enabled ? "enabled" : "disabled")
+                                                                    + " for " + player.getGameProfile().name()), true);
+                                                    return 1;
+                                                })))));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
+            if (!(entity instanceof ServerPlayer player)) return true;
+            UUID id = player.getUUID();
+            return !GOD_MODE.contains(id)
+                    && !(ANTI_FALL.contains(id) && source.is(DamageTypeTags.IS_FALL));
+        });
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            UUID id = handler.player.getUUID();
+            GOD_MODE.remove(id);
+            ANTI_FALL.remove(id);
+            SURVIVAL_FLIGHT.remove(id);
+            RUN_FAST.remove(id);
+            restoreFlight(handler.player);
+            applyRunFast(handler.player, false);
+        });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (SURVIVAL_FLIGHT.contains(player.getUUID()) && !player.getAbilities().mayfly) {
-                    player.getAbilities().mayfly = true;
+                UUID id = player.getUUID();
+                if (SURVIVAL_FLIGHT.contains(id)) {
+                    if (!player.getAbilities().mayfly) player.getAbilities().mayfly = true;
+                    if (!player.getAbilities().flying) player.getAbilities().flying = true;
                     player.onUpdateAbilities();
                 }
+                if (RUN_FAST.contains(id)) applyRunFast(player, true);
             }
         });
+    }
+
+    private static void applyRunFast(ServerPlayer player, boolean enabled) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) return;
+        if (enabled) {
+            if (!speed.hasModifier(RUN_FAST_MODIFIER)) {
+                speed.addOrUpdateTransientModifier(new AttributeModifier(
+                        RUN_FAST_MODIFIER, 0.20, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            }
+        } else {
+            speed.removeModifier(RUN_FAST_MODIFIER);
+        }
+    }
+
+    private static void restoreFlight(ServerPlayer player) {
+        AbilitiesState original = FLIGHT_ORIGINAL.remove(player.getUUID());
+        if (original == null) return;
+        player.getAbilities().mayfly = original.mayfly();
+        player.getAbilities().flying = original.flying() && original.mayfly();
+        player.onUpdateAbilities();
     }
 }
