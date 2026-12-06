@@ -77,10 +77,10 @@ public final class ModulePage {
             e("Movement Statistics", "Speed, direction and fall status"),
             e("Auto Jump", "Use Minecraft's native auto-jump option"),
             e("Triple Jump", "Two extra client-side jumps; multiplayer servers may correct movement"),
-            e("Run Fast", "20% movement-speed boost in integrated single-player only"),
-            e("Survival Flight", "Single-player flight; multiplayer requires flight permission from the server"),
-            e("God Mode", "Cancel player damage in integrated single-player only"),
-            e("Anti Fall", "Prevent fall damage in integrated single-player only"),
+            e("Run Fast", "20% speed boost in integrated single-player; remote servers need the Nebula server mod"),
+            e("Survival Flight", "Single-player flight; remote servers need the Nebula server mod and an operator grant"),
+            e("God Mode", "Cancel player damage in integrated single-player; remote servers need the Nebula server mod and an operator grant"),
+            e("Anti Fall", "Prevent fall damage in integrated single-player; remote servers need the Nebula server mod"),
             e("Entity Control", "Control supported rideable entities with speed and flight")
         ),
         Page.PLAYER, List.of(
@@ -523,7 +523,7 @@ public final class ModulePage {
         ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
         ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(0x70D9FF, 0.86f));
         cy += 17;
-        cy = ui.paragraph("Modules use live client hooks and player/world data. God Mode, Anti Fall, Run Fast and Survival Flight use integrated single-player authority. Client-side movement effects may be corrected by multiplayer servers. Starter Kit is single-player only.",
+        cy = ui.paragraph("Modules use live client hooks and player/world data. God Mode, Anti Fall, Run Fast and Survival Flight are applied by the integrated single-player server. On remote multiplayer, these toggles do not grant server authority: the server must install Nebula and apply supported permissions. Starter Kit is single-player only.",
                 px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.78f));
         cy += 4;
 
