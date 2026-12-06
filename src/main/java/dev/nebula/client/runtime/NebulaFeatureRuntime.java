@@ -82,6 +82,7 @@ public final class NebulaFeatureRuntime {
     }
 
     private static void tick(Minecraft mc) {
+        if (mc == null) return;
         NebulaConfig cfg = NebulaConfig.get();
         if (mc.player == null || mc.level == null || mc.getConnection() == null
                 || mc.gameMode == null || !mc.player.isAlive()) {
@@ -208,7 +209,8 @@ public final class NebulaFeatureRuntime {
     }
 
     private static void updateAutomaticPerformance(Minecraft mc, NebulaConfig cfg) {
-        if (mc.options == null || System.currentTimeMillis() - lastAutoTune < 2000) return;
+        if (mc == null || mc.options == null || cfg == null
+                || System.currentTimeMillis() - lastAutoTune < 2000) return;
         lastAutoTune = System.currentTimeMillis();
         int fps = mc.getFps();
         boolean autoRender = enabled("automatic_render_distance");
@@ -261,8 +263,16 @@ public final class NebulaFeatureRuntime {
     }
 
     private static void updateMovement(Minecraft mc) {
+        if (mc == null) return;
         var player = mc.player;
-        if (player == null || mc.options == null) return;
+        if (player == null || mc.options == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !player.isAlive()) {
+            jumpWasDown = false;
+            sprintWasDown = false;
+            sprintLatched = false;
+            extraJumps = 0;
+            return;
+        }
         // A GUI owns keyboard focus: movement assists must not latch keys or
         // alter sprint/jump state until the player returns to the world.
         boolean controlsActive = mc.screen == null && player.isAlive()
@@ -333,7 +343,8 @@ public final class NebulaFeatureRuntime {
     }
 
     private static void updateDamageFlash(Minecraft mc) {
-        if (mc.player == null || mc.level == null || mc.getConnection() == null) return;
+        if (mc == null || mc.player == null || mc.level == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.level() != mc.level) return;
         int health = Math.round(mc.player.getHealth());
         if (lastHealth >= 0 && health < lastHealth) damageFlashUntil = System.currentTimeMillis() + 350;
         lastHealth = health;
@@ -366,12 +377,13 @@ public final class NebulaFeatureRuntime {
     }
 
     public static int ping(Minecraft mc) {
-        if (mc.player == null || mc.getConnection() == null) return -1;
+        if (mc == null || mc.player == null || mc.getConnection() == null) return -1;
         PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
         return info == null ? -1 : info.getLatency();
     }
 
     public static int count(Inventory inv, Item item) {
+        if (inv == null || item == null) return 0;
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             var stack = inv.getItem(i);
@@ -381,6 +393,7 @@ public final class NebulaFeatureRuntime {
     }
 
     public static int potionCount(Inventory inv) {
+        if (inv == null) return 0;
         int total = 0;
         for (int i = 0; i < inv.getContainerSize(); i++) {
             var stack = inv.getItem(i);
