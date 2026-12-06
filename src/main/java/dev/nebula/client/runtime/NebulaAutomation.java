@@ -433,7 +433,7 @@ public final class NebulaAutomation {
     private static void tickMacro(Minecraft mc) {
         if (macro.isEmpty()) return;
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             abortMacro(mc, "Multiplayer session ended");
             return;
         }
@@ -603,7 +603,7 @@ public final class NebulaAutomation {
     private static void tickTriggerBot(Minecraft mc) {
         if (!enabled(TRIGGER_BOT)) { triggerStatus = "Off"; targetTicks = 0; return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             triggerStatus = "Waiting for multiplayer session";
             targetTicks = 0;
             lastTargetId = Integer.MIN_VALUE;
@@ -702,7 +702,7 @@ public final class NebulaAutomation {
             return;
         }
         if (mc.player==null || mc.level==null || mc.gameMode==null || mc.getConnection()==null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level()!=mc.level) {
             releaseFarmWalk(mc);
             if (farmBreaking != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
             farmBreaking = null;
@@ -982,7 +982,7 @@ public final class NebulaAutomation {
         var p = mc.player;
         var level = mc.level;
         if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
-                || !p.isAlive() || p.isSpectator()) {
+                || !p.isAlive() || p.isSpectator() || p.level() != level) {
             releaseWalk(mc);
             if (mc.gameMode != null && miningTarget != null) mc.gameMode.stopDestroyBlock();
             miningTarget = null;
@@ -1188,7 +1188,7 @@ public final class NebulaAutomation {
         var p = mc.player;
         var level = mc.level;
         if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.options == null || !p.isAlive() || p.isSpectator()) {
+                || mc.options == null || !p.isAlive() || p.isSpectator() || p.level() != level) {
             if (crystalPhase != 0) resetCrystal(mc);
             crystalStatus = "Waiting for multiplayer session";
             return;
