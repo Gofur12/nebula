@@ -855,12 +855,14 @@ public final class NebulaAutomation {
         miningStarted = false;
     }
 
-    /** Finds the nearest selected ore anywhere in the loaded search cube around the player. */
+    /** Prefers selected ores with an unobstructed line of sight, then falls back to the nearest loaded ore. */
     private static BlockPos scanForOre(Minecraft mc, int mask, int radius) {
         var level = mc.level;
         Vec3 eye = mc.player.getEyePosition();
         BlockPos base = BlockPos.containing(eye);
-        BlockPos nearest = null;
+        BlockPos nearestVisible = null;
+        BlockPos nearestAny = null;
+        double visibleDistance = Double.MAX_VALUE;
         double nearestDistance = Double.MAX_VALUE;
         int radiusSq = radius * radius;
         for (int dx = -radius; dx <= radius; dx++) {
@@ -871,13 +873,17 @@ public final class NebulaAutomation {
                     if (!wantedOre(level.getBlockState(pos), mask) || miningUnsafeGoals.contains(pos)) continue;
                     double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
                     if (distance < nearestDistance) {
-                        nearest = pos.immutable();
+                        nearestAny = pos.immutable();
                         nearestDistance = distance;
+                    }
+                    if (distance < visibleDistance && visible(mc, pos)) {
+                        nearestVisible = pos.immutable();
+                        visibleDistance = distance;
                     }
                 }
             }
         }
-        return nearest;
+        return nearestVisible != null ? nearestVisible : nearestAny;
     }
 
     private static void tickAutoMining(Minecraft mc) {
@@ -918,15 +924,18 @@ public final class NebulaAutomation {
             }
         }
 
-        // Goal ore: keep it until it is mined, otherwise search (not every tick).
+        // Re-scan periodically even while travelling. A newly visible ore takes priority
+        // over an older hidden goal, preventing the miner from walking past exposed ore.
         if (miningGoal != null && !wantedOre(level.getBlockState(miningGoal), cfg.miningOres)) miningGoal = null;
-        if (miningGoal == null) {
-            if (miningScanWait > 0) {
-                miningScanWait--;
-            } else {
-                miningGoal = scanForOre(mc, cfg.miningOres, cfg.miningSearchRadius);
-                miningScanWait = 30;
+        if (miningScanWait > 0) {
+            miningScanWait--;
+        } else {
+            BlockPos candidate = scanForOre(mc, cfg.miningOres, cfg.miningSearchRadius);
+            if (candidate != null && (miningGoal == null
+                    || (visible(mc, candidate) && !visible(mc, miningGoal)))) {
+                miningGoal = candidate;
             }
+            miningScanWait = miningGoal == null ? 10 : 8;
         }
 
         // Ore in reach: mine it.
