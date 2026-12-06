@@ -605,7 +605,7 @@ public final class NebulaPvp {
         // If no replacement for that piece is available, move it out before upgrading
         // a different slot; if its own replacement is best, equip that replacement first.
         if (brokenArmorMenuSlot >= 0 && brokenArmorInventorySlot >= 0
-                && (selectedInventorySlot < 0 || selectedSortScore > -1) && PvpUtil.claim()) {
+                && (selectedInventorySlot < 0 || selectedSortScore > -1) && PvpUtil.claimBatch(2, 3)) {
             int container = mc.player.inventoryMenu.containerId;
             mc.gameMode.handleInventoryMouseClick(container, brokenArmorMenuSlot, 0, ClickType.PICKUP, mc.player);
             mc.gameMode.handleInventoryMouseClick(container, brokenArmorInventorySlot, 0, ClickType.PICKUP, mc.player);
@@ -617,7 +617,7 @@ public final class NebulaPvp {
             STATUS.put(id, "Armor is already best available");
             return;
         }
-        if (!PvpUtil.claim()) { STATUS.put(id, "Waiting for action slot"); return; }
+        if (!PvpUtil.claimBatch(3, 3)) { STATUS.put(id, "Waiting for action slots"); return; }
         int sourceMenuSlot = selectedInventorySlot < 9 ? 36 + selectedInventorySlot : selectedInventorySlot;
         int container = mc.player.inventoryMenu.containerId;
         mc.gameMode.handleInventoryMouseClick(container, sourceMenuSlot, 0, ClickType.PICKUP, mc.player);
