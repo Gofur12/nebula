@@ -536,6 +536,26 @@ public final class NebulaConfig {
         if (moduleKeys == null) moduleKeys = new LinkedHashMap<>();
         if (performancePreset == null) performancePreset = "Custom";
         if (moduleStates == null) moduleStates = new LinkedHashMap<>();
+        // Migrate the original catalogue-generated IDs to runtime handler IDs.
+        Map<String, String> legacyCombatIds = Map.ofEntries(
+                Map.entry("antianvil", "anti_anvil"), Map.entry("antibed", "anti_bed"),
+                Map.entry("autoanvil", "auto_anvil"), Map.entry("autoarmor", "auto_armor"),
+                Map.entry("autocity", "auto_city"), Map.entry("autototem", "auto_totem"),
+                Map.entry("autotrap", "auto_trap"), Map.entry("autoweapon", "auto_weapon"),
+                Map.entry("autoweb", "auto_web"), Map.entry("bedaura", "bed_aura"),
+                Map.entry("holefiller", "hole_filler"), Map.entry("killaura", "kill_aura"),
+                Map.entry("selfanvil", "self_anvil"), Map.entry("selftrap", "self_trap"),
+                Map.entry("selfweb", "self_web"));
+        legacyCombatIds.forEach((oldId, newId) -> {
+            Boolean oldState = moduleStates.remove(oldId);
+            if (oldState != null) moduleStates.putIfAbsent(newId, oldState);
+            if (favoriteModules != null && favoriteModules.remove(oldId)) favoriteModules.add(newId);
+            if (recentModules != null) {
+                for (int i = 0; i < recentModules.size(); i++) {
+                    if (oldId.equals(recentModules.get(i))) recentModules.set(i, newId);
+                }
+            }
+        });
         // Useful, low-noise defaults for the live in-game status panel.
         moduleStates.putIfAbsent("health_hud", true);
         moduleStates.putIfAbsent("coordinates", true);
