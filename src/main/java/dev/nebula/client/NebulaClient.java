@@ -10,6 +10,7 @@ import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
+import dev.nebula.client.visual.mining.OreScannerRenderer;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.runtime.NebulaServerFeatures;
@@ -38,6 +39,7 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
+        OreScannerRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
