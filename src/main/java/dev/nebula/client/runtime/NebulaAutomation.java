@@ -318,7 +318,8 @@ public final class NebulaAutomation {
     // ------------------------------------------------------------------ macros
 
     private static void startMacro(Minecraft mc, String id) {
-        if (mc.player == null) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) return;
         if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
         if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
         if (!macro.isEmpty()) { say(mc, "A macro is already running"); return; }
@@ -352,7 +353,8 @@ public final class NebulaAutomation {
 
     public static void runMacro(String id) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) return;
         if (!enabled(id)) { say(mc, "Macro is OFF. Enable it first."); return; }
         if (!NebulaPolicyGate.allowed()) { say(mc, NebulaPolicyGate.status().text()); return; }
         // The Macro page itself is a screen; close it before the first macro tick.
@@ -745,8 +747,9 @@ public final class NebulaAutomation {
             if (!level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
                 farmReplant=null; farmStatus="Active: harvested; no farmland to replant"; return;
             }
-            if (p.containerMenu != p.inventoryMenu || mc.getConnection() == null) {
-                farmStatus="Waiting: close container before inventory swap";
+            if (p.containerMenu != p.inventoryMenu || mc.getConnection() == null
+                    || !p.inventoryMenu.getCarried().isEmpty()) {
+                farmStatus="Waiting: close container and empty cursor before inventory swap";
                 return;
             }
             Inventory inventory=p.getInventory();
