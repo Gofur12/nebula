@@ -141,6 +141,8 @@ public final class NebulaPacketRuntime {
     /** Incoming packet equivalent of Meteor's PacketEvent.Receive. */
     public static boolean onReceive(Packet<?> packet, Connection connection) {
         Minecraft mc = Minecraft.getInstance();
+        if (connection == null || mc.getConnection() == null
+                || mc.getConnection().getConnection() != connection) return true;
         if (enabled("server_spoof") && option("server_spoof_resource_pack", false)
                 && packet instanceof ClientboundResourcePackPushPacket pack) {
             try {
