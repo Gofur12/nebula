@@ -66,7 +66,7 @@ public final class NebulaAutomation {
     }
 
     // ---- keybinds (unbound by default; they appear in Minecraft's Controls under "Nebula Client") ----
-    private static KeyMapping keyPanic, keyTrigger, keyCrystal, keyMace, keyAnchor, keyFarm, keyMining, keyCrystalAssist;
+    private static KeyMapping keyPanic, keyTrigger, keyFarm, keyMining;
 
     /** One rebindable key per module; shown on the Nebula Keybind page. */
     public record KeyEntry(String id, String label, KeyMapping mapping) {}
@@ -124,10 +124,13 @@ public final class NebulaAutomation {
         keyTrigger = key(TRIGGER_BOT, "Trigger Bot");
         keyFarm = key(AUTO_FARM, "Auto Farm");
         keyMining = key(AUTO_MINING, "Auto Mining");
-        keyCrystalAssist = key(CRYSTAL_ASSIST, "Crystal Assist");
-        keyCrystal = key(MACRO_CRYSTAL, "Macro End Crystal");
-        keyMace = key(MACRO_MACE, "Macro Mace");
-        keyAnchor = key(MACRO_ANCHOR, "Macro Respawn Anchor");
+        // Legacy macro modules were removed; clear persisted toggles and do not register their keybinds.
+        NebulaConfig cfg = NebulaConfig.get();
+        cfg.moduleStates.put(MACRO_CRYSTAL, false);
+        cfg.moduleStates.put(MACRO_MACE, false);
+        cfg.moduleStates.put(MACRO_ANCHOR, false);
+        cfg.moduleStates.put(CRYSTAL_ASSIST, false);
+        NebulaConfig.save();
         restoreKeys();
         ClientTickEvents.END_CLIENT_TICK.register(NebulaAutomation::tick);
     }
@@ -200,12 +203,9 @@ public final class NebulaAutomation {
                 miningStatus = blocked;
                 return;
             }
-            tickMacro(mc);
-            tickAutoCrystalMacro(mc);
             tickTriggerBot(mc);
             tickAutoFarm(mc);
             tickAutoMining(mc);
-            tickCrystalAssist(mc);
             NebulaPvp.tick(mc);
         } catch (Throwable t) {
             // One log line, then the automation modules switch themselves off.
@@ -231,10 +231,6 @@ public final class NebulaAutomation {
         while (keyTrigger.consumeClick()) toggle(mc, TRIGGER_BOT, "Trigger Bot");
         while (keyFarm.consumeClick()) toggle(mc, AUTO_FARM, "Auto Farm");
         while (keyMining.consumeClick()) toggle(mc, AUTO_MINING, "Auto Mining");
-        while (keyCrystalAssist.consumeClick()) toggle(mc, CRYSTAL_ASSIST, "Crystal Assist");
-        while (keyCrystal.consumeClick()) startMacro(mc, MACRO_CRYSTAL);
-        while (keyMace.consumeClick()) startMacro(mc, MACRO_MACE);
-        while (keyAnchor.consumeClick()) startMacro(mc, MACRO_ANCHOR);
     }
 
     private static void toggle(Minecraft mc, String id, String label) {
