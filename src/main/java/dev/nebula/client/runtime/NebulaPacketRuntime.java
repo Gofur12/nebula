@@ -173,7 +173,8 @@ public final class NebulaPacketRuntime {
     public static boolean isSilentAcceptResourcePack() { return silentAcceptResourcePack; }
 
     private static void sendCriticalPositions(Minecraft mc, double... heights) {
-        if (mc == null || mc.player == null || mc.getConnection() == null) return;
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return;
         for (double height : heights) {
             mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(
                     mc.player.getX(), mc.player.getY() + height, mc.player.getZ(), false, false));
@@ -183,7 +184,7 @@ public final class NebulaPacketRuntime {
     private static void tickEntityControl(Minecraft mc) {
         if (!enabled("entity_control") || mc.player == null || mc.level == null
                 || mc.gameMode == null || mc.getConnection() == null || mc.options == null
-                || mc.screen != null || !mc.player.isAlive()) return;
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) return;
         Entity vehicle = mc.player.getVehicle();
         if (vehicle == null || vehicle.getControllingPassenger() != mc.player) return;
         String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(vehicle.getType()).toString();
