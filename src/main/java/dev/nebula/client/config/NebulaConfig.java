@@ -150,6 +150,7 @@ public final class NebulaConfig {
     public List<String> triggerFriends = new ArrayList<>();
     public int macroStepDelay = 2;          // 1..20 ticks between macro steps
     public int farmRadius = 6;              // 1..12 blocks searched around the player
+    public int farmCrops = 0xF;              // bitmask: wheat, carrots, potatoes, beetroot
     public int miningDirection = 0;         // explore direction: 0 N, 1 E, 2 S, 3 W
     public int miningOres = (1 << 1) | (1 << 6);  // bitmask: coal, iron, copper, gold, redstone, lapis, diamond, emerald
     public int miningSearchRadius = 16;     // 8..24 blocks
@@ -320,6 +321,7 @@ public final class NebulaConfig {
         triggerFriends = new ArrayList<>();
         macroStepDelay = d.macroStepDelay;
         farmRadius = d.farmRadius;
+        farmCrops = d.farmCrops;
         miningDirection = d.miningDirection;
         miningOres = d.miningOres;
         miningSearchRadius = d.miningSearchRadius;
@@ -436,6 +438,7 @@ public final class NebulaConfig {
         triggerFriends = p.triggerFriends == null ? new ArrayList<>() : new ArrayList<>(p.triggerFriends);
         macroStepDelay = p.macroStepDelay;
         farmRadius = p.farmRadius;
+        farmCrops = p.farmCrops;
         miningDirection = p.miningDirection;
         miningOres = p.miningOres;
         miningSearchRadius = p.miningSearchRadius;
@@ -519,6 +522,7 @@ public final class NebulaConfig {
         triggerMaxDistance = clamp(triggerMaxDistance, 1, 3);
         macroStepDelay = clamp(macroStepDelay, 1, 20);
         farmRadius = clamp(farmRadius, 1, 12);
+        farmCrops &= 0xF;
         miningSearchRadius = clamp(miningSearchRadius, 8, 24);
         miningOres &= 0xFF;
         miningDirection = clamp(miningDirection, 0, 3);
