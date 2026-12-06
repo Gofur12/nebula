@@ -344,6 +344,10 @@ public final class NebulaPvp {
                 && net.minecraft.world.item.CrossbowItem.isCharged(held)) {
             int delay = PvpModules.get("bowspam_crossbow_delay");
             if (bowSpamCrossbowTicks++ >= delay) {
+                if (!PvpUtil.claim()) {
+                    STATUS.put(id, "Crossbow ready; waiting for action slot");
+                    return;
+                }
                 mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
                 bowSpamCrossbowTicks = 0;
                 STATUS.put(id, "Fired loaded crossbow");
@@ -377,6 +381,10 @@ public final class NebulaPvp {
                 STATUS.put(id, "Released bow shot");
             } else STATUS.put(id, "Charging bow");
         } else {
+            if (!PvpUtil.claim()) {
+                STATUS.put(id, "Ready to draw; waiting for action slot");
+                return;
+            }
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             bowSpamStartedBowUse = mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW);
             STATUS.put(id, bowSpamStartedBowUse ? "Starting bow draw" : "Bow draw was rejected");
