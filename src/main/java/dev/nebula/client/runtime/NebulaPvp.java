@@ -713,8 +713,8 @@ public final class NebulaPvp {
                 || !(entity instanceof LivingEntity target) || !target.isAlive()) return;
 
         Inventory inv = mc.player.getInventory();
-        int swordSlot = inv.getSelectedSlot();
-        int axeSlot = inv.getSelectedSlot();
+        int swordSlot = -1;
+        int axeSlot = -1;
         double swordDamage = 0.0;
         double axeDamage = 0.0;
         for (int i = 0; i < 9; i++) {
@@ -736,12 +736,18 @@ public final class NebulaPvp {
         double threshold = PvpModules.get("autoweapon_threshold");
         int selected = inv.getSelectedSlot();
         int desired = selected;
-        if (preferred == 0) {
-            if (threshold > axeDamage - swordDamage) desired = swordSlot;
-            else if (threshold < axeDamage - swordDamage) desired = axeSlot;
-        } else {
-            if (threshold > swordDamage - axeDamage) desired = axeSlot;
-            else if (threshold < swordDamage - axeDamage) desired = swordSlot;
+        // Always use an available weapon class; apply the preference threshold only
+        // when both a sword and an axe are actually present and usable.
+        if (swordSlot < 0 && axeSlot >= 0) desired = axeSlot;
+        else if (axeSlot < 0 && swordSlot >= 0) desired = swordSlot;
+        else if (swordSlot >= 0 && axeSlot >= 0) {
+            if (preferred == 0) {
+                if (axeDamage - swordDamage > threshold) desired = axeSlot;
+                else desired = swordSlot;
+            } else {
+                if (swordDamage - axeDamage > threshold) desired = swordSlot;
+                else desired = axeSlot;
+            }
         }
         if (desired >= 0 && desired < 9 && desired != selected) {
             inv.setSelectedSlot(desired);
