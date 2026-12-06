@@ -365,8 +365,9 @@ public final class NebulaAutomation {
 
     private static void tickAutoCrystalMacro(Minecraft mc) {
         boolean active = enabled(MACRO_CRYSTAL) && mc.player != null && mc.level != null
-                && mc.gameMode != null && mc.screen == null && mc.options != null
-                && mc.options.keyUse.isDown();
+                && mc.gameMode != null && mc.getConnection() != null && mc.options != null
+                && mc.player.isAlive() && !mc.player.isSpectator()
+                && mc.screen == null && mc.options.keyUse.isDown();
         if (!active) {
             crystalMacroClickWait = 0;
             crystalMacroUseLatch = false;
@@ -466,7 +467,10 @@ public final class NebulaAutomation {
                         if (++macroAttackWaitTicks > 40) abortMacro(mc, "Attack cooldown did not recover");
                         return;
                     }
-                    if (mc.hitResult instanceof EntityHitResult ehr) {
+                    if (mc.hitResult instanceof EntityHitResult ehr
+                            && ehr.getEntity() != null && ehr.getEntity().isAlive()
+                            && ehr.getEntity().level() == mc.level
+                            && player.distanceTo(ehr.getEntity()) <= player.entityInteractionRange()) {
                         mc.gameMode.attack(player, ehr.getEntity());
                         player.swing(InteractionHand.MAIN_HAND);
                     } else {
