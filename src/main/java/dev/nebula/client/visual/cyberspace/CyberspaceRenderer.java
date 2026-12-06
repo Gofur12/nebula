@@ -97,7 +97,7 @@ public final class CyberspaceRenderer {
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
-        int radius = Math.max(24, Math.min(42, 22 + density / 5));
+        int radius = density >= 75 ? 32 : density >= 45 ? 26 : 20;
         int alpha = (int) (Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35)) * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
@@ -110,7 +110,7 @@ public final class CyberspaceRenderer {
         // Follow terrain height while sampling the base grid every two blocks.
         // Per-block circuit traces below retain the fine PCB detail; this base pass
         // supplies broad structure without doubling the mobile line workload.
-        int terrainStride = 2;
+        int terrainStride = 1;
         for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
             int a = (int) (alpha * (0.34 + pulse * 0.28));
@@ -119,7 +119,7 @@ public final class CyberspaceRenderer {
                 int nextZ = Math.min(maxZ, z + terrainStride);
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, x, nextZ);
-                glowLine(lines, pose, x, y0, z, x, y1, nextZ, color);
+                line(lines.getBuffer(RenderTypes.LINES), pose, x, y0, z, x, y1, nextZ, color);
                 // Mark exposed terrain steps as vertical PCB traces on block-side boundaries.
                 if (Math.abs(y1 - y0) >= 1.0) {
                     double low = Math.min(y0, y1);
@@ -137,7 +137,7 @@ public final class CyberspaceRenderer {
                 int nextX = Math.min(maxX, x + terrainStride);
                 double y0 = terrainSurfaceY(mc, x, z);
                 double y1 = terrainSurfaceY(mc, nextX, z);
-                glowLine(lines, pose, x, y0, z, nextX, y1, z, color);
+                line(lines.getBuffer(RenderTypes.LINES), pose, x, y0, z, nextX, y1, z, color);
                 // The perpendicular pass outlines vertical risers on the other block faces.
                 if (Math.abs(y1 - y0) >= 1.0) {
                     double low = Math.min(y0, y1);
@@ -247,7 +247,7 @@ public final class CyberspaceRenderer {
                                     double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
         // not simply a second set of square grid lines.
-        int spacing = 1;
+        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
@@ -311,8 +311,8 @@ public final class CyberspaceRenderer {
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
-        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
-        int budget = density >= 75 ? 360 : density >= 45 ? 240 : 144;
+        int spacing = density >= 75 ? 4 : density >= 45 ? 6 : 8;
+        int budget = density >= 75 ? 120 : density >= 45 ? 64 : 32;
         int drawn = 0;
         for (int x = Math.floorDiv(minX, spacing) * spacing; x <= maxX - 2 && drawn < budget; x += spacing) {
             for (int z = Math.floorDiv(minZ, spacing) * spacing; z <= maxZ - 2 && drawn < budget; z += spacing) {
