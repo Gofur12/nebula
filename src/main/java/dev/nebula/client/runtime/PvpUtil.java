@@ -160,13 +160,14 @@ final class PvpUtil {
     static boolean swapToOffhand(Minecraft mc, Predicate<ItemStack> f) {
         Player p = mc.player;
         if (p == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || p.containerMenu != p.inventoryMenu
+                || mc.screen != null || !p.isAlive() || p.isSpectator()
+                || p.level() != mc.level || p.containerMenu != p.inventoryMenu
                 || !p.inventoryMenu.getCarried().isEmpty()) return false;
         Inventory inv = p.getInventory();
         int found = -1;
         for (int i = 9; i < 36 && found < 0; i++) if (f.test(inv.getItem(i))) found = i;
         for (int i = 0; i < 9 && found < 0; i++) if (f.test(inv.getItem(i))) found = i;
-        if (found < 0) return false;
+        if (found < 0 || !f.test(inv.getItem(found))) return false;
         int menuSlot = found < 9 ? 36 + found : found;
         mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, menuSlot, 40, ClickType.SWAP, p);
         return true;
@@ -181,7 +182,8 @@ final class PvpUtil {
     }
 
     static boolean validTarget(Player self, Entity e, boolean players, boolean hostiles, boolean passives) {
-        if (e == self || !(e instanceof LivingEntity le) || !le.isAlive() || le.isSpectator()) return false;
+        if (self == null || !self.isAlive() || e == null || e == self || e.level() != self.level()
+                || !(e instanceof LivingEntity le) || !le.isAlive() || le.isSpectator()) return false;
         if (e.getType() == EntityType.ARMOR_STAND) return false;
         if (e instanceof Player other) return players && !isFriend(other);
         if (e instanceof Enemy) return hostiles;
@@ -189,6 +191,8 @@ final class PvpUtil {
     }
 
     static LivingEntity nearestLivingTarget(Minecraft mc, double range, boolean players, boolean hostiles) {
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
         Player self = mc.player;
         LivingEntity best = null;
         double bestDistance = range * range;
@@ -204,6 +208,8 @@ final class PvpUtil {
     }
 
     static Player nearestEnemy(Minecraft mc, double range) {
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
         Player self = mc.player;
         Player best = null;
         double bestD = range;
