@@ -48,9 +48,6 @@ final class PvpUtil {
     private PvpUtil() {}
 
     static final Direction[] SIDES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-    /** Placement reach, kept below the vanilla block interaction range. */
-    static final double REACH = 4.0D;
-
     static final Predicate<ItemStack> OBSIDIAN =
             s -> s.is(Items.OBSIDIAN) || s.is(Items.CRYING_OBSIDIAN) || s.is(Items.NETHERITE_BLOCK);
     static final Predicate<ItemStack> SELF_TRAP_BLOCKS =
@@ -294,7 +291,8 @@ final class PvpUtil {
             if (ns.isAir() || ns.canBeReplaced() || interactive(ns)) continue;
             Direction face = d.getOpposite();
             Vec3 hit = Vec3.atCenterOf(n).add(face.getStepX() * 0.5D, face.getStepY() * 0.5D, face.getStepZ() * 0.5D);
-            if (eye.distanceTo(hit) > REACH) continue;
+            // Respect the live vanilla interaction-range attribute; never extend it.
+            if (eye.distanceTo(hit) > p.blockInteractionRange()) continue;
             int previousSlot = inv.getSelectedSlot();
             inv.setSelectedSlot(slot);
             boolean accepted;
