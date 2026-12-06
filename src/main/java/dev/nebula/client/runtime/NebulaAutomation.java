@@ -844,8 +844,7 @@ public final class NebulaAutomation {
 
     private static boolean lavaHazardNear(Minecraft mc, BlockPos pos) {
         if (mc.level == null) return false;
-        if (mc.level.getFluidState(pos.below()).is(FluidTags.LAVA)) return true;
-        for (Direction side : Direction.Plane.HORIZONTAL) {
+        for (Direction side : Direction.values()) {
             if (mc.level.getFluidState(pos.relative(side)).is(FluidTags.LAVA)) return true;
         }
         return false;
