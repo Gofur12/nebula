@@ -547,7 +547,7 @@ public final class NebulaPvp {
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null
                 || mc.level == null || !mc.player.isAlive() || mc.player.isSpectator()
-                || mc.player.level() != mc.level || mc.player.containerMenu != mc.player.inventoryMenu) {
+                || mc.player.level() != mc.level || mc.player.level() != mc.level || mc.player.containerMenu != mc.player.inventoryMenu) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         // Do not start a multi-click armor swap while the inventory cursor carries
@@ -881,7 +881,7 @@ public final class NebulaPvp {
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
                 || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
-                || mc.player.containerMenu != mc.player.inventoryMenu) {
+                || mc.player.level() != mc.level || mc.player.containerMenu != mc.player.inventoryMenu) {
             STATUS.put(id, "Waiting for inventory access");
             return;
         }
@@ -914,7 +914,7 @@ public final class NebulaPvp {
         final String id = "arrowdodge";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator() || mc.screen != null) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level || mc.screen != null) {
             STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
