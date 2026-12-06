@@ -836,6 +836,10 @@ public final class NebulaPvp {
             STATUS.put(id, "Waiting for inventory access");
             return;
         }
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting for empty inventory cursor");
+            return;
+        }
         int choice = PvpModules.get("offhand_item");
         net.minecraft.world.item.Item preferred = switch (choice) {
             case 1 -> Items.TOTEM_OF_UNDYING;
