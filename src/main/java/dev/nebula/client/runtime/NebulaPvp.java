@@ -1187,6 +1187,11 @@ public final class NebulaPvp {
         if (PvpModules.get("autoexp_only_ground") != 0 && !mc.player.onGround()) {
             STATUS.put(id, "Waiting until grounded"); return;
         }
+        // Replenishment uses a container SWAP click; never perform it while the
+        // cursor carries an item, or the player's carried stack could be displaced.
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting for empty inventory cursor"); return;
+        }
 
         int mode = PvpModules.get("autoexp_mode"); // 0 both, 1 armor, 2 hands
         int min = PvpModules.get("autoexp_min_threshold");
