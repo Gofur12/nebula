@@ -93,10 +93,11 @@ public final class NebulaPvp {
             tickHoleFiller(mc);
             tickBurrow(mc);
             tickHitboxes(mc);
+            tickPacketModuleStatus();
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("aimassist") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("aimassist") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes") && !id.equals("anti_hunger") && !id.equals("server_spoof") && !id.equals("entity_control"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -107,6 +108,13 @@ public final class NebulaPvp {
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
         }
+    }
+
+    /** Keeps packet-driven modules from being mislabeled as unimplemented. */
+    private static void tickPacketModuleStatus() {
+        STATUS.put("anti_hunger", PvpUtil.on("anti_hunger") ? "Packet handling active" : "Off");
+        STATUS.put("server_spoof", PvpUtil.on("server_spoof") ? "Packet handling active" : "Off");
+        STATUS.put("entity_control", PvpUtil.on("entity_control") ? "Vehicle packet handling active" : "Off");
     }
 
     /** Attacks the manually targeted valid entity through the normal vanilla melee path. */
