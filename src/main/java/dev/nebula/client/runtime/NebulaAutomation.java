@@ -102,8 +102,6 @@ public final class NebulaAutomation {
     private static int farmStuckCalls;
 
     // Auto Mining
-    private static final Direction[] MINING_DIRS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
-    private static final float[] MINING_YAWS = {180F, 270F, 0F, 90F};
     private static boolean miningStarted;
     private static boolean miningWalking;
     private static BlockPos miningTarget;
@@ -819,28 +817,29 @@ public final class NebulaAutomation {
         miningStarted = false;
     }
 
-    /** Nearest wanted ore you can actually see (line of sight, loaded chunks only), or null. */
+    /** Finds the nearest selected ore anywhere in the loaded search cube around the player. */
     private static BlockPos scanForOre(Minecraft mc, int mask, int radius) {
         var level = mc.level;
         Vec3 eye = mc.player.getEyePosition();
         BlockPos base = BlockPos.containing(eye);
-        List<BlockPos> candidates = new ArrayList<>();
+        BlockPos nearest = null;
+        double nearestDistance = Double.MAX_VALUE;
+        int radiusSq = radius * radius;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dy = -radius; dy <= radius; dy++) {
                 for (int dz = -radius; dz <= radius; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > radiusSq) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
-                    if (wantedOre(level.getBlockState(pos), mask)) candidates.add(pos);
+                    if (!wantedOre(level.getBlockState(pos), mask)) continue;
+                    double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
+                    if (distance < nearestDistance) {
+                        nearest = pos.immutable();
+                        nearestDistance = distance;
+                    }
                 }
             }
         }
-        candidates.sort((x, y) -> Double.compare(
-                eye.distanceToSqr(Vec3.atCenterOf(x)), eye.distanceToSqr(Vec3.atCenterOf(y))));
-        int checks = 0;
-        for (BlockPos c : candidates) {
-            if (++checks > 16) break;
-            if (visible(mc, c)) return c;
-        }
-        return null;
+        return nearest;
     }
 
     private static void tickAutoMining(Minecraft mc) {
@@ -914,16 +913,17 @@ public final class NebulaAutomation {
             int gx = miningGoal.getX() - feet.getX();
             int gz = miningGoal.getZ() - feet.getZ();
             dy = miningGoal.getY() - feet.getY();
-            if (gx == 0 && gz == 0) dir = MINING_DIRS[Math.max(0, Math.min(3, cfg.miningDirection))];
-            else if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
+            if (gx == 0 && gz == 0) {
+                releaseWalk(mc);
+                miningStatus = "Ore is directly above/below; waiting until it is in reach";
+                return;
+            }
+            if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
             else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
-            miningStatus = "Active: heading to " + oreName(level.getBlockState(miningGoal));
-        } else if (cfg.miningExplore) {
-            dir = MINING_DIRS[Math.max(0, Math.min(3, cfg.miningDirection))];
-            miningStatus = "Active: no visible ore, exploring";
+            miningStatus = "Active: moving toward " + oreName(level.getBlockState(miningGoal));
         } else {
             releaseWalk(mc);
-            miningStatus = "Active: no visible ore (explore is off)";
+            miningStatus = "Searching nearby for selected ores";
             return;
         }
 
