@@ -9,11 +9,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashMap;
-import java.util.Map;
 
 /**
  * Camera-independent, world-anchored animated circuit field.
@@ -34,8 +31,6 @@ public final class CyberspaceRenderer {
     private static final double[] PULSE_POINT = new double[2];
     private static final double[] PULSE_NEXT = new double[2];
     private static final double[] PULSE_HEAD = new double[2];
-    // Reused per-frame cache: circuit branches and grid segments frequently sample the same columns.
-    private static final Map<Long, Double> TERRAIN_HEIGHT_CACHE = new HashMap<>(2048);
 
     private CyberspaceRenderer() {}
 
@@ -67,7 +62,6 @@ public final class CyberspaceRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || context.consumers() == null) return;
         long now = System.nanoTime();
-        TERRAIN_HEIGHT_CACHE.clear();
         if (lastFadeNanos == 0L) lastFadeNanos = now;
         double fadeStep = Math.min(1.0, (double) (now - lastFadeNanos) / 450_000_000L);
         lastFadeNanos = now;
@@ -107,45 +101,17 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        // Follow terrain height while sampling the base grid every two blocks.
-        // Per-block circuit traces below retain the fine PCB detail; this base pass
-        // supplies broad structure without doubling the mobile line workload.
+        // Flat, player-anchored cyber floor: the reference is a clean PCB plane,
+        // not a wireframe draped over every leaf, stair and terrain height change.
         int terrainStride = 1;
-        for (int x = Math.floorDiv(minX, GRID_STEP) * GRID_STEP; x <= maxX; x++) {
-            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + x * 0.37);
-            int a = (int) (alpha * (0.34 + pulse * 0.28));
-            int color = argb(a, 145, 75, 255);
-            for (int z = minZ; z < maxZ; z += terrainStride) {
-                int nextZ = Math.min(maxZ, z + terrainStride);
-                double y0 = terrainSurfaceY(mc, x, z);
-                double y1 = terrainSurfaceY(mc, x, nextZ);
-                line(lines.getBuffer(RenderTypes.LINES), pose, x, y0, z, x, y1, nextZ, color);
-                // Mark exposed terrain steps as vertical PCB traces on block-side boundaries.
-                if (Math.abs(y1 - y0) >= 1.0) {
-                    double low = Math.min(y0, y1);
-                    double high = Math.max(y0, y1);
-                    line(lines, pose, x, low, nextZ, x, high, nextZ,
-                            argb((int) (a * 0.72), 105, 70, 220));
-                }
-            }
+        double floorY = groundY;
+        int floorAlpha = (int) (alpha * 0.42);
+        int floorColor = argb(floorAlpha, 155, 125, 255);
+        for (int x = minX; x <= maxX; x += GRID_STEP) {
+            line(lines, pose, x, floorY, minZ, x, floorY, maxZ, floorColor);
         }
-        for (int z = Math.floorDiv(minZ, GRID_STEP) * GRID_STEP; z <= maxZ; z++) {
-            double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.4 + z * 0.31 + 1.2);
-            int a = (int) (alpha * (0.30 + pulse * 0.25));
-            int color = argb(a, 125, 65, 235);
-            for (int x = minX; x < maxX; x += terrainStride) {
-                int nextX = Math.min(maxX, x + terrainStride);
-                double y0 = terrainSurfaceY(mc, x, z);
-                double y1 = terrainSurfaceY(mc, nextX, z);
-                line(lines.getBuffer(RenderTypes.LINES), pose, x, y0, z, nextX, y1, z, color);
-                // The perpendicular pass outlines vertical risers on the other block faces.
-                if (Math.abs(y1 - y0) >= 1.0) {
-                    double low = Math.min(y0, y1);
-                    double high = Math.max(y0, y1);
-                    line(lines, pose, nextX, low, z, nextX, high, z,
-                            argb((int) (a * 0.72), 105, 70, 220));
-                }
-            }
+        for (int z = minZ; z <= maxZ; z += GRID_STEP) {
+            line(lines, pose, minX, floorY, z, maxX, floorY, z, floorColor);
         }
 
         drawTransitionBoundary(mc, lines, pose, minX, maxX, minZ, maxZ,
@@ -173,12 +139,9 @@ public final class CyberspaceRenderer {
      * and keep the effect stable while the camera moves; animation is only a vertical drift/pulse.
      */
     private static double terrainSurfaceY(Minecraft mc, int x, int z) {
-        // Reuse each column's height for this frame. Circuit branches, chip corners, and grid
-        // segments overlap heavily; caching avoids repeated heightmap lookups on mobile GPUs/CPUs.
-        long key = ((long) x << 32) ^ (z & 0xFFFFFFFFL);
-        return TERRAIN_HEIGHT_CACHE.computeIfAbsent(key,
-                ignored -> (double) mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
-                        + SURFACE_OFFSET);
+        // Keep all Cyber Space geometry on one flat plane at the player's grounded height.
+        // Never query the terrain heightmap: trees and uneven blocks must not receive extra wires.
+        return Double.isNaN(lastGroundY) ? Math.floor(mc.player.getY()) + SURFACE_OFFSET : lastGroundY;
     }
 
     /**
