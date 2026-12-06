@@ -83,7 +83,7 @@ public final class NebulaFeatureRuntime {
 
     private static void tick(Minecraft mc) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (mc.player == null || mc.level == null) {
+        if (mc.player == null || mc.level == null || mc.getConnection() == null) {
             restoreOverrides(mc);
             currentPlayer = null;
             lastHealth = -1;
@@ -302,8 +302,9 @@ public final class NebulaFeatureRuntime {
      */
     private static void updateSurvivalFlight(Minecraft mc) {
         var player = mc.player;
-        if (!enabled("survival_flight") || player == null || mc.options == null || mc.screen != null
-                || !player.isAlive() || player.isPassenger() || player.isSpectator()) return;
+        if (!enabled("survival_flight") || player == null || mc.level == null
+                || mc.getConnection() == null || mc.gameMode == null || mc.options == null
+                || mc.screen != null || !player.isAlive() || player.isPassenger() || player.isSpectator()) return;
 
         double forward = (mc.options.keyUp.isDown() ? 1.0 : 0.0)
                 - (mc.options.keyDown.isDown() ? 1.0 : 0.0);
@@ -329,7 +330,7 @@ public final class NebulaFeatureRuntime {
     }
 
     private static void updateDamageFlash(Minecraft mc) {
-        if (mc.player == null) return;
+        if (mc.player == null || mc.level == null || mc.getConnection() == null) return;
         int health = Math.round(mc.player.getHealth());
         if (lastHealth >= 0 && health < lastHealth) damageFlashUntil = System.currentTimeMillis() + 350;
         lastHealth = health;
