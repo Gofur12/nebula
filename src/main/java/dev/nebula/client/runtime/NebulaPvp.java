@@ -622,8 +622,9 @@ public final class NebulaPvp {
         // Meteor sorts nearly-broken equipped pieces ahead of ordinary upgrades.
         // If no replacement for that piece is available, move it out before upgrading
         // a different slot; if its own replacement is best, equip that replacement first.
-        if (mc.player.containerMenu != mc.player.inventoryMenu) {
-            STATUS.put(id, "Waiting: close container before inventory swap");
+        if (mc.player.containerMenu != mc.player.inventoryMenu
+                || !mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting: close container and empty cursor before inventory swap");
             return;
         }
         if (brokenArmorMenuSlot >= 0 && brokenArmorInventorySlot >= 0
@@ -1304,8 +1305,9 @@ public final class NebulaPvp {
         }
         if (repairSlot == null) { STATUS.put(id, "No Mending equipment needs repair"); return; }
 
-        if (mc.player.containerMenu != mc.player.inventoryMenu) {
-            STATUS.put(id, "Waiting: close container before replenishing XP bottles");
+        if (mc.player.containerMenu != mc.player.inventoryMenu
+                || !mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting: close container and empty cursor before replenishing XP bottles");
             return;
         }
         Inventory inventory = mc.player.getInventory();
