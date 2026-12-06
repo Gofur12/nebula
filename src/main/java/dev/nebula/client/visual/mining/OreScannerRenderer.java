@@ -8,13 +8,13 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.runtime.NebulaAutomation;
+import dev.nebula.client.mixin.RenderPipelinesAccessor;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
@@ -35,13 +35,8 @@ import java.util.OptionalInt;
 /** Low-cost, target-only ore scanner. Its dedicated pipeline ignores depth, not block state. */
 public final class OreScannerRenderer {
     private static final RenderPipeline THROUGH_WALL_LINES = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
+            RenderPipeline.builder(RenderPipelinesAccessor.nebula$getLinesSnippet())
                     .withLocation(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "pipeline/ore_scan_lines"))
-                    .withVertexShader("core/rendertype_lines")
-                    .withFragmentShader("core/rendertype_lines")
-                    .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT)
-                    .withCull(false)
-                    .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH, VertexFormat.Mode.LINES)
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                     .build());
     private static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
