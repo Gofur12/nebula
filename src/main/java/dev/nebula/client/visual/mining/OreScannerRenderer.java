@@ -45,6 +45,14 @@ public final class OreScannerRenderer {
 
     private OreScannerRenderer() {}
 
+    public static void close() {
+        ALLOCATOR.close();
+        if (vertexBuffer != null) {
+            vertexBuffer.close();
+            vertexBuffer = null;
+        }
+    }
+
     public static void initialize() {
         if (registered) return;
         registered = true;
