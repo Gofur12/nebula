@@ -1830,6 +1830,7 @@ public final class NebulaPvp {
 
 
     /** Defensive building reminder only; never places blocks or changes player movement. */
+    /** Automatically places configured defensive blocks around the local player using vanilla placement. */
     private static void tickSelfTrap(Minecraft mc) {
         final String id = "self_trap";
         if (!PvpUtil.on(id)) { selfTrapPlaced = false; STATUS.put(id, "Off"); return; }
