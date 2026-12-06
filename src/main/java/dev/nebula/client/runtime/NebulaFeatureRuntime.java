@@ -83,7 +83,8 @@ public final class NebulaFeatureRuntime {
 
     private static void tick(Minecraft mc) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (mc.player == null || mc.level == null || mc.getConnection() == null) {
+        if (mc.player == null || mc.level == null || mc.getConnection() == null
+                || mc.gameMode == null || !mc.player.isAlive()) {
             restoreOverrides(mc);
             currentPlayer = null;
             lastHealth = -1;
@@ -265,7 +266,8 @@ public final class NebulaFeatureRuntime {
         // A GUI owns keyboard focus: movement assists must not latch keys or
         // alter sprint/jump state until the player returns to the world.
         boolean controlsActive = mc.screen == null && player.isAlive()
-                && !player.isPassenger() && !player.isSpectator();
+                && !player.isPassenger() && !player.isSpectator()
+                && mc.getConnection() != null && mc.gameMode != null;
         boolean sprintModule = enabled("toggle_sprint") && controlsActive;
         boolean sprintDown = controlsActive && mc.options.keySprint.isDown();
         if (sprintModule && sprintDown && !sprintWasDown) sprintLatched = !sprintLatched;
@@ -304,7 +306,8 @@ public final class NebulaFeatureRuntime {
         var player = mc.player;
         if (!enabled("survival_flight") || player == null || mc.level == null
                 || mc.getConnection() == null || mc.gameMode == null || mc.options == null
-                || mc.screen != null || !player.isAlive() || player.isPassenger() || player.isSpectator()) return;
+                || mc.screen != null || !player.isAlive() || player.isPassenger() || player.isSpectator()
+                || !player.getUUID().equals(currentPlayer)) return;
 
         double forward = (mc.options.keyUp.isDown() ? 1.0 : 0.0)
                 - (mc.options.keyDown.isDown() ? 1.0 : 0.0);
