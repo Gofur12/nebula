@@ -895,7 +895,11 @@ public final class NebulaPvp {
     private static void tickArrowDodge(Minecraft mc) {
         final String id = "arrowdodge";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.screen != null) {
+            STATUS.put(id, "Waiting for multiplayer session");
+            return;
+        }
 
         double distance = PvpModules.get("arrowdodge_radius");
         int horizon = PvpModules.get("arrowdodge_horizon");
@@ -1580,7 +1584,8 @@ public final class NebulaPvp {
 
         criticalWaitTicks++;
         if (!criticalTarget.isAlive() || criticalTarget.isRemoved()
-                || criticalTarget.distanceToSqr(mc.player) > 9.0
+                || criticalTarget.level() != mc.level
+                || criticalTarget.distanceTo(mc.player) > mc.player.entityInteractionRange()
                 || mc.player.isInWater() || mc.player.isInLava()
                 || mc.player.onClimbable() || mc.player.isFallFlying()
                 || criticalWaitTicks > 20) {
@@ -1998,8 +2003,9 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world");
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || mc.player.isSpectator()) {
+            STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
         if (!mc.player.isAlive()) {
@@ -2106,8 +2112,9 @@ public final class NebulaPvp {
     private static void tickHoleFiller(Minecraft mc) {
         final String id = "hole_filler";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world"); return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+            STATUS.put(id, "Waiting for multiplayer session"); return;
         }
         if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
 
