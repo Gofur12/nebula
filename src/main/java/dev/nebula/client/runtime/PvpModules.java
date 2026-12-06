@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Nebula-native catalogue and option storage for the 28 migrated Combat modules. */
+/** Nebula-native catalogue and option storage for the 30 migrated Combat modules. */
 public final class PvpModules {
     public record Opt(String key, String label, int def, int min, int max, String suffix, String[] choices) {}
     public record Mod(String id, String name, String detail, List<Opt> opts) {}
