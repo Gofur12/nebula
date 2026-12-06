@@ -197,8 +197,14 @@ public final class NebulaAutomation {
         ticks++;
         try {
             handleKeys(mc);
-            if (mc.player == null || mc.level == null || mc.gameMode == null) {
-                triggerStatus = enabled(TRIGGER_BOT) ? "Waiting: not in a world" : "Off";
+            if (mc.player == null || mc.level == null || mc.gameMode == null
+                    || mc.getConnection() == null) {
+                // Disconnects and world transitions must not leave held keys, macros,
+                // cooldowns or combat modules armed for the next multiplayer session.
+                stopAllAndDisable(mc);
+                triggerStatus = "Waiting: not in a world";
+                farmStatus = "Off";
+                miningStatus = "Off";
                 return;
             }
             boolean allowed = NebulaPolicyGate.allowed();
