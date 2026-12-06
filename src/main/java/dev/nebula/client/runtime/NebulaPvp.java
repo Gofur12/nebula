@@ -390,6 +390,10 @@ public final class NebulaPvp {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting for empty inventory cursor");
+            return;
+        }
 
         Inventory inventory = mc.player.getInventory();
         boolean inventoryHasTotem = false;
