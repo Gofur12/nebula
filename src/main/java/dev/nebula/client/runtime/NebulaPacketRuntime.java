@@ -105,7 +105,8 @@ public final class NebulaPacketRuntime {
             }
         }
 
-        if (enabled("anti_hunger") && mc.player != null && mc.gameMode != null
+        if (enabled("anti_hunger") && mc.player != null && mc.level != null && mc.gameMode != null
+                && mc.player.level() == mc.level && mc.player.isAlive() && !mc.player.isSpectator()
                 && !mc.player.isPassenger() && !mc.player.isInWater() && !mc.player.isUnderWater()) {
             if (ignoreNextMovePacket && packet instanceof ServerboundMovePlayerPacket) {
                 ignoreNextMovePacket = false;
@@ -124,7 +125,9 @@ public final class NebulaPacketRuntime {
         if (!restoringVehiclePacket && enabled("entity_control")
                 && packet instanceof ServerboundMoveVehiclePacket vehicle
                 && option("entitycontrol_anti_kick", true) && mc.player != null
-                && mc.player.getVehicle() != null && !mc.player.getVehicle().onGround()
+                && mc.player.level() == mc.level && mc.player.isAlive() && !mc.player.isSpectator()
+                && mc.player.getVehicle() != null && mc.player.getVehicle().level() == mc.level
+                && !mc.player.getVehicle().onGround()
                 && !mc.player.getVehicle().isFlyingVehicle()) {
             double y = vehicle.position().y;
             if (vehicleDelay <= 0 && lastVehicleY != Double.MAX_VALUE
@@ -164,8 +167,10 @@ public final class NebulaPacketRuntime {
         }
         if (enabled("entity_control") && packet instanceof ClientboundMoveVehiclePacket
                 && option("entitycontrol_cancel_server_packets", false)
-                && mc.player != null && mc.player.isAlive()
-                && mc.player.getVehicle() != null && mc.player.getVehicle().getControllingPassenger() == mc.player) return false;
+                && mc.player != null && mc.level != null && mc.player.level() == mc.level && mc.player.isAlive()
+                && !mc.player.isSpectator() && mc.player.getVehicle() != null
+                && mc.player.getVehicle().level() == mc.level
+                && mc.player.getVehicle().getControllingPassenger() == mc.player) return false;
         return true;
     }
 
@@ -174,7 +179,8 @@ public final class NebulaPacketRuntime {
 
     private static void sendCriticalPositions(Minecraft mc, double... heights) {
         if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return;
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) return;
         for (double height : heights) {
             mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(
                     mc.player.getX(), mc.player.getY() + height, mc.player.getZ(), false, false));
@@ -184,9 +190,11 @@ public final class NebulaPacketRuntime {
     private static void tickEntityControl(Minecraft mc) {
         if (!enabled("entity_control") || mc.player == null || mc.level == null
                 || mc.gameMode == null || mc.getConnection() == null || mc.options == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) return;
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) return;
         Entity vehicle = mc.player.getVehicle();
-        if (vehicle == null || vehicle.getControllingPassenger() != mc.player) return;
+        if (vehicle == null || vehicle.level() != mc.level
+                || vehicle.getControllingPassenger() != mc.player) return;
         String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(vehicle.getType()).toString();
         if (type.equals("minecraft:minecart") || type.equals("minecraft:llama")
                 || type.equals("minecraft:trader_llama")) return;
