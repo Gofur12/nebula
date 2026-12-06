@@ -222,6 +222,8 @@ final class PvpUtil {
     }
 
     static Player lowestHealthEnemy(Minecraft mc, double range) {
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
         Player self = mc.player;
         Player best = null;
         double bestHealth = Double.MAX_VALUE;
@@ -262,11 +264,11 @@ final class PvpUtil {
     }
 
     static boolean explosiveBeds(Minecraft mc) {
-        return mc.level.dimension() != Level.OVERWORLD;
+        return mc != null && mc.level != null && mc.level.dimension() != Level.OVERWORLD;
     }
 
     static boolean explosiveAnchors(Minecraft mc) {
-        return mc.level.dimension() != Level.NETHER;
+        return mc != null && mc.level != null && mc.level.dimension() != Level.NETHER;
     }
 
     // ------------------------------------------------------------------ block placing
@@ -288,7 +290,8 @@ final class PvpUtil {
         Level level = mc.level;
         if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
                 || mc.screen != null || !p.isAlive() || p.isSpectator()
-                || p.level() != level || pos == null) return false;
+                || p.level() != level || p.containerMenu != p.inventoryMenu
+                || !p.inventoryMenu.getCarried().isEmpty() || pos == null) return false;
         if (!level.getBlockState(pos).canBeReplaced()) return false;
         Inventory inv = p.getInventory();
         int slot = hotbar(inv, item);
@@ -326,6 +329,7 @@ final class PvpUtil {
     }
 
     static int pending(Level level, List<BlockPos> cells) {
+        if (level == null || cells == null || cells.isEmpty()) return 0;
         int n = 0;
         for (BlockPos c : cells) if (level.getBlockState(c).canBeReplaced()) n++;
         return n;
@@ -333,6 +337,9 @@ final class PvpUtil {
 
     /** Places up to {@code budget} blocks, in list order (list earlier cells that later ones lean on first). */
     static int fill(Minecraft mc, List<BlockPos> cells, Predicate<ItemStack> item, int budget) {
+        if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level || cells == null || item == null || budget <= 0) return 0;
         int placed = 0;
         for (BlockPos c : cells) {
             if (placed >= budget) break;
