@@ -663,6 +663,11 @@ public final class NebulaAutomation {
         }
         if (mc.player==null || mc.level==null || mc.gameMode==null) { farmStatus="Waiting for world"; return; }
         if (mc.screen!=null) { releaseFarmWalk(mc); farmStatus="Paused: screen open"; return; }
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            releaseFarmWalk(mc);
+            farmStatus="Paused: inventory cursor is holding an item";
+            return;
+        }
         var p=mc.player; var level=mc.level; NebulaConfig cfg=NebulaConfig.get();
         if (farmCenter==null) farmCenter=p.blockPosition();
         for (Player other:level.players()) if (other!=p && other.distanceTo(p)<FARM_PLAYER_STOP_DISTANCE) {
