@@ -77,10 +77,10 @@ public final class ModulePage {
             e("Movement Statistics", "Speed, direction and fall status"),
             e("Auto Jump", "Use Minecraft's native auto-jump option"),
             e("Triple Jump", "Two extra client-side jumps; multiplayer servers may correct movement"),
-            e("Run Fast", "Server-authoritative speed boost; requires Nebula installed server-side and an operator grant"),
-            e("Survival Flight", "Server-authoritative flight; requires Nebula installed server-side and an operator grant"),
-            e("God Mode", "Server-authoritative damage immunity; requires Nebula installed server-side and an operator grant"),
-            e("Anti Fall", "Server-authoritative fall-damage protection; requires Nebula installed server-side and an operator grant"),
+            e("Run Fast", "Client-side sprint and movement tuning; server may correct movement"),
+            e("Survival Flight", "Client-side directional movement assist; server may correct movement"),
+            e("God Mode", "Client-side status indicator; cannot override server damage"),
+            e("Anti Fall", "Client-side fall-distance handling; server controls damage"),
             e("Entity Control", "Control supported rideable entities with speed and flight")
         ),
         Page.PLAYER, List.of(
