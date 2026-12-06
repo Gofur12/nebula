@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -34,8 +35,13 @@ import java.util.OptionalInt;
 /** Low-cost, target-only ore scanner. Its dedicated pipeline ignores depth, not block state. */
 public final class OreScannerRenderer {
     private static final RenderPipeline THROUGH_WALL_LINES = RenderPipelines.register(
-            RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+            RenderPipeline.builder(RenderPipelines.POST_PROCESSING_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "pipeline/ore_scan_lines"))
+                    .withVertexShader("core/rendertype_lines")
+                    .withFragmentShader("core/rendertype_lines")
+                    .withBlend(com.mojang.blaze3d.pipeline.BlendFunction.TRANSLUCENT)
+                    .withCull(false)
+                    .withVertexFormat(DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH, VertexFormat.Mode.LINES)
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                     .build());
     private static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
@@ -102,7 +108,7 @@ public final class OreScannerRenderer {
 
     private static void edge(BufferBuilder out, PoseStack.Pose pose,
                              float ax,float ay,float az,float bx,float by,float bz,int color) {
-        out.addVertex(pose, ax, ay, az).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, ax, ay, az).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
         out.addVertex(pose, bx, by, bz).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
     }
 
