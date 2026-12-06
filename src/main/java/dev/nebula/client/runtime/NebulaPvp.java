@@ -275,7 +275,8 @@ public final class NebulaPvp {
         final String id = "aimassist";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.options == null || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
