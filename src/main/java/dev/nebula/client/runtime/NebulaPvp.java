@@ -747,7 +747,7 @@ public final class NebulaPvp {
         final String id = "auto_weapon";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for attack"); return;
         }
         STATUS.put(id, "Ready; weapon selection runs when you attack");
@@ -758,7 +758,7 @@ public final class NebulaPvp {
         Minecraft mc = Minecraft.getInstance();
         final String id = "auto_weapon";
         if (!PvpUtil.on(id) || mc.player == null || attacker != mc.player
-                || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null
+                || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null || mc.player.level() != mc.level
                 || !(entity instanceof LivingEntity target) || !target.isAlive()
                 || target.level() != mc.level || !attacker.isAlive() || attacker.isSpectator()
                 || attacker.distanceTo(target) > attacker.entityInteractionRange()) return;
@@ -1022,7 +1022,7 @@ public final class NebulaPvp {
         final String id = "anti_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1062,7 +1062,7 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1126,7 +1126,7 @@ public final class NebulaPvp {
         final String id = "auto_trap";
         if (!PvpUtil.on(id)) { autoTrapPlaced = false; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for target");
             return;
         }
@@ -1245,7 +1245,7 @@ public final class NebulaPvp {
         final String id = "autoexp";
         if (!PvpUtil.on(id)) { autoExpRepairSlot = null; autoExpRepairHotbarSlot = -1; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world"); return;
         }
         if (PvpModules.get("autoexp_only_ground") != 0 && !mc.player.onGround()) {
@@ -1375,7 +1375,7 @@ public final class NebulaPvp {
         // A user-initiated re-enable cancels any pending smart-toggle recovery state.
         autoLogWaitingForRecovery = false;
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for multiplayer session"); return;
         }
 
@@ -1476,7 +1476,7 @@ public final class NebulaPvp {
     /** Estimates imminent vanilla projectile and falling damage without packet prediction or rotation changes. */
     private static float predictAutoLogIncomingDamage(Minecraft mc) {
         if (mc.player == null || mc.level == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) return 0.0F;
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) return 0.0F;
         Vec3 playerVelocity = mc.player.getDeltaMovement();
         Vec3 playerPosition = mc.player.position();
         float predicted = 0.0F;
@@ -1559,7 +1559,7 @@ public final class NebulaPvp {
         final String id = "quiver";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for multiplayer session"); return;
         }
         var held = mc.player.getMainHandItem();
@@ -1600,7 +1600,7 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             criticalTarget = null;
             criticalWaitTicks = 0;
             STATUS.put(id, "Waiting for world");
@@ -1704,7 +1704,7 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for target"); return;
         }
 
@@ -1773,7 +1773,7 @@ public final class NebulaPvp {
         final String id = "auto_web";
         if (!PvpUtil.on(id)) { autoWebTarget = null; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             autoWebTarget = null;
             STATUS.put(id, "Waiting for target"); return;
         }
@@ -1820,7 +1820,7 @@ public final class NebulaPvp {
         final String id = "auto_city";
         if (!PvpUtil.on(id)) { autoCityMiningPos = null; autoCityProgress = 0.0F; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1934,7 +1934,7 @@ public final class NebulaPvp {
         final String id = "self_trap";
         if (!PvpUtil.on(id)) { selfTrapPlaced = false; STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1997,7 +1997,7 @@ public final class NebulaPvp {
         final String id = "self_web";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) { STATUS.put(id, "Waiting for world"); return; }
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) { STATUS.put(id, "Waiting for world"); return; }
         if (PvpModules.get("selfweb_smart") != 0
                 && PvpUtil.nearestEnemy(mc, PvpModules.get("selfweb_radius")) == null) {
             STATUS.put(id, "Waiting for nearby player");
@@ -2039,7 +2039,7 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
@@ -2148,7 +2148,7 @@ public final class NebulaPvp {
         final String id = "hole_filler";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for multiplayer session"); return;
         }
         if (PvpUtil.cooling(id + "_delay")) { STATUS.put(id, "Placement delay"); return; }
@@ -2304,7 +2304,7 @@ public final class NebulaPvp {
         final String id = "self_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world"); return;
         }
         BlockPos pos = mc.player.blockPosition().above(2);
@@ -2328,7 +2328,7 @@ public final class NebulaPvp {
         final String id = "burrow";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -2361,7 +2361,7 @@ public final class NebulaPvp {
         final String id = "hitboxes";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || !mc.player.isAlive() || mc.player.isSpectator() || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
