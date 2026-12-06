@@ -584,6 +584,13 @@ public final class NebulaAutomation {
 
     private static void tickTriggerBot(Minecraft mc) {
         if (!enabled(TRIGGER_BOT)) { triggerStatus = "Off"; targetTicks = 0; return; }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            triggerStatus = "Waiting for multiplayer session";
+            targetTicks = 0;
+            lastTargetId = Integer.MIN_VALUE;
+            return;
+        }
         if (mc.screen != null) { triggerStatus = "Paused: screen open"; return; }
         NebulaConfig cfg = NebulaConfig.get();
         var player = mc.player;
@@ -603,7 +610,8 @@ public final class NebulaAutomation {
             triggerStatus = "Active: not holding a weapon";
             return;
         }
-        if (player.distanceTo(e) > cfg.triggerMaxDistance) {
+        if (e.level() != mc.level || player.distanceTo(e) > Math.min(
+                cfg.triggerMaxDistance, player.entityInteractionRange())) {
             triggerStatus = "Active: target too far";
             return;
         }
@@ -675,7 +683,14 @@ public final class NebulaAutomation {
             farmBreaking=null; farmCenter=null; farmReplant=null; farmWait=0; farmStatus="Off";
             return;
         }
-        if (mc.player==null || mc.level==null || mc.gameMode==null) { farmStatus="Waiting for world"; return; }
+        if (mc.player==null || mc.level==null || mc.gameMode==null || mc.getConnection()==null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            releaseFarmWalk(mc);
+            if (farmBreaking != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
+            farmBreaking = null;
+            farmStatus="Waiting for multiplayer session";
+            return;
+        }
         if (mc.screen!=null) {
             releaseFarmWalk(mc);
             if (farmBreaking != null) mc.gameMode.stopDestroyBlock();
@@ -947,6 +962,16 @@ public final class NebulaAutomation {
         }
         var p = mc.player;
         var level = mc.level;
+        if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
+                || !p.isAlive() || p.isSpectator()) {
+            releaseWalk(mc);
+            if (mc.gameMode != null && miningTarget != null) mc.gameMode.stopDestroyBlock();
+            miningTarget = null;
+            miningGoal = null;
+            miningScanWait = 0;
+            miningStatus = "Waiting for multiplayer session";
+            return;
+        }
         NebulaConfig cfg = NebulaConfig.get();
         miningStarted = true;
 
