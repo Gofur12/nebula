@@ -129,7 +129,8 @@ public final class NebulaPvp {
         final String id = "kill_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.options == null || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -209,7 +210,8 @@ public final class NebulaPvp {
         final String id = "bowaimbot";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.options == null || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -323,6 +325,7 @@ public final class NebulaPvp {
         final String id = "bowspam";
         if (!PvpUtil.on(id)) {
             if (bowSpamStartedBowUse && mc.player != null && mc.gameMode != null
+                    && mc.getConnection() != null && mc.player.isAlive()
                     && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
                 mc.gameMode.releaseUsingItem(mc.player);
             }
@@ -332,8 +335,10 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.options == null || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             if (bowSpamStartedBowUse && mc.player != null && mc.gameMode != null
+                    && mc.getConnection() != null && mc.player.isAlive()
                     && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
                 mc.gameMode.releaseUsingItem(mc.player);
             }
@@ -345,7 +350,7 @@ public final class NebulaPvp {
         boolean holdingBow = held.is(Items.BOW);
         boolean holdingCrossbow = held.is(Items.CROSSBOW);
         boolean onlyRightClick = PvpModules.get("bowspam_only_right_click") != 0;
-        if (onlyRightClick && !mc.options.keyUse.isDown()) {
+        if (onlyRightClick && (mc.options == null || !mc.options.keyUse.isDown())) {
             if (bowSpamStartedBowUse && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
                 mc.gameMode.releaseUsingItem(mc.player);
             }
