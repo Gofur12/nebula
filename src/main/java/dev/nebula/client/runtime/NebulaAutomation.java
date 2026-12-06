@@ -918,9 +918,11 @@ public final class NebulaAutomation {
         if (miningTarget != null) {
             if (level.getBlockState(miningTarget).isAir()) {
                 miningTarget = null;
+                miningScanWait = 0;
             } else if (eye.distanceTo(Vec3.atCenterOf(miningTarget)) > reach) {
                 mc.gameMode.stopDestroyBlock();
                 miningTarget = null;
+                miningScanWait = 0;
             } else {
                 mc.gameMode.continueDestroyBlock(miningTarget, Direction.UP);
                 p.swing(InteractionHand.MAIN_HAND);
