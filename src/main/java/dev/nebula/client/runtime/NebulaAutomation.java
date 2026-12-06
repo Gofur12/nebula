@@ -198,7 +198,8 @@ public final class NebulaAutomation {
         try {
             handleKeys(mc);
             if (mc.player == null || mc.level == null || mc.gameMode == null
-                    || mc.getConnection() == null) {
+                    || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                    || mc.player.level() != mc.level) {
                 // Disconnects and world transitions must not leave held keys, macros,
                 // cooldowns or combat modules armed for the next multiplayer session.
                 stopAllAndDisable(mc);
@@ -644,7 +645,8 @@ public final class NebulaAutomation {
     }
 
     private static boolean validTarget(Player self, Entity e, NebulaConfig cfg) {
-        if (!(e instanceof LivingEntity le) || !le.isAlive() || e == self) return false;
+        if (!(e instanceof LivingEntity le) || !le.isAlive() || e == self
+                || self == null || e.level() != self.level()) return false;
         if (e instanceof Player other) {
             if (!cfg.triggerPlayers) return false;
             String name = other.getGameProfile().name().toLowerCase(Locale.ROOT);
