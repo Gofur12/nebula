@@ -128,7 +128,8 @@ public final class NebulaPvp {
     private static void tickKillAura(Minecraft mc) {
         final String id = "kill_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -139,12 +140,14 @@ public final class NebulaPvp {
         }
         if (!(mc.hitResult instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity target)
+                || target.level() != mc.level
                 || !PvpUtil.validTarget(mc.player, target, true, true, false)) {
             STATUS.put(id, "Aim manually at a valid living target");
             return;
         }
         double radius = PvpModules.get("killaura_radius");
-        if (target.distanceToSqr(mc.player) > radius * radius) {
+        if (target.distanceToSqr(mc.player) > radius * radius
+                || mc.player.distanceTo(target) > mc.player.entityInteractionRange()) {
             STATUS.put(id, "Target outside melee-assist range");
             return;
         }
@@ -409,8 +412,9 @@ public final class NebulaPvp {
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
-        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
-            STATUS.put(id, "Waiting for empty inventory cursor");
+        if (mc.player.containerMenu != mc.player.inventoryMenu
+                || !mc.player.inventoryMenu.getCarried().isEmpty()) {
+            STATUS.put(id, "Waiting for player inventory and empty cursor");
             return;
         }
 
@@ -527,7 +531,9 @@ public final class NebulaPvp {
     private static void tickAutoArmor(Minecraft mc) {
         final String id = "auto_armor";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null || mc.level == null) {
+        if (mc.player == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null
+                || mc.level == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.containerMenu != mc.player.inventoryMenu) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         // Do not start a multi-click armor swap while the inventory cursor carries
@@ -737,7 +743,9 @@ public final class NebulaPvp {
         final String id = "auto_weapon";
         if (!PvpUtil.on(id) || mc.player == null || attacker != mc.player
                 || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null
-                || !(entity instanceof LivingEntity target) || !target.isAlive()) return;
+                || !(entity instanceof LivingEntity target) || !target.isAlive()
+                || target.level() != mc.level || !attacker.isAlive() || attacker.isSpectator()
+                || attacker.distanceTo(target) > attacker.entityInteractionRange()) return;
 
         Inventory inv = mc.player.getInventory();
         int swordSlot = -1;
@@ -1606,8 +1614,9 @@ public final class NebulaPvp {
         Minecraft mc = Minecraft.getInstance();
         if (criticalReplay || !PvpUtil.on("criticals") || mc.player == null
                 || attacker != mc.player || mc.level == null || mc.gameMode == null
-                || mc.screen != null || !(entity instanceof LivingEntity target) || !target.isAlive()
-                || target.distanceToSqr(attacker) > 9.0
+                || mc.screen != null || mc.getConnection() == null || !attacker.isAlive() || attacker.isSpectator()
+                || !(entity instanceof LivingEntity target) || !target.isAlive() || target.level() != mc.level
+                || attacker.distanceTo(target) > attacker.entityInteractionRange()
                 || attacker.isInWater() || attacker.isInLava()
                 || attacker.onClimbable() || attacker.isFallFlying()) return false;
 
