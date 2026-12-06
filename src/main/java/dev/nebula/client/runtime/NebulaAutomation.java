@@ -615,9 +615,10 @@ public final class NebulaAutomation {
     private static void stopModule(Minecraft mc, String id, String label, String reason) {
         NebulaConfig.get().moduleStates.put(id, false);
         NebulaConfig.save();
-        say(mc, label + " stopped: " + reason);
+        // Auto Mining can stop internally for safety; keep that quiet instead of spamming chat/toasts.
+        if (!AUTO_MINING.equals(id)) say(mc, label + " stopped: " + reason);
         if (AUTO_FARM.equals(id)) { releaseFarmWalk(mc); farmCenter = null; farmReplant = null; farmBreaking = null; farmStatus = "Stopped: " + reason; }
-        if (AUTO_MINING.equals(id)) { resetMining(mc); miningStatus = "Stopped: " + reason; }
+        if (AUTO_MINING.equals(id)) { resetMining(mc); miningStatus = ""; }
     }
 
     private static double reach(Minecraft mc) {
