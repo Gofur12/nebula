@@ -869,7 +869,9 @@ public final class NebulaPvp {
             STATUS.put(id, "Paused: AutoTotem is protecting the offhand");
             return;
         }
-        if (mc.player == null || mc.gameMode == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.containerMenu != mc.player.inventoryMenu) {
             STATUS.put(id, "Waiting for inventory access");
             return;
         }
@@ -1361,8 +1363,9 @@ public final class NebulaPvp {
         }
         // A user-initiated re-enable cancels any pending smart-toggle recovery state.
         autoLogWaitingForRecovery = false;
-        if (mc.player == null || mc.level == null || mc.player.connection == null) {
-            STATUS.put(id, "Waiting for world"); return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            STATUS.put(id, "Waiting for multiplayer session"); return;
         }
 
         float threshold = PvpModules.get("autolog_health");
@@ -1461,7 +1464,8 @@ public final class NebulaPvp {
 
     /** Estimates imminent vanilla projectile and falling damage without packet prediction or rotation changes. */
     private static float predictAutoLogIncomingDamage(Minecraft mc) {
-        if (mc.player == null || mc.level == null) return 0.0F;
+        if (mc.player == null || mc.level == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) return 0.0F;
         Vec3 playerVelocity = mc.player.getDeltaMovement();
         Vec3 playerPosition = mc.player.position();
         float predicted = 0.0F;
@@ -1543,7 +1547,10 @@ public final class NebulaPvp {
     private static void tickQuiver(Minecraft mc) {
         final String id = "quiver";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) { STATUS.put(id, "Waiting for world"); return; }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            STATUS.put(id, "Waiting for multiplayer session"); return;
+        }
         var held = mc.player.getMainHandItem();
         if (!held.is(Items.BOW) && !held.is(Items.CROSSBOW)) {
             STATUS.put(id, "Hold a bow or crossbow");
@@ -2021,7 +2028,7 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
@@ -2342,8 +2349,9 @@ public final class NebulaPvp {
     private static void tickHitboxes(Minecraft mc) {
         final String id = "hitboxes";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null) {
-            STATUS.put(id, "Waiting for world");
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            STATUS.put(id, "Waiting for multiplayer session");
             return;
         }
         double expansion = PvpModules.get("hitboxes_expand") / 100.0;
