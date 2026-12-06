@@ -105,6 +105,7 @@ public final class NebulaFeatureRuntime {
         applyClientOptions(mc);
         updateAutomaticPerformance(mc, cfg);
         updateMovement(mc);
+        updateSurvivalFlight(mc);
         updateDamageFlash(mc);
 
         if (mc.options != null && System.currentTimeMillis() - lastOptionsSave > 5000) {
@@ -273,6 +274,37 @@ public final class NebulaFeatureRuntime {
             extraJumps++;
         }
         jumpWasDown = jumpDown;
+    }
+
+    /**
+     * Client-side flight assist for multiplayer testing. It drives ordinary player
+     * movement; the connected server remains authoritative and may correct the motion.
+     */
+    private static void updateSurvivalFlight(Minecraft mc) {
+        var player = mc.player;
+        if (!enabled("survival_flight") || player == null || mc.options == null) return;
+
+        double forward = (mc.options.keyUp.isDown() ? 1.0 : 0.0)
+                - (mc.options.keyDown.isDown() ? 1.0 : 0.0);
+        double sideways = (mc.options.keyRight.isDown() ? 1.0 : 0.0)
+                - (mc.options.keyLeft.isDown() ? 1.0 : 0.0);
+        double length = Math.sqrt(forward * forward + sideways * sideways);
+        if (length > 1.0) {
+            forward /= length;
+            sideways /= length;
+        }
+
+        double yaw = Math.toRadians(player.getYRot());
+        double speed = player.isSprinting() ? 0.28 : 0.20;
+        double vx = (sideways * Math.cos(yaw) - forward * Math.sin(yaw)) * speed;
+        double vz = (forward * Math.cos(yaw) + sideways * Math.sin(yaw)) * speed;
+        double vy = 0.0;
+        if (mc.options.keyJump.isDown()) vy += 0.20;
+        if (mc.options.keyShift.isDown()) vy -= 0.20;
+
+        // Keep the assist responsive without changing health or suppressing server corrections.
+        player.setDeltaMovement(vx, vy, vz);
+        player.fallDistance = 0.0F;
     }
 
     private static void updateDamageFlash(Minecraft mc) {
