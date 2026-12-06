@@ -23,6 +23,7 @@ import dev.nebula.client.mixin.Vec3Accessor;
 
 /** Central packet and rideable-entity bridge for the ported Meteor modules. */
 public final class NebulaPacketRuntime {
+    private static Connection activeConnection;
     private static boolean lastOnGround;
     private static boolean ignoreNextMovePacket;
     private static boolean silentAcceptResourcePack;
@@ -36,11 +37,13 @@ public final class NebulaPacketRuntime {
 
     public static void initialize() {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(client -> {
-            if (client.player == null) {
-                lastOnGround = false;
-                ignoreNextMovePacket = false;
-                vehicleDelay = 0;
-                lastVehicleY = Double.MAX_VALUE;
+            Connection connection = client.getConnection() == null ? null : client.getConnection().getConnection();
+            if (connection != activeConnection) {
+                activeConnection = connection;
+                resetSessionState();
+            }
+            if (client.player == null || client.level == null || connection == null) {
+                resetSessionState();
                 return;
             }
             boolean grounded = client.player.onGround();
@@ -56,6 +59,17 @@ public final class NebulaPacketRuntime {
                 finally { restoringVehiclePacket = false; restoreVehiclePacket = false; }
             }
         });
+    }
+
+    /** Clears transient packet state when the multiplayer connection changes or closes. */
+    private static void resetSessionState() {
+        lastOnGround = false;
+        ignoreNextMovePacket = false;
+        silentAcceptResourcePack = false;
+        vehicleDelay = 0;
+        lastVehicleY = Double.MAX_VALUE;
+        restoreVehiclePacket = false;
+        restoringVehiclePacket = false;
     }
 
     /** Packet replacement/cancellation equivalent of Meteor's PacketEvent.Send. */
