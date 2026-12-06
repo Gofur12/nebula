@@ -119,6 +119,11 @@ public final class NebulaAutomation {
     public static String macroStatus() { return macroStatus; }
     public static String farmStatus() { return farmStatus; }
     public static String miningStatus() { return miningStatus; }
+
+    /** Current ore selected by Auto Mining for the selective scanner overlay. */
+    public static BlockPos oreScanTarget() {
+        return enabled(AUTO_MINING) ? (miningTarget != null ? miningTarget : miningGoal) : null;
+    }
     public static String crystalStatus() { return crystalStatus; }
 
     public static void initialize() {
