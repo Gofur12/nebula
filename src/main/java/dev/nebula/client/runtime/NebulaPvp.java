@@ -59,10 +59,6 @@ public final class NebulaPvp {
     private static LivingEntity criticalTarget;
     private static int criticalWaitTicks;
     private static boolean criticalReplay;
-    private static int crystalPhase;
-    private static int crystalPreviousSlot = -1;
-    private static int crystalSwapWait;
-    private static BlockPos crystalPendingBase;
     private NebulaPvp() {}
     public static void initialize() { }
     public static String status(String id) { return STATUS.getOrDefault(id, "Off"); }
@@ -70,11 +66,10 @@ public final class NebulaPvp {
     public static void tick(Minecraft mc) {
         PvpUtil.beginTick();
         try {
-            tickAnchorAura(mc);
-            tickCrystalAura(mc);
             tickKillAura(mc);
             tickBedAura(mc);
             tickBowAimbot(mc);
+            tickAimAssist(mc);
             tickBowSpam(mc);
             tickAutoTotem(mc);
             tickAutoArmor(mc);
@@ -101,7 +96,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("anchor_aura") && !id.equals("crystal_aura") && !id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
+                else if (!id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("aimassist") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes"))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
@@ -112,270 +107,6 @@ public final class NebulaPvp {
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
         }
-    }
-
-    private static BlockPos anchorAuraPos;
-    private static int anchorAuraPhase;
-    private static int anchorAuraWait;
-    private static int anchorAuraAnchorSlot = -1;
-    private static int anchorAuraGlowSlot = -1;
-    private static int anchorAuraPreviousSlot = -1;
-
-    /** Automated anchor sequence, restricted to dimensions where anchors explode in vanilla. */
-    private static void tickAnchorAura(Minecraft mc) {
-        final String id = "anchor_aura";
-        if (!PvpUtil.on(id)) {
-            if (mc.player != null && anchorAuraPreviousSlot >= 0) mc.player.getInventory().setSelectedSlot(anchorAuraPreviousSlot);
-            anchorAuraPreviousSlot = -1; anchorAuraPos = null; anchorAuraPhase = 0; anchorAuraWait = 0;
-            STATUS.put(id, "Off"); return;
-        }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
-            STATUS.put(id, "Waiting for world"); return;
-        }
-        if (mc.level.dimension() == Level.NETHER) {
-            anchorAuraPos = null; anchorAuraPhase = 0;
-            STATUS.put(id, "Disabled: anchors are safe in this dimension"); return;
-        }
-        Inventory inv = mc.player.getInventory();
-        if (anchorAuraWait > 0) { anchorAuraWait--; return; }
-        if (anchorAuraPhase == 0) {
-            LivingEntity target = PvpUtil.nearestLivingTarget(mc, PvpModules.get("anchoraura_radius"), true, true);
-            if (target == null) { STATUS.put(id, "Waiting for player or hostile target"); return; }
-            anchorAuraAnchorSlot = -1; anchorAuraGlowSlot = -1;
-            for (int i=0; i<9; i++) {
-                if (inv.getItem(i).is(Items.RESPAWN_ANCHOR)) anchorAuraAnchorSlot = i;
-                if (inv.getItem(i).is(Items.GLOWSTONE)) anchorAuraGlowSlot = i;
-            }
-            if (anchorAuraAnchorSlot < 0 || anchorAuraGlowSlot < 0) {
-                STATUS.put(id, "Need respawn anchor and glowstone in hotbar"); return;
-            }
-            BlockPos origin = target.blockPosition(), best = null;
-            double bestTarget = Double.MAX_VALUE;
-            for (int dx=-2; dx<=2; dx++) for (int dz=-2; dz<=2; dz++) for (int dy=-1; dy<=1; dy++) {
-                BlockPos pos = origin.offset(dx,dy,dz), below = pos.below();
-                if (!mc.level.getBlockState(pos).canBeReplaced()
-                        || !mc.level.getBlockState(below).isFaceSturdy(mc.level,below,Direction.UP)) continue;
-                if (mc.player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos)) > 16.0D) continue;
-                if (mc.player.distanceToSqr(Vec3.atCenterOf(pos)) < 20.25D) continue;
-                double d = target.distanceToSqr(Vec3.atCenterOf(pos));
-                if (d < bestTarget) { bestTarget=d; best=pos; }
-            }
-            if (best == null) { STATUS.put(id, "No safe anchor position in reach"); return; }
-            anchorAuraPos = best;
-            anchorAuraPreviousSlot = inv.getSelectedSlot();
-            inv.setSelectedSlot(anchorAuraAnchorSlot);
-            var placed = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(best.below()).add(0,0.5,0),Direction.UP,best.below(),false));
-            if (!placed.consumesAction()) {
-                inv.setSelectedSlot(anchorAuraPreviousSlot); anchorAuraPreviousSlot=-1;
-                anchorAuraPos=null; STATUS.put(id,"Anchor placement rejected"); return;
-            }
-            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            anchorAuraPhase=1; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor placed"); return;
-        }
-        if (anchorAuraPos == null || !mc.level.getBlockState(anchorAuraPos).is(net.minecraft.world.level.block.Blocks.RESPAWN_ANCHOR)) {
-            if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
-            anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Anchor placement did not persist"); return;
-        }
-        if (anchorAuraPhase == 1) {
-            inv.setSelectedSlot(anchorAuraGlowSlot);
-            var charged = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
-            if (!charged.consumesAction()) {
-                if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
-                anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; STATUS.put(id,"Glowstone charge rejected"); return;
-            }
-            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            anchorAuraPhase=2; anchorAuraWait=2; STATUS.put(id,"Automatic: anchor charged"); return;
-        }
-        if (anchorAuraPhase == 2) {
-            int empty=-1;
-            for (int i=0; i<9; i++) if (inv.getItem(i).isEmpty()) { empty=i; break; }
-            if (empty >= 0) {
-                inv.setSelectedSlot(empty);
-                var activated = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
-                if (activated.consumesAction()) mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                else STATUS.put(id,"Detonation interaction rejected");
-            } else if (mc.player.getOffhandItem().isEmpty()) {
-                var activated = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.OFF_HAND,
-                        new BlockHitResult(Vec3.atCenterOf(anchorAuraPos),Direction.UP,anchorAuraPos,false));
-                if (activated.consumesAction()) mc.player.swing(net.minecraft.world.InteractionHand.OFF_HAND);
-                else STATUS.put(id,"Detonation interaction rejected");
-            } else {
-                STATUS.put(id,"Need an empty hotbar slot or empty offhand to activate");
-                if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
-                anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; return;
-            }
-            if (anchorAuraPreviousSlot>=0) inv.setSelectedSlot(anchorAuraPreviousSlot);
-            anchorAuraPreviousSlot=-1; anchorAuraPos=null; anchorAuraPhase=0; anchorAuraWait=8;
-            STATUS.put(id,"Automatic anchor activation sent through vanilla interaction");
-        }
-    }
-
-    /** Crystal placement/break loop with a real held-slot swap phase and CPS limiter. */
-    private static void tickCrystalAura(Minecraft mc) {
-        final String id = "crystal_aura";
-        if (!PvpUtil.on(id)) {
-            restoreCrystalSlot(mc);
-            STATUS.put(id, "Off");
-            return;
-        }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
-            restoreCrystalSlot(mc);
-            STATUS.put(id, "Waiting for world");
-            return;
-        }
-
-        int cps = PvpModules.get("crystalaura_cps");
-        int clickInterval = Math.max(1, (20 + Math.max(1, cps) - 1) / Math.max(1, cps));
-        if (crystalPhase == 1) {
-            if (crystalSwapWait > 0) {
-                crystalSwapWait--;
-                STATUS.put(id, "Swapped to crystal; waiting " + crystalSwapWait + " tick(s)");
-                return;
-            }
-            if (PvpUtil.cooling(id + "_delay") || !PvpUtil.claim()) {
-                STATUS.put(id, "Crystal ready; waiting for click interval");
-                return;
-            }
-            placePendingCrystal(mc, id, clickInterval);
-            return;
-        }
-
-        double radius = PvpModules.get("crystalaura_radius");
-        LivingEntity target = PvpUtil.nearestLivingTarget(mc, radius,
-                PvpModules.get("crystalaura_players") != 0,
-                PvpModules.get("crystalaura_hostiles") != 0);
-        if (target == null) {
-            STATUS.put(id, "Waiting for selected target type");
-            return;
-        }
-
-        for (var entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal)
-                    || !crystal.isAlive()) continue;
-            if (crystal.distanceToSqr(mc.player) > 16.0D || crystal.distanceToSqr(target) > 16.0D) continue;
-            if (PvpUtil.cooling(id + "_delay")) {
-                STATUS.put(id, "Crystal in range; waiting for " + cps + " CPS");
-                return;
-            }
-            if (!PvpUtil.claim()) {
-                STATUS.put(id, "Waiting for interaction budget");
-                return;
-            }
-            mc.gameMode.attack(mc.player, crystal);
-            mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            PvpUtil.cooldown(id + "_delay", clickInterval);
-            STATUS.put(id, "Auto-click: breaking nearby crystal (" + cps + " CPS)");
-            return;
-        }
-
-        Inventory inventory = mc.player.getInventory();
-        int crystalSlot = PvpUtil.hotbar(inventory, PvpUtil.CRYSTAL);
-        boolean offhand = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
-        if (crystalSlot < 0 && !offhand) {
-            STATUS.put(id, "Put end crystals in your hotbar or offhand");
-            return;
-        }
-        if (PvpUtil.cooling(id + "_delay")) {
-            STATUS.put(id, "Waiting for " + cps + " CPS click interval");
-            return;
-        }
-
-        BlockPos targetBase = target.blockPosition().below();
-        BlockPos best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = -1; dy <= 0; dy++) {
-            BlockPos base = targetBase.offset(dx, dy, dz);
-            var state = mc.level.getBlockState(base);
-            if (!state.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
-                    && !state.is(net.minecraft.world.level.block.Blocks.BEDROCK)) continue;
-            if (!mc.level.getBlockState(base.above()).isAir()
-                    || !mc.level.getBlockState(base.above(2)).isAir()) continue;
-            if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new AABB(base.above()),
-                    e -> e != mc.player && e.isAlive()).isEmpty()) continue;
-            Vec3 hit = Vec3.atCenterOf(base.above());
-            double distance = mc.player.getEyePosition().distanceToSqr(hit);
-            if (distance > 16.0D || distance >= bestDistance) continue;
-            best = base;
-            bestDistance = distance;
-        }
-        if (best == null) {
-            STATUS.put(id, "No valid obsidian/bedrock crystal base in reach");
-            return;
-        }
-
-        if (!offhand && inventory.getSelectedSlot() != crystalSlot) {
-            crystalPreviousSlot = inventory.getSelectedSlot();
-            crystalPendingBase = best;
-            inventory.setSelectedSlot(crystalSlot);
-            crystalSwapWait = PvpModules.get("crystalaura_swap_delay");
-            crystalPhase = 1;
-            STATUS.put(id, "Swapped to crystal; preparing auto-click");
-            return;
-        }
-
-        crystalPendingBase = best;
-        if (!PvpUtil.claim()) {
-            STATUS.put(id, "Waiting for interaction budget");
-            return;
-        }
-        placePendingCrystal(mc, id, clickInterval);
-    }
-
-    private static void placePendingCrystal(Minecraft mc, String id, int clickInterval) {
-        if (crystalPendingBase == null || mc.player == null || mc.level == null || mc.gameMode == null) {
-            restoreCrystalSlot(mc);
-            STATUS.put(id, "Crystal placement cancelled");
-            return;
-        }
-        BlockPos base = crystalPendingBase;
-        crystalPendingBase = null;
-        boolean offhand = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
-        var inventory = mc.player.getInventory();
-        boolean accepted = false;
-        try {
-            if (!offhand && !inventory.getSelectedItem().is(Items.END_CRYSTAL)) {
-                STATUS.put(id, "Crystal swap failed; crystal is not selected");
-                return;
-            }
-            if (!mc.level.getBlockState(base).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
-                    && !mc.level.getBlockState(base).is(net.minecraft.world.level.block.Blocks.BEDROCK)) {
-                STATUS.put(id, "Crystal base changed before click");
-                return;
-            }
-            if (!mc.level.getBlockState(base.above()).isAir()
-                    || !mc.level.getBlockState(base.above(2)).isAir()) {
-                STATUS.put(id, "Crystal placement space is blocked");
-                return;
-            }
-            Vec3 hit = Vec3.atCenterOf(base).add(0.0D, 0.5D, 0.0D);
-            var hand = offhand ? net.minecraft.world.InteractionHand.OFF_HAND
-                    : net.minecraft.world.InteractionHand.MAIN_HAND;
-            var result = mc.gameMode.useItemOn(mc.player, hand,
-                    new BlockHitResult(hit, Direction.UP, base, false));
-            accepted = result.consumesAction();
-            if (accepted) mc.player.swing(hand);
-        } finally {
-            restoreCrystalSlot(mc);
-        }
-        if (accepted) {
-            PvpUtil.cooldown(id + "_delay", clickInterval);
-            STATUS.put(id, "Auto-click: placing crystal (" + PvpModules.get("crystalaura_cps") + " CPS)");
-        } else {
-            STATUS.put(id, "Crystal placement rejected by vanilla interaction");
-        }
-    }
-
-    private static void restoreCrystalSlot(Minecraft mc) {
-        if (crystalPreviousSlot >= 0 && mc.player != null) {
-            mc.player.getInventory().setSelectedSlot(crystalPreviousSlot);
-        }
-        crystalPreviousSlot = -1;
-        crystalPendingBase = null;
-        crystalSwapWait = 0;
-        crystalPhase = 0;
     }
 
     /** Attacks the manually targeted valid entity through the normal vanilla melee path. */
@@ -516,33 +247,76 @@ public final class NebulaPvp {
         STATUS.put(id, "Aiming at " + target.getName().getString());
     }
 
-    /** Repeats ordinary vanilla bow/crossbow use; no packet spoofing or forced aiming. */
+
+    /** Smooth visible aim assist for close-range melee PvP; never attacks or changes packets. */
+    private static void tickAimAssist(Minecraft mc) {
+        final String id = "aimassist";
+        if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
+        if (mc.player == null || mc.level == null || mc.screen != null) {
+            STATUS.put(id, "Waiting for world");
+            return;
+        }
+        var held = mc.player.getMainHandItem();
+        if (!held.is(ItemTags.SWORDS) && !held.is(ItemTags.AXES)) {
+            STATUS.put(id, "Hold a sword or axe");
+            return;
+        }
+        if (!mc.options.keyAttack.isDown()) {
+            STATUS.put(id, "Hold left-click near a target");
+            return;
+        }
+        LivingEntity target = PvpUtil.nearestLivingTarget(mc, PvpModules.get("aimassist_radius"),
+                PvpModules.get("aimassist_players") != 0,
+                PvpModules.get("aimassist_hostiles") != 0);
+        if (target == null) { STATUS.put(id, "No target in range"); return; }
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 point = target.position().add(0.0D, target.getBbHeight() * 0.62D, 0.0D);
+        double dx = point.x - eye.x, dy = point.y - eye.y, dz = point.z - eye.z;
+        double horizontal = Math.sqrt(dx * dx + dz * dz);
+        float targetYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+        float targetPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.max(1.0E-4D, horizontal)));
+        float yawDelta = wrapDegrees(targetYaw - mc.player.getYRot());
+        float pitchDelta = wrapDegrees(targetPitch - mc.player.getXRot());
+        if (Math.abs(yawDelta) > PvpModules.get("aimassist_fov") * 0.5D) {
+            STATUS.put(id, "Target outside aim FOV");
+            return;
+        }
+        float step = Math.max(0.05F, Math.min(1.0F, PvpModules.get("aimassist_strength") / 100.0F));
+        mc.player.setYRot(mc.player.getYRot() + yawDelta * step);
+        mc.player.setXRot(Math.max(-90.0F, Math.min(90.0F, mc.player.getXRot() + pitchDelta * step)));
+        STATUS.put(id, "Assist: " + target.getName().getString());
+    }
+
+    private static float wrapDegrees(float angle) {
+        angle %= 360.0F;
+        if (angle >= 180.0F) angle -= 360.0F;
+        if (angle < -180.0F) angle += 360.0F;
+        return angle;
+    }
+
+    /** Automatically draws and releases a bow, and fires an already-loaded crossbow. */
     private static int bowSpamCrossbowTicks;
 
     private static void tickBowSpam(Minecraft mc) {
         final String id = "bowspam";
         if (!PvpUtil.on(id)) {
-            mc.options.keyUse.setDown(false);
             bowSpamCrossbowTicks = 0;
             STATUS.put(id, "Off");
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
-            mc.options.keyUse.setDown(false);
             STATUS.put(id, "Waiting for world");
             return;
         }
-
         var held = mc.player.getMainHandItem();
         boolean holdingBow = held.is(Items.BOW);
         boolean holdingCrossbow = held.is(Items.CROSSBOW);
         boolean onlyRightClick = PvpModules.get("bowspam_only_right_click") != 0;
         if (onlyRightClick && !mc.options.keyUse.isDown()) {
-            mc.options.keyUse.setDown(false);
+            bowSpamCrossbowTicks = 0;
             STATUS.put(id, "Hold right-click to activate");
             return;
         }
-
         if (PvpModules.get("bowspam_crossbows") != 0 && holdingCrossbow
                 && net.minecraft.world.item.CrossbowItem.isCharged(held)) {
             int delay = PvpModules.get("bowspam_crossbow_delay");
@@ -554,9 +328,7 @@ public final class NebulaPvp {
             return;
         }
         bowSpamCrossbowTicks = 0;
-
         if (!holdingBow) {
-            mc.options.keyUse.setDown(false);
             STATUS.put(id, holdingCrossbow ? "Crossbow is not loaded" : "Hold a bow");
             return;
         }
@@ -566,26 +338,16 @@ public final class NebulaPvp {
             if (inventory.getItem(slot).is(ItemTags.ARROWS)) hasArrow = true;
         }
         if (!hasArrow) {
-            mc.options.keyUse.setDown(false);
             STATUS.put(id, "No arrows available");
             return;
         }
-
         int charge = PvpModules.get("bowspam_charge");
         if (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
             if (mc.player.getTicksUsingItem() >= charge) {
-                mc.options.keyUse.setDown(false);
                 mc.gameMode.releaseUsingItem(mc.player);
                 STATUS.put(id, "Released bow shot");
-            } else {
-                mc.options.keyUse.setDown(true);
-                STATUS.put(id, "Charging bow");
-            }
+            } else STATUS.put(id, "Charging bow");
         } else {
-            // A KeyMapping#setDown(true) only changes the held-state; it does not
-            // generate the click edge that vanilla uses to begin item use.
-            // Start the normal client interaction explicitly so the bow actually draws.
-            mc.options.keyUse.setDown(true);
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             STATUS.put(id, "Starting bow draw");
         }
