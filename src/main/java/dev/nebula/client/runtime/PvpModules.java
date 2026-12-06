@@ -20,8 +20,38 @@ public final class PvpModules {
         return new Opt(key, label, def ? 1 : 0, 0, 1, "", null);
     }
     private static Mod mod(String name, String detail, Opt... opts) {
-        // Keep runtime IDs stable for camel-cased combat modules whose handlers use snake_case.
+        // Explicit IDs match the keys consumed by NebulaPvp and NebulaPacketRuntime.
         String id = switch (name) {
+            case "AntiAnvil" -> "anti_anvil";
+            case "AntiBed" -> "anti_bed";
+            case "ArrowDodge" -> "arrowdodge";
+            case "AutoAnvil" -> "auto_anvil";
+            case "AutoArmor" -> "auto_armor";
+            case "AutoCity" -> "auto_city";
+            case "AutoEXP" -> "autoexp";
+            case "AutoLog" -> "autolog";
+            case "AutoTotem" -> "auto_totem";
+            case "AutoTrap" -> "auto_trap";
+            case "AutoWeapon" -> "auto_weapon";
+            case "AutoWeb" -> "auto_web";
+            case "BedAura" -> "bed_aura";
+            case "BowAimbot" -> "bowaimbot";
+            case "AimAssist" -> "aimassist";
+            case "BowSpam" -> "bowspam";
+            case "Burrow" -> "burrow";
+            case "Anti Hunger" -> "anti_hunger";
+            case "Server Spoof" -> "server_spoof";
+            case "Entity Control" -> "entity_control";
+            case "Criticals" -> "criticals";
+            case "Hitboxes" -> "hitboxes";
+            case "HoleFiller" -> "hole_filler";
+            case "KillAura" -> "kill_aura";
+            case "Offhand" -> "offhand";
+            case "Quiver" -> "quiver";
+            case "SelfAnvil" -> "self_anvil";
+            case "SelfTrap" -> "self_trap";
+            case "SelfWeb" -> "self_web";
+            case "Surround" -> "surround";
             default -> name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
         };
         return new Mod(id, name, detail, List.of(opts));
