@@ -253,8 +253,12 @@ public final class NebulaFeatureRuntime {
     private static void updateMovement(Minecraft mc) {
         var player = mc.player;
         if (player == null || mc.options == null) return;
-        boolean sprintModule = enabled("toggle_sprint");
-        boolean sprintDown = mc.options.keySprint.isDown();
+        // A GUI owns keyboard focus: movement assists must not latch keys or
+        // alter sprint/jump state until the player returns to the world.
+        boolean controlsActive = mc.screen == null && player.isAlive()
+                && !player.isPassenger() && !player.isSpectator();
+        boolean sprintModule = enabled("toggle_sprint") && controlsActive;
+        boolean sprintDown = controlsActive && mc.options.keySprint.isDown();
         if (sprintModule && sprintDown && !sprintWasDown) sprintLatched = !sprintLatched;
         if (sprintModule) {
             if (sprintLatched && player.getFoodData().getFoodLevel() > 6) player.setSprinting(true);
@@ -266,13 +270,13 @@ public final class NebulaFeatureRuntime {
 
         // Run Fast is a client-side sprint assist; vanilla hunger and server movement
         // validation still apply. It never fabricates speed packets or bypasses checks.
-        if (enabled("run_fast") && player.getFoodData().getFoodLevel() > 6
-                && !player.isCrouching() && !player.isPassenger() && !player.isSpectator()) {
+        if (controlsActive && enabled("run_fast") && player.getFoodData().getFoodLevel() > 6
+                && !player.isCrouching()) {
             player.setSprinting(true);
         }
 
-        boolean tripleJump = enabled("triple_jump");
-        boolean jumpDown = mc.options.keyJump.isDown();
+        boolean tripleJump = enabled("triple_jump") && controlsActive;
+        boolean jumpDown = controlsActive && mc.options.keyJump.isDown();
         if (player.onGround()) extraJumps = 0;
         if (tripleJump && jumpDown && !jumpWasDown
                 && !player.onGround() && extraJumps < 2) {
