@@ -1196,7 +1196,6 @@ public final class NebulaPvp {
         }
     }
 
-    /** Repair reminder only: never consumes XP bottles or changes equipment. */
     /** Repairs Mending equipment with ordinary XP-bottle use and vanilla inventory swaps. */
     private static void tickAutoExp(Minecraft mc) {
         final String id = "autoexp";
