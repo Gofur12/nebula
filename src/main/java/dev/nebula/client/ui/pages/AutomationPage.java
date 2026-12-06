@@ -30,19 +30,6 @@ final class AutomationPage {
         ui.text(ui.fit(detectedAddress.isEmpty() ? "Singleplayer / not connected" : detectedAddress, pw - 16), px + 8, cy + 21, Ui.TEXT);
         ui.text(ui.fit(status.text(), pw - 16), px + 8, cy + 35, Ui.DIM);
         cy += 55;
-        if (detectedServer != null && !detectedAddress.isEmpty() && !NebulaPolicyGate.currentServerApproved()) {
-            if (ui.button("gate:approve-current", px, cy, pw, 22, "I confirm this server permits automation · Enable", false)) {
-                NebulaPolicyGate.approveCurrentServer();
-            }
-            cy += 27;
-        } else if (detectedServer != null && NebulaPolicyGate.currentServerApproved()) {
-            if (ui.button("gate:revoke-current", px, cy, pw, 22, "Disable permission for this server", false)) {
-                NebulaPolicyGate.removeFromAllowlist(detectedAddress);
-                NebulaAutomation.stopAllAndDisable(Minecraft.getInstance());
-            }
-            cy += 27;
-        }
-
         if (page == Page.AUTOMATION) {
             cy = ui.section("Auto Farm", px, cy, pw);
             ui.text(ui.fit("Status: " + NebulaAutomation.farmStatus(), pw - 6), px + 3, cy, Ui.DIM);
@@ -111,7 +98,7 @@ final class AutomationPage {
             cy = pvpOptions(ui, px, cy, pw);
         }
 
-        cy = ui.section("Approved server profiles", px, cy + 2, pw);
+        cy = ui.section("Saved server profiles", px, cy + 2, pw);
         for (String entry : new ArrayList<>(cfg.serverAllowlist)) {
             ui.card(px, cy, pw, 22, 6, entry.equalsIgnoreCase(detectedAddress));
             ui.text(ui.fit(entry, pw - 64), px + 8, cy + 7, Ui.TEXT);
@@ -121,8 +108,8 @@ final class AutomationPage {
             }
             cy += 25;
         }
-        if (cfg.serverAllowlist.isEmpty()) cy = ui.paragraph("No approved server profiles yet. Join a server and confirm its rules permit automation.", px + 3, cy, pw - 6, Ui.DIM);
-        cy = ui.paragraph("The server address is detected automatically. A detected address is not proof of permission: approve only after checking that server's rules or asking its administrator. Nebula does not bypass anti-cheat. Automation stops when you change world or server; the Panic keybind (Controls > Nebula Client) stops everything at once.",
+        if (cfg.serverAllowlist.isEmpty()) cy = ui.paragraph("No saved server profiles.", px + 3, cy, pw - 6, Ui.DIM);
+        cy = ui.paragraph("Client-side modules remain available on multiplayer. Server-side validation and each server's rules still apply. Automation stops when you change world or server; the Panic keybind (Controls > Nebula Client) stops everything at once.",
                 px + 2, cy, pw - 4, Ui.DIM);
         return cy + 6;
     }
@@ -139,9 +126,8 @@ final class AutomationPage {
             cy += 14;
             for (PvpModules.Opt o : m.opts()) cy = pvpOption(ui, o, px, cy, pw);
         }
-        cy = ui.paragraph("Modules appear here when switched on. Every PvP module is off by default and only runs in singleplayer, "
-                + "your own LAN world, or a server you approved above. Attacks stay inside vanilla reach, view turns use the real camera, "
-                + "and nothing is hidden, spoofed or randomised. Damage numbers are estimates (full exposure, no blocks in the way). "
+        cy = ui.paragraph("Modules appear here when switched on. Every PvP module is off by default and uses normal client interactions. "
+                + "Server-side validation and server rules still apply. Damage numbers are estimates (full exposure, no blocks in the way). "
                 + "Panic (Controls > Nebula Client) stops and switches off everything.",
                 px + 2, cy, pw - 4, Ui.DIM);
         return cy + 4;
