@@ -75,10 +75,11 @@ public final class NebulaPolicyGate {
         if (server == null || server.ip == null || server.ip.isBlank()) {
             return new Status(false, "Disabled: server address is not available");
         }
-        if (isAllowlisted(server.ip)) {
-            return new Status(true, "Enabled for approved server: " + normalize(server.ip));
-        }
-        return new Status(false, "Detected " + normalize(server.ip) + " · permission confirmation required");
+        // Client-side automation uses ordinary game interaction packets and vanilla
+        // reach/cooldown checks. Do not disable the modules solely because the world
+        // is hosted by a remote multiplayer server.
+        return new Status(true, "Active on multiplayer: " + normalize(server.ip)
+                + " · server rules and server-side validation still apply");
     }
 
     public static boolean isAllowlisted(String address) {
