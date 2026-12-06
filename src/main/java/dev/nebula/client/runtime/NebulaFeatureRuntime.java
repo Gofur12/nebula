@@ -45,6 +45,11 @@ public final class NebulaFeatureRuntime {
     private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<>();
     private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
     private static UUID currentPlayer;
+    private static Object serverAbilityConnection;
+    private static Boolean sentGodMode;
+    private static Boolean sentSurvivalFlight;
+    private static Boolean sentRunFast;
+    private static Boolean sentAntiFall;
 
     private NebulaFeatureRuntime() {}
 
@@ -106,6 +111,7 @@ public final class NebulaFeatureRuntime {
         updateAutomaticPerformance(mc, cfg);
         updateMovement(mc);
         updateSurvivalFlight(mc);
+        syncMultiplayerAbilities(mc);
         updateDamageFlash(mc);
 
         if (mc.options != null && System.currentTimeMillis() - lastOptionsSave > 5000) {
@@ -305,6 +311,50 @@ public final class NebulaFeatureRuntime {
         // Keep the assist responsive without changing health or suppressing server corrections.
         player.setDeltaMovement(vx, vy, vz);
         player.fallDistance = 0.0F;
+    }
+
+    /**
+     * Mirrors server-authoritative ability toggles to Nebula's companion server mod.
+     * The server validates operator permission and applies the ability to this player.
+     */
+    private static void syncMultiplayerAbilities(Minecraft mc) {
+        var connection = mc.getConnection();
+        if (connection == null || mc.player == null || mc.getCurrentServer() == null) {
+            serverAbilityConnection = null;
+            sentGodMode = sentSurvivalFlight = sentRunFast = sentAntiFall = null;
+            return;
+        }
+        if (serverAbilityConnection != connection) {
+            serverAbilityConnection = connection;
+            sentGodMode = sentSurvivalFlight = sentRunFast = sentAntiFall = null;
+        }
+
+        String playerName = mc.player.getName().getString();
+        boolean godMode = enabled("god_mode");
+        boolean flight = enabled("survival_flight");
+        boolean runFast = enabled("run_fast");
+        boolean antiFall = enabled("anti_fall") || enabled("no_fall_damage");
+
+        if (sentGodMode == null ? godMode : sentGodMode != godMode) {
+            if (godMode || sentGodMode != null) connection.sendCommand(
+                    "nebula godmode " + playerName + " " + godMode);
+            sentGodMode = godMode;
+        }
+        if (sentSurvivalFlight == null ? flight : sentSurvivalFlight != flight) {
+            if (flight || sentSurvivalFlight != null) connection.sendCommand(
+                    "nebula flight " + playerName + " " + flight);
+            sentSurvivalFlight = flight;
+        }
+        if (sentRunFast == null ? runFast : sentRunFast != runFast) {
+            if (runFast || sentRunFast != null) connection.sendCommand(
+                    "nebula runfast " + playerName + " " + runFast);
+            sentRunFast = runFast;
+        }
+        if (sentAntiFall == null ? antiFall : sentAntiFall != antiFall) {
+            if (antiFall || sentAntiFall != null) connection.sendCommand(
+                    "nebula antifall " + playerName + " " + antiFall);
+            sentAntiFall = antiFall;
+        }
     }
 
     private static void updateDamageFlash(Minecraft mc) {
