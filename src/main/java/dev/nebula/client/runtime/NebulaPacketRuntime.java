@@ -76,6 +76,8 @@ public final class NebulaPacketRuntime {
     public static boolean onSend(Packet<?> packet, Connection connection) {
         Minecraft mc = Minecraft.getInstance();
         if (REWRITING.get()) return true;
+        if (connection == null || mc.getConnection() == null
+                || mc.getConnection().getConnection() != connection) return true;
         if (silentAcceptResourcePack && enabled("server_spoof")
                 && packet instanceof ServerboundResourcePackPacket) return false;
 
@@ -160,7 +162,8 @@ public final class NebulaPacketRuntime {
         }
         if (enabled("entity_control") && packet instanceof ClientboundMoveVehiclePacket
                 && option("entitycontrol_cancel_server_packets", false)
-                && mc.player != null && mc.player.getVehicle() != null) return false;
+                && mc.player != null && mc.player.isAlive()
+                && mc.player.getVehicle() != null && mc.player.getVehicle().getControllingPassenger() == mc.player) return false;
         return true;
     }
 
@@ -168,6 +171,7 @@ public final class NebulaPacketRuntime {
     public static boolean isSilentAcceptResourcePack() { return silentAcceptResourcePack; }
 
     private static void sendCriticalPositions(Minecraft mc, double... heights) {
+        if (mc == null || mc.player == null || mc.getConnection() == null) return;
         for (double height : heights) {
             mc.getConnection().send(new ServerboundMovePlayerPacket.Pos(
                     mc.player.getX(), mc.player.getY() + height, mc.player.getZ(), false, false));
@@ -175,7 +179,9 @@ public final class NebulaPacketRuntime {
     }
 
     private static void tickEntityControl(Minecraft mc) {
-        if (!enabled("entity_control") || mc.player == null || mc.level == null) return;
+        if (!enabled("entity_control") || mc.player == null || mc.level == null
+                || mc.gameMode == null || mc.getConnection() == null || mc.options == null
+                || mc.screen != null || !mc.player.isAlive()) return;
         Entity vehicle = mc.player.getVehicle();
         if (vehicle == null || vehicle.getControllingPassenger() != mc.player) return;
         String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(vehicle.getType()).toString();
