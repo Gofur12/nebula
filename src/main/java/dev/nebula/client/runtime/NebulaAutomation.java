@@ -429,6 +429,10 @@ public final class NebulaAutomation {
 
     private static void tickMacro(Minecraft mc) {
         if (macro.isEmpty()) return;
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null) {
+            abortMacro(mc, "Multiplayer session ended");
+            return;
+        }
         if (mc.screen != null) { abortMacro(mc, "A screen opened"); return; }
         if (macroWait > 0) { macroWait--; return; }
         Step step = macro.get(macroIndex);
@@ -706,6 +710,10 @@ public final class NebulaAutomation {
             if (!level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
                 farmReplant=null; farmStatus="Active: harvested; no farmland to replant"; return;
             }
+            if (p.containerMenu != p.inventoryMenu || mc.getConnection() == null) {
+                farmStatus="Waiting: close container before inventory swap";
+                return;
+            }
             Inventory inventory=p.getInventory();
             int hotbar=hotbarSlot(inventory,farmSeed);
             int swappedMenuSlot=-1;
@@ -737,7 +745,8 @@ public final class NebulaAutomation {
                 } else farmStatus="Waiting: replant interaction rejected";
             } finally {
                 inventory.setSelectedSlot(previous);
-                if (swappedMenuSlot>=0) {
+                if (swappedMenuSlot>=0 && mc.getConnection() != null
+                        && mc.player == p && p.containerMenu == p.inventoryMenu) {
                     mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId,
                             swappedMenuSlot, selected, ClickType.SWAP, p);
                 }
@@ -1130,6 +1139,12 @@ public final class NebulaAutomation {
         if (!enabled(CRYSTAL_ASSIST)) { if (crystalPhase != 0) resetCrystal(mc); crystalStatus = "Off"; return; }
         var p = mc.player;
         var level = mc.level;
+        if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.options == null || !p.isAlive() || p.isSpectator()) {
+            if (crystalPhase != 0) resetCrystal(mc);
+            crystalStatus = "Waiting for multiplayer session";
+            return;
+        }
         if (mc.screen != null || !mc.options.keyUse.isDown()) {
             if (crystalPhase != 0) resetCrystal(mc);
             crystalStatus = "Active: hold right click with a crystal";
@@ -1161,7 +1176,12 @@ public final class NebulaAutomation {
             }
             case 1 -> {
                 if (!p.getMainHandItem().is(Items.OBSIDIAN) || crystalHit == null) { resetCrystal(mc); return; }
-                mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, crystalHit);
+                var placeResult = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, crystalHit);
+                if (!placeResult.consumesAction()) {
+                    resetCrystal(mc);
+                    crystalStatus = "Waiting: server rejected obsidian placement";
+                    return;
+                }
                 p.swing(InteractionHand.MAIN_HAND);
                 crystalPhase = 2;
                 crystalWait = delay;
@@ -1175,10 +1195,14 @@ public final class NebulaAutomation {
                 if (crystalPending != null && level.getBlockState(crystalPending).is(Blocks.OBSIDIAN)
                         && p.getMainHandItem().is(Items.END_CRYSTAL)) {
                     Vec3 hit = Vec3.atCenterOf(crystalPending).add(0.0D, 0.5D, 0.0D);
-                    mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND,
+                    var crystalResult = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND,
                             new BlockHitResult(hit, Direction.UP, crystalPending, false));
-                    p.swing(InteractionHand.MAIN_HAND);
-                    crystalStatus = "Active: placed crystal";
+                    if (crystalResult.consumesAction()) {
+                        p.swing(InteractionHand.MAIN_HAND);
+                        crystalStatus = "Active: placed crystal";
+                    } else {
+                        crystalStatus = "Waiting: server rejected crystal placement";
+                    }
                 }
                 crystalPhase = 0;
                 crystalWait = delay;
