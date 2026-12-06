@@ -69,13 +69,7 @@ public final class NebulaServerInitializer implements ModInitializer {
                                                         player.onUpdateAbilities();
                                                     } else {
                                                         SURVIVAL_FLIGHT.remove(player.getUUID());
-                                                        AbilitiesState original = FLIGHT_ORIGINAL.remove(player.getUUID());
-                                                        if (original != null) {
-                                                            player.getAbilities().mayfly = original.mayfly();
-                                                            player.getAbilities().flying =
-                                                                    original.flying() && original.mayfly();
-                                                            player.onUpdateAbilities();
-                                                        }
+                                                        restoreFlight(player);
                                                     }
                                                     ctx.getSource().sendSuccess(() -> net.minecraft.network.chat.Component.literal(
                                                             "Nebula Survival Flight " + (enabled ? "enabled" : "disabled")
@@ -128,9 +122,10 @@ public final class NebulaServerInitializer implements ModInitializer {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
                 UUID id = player.getUUID();
                 if (SURVIVAL_FLIGHT.contains(id)) {
-                    if (!player.getAbilities().mayfly) player.getAbilities().mayfly = true;
-                    if (!player.getAbilities().flying) player.getAbilities().flying = true;
-                    player.onUpdateAbilities();
+                    boolean changed = !player.getAbilities().mayfly || !player.getAbilities().flying;
+                    player.getAbilities().mayfly = true;
+                    player.getAbilities().flying = true;
+                    if (changed) player.onUpdateAbilities();
                 }
                 if (RUN_FAST.contains(id)) applyRunFast(player, true);
             }
