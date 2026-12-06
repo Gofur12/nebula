@@ -192,7 +192,8 @@ final class PvpUtil {
 
     static LivingEntity nearestLivingTarget(Minecraft mc, double range, boolean players, boolean hostiles) {
         if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) return null;
         Player self = mc.player;
         LivingEntity best = null;
         double bestDistance = range * range;
@@ -209,7 +210,8 @@ final class PvpUtil {
 
     static Player nearestEnemy(Minecraft mc, double range) {
         if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) return null;
         Player self = mc.player;
         Player best = null;
         double bestD = range;
@@ -223,7 +225,8 @@ final class PvpUtil {
 
     static Player lowestHealthEnemy(Minecraft mc, double range) {
         if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()) return null;
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) return null;
         Player self = mc.player;
         Player best = null;
         double bestHealth = Double.MAX_VALUE;
