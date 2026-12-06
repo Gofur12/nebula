@@ -11,6 +11,7 @@ import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
+import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.runtime.NebulaServerFeatures;
 import dev.nebula.client.runtime.NebulaPacketRuntime;
 import dev.nebula.client.ui.UiMode;
@@ -27,6 +28,7 @@ public final class NebulaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        PremiumLicense.initialize();
 
         NebulaKeybinds.register();
         NebulaFeatureRuntime.initialize();

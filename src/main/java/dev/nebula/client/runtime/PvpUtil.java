@@ -1,6 +1,7 @@
 package dev.nebula.client.runtime;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.PremiumLicense;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -120,6 +121,7 @@ final class PvpUtil {
     }
 
     static boolean on(String id) {
+        if (PremiumLicense.requiresPremium(id) && !PremiumLicense.isActive()) return false;
         return NebulaConfig.get().moduleStates.getOrDefault(id, false);
     }
 

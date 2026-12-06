@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.ui.Page;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
@@ -192,6 +193,7 @@ public final class ModulePage {
     }
 
     private static void setModuleEnabled(NebulaConfig cfg, String id, boolean enabled) {
+        if (enabled && PremiumLicense.requiresPremium(id) && !PremiumLicense.isActive()) return;
         cfg.moduleStates.put(id, enabled);
         if ("custom_sky".equals(id)) cfg.customSkyEnabled = enabled;
     }
@@ -214,7 +216,8 @@ public final class ModulePage {
             int bulkGap = 6, bulkW = (combatW - bulkGap) / 2;
             if (ui.button("combat:enable-all", combatX, combatY, bulkW, 19, "Enable All", true)) {
                 for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
-                    ui.cfg.moduleStates.put(module.id(), true);
+                    if (!PremiumLicense.requiresPremium(module.id()) || PremiumLicense.isActive())
+                        ui.cfg.moduleStates.put(module.id(), true);
                 }
                 save(ui.cfg);
                 st.toast("All Combat modules enabled", false);
@@ -233,7 +236,11 @@ public final class ModulePage {
                 ui.card(combatX, combatY, combatW, cardHeight, 8, on);
                 ui.text(ui.fit(module.name(), combatW - 48), combatX + 8, combatY + 5, on ? Ui.TEXT : 0xFFD8D7E6);
                 boolean next = ui.toggle("pvp:toggle:" + module.id(), combatX + combatW - 27, combatY + 5, on);
-                if (next != on) { ui.cfg.moduleStates.put(module.id(), next); save(ui.cfg); }
+                if (next != on) {
+                    if (next && PremiumLicense.requiresPremium(module.id()) && !PremiumLicense.isActive()) {
+                        st.toast("Premium license required", true); st.page = Page.PREMIUM_LICENSE;
+                    } else { ui.cfg.moduleStates.put(module.id(), next); save(ui.cfg); }
+                }
                 ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Draw.argb(0xAAB6D8, 0.72f));
                 int optionY = combatY + 36;
                 for (dev.nebula.client.runtime.PvpModules.Opt option : module.opts()) {
@@ -292,8 +299,11 @@ public final class ModulePage {
                 int bx = px + (i % 2) * (bw + gap);
                 int by = cy + (i / 2) * 22;
                 if (ui.button("custom-sky:preset:" + presets[i], bx, by, bw, 20,
-                        labels[i], presets[i].equals(cfg.customSkyPreset))) {
-                    cfg.customSkyPreset = presets[i]; save(cfg);
+                        labels[i] + ("custom".equals(presets[i]) && !PremiumLicense.isActive() ? " [Premium]" : ""),
+                        presets[i].equals(cfg.customSkyPreset))) {
+                    if ("custom".equals(presets[i]) && !PremiumLicense.isActive()) {
+                        st.toast("Custom Sky preset requires Premium", true); st.page = Page.PREMIUM_LICENSE;
+                    } else { cfg.customSkyPreset = presets[i]; save(cfg); }
                 }
             }
             cy += 3 * 22 + 3;
@@ -366,10 +376,12 @@ public final class ModulePage {
             }
             cy = ui.section("PNG sky layer", px, cy + 2, pw);
             ui.text("Render selected PNG artwork", px + 3, cy + 3, Ui.TEXT);
-            boolean pngEnabled = ui.toggle("custom-sky:png-enabled", px + pw - 30, cy, cfg.customSkyPngEnabled);
-            if (pngEnabled != cfg.customSkyPngEnabled) {
-                cfg.customSkyPngEnabled = pngEnabled;
-                save(cfg);
+            boolean pngEnabled = ui.toggle("custom-sky:png-enabled", px + pw - 30, cy,
+                    cfg.customSkyPngEnabled && PremiumLicense.isActive());
+            if (pngEnabled && !PremiumLicense.isActive()) {
+                st.toast("Premium PNG layer requires Premium", true); st.page = Page.PREMIUM_LICENSE;
+            } else if (pngEnabled != cfg.customSkyPngEnabled) {
+                cfg.customSkyPngEnabled = pngEnabled; save(cfg);
             }
             cy += 23;
             ui.paragraph("OFF keeps the procedural sky, clouds, stars and celestial objects running without drawing the selected PNG.", px + 3, cy, pw - 6, Ui.DIM);
@@ -409,11 +421,13 @@ public final class ModulePage {
                 boolean imageClicked = ui.click(bx, by, pngW, 52);
                 boolean buttonClicked = ui.button(cardId, bx, by + 54, pngW, 20, label, selected);
                 if (imageClicked || buttonClicked) {
-                    cfg.customSkyTexture = file;
-                    StringBuilder selectedFile = ui.textBuffer("custom-sky:file");
-                    selectedFile.setLength(0);
-                    selectedFile.append(file);
-                    save(cfg);
+                    if (!PremiumLicense.isActive()) {
+                        st.toast("Premium PNG library requires Premium", true); st.page = Page.PREMIUM_LICENSE;
+                    } else {
+                        cfg.customSkyTexture = file;
+                        StringBuilder selectedFile = ui.textBuffer("custom-sky:file");
+                        selectedFile.setLength(0); selectedFile.append(file); save(cfg);
+                    }
                 }
             }
             cy += ((pngFiles.size() + 1) / 2) * pngCardHeight + 5;
@@ -428,7 +442,9 @@ public final class ModulePage {
             ui.textField("custom-sky:file", px + 2, cy, pw - 4, 21, "custom.png");
             String nextSkyFile = skyFile.toString().trim();
             if (!nextSkyFile.isEmpty() && !nextSkyFile.equals(cfg.customSkyTexture)) {
-                cfg.customSkyTexture = nextSkyFile; save(cfg);
+                if (!PremiumLicense.isActive()) {
+                    st.toast("Custom PNG selection requires Premium", true); st.page = Page.PREMIUM_LICENSE;
+                } else { cfg.customSkyTexture = nextSkyFile; save(cfg); }
             }
             cy += 26;
             ui.endScroll(scrollId, x, y, w, h, cy);
@@ -538,10 +554,13 @@ public final class ModulePage {
             }
             boolean next = ui.toggle("module:toggle:" + entry.id(), px + pw - 27, cy + 9, enabled);
             if (next != enabled) {
-                setModuleEnabled(cfg, entry.id(), next);
-                touchRecent(cfg, entry.id());
-                if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
-                save(cfg);
+                if (next && PremiumLicense.requiresPremium(entry.id()) && !PremiumLicense.isActive()) {
+                    st.toast("Premium license required for " + entry.name(), true); st.page = Page.PREMIUM_LICENSE;
+                } else {
+                    setModuleEnabled(cfg, entry.id(), next); touchRecent(cfg, entry.id());
+                    if (cfg.moduleNotifications) st.toast(entry.name() + (next ? " enabled" : " disabled"), false);
+                    save(cfg);
+                }
             }
             cy += 35;
         }

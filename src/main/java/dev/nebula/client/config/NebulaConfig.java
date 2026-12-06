@@ -140,6 +140,11 @@ public final class NebulaConfig {
     public boolean customSkyComets = true;
     /** Assets are stored in config/nebula/sky/. */
 
+    // ---- Premium license metadata (preserved by profiles and settings reset) ----
+    public String premiumLicenseId = "";
+    public String premiumDeviceId = "";
+    public long premiumExpiresAt = 0L;
+
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
     /** Server addresses (host or host:port) whose rules allow Auto / Trigger Bot / Macro modules. */
     public List<String> serverAllowlist = new ArrayList<>();

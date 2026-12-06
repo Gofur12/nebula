@@ -3,6 +3,7 @@ package dev.nebula.client.runtime;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.input.NebulaKeybinds;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -178,6 +179,7 @@ public final class NebulaAutomation {
     }
 
     private static boolean enabled(String id) {
+        if (PremiumLicense.requiresPremium(id) && !PremiumLicense.isActive()) return false;
         return NebulaConfig.get().moduleStates.getOrDefault(id, false);
     }
 

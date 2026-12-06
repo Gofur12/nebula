@@ -107,9 +107,10 @@ public final class LandscapeLayout extends Layout {
     }
 
     private void grid(Ui ui, UiState st, int x, int y, int w, int h) {
-        int cols = 6, gap = 6;   // 6 columns x 3 rows holds up to 18 pages (was 5x3 = 15)
+        int cols = 6, gap = 6;
+        int rows = (pages.length + cols - 1) / cols;
         int tw = (w - gap * (cols - 1)) / cols;
-        int th = (h - gap * 2) / 3;
+        int th = (h - gap * (rows - 1)) / rows;
         Page[] list = pages;
         int idx = 0;
         for (Page p : list) {

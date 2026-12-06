@@ -9,6 +9,7 @@ import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiMode;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.ui.render.Draw;
+import dev.nebula.client.ui.pages.PremiumLicensePage;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.util.ArrayList;
@@ -31,6 +32,7 @@ public final class Pages {
             case SETTINGS -> SettingsPage.render(ui, st, x, y, w, h);
             case CONFIG_MANAGER -> ConfigPage.render(ui, st, x, y, w, h);
             case KEYBIND -> keybind(ui, st, x, y, w, h);
+            case PREMIUM_LICENSE -> PremiumLicensePage.render(ui, st, x, y, w, h);
             case ABOUT -> about(ui, st, x, y, w, h);
             case MAIN_MENU -> { /* handled by the layout (carousel / tile grid) */ }
         }

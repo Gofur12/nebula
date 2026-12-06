@@ -2,6 +2,7 @@ package dev.nebula.client.runtime;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.PremiumLicense;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -98,7 +99,7 @@ public final class NebulaServerFeatures {
                 cfg.starterKitPremiumLocal,
                 cfg.survivalFlight || modules.getOrDefault("survival_flight", false),
                 cfg.runFast || modules.getOrDefault("run_fast", false),
-                modules.getOrDefault("god_mode", false),
+                PremiumLicense.isActive() && modules.getOrDefault("god_mode", false),
                 modules.getOrDefault("anti_fall", false) || modules.getOrDefault("no_fall_damage", false));
     }
 

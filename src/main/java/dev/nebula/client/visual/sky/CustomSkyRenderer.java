@@ -16,6 +16,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.PremiumLicense;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -149,13 +150,14 @@ public final class CustomSkyRenderer {
 
         // A user panorama is optional: the procedural sky must still render
         // when no PNG has been placed in config/nebula/sky/.
-        DynamicTexture texture = config.customSkyPngEnabled
+        DynamicTexture texture = config.customSkyPngEnabled && PremiumLicense.isActive()
                 ? CustomSkyTextureCache.getOrLoad(minecraft) : null;
 
         try {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
+            if ("custom".equals(selectedPreset) && !PremiumLicense.isActive()) selectedPreset = "cosmic_sunset";
             if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
             }
