@@ -170,7 +170,8 @@ public final class NebulaPvp {
     private static void tickBedAura(Minecraft mc) {
         final String id = "bed_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -207,7 +208,8 @@ public final class NebulaPvp {
     private static void tickBowAimbot(Minecraft mc) {
         final String id = "bowaimbot";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -270,7 +272,8 @@ public final class NebulaPvp {
     private static void tickAimAssist(Minecraft mc) {
         final String id = "aimassist";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1003,7 +1006,8 @@ public final class NebulaPvp {
     private static void tickAntiAnvil(Minecraft mc) {
         final String id = "anti_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1042,7 +1046,8 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1105,7 +1110,8 @@ public final class NebulaPvp {
     private static void tickAutoTrap(Minecraft mc) {
         final String id = "auto_trap";
         if (!PvpUtil.on(id)) { autoTrapPlaced = false; STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for target");
             return;
         }
@@ -1771,14 +1777,15 @@ public final class NebulaPvp {
             if (placed >= budget || !mc.level.getBlockState(pos).canBeReplaced()) continue;
             // Original AutoWeb defaults both direct and through-wall placement ranges to 4 blocks.
             Vec3 center = Vec3.atCenterOf(pos);
-            if (mc.player.getEyePosition().distanceToSqr(center) > 16.0D) continue;
+            double placementReach = mc.player.blockInteractionRange();
+            if (mc.player.getEyePosition().distanceToSqr(center) > placementReach * placementReach) continue;
             if (!PvpUtil.claim(budget)) break;
             if (PvpUtil.place(mc, pos, PvpUtil.COBWEB)) placed++;
         }
         if (placed > 0) {
             STATUS.put(id, "Placed " + placed + " cobweb(s) at predicted target position");
         } else {
-            STATUS.put(id, "No valid cobweb placement within 4-block range");
+            STATUS.put(id, "No valid cobweb placement within vanilla interaction range");
         }
     }
 
@@ -1787,7 +1794,8 @@ public final class NebulaPvp {
     private static void tickAutoCity(Minecraft mc) {
         final String id = "auto_city";
         if (!PvpUtil.on(id)) { autoCityMiningPos = null; autoCityProgress = 0.0F; STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1900,7 +1908,8 @@ public final class NebulaPvp {
     private static void tickSelfTrap(Minecraft mc) {
         final String id = "self_trap";
         if (!PvpUtil.on(id)) { selfTrapPlaced = false; STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -1962,7 +1971,8 @@ public final class NebulaPvp {
     private static void tickSelfWeb(Minecraft mc) {
         final String id = "self_web";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) { STATUS.put(id, "Waiting for world"); return; }
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) { STATUS.put(id, "Waiting for world"); return; }
         if (PvpModules.get("selfweb_smart") != 0
                 && PvpUtil.nearestEnemy(mc, PvpModules.get("selfweb_radius")) == null) {
             STATUS.put(id, "Waiting for nearby player");
@@ -2268,7 +2278,8 @@ public final class NebulaPvp {
     private static void tickSelfAnvil(Minecraft mc) {
         final String id = "self_anvil";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world"); return;
         }
         BlockPos pos = mc.player.blockPosition().above(2);
@@ -2291,7 +2302,8 @@ public final class NebulaPvp {
     private static void tickBurrow(Minecraft mc) {
         final String id = "burrow";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world");
             return;
         }
