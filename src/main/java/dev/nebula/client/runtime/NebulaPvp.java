@@ -185,7 +185,7 @@ public final class NebulaPvp {
             STATUS.put(id, "No bed detected nearby");
             return;
         }
-        STATUS.put(id, "Bed detected nearby; inspect manually");
+        STATUS.put(id, "Bed detected; alert only (no mining)");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
                     "Nebula: bed detected nearby — inspect manually"), true);
