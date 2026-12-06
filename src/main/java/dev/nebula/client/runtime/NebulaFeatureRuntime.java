@@ -264,6 +264,13 @@ public final class NebulaFeatureRuntime {
         }
         sprintWasDown = sprintDown;
 
+        // Run Fast is a client-side sprint assist; vanilla hunger and server movement
+        // validation still apply. It never fabricates speed packets or bypasses checks.
+        if (enabled("run_fast") && player.getFoodData().getFoodLevel() > 6
+                && !player.isCrouching() && !player.isPassenger() && !player.isSpectator()) {
+            player.setSprinting(true);
+        }
+
         boolean tripleJump = enabled("triple_jump");
         boolean jumpDown = mc.options.keyJump.isDown();
         if (player.onGround()) extraJumps = 0;
