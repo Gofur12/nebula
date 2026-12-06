@@ -8,8 +8,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Abilities;
-import net.minecraft.world.damagesource.DamageSource;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -32,7 +30,8 @@ public final class NebulaServerInitializer implements ModInitializer {
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("nebula")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.getEntity() instanceof ServerPlayer player
+                                && source.getServer().getPlayerList().getOps().contains(player.getGameProfile()))
                         .then(Commands.literal("godmode")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("enabled", BoolArgumentType.bool())
