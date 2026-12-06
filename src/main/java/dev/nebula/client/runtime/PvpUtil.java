@@ -92,8 +92,15 @@ final class PvpUtil {
     }
 
     static boolean claim(int budget) {
-        if (claimedActions >= Math.max(1, budget)) return false;
-        claimedActions++;
+        return claimBatch(1, budget);
+    }
+
+    /** Reserves every interaction in a multi-click inventory transaction at once. */
+    static boolean claimBatch(int actions, int budget) {
+        int requested = Math.max(1, actions);
+        int limit = Math.max(1, budget);
+        if (claimedActions + requested > limit) return false;
+        claimedActions += requested;
         return true;
     }
 
