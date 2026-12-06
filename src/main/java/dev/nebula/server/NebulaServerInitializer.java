@@ -102,7 +102,7 @@ public final class NebulaServerInitializer implements ModInitializer {
                                                             "Nebula Anti Fall " + (enabled ? "enabled" : "disabled")
                                                                     + " for " + player.getGameProfile().name()), true);
                                                     return 1;
-                                                })))));
+                                                }))))));
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer player)) return true;
             UUID id = player.getUUID();
