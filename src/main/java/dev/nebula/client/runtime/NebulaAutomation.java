@@ -632,6 +632,14 @@ public final class NebulaAutomation {
         return null;
     }
 
+    private static int farmCropBit(BlockState state) {
+        if (state.is(Blocks.WHEAT)) return 1;
+        if (state.is(Blocks.CARROTS)) return 1 << 1;
+        if (state.is(Blocks.POTATOES)) return 1 << 2;
+        if (state.is(Blocks.BEETROOTS)) return 1 << 3;
+        return 0;
+    }
+
     private static BlockPos farmBreaking;
 
     /** Persistent harvest loop: navigate, break fully, replant, then search again. */
@@ -692,7 +700,8 @@ public final class NebulaAutomation {
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             BlockPos pos=p.blockPosition().offset(dx,dy,dz); BlockState st=level.getBlockState(pos);
-            if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null) continue;
+            if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null
+                    || (cfg.farmCrops & farmCropBit(st)) == 0) continue;
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
             if(d<bestDist) { best=pos; bestDist=d; }
