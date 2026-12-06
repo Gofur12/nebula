@@ -223,7 +223,6 @@ public final class PvpModules {
         mod("Quiver", "Warns when a bow or crossbow is held but no arrows are available; does not select or fire ammunition."),
         mod("SelfAnvil", "Automatically places an anvil two blocks above the player and disables after placement."),
         mod("SelfTrap", "Builds the configured protective blocks around your own position.",
-            num("selftrap_radius", "Threat warning radius", 6, 3, 12, " blocks"),
             num("selftrap_top", "Top mode (0 anti-face-place, 1 full, 2 roof, 3 none)", 2, 0, 3, ""),
             num("selftrap_bottom", "Bottom mode (0 single, 1 none)", 1, 0, 1, ""),
             num("selftrap_delay", "Placement delay", 1, 0, 20, " ticks"),
