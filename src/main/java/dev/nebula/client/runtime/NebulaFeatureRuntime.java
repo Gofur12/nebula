@@ -266,7 +266,7 @@ public final class NebulaFeatureRuntime {
         boolean tripleJump = enabled("triple_jump");
         boolean jumpDown = mc.options.keyJump.isDown();
         if (player.onGround()) extraJumps = 0;
-        if (tripleJump && mc.hasSingleplayerServer() && jumpDown && !jumpWasDown
+        if (tripleJump && jumpDown && !jumpWasDown
                 && !player.onGround() && extraJumps < 2) {
             Vec3 velocity = player.getDeltaMovement();
             player.setDeltaMovement(velocity.x, 0.42, velocity.z);
