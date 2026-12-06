@@ -45,6 +45,7 @@ public final class NebulaClient implements ClientModInitializer {
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
+            OreScannerRenderer.close();
         });
 
         boolean[] firstOptionsSync = {false};
