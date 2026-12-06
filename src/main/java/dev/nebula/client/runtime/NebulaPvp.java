@@ -367,6 +367,10 @@ public final class NebulaPvp {
         }
         int charge = PvpModules.get("bowspam_charge");
         if (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
+            if (!bowSpamStartedBowUse) {
+                STATUS.put(id, "Manual bow draw detected; leaving it untouched");
+                return;
+            }
             if (mc.player.getTicksUsingItem() >= charge) {
                 mc.gameMode.releaseUsingItem(mc.player);
                 bowSpamStartedBowUse = false;
