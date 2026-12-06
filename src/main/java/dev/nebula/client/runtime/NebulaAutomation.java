@@ -938,11 +938,19 @@ public final class NebulaAutomation {
             miningScanWait--;
         } else {
             BlockPos candidate = scanForOre(mc, cfg.miningOres, cfg.miningSearchRadius);
-            if (candidate != null && (miningGoal == null
-                    || (visible(mc, candidate) && !visible(mc, miningGoal)))) {
-                miningGoal = candidate;
+            if (candidate != null) {
+                boolean candidateVisible = visible(mc, candidate);
+                boolean goalVisible = miningGoal != null && visible(mc, miningGoal);
+                double candidateDistance = eye.distanceToSqr(Vec3.atCenterOf(candidate));
+                double goalDistance = miningGoal == null ? Double.MAX_VALUE
+                        : eye.distanceToSqr(Vec3.atCenterOf(miningGoal));
+                // A newly exposed ore takes priority; among visible ores, keep the nearest target.
+                if (miningGoal == null || (candidateVisible && (!goalVisible
+                        || candidateDistance < goalDistance))) {
+                    miningGoal = candidate;
+                }
             }
-            miningScanWait = miningGoal == null ? 10 : 8;
+            miningScanWait = miningGoal == null ? 6 : 3;
         }
 
         // Ore in reach: mine it.
