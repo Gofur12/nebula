@@ -960,9 +960,11 @@ public final class NebulaAutomation {
             else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
             miningStatus = "Active: moving toward " + oreName(level.getBlockState(miningGoal));
         } else {
-            releaseWalk(mc);
-            miningStatus = "Searching nearby for selected ores";
-            return;
+            // No selected ore is currently visible: keep tunnelling horizontally in the
+            // player's facing direction so Auto Mining continues exploring instead of idling.
+            float yaw = p.getYRot();
+            dir = Direction.fromYRot(yaw);
+            miningStatus = "Active: exploring for ores";
         }
 
         // Cells to clear for this step: level tunnel, a staircase down, or a staircase up.
@@ -981,7 +983,12 @@ public final class NebulaAutomation {
         // Never dig toward or walk into fluid, and never drop more than one block.
         for (BlockPos c : clear) {
             if (fluidAt(mc, c) || fluidAt(mc, c.relative(dir)) || fluidAt(mc, c.above())) {
-                stopModule(mc, AUTO_MINING, "Auto Mining", "fluid ahead");
+                releaseWalk(mc);
+                if (miningGoal != null) miningUnsafeGoals.add(miningGoal.immutable());
+                miningGoal = null;
+                p.setYRot((dir.getClockWise()).toYRot());
+                miningScanWait = 0;
+                miningStatus = "Active: finding a safe route";
                 return;
             }
         }
@@ -992,8 +999,9 @@ public final class NebulaAutomation {
             releaseWalk(mc);
             if (miningGoal != null) miningUnsafeGoals.add(miningGoal.immutable());
             miningGoal = null;
+            p.setYRot(dir.getClockWise().toYRot());
             miningScanWait = 0;
-            miningStatus = "Searching another ore (unsafe path skipped)";
+            miningStatus = "Active: finding a safe route";
             return;
         }
 
@@ -1001,7 +1009,12 @@ public final class NebulaAutomation {
             BlockState st = level.getBlockState(c);
             if (st.isAir()) continue;
             if (st.getDestroySpeed(level, c) < 0) {
-                stopModule(mc, AUTO_MINING, "Auto Mining", "unbreakable block in the way");
+                releaseWalk(mc);
+                if (miningGoal != null) miningUnsafeGoals.add(miningGoal.immutable());
+                miningGoal = null;
+                p.setYRot(dir.getClockWise().toYRot());
+                miningScanWait = 0;
+                miningStatus = "Active: finding another route";
                 return;
             }
             releaseWalk(mc);
