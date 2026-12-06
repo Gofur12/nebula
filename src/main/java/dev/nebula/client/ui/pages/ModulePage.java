@@ -210,7 +210,7 @@ public final class ModulePage {
             int combatTop = ui.beginScroll(combatScroll, x, y, w, h);
             int combatX = x + 4, combatW = w - 14, combatY = combatTop + 3;
             combatY = AutomationPage.header(ui, st, page, combatX, combatY, combatW);
-            combatY = ui.paragraph("28 source modules are catalogued. AnchorAura automatically places, charges and activates respawn anchors where vanilla rules allow; CrystalAura automatically places and breaks crystals. BedAura bed detection warnings, BowAimbot target selection, BowSpam firing readiness, AutoTotem, AutoArmor, AutoWeapon, Offhand, ArrowDodge, AntiAnvil, AntiBed, AutoLog, AutoEXP, AutoTrap, AutoWeb, AutoAnvil, Criticals, Quiver, AutoCity, SelfTrap, SelfWeb, Surround, SelfAnvil, HoleFiller, Burrow, Hitboxes and KillAura are also available.",
+            combatY = ui.paragraph("Combat catalogue: 30 client modules. Features use ordinary client interactions where applicable; server permissions, reach checks, anti-cheat and server validation determine whether block placement, attacks or movement changes are accepted. BedAura is detection-only, Burrow is preparation-only, and Quiver is an ammunition warning.",
                     combatX + 3, combatY, combatW - 6, Ui.DIM);
             combatY += 6;
             int bulkGap = 6, bulkW = (combatW - bulkGap) / 2;
@@ -523,7 +523,7 @@ public final class ModulePage {
         ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
         ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(0x70D9FF, 0.86f));
         cy += 17;
-        cy = ui.paragraph("Client modules use live client hooks. God Mode, Anti Fall, Run Fast and Survival Flight require Nebula installed on the multiplayer server and an operator to grant them with /nebula commands. Client toggles alone cannot grant server authority. Starter Kit remains single-player only.",
+        cy = ui.paragraph("Client modules run through local client hooks in multiplayer without a Nebula server add-on or operator command. Visual and HUD features render locally. Actions that change server-owned state—damage, flight, fall damage, block placement, mining, inventory and movement—remain subject to the server rules and validation; a client toggle cannot grant server authority.",
                 px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.78f));
         cy += 4;
 
