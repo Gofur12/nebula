@@ -296,15 +296,26 @@ public final class NebulaPvp {
 
     /** Automatically draws and releases a bow, and fires an already-loaded crossbow. */
     private static int bowSpamCrossbowTicks;
+    private static boolean bowSpamStartedBowUse;
 
     private static void tickBowSpam(Minecraft mc) {
         final String id = "bowspam";
         if (!PvpUtil.on(id)) {
+            if (bowSpamStartedBowUse && mc.player != null && mc.gameMode != null
+                    && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
+                mc.gameMode.releaseUsingItem(mc.player);
+            }
+            bowSpamStartedBowUse = false;
             bowSpamCrossbowTicks = 0;
             STATUS.put(id, "Off");
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.screen != null) {
+            if (bowSpamStartedBowUse && mc.player != null && mc.gameMode != null
+                    && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
+                mc.gameMode.releaseUsingItem(mc.player);
+            }
+            bowSpamStartedBowUse = false;
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -313,6 +324,10 @@ public final class NebulaPvp {
         boolean holdingCrossbow = held.is(Items.CROSSBOW);
         boolean onlyRightClick = PvpModules.get("bowspam_only_right_click") != 0;
         if (onlyRightClick && !mc.options.keyUse.isDown()) {
+            if (bowSpamStartedBowUse && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
+                mc.gameMode.releaseUsingItem(mc.player);
+            }
+            bowSpamStartedBowUse = false;
             bowSpamCrossbowTicks = 0;
             STATUS.put(id, "Hold right-click to activate");
             return;
@@ -345,11 +360,13 @@ public final class NebulaPvp {
         if (mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
             if (mc.player.getTicksUsingItem() >= charge) {
                 mc.gameMode.releaseUsingItem(mc.player);
+                bowSpamStartedBowUse = false;
                 STATUS.put(id, "Released bow shot");
             } else STATUS.put(id, "Charging bow");
         } else {
             mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
-            STATUS.put(id, "Starting bow draw");
+            bowSpamStartedBowUse = mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW);
+            STATUS.put(id, bowSpamStartedBowUse ? "Starting bow draw" : "Bow draw was rejected");
         }
     }
 
