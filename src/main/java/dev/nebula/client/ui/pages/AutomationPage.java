@@ -49,10 +49,23 @@ final class AutomationPage {
             cy += 14;
             cy = slider(ui, "auto:farm-radius", "Search radius around you", px, cy, pw,
                     cfg.farmRadius, 1, 12, " blocks", v -> cfg.farmRadius = v);
-            cy = ui.paragraph("Fully automatic. Stand near your field and switch it on: it finds mature crops within the radius, "
-                    + "walks to them, harvests, replants and moves on. Keep seeds in the hotbar. It skips crops it cannot reach "
-                    + "without wading through water, and stops if another player is within 8 blocks, the inventory is full, "
-                    + "or it meets lava or a ledge.",
+            ui.text("Crops to harvest (tap to toggle)", px + 3, cy, Ui.DIM);
+            cy += 14;
+            String[] farmCropNames = {"Wheat", "Carrots", "Potatoes", "Beetroot"};
+            int farmCell = (pw - 12) / 4;
+            for (int i = 0; i < farmCropNames.length; i++) {
+                int bx = px + i * (farmCell + 4);
+                boolean selected = (cfg.farmCrops & (1 << i)) != 0;
+                if (ui.button("auto:farm-crop:" + i, bx, cy, farmCell, 20,
+                        ui.fit(farmCropNames[i], farmCell - 6), selected)) {
+                    cfg.farmCrops ^= (1 << i);
+                    if (cfg.autoSave) NebulaConfig.save();
+                }
+            }
+            cy += 25;
+            cy = ui.paragraph("Harvests only the selected mature crops, then replants the same crop using its matching item. "
+                    + "Keep the matching seeds/items in your hotbar. It skips crops it cannot reach without wading through water, "
+                    + "and stops if another player is within 8 blocks, the inventory is full, or it meets lava or a ledge.",
                     px + 2, cy, pw - 4, Ui.DIM);
             cy += 4;
             cy = ui.section("Auto Mining: search list", px, cy, pw);
