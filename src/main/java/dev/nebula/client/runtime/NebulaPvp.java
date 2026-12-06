@@ -331,7 +331,8 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             if (bowSpamStartedBowUse && mc.player != null && mc.gameMode != null
                     && mc.player.isUsingItem() && mc.player.getUseItem().is(Items.BOW)) {
                 mc.gameMode.releaseUsingItem(mc.player);
@@ -412,7 +413,8 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         if (mc.player.containerMenu != mc.player.inventoryMenu
@@ -734,7 +736,8 @@ public final class NebulaPvp {
     private static void tickAutoWeapon(Minecraft mc) {
         final String id = "auto_weapon";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for attack"); return;
         }
         STATUS.put(id, "Ready; weapon selection runs when you attack");
@@ -1229,7 +1232,8 @@ public final class NebulaPvp {
     private static void tickAutoExp(Minecraft mc) {
         final String id = "autoexp";
         if (!PvpUtil.on(id)) { autoExpRepairSlot = null; autoExpRepairHotbarSlot = -1; STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for world"); return;
         }
         if (PvpModules.get("autoexp_only_ground") != 0 && !mc.player.onGround()) {
@@ -1577,7 +1581,8 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             criticalTarget = null;
             criticalWaitTicks = 0;
             STATUS.put(id, "Waiting for world");
@@ -1680,7 +1685,8 @@ public final class NebulaPvp {
             STATUS.put(id, "Off");
             return;
         }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             STATUS.put(id, "Waiting for target"); return;
         }
 
@@ -1748,7 +1754,8 @@ public final class NebulaPvp {
     private static void tickAutoWeb(Minecraft mc) {
         final String id = "auto_web";
         if (!PvpUtil.on(id)) { autoWebTarget = null; STATUS.put(id, "Off"); return; }
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
             autoWebTarget = null;
             STATUS.put(id, "Waiting for target"); return;
         }
