@@ -159,7 +159,8 @@ final class PvpUtil {
     /** Standard inventory swap-with-offhand action (same as Auto Totem). */
     static boolean swapToOffhand(Minecraft mc, Predicate<ItemStack> f) {
         Player p = mc.player;
-        if (p == null || mc.gameMode == null || mc.screen != null
+        if (p == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || p.containerMenu != p.inventoryMenu
                 || !p.inventoryMenu.getCarried().isEmpty()) return false;
         Inventory inv = p.getInventory();
         int found = -1;
@@ -279,6 +280,9 @@ final class PvpUtil {
     static boolean place(Minecraft mc, BlockPos pos, Predicate<ItemStack> item) {
         Player p = mc.player;
         Level level = mc.level;
+        if (p == null || level == null || mc.gameMode == null || mc.getConnection() == null
+                || mc.screen != null || !p.isAlive() || p.isSpectator()
+                || p.level() != level || pos == null) return false;
         if (!level.getBlockState(pos).canBeReplaced()) return false;
         Inventory inv = p.getInventory();
         int slot = hotbar(inv, item);
