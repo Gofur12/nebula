@@ -355,7 +355,8 @@ public final class NebulaPvp {
             STATUS.put(id, holdingCrossbow ? "Crossbow is not loaded" : "Hold a bow");
             return;
         }
-        boolean hasArrow = mc.player.getAbilities().instabuild;
+        boolean hasArrow = mc.player.getAbilities().instabuild
+                || mc.player.getOffhandItem().is(ItemTags.ARROWS);
         Inventory inventory = mc.player.getInventory();
         for (int slot = 0; slot < 36 && !hasArrow; slot++) {
             if (inventory.getItem(slot).is(ItemTags.ARROWS)) hasArrow = true;
