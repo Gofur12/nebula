@@ -743,7 +743,8 @@ public final class NebulaAutomation {
         farmWait=2;
         int r=Math.max(1,Math.min(12,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
-        BlockPos best=null; double bestDist=Double.MAX_VALUE;
+        BlockPos best=null, bestVisible=null;
+        double bestDist=Double.MAX_VALUE, bestVisibleDist=Double.MAX_VALUE;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             BlockPos pos=p.blockPosition().offset(dx,dy,dz); BlockState st=level.getBlockState(pos);
             if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null
@@ -751,7 +752,10 @@ public final class NebulaAutomation {
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
             if(d<bestDist) { best=pos; bestDist=d; }
+            // Prefer exposed crops over closer crops hidden behind blocks, matching Auto Mining.
+            if(d<bestVisibleDist && visible(mc,pos)) { bestVisible=pos; bestVisibleDist=d; }
         }
+        if(bestVisible!=null) { best=bestVisible; bestDist=bestVisibleDist; }
         if(best==null) { releaseFarmWalk(mc); farmStatus="Active: scanning for mature crops"; return; }
         if(bestDist>blockReach*blockReach) {
             walkToward(mc,best,blockReach-0.6D);
