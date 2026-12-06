@@ -77,7 +77,7 @@ public final class ModulePage {
             e("Movement Statistics", "Speed, direction and fall status"),
             e("Auto Jump", "Use Minecraft's native auto-jump option"),
             e("Triple Jump", "Two extra client-side jumps; multiplayer servers may correct movement"),
-            e("Run Fast", "Client-side sprint and movement tuning; server may correct movement"),
+            e("Run Fast", "Automatically sprint while hunger allows; vanilla server movement rules apply"),
             e("Survival Flight", "Client-side directional movement assist; server may correct movement"),
             e("God Mode", "Client-side status indicator; cannot override server damage"),
             e("Anti Fall", "Client-side fall-distance handling; server controls damage"),
