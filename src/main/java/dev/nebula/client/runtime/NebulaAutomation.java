@@ -676,10 +676,26 @@ public final class NebulaAutomation {
             if (!level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
                 farmReplant=null; farmStatus="Active: harvested; no farmland to replant"; return;
             }
-            int slot=hotbarSlot(p.getInventory(),farmSeed);
-            if (slot<0) { farmStatus="Waiting: matching seed/item missing from hotbar"; return; }
-            int previous=p.getInventory().getSelectedSlot();
-            p.getInventory().setSelectedSlot(slot);
+            Inventory inventory=p.getInventory();
+            int hotbar=hotbarSlot(inventory,farmSeed);
+            int swappedMenuSlot=-1;
+            int selected=inventory.getSelectedSlot();
+            if (hotbar<0) {
+                // Also accept matching seeds/items in the main inventory: temporarily swap
+                // that stack into the selected hotbar slot, plant, then restore the layout.
+                for (int invSlot=9; invSlot<36; invSlot++) {
+                    if (inventory.getItem(invSlot).is(farmSeed)) {
+                        swappedMenuSlot=invSlot;
+                        mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId,
+                                invSlot, selected, ClickType.SWAP, p);
+                        hotbar=selected;
+                        break;
+                    }
+                }
+            }
+            if (hotbar<0) { farmStatus="Waiting: matching seed/item missing from inventory"; return; }
+            int previous=inventory.getSelectedSlot();
+            inventory.setSelectedSlot(hotbar);
             try {
                 BlockPos soil=at.below();
                 var result=mc.gameMode.useItemOn(p,InteractionHand.MAIN_HAND,
@@ -689,7 +705,13 @@ public final class NebulaAutomation {
                     farmStatus="Active: replanted crop";
                     farmReplant=null;
                 } else farmStatus="Waiting: replant interaction rejected";
-            } finally { p.getInventory().setSelectedSlot(previous); }
+            } finally {
+                inventory.setSelectedSlot(previous);
+                if (swappedMenuSlot>=0) {
+                    mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId,
+                            swappedMenuSlot, selected, ClickType.SWAP, p);
+                }
+            }
             return;
         }
 
