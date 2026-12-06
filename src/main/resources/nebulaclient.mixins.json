@@ -14,6 +14,7 @@
     "EntityRendererMixin",
     "LivingEntityRendererMixin",
     "LevelRendererMixin",
+    "RenderPipelinesAccessor",
     "ItemStackMixin",
     "ClientPacketListenerMixin",
     "MultiPlayerGameModeMixin",
