@@ -153,6 +153,8 @@ final class PvpUtil {
     /** Standard inventory swap-with-offhand action (same as Auto Totem). */
     static boolean swapToOffhand(Minecraft mc, Predicate<ItemStack> f) {
         Player p = mc.player;
+        if (p == null || mc.gameMode == null || mc.screen != null
+                || !p.inventoryMenu.getCarried().isEmpty()) return false;
         Inventory inv = p.getInventory();
         int found = -1;
         for (int i = 9; i < 36 && found < 0; i++) if (f.test(inv.getItem(i))) found = i;
