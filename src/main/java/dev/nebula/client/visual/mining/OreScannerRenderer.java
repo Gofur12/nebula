@@ -58,7 +58,7 @@ public final class OreScannerRenderer {
         if (!mc.level.hasChunkAt(target)) return;
 
         PoseStack matrices = context.matrices();
-        Vec3 camera = context.worldState().cameraRenderState.pos;
+        Vec3 camera = mc.gameRenderer.getMainCamera().position();
         matrices.pushPose();
         matrices.translate(-camera.x, -camera.y, -camera.z);
 
@@ -104,7 +104,7 @@ public final class OreScannerRenderer {
     private static void edge(BufferBuilder out, PoseStack.Pose pose,
                              float ax,float ay,float az,float bx,float by,float bz,int color) {
         out.addVertex(pose, ax, ay, az).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
-        out.addVertex(pose, bx, by, bz).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        out.addVertex(pose, bx, by, bz).setColor(color).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
     }
 
     private static void draw(Minecraft mc, MeshData mesh) {
@@ -130,7 +130,7 @@ public final class OreScannerRenderer {
         try (RenderPass pass = encoder.createRenderPass(() -> "Nebula ore scanner",
                 mc.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
                 mc.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
-            pass.setPipeline(THROUGH_WALL_LINES);
+            pass.setPipeline(RenderSystem.getCompiledPipeline(THROUGH_WALL_LINES));
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.setVertexBuffer(0, vertices);
