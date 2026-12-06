@@ -951,7 +951,7 @@ public final class NebulaAutomation {
             }
             releaseWalk(mc);
             miningTarget = miningGoal;
-            mc.gameMode.continueDestroyBlock(miningTarget, Direction.UP);
+            mc.gameMode.startDestroyBlock(miningTarget, Direction.UP);
             p.swing(InteractionHand.MAIN_HAND);
             miningStatus = "Active: mining " + oreName(level.getBlockState(miningTarget));
             return;
@@ -1034,7 +1034,7 @@ public final class NebulaAutomation {
             releaseWalk(mc);
             p.setYRot(dir.toYRot());
             miningTarget = c;
-            mc.gameMode.continueDestroyBlock(c, dir.getOpposite());
+            mc.gameMode.startDestroyBlock(c, dir.getOpposite());
             p.swing(InteractionHand.MAIN_HAND);
             return;
         }
