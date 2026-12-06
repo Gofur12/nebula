@@ -516,7 +516,7 @@ public final class NebulaAutomation {
             return false;
         }
         Vec3 hitLocation = Vec3.atCenterOf(macroCrystalBase).add(0.0D, 0.5D, 0.0D);
-        if (mc.player.getEyePosition().distanceTo(hitLocation) > Math.min(4.0D, mc.player.blockInteractionRange())) {
+        if (mc.player.getEyePosition().distanceTo(hitLocation) > mc.player.blockInteractionRange()) {
             abortMacro(mc, "Obsidian is outside block reach");
             return false;
         }
@@ -630,7 +630,7 @@ public final class NebulaAutomation {
     }
 
     private static double reach(Minecraft mc) {
-        return Math.min(4.0D, mc.player.blockInteractionRange());
+        return mc.player.blockInteractionRange();
     }
 
     // ------------------------------------------------------------------ auto farm
