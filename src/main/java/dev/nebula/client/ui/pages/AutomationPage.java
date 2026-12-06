@@ -72,20 +72,12 @@ final class AutomationPage {
             cy += 52;
             cy = slider(ui, "auto:mine-radius", "Search radius", px, cy, pw,
                     cfg.miningSearchRadius, 8, 24, " blocks", v -> cfg.miningSearchRadius = v);
-            cy = toggleRow(ui, "auto:mine-explore", "Explore when no ore is visible", px, cy, pw,
-                    cfg.miningExplore, v -> cfg.miningExplore = v);
-            String[] dirs = {"North", "East", "South", "West"};
-            if (ui.button("auto:mine-dir", px, cy, pw, 22, "Explore direction: " + dirs[cfg.miningDirection] + "  ·  Change", false)) {
-                cfg.miningDirection = (cfg.miningDirection + 1) % dirs.length;
-                if (cfg.autoSave) NebulaConfig.save();
-            }
-            cy += 28;
             cy = slider(ui, "auto:mine-health", "Stop at or below health", px, cy, pw,
                     cfg.miningMinHealth, 2, 19, " half-hearts", v -> cfg.miningMinHealth = v);
             cy = slider(ui, "auto:mine-tool", "Stop when tool has this many uses left", px, cy, pw,
                     cfg.miningMinDurability, 5, 100, " uses", v -> cfg.miningMinDurability = v);
-            cy = ui.paragraph("Pick the ores to look for. The bot only targets ores it could actually see from where it stands "
-                    + "(line of sight, loaded chunks, no x-ray), then tunnels to the nearest one with stairs and mines it. "
+            cy = ui.paragraph("Pick the ores to look for. The bot searches around you in loaded chunks and moves toward the nearest selected ore, "
+                    + "mining through the route when needed. It does not dig randomly when no selected ore is found. "
                     + "It stops at fluid, unbreakable blocks or a missing floor. Hold a pickaxe.",
                     px + 2, cy, pw - 4, Ui.DIM);
             cy += 4;
