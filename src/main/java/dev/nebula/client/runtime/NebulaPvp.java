@@ -1481,17 +1481,23 @@ public final class NebulaPvp {
             STATUS.put(id, "Hold a bow or crossbow");
             return;
         }
-        boolean hasArrow = mc.player.getOffhandItem().is(ItemTags.ARROWS);
+        boolean crossbow = held.is(Items.CROSSBOW);
+        boolean hasAmmo = mc.player.getOffhandItem().is(ItemTags.ARROWS)
+                || (crossbow && mc.player.getOffhandItem().is(Items.FIREWORK_ROCKET));
         Inventory inventory = mc.player.getInventory();
-        for (int slot = 0; slot < 36 && !hasArrow; slot++) {
-            hasArrow = inventory.getItem(slot).is(ItemTags.ARROWS);
+        for (int slot = 0; slot < 36 && !hasAmmo; slot++) {
+            var stack = inventory.getItem(slot);
+            hasAmmo = stack.is(ItemTags.ARROWS)
+                    || (crossbow && stack.is(Items.FIREWORK_ROCKET));
         }
-        if (hasArrow) {
+        if (hasAmmo) {
             STATUS.put(id, "Ammunition available");
         } else {
-            STATUS.put(id, "No arrows in inventory");
+            STATUS.put(id, crossbow ? "No arrows or fireworks in inventory" : "No arrows in inventory");
             if (!PvpUtil.cooling(id + "_alert")) {
-                mc.player.displayClientMessage(Component.literal("Nebula: no arrows available for your bow/crossbow"), true);
+                mc.player.displayClientMessage(Component.literal(
+                        crossbow ? "Nebula: no arrows or fireworks available for your crossbow"
+                                : "Nebula: no arrows available for your bow"), true);
                 PvpUtil.cooldown(id + "_alert", 60);
             }
         }
@@ -2228,11 +2234,13 @@ public final class NebulaPvp {
             return;
         }
         Inventory inventory = mc.player.getInventory();
-        boolean hasBlock = PvpUtil.OBSIDIAN.test(mc.player.getOffhandItem());
-        for (int slot = 0; slot < 36 && !hasBlock; slot++) {
-            hasBlock = PvpUtil.OBSIDIAN.test(inventory.getItem(slot));
+        int availableBlocks = PvpUtil.OBSIDIAN.test(mc.player.getOffhandItem())
+                ? mc.player.getOffhandItem().getCount() : 0;
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inventory.getItem(slot);
+            if (PvpUtil.OBSIDIAN.test(stack)) availableBlocks += stack.getCount();
         }
-        if (!hasBlock) {
+        if (availableBlocks == 0) {
             STATUS.put(id, "No obsidian, crying obsidian, or netherite block available");
             return;
         }
@@ -2241,10 +2249,10 @@ public final class NebulaPvp {
             STATUS.put(id, "Player space is obstructed");
             return;
         }
-        STATUS.put(id, "Blocks available; perform burrow manually");
+        STATUS.put(id, "Ready: " + availableBlocks + " blocks; place manually");
         if (!PvpUtil.cooling(id + "_alert")) {
             mc.player.displayClientMessage(Component.literal(
-                    "Nebula: burrow blocks available — place manually"), true);
+                    "Nebula: " + availableBlocks + " burrow blocks available — place manually"), true);
             PvpUtil.cooldown(id + "_alert", 40);
         }
     }
