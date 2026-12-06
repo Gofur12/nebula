@@ -134,12 +134,6 @@ public final class ModulePage {
             e("Auto Mining", "Tunnel in a chosen direction and mine visible ores within reach"),
             e("Trigger Bot", "Attack when the crosshair is on a valid target and the cooldown is full")
         ),
-        Page.MACRO, List.of(
-            e("Crystal Assist", "Hold right click with a crystal: auto obsidian, then crystal, repeated"),
-            e("Macro End Crystal", "Obsidian, crystal, attack (aim at the base block yourself)"),
-            e("Macro Mace", "Switch to the mace and attack"),
-            e("Macro Respawn Anchor", "Place anchor, charge with glowstone, detonate")
-        ),
         Page.PVP, dev.nebula.client.runtime.PvpModules.MODULES.stream()
             .map(m -> new Entry(m.id(), m.name(), m.detail())).toList()
     );
