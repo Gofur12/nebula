@@ -20,7 +20,12 @@ public final class PvpModules {
         return new Opt(key, label, def ? 1 : 0, 0, 1, "", null);
     }
     private static Mod mod(String name, String detail, Opt... opts) {
-        String id = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        // Keep runtime IDs stable for camel-cased combat modules whose handlers use snake_case.
+        String id = switch (name) {
+            case "AnchorAura" -> "anchor_aura";
+            case "CrystalAura" -> "crystal_aura";
+            default -> name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+        };
         return new Mod(id, name, detail, List.of(opts));
     }
 
