@@ -87,6 +87,13 @@ public final class NebulaFeatureRuntime {
             restoreOverrides(mc);
             currentPlayer = null;
             lastHealth = -1;
+            sessionTicks = 0;
+            jumpWasDown = false;
+            extraJumps = 0;
+            sprintWasDown = false;
+            sprintLatched = false;
+            LEFT_CLICKS.clear();
+            RIGHT_CLICKS.clear();
             return;
         }
 
@@ -99,6 +106,8 @@ public final class NebulaFeatureRuntime {
             jumpWasDown = false;
             sprintWasDown = false;
             sprintLatched = false;
+            LEFT_CLICKS.clear();
+            RIGHT_CLICKS.clear();
         }
         sessionTicks++;
 
