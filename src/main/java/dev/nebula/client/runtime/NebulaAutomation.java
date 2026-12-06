@@ -662,9 +662,17 @@ public final class NebulaAutomation {
             return;
         }
         if (mc.player==null || mc.level==null || mc.gameMode==null) { farmStatus="Waiting for world"; return; }
-        if (mc.screen!=null) { releaseFarmWalk(mc); farmStatus="Paused: screen open"; return; }
+        if (mc.screen!=null) {
+            releaseFarmWalk(mc);
+            if (farmBreaking != null) mc.gameMode.stopDestroyBlock();
+            farmBreaking = null;
+            farmStatus="Paused: screen open";
+            return;
+        }
         if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
             releaseFarmWalk(mc);
+            if (farmBreaking != null) mc.gameMode.stopDestroyBlock();
+            farmBreaking = null;
             farmStatus="Paused: inventory cursor is holding an item";
             return;
         }
@@ -910,7 +918,14 @@ public final class NebulaAutomation {
             miningStatus = "Off";
             return;
         }
-        if (mc.screen != null) { releaseWalk(mc); miningStatus = "Paused: screen open"; return; }
+        if (mc.screen != null) {
+            releaseWalk(mc);
+            if (mc.gameMode != null && miningTarget != null) mc.gameMode.stopDestroyBlock();
+            miningTarget = null;
+            miningScanWait = 0;
+            miningStatus = "Paused: screen open";
+            return;
+        }
         var p = mc.player;
         var level = mc.level;
         NebulaConfig cfg = NebulaConfig.get();
