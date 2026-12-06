@@ -31,7 +31,7 @@ public final class NebulaServerInitializer implements ModInitializer {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("nebula")
                         .requires(source -> source.getEntity() instanceof ServerPlayer player
-                                && source.getServer().getPlayerList().getOps().contains(player.nameAndId()))
+                                && source.getServer().getPlayerList().getOps().get(player.nameAndId()) != null)
                         .then(Commands.literal("godmode")
                                 .then(Commands.argument("player", EntityArgument.player())
                                         .then(Commands.argument("enabled", BoolArgumentType.bool())
