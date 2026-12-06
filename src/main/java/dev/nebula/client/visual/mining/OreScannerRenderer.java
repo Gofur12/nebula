@@ -153,7 +153,9 @@ public final class OreScannerRenderer {
                 || hit.getBlockPos().equals(target)) return;
 
         PoseStack matrices = context.matrices();
+        Vec3 camera = mc.gameRenderer.getMainCamera().position();
         matrices.pushPose();
+        matrices.translate(-camera.x, -camera.y, -camera.z);
         matrices.translate(target.getX(), target.getY(), target.getZ());
         BufferBuilder blockBuilder = new BufferBuilder(BLOCK_ALLOCATOR,
                 VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
