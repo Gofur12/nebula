@@ -289,7 +289,8 @@ public final class NebulaFeatureRuntime {
      */
     private static void updateSurvivalFlight(Minecraft mc) {
         var player = mc.player;
-        if (!enabled("survival_flight") || player == null || mc.options == null || !player.isAlive() || player.isPassenger() || player.isSpectator()) return;
+        if (!enabled("survival_flight") || player == null || mc.options == null || mc.screen != null
+                || !player.isAlive() || player.isPassenger() || player.isSpectator()) return;
 
         double forward = (mc.options.keyUp.isDown() ? 1.0 : 0.0)
                 - (mc.options.keyDown.isDown() ? 1.0 : 0.0);
