@@ -35,31 +35,31 @@ import java.util.Random;
  * All GPU work is performed on the render thread.
  */
 public final class CustomSkyRenderer {
-    private static final int LONGITUDE_SEGMENTS = 96;
-    private static final int LATITUDE_SEGMENTS = 48;
-    private static final int STAR_COUNT = 900;
-    private static final int STAR_CLUSTER_COUNT = 5;
-    private static final int STARS_PER_CLUSTER = 44;
+    private static final int LONGITUDE_SEGMENTS = 64;
+    private static final int LATITUDE_SEGMENTS = 32;
+    private static final int STAR_COUNT = 520;
+    private static final int STAR_CLUSTER_COUNT = 3;
+    private static final int STARS_PER_CLUSTER = 28;
     private static final int TOTAL_STAR_COUNT = STAR_COUNT + STAR_CLUSTER_COUNT * STARS_PER_CLUSTER;
-    private static final int DUST_COUNT = 960;
-    private static final int DUST_LANE_COUNT = 3;
-    private static final int DUST_LANE_SEGMENTS = 72;
-    private static final int GALACTIC_ARM_COUNT = 2;
-    private static final int GALACTIC_ARM_SEGMENTS = 96;
-    private static final int AURORA_SEGMENTS = 128;
-    private static final int AURORA_BANDS = 8;
-    private static final int AURORA_RAYS = 108;
-    private static final int AURORA_RAY_SEGMENTS = 18;
-    private static final int COMET_COUNT = 7;
-    private static final int CORE_GLOW_SEGMENTS = 48;
-    private static final int CORE_GLOW_RINGS = 6;
-    private static final int NEBULA_COUNT = 28;
-    private static final int NEBULA_SEGMENTS = 32;
-    private static final int NEBULA_RINGS = 5;
-    private static final int NEBULA_FILAMENTS = 3;
-    private static final int FILAMENT_SEGMENTS = 28;
-    private static final int NEBULA_WISPS = 4;
-    private static final int WISP_SEGMENTS = 36;
+    private static final int DUST_COUNT = 420;
+    private static final int DUST_LANE_COUNT = 2;
+    private static final int DUST_LANE_SEGMENTS = 48;
+    private static final int GALACTIC_ARM_COUNT = 1;
+    private static final int GALACTIC_ARM_SEGMENTS = 64;
+    private static final int AURORA_SEGMENTS = 80;
+    private static final int AURORA_BANDS = 5;
+    private static final int AURORA_RAYS = 56;
+    private static final int AURORA_RAY_SEGMENTS = 12;
+    private static final int COMET_COUNT = 4;
+    private static final int CORE_GLOW_SEGMENTS = 32;
+    private static final int CORE_GLOW_RINGS = 4;
+    private static final int NEBULA_COUNT = 16;
+    private static final int NEBULA_SEGMENTS = 24;
+    private static final int NEBULA_RINGS = 4;
+    private static final int NEBULA_FILAMENTS = 2;
+    private static final int FILAMENT_SEGMENTS = 18;
+    private static final int NEBULA_WISPS = 2;
+    private static final int WISP_SEGMENTS = 22;
     private static final float BASE_RADIUS = 100.0F;
 
     private static final RenderPipeline TEXTURE_PIPELINE = RenderPipelines.register(RenderPipeline.builder()
@@ -171,17 +171,24 @@ public final class CustomSkyRenderer {
             }
             boolean customMix = "custom".equals(selectedPreset);
             String cloudPreset = customMix && config.customSkyClouds ? "anime_cumulus" : selectedPreset;
-            if (starBuffer == null || !selectedPreset.equals(starPreset)) {
+            boolean drawMilkyWay = !customMix || config.customSkyMilkyWay;
+            boolean drawClouds = !customMix || config.customSkyClouds;
+            boolean drawAurora = !customMix || config.customSkyAurora;
+            boolean drawComets = !customMix || config.customSkyComets;
+            boolean drawStars = !customMix || config.customSkyStars;
+            if (drawStars && (starBuffer == null || !selectedPreset.equals(starPreset))) {
                 if (starBuffer != null) starBuffer.close();
                 starBuffer = createStarfield(selectedPreset);
                 starPreset = selectedPreset;
             }
-            if (dustBuffer == null) dustBuffer = createCosmicDust();
-            if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
-            if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
-            if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
-            if (cometBuffer == null) cometBuffer = createCometField();
-            if (nebulaBuffer == null || !cloudPreset.equals(nebulaPreset)) {
+            if (drawMilkyWay) {
+                if (dustBuffer == null) dustBuffer = createCosmicDust();
+                if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
+                if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
+            }
+            if (drawAurora && auroraBuffer == null) auroraBuffer = createAuroraCurtains();
+            if (drawComets && cometBuffer == null) cometBuffer = createCometField();
+            if (drawClouds && (nebulaBuffer == null || !cloudPreset.equals(nebulaPreset))) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
                 nebulaBuffer = createNebulaClouds(cloudPreset);
                 if (filamentBuffer != null) filamentBuffer.close();
