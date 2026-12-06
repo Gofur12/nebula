@@ -66,7 +66,8 @@ public final class NebulaPvp {
     public static void tick(Minecraft mc) {
         PvpUtil.beginTick();
         if (mc == null || mc.player == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !mc.player.isAlive()) {
+                || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             stopAll(mc);
             if (disableAll()) NebulaConfig.save();
             STATUS.replaceAll((id, status) -> "Waiting for multiplayer session");
@@ -172,7 +173,8 @@ public final class NebulaPvp {
         final String id = "bed_aura";
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for world");
             return;
         }
@@ -420,7 +422,8 @@ public final class NebulaPvp {
             return;
         }
         if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
-                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()) {
+                || mc.screen != null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         if (mc.player.containerMenu != mc.player.inventoryMenu
@@ -544,7 +547,7 @@ public final class NebulaPvp {
         if (!PvpUtil.on(id)) { STATUS.put(id, "Off"); return; }
         if (mc.player == null || mc.gameMode == null || mc.getConnection() == null || mc.screen != null
                 || mc.level == null || !mc.player.isAlive() || mc.player.isSpectator()
-                || mc.player.containerMenu != mc.player.inventoryMenu) {
+                || mc.player.level() != mc.level || mc.player.containerMenu != mc.player.inventoryMenu) {
             STATUS.put(id, "Waiting for inventory access"); return;
         }
         // Do not start a multi-click armor swap while the inventory cursor carries
