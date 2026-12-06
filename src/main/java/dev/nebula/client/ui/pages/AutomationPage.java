@@ -104,20 +104,6 @@ final class AutomationPage {
                     cfg.triggerFriends, px, cy, pw, false);
         } else if (page == Page.PVP) {
             cy = pvpOptions(ui, px, cy, pw);
-        } else {
-            cy = ui.section("Macro timing", px, cy, pw);
-            ui.text("Status: " + NebulaAutomation.macroStatus(), px + 3, cy, Ui.DIM);
-            cy += 14;
-            cy = slider(ui, "macro:delay", "Delay between steps", px, cy, pw,
-                    cfg.macroStepDelay, 1, 20, " ticks", v -> cfg.macroStepDelay = v);
-            cy = ui.section("Crystal Assist", px, cy, pw);
-            ui.text(ui.fit("Status: " + NebulaAutomation.crystalStatus(), pw - 6), px + 3, cy, Ui.DIM);
-            cy += 14;
-            cy = ui.paragraph("Keep an end crystal and obsidian in your hotbar. Hold right click with the crystal selected and aim at a block: "
-                    + "it swaps to obsidian, places it, swaps back and places the crystal, and repeats while you hold. "
-                    + "Same delay as the macros. It does not aim for you and does not attack the crystal.",
-                    px + 2, cy, pw - 4, Ui.DIM);
-            cy += 4;
         }
 
         cy = ui.section("Approved server profiles", px, cy + 2, pw);
