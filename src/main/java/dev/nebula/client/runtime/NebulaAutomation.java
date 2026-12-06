@@ -430,7 +430,8 @@ public final class NebulaAutomation {
 
     private static void tickMacro(Minecraft mc) {
         if (macro.isEmpty()) return;
-        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
             abortMacro(mc, "Multiplayer session ended");
             return;
         }
@@ -493,6 +494,11 @@ public final class NebulaAutomation {
     }
 
     private static boolean placeMacroObsidian(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            abortMacro(mc, "Multiplayer session ended");
+            return false;
+        }
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) {
             abortMacro(mc, "Aim at the block face where obsidian should be placed");
             return false;
@@ -517,6 +523,11 @@ public final class NebulaAutomation {
     }
 
     private static boolean placeMacroCrystal(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            abortMacro(mc, "Multiplayer session ended");
+            return false;
+        }
         if (macroCrystalBase == null) {
             abortMacro(mc, "Obsidian base position was not recorded");
             return false;
@@ -545,6 +556,11 @@ public final class NebulaAutomation {
     }
 
     private static boolean attackMacroCrystal(Minecraft mc) {
+        if (mc.player == null || mc.level == null || mc.gameMode == null || mc.getConnection() == null
+                || !mc.player.isAlive() || mc.player.isSpectator()) {
+            abortMacro(mc, "Multiplayer session ended");
+            return false;
+        }
         if (macroCrystalBase == null) {
             abortMacro(mc, "Obsidian base position was lost");
             return false;
