@@ -85,7 +85,8 @@ public final class NebulaFeatureRuntime {
         if (mc == null) return;
         NebulaConfig cfg = NebulaConfig.get();
         if (mc.player == null || mc.level == null || mc.getConnection() == null
-                || mc.gameMode == null || !mc.player.isAlive()) {
+                || mc.gameMode == null || !mc.player.isAlive() || mc.player.isSpectator()
+                || mc.player.level() != mc.level) {
             restoreOverrides(mc);
             currentPlayer = null;
             lastHealth = -1;
@@ -266,7 +267,8 @@ public final class NebulaFeatureRuntime {
         if (mc == null) return;
         var player = mc.player;
         if (player == null || mc.options == null || mc.level == null || mc.gameMode == null
-                || mc.getConnection() == null || !player.isAlive()) {
+                || mc.getConnection() == null || !player.isAlive() || player.isSpectator()
+                || player.level() != mc.level) {
             jumpWasDown = false;
             sprintWasDown = false;
             sprintLatched = false;
@@ -277,7 +279,8 @@ public final class NebulaFeatureRuntime {
         // alter sprint/jump state until the player returns to the world.
         boolean controlsActive = mc.screen == null && player.isAlive()
                 && !player.isPassenger() && !player.isSpectator()
-                && mc.getConnection() != null && mc.gameMode != null;
+                && mc.getConnection() != null && mc.gameMode != null
+                && player.level() == mc.level;
         boolean sprintModule = enabled("toggle_sprint") && controlsActive;
         boolean sprintDown = controlsActive && mc.options.keySprint.isDown();
         if (sprintModule && sprintDown && !sprintWasDown) sprintLatched = !sprintLatched;
@@ -317,7 +320,7 @@ public final class NebulaFeatureRuntime {
         if (!enabled("survival_flight") || player == null || mc.level == null
                 || mc.getConnection() == null || mc.gameMode == null || mc.options == null
                 || mc.screen != null || !player.isAlive() || player.isPassenger() || player.isSpectator()
-                || !player.getUUID().equals(currentPlayer)) return;
+                || player.level() != mc.level || !player.getUUID().equals(currentPlayer)) return;
 
         double forward = (mc.options.keyUp.isDown() ? 1.0 : 0.0)
                 - (mc.options.keyDown.isDown() ? 1.0 : 0.0);
@@ -377,7 +380,8 @@ public final class NebulaFeatureRuntime {
     }
 
     public static int ping(Minecraft mc) {
-        if (mc == null || mc.player == null || mc.getConnection() == null) return -1;
+        if (mc == null || mc.player == null || mc.level == null || mc.getConnection() == null
+                || mc.player.level() != mc.level || !mc.player.isAlive()) return -1;
         PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
         return info == null ? -1 : info.getLatency();
     }
