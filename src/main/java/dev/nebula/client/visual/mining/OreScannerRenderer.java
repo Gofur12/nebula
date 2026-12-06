@@ -1,6 +1,7 @@
 package dev.nebula.client.visual.mining;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -8,6 +9,7 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,11 +21,21 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MappableRingBuffer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Atlases;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.state.BlockState;
+import com.mojang.blaze3d.textures.FilterMode;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -40,16 +52,30 @@ public final class OreScannerRenderer {
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                     .build());
     private static final ByteBufferBuilder ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
+    private static final RenderPipeline THROUGH_WALL_BLOCKS = RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelinesAccessor.nebula$getBlockSnippet())
+                    .withLocation(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "pipeline/ore_scan_blocks"))
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withBlend(BlendFunction.TRANSLUCENT)
+                    .build());
+    private static final ByteBufferBuilder BLOCK_ALLOCATOR = new ByteBufferBuilder(RenderType.SMALL_BUFFER_SIZE);
     private static MappableRingBuffer vertexBuffer;
+    private static MappableRingBuffer blockVertexBuffer;
     private static boolean registered;
 
     private OreScannerRenderer() {}
 
     public static void close() {
         ALLOCATOR.close();
+        BLOCK_ALLOCATOR.close();
         if (vertexBuffer != null) {
             vertexBuffer.close();
             vertexBuffer = null;
+        }
+        if (blockVertexBuffer != null) {
+            blockVertexBuffer.close();
+            blockVertexBuffer = null;
         }
     }
 
@@ -104,8 +130,80 @@ public final class OreScannerRenderer {
         if (mesh == null) return;
         try {
             draw(mc, mesh);
+            renderTargetOreThroughWalls(mc, context, target);
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
+        }
+    }
+
+
+    /**
+     * Re-renders only the active target's vanilla block model when a solid block
+     * occludes it. All other world geometry keeps the normal depth test.
+     */
+    private static void renderTargetOreThroughWalls(Minecraft mc, WorldRenderContext context, BlockPos target) {
+        BlockState state = mc.level.getBlockState(target);
+        if (state.isAir() || state.getRenderShape() != RenderShape.MODEL) return;
+
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 center = Vec3.atCenterOf(target);
+        BlockHitResult hit = mc.level.clip(new ClipContext(
+                eye, center, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                || hit.getBlockPos().equals(target)) return;
+
+        PoseStack matrices = context.matrices();
+        matrices.pushPose();
+        matrices.translate(target.getX(), target.getY(), target.getZ());
+        BufferBuilder blockBuilder = new BufferBuilder(BLOCK_ALLOCATOR,
+                VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        MultiBufferSource buffers = renderType -> blockBuilder;
+        try {
+            mc.getBlockRenderer().renderSingleBlock(state, matrices, buffers,
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            MeshData mesh = blockBuilder.build();
+            if (mesh != null) drawBlock(mc, mesh);
+        } finally {
+            matrices.popPose();
+        }
+    }
+
+    private static void drawBlock(Minecraft mc, MeshData mesh) {
+        MeshData.DrawState state = mesh.drawState();
+        int bytes = state.vertexCount() * state.format().getVertexSize();
+        if (blockVertexBuffer == null || blockVertexBuffer.size() < bytes) {
+            if (blockVertexBuffer != null) blockVertexBuffer.close();
+            blockVertexBuffer = new MappableRingBuffer(() -> "Nebula ore scanner block",
+                    GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, bytes);
+        }
+        CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
+        try (GpuBuffer.MappedView mapped = encoder.mapBuffer(
+                blockVertexBuffer.currentBuffer().slice(0, mesh.vertexBuffer().remaining()), false, true)) {
+            MemoryUtil.memCopy(mesh.vertexBuffer(), mapped.data());
+        }
+
+        AbstractTexture atlas = mc.getTextureManager().getTexture(Atlases.BLOCKS);
+        GpuBuffer vertices = blockVertexBuffer.currentBuffer();
+        RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(THROUGH_WALL_BLOCKS.getVertexFormatMode());
+        GpuBuffer indexBuffer = indices.getBuffer(state.indexCount());
+        VertexFormat.IndexType indexType = indices.type();
+        GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
+                RenderSystem.getModelViewMatrix(), new Vector4f(1,1,1,1), new Vector3f(), new Matrix4f());
+        try (RenderPass pass = encoder.createRenderPass(() -> "Nebula ore scanner block",
+                mc.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
+                mc.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
+            pass.setPipeline(THROUGH_WALL_BLOCKS);
+            RenderSystem.bindDefaultUniforms(pass);
+            pass.setUniform("DynamicTransforms", transforms);
+            pass.bindTexture("Sampler0", atlas.getTextureView(), atlas.getSampler());
+            pass.bindTexture("Sampler2", mc.gameRenderer.lightTexture().getTextureView(),
+                    RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+            pass.setVertexBuffer(0, vertices);
+            pass.setIndexBuffer(indexBuffer, indexType);
+            pass.drawIndexed(0, 0, state.indexCount(), 1);
+        } finally {
+            mesh.close();
+            blockVertexBuffer.rotate();
         }
     }
 
