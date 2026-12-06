@@ -138,7 +138,7 @@ public final class OreScannerRenderer {
         try (RenderPass pass = encoder.createRenderPass(() -> "Nebula ore scanner",
                 mc.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
                 mc.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
-            pass.setPipeline(RenderSystem.getCompiledPipeline(THROUGH_WALL_LINES));
+            pass.setPipeline(THROUGH_WALL_LINES);
             RenderSystem.bindDefaultUniforms(pass);
             pass.setUniform("DynamicTransforms", transforms);
             pass.setVertexBuffer(0, vertices);
