@@ -97,7 +97,7 @@ public final class CyberspaceRenderer {
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
-        int radius = density >= 75 ? 32 : density >= 45 ? 26 : 20;
+        int radius = density >= 75 ? 20 : density >= 45 ? 16 : 12;
         int alpha = (int) (Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35)) * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
@@ -220,7 +220,7 @@ public final class CyberspaceRenderer {
     private static void drawDigitalParticles(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                              double centerX, double centerZ,
                                              double time, double speed, int density, double opacity) {
-        int count = density >= 75 ? 34 : density >= 45 ? 24 : 14;
+        int count = density >= 75 ? 8 : density >= 45 ? 5 : 3;
         for (int i = 0; i < count; i++) {
             long hash = mix(i * 0x9E3779B97F4A7C15L + 0x51EDL);
             double angle = ((hash & 0xFFFFL) / 65535.0) * Math.PI * 2.0;
@@ -247,7 +247,7 @@ public final class CyberspaceRenderer {
                                     double time, double speed, int alpha, int density, double opacity) {
         // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
         // not simply a second set of square grid lines.
-        int spacing = density >= 75 ? 2 : density >= 45 ? 3 : 4;
+        int spacing = density >= 75 ? 6 : density >= 45 ? 9 : 12;
         for (int x = minX; x < maxX - 3; x += spacing) {
             for (int z = minZ; z < maxZ - 3; z += spacing) {
                 long hash = mix(x * 73428767L + z * 912931L);
@@ -268,37 +268,9 @@ public final class CyberspaceRenderer {
                 double ey = terrainSurfaceY(mc, (int) Math.floor(ex), (int) Math.floor(ez)) + 0.19;
                 glowLine(out, pose, sx, sy, sz, ex, ey, ez, violet);
 
-                // One compact side branch per block keeps the PCB pattern continuous
-                // without multiplying wide halo geometry across the entire mobile render radius.
-                double branchX = east ? sx + length * 0.55 : ex;
-                double branchZ = east ? ez : sz + length * 0.55;
-                double branchEndX = branchX + (east ? 0.0 : 1.15);
-                double branchEndZ = branchZ + (east ? 1.15 : 0.0);
-                double branchY = terrainSurfaceY(mc, (int) branchX, (int) branchZ) + 0.19;
-                double branchEndY = terrainSurfaceY(mc, (int) branchEndX, (int) branchEndZ) + 0.19;
-                line(out, pose, branchX, branchY, branchZ, branchEndX, branchEndY, branchEndZ,
-                        argb((int)(a * 0.92), 75, 220, 255));
-                if (east) {
-                    line(out, pose, ex, ey, ez, ex + 0.55,
-                            terrainSurfaceY(mc, (int) (ex + 0.55), (int) ez) + 0.19, ez,
-                            argb((int)(a * 0.82), 105, 205, 255));
-                } else {
-                    line(out, pose, ex, ey, ez, ex,
-                            terrainSurfaceY(mc, (int) ex, (int) (ez + 0.55)) + 0.19, ez + 0.55,
-                            argb((int)(a * 0.82), 105, 205, 255));
-                }
+                // Keep only the main trace. Side branches, plated pads and junction flashes
+                // created the dense web of tiny lines visible on trees and uneven terrain.
 
-                // Small plated pads retain the circuit-board detail at a fraction of the
-                // previous vertex count; every terrain block still receives its own trace.
-                circuitPad(out, pose, sx, sy, sz, 0.13, argb((int)(a * 0.95), 220, 205, 255));
-                circuitPad(out, pose, branchEndX, branchEndY, branchEndZ, 0.22,
-                        argb((int)(a * (0.72 + pulse * 0.28)), 115, 230, 255));
-                if (pulse > 0.72) {
-                    line(out, pose, ex - 0.16, ey, ez, ex + 0.16, ey, ez,
-                            argb((int)(opacity * 245), 245, 245, 255));
-                    line(out, pose, ex, ey, ez - 0.16, ex, ey, ez + 0.16,
-                            argb((int)(opacity * 245), 245, 245, 255));
-                }
             }
         }
     }
@@ -311,8 +283,8 @@ public final class CyberspaceRenderer {
                                               PoseStack.Pose pose, int minX, int maxX, int minZ, int maxZ,
                                               double time, double speed,
                                               int density, double opacity) {
-        int spacing = density >= 75 ? 4 : density >= 45 ? 6 : 8;
-        int budget = density >= 75 ? 120 : density >= 45 ? 64 : 32;
+        int spacing = density >= 75 ? 8 : density >= 45 ? 12 : 16;
+        int budget = density >= 75 ? 10 : density >= 45 ? 6 : 3;
         int drawn = 0;
         for (int x = Math.floorDiv(minX, spacing) * spacing; x <= maxX - 2 && drawn < budget; x += spacing) {
             for (int z = Math.floorDiv(minZ, spacing) * spacing; z <= maxZ - 2 && drawn < budget; z += spacing) {
@@ -489,7 +461,7 @@ public final class CyberspaceRenderer {
         // Each pulse loops around a rectangular multi-turn trace, with a bright head and fading tail.
         int width = Math.max(1, maxX - minX - 5);
         int depth = Math.max(1, maxZ - minZ - 5);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 2; i++) {
             double sx = minX + 2.0 + Math.floorMod(i * 7 + 1, width);
             double sz = minZ + 2.0 + Math.floorMod(i * 11 + 3, depth);
             double horizontal = 2.5 + (i % 3) * 1.5;
@@ -505,7 +477,7 @@ public final class CyberspaceRenderer {
             double total = 2.0 * (horizontal + vertical);
             double progress = (time * speed * (2.0 + i * 0.17) + i * 2.73) % total;
 
-            for (int t = 7; t >= 1; t--) {
+            for (int t = 3; t >= 1; t--) {
                 double distance = progress - t * 0.24;
                 if (distance < 0.0) continue;
                 routePoint(sx, sz, x1, z1, x2, z2, x3, z3,
@@ -573,11 +545,11 @@ public final class CyberspaceRenderer {
         int scanColumn = (int) Math.floor(scanX);
 
         // Layered trailing bands create the luminous scanner wake seen in the reference.
-        for (int layer = 4; layer >= 0; layer--) {
+        for (int layer = 1; layer >= 0; layer--) {
             double offset = layer * 0.42;
             double x = scanX - offset;
             int column = (int) Math.floor(x);
-            int a = (int) (opacity * (layer == 0 ? 225 : 105 - layer * 15));
+            int a = (int) (opacity * (layer == 0 ? 185 : 55));
             int color = layer == 0
                     ? argb(a, 235, 225, 255)
                     : argb(a, 125 + layer * 8, 85 + layer * 5, 255);
@@ -626,25 +598,10 @@ public final class CyberspaceRenderer {
     private static void glowLine(MultiBufferSource out, PoseStack.Pose pose,
                                  double x1, double y1, double z1,
                                  double x2, double y2, double z2, int color) {
-        int a = (color >>> 24) & 0xFF;
-        int r = (color >>> 16) & 0xFF;
-        int g = (color >>> 8) & 0xFF;
-        int b = color & 0xFF;
-        int halo = argb((int) (a * 0.30F), r, g, b);
-        int mid = argb((int) (a * 0.56F), Math.min(255, r + 28),
-                Math.min(255, g + 28), Math.min(255, b + 18));
-        VertexConsumer consumer = out.getBuffer(RenderTypes.LINES);
-        consumer.addVertex(pose, (float) x1, (float) y1 + 0.012F, (float) z1)
-                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(16.0F);
-        consumer.addVertex(pose, (float) x2, (float) y2 + 0.012F, (float) z2)
-                .setColor(halo).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(12.0F);
-        consumer.addVertex(pose, (float) x1, (float) y1 + 0.018F, (float) z1)
-                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(9.0F);
-        consumer.addVertex(pose, (float) x2, (float) y2 + 0.018F, (float) z2)
-                .setColor(mid).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(6.0F);
-        line(out, pose, x1, y1 + 0.024, z1, x2, y2 + 0.024, z2,
-                argb(Math.min(255, (int) (a * 1.12F)), Math.min(255, r + 35),
-                        Math.min(255, g + 35), 255));
+        // Single narrow stroke instead of four layered halo strokes.
+        line(out, pose, x1, y1 + 0.012, z1, x2, y2 + 0.012, z2,
+                argb((color >>> 24) & 0xFF, Math.min(255, ((color >>> 16) & 0xFF) + 18),
+                        Math.min(255, ((color >>> 8) & 0xFF) + 18), color & 0xFF));
     }
 
     private static int argb(int a, int r, int g, int b) {
