@@ -157,33 +157,43 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     private JsonObject fetchSearch(LyricsTrack track) throws Exception {
-        String queryText = (track.title() + " " + track.artist()).trim();
-        HttpResponse<String> response = get(API + "/search?q=" + encode(queryText));
-        if (response.statusCode() != 200 || response.body() == null
-                || !response.body().trim().startsWith("[")) {
-            return null;
-        }
+        // Search the exact media title first, then its canonical form. This mirrors
+        // LyricsZymu's speed/remix title cleanup without discarding the original query.
+        java.util.LinkedHashSet<String> queries = new java.util.LinkedHashSet<>();
+        String exact = (track.title() + " " + track.artist()).trim();
+        String cleanedTitle = canonicalTitle(track.title());
+        String cleaned = (cleanedTitle + " " + canonicalArtist(track.artist())).trim();
+        if (!exact.isBlank()) queries.add(exact);
+        if (!cleaned.isBlank()) queries.add(cleaned);
 
-        var array = JsonParser.parseString(response.body()).getAsJsonArray();
         JsonObject best = null;
-        long bestDurationDiff = Long.MAX_VALUE;
-        for (var element : array) {
-            if (!element.isJsonObject()) continue;
-            JsonObject candidate = element.getAsJsonObject();
-            String candidateTitle = string(candidate, "trackName");
-            String candidateArtist = string(candidate, "artistName");
-            if (!similar(track.title(), candidateTitle) || !similar(track.artist(), candidateArtist)) {
-                continue;
-            }
+        double bestScore = Double.MAX_VALUE;
+        for (String queryText : queries) {
+            HttpResponse<String> response = get(API + "/search?q=" + encode(queryText));
+            if (response.statusCode() != 200 || response.body() == null
+                    || !response.body().trim().startsWith("[")) continue;
 
-            long durationSeconds = number(candidate, "duration");
-            long durationMs = durationSeconds * 1000L;
-            long diff = track.durationMs() > 0L && durationMs > 0L
-                    ? Math.abs(track.durationMs() - durationMs) : 0L;
-            if (track.durationMs() > 0L && durationMs > 0L && diff > 2500L) continue;
-            if (diff < bestDurationDiff) {
-                best = candidate;
-                bestDurationDiff = diff;
+            var array = JsonParser.parseString(response.body()).getAsJsonArray();
+            for (var element : array) {
+                if (!element.isJsonObject()) continue;
+                JsonObject candidate = element.getAsJsonObject();
+                String candidateTitle = string(candidate, "trackName");
+                String candidateArtist = string(candidate, "artistName");
+                double titleScore = titleMatchScore(track.title(), candidateTitle);
+                if (titleScore >= 1000.0) continue;
+                if (!track.artist().isBlank() && !similarArtist(track.artist(), candidateArtist)) continue;
+
+                long durationMs = number(candidate, "duration") * 1000L;
+                long durationDiff = track.durationMs() > 0L && durationMs > 0L
+                        ? Math.abs(track.durationMs() - durationMs) : 0L;
+                if (track.durationMs() > 0L && durationMs > 0L && durationDiff > 3000L) continue;
+
+                // Duration dominates ranking; exact/canonical title wins close matches.
+                double score = durationDiff + titleScore * 1200.0;
+                if (score < bestScore) {
+                    best = candidate;
+                    bestScore = score;
+                }
             }
         }
         return best;
@@ -473,14 +483,51 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     private static boolean similar(String expected, String actual) {
-        String a = normalize(expected);
-        String b = normalize(actual);
-        return !a.isEmpty() && !b.isEmpty() && (a.equals(b) || a.contains(b) || b.contains(a));
+        return titleMatchScore(expected, actual) < 1000.0;
+    }
+
+    private static boolean similarArtist(String expected, String actual) {
+        String a = normalize(canonicalArtist(expected)).replace(" ", "");
+        String b = normalize(canonicalArtist(actual)).replace(" ", "");
+        if (a.isEmpty() || b.isEmpty()) return false;
+        return a.equals(b) || (Math.min(a.length(), b.length()) >= 4
+                && (a.contains(b) || b.contains(a)));
+    }
+
+    private static double titleMatchScore(String expected, String actual) {
+        String a = normalize(canonicalTitle(expected)).replace(" ", "");
+        String b = normalize(canonicalTitle(actual)).replace(" ", "");
+        if (a.isEmpty() || b.isEmpty()) return 1000.0;
+        if (a.equals(b)) return 0.0;
+        if (Math.min(a.length(), b.length()) >= 4 && (a.contains(b) || b.contains(a))) {
+            return 0.18 + (double) Math.abs(a.length() - b.length()) / Math.max(a.length(), b.length());
+        }
+        // Reject unrelated tracks that happen to share a short word.
+        int common = 0;
+        for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
+            if (a.charAt(i) == b.charAt(i)) common++;
+        }
+        double ratio = (double) common / Math.max(a.length(), b.length());
+        return ratio >= 0.82 ? 0.55 + (1.0 - ratio) : 1000.0;
+    }
+
+    private static String canonicalTitle(String value) {
+        if (value == null) return "";
+        return value.toLowerCase(Locale.ROOT)
+                .replaceAll("(?i)\\\\s*\\\\((?:[^)]*(?:sped\\\\s*up|speed\\\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^)]*)\\\\)", " ")
+                .replaceAll("(?i)\\\\s*\\\\[(?:[^]]*(?:sped\\\\s*up|speed\\\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^]]*)\\\\]", " ")
+                .replaceAll("(?i)\\\\b(sped\\\\s*up|speed\\\\s*up|slowed(?:\\\\s*down)?|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)\\\\b", " ")
+                .replaceAll("[\\\\s\\\\-–—|]+$", "").replaceAll("\\\\s+", " ").trim();
+    }
+
+    private static String canonicalArtist(String value) {
+        if (value == null) return "";
+        return value.replaceAll("(?i)\\\\s+(feat(?:uring)?|ft\\\\.?|with)\\\\s+.*$", "").trim();
     }
 
     private static String normalize(String value) {
         return value == null ? "" : value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\s+", " ");
+                .replaceAll("[^\\\\p{L}\\\\p{N}]+", " ").trim().replaceAll("\\\\s+", " ");
     }
 
     private static String safeMessage(Exception error) {
