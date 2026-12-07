@@ -89,6 +89,14 @@ public final class NebulaConfig {
     public boolean lyricsAllCaps = false;
     /** Selected Nebula font family for the lyrics HUD; mirrors LyricsZymu lyricsFont. */
     public String lyricsFontId = "poppins";
+    /** LyricsZymu text opacity, 20..100 percent. */
+    public int lyricsOpacity = 100;
+    /** Enables the soft halo around world lyrics. */
+    public boolean lyricsGlow = true;
+    /** LyricsZymu glow strength, 20..250 percent. */
+    public int lyricsGlowStrength = 100;
+    /** Custom glow tint; -1 follows the active lyrics accent. */
+    public int lyricsGlowColor = -1;
     /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
     public String lyricsWorldOrientation = "PLAYER";
     /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
@@ -276,6 +284,10 @@ public final class NebulaConfig {
         hudX = d.hudX;
         hudY = d.hudY;
         lyricsWorldOrientation = d.lyricsWorldOrientation;
+        lyricsOpacity = d.lyricsOpacity;
+        lyricsGlow = d.lyricsGlow;
+        lyricsGlowStrength = d.lyricsGlowStrength;
+        lyricsGlowColor = d.lyricsGlowColor;
         lyricsSongOffsets = new LinkedHashMap<>();
         hitColor = d.hitColor;
         blockOutlineColor = d.blockOutlineColor;
@@ -472,6 +484,8 @@ public final class NebulaConfig {
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
+        lyricsOpacity = clamp(lyricsOpacity, 20, 100);
+        lyricsGlowStrength = clamp(lyricsGlowStrength, 20, 250);
         if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
                 && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
         lyricsWorldOrientation = lyricsWorldOrientation.toUpperCase(java.util.Locale.ROOT);
