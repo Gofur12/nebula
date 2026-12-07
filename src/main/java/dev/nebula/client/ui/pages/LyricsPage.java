@@ -1,0 +1,108 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.NebulaClient;
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+import dev.nebula.client.visual.lyrics.LyricLine;
+import dev.nebula.client.visual.lyrics.LyricsDocument;
+import dev.nebula.client.visual.lyrics.LyricsFetchState;
+import dev.nebula.client.visual.lyrics.LyricsLookupResult;
+import dev.nebula.client.visual.lyrics.LyricsTrack;
+import dev.nebula.client.ui.render.Draw;
+
+import java.util.List;
+
+/** Playback status and lyric viewer for the optional Android/Zalith media bridge. */
+public final class LyricsPage {
+    private LyricsPage() {}
+
+    public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        String id = "scroll:lyrics";
+        int top = ui.beginScroll(id, x, y, w, h);
+        int px = x + 4;
+        int pw = w - 14;
+        int cy = top + 2;
+
+        LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
+        LyricsLookupResult result = NebulaClient.lyricsLookup().latest();
+
+        ui.card(px, cy, pw, 72, 10, track != null);
+        ui.text("NOW PLAYING", px + 9, cy + 8, Ui.DIM);
+        if (track == null) {
+            ui.text("No media session detected", px + 9, cy + 27, Ui.TEXT);
+            ui.text("Start music on Android and enable its local bridge", px + 9, cy + 45,
+                    Draw.argb(0xAAB6D8, 0.78f));
+        } else {
+            ui.text(ui.fit(track.title(), pw - 18), px + 9, cy + 25, Ui.TEXT);
+            String artist = track.artist().isBlank() ? "Unknown artist" : track.artist();
+            ui.text(ui.fit(artist + (track.album().isBlank() ? "" : " · " + track.album()),
+                    pw - 18), px + 9, cy + 41, Ui.DIM);
+            String status = track.playing() ? "Playing" : "Paused";
+            String source = track.source().isBlank() ? "Android media" : track.source();
+            ui.text(ui.fit(status + " · " + source, pw - 18), px + 9, cy + 56,
+                    track.playing() ? Ui.OK : Ui.DIM);
+        }
+        cy += 80;
+
+        cy = ui.section("Lyrics", px, cy, pw);
+        if (track == null) {
+            cy = ui.paragraph("Lyrics will appear here when a supported Android media session is detected.",
+                    px + 2, cy, pw - 4, Ui.DIM);
+        } else if (result.trackKey().isEmpty() || !result.trackKey().equals(track.identityKey())) {
+            cy = statusCard(ui, px, cy, pw, "Waiting for track lookup", "The current media track is being matched.");
+        } else if (result.state() == LyricsFetchState.SEARCHING) {
+            cy = statusCard(ui, px, cy, pw, "Searching LRCLIB", "Looking for synchronized or plain lyrics.");
+        } else if (result.state() == LyricsFetchState.NOT_FOUND) {
+            cy = statusCard(ui, px, cy, pw, "Lyrics not found", result.message());
+        } else if (result.state() == LyricsFetchState.ERROR) {
+            cy = statusCard(ui, px, cy, pw, "Lookup unavailable", result.message());
+        } else {
+            LyricsDocument document = result.document();
+            if (document.isEmpty()) {
+                cy = statusCard(ui, px, cy, pw, "No lyric lines", "The provider returned an empty document.");
+            } else {
+                if (document.synchronizedLyrics()) {
+                    long position = track.positionNowMs();
+                    int active = document.activeIndex(position);
+                    List<LyricLine> lines = document.window(position, 3, 5);
+                    for (LyricLine line : lines) {
+                        boolean selected = active >= 0 && line == document.activeLine(position);
+                        ui.card(px, cy, pw, selected ? 30 : 25, 7, selected);
+                        ui.text(ui.fit(line.text(), pw - 16), px + 8, cy + (selected ? 9 : 7),
+                                selected ? Ui.TEXT : Ui.DIM);
+                        cy += selected ? 34 : 28;
+                    }
+                } else {
+                    ui.chip("Plain lyrics · not time-synced", px + 2, cy, false);
+                    cy += 23;
+                    for (LyricLine line : document.lines()) {
+                        cy = ui.paragraph(line.text(), px + 4, cy, pw - 8, Ui.TEXT);
+                        cy += 2;
+                    }
+                }
+                cy += 4;
+                ui.text("Source: " + document.source(), px + 3, cy, Ui.DIM);
+                cy += 18;
+            }
+        }
+
+        cy = ui.section("Bridge status", px, cy + 4, pw);
+        ui.card(px, cy, pw, 43, 8, track != null);
+        ui.text("Local endpoint", px + 8, cy + 6, Ui.DIM);
+        ui.text("127.0.0.1:3000/api/bridge/state", px + 8, cy + 21, Ui.TEXT);
+        cy += 50;
+        cy = ui.paragraph("The media bridge is optional. If no compatible bridge is running in Zalith, the page stays idle and does not affect gameplay.",
+                px + 2, cy, pw - 4, Ui.DIM);
+        cy += 5;
+
+        ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static int statusCard(Ui ui, int x, int y, int w, String title, String detail) {
+        ui.card(x, y, w, 43, 8, false);
+        ui.text(ui.fit(title, w - 16), x + 8, y + 6, Ui.TEXT);
+        ui.text(ui.fit(detail == null || detail.isBlank() ? " " : detail, w - 16),
+                x + 8, y + 22, Ui.DIM);
+        return y + 51;
+    }
+}
