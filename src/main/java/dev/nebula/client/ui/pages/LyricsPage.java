@@ -150,6 +150,19 @@ public final class LyricsPage {
             }
             cy += 27;
         }
+        int queuedCount = AndroidYoutubePlayer.queueSize();
+        if (queuedCount > 0) {
+            int queueGap = 5;
+            int queueButtonWidth = (pw - queueGap) / 2;
+            if (ui.button("lyrics:youtube-skip", px, cy, queueButtonWidth, 22, "Next queued", true)) {
+                AndroidYoutubePlayer.skipCurrent();
+            }
+            if (ui.button("lyrics:youtube-clear-queue", px + queueButtonWidth + queueGap, cy,
+                    queueButtonWidth, 22, "Clear queue", true)) {
+                AndroidYoutubePlayer.clearQueue();
+            }
+            cy += 26;
+        }
         List<LyricsMusicHub.CatalogTrack> musicResults = LyricsMusicHub.youtubeResults();
         int shownMusicResults = Math.min(5, musicResults.size());
         for (int i = 0; i < shownMusicResults; i++) {
