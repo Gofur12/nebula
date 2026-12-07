@@ -380,8 +380,8 @@ public final class LyricsMobileBridge implements AutoCloseable {
             String key = parsed.identityKey();
             if (!key.equals(lastHistoryKey)) {
                 synchronized (history) {
-                    history.removeIf(item -> (item.artist() + "\\u0000" + item.title())
-                            .equalsIgnoreCase(key));
+                    history.removeIf(item -> item.artist().equalsIgnoreCase(parsed.artist())
+                            && item.title().equalsIgnoreCase(parsed.title()));
                     history.addFirst(new TrackHistory(parsed.title(), parsed.artist(), parsed.source(),
                             System.currentTimeMillis()));
                     while (history.size() > 30) history.removeLast();
