@@ -1,7 +1,6 @@
 package dev.nebula.client.visual.lyrics;
 
 import com.google.gson.Gson;
-import com.google.gson.JsonSyntaxException;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -38,7 +37,7 @@ public final class LyricsCache {
             }
             if (lines.isEmpty()) return null;
             return new LyricsDocument(lines, entry.source, true);
-        } catch (IOException | JsonSyntaxException | RuntimeException ignored) {
+        } catch (IOException | RuntimeException ignored) {
             return null;
         }
     }
