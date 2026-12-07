@@ -85,6 +85,8 @@ public final class NebulaConfig {
     public int lyricsAccentColor = 0xB69CFF;
     public int lyricsTextScale = 100; // 60..160 percent
     public boolean lyricsStyleAnimation = true;
+    /** LyricsZymu all-caps display preference. */
+    public boolean lyricsAllCaps = false;
     /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
     public String lyricsWorldOrientation = "PLAYER";
     /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
