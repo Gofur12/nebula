@@ -179,12 +179,8 @@ public final class LyricsWorldRenderer {
         if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, withAlpha(accent, lineTransition == 1.0f ? opacity : incomingOpacity), incomingOpacity);
         else {
             // Character cascade is Unicode code-point safe.
-            String revealed = revealCharacters(active.text(), position - lineStart);
-            int revealedWidth = mc.font.width(revealed);
-            matrices.pushPose();
-            matrices.translate((lineWidth - revealedWidth) / 2.0f, 0.0f, 0.0f);
-            submit(queue, matrices, mc, revealed, withAlpha(accent, incomingOpacity));
-            matrices.popPose();
+            drawCharacterReveal(queue, matrices, mc, active.text(), position - lineStart,
+                    lineWidth, accent, incomingOpacity);
         }
         matrices.popPose();
 
@@ -257,6 +253,53 @@ public final class LyricsWorldRenderer {
                 matrices.popPose();
             }
             x += mc.font.width(character);
+        }
+    }
+
+    private static void drawCharacterReveal(OrderedSubmitNodeCollector queue,
+                                             com.mojang.blaze3d.vertex.PoseStack matrices,
+                                             Minecraft mc, String value, long elapsedMs,
+                                             int totalWidth, int color, int opacity) {
+        if (value == null || value.isEmpty() || elapsedMs <= 0L || opacity <= 0) return;
+        int count = value.codePointCount(0, value.length());
+        long duration = Math.max(75L, Math.min(200L, count * 12L));
+        float progress = Math.min(1.0f, (float) elapsedMs / duration);
+        float visibleCount = count * progress;
+        int complete = Math.min(count, (int) visibleCount);
+        float partial = visibleCount - complete;
+        int visibleWidth = 0;
+        for (int i = 0; i < complete; i++) {
+            int start = value.offsetByCodePoints(0, i);
+            int end = value.offsetByCodePoints(start, 1);
+            visibleWidth += mc.font.width(value.substring(start, end));
+        }
+        if (complete < count && partial > 0.0f) {
+            int start = value.offsetByCodePoints(0, complete);
+            int end = value.offsetByCodePoints(start, 1);
+            visibleWidth += mc.font.width(value.substring(start, end));
+        }
+        int x = Math.round((totalWidth - visibleWidth) * 0.5f);
+        for (int i = 0; i < complete; i++) {
+            int start = value.offsetByCodePoints(0, i);
+            int end = value.offsetByCodePoints(start, 1);
+            String glyph = value.substring(start, end);
+            matrices.pushPose();
+            matrices.translate(x, 0.0f, 0.0f);
+            submit(queue, matrices, mc, glyph, color);
+            matrices.popPose();
+            x += mc.font.width(glyph);
+        }
+        if (complete < count && partial > 0.0f) {
+            int start = value.offsetByCodePoints(0, complete);
+            int end = value.offsetByCodePoints(start, 1);
+            String glyph = value.substring(start, end);
+            int glyphWidth = mc.font.width(glyph);
+            float pop = 0.72f + 0.28f * partial;
+            matrices.pushPose();
+            matrices.translate(x + glyphWidth * (1.0f - pop) * 0.5f, -2.0f * (1.0f - partial), 0.0f);
+            matrices.scale(pop, pop, 1.0f);
+            submit(queue, matrices, mc, glyph, withAlpha(color, Math.round(opacity * (0.55f + 0.45f * partial))));
+            matrices.popPose();
         }
     }
 
