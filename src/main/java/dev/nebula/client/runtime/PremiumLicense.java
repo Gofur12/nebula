@@ -4,6 +4,11 @@ import com.google.gson.JsonParser;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -21,6 +26,41 @@ public final class PremiumLicense {
     private static volatile boolean active;
     private static volatile String status="Not activated";
     private static volatile long lastAttemptAt;
+    private static Path licensePath(){return FabricLoader.getInstance().getConfigDir().resolve("nebula").resolve("premium-license.json");}
+    /** Keep entitlement identifiers outside the general settings/profile file so JAR updates and resets do not overwrite them. */
+    private static synchronized void loadPersistentLicense(){
+        NebulaConfig cfg=NebulaConfig.get();
+        Path file=licensePath();
+        if(Files.isRegularFile(file)){
+            try(var reader=Files.newBufferedReader(file,StandardCharsets.UTF_8)){
+                JsonObject saved=JsonParser.parseReader(reader).getAsJsonObject();
+                String id=saved.has("licenseId")&&!saved.get("licenseId").isJsonNull()?saved.get("licenseId").getAsString():"";
+                String device=saved.has("deviceId")&&!saved.get("deviceId").isJsonNull()?saved.get("deviceId").getAsString():"";
+                long expiry=saved.has("expiresAt")&&!saved.get("expiresAt").isJsonNull()?saved.get("expiresAt").getAsLong():0L;
+                if(!id.isBlank())cfg.premiumLicenseId=id;
+                if(!device.isBlank())cfg.premiumDeviceId=device;
+                if(expiry>0L)cfg.premiumExpiresAt=expiry;
+                return;
+            }catch(Exception ex){NebulaClient.LOGGER.warn("Could not read Nebula Premium backup; preserving legacy config values",ex);}
+        }
+        // One-time migration from versions that stored the license in nebulaclient.json.
+        if(cfg.premiumDeviceId!=null&&!cfg.premiumDeviceId.isBlank() || cfg.premiumLicenseId!=null&&!cfg.premiumLicenseId.isBlank()) savePersistentLicense();
+    }
+    private static synchronized void savePersistentLicense(){
+        NebulaConfig cfg=NebulaConfig.get();
+        Path file=licensePath();
+        try{
+            Files.createDirectories(file.getParent());
+            JsonObject saved=new JsonObject();
+            saved.addProperty("licenseId",cfg.premiumLicenseId==null?"":cfg.premiumLicenseId);
+            saved.addProperty("deviceId",cfg.premiumDeviceId==null?"":cfg.premiumDeviceId);
+            saved.addProperty("expiresAt",cfg.premiumExpiresAt);
+            Path tmp=file.resolveSibling(file.getFileName()+".tmp");
+            Files.writeString(tmp,saved.toString(),StandardCharsets.UTF_8);
+            try{Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
+            catch(java.nio.file.AtomicMoveNotSupportedException ignored){Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING);}
+        }catch(IOException ex){NebulaClient.LOGGER.warn("Could not persist Nebula Premium license data",ex);}
+    }
     private PremiumLicense(){}
     public static void initialize(){
         NebulaConfig cfg=NebulaConfig.get();
@@ -76,7 +116,7 @@ public final class PremiumLicense {
                     NebulaConfig c=NebulaConfig.get();
                     if(activation&&json.has("licenseId"))c.premiumLicenseId=json.get("licenseId").getAsString();
                     if(json.has("expiresAt"))c.premiumExpiresAt=json.get("expiresAt").getAsLong();
-                    NebulaConfig.save();active=true;status="ACTIVE";
+                    NebulaConfig.save();savePersistentLicense();active=true;status="ACTIVE";
                 }else{
                     active=false;String error=json.has("error")&&!json.get("error").isJsonNull()?json.get("error").getAsString():state;
                     status=error==null||error.isBlank()?"License validation failed ("+res.statusCode()+")":error;
