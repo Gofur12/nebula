@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
@@ -78,6 +77,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
                 String defaults = String.join(System.lineSeparator(),
                         "{",
                         "  \"_info\": \"Nebula Lyrics mobile bridge (LyricsZymu 1.5 compatible)\",",
+                        "  \"httpPort\": 8765,",
                         "  \"pollIntervalMs\": 1000,",
                         "  \"bridgeUrls\": [\"" + DEFAULT_URL + "\"],",
                         "  \"watchFiles\": [",
