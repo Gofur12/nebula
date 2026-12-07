@@ -55,6 +55,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
     private volatile LyricsTrack latest;
     private volatile long lastSuccessAt;
     private volatile boolean closed;
+    private volatile int repeatMode;
 
     public void start() {
         loadConfig();
@@ -144,6 +145,15 @@ public final class LyricsMobileBridge implements AutoCloseable {
     public void previous() { enqueueCommand("previous"); }
 
     public void seek(long positionMs) { enqueueCommand("seek:" + Math.max(0L, positionMs)); }
+
+    /** Cycles off, repeat-all and repeat-one; the connected mobile app handles the command. */
+    public int cycleRepeatMode() {
+        repeatMode = (repeatMode + 1) % 3;
+        enqueueCommand("repeat:" + repeatMode);
+        return repeatMode;
+    }
+
+    public int repeatMode() { return repeatMode; }
 
     private void startHttpReceiver() {
         try {
