@@ -32,6 +32,8 @@ public final class LyricsWorldRenderer {
     private static float smoothedAnchorYaw;
     private static boolean anchorYawInitialized;
     private static String lastAnchorTrackKey = "";
+    private static String lastPlaybackTrackKey = "";
+    private static long lastPlaybackPositionMs = -1L;
 
     private LyricsWorldRenderer() {}
 
@@ -65,6 +67,20 @@ public final class LyricsWorldRenderer {
         playbackFade = approach(playbackFade, targetFade, deltaSeconds * fadeSpeed);
         if (playbackFade < 0.015f) return;
         long position = track.positionNowMs();
+        // A backwards seek (or track repeat) can land inside the same lyric line,
+        // so the ordinary line-index transition would otherwise leave the old
+        // reveal state untouched. Re-arm the incoming line when playback jumps back.
+        boolean samePlaybackTrack = trackKey.equals(lastPlaybackTrackKey);
+        boolean seekedBackward = samePlaybackTrack && lastPlaybackPositionMs >= 0L
+                && position + 650L < lastPlaybackPositionMs;
+        if (seekedBackward) {
+            lastRenderedLineKey = "";
+            outgoingLineText = "";
+            previousLineText = "";
+            lineTransitionStartedNanos = nowNanos;
+        }
+        lastPlaybackTrackKey = trackKey;
+        lastPlaybackPositionMs = position;
         int activeIndex;
         if (document.synchronizedLyrics()) {
             activeIndex = document.activeIndex(position);
