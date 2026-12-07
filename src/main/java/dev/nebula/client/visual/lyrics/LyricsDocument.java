@@ -14,9 +14,89 @@ public final class LyricsDocument {
         List<LyricLine> copy = new ArrayList<>(lines == null ? List.of() : lines);
         copy.removeIf(line -> line == null || line.text().isBlank());
         copy.sort(Comparator.comparingLong(LyricLine::timeMs));
+        if (synchronizedLyrics) inferWordTimings(copy);
         this.lines = List.copyOf(copy);
         this.source = source == null ? "" : source;
         this.synchronizedLyrics = synchronizedLyrics;
+    }
+
+    /**
+     * LyricsZymu-style fallback timing: estimate word onsets from syllable weight
+     * when a provider only supplies line-level LRC timestamps.
+     */
+    private static void inferWordTimings(List<LyricLine> lines) {
+        List<Float> rates = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            LyricLine line = lines.get(i);
+            String[] tokens = line.text().trim().split("\\s+");
+            long gap = nextLineGap(lines, i);
+            if (line.words().isEmpty() && tokens.length >= 3 && gap >= 900L && gap <= 9000L) {
+                float total = 0.0f;
+                for (String token : tokens) total += wordWeight(token);
+                rates.add(total / (gap * 0.85f / 1000.0f));
+            }
+        }
+        float syllablesPerSecond = 4.0f;
+        if (!rates.isEmpty()) {
+            rates.sort(Float::compare);
+            syllablesPerSecond = rates.get(rates.size() / 2);
+        }
+        syllablesPerSecond = Math.max(2.2f, Math.min(8.0f, syllablesPerSecond));
+
+        for (int i = 0; i < lines.size(); i++) {
+            LyricLine line = lines.get(i);
+            if (!line.words().isEmpty()) continue;
+            String trimmed = line.text().trim();
+            if (trimmed.isEmpty()) continue;
+            String[] tokens = trimmed.split("\\s+");
+            if (tokens.length < 2) continue;
+
+            long start = line.timeMs();
+            long gap = Math.max(200L, Math.min(nextLineGap(lines, i), 7000L));
+            float total = 0.0f;
+            float[] weights = new float[tokens.length];
+            for (int j = 0; j < tokens.length; j++) {
+                weights[j] = wordWeight(tokens[j]);
+                total += weights[j];
+            }
+            long duration = Math.max(300L, Math.round(total / syllablesPerSecond * 1000.0));
+            duration = Math.min(Math.round(gap * 0.92), duration);
+            List<LyricWord> words = new ArrayList<>(tokens.length);
+            double accumulated = 0.0;
+            long previous = start - 1L;
+            for (int j = 0; j < tokens.length; j++) {
+                long wordStart = j == 0 ? start
+                        : Math.max(previous + 40L, start + Math.round(accumulated / total * duration));
+                wordStart = Math.min(wordStart, start + Math.round(gap * 0.97));
+                long wordEnd = j + 1 < tokens.length
+                        ? Math.max(wordStart, start + Math.round((accumulated + weights[j]) / total * duration))
+                        : Math.max(wordStart + 200L, Math.min(start + gap, wordStart + 900L));
+                words.add(new LyricWord(wordStart, wordEnd, tokens[j]));
+                previous = wordStart;
+                accumulated += weights[j];
+            }
+            lines.set(i, new LyricLine(line.timeMs(), line.text(), words));
+        }
+    }
+
+    private static long nextLineGap(List<LyricLine> lines, int index) {
+        long start = lines.get(index).timeMs();
+        long end = index + 1 < lines.size() ? lines.get(index + 1).timeMs() : start + 5000L;
+        return Math.max(1L, end - start);
+    }
+
+    private static float wordWeight(String word) {
+        int syllables = 0;
+        boolean previousVowel = false;
+        for (int i = 0; i < word.length(); i++) {
+            char ch = word.charAt(i);
+            boolean vowel = "aeiouyäöüAEIOUYÄÖÜ".indexOf(ch) >= 0;
+            if (vowel && !previousVowel) syllables++;
+            previousVowel = vowel;
+        }
+        float weight = Math.max(1, syllables);
+        if (!word.isEmpty() && ",.!?)".indexOf(word.charAt(word.length() - 1)) >= 0) weight += 0.6f;
+        return weight;
     }
 
     public List<LyricLine> lines() {
