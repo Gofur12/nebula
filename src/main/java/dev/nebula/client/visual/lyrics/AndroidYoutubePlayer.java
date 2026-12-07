@@ -45,6 +45,19 @@ public final class AndroidYoutubePlayer {
         play(next);
     }
 
+    public static void skipCurrent() {
+        GENERATION.incrementAndGet();
+        Object current = player;
+        player = null;
+        release(current);
+        playing = false;
+        playNext();
+    }
+
+    public static synchronized void clearQueue() {
+        QUEUE.clear();
+    }
+
     public static void play(LyricsMusicHub.CatalogTrack track) {
         if (track == null || track.videoId().isBlank()) return;
         long generation = GENERATION.incrementAndGet();
