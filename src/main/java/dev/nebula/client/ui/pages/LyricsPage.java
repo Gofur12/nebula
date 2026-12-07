@@ -101,11 +101,42 @@ public final class LyricsPage {
         }
         cy += 31;
 
+        int textScale = Math.max(60, Math.min(160, NebulaConfig.get().lyricsTextScale));
+        ui.text("Text size · " + textScale + "%", px + 3, cy + 2, Ui.DIM);
+        cy += 15;
+        int selectedScale = ui.slider("lyrics:text-scale", px, cy, pw, textScale, 60, 160);
+        if (selectedScale != textScale) {
+            NebulaConfig.get().lyricsTextScale = selectedScale;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 24;
+
+        int accent = NebulaConfig.get().lyricsAccentColor;
+        int hue = rgbToHue(accent);
+        ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
+        cy += 15;
+        int selectedHue = ui.slider("lyrics:accent-hue", px, cy, pw, hue, 0, 360);
+        if (selectedHue != hue) {
+            NebulaConfig.get().lyricsAccentColor = java.awt.Color.HSBtoRGB(selectedHue / 360.0f, 0.42f, 1.0f) & 0xFFFFFF;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 24;
+
+        boolean animations = NebulaConfig.get().lyricsStyleAnimation;
+        ui.card(px, cy, pw, 25, 7, animations);
+        ui.text("Style animations", px + 8, cy + 8, Ui.TEXT);
+        boolean nextAnimations = ui.toggle("lyrics:style-animations", px + pw - 29, cy + 5, animations);
+        if (nextAnimations != animations) {
+            NebulaConfig.get().lyricsStyleAnimation = nextAnimations;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+
         cy = ui.section("Lyrics", px, cy, pw);
         if (track == null) {
             cy = ui.paragraph("Lyrics will appear here when a supported Android media session is detected.",
                     px + 2, cy, pw - 4, Ui.DIM);
-        } else if (result.trackKey().isEmpty() || !result.trackKey().equals(track.identityKey())) {
+        } else if (result == null || result.trackKey().isEmpty() || !result.trackKey().equals(track.identityKey())) {
             cy = statusCard(ui, px, cy, pw, "Waiting for track lookup", "The current media track is being matched.");
         } else if (result.state() == LyricsFetchState.SEARCHING) {
             cy = statusCard(ui, px, cy, pw, "Searching LRCLIB", "Looking for synchronized or plain lyrics.");
@@ -160,6 +191,11 @@ public final class LyricsPage {
         cy += 5;
 
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static int rgbToHue(int rgb) {
+        float[] hsb = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
+        return Math.round(hsb[0] * 360.0f) % 360;
     }
 
     private static String formatTime(long millis) {
