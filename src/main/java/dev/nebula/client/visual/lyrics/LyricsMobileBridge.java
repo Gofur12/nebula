@@ -60,13 +60,18 @@ public final class LyricsMobileBridge implements AutoCloseable {
         try {
             Files.createDirectories(configDir);
             if (!Files.exists(configFile)) {
-                String defaults = "{\\n  \"_info\": \"Nebula Lyrics mobile bridge (LyricsZymu 1.5 compatible)\",\\n"
-                        + "  \"pollIntervalMs\": 1000,\\n"
-                        + "  \"bridgeUrls\": [\"" + DEFAULT_URL + "\"],\\n"
-                        + "  \"watchFiles\": [\\n"
-                        + "    \"" + configDir.resolve("now_playing.json").toString().replace("\\", "/") + "\",\\n"
-                        + "    \"/storage/emulated/0/LyricsZymu/now_playing.json\",\\n"
-                        + "    \"/sdcard/LyricsZymu/now_playing.json\"\\n  ]\\n}\\n";
+                String defaults = String.join(System.lineSeparator(),
+                        "{",
+                        "  \"_info\": \"Nebula Lyrics mobile bridge (LyricsZymu 1.5 compatible)\",",
+                        "  \"pollIntervalMs\": 1000,",
+                        "  \"bridgeUrls\": [\"" + DEFAULT_URL + "\"],",
+                        "  \"watchFiles\": [",
+                        "    \"" + configDir.resolve("now_playing.json").toString().replace("\\\\", "/") + "\",",
+                        "    \"/storage/emulated/0/LyricsZymu/now_playing.json\",",
+                        "    \"/sdcard/LyricsZymu/now_playing.json\"",
+                        "  ]",
+                        "}",
+                        "");
                 Files.writeString(configFile, defaults, StandardCharsets.UTF_8);
             }
             JsonObject config = JsonParser.parseString(
