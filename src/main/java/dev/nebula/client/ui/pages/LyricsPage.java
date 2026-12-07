@@ -125,7 +125,8 @@ public final class LyricsPage {
         String musicStatus = LyricsMusicHub.status();
         String youtubePlaybackStatus = AndroidYoutubePlayer.status();
         if (!youtubePlaybackStatus.isBlank()) {
-            ui.text(ui.fit(youtubePlaybackStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
+            String queueLabel = " · Queue " + AndroidYoutubePlayer.queueSize();
+            ui.text(ui.fit(youtubePlaybackStatus + queueLabel, pw - 6), px + 3, cy + 1, Ui.DIM);
             cy += 17;
         }
         if (AndroidYoutubePlayer.playing()) {
@@ -158,8 +159,13 @@ public final class LyricsPage {
             String details = item.artist().isBlank() ? item.durationLabel()
                     : item.artist() + " · " + item.durationLabel();
             ui.text(ui.fit(details, pw - 58), px + 8, cy + 22, Ui.DIM);
-            if (ui.button("lyrics:youtube-play:" + i, px + pw - 45, cy + 8, 37, 23, "▶ Play", true)) {
+            int playWidth = 37;
+            int queueWidth = 32;
+            if (ui.button("lyrics:youtube-play:" + i, px + pw - 77, cy + 8, playWidth, 23, "▶", true)) {
                 AndroidYoutubePlayer.play(item);
+            }
+            if (ui.button("lyrics:youtube-queue:" + i, px + pw - 36, cy + 8, queueWidth, 23, "+", true)) {
+                AndroidYoutubePlayer.enqueue(item);
             }
             cy += 43;
         }
