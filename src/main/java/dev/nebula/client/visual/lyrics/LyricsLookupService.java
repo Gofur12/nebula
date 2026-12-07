@@ -113,7 +113,7 @@ public final class LyricsLookupService implements AutoCloseable {
 
             // LyricsZymu 1.5 has a dedicated speed-variant path: find the original
             // recording and scale every line/word timestamp to the current track duration.
-            if (SPEED_VARIANT.matcher(track.title()).find()) {
+            if (document.isEmpty() && SPEED_VARIANT.matcher(track.title()).find()) {
                 LyricsDocument stretched = fetchSpeedStretched(track);
                 if (stretched != null && !stretched.isEmpty()) document = stretched;
             }
