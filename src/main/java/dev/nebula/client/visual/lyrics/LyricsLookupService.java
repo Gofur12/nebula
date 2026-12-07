@@ -74,6 +74,10 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     private void lookup(LyricsTrack track, String key, long token) {
+        LyricsDocument cached = LyricsCache.read(track);
+        if (cached != null) {
+            publish(token, new LyricsLookupResult(key, cached, LyricsFetchState.FOUND_SYNCED, "Loaded from cache"));
+        }
         try {
             if (track.durationMs() > MAX_DURATION_MS) {
                 publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
@@ -86,7 +90,7 @@ public final class LyricsLookupService implements AutoCloseable {
                 response = fetchSearch(track);
             }
             if (response == null) {
-                publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
+                if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
                         "No matching lyrics found"));
                 return;
             }
@@ -107,11 +111,12 @@ public final class LyricsLookupService implements AutoCloseable {
 
             LyricsFetchState state = document.synchronizedLyrics()
                     ? LyricsFetchState.FOUND_SYNCED : LyricsFetchState.FOUND_PLAIN;
+            if (document.synchronizedLyrics()) LyricsCache.write(track, document);
             publish(token, new LyricsLookupResult(key, document, state, ""));
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
         } catch (Exception error) {
-            publish(token, new LyricsLookupResult(key, null, LyricsFetchState.ERROR,
+            if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.ERROR,
                     safeMessage(error)));
         }
     }
