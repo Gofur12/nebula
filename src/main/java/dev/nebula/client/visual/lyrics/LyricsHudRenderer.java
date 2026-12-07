@@ -14,6 +14,7 @@ public final class LyricsHudRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui
                 || !NebulaFeatureRuntime.enabled("lyrics_hud")) return;
+        if ("WORLD_3D".equalsIgnoreCase(NebulaConfig.get().lyricsStyle)) return;
 
         LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
         if (track == null) return;
