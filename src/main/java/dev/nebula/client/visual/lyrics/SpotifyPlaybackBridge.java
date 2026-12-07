@@ -253,7 +253,7 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static void openBrowser(String url) {
-        try { net.minecraft.class_156.method_668().method_670(url); }
+        try { net.minecraft.util.Util.getOperatingSystem().open(url); }
         catch (Throwable ignored) { status = "Buka URL login Spotify: " + url; }
     }
 
