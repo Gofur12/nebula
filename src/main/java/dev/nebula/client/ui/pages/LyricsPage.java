@@ -117,7 +117,7 @@ public final class LyricsPage {
         cy += 15;
         int selectedHue = ui.slider("lyrics:accent-hue", px, cy, pw, hue, 0, 360);
         if (selectedHue != hue) {
-            NebulaConfig.get().lyricsAccentColor = java.awt.Color.HSBtoRGB(selectedHue / 360.0f, 0.42f, 1.0f) & 0xFFFFFF;
+            NebulaConfig.get().lyricsAccentColor = hsvToRgb(selectedHue, 0.42f, 1.0f);
             if (NebulaConfig.get().autoSave) NebulaConfig.save();
         }
         cy += 24;
@@ -194,8 +194,35 @@ public final class LyricsPage {
     }
 
     private static int rgbToHue(int rgb) {
-        float[] hsb = java.awt.Color.RGBtoHSB((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, null);
-        return Math.round(hsb[0] * 360.0f) % 360;
+        float r = ((rgb >> 16) & 255) / 255.0f;
+        float g = ((rgb >> 8) & 255) / 255.0f;
+        float b = (rgb & 255) / 255.0f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float delta = max - min;
+        if (delta == 0.0f) return 0;
+        float hue;
+        if (max == r) hue = ((g - b) / delta) % 6.0f;
+        else if (max == g) hue = (b - r) / delta + 2.0f;
+        else hue = (r - g) / delta + 4.0f;
+        return Math.round((hue * 60.0f + 360.0f) % 360.0f);
+    }
+
+    private static int hsvToRgb(int hue, float saturation, float value) {
+        float h = (hue % 360) / 60.0f;
+        float c = value * saturation;
+        float x = c * (1.0f - Math.abs(h % 2.0f - 1.0f));
+        float m = value - c;
+        float r, g, b;
+        if (h < 1.0f) { r = c; g = x; b = 0.0f; }
+        else if (h < 2.0f) { r = x; g = c; b = 0.0f; }
+        else if (h < 3.0f) { r = 0.0f; g = c; b = x; }
+        else if (h < 4.0f) { r = 0.0f; g = x; b = c; }
+        else if (h < 5.0f) { r = x; g = 0.0f; b = c; }
+        else { r = c; g = 0.0f; b = x; }
+        return (Math.round((r + m) * 255.0f) << 16)
+                | (Math.round((g + m) * 255.0f) << 8)
+                | Math.round((b + m) * 255.0f);
     }
 
     private static String formatTime(long millis) {
