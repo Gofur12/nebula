@@ -151,6 +151,37 @@ public final class LyricsPage {
         }
         cy += 24;
 
+        int opacity = NebulaConfig.get().lyricsOpacity;
+        ui.text("Lyrics opacity · " + opacity + "%", px + 3, cy + 2, Ui.DIM);
+        cy += 15;
+        int selectedOpacity = ui.slider("lyrics:opacity", px, cy, pw, opacity, 20, 100);
+        if (selectedOpacity != opacity) {
+            NebulaConfig.get().lyricsOpacity = selectedOpacity;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 24;
+
+        boolean lyricsGlow = NebulaConfig.get().lyricsGlow;
+        ui.card(px, cy, pw, 25, 7, lyricsGlow);
+        ui.text("Lyrics glow", px + 8, cy + 8, Ui.TEXT);
+        boolean nextLyricsGlow = ui.toggle("lyrics:glow", px + pw - 29, cy + 5, lyricsGlow);
+        if (nextLyricsGlow != lyricsGlow) {
+            NebulaConfig.get().lyricsGlow = nextLyricsGlow;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+        if (lyricsGlow) {
+            int glowStrength = NebulaConfig.get().lyricsGlowStrength;
+            ui.text("Glow strength · " + glowStrength + "%", px + 3, cy + 2, Ui.DIM);
+            cy += 15;
+            int selectedGlowStrength = ui.slider("lyrics:glow-strength", px, cy, pw, glowStrength, 20, 250);
+            if (selectedGlowStrength != glowStrength) {
+                NebulaConfig.get().lyricsGlowStrength = selectedGlowStrength;
+                if (NebulaConfig.get().autoSave) NebulaConfig.save();
+            }
+            cy += 24;
+        }
+
         int accent = NebulaConfig.get().lyricsAccentColor;
         int hue = rgbToHue(accent);
         ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
