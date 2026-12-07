@@ -249,17 +249,52 @@ public final class LyricsLookupService implements AutoCloseable {
             if (lyricRoot.has("yrc") && lyricRoot.get("yrc").isJsonObject()) {
                 String yrc = string(lyricRoot.getAsJsonObject("yrc"), "lyric");
                 LyricsDocument rich = YrcParser.parse(yrc, bestDuration > 0L ? bestDuration : track.durationMs());
-                if (!rich.isEmpty()) return rich;
+                if (rich.lines().size() >= 3 && compatibleScript(track.title(), track.artist(), rich)) return rich;
             }
             if (lyricRoot.has("lrc") && lyricRoot.get("lrc").isJsonObject()) {
-                String lrc = string(lyricRoot.getAsJsonObject("lrc"), "lyric");
+                String lrc = cleanNeteaseLrc(string(lyricRoot.getAsJsonObject("lrc"), "lyric"));
                 LyricsDocument synced = LrcParser.parse(lrc, "NetEase");
-                if (!synced.isEmpty()) return synced;
+                if (synced.lines().size() >= 3 && compatibleScript(track.title(), track.artist(), synced)) return synced;
             }
         } catch (Exception ignored) {
             // NetEase is an optional provider; keep LRCLIB/cache results if it is unavailable.
         }
         return null;
+    }
+
+    private static String cleanNeteaseLrc(String source) {
+        if (source == null || source.isBlank()) return "";
+        StringBuilder cleaned = new StringBuilder();
+        for (String line : source.replace("\r", "").split("\n")) {
+            String text = line.replaceFirst("^(\\[[^\\]]*\\])+", "").trim();
+            if (text.matches(".*[\\p{IsHan}].*[:：].*")) continue;
+            if (text.matches("(?i)\\s*(lyrics?|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*")) continue;
+            cleaned.append(line).append('\n');
+        }
+        return cleaned.toString();
+    }
+
+    private static boolean compatibleScript(String title, String artist, LyricsDocument document) {
+        String metadata = title + " " + artist;
+        int latin = 0;
+        int other = 0;
+        for (int cp : metadata.codePoints().toArray()) {
+            if (!Character.isLetter(cp)) continue;
+            if (Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN) latin++;
+            else other++;
+        }
+        if (latin == 0 || other > latin) return true;
+        int lyricLatin = 0;
+        int lyricOther = 0;
+        for (LyricLine line : document.lines()) {
+            for (int cp : line.text().codePoints().toArray()) {
+                if (!Character.isLetter(cp)) continue;
+                if (Character.UnicodeScript.of(cp) == Character.UnicodeScript.LATIN) lyricLatin++;
+                else lyricOther++;
+            }
+        }
+        int total = lyricLatin + lyricOther;
+        return total == 0 || lyricOther <= total * 0.5;
     }
 
     private LyricsDocument fetchMusixmatch(LyricsTrack track) {
