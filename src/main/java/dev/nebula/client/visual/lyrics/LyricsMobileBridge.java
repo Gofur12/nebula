@@ -20,6 +20,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,6 +54,8 @@ public final class LyricsMobileBridge implements AutoCloseable {
     private volatile ServerSocket serverSocket;
     private volatile Thread httpThread;
     private final ConcurrentLinkedQueue<String> pendingCommands = new ConcurrentLinkedQueue<>();
+    private final Deque<TrackHistory> history = new ArrayDeque<>();
+    private volatile String lastHistoryKey = "";
     private volatile LyricsTrack latest;
     private volatile long lastSuccessAt;
     private volatile boolean closed;
@@ -154,6 +158,13 @@ public final class LyricsMobileBridge implements AutoCloseable {
     }
 
     public int repeatMode() { return repeatMode; }
+
+    /** Recent media history, newest first, matching LyricsZymu's 30-item history. */
+    public List<TrackHistory> history() {
+        synchronized (history) { return List.copyOf(history); }
+    }
+
+    public record TrackHistory(String title, String artist, String source, long playedAt) { }
 
     private void startHttpReceiver() {
         try {
@@ -366,6 +377,17 @@ public final class LyricsMobileBridge implements AutoCloseable {
 
     private void accept(LyricsTrack parsed) {
         if (parsed != null && !parsed.isEmpty()) {
+            String key = parsed.identityKey();
+            if (!key.equals(lastHistoryKey)) {
+                synchronized (history) {
+                    history.removeIf(item -> (item.artist() + "\\u0000" + item.title())
+                            .equalsIgnoreCase(key));
+                    history.addFirst(new TrackHistory(parsed.title(), parsed.artist(), parsed.source(),
+                            System.currentTimeMillis()));
+                    while (history.size() > 30) history.removeLast();
+                }
+                lastHistoryKey = key;
+            }
             latest = parsed;
             lastSuccessAt = System.currentTimeMillis();
         }
@@ -463,6 +485,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
         if (httpThread != null) httpThread.interrupt();
         pendingCommands.clear();
         latest = null;
+        synchronized (history) { history.clear(); }
         fileModifiedTimes.clear();
     }
 }
