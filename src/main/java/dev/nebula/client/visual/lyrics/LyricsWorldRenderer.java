@@ -334,6 +334,7 @@ public final class LyricsWorldRenderer {
         long duration = Math.max(75L, Math.min(200L, count * 12L));
         float progress = Math.min(1.0f, (float) elapsedMs / duration);
         float visibleCount = count * progress;
+        long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
         int complete = Math.min(count, (int) visibleCount);
         float partial = visibleCount - complete;
         int visibleWidth = 0;
@@ -353,7 +354,6 @@ public final class LyricsWorldRenderer {
             int end = value.offsetByCodePoints(glyphStart, 1);
             String glyph = value.substring(glyphStart, end);
             int glyphWidth = mc.font.width(glyph);
-            long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
             long characterAgeMs = elapsedMs - i * characterDelayMs;
             float pulse = characterAgeMs >= 0L && characterAgeMs < 70L
                     ? (float) Math.sin((characterAgeMs / 70.0f) * Math.PI) : 0.0f;
@@ -424,6 +424,7 @@ public final class LyricsWorldRenderer {
             String sung = value.substring(0, split);
             String pending = value.substring(split);
             int wordWidth = mc.font.width(value);
+            int sungWidth = mc.font.width(sung);
             float wordProgress = word.endMs() > word.startMs()
                     ? Math.max(0.0f, Math.min(1.0f,
                     (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())))
@@ -441,7 +442,7 @@ public final class LyricsWorldRenderer {
             matrices.scale(pop, pop, 1.0f);
             matrices.translate(-wordWidth * 0.5f, 0.0f, 0.0f);
             submit(queue, matrices, mc, sung, accent);
-            matrices.translate(mc.font.width(sung), 0.0f, 0.0f);
+            matrices.translate(sungWidth, 0.0f, 0.0f);
             submit(queue, matrices, mc, pending, withAlpha(0xFFE4E0F4, opacity));
             matrices.popPose();
             x += wordWidth;
@@ -457,8 +458,11 @@ public final class LyricsWorldRenderer {
                 value, text -> Component.literal(text).getVisualOrderText());
         // Two diagonal keyline passes preserve edge contrast at half the old
         // outline submission cost, which matters when rendering per-character karaoke.
+        int codePointCount = value.codePointCount(0, value.length());
         int outlineAlpha = Math.min(150, Math.round(((color >>> 24) & 255) * 0.58f));
-        if (outlineAlpha > 0) {
+        // Per-character reveals and decorative motes are already tiny; omit
+        // their two keyline nodes and keep outlines for readable multi-glyph text.
+        if (outlineAlpha > 0 && codePointCount > 1) {
             int outline = withAlpha(0xFF171020, outlineAlpha);
             float edge = 0.72f;
             submitOffset(queue, matrices, orderedText, -edge, -edge, outline);
@@ -466,7 +470,7 @@ public final class LyricsWorldRenderer {
         }
         // Skip halo submissions for single glyphs (character reveals and wisps);
         // keep it for words and full lyric strings where the glow is perceptible.
-        if (worldGlowAlpha > 0 && value.codePointCount(0, value.length()) > 1) {
+        if (worldGlowAlpha > 0 && codePointCount > 1) {
             submitOffset(queue, matrices, orderedText, 0.45f, 0.35f,
                     withAlpha(worldGlowColor, Math.min(worldGlowAlpha, 40)));
         }
