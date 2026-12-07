@@ -86,25 +86,19 @@ public final class LyricsLookupService implements AutoCloseable {
             }
 
             JsonObject response = fetchExact(track);
-            if (response == null) {
-                response = fetchSearch(track);
-            }
-            if (response == null) {
-                if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
-                        "No matching lyrics found"));
-                return;
-            }
+            if (response == null) response = fetchSearch(track);
 
-            String synced = string(response, "syncedLyrics");
-            String plain = string(response, "plainLyrics");
-            String source = "LRCLIB";
-
-            LyricsDocument document = !synced.isBlank()
-                    ? LrcParser.parse(synced, source)
-                    : parsePlain(plain, source);
+            LyricsDocument document = new LyricsDocument(List.of(), "LRCLIB", false);
+            if (response != null) {
+                String synced = string(response, "syncedLyrics");
+                String plain = string(response, "plainLyrics");
+                document = !synced.isBlank()
+                        ? LrcParser.parse(synced, "LRCLIB")
+                        : parsePlain(plain, "LRCLIB");
+            }
 
             // LyricsZymu 1.5 prefers NetEase rich-sync data when available,
-            // while retaining LRCLIB as the reliable fallback.
+            // while retaining LRCLIB/cache results when the provider is unavailable.
             LyricsDocument netease = fetchNetease(track);
             if (netease != null && !netease.isEmpty()
                     && (document.isEmpty() || netease.wordSynchronized())) {
@@ -113,7 +107,7 @@ public final class LyricsLookupService implements AutoCloseable {
 
             if (document.isEmpty()) {
                 if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
-                        "The provider returned no usable lyric lines"));
+                        "No matching lyrics found from LRCLIB or NetEase"));
                 return;
             }
             if (cached != null && !document.synchronizedLyrics()) return;
