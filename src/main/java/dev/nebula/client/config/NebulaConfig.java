@@ -91,6 +91,8 @@ public final class NebulaConfig {
     public boolean lyricsMusicNotes = true;
     /** Enable LyricsZymu-style orbiting fox wisps around WORLD_3D lyrics. */
     public boolean lyricsFoxWisps = false;
+    /** Use per-character falling exit animation for WORLD_3D lyric transitions. */
+    public boolean lyricsCascadeExit = true;
     /** Brighten WORLD_3D lyric and neon glow colors on detected beats. */
     public boolean lyricsBeatGlow = false;
     /** Fade lyric visuals in when a new song starts, matching LyricsZymu song-intro FX. */
@@ -300,6 +302,7 @@ public final class NebulaConfig {
         lyricsBeatPulse = d.lyricsBeatPulse;
         lyricsMusicNotes = d.lyricsMusicNotes;
         lyricsFoxWisps = d.lyricsFoxWisps;
+        lyricsCascadeExit = d.lyricsCascadeExit;
         lyricsBeatGlow = d.lyricsBeatGlow;
         lyricsSongIntroFx = d.lyricsSongIntroFx;
         lyricsOpacity = d.lyricsOpacity;
@@ -422,6 +425,7 @@ public final class NebulaConfig {
         lyricsBeatPulse = p.lyricsBeatPulse;
         lyricsMusicNotes = p.lyricsMusicNotes;
         lyricsFoxWisps = p.lyricsFoxWisps;
+        lyricsCascadeExit = p.lyricsCascadeExit;
         lyricsBeatGlow = p.lyricsBeatGlow;
         lyricsSongIntroFx = p.lyricsSongIntroFx;
         lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
