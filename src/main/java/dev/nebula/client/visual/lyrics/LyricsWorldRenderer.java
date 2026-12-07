@@ -408,30 +408,28 @@ public final class LyricsWorldRenderer {
                                  com.mojang.blaze3d.vertex.PoseStack matrices,
                                  Minecraft mc, LyricLine line, long position, int accent, int opacity) {
         int x = 0;
+        int spaceWidth = mc.font.width(" ");
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
-            if (previous != null && needsSpace(previous.text(), word.text())) x += mc.font.width(" ");
             String value = word.text();
-            int split = 0;
-            if (position >= word.endMs()) {
-                split = value.length();
-            } else if (position > word.startMs() && word.endMs() > word.startMs()) {
-                float progress = Math.max(0.0f, Math.min(1.0f,
-                        (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())));
-                int count = value.codePointCount(0, value.length());
-                split = value.offsetByCodePoints(0, Math.min(count, Math.round(count * progress)));
-            }
-            String sung = value.substring(0, split);
-            String pending = value.substring(split);
+            if (previous != null && needsSpace(previous.text(), value)) x += spaceWidth;
+
             int wordWidth = mc.font.width(value);
-            int sungWidth = mc.font.width(sung);
             float wordProgress = word.endMs() > word.startMs()
                     ? Math.max(0.0f, Math.min(1.0f,
                     (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())))
                     : (position >= word.endMs() ? 1.0f : 0.0f);
+            int count = value.codePointCount(0, value.length());
+            int split = value.offsetByCodePoints(0, Math.min(count, Math.round(count * wordProgress)));
+            String sung = value.substring(0, split);
+            String pending = value.substring(split);
+            // Reuse the measured word width at either endpoint; only measure a
+            // substring while the karaoke fill is actually crossing the word.
+            int sungWidth = split == 0 ? 0 : split == value.length()
+                    ? wordWidth : mc.font.width(sung);
+
             // Give each word a brief onset pulse, then let it settle at its
             // normal size while karaoke highlighting continues across the word.
-            // Scaling around the word center keeps following words in place.
             float pulseProgress = Math.min(1.0f, wordProgress / 0.22f);
             float pulseEnvelope = wordProgress > 0.0f && wordProgress < 0.22f
                     ? (float) Math.sin(pulseProgress * Math.PI) * (1.0f - pulseProgress * 0.35f)
