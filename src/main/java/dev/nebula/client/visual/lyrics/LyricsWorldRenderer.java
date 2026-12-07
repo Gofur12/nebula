@@ -113,7 +113,16 @@ public final class LyricsWorldRenderer {
         matrices.pushPose();
         matrices.translate(-lineWidth / 2.0f, -5.0f, 0.0f);
         if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, accent, opacity);
-        else submit(queue, matrices, mc, active.text(), accent);
+        else {
+            // LyricsZymu's WORLD_3D renderer reveals a lyric as a short character
+            // cascade. Keep Unicode code points intact so CJK and emoji are not split.
+            String revealed = revealCharacters(active.text(), position - lineStart);
+            int revealedWidth = mc.font.width(revealed);
+            matrices.pushPose();
+            matrices.translate((lineWidth - revealedWidth) / 2.0f, 0.0f, 0.0f);
+            submit(queue, matrices, mc, revealed, accent);
+            matrices.popPose();
+        }
         matrices.popPose();
 
         int nextIndex = activeIndex + 1;
@@ -136,6 +145,17 @@ public final class LyricsWorldRenderer {
         matrices.popPose();
 
         matrices.popPose();
+    }
+
+    private static String revealCharacters(String value, long elapsedMs) {
+        if (value == null || value.isEmpty()) return "";
+        int count = value.codePointCount(0, value.length());
+        // A compact 75–200 ms cascade, scaled gently by line length.
+        long duration = Math.max(75L, Math.min(200L, count * 12L));
+        if (elapsedMs <= 0L) return "";
+        if (elapsedMs >= duration) return value;
+        int visible = (int) Math.ceil((double) count * elapsedMs / duration);
+        return value.substring(0, value.offsetByCodePoints(0, Math.max(0, Math.min(count, visible))));
     }
 
     private static int lineWidth(Minecraft mc, LyricLine line) {
