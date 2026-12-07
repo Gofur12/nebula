@@ -232,11 +232,12 @@ public final class SpotifyPlaybackBridge {
             return CompletableFuture.failedFuture(new IllegalArgumentException("Spotify track URI tidak valid"));
         }
         JsonObject body = new JsonObject();
-        if (!selectedDeviceId.isBlank()) body.addProperty("device_id", selectedDeviceId);
         JsonArray uris = new JsonArray();
         uris.add(spotifyUri);
         body.add("uris", uris);
-        return request("PUT", API + "/me/player/play", body);
+        String endpoint = API + "/me/player/play";
+        if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
+        return request("PUT", endpoint, body);
     }
 
     public static CompletableFuture<JsonObject> control(String action) {
