@@ -87,6 +87,8 @@ public final class NebulaConfig {
     public boolean lyricsStyleAnimation = true;
     /** Sync lyric animation accents and glow intensity to detected song beats. */
     public boolean lyricsBeatPulse = true;
+    /** Show floating notes when a playing track has no lyrics available. */
+    public boolean lyricsMusicNotes = true;
     /** LyricsZymu all-caps display preference. */
     public boolean lyricsAllCaps = false;
     /** Selected Nebula font family for the lyrics HUD; mirrors LyricsZymu lyricsFont. */
@@ -287,6 +289,7 @@ public final class NebulaConfig {
         hudY = d.hudY;
         lyricsWorldOrientation = d.lyricsWorldOrientation;
         lyricsBeatPulse = d.lyricsBeatPulse;
+        lyricsMusicNotes = d.lyricsMusicNotes;
         lyricsOpacity = d.lyricsOpacity;
         lyricsGlow = d.lyricsGlow;
         lyricsGlowStrength = d.lyricsGlowStrength;
@@ -404,6 +407,7 @@ public final class NebulaConfig {
         hudY = p.hudY;
         lyricsWorldOrientation = p.lyricsWorldOrientation;
         lyricsBeatPulse = p.lyricsBeatPulse;
+        lyricsMusicNotes = p.lyricsMusicNotes;
         lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
         hitColor = p.hitColor;
         blockOutlineColor = p.blockOutlineColor;
