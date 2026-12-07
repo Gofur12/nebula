@@ -27,6 +27,7 @@ public final class LyricsWorldRenderer {
     private static String outgoingLineText = "";
     private static String previousLineText = "";
     private static long lineTransitionStartedNanos;
+    private static long lineTransitionDurationNanos = 180_000_000L;
     private static int worldGlowColor = 0xB69CFF;
     private static int worldGlowAlpha;
     private static float smoothedAnchorYaw;
@@ -108,12 +109,25 @@ public final class LyricsWorldRenderer {
             }
             previousLineText = active.text();
             lastRenderedLineKey = lineKey;
-            lineTransitionStartedNanos = seekedForward ? nowNanos - 180_000_000L : nowNanos;
+            long transitionMs = 180L;
+            if (document.synchronizedLyrics() && activeIndex > 0) {
+                long intervalMs = Math.max(0L,
+                        active.timeMs() - document.lines().get(activeIndex - 1).timeMs());
+                // Short lyric intervals need a shorter exit/entry animation so
+                // consecutive syllables do not visually pile up or lag behind.
+                if (intervalMs > 0L && intervalMs < 720L) {
+                    transitionMs = Math.max(70L, Math.min(180L, intervalMs / 4L));
+                }
+            }
+            lineTransitionDurationNanos = seekedForward ? 1L : transitionMs * 1_000_000L;
+            lineTransitionStartedNanos = seekedForward
+                    ? nowNanos - lineTransitionDurationNanos : nowNanos;
         } else {
             previousLineText = active.text();
         }
         float lineTransition = Math.min(1.0f,
-                Math.max(0.0f, (nowNanos - lineTransitionStartedNanos) / 180_000_000.0f));
+                Math.max(0.0f, (nowNanos - lineTransitionStartedNanos)
+                        / (float) Math.max(1L, lineTransitionDurationNanos)));
         if (lineTransition >= 1.0f) outgoingLineText = "";
 
         Camera camera = mc.gameRenderer.getMainCamera();
