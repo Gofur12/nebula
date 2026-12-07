@@ -196,7 +196,7 @@ public final class LyricsWorldRenderer {
             smoothedAnchorYaw += yawDelta * Math.min(1.0f, deltaSeconds * 8.0f);
         }
         float playerYaw = smoothedAnchorYaw * net.minecraft.util.Mth.DEG_TO_RAD;
-        double distance = 4.0;
+        double distance = Math.max(2, Math.min(8, cfg.lyricsWorldDistance));
         Vec3 playerPos = mc.player.position();
         Vec3 anchor = new Vec3(
                 playerPos.x - Math.sin(playerYaw) * distance,
