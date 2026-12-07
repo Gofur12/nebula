@@ -13,6 +13,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
@@ -37,6 +39,9 @@ public final class LyricsLookupService implements AutoCloseable {
         return thread;
     });
     private final AtomicLong requestSequence = new AtomicLong();
+
+    private volatile String musixmatchToken;
+    private volatile long musixmatchTokenAt;
 
     private volatile LyricsLookupResult latest =
             new LyricsLookupResult("", null, LyricsFetchState.IDLE, "");
@@ -110,6 +115,13 @@ public final class LyricsLookupService implements AutoCloseable {
             if (netease != null && !netease.isEmpty()
                     && (document.isEmpty() || netease.wordSynchronized())) {
                 document = netease;
+            }
+            if (!document.wordSynchronized()) {
+                LyricsDocument musixmatch = fetchMusixmatch(track);
+                if (musixmatch != null && !musixmatch.isEmpty()
+                        && (document.isEmpty() || musixmatch.wordSynchronized())) {
+                    document = musixmatch;
+                }
             }
 
             if (document.isEmpty()) {
@@ -238,6 +250,172 @@ public final class LyricsLookupService implements AutoCloseable {
             // NetEase is an optional provider; keep LRCLIB/cache results if it is unavailable.
         }
         return null;
+    }
+
+    private LyricsDocument fetchMusixmatch(LyricsTrack track) {
+        try {
+            JsonObject match = musixmatchCall("matcher.track.get",
+                    Map.of("q_artist", track.artist(), "q_track", track.title()));
+            if (match == null || !match.has("track") || !match.get("track").isJsonObject()) return null;
+            JsonObject song = match.getAsJsonObject("track");
+            String title = string(song, "track_name");
+            String artist = string(song, "artist_name");
+            if (!similar(track.title(), title) || !similar(track.artist(), artist)) return null;
+            long duration = Math.round(number(song, "track_length") * 1000.0);
+            if (track.durationMs() > 0L && duration > 0L
+                    && Math.abs(track.durationMs() - duration) > 3_000L) return null;
+            String trackId = string(song, "track_id");
+            if (trackId.isBlank()) return null;
+
+            if (number(song, "has_richsync") == 1L) {
+                JsonObject rich = musixmatchCall("track.richsync.get", Map.of("track_id", trackId));
+                if (rich != null && rich.has("richsync") && rich.get("richsync").isJsonObject()) {
+                    String body = string(rich.getAsJsonObject("richsync"), "richsync_body");
+                    LyricsDocument parsed = parseMusixmatchRichsync(body);
+                    if (!parsed.isEmpty()) return parsed;
+                }
+            }
+            if (number(song, "has_subtitles") == 1L) {
+                JsonObject subtitle = musixmatchCall("track.subtitle.get",
+                        Map.of("track_id", trackId, "subtitle_format", "lrc"));
+                if (subtitle != null && subtitle.has("subtitle") && subtitle.get("subtitle").isJsonObject()) {
+                    String body = string(subtitle.getAsJsonObject("subtitle"), "subtitle_body");
+                    LyricsDocument parsed = LrcParser.parse(body, "Musixmatch");
+                    if (!parsed.isEmpty()) return parsed;
+                }
+            }
+        } catch (Exception ignored) {
+            // Musixmatch is optional; never replace valid cached/provider lyrics with an error.
+        }
+        return null;
+    }
+
+    private JsonObject musixmatchCall(String method, Map<String, String> parameters) throws Exception {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String token = getMusixmatchToken(attempt > 0);
+            if (token == null) return null;
+            Map<String, String> query = new LinkedHashMap<>(parameters);
+            query.put("app_id", "web-desktop-app-v1.0");
+            query.put("usertoken", token);
+            query.put("t", Long.toString(System.nanoTime(), 36));
+            StringBuilder url = new StringBuilder("https://apic-desktop.musixmatch.com/ws/1.1/")
+                    .append(method).append('?');
+            boolean first = true;
+            for (var entry : query.entrySet()) {
+                if (!first) url.append('&');
+                first = false;
+                url.append(encode(entry.getKey())).append('=').append(encode(entry.getValue()));
+            }
+            HttpRequest request = HttpRequest.newBuilder(URI.create(url.toString()))
+                    .timeout(Duration.ofSeconds(7))
+                    .header("User-Agent", "Mozilla/5.0")
+                    .header("Cookie", "AWSELBCORS=0; AWSELB=0")
+                    .GET().build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() != 200 || response.body() == null) return null;
+            JsonObject message = JsonParser.parseString(response.body()).getAsJsonObject()
+                    .getAsJsonObject("message");
+            if (message == null || !message.has("header")) return null;
+            long status = number(message.getAsJsonObject("header"), "status_code");
+            if (status == 401L) {
+                musixmatchToken = null;
+                continue;
+            }
+            if (status == 200L && message.has("body") && message.get("body").isJsonObject()) {
+                return message.getAsJsonObject("body");
+            }
+            return null;
+        }
+        return null;
+    }
+
+    private String getMusixmatchToken(boolean refresh) throws Exception {
+        String cached = musixmatchToken;
+        if (!refresh && cached != null && System.currentTimeMillis() - musixmatchTokenAt < 21_600_000L) {
+            return cached;
+        }
+        String url = "https://apic-desktop.musixmatch.com/ws/1.1/token.get?app_id=web-desktop-app-v1.0&t="
+                + Long.toString(System.nanoTime(), 36);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(7))
+                .header("User-Agent", "Mozilla/5.0")
+                .header("Cookie", "AWSELBCORS=0; AWSELB=0")
+                .GET().build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != 200 || response.body() == null) return null;
+        JsonObject message = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("message");
+        if (message == null || !message.has("header")
+                || number(message.getAsJsonObject("header"), "status_code") != 200L
+                || !message.has("body") || !message.get("body").isJsonObject()) return null;
+        String token = string(message.getAsJsonObject("body"), "user_token");
+        if (token.isBlank() || token.startsWith("UpgradeOnly")) return null;
+        musixmatchToken = token;
+        musixmatchTokenAt = System.currentTimeMillis();
+        return token;
+    }
+
+    private static LyricsDocument parseMusixmatchRichsync(String json) {
+        if (json == null || json.isBlank()) return new LyricsDocument(List.of(), "Musixmatch", true);
+        try {
+            var rows = JsonParser.parseString(json).getAsJsonArray();
+            List<LyricLine> lines = new ArrayList<>();
+            for (var row : rows) {
+                if (!row.isJsonObject()) continue;
+                JsonObject item = row.getAsJsonObject();
+                double lineStart = item.has("ts") ? item.get("ts").getAsDouble() : 0.0;
+                double lineEnd = item.has("te") ? item.get("te").getAsDouble() : lineStart + 5.0;
+                if (!item.has("l") || !item.get("l").isJsonArray()) continue;
+                List<String> tokens = new ArrayList<>();
+                List<Long> starts = new ArrayList<>();
+                StringBuilder token = new StringBuilder();
+                long tokenStart = -1L;
+                for (var part : item.getAsJsonArray("l")) {
+                    if (!part.isJsonObject()) continue;
+                    JsonObject word = part.getAsJsonObject();
+                    String chunk = string(word, "c");
+                    double offset = word.has("o") ? word.get("o").getAsDouble() : 0.0;
+                    if (chunk.isBlank()) {
+                        flushMusixmatchToken(tokens, starts, token, tokenStart);
+                        tokenStart = -1L;
+                        continue;
+                    }
+                    if (tokenStart < 0L) tokenStart = Math.round((lineStart + offset) * 1000.0);
+                    token.append(chunk.strip());
+                    if (chunk.endsWith(" ")) {
+                        flushMusixmatchToken(tokens, starts, token, tokenStart);
+                        tokenStart = -1L;
+                    }
+                }
+                flushMusixmatchToken(tokens, starts, token, tokenStart);
+                if (tokens.isEmpty()) continue;
+                long endMs = Math.round(lineEnd * 1000.0);
+                List<LyricWord> words = new ArrayList<>();
+                StringBuilder fallbackText = new StringBuilder();
+                for (int i = 0; i < tokens.size(); i++) {
+                    long startMs = starts.get(i);
+                    long wordEnd = i + 1 < starts.size() ? starts.get(i + 1) : endMs;
+                    words.add(new LyricWord(startMs, Math.max(startMs + 60L, wordEnd), tokens.get(i)));
+                    if (fallbackText.length() > 0) fallbackText.append(' ');
+                    fallbackText.append(tokens.get(i));
+                }
+                String text = item.has("x") && !item.get("x").isJsonNull()
+                        ? item.get("x").getAsString().trim() : fallbackText.toString();
+                if (!text.isBlank()) lines.add(new LyricLine(Math.round(lineStart * 1000.0), text, words));
+            }
+            return new LyricsDocument(lines, "Musixmatch", true);
+        } catch (RuntimeException ignored) {
+            return new LyricsDocument(List.of(), "Musixmatch", true);
+        }
+    }
+
+    private static void flushMusixmatchToken(List<String> tokens, List<Long> starts,
+                                             StringBuilder token, long start) {
+        String value = token.toString().trim();
+        if (!value.isEmpty() && start >= 0L) {
+            tokens.add(value);
+            starts.add(start);
+        }
+        token.setLength(0);
     }
 
     private HttpResponse<String> getNetease(String url) throws Exception {
