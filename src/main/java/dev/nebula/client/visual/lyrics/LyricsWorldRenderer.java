@@ -35,11 +35,20 @@ public final class LyricsWorldRenderer {
                 || lookup.document() == null || lookup.document().isEmpty()) return;
 
         LyricsDocument document = lookup.document();
-        if (!document.synchronizedLyrics()) return;
-
         long position = track.positionNowMs();
-        LyricLine active = document.activeLine(position);
-        if (active == null) return;
+        int activeIndex;
+        if (document.synchronizedLyrics()) {
+            activeIndex = document.activeIndex(position);
+        } else {
+            // Plain-text providers have no timestamps. Spread lines across the reported
+            // track duration, or use a conservative four-second cadence if unavailable.
+            long duration = track.durationMs() > 0L ? track.durationMs()
+                    : Math.max(1L, document.lines().size()) * 4_000L;
+            long lineDuration = Math.max(1L, duration / Math.max(1, document.lines().size()));
+            activeIndex = (int) Math.min(document.lines().size() - 1, position / lineDuration);
+        }
+        if (activeIndex < 0 || activeIndex >= document.lines().size()) return;
+        LyricLine active = document.lines().get(activeIndex);
 
         Camera camera = mc.gameRenderer.getMainCamera();
         if (camera == null || !camera.isInitialized()) return;
@@ -71,7 +80,7 @@ public final class LyricsWorldRenderer {
         else submit(queue, matrices, mc, active.text(), accent);
         matrices.popPose();
 
-        int nextIndex = document.activeIndex(position) + 1;
+        int nextIndex = activeIndex + 1;
         if (nextIndex >= 0 && nextIndex < document.lines().size()) {
             LyricLine next = document.lines().get(nextIndex);
             String nextText = next.text();
@@ -111,12 +120,28 @@ public final class LyricsWorldRenderer {
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
             if (previous != null && needsSpace(previous.text(), word.text())) x += mc.font.width(" ");
-            int color = position >= word.startMs() ? accent : 0xFFE4E0F4;
+            String value = word.text();
+            int split = 0;
+            if (position >= word.endMs()) {
+                split = value.length();
+            } else if (position > word.startMs() && word.endMs() > word.startMs()) {
+                float progress = Math.max(0.0f, Math.min(1.0f,
+                        (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())));
+                int count = value.codePointCount(0, value.length());
+                split = value.offsetByCodePoints(0, Math.min(count, Math.round(count * progress)));
+            }
+            String sung = value.substring(0, split);
+            String pending = value.substring(split);
             matrices.pushPose();
             matrices.translate(x, 0.0f, 0.0f);
-            submit(queue, matrices, mc, word.text(), color);
+            submit(queue, matrices, mc, sung, accent);
             matrices.popPose();
-            x += mc.font.width(word.text());
+            x += mc.font.width(sung);
+            matrices.pushPose();
+            matrices.translate(x, 0.0f, 0.0f);
+            submit(queue, matrices, mc, pending, 0xFFE4E0F4);
+            matrices.popPose();
+            x += mc.font.width(pending);
             previous = word;
         }
     }
