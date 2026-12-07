@@ -440,18 +440,35 @@ public final class LyricsWorldRenderer {
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
         var orderedText = Component.literal(value).getVisualOrderText();
-        // A subtle offset duplicate creates a lightweight halo without a blur shader
-        // or an extra render pass, keeping Mobile GL compatibility.
+        // A restrained four-direction dark keyline keeps lyrics readable against
+        // bright skies, snow and block textures without a shader or render pass.
+        int outlineAlpha = Math.min(150, Math.round(((color >>> 24) & 255) * 0.58f));
+        if (outlineAlpha > 0) {
+            int outline = withAlpha(0xFF171020, outlineAlpha);
+            float edge = 0.72f;
+            submitOffset(queue, matrices, orderedText, -edge, 0.0f, outline);
+            submitOffset(queue, matrices, orderedText, edge, 0.0f, outline);
+            submitOffset(queue, matrices, orderedText, 0.0f, -edge, outline);
+            submitOffset(queue, matrices, orderedText, 0.0f, edge, outline);
+        }
+        // Keep the violet halo subtle; the keyline, not the glow, carries contrast.
         if (worldGlowAlpha > 0) {
-            matrices.pushPose();
-            matrices.translate(0.45f, 0.35f, 0.0f);
-            queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
-                    Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT,
-                    withAlpha(worldGlowColor, worldGlowAlpha), 0, 0);
-            matrices.popPose();
+            submitOffset(queue, matrices, orderedText, 0.45f, 0.35f,
+                    withAlpha(worldGlowColor, Math.min(worldGlowAlpha, 48)));
         }
         queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    private static void submitOffset(OrderedSubmitNodeCollector queue,
+                                     com.mojang.blaze3d.vertex.PoseStack matrices,
+                                     net.minecraft.util.FormattedCharSequence text,
+                                     float x, float y, int color) {
+        matrices.pushPose();
+        matrices.translate(x, y, 0.0f);
+        queue.submitText(matrices, 0.0f, 0.0f, text, true,
+                Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+        matrices.popPose();
     }
 
     private static float wrapDegrees(float degrees) {
