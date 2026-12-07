@@ -58,7 +58,7 @@ public final class YrcParser {
             long end = length > 0L ? start + length : (durationMs > start ? Math.min(durationMs, start + 6000L) : start + 5000L);
             lines.add(new LyricLine(start, lyric, words));
         }
-        return new LyricsDocument(lines, "NetEase YRC", true);
+        return new LyricsDocument(lines.size() >= 3 ? lines : List.of(), "NetEase YRC", true);
     }
 
     private static void addWord(List<LyricWord> words, StringBuilder token, long start, long end) {
