@@ -42,7 +42,8 @@ public final class NebulaPacketRuntime {
                 activeConnection = connection;
                 resetSessionState();
             }
-            if (client.player == null || client.level == null || connection == null) {
+            if (client.player == null || client.level == null || client.gameMode == null || connection == null
+                    || !client.player.isAlive() || client.player.isSpectator() || client.player.level() != client.level) {
                 resetSessionState();
                 return;
             }
@@ -124,7 +125,7 @@ public final class NebulaPacketRuntime {
 
         if (!restoringVehiclePacket && enabled("entity_control")
                 && packet instanceof ServerboundMoveVehiclePacket vehicle
-                && option("entitycontrol_anti_kick", true) && mc.player != null
+                && option("entitycontrol_anti_kick", true) && mc.player != null && mc.level != null && mc.gameMode != null
                 && mc.player.level() == mc.level && mc.player.isAlive() && !mc.player.isSpectator()
                 && mc.player.getVehicle() != null && mc.player.getVehicle().level() == mc.level
                 && !mc.player.getVehicle().onGround()
@@ -167,7 +168,8 @@ public final class NebulaPacketRuntime {
         }
         if (enabled("entity_control") && packet instanceof ClientboundMoveVehiclePacket
                 && option("entitycontrol_cancel_server_packets", false)
-                && mc.player != null && mc.level != null && mc.player.level() == mc.level && mc.player.isAlive()
+                && mc.player != null && mc.level != null && mc.gameMode != null
+                && mc.player.level() == mc.level && mc.player.isAlive()
                 && !mc.player.isSpectator() && mc.player.getVehicle() != null
                 && mc.player.getVehicle().level() == mc.level
                 && mc.player.getVehicle().getControllingPassenger() == mc.player) return false;
