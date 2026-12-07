@@ -31,6 +31,7 @@ public final class LyricsWorldRenderer {
     private static int worldGlowAlpha;
     private static float smoothedAnchorYaw;
     private static boolean anchorYawInitialized;
+    private static String lastAnchorTrackKey = "";
 
     private LyricsWorldRenderer() {}
 
@@ -102,9 +103,10 @@ public final class LyricsWorldRenderer {
         // it to the camera. This keeps the text in the world while the player moves.
         float targetAnchorYaw = "CAMERA".equalsIgnoreCase(cfg.lyricsWorldOrientation)
                 ? camera.getYRot() : mc.player.getYRot();
-        if (!anchorYawInitialized || !trackKey.equals(lastTrackKey)) {
+        if (!anchorYawInitialized || !trackKey.equals(lastAnchorTrackKey)) {
             smoothedAnchorYaw = targetAnchorYaw;
             anchorYawInitialized = true;
+            lastAnchorTrackKey = trackKey;
         } else {
             // Interpolate the shortest angular path so switching between PLAYER
             // and CAMERA orientation never snaps the world anchor across 360 degrees.
