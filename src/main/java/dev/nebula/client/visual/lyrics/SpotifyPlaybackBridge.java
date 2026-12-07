@@ -72,6 +72,7 @@ public final class SpotifyPlaybackBridge {
         }
     }
 
+    public static String clientId() { load(); return clientId; }
     public static String status() { load(); return status; }
     public static String authUrl() { return authUrl; }
     public static boolean busy() { return busy; }
