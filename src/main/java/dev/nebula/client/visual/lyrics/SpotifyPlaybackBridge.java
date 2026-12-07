@@ -92,6 +92,7 @@ public final class SpotifyPlaybackBridge {
                 JsonArray items = json.has("devices") && json.get("devices").isJsonArray()
                         ? json.getAsJsonArray("devices") : new JsonArray();
                 ArrayList<SpotifyDevice> found = new ArrayList<>();
+                selectedDeviceId = "";
                 for (JsonElement element : items) {
                     if (!element.isJsonObject()) continue;
                     JsonObject item = element.getAsJsonObject();
@@ -104,13 +105,19 @@ public final class SpotifyPlaybackBridge {
                     if (active) selectedDeviceId = id;
                 }
                 devices = Collections.unmodifiableList(found);
-                status = found.size() + " perangkat Spotify ditemukan";
+                if (found.isEmpty()) {
+                    status = "Tidak ada perangkat Spotify aktif. Buka Spotify di perangkat tujuan lalu Refresh.";
+                } else if (selectedDeviceId.isBlank()) {
+                    status = found.size() + " perangkat ditemukan · pilih perangkat untuk playback";
+                } else {
+                    status = found.size() + " perangkat · perangkat aktif terdeteksi";
+                }
             } finally { busy = false; }
         });
     }
 
     public static void selectDevice(SpotifyDevice device) {
-        if (device == null || device.id().isBlank()) return;
+        if (device == null || device.id().isBlank() || busy || !connected()) return;
         JsonObject body = new JsonObject();
         JsonArray ids = new JsonArray(); ids.add(device.id());
         body.add("device_ids", ids);
@@ -152,8 +159,17 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void playTrack(SpotifyTrack track) {
-        if (track != null) playTrack(track.uri()).whenComplete((ignored, error) -> status = error == null
-                ? "Meminta Spotify memutar: " + track.title() : "Gagal memutar: " + safeCause(error));
+        if (track == null || busy || !connected()) return;
+        busy = true;
+        playTrack(track.uri()).whenComplete((ignored, error) -> {
+            try {
+                status = error == null
+                        ? "Meminta Spotify memutar: " + track.title()
+                        : "Gagal memutar: " + playbackError(error);
+            } finally {
+                busy = false;
+            }
+        });
     }
     public static boolean connected() { load(); return !refreshToken.isBlank(); }
 
@@ -284,7 +300,7 @@ public final class SpotifyPlaybackBridge {
             InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
             String response = stream == null ? "" : readText(stream, 1_000_000);
             if (code < 200 || code >= 300)
-                throw new IllegalStateException("Spotify API HTTP " + code + ": " + response);
+                throw new IllegalStateException("Spotify API HTTP " + code + ": " + explainApiError(code, response));
             return response.isBlank() ? new JsonObject() : JsonParser.parseString(response).getAsJsonObject();
         } finally {
             if (connection != null) connection.disconnect();
@@ -348,7 +364,7 @@ public final class SpotifyPlaybackBridge {
             InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
             String response = stream == null ? "" : readText(stream, 1_000_000);
             if (code < 200 || code >= 300)
-                throw new IllegalStateException("Spotify token HTTP " + code + ": " + response);
+                throw new IllegalStateException("Spotify token HTTP " + code + ": " + explainApiError(code, response));
             return JsonParser.parseString(response).getAsJsonObject();
         } finally {
             if (connection != null) connection.disconnect();
@@ -409,6 +425,34 @@ public final class SpotifyPlaybackBridge {
         return message == null || message.isBlank() ? cause.getClass().getSimpleName()
                 : message.length() > 120 ? message.substring(0, 120) : message;
     }
+    private static String playbackError(Throwable error) {
+        Throwable cause = error;
+        while (cause.getCause() != null) cause = cause.getCause();
+        String message = cause.getMessage();
+        if (message == null || message.isBlank()) return cause.getClass().getSimpleName();
+        if (message.contains("HTTP 404")) return "tidak ada perangkat aktif. Buka Spotify lalu Refresh devices.";
+        if (message.contains("HTTP 403")) return "akses ditolak. Periksa akun Premium dan izin playback.";
+        if (message.contains("HTTP 401")) return "sesi kedaluwarsa. Hubungkan ulang Spotify.";
+        return message.length() > 120 ? message.substring(0, 120) : message;
+    }
+
+    private static String explainApiError(int code, String response) {
+        String detail = response == null ? "" : response.trim();
+        try {
+            JsonObject root = JsonParser.parseString(detail).getAsJsonObject();
+            if (root.has("error") && root.get("error").isJsonObject()) {
+                String message = value(root.getAsJsonObject("error"), "message");
+                if (!message.isBlank()) detail = message;
+            } else if (root.has("error_description")) {
+                detail = value(root, "error_description");
+            }
+        } catch (RuntimeException ignored) { }
+        if (code == 404) return "perangkat playback tidak ditemukan" + (detail.isBlank() ? "" : " · " + detail);
+        if (code == 403) return "Spotify menolak playback; cek akun Premium/izin" + (detail.isBlank() ? "" : " · " + detail);
+        if (code == 401) return "otorisasi tidak valid atau kedaluwarsa" + (detail.isBlank() ? "" : " · " + detail);
+        return detail.isBlank() ? "permintaan gagal" : detail;
+    }
+
     public record SpotifyDevice(String id, String name, String type, boolean active) { }
 
     public record SpotifyTrack(String uri, String title, String artist, long durationMs) {
