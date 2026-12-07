@@ -228,6 +228,15 @@ public final class LyricsPage {
             if (NebulaConfig.get().autoSave) NebulaConfig.save();
         }
         cy += 31;
+        boolean foxWisps = NebulaConfig.get().lyricsFoxWisps;
+        ui.card(px, cy, pw, 25, 7, foxWisps);
+        ui.text("Orbiting fox wisps", px + 8, cy + 8, Ui.TEXT);
+        boolean nextFoxWisps = ui.toggle("lyrics:fox-wisps", px + pw - 29, cy + 5, foxWisps);
+        if (nextFoxWisps != foxWisps) {
+            NebulaConfig.get().lyricsFoxWisps = nextFoxWisps;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
         int accent = NebulaConfig.get().lyricsAccentColor;
         int hue = rgbToHue(accent);
         ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
