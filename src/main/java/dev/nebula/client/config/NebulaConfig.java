@@ -80,6 +80,11 @@ public final class NebulaConfig {
     public int hudAccentColor = 0x9C8BFF;
     public int hudX = 12;
     public int hudY = 42;
+    // ---- LyricsZymu-compatible visual style selection ----
+    public String lyricsStyle = "SKY";
+    public int lyricsAccentColor = 0xB69CFF;
+    public int lyricsTextScale = 100; // 60..160 percent
+    public boolean lyricsStyleAnimation = true;
     public int hitColor = 0xFF5D86;
     public int blockOutlineColor = 0x79DFFF;
     public int containerHighlightColor = 0xA78BFA;
