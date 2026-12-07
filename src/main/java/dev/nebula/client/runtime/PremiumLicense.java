@@ -72,10 +72,13 @@ public final class PremiumLicense {
     }
     private PremiumLicense(){}
     public static void initialize(){
+        // Restore the per-installation backup before generating any new device identity.
+        loadPersistentLicense();
         NebulaConfig cfg=NebulaConfig.get();
         if(cfg.premiumDeviceId==null||cfg.premiumDeviceId.isBlank()){
             cfg.premiumDeviceId=UUID.randomUUID().toString().replace("-","");
             NebulaConfig.save();
+            savePersistentLicense();
         }
         if(cfg.premiumLicenseId!=null&&!cfg.premiumLicenseId.isBlank()){status="Checking license...";validateNow();}
         ClientTickEvents.END_CLIENT_TICK.register(client->{
@@ -113,24 +116,57 @@ public final class PremiumLicense {
         HttpRequest req=HttpRequest.newBuilder(URI.create(BASE_URL+path)).timeout(Duration.ofSeconds(15))
                 .header("Content-Type","application/json").header("Accept","application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString(),StandardCharsets.UTF_8)).build();
-        HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).whenComplete((res,failure)->{
-            try{
-                if(failure!=null){active=false;status="Connection error";NebulaClient.LOGGER.warn("Nebula Premium license request failed",failure);return;}
-                JsonObject json;
-                try{json=JsonParser.parseString(res.body()).getAsJsonObject();}
-                catch(Exception ex){active=false;status="Invalid server response";NebulaClient.LOGGER.warn("Nebula Premium server returned invalid JSON");return;}
-                boolean ok=json.has("ok")&&json.get("ok").getAsBoolean();
-                String state=json.has("status")&&!json.get("status").isJsonNull()?json.get("status").getAsString():"";
-                if(res.statusCode()>=200&&res.statusCode()<300&&ok&&"ACTIVE".equalsIgnoreCase(state)){
-                    NebulaConfig c=NebulaConfig.get();
-                    if(activation&&json.has("licenseId"))c.premiumLicenseId=json.get("licenseId").getAsString();
-                    if(json.has("expiresAt"))c.premiumExpiresAt=json.get("expiresAt").getAsLong();
-                    NebulaConfig.save();savePersistentLicense();active=true;status="ACTIVE";
-                }else{
-                    active=false;String error=json.has("error")&&!json.get("error").isJsonNull()?json.get("error").getAsString():state;
-                    status=error==null||error.isBlank()?"License validation failed ("+res.statusCode()+")":error;
-                }
-            }finally{IN_FLIGHT.set(false);}
-        });
+        try{
+            HTTP.sendAsync(req,HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)).whenComplete((res,failure)->{
+                try{
+                    // A transport failure is not proof that the server revoked an entitlement.
+                    // Retain the last server-confirmed state and retry on the normal validation cycle.
+                    if(failure!=null){
+                        status="Connection error — retrying";
+                        NebulaClient.LOGGER.warn("Nebula Premium license request failed",failure);
+                        return;
+                    }
+                    if(res.statusCode()==429||res.statusCode()>=500){
+                        status="License server temporarily unavailable";
+                        return;
+                    }
+                    JsonObject json;
+                    try{json=JsonParser.parseString(res.body()).getAsJsonObject();}
+                    catch(Exception ex){
+                        status="Invalid server response — retrying";
+                        NebulaClient.LOGGER.warn("Nebula Premium server returned invalid JSON");
+                        return;
+                    }
+                    boolean ok=json.has("ok")&&!json.get("ok").isJsonNull()&&json.get("ok").getAsBoolean();
+                    String state=json.has("status")&&!json.get("status").isJsonNull()?json.get("status").getAsString():"";
+                    if(res.statusCode()>=200&&res.statusCode()<300&&ok&&"ACTIVE".equalsIgnoreCase(state)){
+                        NebulaConfig c=NebulaConfig.get();
+                        if(activation&&json.has("licenseId")&&!json.get("licenseId").isJsonNull()){
+                            String returnedId=json.get("licenseId").getAsString().trim();
+                            if(!returnedId.isBlank())c.premiumLicenseId=returnedId;
+                        }
+                        if(json.has("expiresAt")&&!json.get("expiresAt").isJsonNull())c.premiumExpiresAt=json.get("expiresAt").getAsLong();
+                        NebulaConfig.save();savePersistentLicense();active=true;status="ACTIVE";
+                    }else{
+                        String error=json.has("error")&&!json.get("error").isJsonNull()?json.get("error").getAsString():state;
+                        // Only explicit entitlement decisions from the authority revoke the cached
+                        // active state. Generic client/server errors remain retryable.
+                        boolean definitive="REVOKED".equalsIgnoreCase(state)
+                                ||"EXPIRED".equalsIgnoreCase(state)
+                                ||"DEVICE_MISMATCH".equalsIgnoreCase(state)
+                                ||"INVALID".equalsIgnoreCase(state)
+                                ||"REVOKED".equalsIgnoreCase(error)
+                                ||"EXPIRED".equalsIgnoreCase(error)
+                                ||"DEVICE_MISMATCH".equalsIgnoreCase(error);
+                        if(definitive)active=false;
+                        status=error==null||error.isBlank()?"License validation failed ("+res.statusCode()+")":error;
+                    }
+                }finally{IN_FLIGHT.set(false);}
+            });
+        }catch(Exception ex){
+            IN_FLIGHT.set(false);
+            status="Connection error — retrying";
+            NebulaClient.LOGGER.warn("Could not start Nebula Premium license request",ex);
+        }
     }
 }
