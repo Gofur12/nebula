@@ -125,10 +125,14 @@ public final class LyricsWorldRenderer {
         } else {
             previousLineText = active.text();
         }
-        float lineTransition = Math.min(1.0f,
+        float transitionProgress = Math.min(1.0f,
                 Math.max(0.0f, (nowNanos - lineTransitionStartedNanos)
                         / (float) Math.max(1L, lineTransitionDurationNanos)));
-        if (lineTransition >= 1.0f) outgoingLineText = "";
+        // Smoothstep avoids a mechanical linear fade: lyrics ease in gently,
+        // then settle without an abrupt visual stop at the end of the transition.
+        float lineTransition = transitionProgress * transitionProgress
+                * (3.0f - 2.0f * transitionProgress);
+        if (transitionProgress >= 1.0f) outgoingLineText = "";
 
         Camera camera = mc.gameRenderer.getMainCamera();
         if (camera == null || !camera.isInitialized()) return;
