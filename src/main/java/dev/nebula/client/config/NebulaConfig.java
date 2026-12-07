@@ -87,6 +87,8 @@ public final class NebulaConfig {
     public boolean lyricsStyleAnimation = true;
     /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
     public String lyricsWorldOrientation = "PLAYER";
+    /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
+    public Map<String, Integer> lyricsSongOffsets = new LinkedHashMap<>();
     public int hitColor = 0xFF5D86;
     public int blockOutlineColor = 0x79DFFF;
     public int containerHighlightColor = 0xA78BFA;
@@ -270,6 +272,7 @@ public final class NebulaConfig {
         hudX = d.hudX;
         hudY = d.hudY;
         lyricsWorldOrientation = d.lyricsWorldOrientation;
+        lyricsSongOffsets = new LinkedHashMap<>();
         hitColor = d.hitColor;
         blockOutlineColor = d.blockOutlineColor;
         containerHighlightColor = d.containerHighlightColor;
@@ -381,6 +384,7 @@ public final class NebulaConfig {
         hudX = p.hudX;
         hudY = p.hudY;
         lyricsWorldOrientation = p.lyricsWorldOrientation;
+        lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
         hitColor = p.hitColor;
         blockOutlineColor = p.blockOutlineColor;
         containerHighlightColor = p.containerHighlightColor;
@@ -467,6 +471,9 @@ public final class NebulaConfig {
         if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
                 && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
         lyricsWorldOrientation = lyricsWorldOrientation.toUpperCase(java.util.Locale.ROOT);
+        if (lyricsSongOffsets == null) lyricsSongOffsets = new LinkedHashMap<>();
+        lyricsSongOffsets.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null);
+        lyricsSongOffsets.replaceAll((key, value) -> clamp(value, -15000, 15000));
         cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
