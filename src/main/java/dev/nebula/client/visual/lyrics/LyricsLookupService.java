@@ -260,7 +260,8 @@ public final class LyricsLookupService implements AutoCloseable {
             JsonObject song = match.getAsJsonObject("track");
             String title = string(song, "track_name");
             String artist = string(song, "artist_name");
-            if (!similar(track.title(), title) || !similar(track.artist(), artist)) return null;
+            if (!similar(track.title(), title)
+                    || (!track.artist().isBlank() && !similar(track.artist(), artist))) return null;
             long duration = Math.round(number(song, "track_length") * 1000.0);
             if (track.durationMs() > 0L && duration > 0L
                     && Math.abs(track.durationMs() - duration) > 3_000L) return null;
