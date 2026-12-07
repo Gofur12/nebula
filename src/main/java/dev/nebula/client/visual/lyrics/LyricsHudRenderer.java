@@ -60,7 +60,7 @@ public final class LyricsHudRenderer {
         boolean kineticStyle = "KINETIC".equals(style);
         boolean sparkleStyle = "SPARKLE_DRIFT".equals(style);
         long animationTimeMs = kineticStyle || sparkleStyle ? System.currentTimeMillis() : 0L;
-        float beatPulse = document.beatPulse(position);
+        float beatPulse = cfg.lyricsBeatPulse ? document.beatPulse(position) : 0.0f;
         float pulse = kineticStyle && cfg.lyricsStyleAnimation
                 ? Math.max((float)(0.5 + 0.5 * Math.sin(animationTimeMs / 260.0)), beatPulse * 0.9f)
                 : 0.5f + beatPulse * 0.35f;
