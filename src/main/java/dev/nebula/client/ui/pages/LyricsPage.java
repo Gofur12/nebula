@@ -69,6 +69,26 @@ public final class LyricsPage {
             ui.text(ui.fit(spotifyStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
             cy += 17;
         }
+        if (ui.button("lyrics:spotify-devices-refresh", px, cy, pw, 23,
+                SpotifyPlaybackBridge.busy() ? "Loading devices…" : "Refresh Spotify devices",
+                SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy())) {
+            SpotifyPlaybackBridge.refreshDevices();
+        }
+        cy += 27;
+        List<SpotifyPlaybackBridge.SpotifyDevice> spotifyDevices = SpotifyPlaybackBridge.devices();
+        for (int i = 0; i < Math.min(3, spotifyDevices.size()); i++) {
+            SpotifyPlaybackBridge.SpotifyDevice device = spotifyDevices.get(i);
+            String deviceName = device.name().isBlank() ? device.type() : device.name();
+            String label = (device.active() || device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))
+                    ? "Active · " + deviceName : deviceName;
+            if (ui.button("lyrics:spotify-device:" + i, px, cy, pw, 22,
+                    ui.fit(label + "  ›", pw - 8), !SpotifyPlaybackBridge.busy())) {
+                SpotifyPlaybackBridge.selectDevice(device);
+            }
+            cy += 25;
+        }
+        if (!spotifyDevices.isEmpty()) cy += 2;
+
         StringBuilder spotifyQuery = ui.textField("lyrics:spotify-search", px, cy, pw - 76, 25,
                 "Search Spotify tracks");
         if (ui.button("lyrics:spotify-search-go", px + pw - 70, cy, 70, 25,
