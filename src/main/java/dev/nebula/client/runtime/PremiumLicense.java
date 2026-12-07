@@ -53,7 +53,7 @@ public final class PremiumLicense {
             }
         }
         // Persist the merged result so both stores stay aligned for every subsequent JAR update.
-        if(!cfg.premiumLicenseId.isBlank()||!cfg.premiumDeviceId.isBlank()) savePersistentLicense();
+        if((cfg.premiumLicenseId!=null&&!cfg.premiumLicenseId.isBlank())||(cfg.premiumDeviceId!=null&&!cfg.premiumDeviceId.isBlank())) savePersistentLicense();
     }
     private static synchronized void savePersistentLicense(){
         NebulaConfig cfg=NebulaConfig.get();
@@ -95,9 +95,9 @@ public final class PremiumLicense {
     }
     public static void activate(String rawKey){
         String key=rawKey==null?"":rawKey.trim().toUpperCase(java.util.Locale.ROOT);
-        if(!key.matches("ZN-[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}")){status="Invalid key format";active=false;return;}
+        if(!key.matches("ZN-[A-Z2-9]{4}(?:-[A-Z2-9]{4}){3}")){status="Invalid key format";return;}
         if(!IN_FLIGHT.compareAndSet(false,true))return;
-        status="Activating...";active=false;
+        status="Activating...";
         JsonObject body=new JsonObject();body.addProperty("key",key);body.addProperty("deviceId",NebulaConfig.get().premiumDeviceId);
         send("/api/activate",body,true);
     }
