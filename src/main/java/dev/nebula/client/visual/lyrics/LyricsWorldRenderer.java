@@ -74,7 +74,12 @@ public final class LyricsWorldRenderer {
         if (track == null || track.isEmpty()) return;
         LyricsLookupResult lookup = NebulaClient.lyricsLookup().latest();
         if (lookup == null || !track.identityKey().equals(lookup.trackKey())
-                || lookup.document() == null || lookup.document().isEmpty()) return;
+                || lookup.document() == null) return;
+        if (lookup.document().isEmpty()) {
+            if (NebulaConfig.get().lyricsMusicNotes && track.playing()
+                    && lookup.state() == LyricsFetchState.NOT_FOUND) renderMusicNotes(context, mc);
+            return;
+        }
 
         LyricsDocument document = lookup.document();
         long nowNanos = System.nanoTime();
@@ -298,6 +303,36 @@ public final class LyricsWorldRenderer {
         matrices.popPose();
     }
 
+    /** Floating musical-note ambience when a playing track has no available lyrics. */
+    private static void renderMusicNotes(WorldRenderContext context, Minecraft mc) {
+        Camera camera = mc.gameRenderer.getMainCamera();
+        if (camera == null || !camera.isInitialized()) return;
+        Vec3 cameraPos = camera.position();
+        org.joml.Vector3f look = camera.rotation().transform(new org.joml.Vector3f(0.0f, 0.0f, 1.0f));
+        Vec3 anchor = cameraPos.add(look.x * 3.4, look.y * 3.4 + 0.12, look.z * 3.4);
+        float phase = System.nanoTime() / 1_000_000_000.0f;
+        int alpha = Math.round(210.0f * (NebulaConfig.get().lyricsOpacity / 100.0f));
+        int accent = NebulaConfig.get().lyricsAccentColor & 0xFFFFFF;
+        String[] notes = {"♪", "♫", "♬"};
+        var matrices = context.matrices();
+        OrderedSubmitNodeCollector queue = context.commandQueue().order(0);
+        matrices.pushPose();
+        matrices.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y, anchor.z - cameraPos.z);
+        matrices.mulPose(camera.rotation());
+        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
+        matrices.scale(-0.035f, -0.035f, 0.035f);
+        for (int i = 0; i < notes.length; i++) {
+            float x = (float) Math.sin(phase * 0.75f + i * 2.1f) * (18.0f + i * 7.0f);
+            float y = (float) Math.sin(phase * 1.25f + i * 1.8f) * 7.0f - i * 9.0f;
+            int moteAlpha = Math.round(alpha * (0.62f + 0.30f * (float) (0.5 + 0.5 * Math.sin(phase * 2.0f + i)));
+            matrices.pushPose();
+            matrices.translate(x, y, 0.0f);
+            matrices.scale(0.8f + i * 0.12f, 0.8f + i * 0.12f, 1.0f);
+            submit(queue, matrices, mc, notes[i], withAlpha(accent, moteAlpha));
+            matrices.popPose();
+        }
+        matrices.popPose();
+    }
     private static void drawFoxWisps(OrderedSubmitNodeCollector queue,
                                      com.mojang.blaze3d.vertex.PoseStack matrices,
                                      Minecraft mc, long nowNanos, int opacity, int lineWidth) {
