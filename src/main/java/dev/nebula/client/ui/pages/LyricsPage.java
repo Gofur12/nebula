@@ -240,6 +240,15 @@ public final class LyricsPage {
                 | Math.round((b + m) * 255.0f);
     }
 
+    private static void setTrackOffset(LyricsTrack track, int offset) {
+        NebulaConfig config = NebulaConfig.get();
+        if (config.lyricsSongOffsets == null) config.lyricsSongOffsets = new java.util.LinkedHashMap<>();
+        int bounded = Math.max(-15_000, Math.min(15_000, offset));
+        if (bounded == 0) config.lyricsSongOffsets.remove(track.identityKey());
+        else config.lyricsSongOffsets.put(track.identityKey(), bounded);
+        if (config.autoSave) NebulaConfig.save();
+    }
+
     private static String formatTime(long millis) {
         long seconds = Math.max(0L, millis) / 1000L;
         return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
