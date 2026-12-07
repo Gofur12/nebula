@@ -63,7 +63,8 @@ public final class LyricsLookupService implements AutoCloseable {
                 && (current.state() == LyricsFetchState.SEARCHING
                 || current.state() == LyricsFetchState.FOUND_SYNCED
                 || current.state() == LyricsFetchState.FOUND_PLAIN
-                || current.state() == LyricsFetchState.NOT_FOUND)) {
+                || current.state() == LyricsFetchState.NOT_FOUND
+                || current.state() == LyricsFetchState.ERROR)) {
             return;
         }
 
