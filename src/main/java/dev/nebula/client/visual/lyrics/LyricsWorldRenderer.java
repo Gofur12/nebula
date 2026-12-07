@@ -272,8 +272,14 @@ public final class LyricsWorldRenderer {
             int outgoingWidth = glyphLayout(mc, outgoingLineText).totalWidth();
             matrices.pushPose();
             matrices.translate(-outgoingWidth / 2.0f, -5.0f, 0.0f);
-            drawCascadeFall(queue, matrices, mc, outgoingLineText, lineTransition,
-                    Math.round(opacity * (1.0f - lineTransition)));
+            int outgoingOpacity = Math.round(opacity * (1.0f - lineTransition));
+            if (cfg.lyricsCascadeExit) {
+                drawCascadeFall(queue, matrices, mc, outgoingLineText, lineTransition, outgoingOpacity);
+            } else {
+                matrices.translate(0.0f, -lineTransition * 2.0f, 0.0f);
+                submit(queue, matrices, mc, LyricsText.display(outgoingLineText),
+                        withAlpha(0xFFBEB5D8, outgoingOpacity));
+            }
             matrices.popPose();
         }
 
