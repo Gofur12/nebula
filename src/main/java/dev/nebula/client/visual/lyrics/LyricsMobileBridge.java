@@ -198,12 +198,22 @@ public final class LyricsMobileBridge implements AutoCloseable {
             String command = pendingCommands.poll();
             writeResponse(socket, 200, "application/json", "{\"ok\":true,\"command\":" + quote(command) + "}");
         } else if (path.equals("/update")) {
-            String action = query(queryString).getOrDefault("action", "").toLowerCase(Locale.ROOT);
+            Map<String, String> params = query(queryString);
+            String action = params.getOrDefault("action", "").toLowerCase(Locale.ROOT);
             if (action.equals("stop") || action.equals("clear")) {
                 latest = null;
                 lastSuccessAt = System.currentTimeMillis();
                 writeResponse(socket, 200, "application/json", "{\"ok\":true,\"cleared\":true}");
-            } else writeResponse(socket, 400, "application/json", "{\"ok\":false,\"error\":\"missing_title\"}");
+            } else {
+                LyricsTrack track = parseQuery(params);
+                if (track == null) {
+                    writeResponse(socket, 400, "application/json", "{\"ok\":false,\"error\":\"missing_title\"}");
+                } else {
+                    accept(track);
+                    writeResponse(socket, 200, "application/json", "{\"ok\":true,\"title\":" + quote(track.title())
+                            + ",\"artist\":" + quote(track.artist()) + "}");
+                }
+            }
         } else if (path.equals("/state") || path.equals("/api/bridge/state")) {
             if (method.equals("POST") || method.equals("PUT")) {
                 LyricsTrack track = parse(body);
@@ -257,6 +267,40 @@ public final class LyricsMobileBridge implements AutoCloseable {
             catch (IllegalArgumentException ignored) { }
         }
         return result;
+    }
+
+    private static LyricsTrack parseQuery(Map<String, String> params) {
+        String title = first(params, "title", "track", "trackName");
+        if (title.isBlank()) return null;
+        String artist = first(params, "artist", "artistName", "text");
+        String album = first(params, "album", "albumName");
+        String source = first(params, "source", "sourceApp", "app", "package");
+        long duration = parseTime(first(params, "durationMs", "duration", "dur"));
+        long position = parseTime(first(params, "positionMs", "pos", "currentTime"));
+        String playingValue = first(params, "playing", "isPlaying").toLowerCase(Locale.ROOT);
+        boolean playing = playingValue.isBlank() || !(playingValue.equals("false")
+                || playingValue.equals("0") || playingValue.equals("paused"));
+        return new LyricsTrack(title, artist.isBlank() ? artistFromTitle(title) : artist,
+                album, source.isBlank() ? "mobile" : source, duration, position, System.nanoTime(), playing);
+    }
+
+    private static String first(Map<String, String> values, String... keys) {
+        for (String key : keys) {
+            String value = values.get(key);
+            if (value != null && !value.isBlank()) return value.trim();
+        }
+        return "";
+    }
+
+    private static long parseTime(String value) {
+        if (value == null || value.isBlank()) return 0L;
+        try {
+            double parsed = Double.parseDouble(value.trim());
+            if (parsed <= 0.0) return 0L;
+            return parsed > 10_000.0 ? Math.round(parsed) : Math.round(parsed * 1000.0);
+        } catch (NumberFormatException ignored) {
+            return 0L;
+        }
     }
 
     private static String quote(String value) {
