@@ -243,9 +243,15 @@ public final class LyricsWorldRenderer {
         int baseAccent = cfg.lyricsAccentColor & 0xFFFFFF;
         int dynamicAccent = cfg.lyricsStyleAnimation
                 ? blendRgb(baseAccent, 0xE58BFF, colorDrift * 0.34f) : baseAccent;
+        if (cfg.lyricsBeatGlow && beat > 0.01f) {
+            dynamicAccent = blendRgb(dynamicAccent, 0xFFFFFF, Math.min(0.35f, beat * 0.25f));
+        }
         int accent = withAlpha(0xFF000000 | dynamicAccent, opacity);
         worldGlowColor = cfg.lyricsGlowColor == -1
                 ? blendRgb(dynamicAccent, 0xF7C7FF, 0.35f) : cfg.lyricsGlowColor & 0xFFFFFF;
+        if (cfg.lyricsBeatGlow && beat > 0.01f) {
+            worldGlowColor = blendRgb(worldGlowColor, 0xFFFFFF, Math.min(0.30f, beat * 0.22f));
+        }
         worldGlowAlpha = cfg.lyricsGlow
                 ? Math.min(96, Math.round(opacity * (0.12f + beat * 0.18f)
                 * (cfg.lyricsGlowStrength / 100.0f))) : 0;
