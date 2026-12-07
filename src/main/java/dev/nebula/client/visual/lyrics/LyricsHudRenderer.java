@@ -42,7 +42,8 @@ public final class LyricsHudRenderer {
                 ? LyricsText.display(document.lines().get(activeIndex + 1).text()) : "";
 
         String style = normalizeStyle(cfg.lyricsStyle);
-        int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
+        int lyricAlpha = Math.round(255.0f * (cfg.lyricsOpacity / 100.0f));
+        int accent = withAlpha(0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF), lyricAlpha);
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
         int screenWidth = graphics.guiWidth();
         int maxWidth = Math.max(80, screenWidth - 28);
@@ -120,7 +121,7 @@ public final class LyricsHudRenderer {
             }
         }
 
-        int titleColor = style.equals("COLLAGE_POP") ? 0xFFFFE8F7 : 0xFFB9B0D8;
+        int titleColor = withAlpha(style.equals("COLLAGE_POP") ? 0xFFFFE8F7 : 0xFFB9B0D8, lyricAlpha);
         // Scale the glyphs around the lyric panel origin; the panel geometry remains stable.
         graphics.pose().pushMatrix();
         graphics.pose().translate((float) x, (float) y);
@@ -130,9 +131,9 @@ public final class LyricsHudRenderer {
         if (activeLine != null && activeLine.wordSynchronized()) {
             drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent, lyricSpaceWidth);
         } else {
-            graphics.drawString(mc.font, LyricsText.component(line), x + 8, y + 19, 0xFFFFFFFF, true);
+            graphics.drawString(mc.font, LyricsText.component(line), x + 8, y + 19, withAlpha(0xFFFFFFFF, lyricAlpha), true);
         }
-        if (!following.isBlank()) graphics.drawString(mc.font, LyricsText.component(following), x + 8, y + 34, 0xFF9D9AAF, true);
+        if (!following.isBlank()) graphics.drawString(mc.font, LyricsText.component(following), x + 8, y + 34, withAlpha(0xFF9D9AAF, lyricAlpha), true);
         graphics.pose().popMatrix();
     }
 
@@ -185,12 +186,16 @@ public final class LyricsHudRenderer {
                 x += LyricsText.width(mc, sung);
             }
             if (!pending.isEmpty()) {
-                graphics.drawString(mc.font, LyricsText.component(pending), x, y, 0xFF8E8BA4, true);
+                graphics.drawString(mc.font, LyricsText.component(pending), x, y, withAlpha(0xFF8E8BA4, (NebulaConfig.get().lyricsOpacity * 255) / 100), true);
                 x += LyricsText.width(mc, pending);
             }
             previous = word;
             previousCjk = currentCjk;
         }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
     }
 
     private static boolean containsCjk(String value) {
