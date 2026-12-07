@@ -59,8 +59,10 @@ public final class LyricsHudRenderer {
         boolean kineticStyle = "KINETIC".equals(style);
         boolean sparkleStyle = "SPARKLE_DRIFT".equals(style);
         long animationTimeMs = kineticStyle || sparkleStyle ? System.currentTimeMillis() : 0L;
+        float beatPulse = document.beatPulse(position);
         float pulse = kineticStyle && cfg.lyricsStyleAnimation
-                ? (float)(0.5 + 0.5 * Math.sin(animationTimeMs / 260.0)) : 0.5f;
+                ? Math.max((float)(0.5 + 0.5 * Math.sin(animationTimeMs / 260.0)), beatPulse * 0.9f)
+                : 0.5f + beatPulse * 0.35f;
         int x = (screenWidth - width) / 2;
         int y = Math.max(8, graphics.guiHeight() - 88 - height);
         int alpha = cfg.hudTransparency <= 0 ? 0xD8 : Math.max(0x50, Math.min(0xE8, 0xE8 - cfg.hudTransparency));
