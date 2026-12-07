@@ -108,10 +108,10 @@ public final class LyricsHudRenderer {
 
         int titleColor = style.equals("COLLAGE_POP") ? 0xFFFFE8F7 : 0xFFB9B0D8;
         // Scale the glyphs around the lyric panel origin; the panel geometry remains stable.
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0);
-        graphics.pose().scale(scale, scale, 1.0f);
-        graphics.pose().translate(-x, -y, 0.0);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate((float) x, (float) y);
+        graphics.pose().scale(scale, scale);
+        graphics.pose().translate((float) -x, (float) -y);
         graphics.drawString(mc.font, title, x + 8, y + 6, titleColor, true);
         if (activeLine != null && activeLine.wordSynchronized()) {
             drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent);
@@ -119,7 +119,7 @@ public final class LyricsHudRenderer {
             graphics.drawString(mc.font, line, x + 8, y + 19, 0xFFFFFFFF, true);
         }
         if (!following.isBlank()) graphics.drawString(mc.font, following, x + 8, y + 34, 0xFF9D9AAF, true);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     private static String normalizeStyle(String style) {
