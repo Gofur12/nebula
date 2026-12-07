@@ -216,7 +216,7 @@ final class PvpUtil {
         Player best = null;
         double bestD = range;
         for (Player o : mc.level.players()) {
-            if (o == self || !o.isAlive() || o.isSpectator() || isFriend(o)) continue;
+            if (o == self || o.level() != mc.level || !o.isAlive() || o.isSpectator() || isFriend(o)) continue;
             double d = o.distanceTo(self);
             if (d <= bestD) { best = o; bestD = d; }
         }
@@ -231,7 +231,7 @@ final class PvpUtil {
         Player best = null;
         double bestHealth = Double.MAX_VALUE;
         for (Player other : mc.level.players()) {
-            if (other == self || !other.isAlive() || other.isSpectator() || isFriend(other)
+            if (other == self || other.level() != mc.level || !other.isAlive() || other.isSpectator() || isFriend(other)
                     || other.distanceTo(self) > range) continue;
             double health = other.getHealth() + other.getAbsorptionAmount();
             if (health < bestHealth) { best = other; bestHealth = health; }
