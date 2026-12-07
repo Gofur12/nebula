@@ -151,6 +151,15 @@ public final class LyricsPage {
         }
         cy += 24;
 
+        int worldDistance = Math.max(2, Math.min(8, NebulaConfig.get().lyricsWorldDistance));
+        ui.text("World lyric distance · " + worldDistance + " blocks", px + 3, cy + 2, Ui.DIM);
+        cy += 15;
+        int selectedWorldDistance = ui.slider("lyrics:world-distance", px, cy, pw, worldDistance, 2, 8);
+        if (selectedWorldDistance != worldDistance) {
+            NebulaConfig.get().lyricsWorldDistance = selectedWorldDistance;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 24;
         int opacity = NebulaConfig.get().lyricsOpacity;
         ui.text("Lyrics opacity · " + opacity + "%", px + 3, cy + 2, Ui.DIM);
         cy += 15;
