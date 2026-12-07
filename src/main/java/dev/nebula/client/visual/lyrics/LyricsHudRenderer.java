@@ -50,7 +50,7 @@ public final class LyricsHudRenderer {
         String line = current;
         String following = next;
         int lyricSpaceWidth = activeLine != null && activeLine.wordSynchronized()
-                ? mc.font.width(" ") : 0;
+                ? LyricsText.width(mc, " ") : 0;
         int lineWidth = activeLine != null && activeLine.wordSynchronized()
                 ? wordLineWidth(mc, activeLine.words(), lyricSpaceWidth) : LyricsText.width(mc, line);
         int width = Math.min(maxWidth, Math.max(mc.font.width(title), (int)(lineWidth * scale)) + 24);
