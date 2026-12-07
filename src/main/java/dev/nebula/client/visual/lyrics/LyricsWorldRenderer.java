@@ -338,11 +338,21 @@ public final class LyricsWorldRenderer {
             int start = value.offsetByCodePoints(0, i);
             int end = value.offsetByCodePoints(start, 1);
             String glyph = value.substring(start, end);
+            int glyphWidth = mc.font.width(glyph);
+            long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
+            long characterAgeMs = elapsedMs - i * characterDelayMs;
+            float pulse = characterAgeMs >= 0L && characterAgeMs < 70L
+                    ? (float) Math.sin((characterAgeMs / 70.0f) * Math.PI) : 0.0f;
+            float glyphScale = 1.0f + pulse * 0.12f;
             matrices.pushPose();
-            matrices.translate(x, 0.0f, 0.0f);
+            // Pulse around the glyph center so the reveal animation never
+            // changes the measured line width or shifts neighboring characters.
+            matrices.translate(x + glyphWidth * 0.5f, -pulse * 1.2f, 0.0f);
+            matrices.scale(glyphScale, glyphScale, 1.0f);
+            matrices.translate(-glyphWidth * 0.5f, 0.0f, 0.0f);
             submit(queue, matrices, mc, glyph, color);
             matrices.popPose();
-            x += mc.font.width(glyph);
+            x += glyphWidth;
         }
         if (complete < count && partial > 0.0f) {
             int start = value.offsetByCodePoints(0, complete);
