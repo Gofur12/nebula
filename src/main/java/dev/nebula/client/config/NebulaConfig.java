@@ -85,6 +85,8 @@ public final class NebulaConfig {
     public int lyricsAccentColor = 0xB69CFF;
     public int lyricsTextScale = 100; // 60..160 percent
     public boolean lyricsStyleAnimation = true;
+    /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
+    public String lyricsWorldOrientation = "PLAYER";
     public int hitColor = 0xFF5D86;
     public int blockOutlineColor = 0x79DFFF;
     public int containerHighlightColor = 0xA78BFA;
@@ -267,6 +269,7 @@ public final class NebulaConfig {
         hudAccentColor = d.hudAccentColor;
         hudX = d.hudX;
         hudY = d.hudY;
+        lyricsWorldOrientation = d.lyricsWorldOrientation;
         hitColor = d.hitColor;
         blockOutlineColor = d.blockOutlineColor;
         containerHighlightColor = d.containerHighlightColor;
@@ -377,6 +380,7 @@ public final class NebulaConfig {
         hudAccentColor = p.hudAccentColor;
         hudX = p.hudX;
         hudY = p.hudY;
+        lyricsWorldOrientation = p.lyricsWorldOrientation;
         hitColor = p.hitColor;
         blockOutlineColor = p.blockOutlineColor;
         containerHighlightColor = p.containerHighlightColor;
@@ -460,6 +464,9 @@ public final class NebulaConfig {
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
+        if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
+                && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
+        lyricsWorldOrientation = lyricsWorldOrientation.toUpperCase(java.util.Locale.ROOT);
         cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
