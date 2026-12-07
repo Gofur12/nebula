@@ -144,6 +144,8 @@ public final class NebulaConfig {
     public String premiumLicenseId = "";
     public String premiumDeviceId = "";
     public long premiumExpiresAt = 0L;
+    /** Timestamp used to reconcile the main config with the dedicated license backup. */
+    public long premiumUpdatedAt = 0L;
 
     // ---- Server Policy Gate + Auto/Trigger Bot/Macro options ----
     /** Server addresses (host or host:port) whose rules allow Auto / Trigger Bot / Macro modules. */
@@ -468,6 +470,7 @@ public final class NebulaConfig {
         premiumLicenseId = premiumLicenseId == null ? "" : premiumLicenseId.trim();
         premiumDeviceId = premiumDeviceId == null ? "" : premiumDeviceId.trim();
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
+        premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
         if (theme == null) theme = "nebula_aurora";
         if (font == null) font = "inter";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
