@@ -91,6 +91,8 @@ public final class NebulaConfig {
     public boolean lyricsMusicNotes = true;
     /** Brighten WORLD_3D lyric and neon glow colors on detected beats. */
     public boolean lyricsBeatGlow = false;
+    /** Fade lyric visuals in when a new song starts, matching LyricsZymu song-intro FX. */
+    public boolean lyricsSongIntroFx = true;
     /** LyricsZymu all-caps display preference. */
     public boolean lyricsAllCaps = false;
     /** Selected Nebula font family for the lyrics HUD; mirrors LyricsZymu lyricsFont. */
@@ -293,6 +295,7 @@ public final class NebulaConfig {
         lyricsBeatPulse = d.lyricsBeatPulse;
         lyricsMusicNotes = d.lyricsMusicNotes;
         lyricsBeatGlow = d.lyricsBeatGlow;
+        lyricsSongIntroFx = d.lyricsSongIntroFx;
         lyricsOpacity = d.lyricsOpacity;
         lyricsGlow = d.lyricsGlow;
         lyricsGlowStrength = d.lyricsGlowStrength;
@@ -412,6 +415,7 @@ public final class NebulaConfig {
         lyricsBeatPulse = p.lyricsBeatPulse;
         lyricsMusicNotes = p.lyricsMusicNotes;
         lyricsBeatGlow = p.lyricsBeatGlow;
+        lyricsSongIntroFx = p.lyricsSongIntroFx;
         lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
         hitColor = p.hitColor;
         blockOutlineColor = p.blockOutlineColor;
