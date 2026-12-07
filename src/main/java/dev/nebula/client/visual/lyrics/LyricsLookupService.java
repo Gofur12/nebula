@@ -85,8 +85,15 @@ public final class LyricsLookupService implements AutoCloseable {
                 return;
             }
 
-            JsonObject response = fetchExact(track);
-            if (response == null) response = fetchSearch(track);
+            JsonObject response = null;
+            try {
+                response = fetchExact(track);
+                if (response == null) response = fetchSearch(track);
+            } catch (InterruptedException interrupted) {
+                throw interrupted;
+            } catch (Exception unavailableLrclib) {
+                // Continue to NetEase rather than aborting the provider chain.
+            }
 
             LyricsDocument document = new LyricsDocument(List.of(), "LRCLIB", false);
             if (response != null) {
