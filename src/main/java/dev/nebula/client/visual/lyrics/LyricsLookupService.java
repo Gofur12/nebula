@@ -113,13 +113,13 @@ public final class LyricsLookupService implements AutoCloseable {
             // while retaining LRCLIB/cache results when the provider is unavailable.
             LyricsDocument netease = fetchNetease(track);
             if (netease != null && !netease.isEmpty()
-                    && (document.isEmpty() || netease.wordSynchronized())) {
+                    && (document.isEmpty() || !document.synchronizedLyrics() || netease.wordSynchronized())) {
                 document = netease;
             }
             if (!document.wordSynchronized()) {
                 LyricsDocument musixmatch = fetchMusixmatch(track);
                 if (musixmatch != null && !musixmatch.isEmpty()
-                        && (document.isEmpty() || musixmatch.wordSynchronized())) {
+                        && (document.isEmpty() || !document.synchronizedLyrics() || musixmatch.wordSynchronized())) {
                     document = musixmatch;
                 }
             }
@@ -273,7 +273,7 @@ public final class LyricsLookupService implements AutoCloseable {
                 if (rich != null && rich.has("richsync") && rich.get("richsync").isJsonObject()) {
                     String body = string(rich.getAsJsonObject("richsync"), "richsync_body");
                     LyricsDocument parsed = parseMusixmatchRichsync(body);
-                    if (!parsed.isEmpty()) return parsed;
+                    if (!parsed.isEmpty() && parsed.lines().size() >= 3) return parsed;
                 }
             }
             if (number(song, "has_subtitles") == 1L) {
