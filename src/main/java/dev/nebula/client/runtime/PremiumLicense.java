@@ -33,7 +33,8 @@ public final class PremiumLicense {
         Path file=licensePath();
         String configLicense=cfg.premiumLicenseId==null?"":cfg.premiumLicenseId.trim();
         String configDevice=cfg.premiumDeviceId==null?"":cfg.premiumDeviceId.trim();
-        long configExpiry=cfg.premiumExpiresAt;\n        long configUpdated=cfg.premiumUpdatedAt;
+        long configExpiry=cfg.premiumExpiresAt;
+        long configUpdated=cfg.premiumUpdatedAt;
         if(Files.isRegularFile(file)){
             try(var reader=Files.newBufferedReader(file,StandardCharsets.UTF_8)){
                 JsonObject saved=JsonParser.parseReader(reader).getAsJsonObject();
@@ -52,7 +53,8 @@ public final class PremiumLicense {
                 NebulaClient.LOGGER.warn("Could not read Nebula Premium backup; preserving legacy config values",ex);
                 cfg.premiumLicenseId=configLicense;
                 cfg.premiumDeviceId=configDevice;
-                cfg.premiumExpiresAt=configExpiry;\n                cfg.premiumUpdatedAt=configUpdated;
+                cfg.premiumExpiresAt=configExpiry;
+                cfg.premiumUpdatedAt=configUpdated;
             }
         }
         // Persist the merged result so both stores stay aligned for every subsequent JAR update.
@@ -69,7 +71,7 @@ public final class PremiumLicense {
             saved.addProperty("licenseId",cfg.premiumLicenseId==null?"":cfg.premiumLicenseId);
             saved.addProperty("deviceId",cfg.premiumDeviceId==null?"":cfg.premiumDeviceId);
             saved.addProperty("expiresAt",cfg.premiumExpiresAt);
-            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);\n            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);
+            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);
             Path tmp=file.resolveSibling(file.getFileName()+".tmp");
             Files.writeString(tmp,saved.toString(),StandardCharsets.UTF_8);
             try{Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
