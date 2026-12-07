@@ -27,7 +27,7 @@ public final class LyricsPage {
         LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
         LyricsLookupResult result = NebulaClient.lyricsLookup().latest();
 
-        ui.card(px, cy, pw, 72, 10, track != null);
+        ui.card(px, cy, pw, 80, 10, track != null);
         ui.text("NOW PLAYING", px + 9, cy + 8, Ui.DIM);
         if (track == null) {
             ui.text("No media session detected", px + 9, cy + 27, Ui.TEXT);
@@ -44,8 +44,14 @@ public final class LyricsPage {
                     + (track.durationMs() > 0 ? " / " + formatTime(track.durationMs()) : "");
             ui.text(ui.fit(status + " · " + source + " · " + timing, pw - 18), px + 9, cy + 56,
                     track.playing() ? Ui.OK : Ui.DIM);
+            int progressWidth = pw - 18;
+            int filledWidth = track.durationMs() > 0
+                    ? (int) (progressWidth * Math.min(1.0, (double) track.positionNowMs() / track.durationMs()) )
+                    : 0;
+            ui.card(px + 9, cy + 72, progressWidth, 3, 2, false);
+            if (filledWidth > 0) ui.card(px + 9, cy + 72, filledWidth, 3, 2, true);
         }
-        cy += 80;
+        cy += 88;
 
         boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
         ui.card(px, cy, pw, 25, 7, lyricsHud);
