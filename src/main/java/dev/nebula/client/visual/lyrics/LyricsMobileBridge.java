@@ -7,6 +7,13 @@ import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
 import java.net.HttpURLConnection;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +23,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -39,12 +49,17 @@ public final class LyricsMobileBridge implements AutoCloseable {
     private volatile List<String> bridgeUrls = List.of(DEFAULT_URL);
     private volatile List<Path> watchFiles = List.of();
     private volatile long pollIntervalMs = 1_000L;
+    private volatile int httpPort = 8765;
+    private volatile ServerSocket serverSocket;
+    private volatile Thread httpThread;
+    private final ConcurrentLinkedQueue<String> pendingCommands = new ConcurrentLinkedQueue<>();
     private volatile LyricsTrack latest;
     private volatile long lastSuccessAt;
     private volatile boolean closed;
 
     public void start() {
         loadConfig();
+        startHttpReceiver();
         worker.scheduleWithFixedDelay(this::pollSafely, 0L, pollIntervalMs, TimeUnit.MILLISECONDS);
     }
 
@@ -77,6 +92,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
             JsonObject config = JsonParser.parseString(
                     Files.readString(configFile, StandardCharsets.UTF_8)).getAsJsonObject();
             long interval = config.has("pollIntervalMs") ? config.get("pollIntervalMs").getAsLong() : 1_000L;
+            if (config.has("httpPort")) { int port = config.get("httpPort").getAsInt(); if (port > 1024 && port < 65535) httpPort = port; }
             pollIntervalMs = Math.max(400L, Math.min(10_000L, interval));
 
             List<String> urls = new ArrayList<>();
@@ -114,6 +130,128 @@ public final class LyricsMobileBridge implements AutoCloseable {
                     Path.of("/storage/emulated/0/LyricsZymu/now_playing.json"),
                     Path.of("/sdcard/LyricsZymu/now_playing.json"));
         }
+    }
+
+    public void enqueueCommand(String command) {
+        if (command != null && !command.isBlank() && pendingCommands.size() < 32) pendingCommands.offer(command.trim());
+    }
+
+    private void startHttpReceiver() {
+        try {
+            ServerSocket server = new ServerSocket();
+            server.setReuseAddress(true);
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), httpPort), 8);
+            serverSocket = server;
+            httpThread = new Thread(this::httpLoop, "Nebula-Lyrics-Mobile-HTTP");
+            httpThread.setDaemon(true);
+            httpThread.start();
+        } catch (IOException ignored) { }
+    }
+
+    private void httpLoop() {
+        while (!closed && serverSocket != null && !serverSocket.isClosed()) {
+            try (Socket socket = serverSocket.accept()) { handleClient(socket); }
+            catch (IOException ignored) {
+                if (!closed) try { Thread.sleep(100L); }
+                catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); return; }
+            }
+        }
+    }
+
+    private void handleClient(Socket socket) throws IOException {
+        socket.setSoTimeout(3000);
+        InputStream input = socket.getInputStream();
+        String request = readLine(input);
+        if (request == null || request.isBlank()) return;
+        String[] parts = request.split(" ");
+        String method = parts.length > 0 ? parts[0].toUpperCase(Locale.ROOT) : "GET";
+        String target = parts.length > 1 ? parts[1] : "/";
+        int q = target.indexOf('?');
+        String path = q >= 0 ? target.substring(0, q) : target;
+        String queryString = q >= 0 ? target.substring(q + 1) : "";
+        int length = 0;
+        for (int i = 0; i < 64; i++) {
+            String header = readLine(input);
+            if (header == null || header.isEmpty()) break;
+            int colon = header.indexOf(':');
+            if (colon > 0 && header.substring(0, colon).trim().equalsIgnoreCase("Content-Length")) {
+                try { length = Math.max(0, Math.min(MAX_RESPONSE_BYTES, Integer.parseInt(header.substring(colon + 1).trim()))); }
+                catch (NumberFormatException ignored) { }
+            }
+        }
+        String body = "";
+        if ((method.equals("POST") || method.equals("PUT")) && length > 0)
+            body = new String(input.readNBytes(length), StandardCharsets.UTF_8);
+
+        if (method.equals("OPTIONS")) {
+            writeResponse(socket, 204, "text/plain", "");
+        } else if (path.equals("/command")) {
+            String command = pendingCommands.poll();
+            writeResponse(socket, 200, "application/json", "{\"ok\":true,\"command\":" + quote(command) + "}");
+        } else if (path.equals("/update")) {
+            String action = query(queryString).getOrDefault("action", "").toLowerCase(Locale.ROOT);
+            if (action.equals("stop") || action.equals("clear")) {
+                latest = null;
+                lastSuccessAt = System.currentTimeMillis();
+                writeResponse(socket, 200, "application/json", "{\"ok\":true,\"cleared\":true}");
+            } else writeResponse(socket, 400, "application/json", "{\"ok\":false,\"error\":\"missing_title\"}");
+        } else if (path.equals("/state") || path.equals("/api/bridge/state")) {
+            if (method.equals("POST") || method.equals("PUT")) {
+                LyricsTrack track = parse(body);
+                if (track == null || track.isEmpty())
+                    writeResponse(socket, 400, "application/json", "{\"ok\":false,\"error\":\"invalid_payload\"}");
+                else {
+                    accept(track);
+                    writeResponse(socket, 200, "application/json", "{\"ok\":true,\"mode\":\"mobile-bridge\"}");
+                }
+            } else {
+                LyricsTrack track = latest();
+                String response = "{\"ok\":true,\"mode\":\"mobile-bridge\",\"port\":" + httpPort
+                        + ",\"hasTrack\":" + (track != null)
+                        + ",\"title\":" + quote(track == null ? "" : track.title())
+                        + ",\"artist\":" + quote(track == null ? "" : track.artist())
+                        + ",\"playing\":" + (track != null && track.playing()) + "}";
+                writeResponse(socket, 200, "application/json", response);
+            }
+        } else writeResponse(socket, 200, "application/json", "{\"ok\":true,\"service\":\"Nebula-MobileBridge\",\"port\":" + httpPort + "}");
+    }
+
+    private static String readLine(InputStream input) throws IOException {
+        StringBuilder line = new StringBuilder();
+        int value;
+        while ((value = input.read()) != -1 && value != 10) {
+            if (value != 13 && line.length() < 8192) line.append((char) value);
+        }
+        return value == -1 && line.isEmpty() ? null : line.toString();
+    }
+
+    private static void writeResponse(Socket socket, int status, String type, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        String header = "HTTP/1.1 " + status + " OK\r\nContent-Type: " + type
+                + "; charset=utf-8\r\nContent-Length: " + bytes.length
+                + "\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, PUT, OPTIONS"
+                + "\r\nAccess-Control-Allow-Headers: Content-Type\r\nConnection: close\r\n\r\n";
+        OutputStream output = socket.getOutputStream();
+        output.write(header.getBytes(StandardCharsets.US_ASCII));
+        output.write(bytes);
+        output.flush();
+    }
+
+    private static Map<String, String> query(String raw) {
+        Map<String, String> result = new HashMap<>();
+        if (raw == null || raw.isBlank()) return result;
+        for (String pair : raw.split("&")) {
+            int equals = pair.indexOf('=');
+            if (equals <= 0) continue;
+            try { result.put(URLDecoder.decode(pair.substring(0, equals), StandardCharsets.UTF_8),
+                    URLDecoder.decode(pair.substring(equals + 1), StandardCharsets.UTF_8)); }
+            catch (IllegalArgumentException ignored) { }
+        }
+        return result;
+    }
+
+    private static String quote(String value) {
+        return new com.google.gson.Gson().toJson(value == null ? "" : value);
     }
 
     private void pollSafely() {
@@ -258,6 +396,9 @@ public final class LyricsMobileBridge implements AutoCloseable {
     public void close() {
         closed = true;
         worker.shutdownNow();
+        try { if (serverSocket != null) serverSocket.close(); } catch (IOException ignored) { }
+        if (httpThread != null) httpThread.interrupt();
+        pendingCommands.clear();
         latest = null;
         fileModifiedTimes.clear();
     }
