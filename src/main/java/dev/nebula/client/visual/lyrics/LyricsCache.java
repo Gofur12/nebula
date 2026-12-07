@@ -33,14 +33,14 @@ public final class LyricsCache {
             for (Line line : entry.lines) {
                 if (line != null && line.text != null && !line.text.isBlank() && line.startMs >= 0L) {
                     List<LyricWord> words = new ArrayList<>();
-                if (line.words != null) {
-                    for (Word word : line.words) {
-                        if (word != null && word.text != null && !word.text.isBlank()) {
-                            words.add(new LyricWord(word.startMs, word.endMs, word.text));
+                    if (line.words != null) {
+                        for (Word word : line.words) {
+                            if (word != null && word.text != null && !word.text.isBlank()) {
+                                words.add(new LyricWord(word.startMs, word.endMs, word.text));
+                            }
                         }
                     }
-                }
-                lines.add(new LyricLine(line.startMs, line.text, words));
+                    lines.add(new LyricLine(line.startMs, line.text, words));
                 }
             }
             if (lines.isEmpty()) return null;
