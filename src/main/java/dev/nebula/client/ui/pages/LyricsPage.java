@@ -192,6 +192,15 @@ public final class LyricsPage {
         }
         cy += 31;
 
+        boolean beatGlow = NebulaConfig.get().lyricsBeatGlow;
+        ui.card(px, cy, pw, 25, 7, beatGlow);
+        ui.text("Beat-reactive glow color", px + 8, cy + 8, Ui.TEXT);
+        boolean nextBeatGlow = ui.toggle("lyrics:beat-glow", px + pw - 29, cy + 5, beatGlow);
+        if (nextBeatGlow != beatGlow) {
+            NebulaConfig.get().lyricsBeatGlow = nextBeatGlow;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
         boolean musicNotes = NebulaConfig.get().lyricsMusicNotes;
         ui.card(px, cy, pw, 25, 7, musicNotes);
         ui.text("Music notes when lyrics unavailable", px + 8, cy + 8, Ui.TEXT);
