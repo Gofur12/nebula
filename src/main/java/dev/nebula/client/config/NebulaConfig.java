@@ -89,6 +89,8 @@ public final class NebulaConfig {
     public boolean lyricsBeatPulse = true;
     /** Show floating notes when a playing track has no lyrics available. */
     public boolean lyricsMusicNotes = true;
+    /** Enable LyricsZymu-style orbiting fox wisps around WORLD_3D lyrics. */
+    public boolean lyricsFoxWisps = false;
     /** Brighten WORLD_3D lyric and neon glow colors on detected beats. */
     public boolean lyricsBeatGlow = false;
     /** Fade lyric visuals in when a new song starts, matching LyricsZymu song-intro FX. */
@@ -297,6 +299,7 @@ public final class NebulaConfig {
         lyricsWorldDistance = d.lyricsWorldDistance;
         lyricsBeatPulse = d.lyricsBeatPulse;
         lyricsMusicNotes = d.lyricsMusicNotes;
+        lyricsFoxWisps = d.lyricsFoxWisps;
         lyricsBeatGlow = d.lyricsBeatGlow;
         lyricsSongIntroFx = d.lyricsSongIntroFx;
         lyricsOpacity = d.lyricsOpacity;
@@ -418,6 +421,7 @@ public final class NebulaConfig {
         lyricsWorldDistance = p.lyricsWorldDistance;
         lyricsBeatPulse = p.lyricsBeatPulse;
         lyricsMusicNotes = p.lyricsMusicNotes;
+        lyricsFoxWisps = p.lyricsFoxWisps;
         lyricsBeatGlow = p.lyricsBeatGlow;
         lyricsSongIntroFx = p.lyricsSongIntroFx;
         lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
