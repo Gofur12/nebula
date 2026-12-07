@@ -96,7 +96,9 @@ public final class LyricsWorldRenderer {
         Vec3 cameraPos = camera.position();
         // LyricsZymu anchors each lyric in front of the player rather than pinning
         // it to the camera. This keeps the text in the world while the player moves.
-        float playerYaw = mc.player.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
+        float anchorYawDegrees = "CAMERA".equalsIgnoreCase(cfg.lyricsWorldOrientation)
+                ? camera.yRot() : mc.player.getYRot();
+        float playerYaw = anchorYawDegrees * net.minecraft.util.Mth.DEG_TO_RAD;
         double distance = 4.0;
         Vec3 playerPos = mc.player.position();
         Vec3 anchor = new Vec3(
