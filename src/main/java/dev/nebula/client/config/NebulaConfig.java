@@ -87,6 +87,8 @@ public final class NebulaConfig {
     public boolean lyricsStyleAnimation = true;
     /** LyricsZymu all-caps display preference. */
     public boolean lyricsAllCaps = false;
+    /** Selected Nebula font family for the lyrics HUD; mirrors LyricsZymu lyricsFont. */
+    public String lyricsFontId = "poppins";
     /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
     public String lyricsWorldOrientation = "PLAYER";
     /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
