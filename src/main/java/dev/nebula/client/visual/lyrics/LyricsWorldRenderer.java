@@ -304,11 +304,8 @@ public final class LyricsWorldRenderer {
         }
     }
 
-    private static void drawCascadeFall(OrderedSubmitNodeCollector queue,
-                                        com.mojang.blaze3d.vertex.PoseStack matrices,
-                                        Minecraft mc, String value, float progress, int baseOpacity) {
-        if (value == null || value.isEmpty() || baseOpacity <= 0) return;
-        GlyphLayout layout = CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
+    private static GlyphLayout glyphLayout(Minecraft mc, String value) {
+        return CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
             int count = text.codePointCount(0, text.length());
             String[] glyphs = new String[count];
             int[] widths = new int[count];
@@ -321,6 +318,13 @@ public final class LyricsWorldRenderer {
             }
             return new GlyphLayout(glyphs, widths);
         });
+    }
+
+    private static void drawCascadeFall(OrderedSubmitNodeCollector queue,
+                                        com.mojang.blaze3d.vertex.PoseStack matrices,
+                                        Minecraft mc, String value, float progress, int baseOpacity) {
+        if (value == null || value.isEmpty() || baseOpacity <= 0) return;
+        GlyphLayout layout = glyphLayout(mc, value);
         int count = layout.glyphs().length;
         int x = 0;
         for (int i = 0; i < count; i++) {
@@ -352,19 +356,7 @@ public final class LyricsWorldRenderer {
                                              Minecraft mc, String value, long elapsedMs,
                                              int totalWidth, int color, int opacity) {
         if (value == null || value.isEmpty() || elapsedMs <= 0L || opacity <= 0) return;
-        GlyphLayout layout = CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
-            int count = text.codePointCount(0, text.length());
-            String[] glyphs = new String[count];
-            int[] widths = new int[count];
-            int offset = 0;
-            for (int i = 0; i < count; i++) {
-                int next = text.offsetByCodePoints(offset, 1);
-                glyphs[i] = text.substring(offset, next);
-                widths[i] = mc.font.width(glyphs[i]);
-                offset = next;
-            }
-            return new GlyphLayout(glyphs, widths);
-        });
+        GlyphLayout layout = glyphLayout(mc, value);
         int count = layout.glyphs().length;
         long duration = Math.max(75L, Math.min(200L, count * 12L));
         float progress = Math.min(1.0f, (float) elapsedMs / duration);
@@ -404,17 +396,6 @@ public final class LyricsWorldRenderer {
             submit(queue, matrices, mc, glyph, withAlpha(color, Math.round(opacity * (0.55f + 0.45f * partial))));
             matrices.popPose();
         }
-    }
-
-    private static String revealCharacters(String value, long elapsedMs) {
-        if (value == null || value.isEmpty()) return "";
-        int count = value.codePointCount(0, value.length());
-        // A compact 75–200 ms cascade, scaled gently by line length.
-        long duration = Math.max(75L, Math.min(200L, count * 12L));
-        if (elapsedMs <= 0L) return "";
-        if (elapsedMs >= duration) return value;
-        int visible = (int) Math.ceil((double) count * elapsedMs / duration);
-        return value.substring(0, value.offsetByCodePoints(0, Math.max(0, Math.min(count, visible))));
     }
 
     private static int lineWidth(Minecraft mc, LyricLine line) {
