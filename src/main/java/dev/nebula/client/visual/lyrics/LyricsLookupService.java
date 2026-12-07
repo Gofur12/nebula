@@ -502,32 +502,46 @@ public final class LyricsLookupService implements AutoCloseable {
         if (Math.min(a.length(), b.length()) >= 4 && (a.contains(b) || b.contains(a))) {
             return 0.18 + (double) Math.abs(a.length() - b.length()) / Math.max(a.length(), b.length());
         }
-        // Reject unrelated tracks that happen to share a short word.
-        int common = 0;
-        for (int i = 0; i < Math.min(a.length(), b.length()); i++) {
-            if (a.charAt(i) == b.charAt(i)) common++;
-        }
-        double ratio = (double) common / Math.max(a.length(), b.length());
+        int distance = editDistance(a, b);
+        double ratio = 1.0 - (double) distance / Math.max(a.length(), b.length());
         return ratio >= 0.82 ? 0.55 + (1.0 - ratio) : 1000.0;
+    }
+
+    private static int editDistance(String left, String right) {
+        int[] previous = new int[right.length() + 1];
+        int[] current = new int[right.length() + 1];
+        for (int j = 0; j <= right.length(); j++) previous[j] = j;
+        for (int i = 1; i <= left.length(); i++) {
+            current[0] = i;
+            for (int j = 1; j <= right.length(); j++) {
+                int cost = left.charAt(i - 1) == right.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + cost);
+            }
+            int[] swap = previous;
+            previous = current;
+            current = swap;
+        }
+        return previous[right.length()];
     }
 
     private static String canonicalTitle(String value) {
         if (value == null) return "";
         return value.toLowerCase(Locale.ROOT)
-                .replaceAll("(?i)\\\\s*\\\\((?:[^)]*(?:sped\\\\s*up|speed\\\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^)]*)\\\\)", " ")
-                .replaceAll("(?i)\\\\s*\\\\[(?:[^]]*(?:sped\\\\s*up|speed\\\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^]]*)\\\\]", " ")
-                .replaceAll("(?i)\\\\b(sped\\\\s*up|speed\\\\s*up|slowed(?:\\\\s*down)?|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)\\\\b", " ")
-                .replaceAll("[\\\\s\\\\-–—|]+$", "").replaceAll("\\\\s+", " ").trim();
+                .replaceAll("(?i)\\s*\\((?:[^)]*(?:sped\\s*up|speed\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^)]*)\\)", " ")
+                .replaceAll("(?i)\\s*\\[(?:[^]]*(?:sped\\s*up|speed\\s*up|slowed|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)[^]]*)\\]", " ")
+                .replaceAll("(?i)\\b(sped\\s*up|speed\\s*up|slowed(?:\\s*down)?|reverb|nightcore|daycore|remix|rmx|bootleg|mashup|vip mix)\\b", " ")
+                .replaceAll("[\\s\\-–—|]+$", "").replaceAll("\\s+", " ").trim();
     }
 
     private static String canonicalArtist(String value) {
         if (value == null) return "";
-        return value.replaceAll("(?i)\\\\s+(feat(?:uring)?|ft\\\\.?|with)\\\\s+.*$", "").trim();
+        return value.replaceAll("(?i)\\s+(feat(?:uring)?|ft\\.?|with)\\s+.*$", "").trim();
     }
 
     private static String normalize(String value) {
         return value == null ? "" : value.toLowerCase(Locale.ROOT)
-                .replaceAll("[^\\\\p{L}\\\\p{N}]+", " ").trim().replaceAll("\\\\s+", " ");
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\s+", " ");
     }
 
     private static String safeMessage(Exception error) {
