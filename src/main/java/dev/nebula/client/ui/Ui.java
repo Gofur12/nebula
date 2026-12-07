@@ -42,6 +42,7 @@ public final class Ui {
     public boolean clickConsumed;
     private double clickX, clickY;
     private double wheel;
+    private double horizontalWheel;
     public String activeId;
 
     private boolean clipped;
@@ -75,6 +76,8 @@ public final class Ui {
     public void end() {
         clickPending = false;
         wheel = 0;
+        horizontalWheel = 0;
+        horizontalWheel = 0;
     }
 
     public void press(double lx, double ly) {
@@ -92,6 +95,21 @@ public final class Ui {
 
     public void scroll(double amount) {
         wheel += amount;
+    }
+
+    /** Accumulates horizontal wheel / trackpad movement for horizontal controls. */
+    public void scrollHorizontal(double amount) {
+        horizontalWheel += amount;
+    }
+
+    /** Returns and clears horizontal movement when the pointer is inside the rect. */
+    public double takeHorizontalWheel(int x, int y, int w, int h) {
+        if (horizontalWheel != 0 && hover(x, y, w, h)) {
+            double value = horizontalWheel;
+            horizontalWheel = 0;
+            return value;
+        }
+        return 0;
     }
 
     /** Returns and clears the pending wheel amount when the mouse is inside the rect. */
