@@ -227,9 +227,9 @@ public final class LyricsWorldRenderer {
         int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut) * playbackFade);
         float bob = cfg.lyricsStyleAnimation
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
-        // Soft beat pulse plus a restrained violet-to-magenta color drift.
-        double beatPhase = (position % 620L) / 620.0 * Math.PI * 2.0;
-        float beat = (float) (0.5 + 0.5 * Math.sin(beatPhase));
+        // Use the song's detected beat grid instead of a fixed, arbitrary tempo.
+        // The confidence-weighted pulse naturally stays subtle when timing is uncertain.
+        float beat = document.beatPulse(position);
         float colorDrift = cfg.lyricsStyleAnimation
                 ? (float) (0.5 + 0.5 * Math.sin(nowNanos / 1_700_000_000.0)) : 0.0f;
         int baseAccent = cfg.lyricsAccentColor & 0xFFFFFF;
