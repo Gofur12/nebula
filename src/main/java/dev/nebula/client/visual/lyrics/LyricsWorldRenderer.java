@@ -298,8 +298,8 @@ public final class LyricsWorldRenderer {
         if (value == null || value.isEmpty() || baseOpacity <= 0) return;
         int count = value.codePointCount(0, value.length());
         int x = 0;
+        int start = 0;
         for (int i = 0; i < count; i++) {
-            int start = value.offsetByCodePoints(0, i);
             int end = value.offsetByCodePoints(start, 1);
             String character = value.substring(start, end);
             // Each glyph starts falling a little after the previous one, producing
@@ -321,6 +321,7 @@ public final class LyricsWorldRenderer {
                 matrices.popPose();
             }
             x += mc.font.width(character);
+            start = end;
         }
     }
 
@@ -336,21 +337,21 @@ public final class LyricsWorldRenderer {
         int complete = Math.min(count, (int) visibleCount);
         float partial = visibleCount - complete;
         int visibleWidth = 0;
+        int scanOffset = 0;
         for (int i = 0; i < complete; i++) {
-            int start = value.offsetByCodePoints(0, i);
-            int end = value.offsetByCodePoints(start, 1);
-            visibleWidth += mc.font.width(value.substring(start, end));
+            int end = value.offsetByCodePoints(scanOffset, 1);
+            visibleWidth += mc.font.width(value.substring(scanOffset, end));
+            scanOffset = end;
         }
         if (complete < count && partial > 0.0f) {
-            int start = value.offsetByCodePoints(0, complete);
-            int end = value.offsetByCodePoints(start, 1);
-            visibleWidth += mc.font.width(value.substring(start, end));
+            int end = value.offsetByCodePoints(scanOffset, 1);
+            visibleWidth += mc.font.width(value.substring(scanOffset, end));
         }
         int x = Math.round((totalWidth - visibleWidth) * 0.5f);
+        int glyphStart = 0;
         for (int i = 0; i < complete; i++) {
-            int start = value.offsetByCodePoints(0, i);
-            int end = value.offsetByCodePoints(start, 1);
-            String glyph = value.substring(start, end);
+            int end = value.offsetByCodePoints(glyphStart, 1);
+            String glyph = value.substring(glyphStart, end);
             int glyphWidth = mc.font.width(glyph);
             long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
             long characterAgeMs = elapsedMs - i * characterDelayMs;
@@ -366,11 +367,11 @@ public final class LyricsWorldRenderer {
             submit(queue, matrices, mc, glyph, color);
             matrices.popPose();
             x += glyphWidth;
+            glyphStart = end;
         }
         if (complete < count && partial > 0.0f) {
-            int start = value.offsetByCodePoints(0, complete);
-            int end = value.offsetByCodePoints(start, 1);
-            String glyph = value.substring(start, end);
+            int end = value.offsetByCodePoints(glyphStart, 1);
+            String glyph = value.substring(glyphStart, end);
             int glyphWidth = mc.font.width(glyph);
             float pop = 0.72f + 0.28f * partial;
             matrices.pushPose();
