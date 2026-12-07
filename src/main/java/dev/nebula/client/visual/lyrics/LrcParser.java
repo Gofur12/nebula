@@ -9,7 +9,22 @@ import java.util.regex.Pattern;
 public final class LrcParser {
     private static final Pattern TIMESTAMP = Pattern.compile("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
     private static final Pattern OFFSET = Pattern.compile("(?i)\\[offset\\s*:\\s*([+-]?\\d+)\\]");
+    private static final Pattern WORD_TIMESTAMP = Pattern.compile("<(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?>");
     private LrcParser() {}
+
+    private static long parseTimestamp(String minutesText, String secondsText, String fraction) {
+        long minutes = Long.parseLong(minutesText);
+        long seconds = Long.parseLong(secondsText);
+        long millis = 0L;
+        if (fraction != null) {
+            millis = switch (fraction.length()) {
+                case 1 -> Long.parseLong(fraction) * 100L;
+                case 2 -> Long.parseLong(fraction) * 10L;
+                default -> Long.parseLong(fraction.substring(0, 3));
+            };
+        }
+        return (minutes * 60L + seconds) * 1000L + millis;
+    }
 
     public static LyricsDocument parse(String input, String source) {
         if (input == null || input.isBlank()) {
@@ -50,9 +65,64 @@ public final class LrcParser {
             }
             if (timestamps.isEmpty()) continue;
 
-            String lyric = rawLine.substring(endOfLastTimestamp).strip();
+            String lyricSource = rawLine.substring(endOfLastTimestamp);
+            String lyric = WORD_TIMESTAMP.matcher(lyricSource).replaceAll("").strip();
             if (lyric.isEmpty()) continue;
-            for (long timestamp : timestamps) result.add(new LyricLine(timestamp, lyric));
+            Matcher wordMatcher = WORD_TIMESTAMP.matcher(lyricSource);
+            List<Long> wordStarts = new ArrayList<>();
+            List<String> wordTexts = new ArrayList<>();
+            int cursor = 0;
+            long baseTimestamp = timestamps.get(0);
+            while (wordMatcher.find()) {
+                String before = lyricSource.substring(cursor, wordMatcher.start());
+                if (!before.isBlank()) {
+                    long start = wordStarts.isEmpty() ? baseTimestamp : wordStarts.get(wordStarts.size() - 1);
+                    if (wordTexts.isEmpty()) {
+                        wordStarts.add(start);
+                        wordTexts.add(before.strip());
+                    } else {
+                        int last = wordTexts.size() - 1;
+                        wordTexts.set(last, (wordTexts.get(last) + " " + before.strip()).strip());
+                    }
+                }
+                long wordTime = parseTimestamp(wordMatcher.group(1), wordMatcher.group(2),
+                        wordMatcher.group(3)) + offsetMs;
+                wordStarts.add(Math.max(0L, wordTime));
+                wordTexts.add("");
+                cursor = wordMatcher.end();
+            }
+            String tail = lyricSource.substring(cursor).strip();
+            if (!tail.isEmpty()) {
+                if (wordTexts.isEmpty()) {
+                    wordStarts.add(baseTimestamp);
+                    wordTexts.add(tail);
+                } else {
+                    int last = wordTexts.size() - 1;
+                    wordTexts.set(last, tail);
+                }
+            }
+            List<LyricWord> baseWords = new ArrayList<>();
+            for (int i = 0; i < wordTexts.size(); i++) {
+                String word = wordTexts.get(i);
+                if (word.isBlank()) continue;
+                long start = wordStarts.get(i);
+                long end = i + 1 < wordStarts.size()
+                        ? Math.max(start + 40L, wordStarts.get(i + 1))
+                        : start + 650L;
+                baseWords.add(new LyricWord(start, end, word));
+            }
+            for (long timestamp : timestamps) {
+                if (baseWords.isEmpty()) {
+                    result.add(new LyricLine(timestamp, lyric));
+                } else {
+                    long shift = timestamp - baseTimestamp;
+                    List<LyricWord> shifted = baseWords.stream()
+                            .map(word -> new LyricWord(Math.max(0L, word.startMs() + shift),
+                                    Math.max(0L, word.endMs() + shift), word.text()))
+                            .toList();
+                    result.add(new LyricLine(timestamp, lyric, shifted));
+                }
+            }
         }
         return new LyricsDocument(result, source, true);
     }
