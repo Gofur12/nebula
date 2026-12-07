@@ -47,14 +47,14 @@ public final class LyricsHudRenderer {
         int screenWidth = graphics.guiWidth();
         int maxWidth = Math.max(80, screenWidth - 28);
         String title = mc.font.plainSubstrByWidth(track.title(), maxWidth - 20);
-        String line = mc.font.plainSubstrByWidth(current, (int)((maxWidth - 24) / scale));
-        String following = next.isBlank() ? "" : mc.font.plainSubstrByWidth(next, (int)((maxWidth - 24) / scale));
+        String line = current;
+        String following = next;
         int lyricSpaceWidth = activeLine != null && activeLine.wordSynchronized()
                 ? mc.font.width(" ") : 0;
         int lineWidth = activeLine != null && activeLine.wordSynchronized()
-                ? wordLineWidth(mc, activeLine.words(), lyricSpaceWidth) : mc.font.width(line);
+                ? wordLineWidth(mc, activeLine.words(), lyricSpaceWidth) : LyricsText.width(mc, line);
         int width = Math.min(maxWidth, Math.max(mc.font.width(title), (int)(lineWidth * scale)) + 24);
-        if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, (int)(mc.font.width(following) * scale) + 24));
+        if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, (int)(LyricsText.width(mc, following) * scale) + 24));
         int height = following.isBlank() ? 38 : 50;
         boolean kineticStyle = "KINETIC".equals(style);
         boolean sparkleStyle = "SPARKLE_DRIFT".equals(style);
@@ -130,9 +130,9 @@ public final class LyricsHudRenderer {
         if (activeLine != null && activeLine.wordSynchronized()) {
             drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent, lyricSpaceWidth);
         } else {
-            graphics.drawString(mc.font, line, x + 8, y + 19, 0xFFFFFFFF, true);
+            graphics.drawString(mc.font, LyricsText.component(line), x + 8, y + 19, 0xFFFFFFFF, true);
         }
-        if (!following.isBlank()) graphics.drawString(mc.font, following, x + 8, y + 34, 0xFF9D9AAF, true);
+        if (!following.isBlank()) graphics.drawString(mc.font, LyricsText.component(following), x + 8, y + 34, 0xFF9D9AAF, true);
         graphics.pose().popMatrix();
     }
 
@@ -152,7 +152,7 @@ public final class LyricsHudRenderer {
         for (LyricWord word : words) {
             boolean currentCjk = containsCjk(LyricsText.display(word.text()));
             if (previous != null && !previousCjk && !currentCjk) width += spaceWidth;
-            width += mc.font.width(LyricsText.display(word.text()));
+            width += LyricsText.width(mc, word.text());
             previous = word;
             previousCjk = currentCjk;
         }
@@ -181,11 +181,11 @@ public final class LyricsHudRenderer {
             String sung = value.substring(0, split);
             String pending = value.substring(split);
             if (!sung.isEmpty()) {
-                graphics.drawString(mc.font, sung, x, y, accent, true);
-                x += mc.font.width(sung);
+                graphics.drawString(mc.font, LyricsText.component(sung), x, y, accent, true);
+                x += LyricsText.width(mc, sung);
             }
             if (!pending.isEmpty()) {
-                graphics.drawString(mc.font, pending, x, y, 0xFF8E8BA4, true);
+                graphics.drawString(mc.font, LyricsText.component(pending), x, y, 0xFF8E8BA4, true);
                 x += mc.font.width(pending);
             }
             previous = word;
