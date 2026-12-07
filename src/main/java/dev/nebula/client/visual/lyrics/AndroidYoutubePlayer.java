@@ -82,12 +82,17 @@ public final class AndroidYoutubePlayer {
     public static void play(LyricsMusicHub.CatalogTrack track) {
         if (track == null || track.videoId().isBlank()) return;
         long generation = GENERATION.incrementAndGet();
+        Object previous = player;
+        player = null;
+        release(previous);
         currentTrack = track;
         status = "Resolving YouTube audio…";
         playing = false;
         YoutubeStreamResolver.resolveAsync(track.videoId()).whenComplete((stream, error) -> {
             if (generation != GENERATION.get()) return;
             if (error != null || stream == null) {
+                player = null;
+                playing = false;
                 status = "YouTube stream unavailable: " + safe(error);
                 return;
             }
@@ -163,13 +168,19 @@ public final class AndroidYoutubePlayer {
                 available = true;
                 type.getMethod("prepareAsync").invoke(next);
             } catch (Throwable error) {
+                if (player == next) player = null;
                 release(next);
                 throw error;
             }
         } catch (Throwable error) {
-            available = false;
-            playing = false;
-            status = "In-client audio requires Android MediaPlayer: " + safe(error);
+            if (generation == GENERATION.get()) {
+                Object failed = player;
+                player = null;
+                release(failed);
+                available = false;
+                playing = false;
+                status = "YouTube player error: " + safe(error);
+            }
         }
     }
 
