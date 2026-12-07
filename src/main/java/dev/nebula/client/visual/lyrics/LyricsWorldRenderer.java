@@ -59,9 +59,21 @@ public final class LyricsWorldRenderer {
         Vec3 anchor = cameraPos.add(forward.x() * distance,
                 forward.y() * distance - 0.12, forward.z() * distance);
 
+        long lineStart = document.synchronizedLyrics() ? active.timeMs()
+                : (long) activeIndex * Math.max(1L, (track.durationMs() > 0L
+                ? track.durationMs() : document.lines().size() * 4_000L) / document.lines().size());
+        long lineEnd = activeIndex + 1 < document.lines().size()
+                ? (document.synchronizedLyrics() ? document.lines().get(activeIndex + 1).timeMs()
+                : (long) (activeIndex + 1) * Math.max(1L, (track.durationMs() > 0L
+                ? track.durationMs() : document.lines().size() * 4_000L) / document.lines().size()))
+                : lineStart + 5_000L;
+        float fadeIn = Math.min(1.0f, Math.max(0.0f, (position - lineStart) / 260.0f));
+        float fadeOut = lineEnd > lineStart
+                ? Math.min(1.0f, Math.max(0.0f, (lineEnd - position) / 240.0f)) : 1.0f;
+        int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut));
         float bob = cfg.lyricsStyleAnimation
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
-        int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
+        int accent = withAlpha(0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF), opacity);
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
 
         var matrices = context.matrices();
@@ -76,7 +88,7 @@ public final class LyricsWorldRenderer {
         int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(active.text());
         matrices.pushPose();
         matrices.translate(-lineWidth / 2.0f, -5.0f, 0.0f);
-        if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, accent);
+        if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, accent, opacity);
         else submit(queue, matrices, mc, active.text(), accent);
         matrices.popPose();
 
@@ -87,7 +99,7 @@ public final class LyricsWorldRenderer {
             int nextWidth = mc.font.width(nextText);
             matrices.pushPose();
             matrices.translate(-nextWidth / 2.0f, 8.0f, 0.0f);
-            submit(queue, matrices, mc, nextText, 0xFF9D96B8);
+            submit(queue, matrices, mc, nextText, withAlpha(0xFF9D96B8, Math.round(opacity * 0.62f)));
             matrices.popPose();
         }
 
@@ -115,7 +127,7 @@ public final class LyricsWorldRenderer {
 
     private static void drawLine(OrderedSubmitNodeCollector queue,
                                  com.mojang.blaze3d.vertex.PoseStack matrices,
-                                 Minecraft mc, LyricLine line, long position, int accent) {
+                                 Minecraft mc, LyricLine line, long position, int accent, int opacity) {
         int x = 0;
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
@@ -139,7 +151,7 @@ public final class LyricsWorldRenderer {
             x += mc.font.width(sung);
             matrices.pushPose();
             matrices.translate(x, 0.0f, 0.0f);
-            submit(queue, matrices, mc, pending, 0xFFE4E0F4);
+            submit(queue, matrices, mc, pending, withAlpha(0xFFE4E0F4, opacity));
             matrices.popPose();
             x += mc.font.width(pending);
             previous = word;
@@ -153,6 +165,10 @@ public final class LyricsWorldRenderer {
         queue.submitText(matrices, 0.0f, 0.0f,
                 Component.literal(value).getVisualOrderText(), true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
     }
 
     private static boolean needsSpace(String left, String right) {
