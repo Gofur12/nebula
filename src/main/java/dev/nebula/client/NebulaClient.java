@@ -11,7 +11,9 @@ import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
 import dev.nebula.client.visual.mining.OreScannerRenderer;
-import dev.nebula.client.visual.lyrics.LyricsLookupService;\nimport dev.nebula.client.visual.lyrics.LyricsMobileBridge;\nimport dev.nebula.client.visual.lyrics.LyricsTrack;
+import dev.nebula.client.visual.lyrics.LyricsLookupService;
+import dev.nebula.client.visual.lyrics.LyricsMobileBridge;
+import dev.nebula.client.visual.lyrics.LyricsTrack;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.runtime.NebulaServerFeatures;
@@ -26,7 +28,8 @@ import org.slf4j.LoggerFactory;
 public final class NebulaClient implements ClientModInitializer {
     public static final String MOD_ID = "nebulaclient";
     public static final Logger LOGGER = LoggerFactory.getLogger("NebulaClient");
-    private static final LyricsLookupService LYRICS_LOOKUP = new LyricsLookupService();\n    private static final LyricsMobileBridge LYRICS_MOBILE = new LyricsMobileBridge();
+    private static final LyricsLookupService LYRICS_LOOKUP = new LyricsLookupService();
+    private static final LyricsMobileBridge LYRICS_MOBILE = new LyricsMobileBridge();
 
     public static LyricsLookupService lyricsLookup() {
         return LYRICS_LOOKUP;
@@ -49,19 +52,27 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
-        OreScannerRenderer.initialize();\n        LYRICS_MOBILE.start();
+        OreScannerRenderer.initialize();
+        LYRICS_MOBILE.start();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
             OreScannerRenderer.close();
-            LYRICS_LOOKUP.close();\n            LYRICS_MOBILE.close();
+            LYRICS_LOOKUP.close();
+            LYRICS_MOBILE.close();
         });
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            LyricsTrack currentTrack = LYRICS_MOBILE.latest();\n            if (currentTrack != null) {\n                LYRICS_LOOKUP.request(currentTrack);\n            } else {\n                LYRICS_LOOKUP.clear();\n            }\n            if (!firstOptionsSync[0] && client.options != null) {
+            LyricsTrack currentTrack = LYRICS_MOBILE.latest();
+            if (currentTrack != null) {
+                LYRICS_LOOKUP.request(currentTrack);
+            } else {
+                LYRICS_LOOKUP.clear();
+            }
+            if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
             }
