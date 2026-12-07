@@ -152,9 +152,9 @@ public final class LyricsWorldRenderer {
         if (!outgoingLineText.isEmpty() && lineTransition < 1.0f) {
             int outgoingWidth = mc.font.width(outgoingLineText);
             matrices.pushPose();
-            matrices.translate(-outgoingWidth / 2.0f, -5.0f - lineTransition * 3.0f, 0.0f);
-            submit(queue, matrices, mc, outgoingLineText,
-                    withAlpha(0xFFBEB5D8, Math.round(opacity * (1.0f - lineTransition))));
+            matrices.translate(-outgoingWidth / 2.0f, -5.0f, 0.0f);
+            drawCascadeFall(queue, matrices, mc, outgoingLineText, lineTransition,
+                    Math.round(opacity * (1.0f - lineTransition)));
             matrices.popPose();
         }
 
@@ -183,6 +183,38 @@ public final class LyricsWorldRenderer {
         matrices.popPose();
 
         matrices.popPose();
+    }
+
+    private static void drawCascadeFall(OrderedSubmitNodeCollector queue,
+                                        com.mojang.blaze3d.vertex.PoseStack matrices,
+                                        Minecraft mc, String value, float progress, int baseOpacity) {
+        if (value == null || value.isEmpty() || baseOpacity <= 0) return;
+        int count = value.codePointCount(0, value.length());
+        int x = 0;
+        for (int i = 0; i < count; i++) {
+            int start = value.offsetByCodePoints(0, i);
+            int end = value.offsetByCodePoints(start, 1);
+            String character = value.substring(start, end);
+            // Each glyph starts falling a little after the previous one, producing
+            // the source renderer's cascading exit rather than a rigid whole-line fade.
+            float stagger = count <= 1 ? 0.0f : (float) i / count * 0.48f;
+            float local = Math.max(0.0f, Math.min(1.0f,
+                    (progress - stagger) / Math.max(0.001f, 1.0f - stagger)));
+            if (local > 0.0f) {
+                float drop = local * local * 8.0f;
+                int alpha = Math.round(baseOpacity * (1.0f - local));
+                matrices.pushPose();
+                matrices.translate(x, drop, 0.0f);
+                submit(queue, matrices, mc, character, withAlpha(0xFFBEB5D8, alpha));
+                matrices.popPose();
+            } else {
+                matrices.pushPose();
+                matrices.translate(x, 0.0f, 0.0f);
+                submit(queue, matrices, mc, character, withAlpha(0xFFBEB5D8, baseOpacity));
+                matrices.popPose();
+            }
+            x += mc.font.width(character);
+        }
     }
 
     private static String revealCharacters(String value, long elapsedMs) {
