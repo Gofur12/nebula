@@ -25,6 +25,7 @@ public final class PortraitLayout extends Layout {
     private boolean carDrag, carMoved;
     private double carStartX, carStartY;
     private float carStartPos;
+    private int lastTabPage = -1;
 
     @Override public int width() { return W; }
 
@@ -271,11 +272,19 @@ public final class PortraitLayout extends Layout {
         float centerTarget = xs[cur] + (ui.tw(all[cur].title) + 18) / 2f - viewW / 2f;
         float target = Math.max(0, Math.min(maxOff, centerTarget));
         double wheel = ui.takeWheel(8, y, viewW, h);
-        if (wheel != 0) {
-            st.tabOffset = Math.max(0, Math.min(maxOff, st.tabOffset - (float) wheel * 40f));
+        double horizontalWheel = ui.takeHorizontalWheel(8, y, viewW, h);
+        if (wheel != 0 || horizontalWheel != 0) {
+            // Trackpads and touchpads may report horizontal movement on either axis.
+            double delta = horizontalWheel != 0 ? horizontalWheel : wheel;
+            st.tabOffset = Math.max(0, Math.min(maxOff, st.tabOffset - (float) delta * 40f));
             ui.springSet("tabs", st.tabOffset);
-        } else {
+            lastTabPage = cur;
+        } else if (lastTabPage != cur) {
+            // Auto-center only when the selected page changes; never fight manual scrolling.
             st.tabOffset = ui.spring("tabs", target, 150f, 15f, st.tabOffset);
+            lastTabPage = cur;
+        } else {
+            st.tabOffset = ui.spring("tabs", st.tabOffset, 150f, 15f, st.tabOffset);
         }
 
         ui.pushClip(8, y, viewW, h + 1);
