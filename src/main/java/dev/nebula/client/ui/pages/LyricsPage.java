@@ -123,19 +123,44 @@ public final class LyricsPage {
         }
         cy += 29;
         String musicStatus = LyricsMusicHub.status();
-        if (!musicStatus.isBlank()) {
-            ui.text(ui.fit(musicStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
+        String youtubePlaybackStatus = AndroidYoutubePlayer.status();
+        if (!youtubePlaybackStatus.isBlank()) {
+            ui.text(ui.fit(youtubePlaybackStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
             cy += 17;
+        }
+        if (AndroidYoutubePlayer.playing()) {
+            int controlGap = 5;
+            int controlWidth = (pw - controlGap) / 2;
+            if (ui.button("lyrics:youtube-pause", px, cy, controlWidth, 23, "Pause YouTube", true)) {
+                AndroidYoutubePlayer.pause();
+            }
+            if (ui.button("lyrics:youtube-stop", px + controlWidth + controlGap, cy, controlWidth, 23, "Stop", true)) {
+                AndroidYoutubePlayer.stop();
+            }
+            cy += 27;
+        } else if (youtubePlaybackStatus.startsWith("Paused")) {
+            int controlGap = 5;
+            int controlWidth = (pw - controlGap) / 2;
+            if (ui.button("lyrics:youtube-resume", px, cy, controlWidth, 23, "Resume YouTube", true)) {
+                AndroidYoutubePlayer.resume();
+            }
+            if (ui.button("lyrics:youtube-stop", px + controlWidth + controlGap, cy, controlWidth, 23, "Stop", true)) {
+                AndroidYoutubePlayer.stop();
+            }
+            cy += 27;
         }
         List<LyricsMusicHub.CatalogTrack> musicResults = LyricsMusicHub.youtubeResults();
         int shownMusicResults = Math.min(5, musicResults.size());
         for (int i = 0; i < shownMusicResults; i++) {
             LyricsMusicHub.CatalogTrack item = musicResults.get(i);
             ui.card(px, cy, pw, 39, 7, false);
-            ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 6, Ui.TEXT);
+            ui.text(ui.fit(item.title(), pw - 58), px + 8, cy + 6, Ui.TEXT);
             String details = item.artist().isBlank() ? item.durationLabel()
                     : item.artist() + " · " + item.durationLabel();
-            ui.text(ui.fit(details, pw - 16), px + 8, cy + 22, Ui.DIM);
+            ui.text(ui.fit(details, pw - 58), px + 8, cy + 22, Ui.DIM);
+            if (ui.button("lyrics:youtube-play:" + i, px + pw - 45, cy + 8, 37, 23, "▶ Play", true)) {
+                AndroidYoutubePlayer.play(item);
+            }
             cy += 43;
         }
         if (!musicResults.isEmpty()) cy += 3;
