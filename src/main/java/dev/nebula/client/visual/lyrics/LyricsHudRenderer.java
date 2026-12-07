@@ -37,9 +37,9 @@ public final class LyricsHudRenderer {
         }
         if (activeIndex < 0 || activeIndex >= document.lines().size()) return;
         LyricLine activeLine = document.synchronizedLyrics() ? document.lines().get(activeIndex) : null;
-        String current = document.lines().get(activeIndex).text();
+        String current = LyricsText.display(document.lines().get(activeIndex).text());
         String next = activeIndex + 1 < document.lines().size()
-                ? document.lines().get(activeIndex + 1).text() : "";
+                ? LyricsText.display(document.lines().get(activeIndex + 1).text()) : "";
 
         String style = normalizeStyle(cfg.lyricsStyle);
         int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
@@ -150,9 +150,9 @@ public final class LyricsHudRenderer {
         LyricWord previous = null;
         boolean previousCjk = false;
         for (LyricWord word : words) {
-            boolean currentCjk = containsCjk(word.text());
+            boolean currentCjk = containsCjk(LyricsText.display(word.text()));
             if (previous != null && !previousCjk && !currentCjk) width += spaceWidth;
-            width += mc.font.width(word.text());
+            width += mc.font.width(LyricsText.display(word.text()));
             previous = word;
             previousCjk = currentCjk;
         }
@@ -165,7 +165,7 @@ public final class LyricsHudRenderer {
         boolean previousCjk = false;
         for (int i = 0; i < line.words().size(); i++) {
             LyricWord word = line.words().get(i);
-            String value = word.text();
+            String value = LyricsText.display(word.text());
             boolean currentCjk = containsCjk(value);
             if (previous != null && !previousCjk && !currentCjk) x += spaceWidth;
             int split = 0;
