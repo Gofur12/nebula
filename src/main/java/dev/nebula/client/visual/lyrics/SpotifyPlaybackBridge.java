@@ -1,0 +1,284 @@
+package dev.nebula.client.visual.lyrics;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Spotify account and playback bridge following LyricsZymu's PKCE flow.
+ * Spotify's Web API controls an account playback device; it does not decode
+ * Spotify audio inside Minecraft. A Premium account and an active device are
+ * required by Spotify for remote playback control.
+ */
+public final class SpotifyPlaybackBridge {
+    private static final String REDIRECT_URI = "http://127.0.0.1:8789/callback";
+    private static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
+    private static final String API = "https://api.spotify.com/v1";
+    private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played";
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(8))
+            .followRedirects(HttpClient.Redirect.NORMAL).build();
+    private static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Nebula-Spotify");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static final Path STORE = FabricLoader.getInstance().getConfigDir()
+            .resolve("nebulaclient").resolve("spotify.json");
+    private static volatile String clientId = "";
+    private static volatile String refreshToken = "";
+    private static volatile String accessToken = "";
+    private static volatile long accessExpiresAt;
+    private static volatile String status = "Spotify belum terhubung";
+    private static volatile boolean busy;
+    private static volatile String authUrl = "";
+
+    private SpotifyPlaybackBridge() { }
+
+    public static synchronized void setClientId(String value) {
+        String clean = value == null ? "" : value.trim();
+        if (!clean.equals(clientId)) {
+            clientId = clean;
+            refreshToken = "";
+            accessToken = "";
+            accessExpiresAt = 0L;
+            save();
+        }
+    }
+
+    public static String status() { load(); return status; }
+    public static String authUrl() { return authUrl; }
+    public static boolean busy() { return busy; }
+    public static boolean connected() { load(); return !refreshToken.isBlank(); }
+
+    public static void login() {
+        load();
+        if (clientId.isBlank()) {
+            status = "Isi Spotify Developer Client ID terlebih dahulu";
+            return;
+        }
+        if (busy) return;
+        busy = true;
+        status = "Menyiapkan login Spotify…";
+        IO.execute(SpotifyPlaybackBridge::loginFlow);
+    }
+
+    private static void loginFlow() {
+        try (ServerSocket server = new ServerSocket()) {
+            server.setReuseAddress(true);
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 2);
+            server.setSoTimeout(300_000);
+            byte[] random = new byte[48];
+            new SecureRandom().nextBytes(random);
+            String verifier = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+            String challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(
+                    MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+            byte[] stateBytes = new byte[18];
+            new SecureRandom().nextBytes(stateBytes);
+            String state = Base64.getUrlEncoder().withoutPadding().encodeToString(stateBytes);
+            authUrl = "https://accounts.spotify.com/authorize?client_id=" + enc(clientId)
+                    + "&response_type=code&redirect_uri=" + enc(REDIRECT_URI)
+                    + "&scope=" + enc(SCOPES) + "&code_challenge_method=S256"
+                    + "&code_challenge=" + enc(challenge) + "&state=" + enc(state);
+            openBrowser(authUrl);
+            String code = null;
+            try (Socket socket = server.accept()) {
+                socket.setSoTimeout(8000);
+                BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+                String requestLine = reader.readLine();
+                String target = requestLine == null || requestLine.split(" ").length < 2 ? "/" : requestLine.split(" ")[1];
+                while (true) {
+                    String line = reader.readLine();
+                    if (line == null || line.isEmpty()) break;
+                }
+                Map<String, String> query = parseQuery(target);
+                String receivedState = query.getOrDefault("state", "");
+                code = query.get("code");
+                String response = receivedState.equals(state) && code != null
+                        ? "Spotify login diterima. Kembali ke Minecraft."
+                        : "Login Spotify gagal atau state tidak cocok.";
+                byte[] bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: "
+                        + response.getBytes(StandardCharsets.UTF_8).length + "\r\n\r\n" + response).getBytes(StandardCharsets.UTF_8);
+                OutputStream out = socket.getOutputStream();
+                out.write(bytes);
+                out.flush();
+                if (!receivedState.equals(state)) throw new IllegalStateException("OAuth state tidak cocok");
+            }
+            exchangeCode(code, verifier);
+            status = "Spotify terhubung";
+        } catch (Exception error) {
+            status = "Login Spotify gagal: " + safe(error);
+        } finally {
+            busy = false;
+        }
+    }
+
+    public static CompletableFuture<JsonObject> search(String query) {
+        return request("GET", API + "/search?type=track&limit=20&q=" + enc(query == null ? "" : query.trim()), null);
+    }
+
+    public static CompletableFuture<JsonObject> playbackState() {
+        return request("GET", API + "/me/player", null);
+    }
+
+    public static CompletableFuture<JsonObject> playTrack(String spotifyUri) {
+        if (spotifyUri == null || !spotifyUri.matches("spotify:track:[A-Za-z0-9]+")) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("Spotify track URI tidak valid"));
+        }
+        JsonObject body = new JsonObject();
+        JsonArray uris = new JsonArray();
+        uris.add(spotifyUri);
+        body.add("uris", uris);
+        return request("PUT", API + "/me/player/play", body);
+    }
+
+    public static CompletableFuture<JsonObject> control(String action) {
+        return switch (action == null ? "" : action) {
+            case "pause" -> request("PUT", API + "/me/player/pause", null);
+            case "next" -> request("POST", API + "/me/player/next", null);
+            case "previous" -> request("POST", API + "/me/player/previous", null);
+            case "resume" -> request("PUT", API + "/me/player/play", null);
+            default -> CompletableFuture.failedFuture(new IllegalArgumentException("Spotify action tidak dikenal"));
+        };
+    }
+
+    private static CompletableFuture<JsonObject> request(String method, String url, JsonObject body) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                String token = token();
+                if (token == null) throw new IllegalStateException("Spotify belum login");
+                HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url))
+                        .timeout(Duration.ofSeconds(12)).header("Authorization", "Bearer " + token);
+                if (body != null) builder.header("Content-Type", "application/json")
+                        .method(method, HttpRequest.BodyPublishers.ofString(body.toString()));
+                else if (method.equals("GET")) builder.GET();
+                else builder.method(method, HttpRequest.BodyPublishers.noBody());
+                HttpResponse<String> response = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() == 204 || response.body().isBlank()) return new JsonObject();
+                if (response.statusCode() < 200 || response.statusCode() >= 300)
+                    throw new IllegalStateException("Spotify API HTTP " + response.statusCode() + ": " + response.body());
+                return JsonParser.parseString(response.body()).getAsJsonObject();
+            } catch (Exception error) {
+                status = "Spotify: " + safe(error);
+                throw new RuntimeException(error);
+            }
+        }, IO);
+    }
+
+    private static synchronized String token() throws Exception {
+        load();
+        if (refreshToken.isBlank()) return null;
+        if (!accessToken.isBlank() && System.currentTimeMillis() < accessExpiresAt - 60_000L) return accessToken;
+        JsonObject response = postForm(TOKEN_URL, "grant_type=refresh_token&refresh_token=" + enc(refreshToken)
+                + "&client_id=" + enc(clientId));
+        accessToken = value(response, "access_token");
+        long expires = number(response, "expires_in", 3600L);
+        accessExpiresAt = System.currentTimeMillis() + expires * 1000L;
+        String replacement = value(response, "refresh_token");
+        if (!replacement.isBlank()) refreshToken = replacement;
+        if (accessToken.isBlank()) throw new IllegalStateException("Spotify tidak mengembalikan access token");
+        save();
+        return accessToken;
+    }
+
+    private static synchronized void exchangeCode(String code, String verifier) throws Exception {
+        JsonObject response = postForm(TOKEN_URL, "grant_type=authorization_code&code=" + enc(code)
+                + "&redirect_uri=" + enc(REDIRECT_URI) + "&client_id=" + enc(clientId)
+                + "&code_verifier=" + enc(verifier));
+        accessToken = value(response, "access_token");
+        refreshToken = value(response, "refresh_token");
+        accessExpiresAt = System.currentTimeMillis() + number(response, "expires_in", 3600L) * 1000L;
+        if (refreshToken.isBlank()) throw new IllegalStateException("Spotify tidak mengembalikan refresh token");
+        save();
+    }
+
+    private static JsonObject postForm(String url, String form) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(12))
+                .header("Content-Type", "application/x-www-form-urlencoded")
+                .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
+        HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() < 200 || response.statusCode() >= 300)
+            throw new IllegalStateException("Spotify token HTTP " + response.statusCode() + ": " + response.body());
+        return JsonParser.parseString(response.body()).getAsJsonObject();
+    }
+
+    private static synchronized void load() {
+        try {
+            if (!Files.exists(STORE)) return;
+            JsonObject json = JsonParser.parseString(Files.readString(STORE)).getAsJsonObject();
+            clientId = value(json, "clientId");
+            refreshToken = value(json, "refreshToken");
+        } catch (Exception error) {
+            status = "Tidak bisa membaca spotify.json: " + safe(error);
+        }
+    }
+
+    private static synchronized void save() {
+        try {
+            Files.createDirectories(STORE.getParent());
+            JsonObject json = new JsonObject();
+            json.addProperty("clientId", clientId);
+            json.addProperty("refreshToken", refreshToken);
+            Files.writeString(STORE, json.toString());
+        } catch (Exception error) {
+            status = "Tidak bisa menyimpan Spotify: " + safe(error);
+        }
+    }
+
+    private static void openBrowser(String url) {
+        try { net.minecraft.class_156.method_668().method_670(url); }
+        catch (Throwable ignored) { status = "Buka URL login Spotify: " + url; }
+    }
+
+    private static Map<String, String> parseQuery(String target) {
+        java.util.HashMap<String, String> values = new java.util.HashMap<>();
+        int index = target.indexOf('?');
+        if (index < 0) return values;
+        for (String pair : target.substring(index + 1).split("&")) {
+            String[] parts = pair.split("=", 2);
+            values.put(java.net.URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                    parts.length > 1 ? java.net.URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+        }
+        return values;
+    }
+
+    private static String enc(String value) { return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8); }
+    private static String value(JsonObject json, String key) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsString() : "";
+    }
+    private static long number(JsonObject json, String key, long fallback) {
+        try { return json.has(key) ? json.get(key).getAsLong() : fallback; }
+        catch (RuntimeException ignored) { return fallback; }
+    }
+    private static String safe(Exception error) {
+        String message = error.getMessage();
+        return message == null || message.isBlank() ? error.getClass().getSimpleName()
+                : message.length() > 120 ? message.substring(0, 120) : message;
+    }
+}
