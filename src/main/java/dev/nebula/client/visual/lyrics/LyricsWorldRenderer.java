@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.ClipContext;
@@ -19,6 +22,15 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
  */
 public final class LyricsWorldRenderer {
     private static final int FULL_BRIGHT = 0x00F000F0;
+    // Reuse immutable visual-order text across frames; cap entries to avoid
+    // retaining an unbounded history of changing song lyrics.
+    private static final Map<String, FormattedCharSequence> TEXT_CACHE =
+            new LinkedHashMap<>(256, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, FormattedCharSequence> eldest) {
+                    return size() > 256;
+                }
+            };
     private static long lastFrameNanos;
     private static long lastTrackSampleNanos = -1L;
     private static String lastTrackKey = "";
@@ -440,7 +452,8 @@ public final class LyricsWorldRenderer {
                                com.mojang.blaze3d.vertex.PoseStack matrices,
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
-        var orderedText = Component.literal(value).getVisualOrderText();
+        FormattedCharSequence orderedText = TEXT_CACHE.computeIfAbsent(
+                value, text -> Component.literal(text).getVisualOrderText());
         // Two diagonal keyline passes preserve edge contrast at half the old
         // outline submission cost, which matters when rendering per-character karaoke.
         int outlineAlpha = Math.min(150, Math.round(((color >>> 24) & 255) * 0.58f));
