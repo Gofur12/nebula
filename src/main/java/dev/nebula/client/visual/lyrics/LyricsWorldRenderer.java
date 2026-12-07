@@ -336,7 +336,7 @@ public final class LyricsWorldRenderer {
         for (int i = 0; i < notes.length; i++) {
             float x = (float) Math.sin(phase * 0.75f + i * 2.1f) * (18.0f + i * 7.0f);
             float y = (float) Math.sin(phase * 1.25f + i * 1.8f) * 7.0f - i * 9.0f;
-            int moteAlpha = Math.round(alpha * (0.62f + 0.30f * (float) (0.5 + 0.5 * Math.sin(phase * 2.0f + i)));
+            int moteAlpha = Math.round(alpha * (0.62f + 0.30f * (float) (0.5 + 0.5 * Math.sin(phase * 2.0f + i))));
             matrices.pushPose();
             matrices.translate(x, y, 0.0f);
             matrices.scale(0.8f + i * 0.12f, 0.8f + i * 0.12f, 1.0f);
