@@ -7,23 +7,23 @@ import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
 import java.util.List;
@@ -44,9 +44,6 @@ public final class SpotifyPlaybackBridge {
     private static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
     private static final String API = "https://api.spotify.com/v1";
     private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played";
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(8))
-            .followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Nebula-Spotify");
         thread.setDaemon(true);
@@ -62,6 +59,8 @@ public final class SpotifyPlaybackBridge {
     private static volatile boolean busy;
     private static volatile String authUrl = "";
     private static volatile List<SpotifyTrack> searchResults = List.of();
+    private static volatile List<SpotifyDevice> devices = List.of();
+    private static volatile String selectedDeviceId = "";
 
     private SpotifyPlaybackBridge() { }
 
@@ -81,6 +80,48 @@ public final class SpotifyPlaybackBridge {
     public static String authUrl() { return authUrl; }
     public static boolean busy() { return busy; }
     public static List<SpotifyTrack> searchResults() { return searchResults; }
+    public static List<SpotifyDevice> devices() { return devices; }
+    public static String selectedDeviceId() { return selectedDeviceId; }
+
+    public static void refreshDevices() {
+        if (!connected() || busy) return;
+        busy = true;
+        request("GET", API + "/me/player/devices", null).whenComplete((json, error) -> {
+            try {
+                if (error != null) { status = "Gagal memuat perangkat: " + safeCause(error); return; }
+                JsonArray items = json.has("devices") && json.get("devices").isJsonArray()
+                        ? json.getAsJsonArray("devices") : new JsonArray();
+                ArrayList<SpotifyDevice> found = new ArrayList<>();
+                for (JsonElement element : items) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject item = element.getAsJsonObject();
+                    String id = value(item, "id");
+                    if (id.isBlank()) continue;
+                    boolean active = item.has("is_active") && item.get("is_active").getAsBoolean();
+                    String name = value(item, "name");
+                    String type = value(item, "type");
+                    found.add(new SpotifyDevice(id, name, type, active));
+                    if (active) selectedDeviceId = id;
+                }
+                devices = Collections.unmodifiableList(found);
+                status = found.size() + " perangkat Spotify ditemukan";
+            } finally { busy = false; }
+        });
+    }
+
+    public static void selectDevice(SpotifyDevice device) {
+        if (device == null || device.id().isBlank()) return;
+        JsonObject body = new JsonObject();
+        JsonArray ids = new JsonArray(); ids.add(device.id());
+        body.add("device_ids", ids);
+        body.addProperty("play", false);
+        busy = true;
+        request("PUT", API + "/me/player", body).whenComplete((ignored, error) -> {
+            busy = false;
+            if (error == null) { selectedDeviceId = device.id(); status = "Perangkat aktif: " + device.name(); }
+            else status = "Gagal memilih perangkat: " + safeCause(error);
+        });
+    }
     public static void searchTracks(String query) {
         if (query == null || query.isBlank() || !connected()) return;
         busy = true;
@@ -191,6 +232,7 @@ public final class SpotifyPlaybackBridge {
             return CompletableFuture.failedFuture(new IllegalArgumentException("Spotify track URI tidak valid"));
         }
         JsonObject body = new JsonObject();
+        if (!selectedDeviceId.isBlank()) body.addProperty("device_id", selectedDeviceId);
         JsonArray uris = new JsonArray();
         uris.add(spotifyUri);
         body.add("uris", uris);
@@ -212,22 +254,53 @@ public final class SpotifyPlaybackBridge {
             try {
                 String token = token();
                 if (token == null) throw new IllegalStateException("Spotify belum login");
-                HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(url))
-                        .timeout(Duration.ofSeconds(12)).header("Authorization", "Bearer " + token);
-                if (body != null) builder.header("Content-Type", "application/json")
-                        .method(method, HttpRequest.BodyPublishers.ofString(body.toString()));
-                else if (method.equals("GET")) builder.GET();
-                else builder.method(method, HttpRequest.BodyPublishers.noBody());
-                HttpResponse<String> response = HTTP.send(builder.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if (response.statusCode() == 204 || response.body().isBlank()) return new JsonObject();
-                if (response.statusCode() < 200 || response.statusCode() >= 300)
-                    throw new IllegalStateException("Spotify API HTTP " + response.statusCode() + ": " + response.body());
-                return JsonParser.parseString(response.body()).getAsJsonObject();
+                return httpJson(method, url, body, "Bearer " + token);
             } catch (Exception error) {
                 status = "Spotify: " + safe(error);
                 throw new RuntimeException(error);
             }
         }, IO);
+    }
+
+    private static JsonObject httpJson(String method, String url, JsonObject body, String authorization) throws Exception {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(12000);
+            connection.setRequestMethod(method);
+            connection.setRequestProperty("Authorization", authorization);
+            connection.setRequestProperty("Accept", "application/json");
+            if (body != null) {
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
+            }
+            int code = connection.getResponseCode();
+            if (code == 204) return new JsonObject();
+            InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+            String response = stream == null ? "" : readText(stream, 1_000_000);
+            if (code < 200 || code >= 300)
+                throw new IllegalStateException("Spotify API HTTP " + code + ": " + response);
+            return response.isBlank() ? new JsonObject() : JsonParser.parseString(response).getAsJsonObject();
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static String readText(InputStream input, int limit) throws Exception {
+        try (InputStream in = input; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0, count;
+            while ((count = in.read(buffer)) != -1 && total < limit) {
+                int accepted = Math.min(count, limit - total);
+                out.write(buffer, 0, accepted);
+                total += accepted;
+            }
+            return out.toString(StandardCharsets.UTF_8);
+        }
     }
 
     private static synchronized String token() throws Exception {
@@ -258,13 +331,27 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static JsonObject postForm(String url, String form) throws Exception {
-        HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(12))
-                .header("Content-Type", "application/x-www-form-urlencoded")
-                .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
-        HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-        if (response.statusCode() < 200 || response.statusCode() >= 300)
-            throw new IllegalStateException("Spotify token HTTP " + response.statusCode() + ": " + response.body());
-        return JsonParser.parseString(response.body()).getAsJsonObject();
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(url).openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(12000);
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+            connection.setRequestProperty("Accept", "application/json");
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(form.getBytes(StandardCharsets.UTF_8));
+            }
+            int code = connection.getResponseCode();
+            InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+            String response = stream == null ? "" : readText(stream, 1_000_000);
+            if (code < 200 || code >= 300)
+                throw new IllegalStateException("Spotify token HTTP " + code + ": " + response);
+            return JsonParser.parseString(response).getAsJsonObject();
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
     }
 
     private static synchronized void load() {
@@ -321,6 +408,8 @@ public final class SpotifyPlaybackBridge {
         return message == null || message.isBlank() ? cause.getClass().getSimpleName()
                 : message.length() > 120 ? message.substring(0, 120) : message;
     }
+    public record SpotifyDevice(String id, String name, String type, boolean active) { }
+
     public record SpotifyTrack(String uri, String title, String artist, long durationMs) {
         public String durationLabel() { long sec = Math.max(0, durationMs / 1000L); return String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60); }
     }
