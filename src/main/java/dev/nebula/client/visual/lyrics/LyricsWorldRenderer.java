@@ -31,6 +31,18 @@ public final class LyricsWorldRenderer {
                     return size() > 256;
                 }
             };
+    // Cache per-code-point glyph widths for outgoing cascade lines. The same
+    // line is rendered over multiple frames, so measuring every glyph each
+    // frame wastes CPU on mobile devices.
+    private static final Map<String, GlyphLayout> CASCADE_LAYOUT_CACHE =
+            new LinkedHashMap<>(128, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, GlyphLayout> eldest) {
+                    return size() > 128;
+                }
+            };
+
+    private record GlyphLayout(String[] glyphs, int[] widths) {}
     private static long lastFrameNanos;
     private static long lastTrackSampleNanos = -1L;
     private static String lastTrackKey = "";
@@ -296,12 +308,23 @@ public final class LyricsWorldRenderer {
                                         com.mojang.blaze3d.vertex.PoseStack matrices,
                                         Minecraft mc, String value, float progress, int baseOpacity) {
         if (value == null || value.isEmpty() || baseOpacity <= 0) return;
-        int count = value.codePointCount(0, value.length());
+        GlyphLayout layout = CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
+            int count = text.codePointCount(0, text.length());
+            String[] glyphs = new String[count];
+            int[] widths = new int[count];
+            int offset = 0;
+            for (int i = 0; i < count; i++) {
+                int next = text.offsetByCodePoints(offset, 1);
+                glyphs[i] = text.substring(offset, next);
+                widths[i] = mc.font.width(glyphs[i]);
+                offset = next;
+            }
+            return new GlyphLayout(glyphs, widths);
+        });
+        int count = layout.glyphs().length;
         int x = 0;
-        int start = 0;
         for (int i = 0; i < count; i++) {
-            int end = value.offsetByCodePoints(start, 1);
-            String character = value.substring(start, end);
+            String character = layout.glyphs()[i];
             // Each glyph starts falling a little after the previous one, producing
             // the source renderer's cascading exit rather than a rigid whole-line fade.
             float stagger = count <= 1 ? 0.0f : (float) i / count * 0.48f;
@@ -320,8 +343,7 @@ public final class LyricsWorldRenderer {
                 submit(queue, matrices, mc, character, withAlpha(0xFFBEB5D8, baseOpacity));
                 matrices.popPose();
             }
-            x += mc.font.width(character);
-            start = end;
+            x += layout.widths()[i];
         }
     }
 
