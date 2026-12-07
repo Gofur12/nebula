@@ -134,7 +134,7 @@ public final class LyricsPage {
         cy = ui.section("Bridge status", px, cy + 4, pw);
         ui.card(px, cy, pw, 43, 8, track != null);
         ui.text("Local endpoint", px + 8, cy + 6, Ui.DIM);
-        ui.text("127.0.0.1:3000/api/bridge/state", px + 8, cy + 21, Ui.TEXT);
+        ui.text("127.0.0.1:8765 (commands + track receiver)", px + 8, cy + 21, Ui.TEXT);
         cy += 50;
         cy = ui.paragraph("The media bridge is optional. If no compatible bridge is running in Zalith, the page stays idle and does not affect gameplay.",
                 px + 2, cy, pw - 4, Ui.DIM);
