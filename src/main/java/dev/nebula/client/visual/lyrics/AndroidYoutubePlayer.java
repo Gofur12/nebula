@@ -72,7 +72,9 @@ public final class AndroidYoutubePlayer {
                         new Class<?>[]{errorType}, listener((proxy, method, args) -> {
                             if (generation == GENERATION.get()) {
                                 playing = false;
+                                if (player == next) player = null;
                                 status = "Android audio error";
+                                release(next);
                             }
                             return true;
                         }));
@@ -95,9 +97,12 @@ public final class AndroidYoutubePlayer {
                 player = null;
                 release(previous);
                 player = next;
-                type.getMethod("prepareAsync").invoke(next);
+                // Publish buffering before prepareAsync: Android may invoke the
+                // prepared callback very quickly on cached or local streams.
                 status = "Buffering · " + track.title();
+                playing = false;
                 available = true;
+                type.getMethod("prepareAsync").invoke(next);
             } catch (Throwable error) {
                 release(next);
                 throw error;
