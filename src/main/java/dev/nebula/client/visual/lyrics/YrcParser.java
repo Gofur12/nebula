@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** Parser for NetEase YRC rich-sync lines and per-word timing tags. */
 public final class YrcParser {
     private static final Pattern LINE = Pattern.compile("^\\[(\\d+),(\\d+)\\](.*)$");
-    private static final Pattern WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^ (]*)");
+    private static final Pattern WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^()]*)");
     private static final Pattern OFFSET = Pattern.compile("(?i)\\[offset\\s*:\\s*([+-]?\\d+)\\]");
     private static final Pattern CREDITS = Pattern.compile(
             "(?i)\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*");
@@ -25,7 +25,7 @@ public final class YrcParser {
         }
 
         List<LyricLine> lines = new ArrayList<>();
-        for (String raw : input.replace("\\r", "").split("\\n")) {
+        for (String raw : input.replace("\r", "").split("\n")) {
             Matcher lineMatcher = LINE.matcher(raw.trim());
             if (!lineMatcher.matches()) continue;
             long start = Math.max(0L, parseLong(lineMatcher.group(1)) - offset);
