@@ -64,10 +64,11 @@ public final class LyricsWorldRenderer {
         matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
         matrices.scale(-0.025f * scale, -0.025f * scale, 0.025f * scale);
 
-        int lineWidth = lineWidth(mc, active);
+        int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(active.text());
         matrices.pushPose();
         matrices.translate(-lineWidth / 2.0f, -5.0f, 0.0f);
-        drawLine(queue, matrices, mc, active, position, accent);
+        if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, accent);
+        else submit(queue, matrices, mc, active.text(), accent);
         matrices.popPose();
 
         int nextIndex = document.activeIndex(position) + 1;
