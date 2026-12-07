@@ -103,6 +103,14 @@ public final class LyricsLookupService implements AutoCloseable {
                     ? LrcParser.parse(synced, source)
                     : parsePlain(plain, source);
 
+            // LyricsZymu 1.5 prefers NetEase rich-sync data when available,
+            // while retaining LRCLIB as the reliable fallback.
+            LyricsDocument netease = fetchNetease(track);
+            if (netease != null && !netease.isEmpty()
+                    && (document.isEmpty() || netease.wordSynchronized())) {
+                document = netease;
+            }
+
             if (document.isEmpty()) {
                 if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
                         "The provider returned no usable lyric lines"));
@@ -166,6 +174,79 @@ public final class LyricsLookupService implements AutoCloseable {
             }
         }
         return best;
+    }
+
+    private LyricsDocument fetchNetease(LyricsTrack track) {
+        try {
+            String searchUrl = "https://music.163.com/api/search/get?s="
+                    + encode((track.artist() + " " + track.title()).trim())
+                    + "&type=1&limit=10";
+            HttpResponse<String> search = getNetease(searchUrl);
+            if (search.statusCode() != 200 || search.body() == null) return null;
+            JsonObject root = JsonParser.parseString(search.body()).getAsJsonObject();
+            if (!root.has("result") || !root.get("result").isJsonObject()) return null;
+            JsonObject result = root.getAsJsonObject("result");
+            if (!result.has("songs") || !result.get("songs").isJsonArray()) return null;
+
+            long bestId = -1L;
+            long bestDuration = 0L;
+            double bestScore = Double.MAX_VALUE;
+            for (var element : result.getAsJsonArray("songs")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject song = element.getAsJsonObject();
+                String title = string(song, "name");
+                if (!similar(track.title(), title)) continue;
+                StringBuilder artists = new StringBuilder();
+                if (song.has("artists") && song.get("artists").isJsonArray()) {
+                    for (var artist : song.getAsJsonArray("artists")) {
+                        if (artist.isJsonObject()) artists.append(string(artist.getAsJsonObject(), "name")).append(' ');
+                    }
+                }
+                boolean artistMatch = track.artist().isBlank()
+                        || normalize(artists.toString()).contains(normalize(track.artist()));
+                if (!artistMatch) continue;
+                long duration = number(song, "duration");
+                long diff = track.durationMs() > 0L && duration > 0L
+                        ? Math.abs(track.durationMs() - duration) : 0L;
+                if (track.durationMs() > 0L && duration > 0L && diff > 3000L) continue;
+                double score = diff + (normalize(title).equals(normalize(track.title())) ? 0 : 20);
+                if (score < bestScore && song.has("id")) {
+                    bestScore = score;
+                    bestId = number(song, "id");
+                    bestDuration = duration;
+                }
+            }
+            if (bestId <= 0L) return null;
+
+            String lyricUrl = "https://music.163.com/api/song/lyric/v1?id=" + bestId
+                    + "&cp=false&tv=0&lv=1&rv=0&kv=1&yv=0&ytv=0&yrv=0";
+            HttpResponse<String> lyricResponse = getNetease(lyricUrl);
+            if (lyricResponse.statusCode() != 200 || lyricResponse.body() == null) return null;
+            JsonObject lyricRoot = JsonParser.parseString(lyricResponse.body()).getAsJsonObject();
+            if (lyricRoot.has("yrc") && lyricRoot.get("yrc").isJsonObject()) {
+                String yrc = string(lyricRoot.getAsJsonObject("yrc"), "lyric");
+                LyricsDocument rich = YrcParser.parse(yrc, bestDuration > 0L ? bestDuration : track.durationMs());
+                if (!rich.isEmpty()) return rich;
+            }
+            if (lyricRoot.has("lrc") && lyricRoot.get("lrc").isJsonObject()) {
+                String lrc = string(lyricRoot.getAsJsonObject("lrc"), "lyric");
+                LyricsDocument synced = LrcParser.parse(lrc, "NetEase");
+                if (!synced.isEmpty()) return synced;
+            }
+        } catch (Exception ignored) {
+            // NetEase is an optional provider; keep LRCLIB/cache results if it is unavailable.
+        }
+        return null;
+    }
+
+    private HttpResponse<String> getNetease(String url) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(7))
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36")
+                .header("Referer", "https://music.163.com/")
+                .header("Cookie", "appver=1.5.0.75771; os=pc")
+                .GET().build();
+        return http.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
     }
 
     private HttpResponse<String> get(String url) throws Exception {
