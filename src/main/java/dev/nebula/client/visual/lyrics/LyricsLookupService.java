@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.regex.Pattern;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class LyricsLookupService implements AutoCloseable {
     private static final String API = "https://lrclib.net/api";
     private static final long MAX_DURATION_MS = 15 * 60 * 1000L;
+    private static final Pattern SPEED_VARIANT = Pattern.compile("(?i)\\b(sped\\s*up|speed\\s*up|slowed(?:\\s*(?:down|\\+|and|&)\\s*reverb)?|nightcore|daycore)\\b");
 
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(4))
@@ -107,6 +109,13 @@ public final class LyricsLookupService implements AutoCloseable {
                 document = !synced.isBlank()
                         ? LrcParser.parse(synced, "LRCLIB")
                         : parsePlain(plain, "LRCLIB");
+            }
+
+            // LyricsZymu 1.5 has a dedicated speed-variant path: find the original
+            // recording and scale every line/word timestamp to the current track duration.
+            if (SPEED_VARIANT.matcher(track.title()).find()) {
+                LyricsDocument stretched = fetchSpeedStretched(track);
+                if (stretched != null && !stretched.isEmpty()) document = stretched;
             }
 
             // LyricsZymu 1.5 prefers NetEase rich-sync data when available,
@@ -197,6 +206,64 @@ public final class LyricsLookupService implements AutoCloseable {
             }
         }
         return best;
+    }
+
+    private LyricsDocument fetchSpeedStretched(LyricsTrack track) {
+        if (track.durationMs() <= 0L) return null;
+        try {
+            String originalTitle = canonicalTitle(track.title());
+            String originalArtist = canonicalArtist(track.artist());
+            String query = API + "/search?track_name=" + encode(originalTitle)
+                    + (originalArtist.isBlank() ? "" : "&artist_name=" + encode(originalArtist));
+            HttpResponse<String> response = get(query);
+            if (response.statusCode() != 200 || response.body() == null
+                    || !response.body().trim().startsWith("[")) return null;
+
+            JsonObject best = null;
+            double bestScore = Double.MAX_VALUE;
+            double bestRatio = 1.0;
+            for (var item : JsonParser.parseString(response.body()).getAsJsonArray()) {
+                if (!item.isJsonObject()) continue;
+                JsonObject candidate = item.getAsJsonObject();
+                String candidateTitle = string(candidate, "trackName");
+                String candidateArtist = string(candidate, "artistName");
+                String synced = string(candidate, "syncedLyrics");
+                long sourceDuration = Math.round(number(candidate, "duration") * 1000.0);
+                if (synced.isBlank() || sourceDuration <= 0L
+                        || SPEED_VARIANT.matcher(candidateTitle).find()) continue;
+                String expected = normalize(originalTitle);
+                String actual = normalize(candidateTitle);
+                String artist = normalize(originalArtist);
+                String actualArtist = normalize(candidateArtist);
+                if (expected.isBlank() || !(actual.equals(expected)
+                        || actual.startsWith(expected) || expected.startsWith(actual))) continue;
+                if (!artist.isBlank() && !(actualArtist.contains(artist) || artist.contains(actualArtist))) continue;
+                double ratio = (double) track.durationMs() / sourceDuration;
+                if (ratio < 0.55 || ratio > 1.6) continue;
+                double score = (actual.equals(expected) ? 0.0 : 10.0)
+                        + (artist.isBlank() || actualArtist.equals(artist) ? 0.0 : 2.0);
+                if (score < bestScore) {
+                    best = candidate;
+                    bestScore = score;
+                    bestRatio = ratio;
+                }
+            }
+            if (best == null) return null;
+            LyricsDocument source = LrcParser.parse(string(best, "syncedLyrics"), "LRCLIB");
+            if (source.isEmpty() || !source.synchronizedLyrics()) return null;
+            List<LyricLine> scaled = new ArrayList<>(source.lines().size());
+            for (LyricLine line : source.lines()) {
+                List<LyricWord> words = new ArrayList<>(line.words().size());
+                for (LyricWord word : line.words()) {
+                    words.add(new LyricWord(Math.round(word.startMs() * bestRatio),
+                            Math.round(word.endMs() * bestRatio), word.text()));
+                }
+                scaled.add(new LyricLine(Math.round(line.timeMs() * bestRatio), line.text(), words));
+            }
+            return new LyricsDocument(scaled, "LRCLIB (stretched)", true);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     private LyricsDocument fetchNetease(LyricsTrack track) {
