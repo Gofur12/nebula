@@ -259,7 +259,8 @@ public final class LyricsWorldRenderer {
     private static void drawFoxWisps(OrderedSubmitNodeCollector queue,
                                      com.mojang.blaze3d.vertex.PoseStack matrices,
                                      Minecraft mc, long nowNanos, int opacity, int lineWidth) {
-        final int moteCount = 6;
+        // Four motes retain the orbiting ambience while reducing per-frame text submissions on mobile GPUs.
+        final int moteCount = 4;
         float phase = nowNanos / 850_000_000.0f;
         float spread = Math.max(30.0f, Math.min(92.0f, lineWidth * 0.5f + 24.0f));
         for (int i = 0; i < moteCount; i++) {
@@ -440,21 +441,20 @@ public final class LyricsWorldRenderer {
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
         var orderedText = Component.literal(value).getVisualOrderText();
-        // A restrained four-direction dark keyline keeps lyrics readable against
-        // bright skies, snow and block textures without a shader or render pass.
+        // Two diagonal keyline passes preserve edge contrast at half the old
+        // outline submission cost, which matters when rendering per-character karaoke.
         int outlineAlpha = Math.min(150, Math.round(((color >>> 24) & 255) * 0.58f));
         if (outlineAlpha > 0) {
             int outline = withAlpha(0xFF171020, outlineAlpha);
             float edge = 0.72f;
-            submitOffset(queue, matrices, orderedText, -edge, 0.0f, outline);
-            submitOffset(queue, matrices, orderedText, edge, 0.0f, outline);
-            submitOffset(queue, matrices, orderedText, 0.0f, -edge, outline);
-            submitOffset(queue, matrices, orderedText, 0.0f, edge, outline);
+            submitOffset(queue, matrices, orderedText, -edge, -edge, outline);
+            submitOffset(queue, matrices, orderedText, edge, edge, outline);
         }
-        // Keep the violet halo subtle; the keyline, not the glow, carries contrast.
-        if (worldGlowAlpha > 0) {
+        // Skip halo submissions for single glyphs (character reveals and wisps);
+        // keep it for words and full lyric strings where the glow is perceptible.
+        if (worldGlowAlpha > 0 && value.codePointCount(0, value.length()) > 1) {
             submitOffset(queue, matrices, orderedText, 0.45f, 0.35f,
-                    withAlpha(worldGlowColor, Math.min(worldGlowAlpha, 48)));
+                    withAlpha(worldGlowColor, Math.min(worldGlowAlpha, 40)));
         }
         queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
