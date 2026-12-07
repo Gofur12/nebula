@@ -6,7 +6,7 @@ import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Compact, optional synchronized-lyrics overlay rendered through Fabric's HUD registry. */
+/** Lyrics HUD renderer with the nine style identities used by LyricsZymu. */
 public final class LyricsHudRenderer {
     private LyricsHudRenderer() {}
 
@@ -23,48 +23,106 @@ public final class LyricsHudRenderer {
 
         LyricsDocument document = result.document();
         long position = track.positionNowMs();
-        String current;
+        LyricLine activeLine = document.synchronizedLyrics() ? document.activeLine(position) : null;
+        if (document.synchronizedLyrics() && activeLine == null) return;
+        String current = activeLine != null ? activeLine.text() : document.lines().get(0).text();
         String next = "";
-        LyricLine activeLine = null;
-        if (document.synchronizedLyrics()) {
+        if (activeLine != null) {
             int active = document.activeIndex(position);
-            if (active < 0) return;
-            activeLine = document.lines().get(active);
-            current = activeLine.text();
             if (active + 1 < document.lines().size()) next = document.lines().get(active + 1).text();
-        } else {
-            current = document.lines().get(0).text();
-            if (document.lines().size() > 1) next = document.lines().get(1).text();
+        } else if (document.lines().size() > 1) {
+            next = document.lines().get(1).text();
         }
-
-        int screenWidth = graphics.guiWidth();
-        int maxWidth = Math.max(80, screenWidth - 28);
-        String title = track.title();
-        String line = mc.font.plainSubstrByWidth(current, maxWidth - 24);
-        String following = next.isBlank() ? "" : mc.font.plainSubstrByWidth(next, maxWidth - 24);
-        int currentWidth = activeLine != null && activeLine.wordSynchronized()
-                ? wordLineWidth(mc, activeLine.words()) : mc.font.width(line);
-        int width = Math.min(maxWidth, Math.max(mc.font.width(title), currentWidth) + 24);
-        if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, mc.font.width(following) + 24));
-        int height = following.isBlank() ? 38 : 49;
-        int x = (screenWidth - width) / 2;
-        int y = Math.max(8, graphics.guiHeight() - 88 - height);
 
         NebulaConfig cfg = NebulaConfig.get();
-        int accent = 0xFFB69CFF;
+        String style = normalizeStyle(cfg.lyricsStyle);
+        int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
+        float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
+        int screenWidth = graphics.guiWidth();
+        int maxWidth = Math.max(80, screenWidth - 28);
+        String title = mc.font.plainSubstrByWidth(track.title(), maxWidth - 20);
+        String line = mc.font.plainSubstrByWidth(current, (int)((maxWidth - 24) / scale));
+        String following = next.isBlank() ? "" : mc.font.plainSubstrByWidth(next, (int)((maxWidth - 24) / scale));
+        int lineWidth = activeLine != null && activeLine.wordSynchronized()
+                ? wordLineWidth(mc, activeLine.words()) : mc.font.width(line);
+        int width = Math.min(maxWidth, Math.max(mc.font.width(title), (int)(lineWidth * scale)) + 24);
+        if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, (int)(mc.font.width(following) * scale) + 24));
+        int height = following.isBlank() ? 38 : 50;
+        float pulse = cfg.lyricsStyleAnimation ? (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 260.0)) : 0.5f;
+        int x = (screenWidth - width) / 2;
+        int y = Math.max(8, graphics.guiHeight() - 88 - height);
         int alpha = cfg.hudTransparency <= 0 ? 0xD8 : Math.max(0x50, Math.min(0xE8, 0xE8 - cfg.hudTransparency));
-        graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x101329);
-        graphics.fill(x, y, x + width, y + 2, accent);
-        graphics.drawString(mc.font, mc.font.plainSubstrByWidth(title, width - 16),
-                x + 8, y + 6, 0xFFB9B0D8, true);
+
+        switch (style) {
+            case "FLOATING" -> {
+                y -= 12;
+                graphics.fill(x + 3, y + 3, x + width + 3, y + height + 3, 0x55000000);
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x17142B);
+                graphics.fill(x, y, x + 3, y + height, accent);
+            }
+            case "SCREEN" -> {
+                y = Math.max(10, graphics.guiHeight() / 2 - height / 2);
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x080812);
+                graphics.fill(x, y + height - 2, x + width, y + height, accent);
+            }
+            case "WALL" -> {
+                x = 12;
+                y = graphics.guiHeight() / 2 - height / 2;
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x11111D);
+                graphics.fill(x, y, x + width, y + 2, accent);
+            }
+            case "WORLD_3D" -> {
+                // HUD-safe fallback; the dedicated world-space renderer is a separate porting stage.
+                y = Math.max(8, graphics.guiHeight() / 2 + 34);
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x101329);
+                graphics.fill(x, y, x + width, y + 2, accent);
+            }
+            case "KINETIC" -> {
+                int offset = (int)(Math.sin(System.currentTimeMillis() / 145.0) * 3.0);
+                y += offset;
+                graphics.fill(x - 5, y - 3, x + width + 5, y + height + 3, (alpha << 24) | 0x171025);
+                graphics.fill(x, y, x + Math.max(5, (int)(width * pulse)), y + 2, accent);
+            }
+            case "COLLAGE_POP" -> {
+                y -= 7;
+                graphics.fill(x - 4, y - 3, x + width + 4, y + height + 3, 0xD8F6E8FF);
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x25152E);
+                graphics.fill(x + 4, y + 4, x + 7, y + height - 4, accent);
+            }
+            case "STICKER_PULSE" -> {
+                graphics.fill(x - 4, y - 4, x + width + 4, y + height + 4, 0xEFFFFFFF);
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x24182E);
+                graphics.fill(x + width - 5, y + 5, x + width - 2, y + 8, accent);
+            }
+            case "SPARKLE_DRIFT" -> {
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x11132A);
+                int sx = x + 6 + (int)((System.currentTimeMillis() / 37L) % Math.max(1, width - 12));
+                graphics.fill(sx, y + 3, sx + 2, y + 5, 0xFFFFFFFF);
+                graphics.fill(x, y + height - 2, x + width, y + height, accent);
+            }
+            default -> {
+                graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x101329);
+                graphics.fill(x, y, x + width, y + 2, accent);
+            }
+        }
+
+        int titleColor = style.equals("COLLAGE_POP") ? 0xFFFFE8F7 : 0xFFB9B0D8;
+        graphics.drawString(mc.font, title, x + 8, y + 6, titleColor, true);
         if (activeLine != null && activeLine.wordSynchronized()) {
-            drawWordLine(graphics, mc, activeLine, position, x + 8, y + 18);
+            drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent);
         } else {
-            graphics.drawString(mc.font, line, x + 8, y + 18, 0xFFFFFFFF, true);
+            graphics.drawString(mc.font, line, x + 8, y + 19, 0xFFFFFFFF, true);
         }
-        if (!following.isBlank()) {
-            graphics.drawString(mc.font, following, x + 8, y + 32, 0xFF9D9AAF, true);
-        }
+        if (!following.isBlank()) graphics.drawString(mc.font, following, x + 8, y + 34, 0xFF9D9AAF, true);
+    }
+
+    private static String normalizeStyle(String style) {
+        if (style == null) return "SKY";
+        return switch (style.toUpperCase(java.util.Locale.ROOT)) {
+            case "FLOATING", "SCREEN", "WALL", "WORLD_3D", "KINETIC", "COLLAGE_POP",
+                    "STICKER_PULSE", "SPARKLE_DRIFT" -> style.toUpperCase(java.util.Locale.ROOT);
+            default -> "SKY";
+        };
     }
 
     private static int wordLineWidth(Minecraft mc, java.util.List<LyricWord> words) {
@@ -79,13 +137,13 @@ public final class LyricsHudRenderer {
     }
 
     private static void drawWordLine(GuiGraphics graphics, Minecraft mc, LyricLine line,
-                                     long position, int x, int y) {
+                                     long position, int x, int y, int accent) {
         int active = line.activeWordIndex(position);
         LyricWord previous = null;
         for (int i = 0; i < line.words().size(); i++) {
             LyricWord word = line.words().get(i);
             if (previous != null && needsWordSpace(previous.text(), word.text())) x += mc.font.width(" ");
-            int color = i == active ? 0xFFFFFFFF : 0xFF8E8BA4;
+            int color = i == active ? accent : 0xFF8E8BA4;
             graphics.drawString(mc.font, word.text(), x, y, color, true);
             x += mc.font.width(word.text());
             previous = word;
