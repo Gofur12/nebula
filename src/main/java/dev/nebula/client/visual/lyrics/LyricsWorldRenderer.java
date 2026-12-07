@@ -73,6 +73,8 @@ public final class LyricsWorldRenderer {
         boolean samePlaybackTrack = trackKey.equals(lastPlaybackTrackKey);
         boolean seekedBackward = samePlaybackTrack && lastPlaybackPositionMs >= 0L
                 && position + 650L < lastPlaybackPositionMs;
+        boolean seekedForward = samePlaybackTrack && lastPlaybackPositionMs >= 0L
+                && position > lastPlaybackPositionMs + 1_400L;
         if (seekedBackward) {
             lastRenderedLineKey = "";
             outgoingLineText = "";
@@ -96,14 +98,17 @@ public final class LyricsWorldRenderer {
         LyricLine active = document.lines().get(activeIndex);
         String lineKey = track.identityKey() + ":" + activeIndex;
         if (!lineKey.equals(lastRenderedLineKey)) {
-            if (!lastRenderedLineKey.isEmpty() && lastRenderedLineKey.startsWith(track.identityKey() + ":")) {
+            if (!seekedForward && !lastRenderedLineKey.isEmpty()
+                    && lastRenderedLineKey.startsWith(track.identityKey() + ":")) {
                 outgoingLineText = previousLineText;
             } else {
+                // A large forward seek should not animate an obsolete line from
+                // before the seek; settle directly on the line at the new position.
                 outgoingLineText = "";
             }
             previousLineText = active.text();
             lastRenderedLineKey = lineKey;
-            lineTransitionStartedNanos = nowNanos;
+            lineTransitionStartedNanos = seekedForward ? nowNanos - 180_000_000L : nowNanos;
         } else {
             previousLineText = active.text();
         }
