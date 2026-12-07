@@ -302,7 +302,7 @@ public final class LyricsWorldRenderer {
 
         // Small orbiting light wisps echo LyricsZymu's fox-wisp ambience.
         // Keep the effect deterministic and text-queue based for Mobile GL compatibility.
-        if (track.playing() && cfg.lyricsStyleAnimation && opacity > 8) {
+        if (track.playing() && cfg.lyricsFoxWisps && cfg.lyricsStyleAnimation && opacity > 8) {
             drawFoxWisps(queue, matrices, mc, nowNanos, opacity, lineWidth);
         }
 
