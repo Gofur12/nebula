@@ -232,6 +232,24 @@ public final class LyricsPage {
                 px + 2, cy, pw - 4, Ui.DIM);
         cy += 5;
 
+        List<dev.nebula.client.visual.lyrics.LyricsMobileBridge.TrackHistory> history =
+                NebulaClient.lyricsMobileBridge().history();
+        cy = ui.section("Recently played", px, cy + 3, pw);
+        if (history.isEmpty()) {
+            cy = ui.paragraph("Tracks will appear here as your Android media session changes.",
+                    px + 2, cy, pw - 4, Ui.DIM);
+        } else {
+            int shown = Math.min(5, history.size());
+            for (int i = 0; i < shown; i++) {
+                var item = history.get(i);
+                ui.card(px, cy, pw, 30, 7, false);
+                ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 5, Ui.TEXT);
+                String subtitle = item.artist().isBlank() ? item.source() : item.artist();
+                ui.text(ui.fit(subtitle, pw - 16), px + 8, cy + 18, Ui.DIM);
+                cy += 34;
+            }
+        }
+
         ui.endScroll(id, x, y, w, h, cy);
     }
 
