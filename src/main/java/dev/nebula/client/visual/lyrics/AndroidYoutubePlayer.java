@@ -78,6 +78,19 @@ public final class AndroidYoutubePlayer {
                         }));
                 type.getMethod("setOnErrorListener", errorType).invoke(next, errorListener);
 
+                Class<?> completionType = Class.forName("android.media.MediaPlayer$OnCompletionListener");
+                Object completionListener = Proxy.newProxyInstance(completionType.getClassLoader(),
+                        new Class<?>[]{completionType}, listener((proxy, method, args) -> {
+                            if (generation == GENERATION.get()) {
+                                playing = false;
+                                player = null;
+                                status = "Finished · YouTube Music";
+                                invoke(next, "release");
+                            }
+                            return null;
+                        }));
+                type.getMethod("setOnCompletionListener", completionType).invoke(next, completionListener);
+
                 Object previous = player;
                 player = null;
                 release(previous);
