@@ -262,7 +262,7 @@ public final class LyricsWorldRenderer {
             matrices.popPose();
         }
 
-        int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(LyricsText.display(active.text()));
+        int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : LyricsText.width(mc, active.text());
         matrices.pushPose();
         matrices.translate(-lineWidth / 2.0f, 8.0f - lineTransition * 3.0f, 0.0f);
         int incomingOpacity = Math.round(opacity * lineTransition);
@@ -276,7 +276,7 @@ public final class LyricsWorldRenderer {
 
         String title = track.title();
         if (title.length() > 64) title = title.substring(0, 61) + "...";
-        int titleWidth = mc.font.width(title);
+        int titleWidth = LyricsText.width(mc, title);
         matrices.pushPose();
         matrices.translate(-titleWidth / 2.0f, -19.0f, 0.0f);
         // Keep the track title in sync with the lyric's pause/resume fade.
@@ -319,7 +319,9 @@ public final class LyricsWorldRenderer {
     }
 
     private static GlyphLayout glyphLayout(Minecraft mc, String value) {
-        return CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
+        String cacheKey = NebulaConfig.get().lyricsFontId + ":" + value;
+        return CASCADE_LAYOUT_CACHE.computeIfAbsent(cacheKey, ignored -> {
+            String text = value;
             int count = text.codePointCount(0, text.length());
             String[] glyphs = new String[count];
             int[] widths = new int[count];
@@ -328,7 +330,7 @@ public final class LyricsWorldRenderer {
             for (int i = 0; i < count; i++) {
                 int next = text.offsetByCodePoints(offset, 1);
                 glyphs[i] = text.substring(offset, next);
-                widths[i] = mc.font.width(glyphs[i]);
+                widths[i] = LyricsText.width(mc, glyphs[i]);
                 totalWidth += widths[i];
                 offset = next;
             }
@@ -429,13 +431,13 @@ public final class LyricsWorldRenderer {
                                  com.mojang.blaze3d.vertex.PoseStack matrices,
                                  Minecraft mc, LyricLine line, long position, int accent, int opacity) {
         int x = 0;
-        int spaceWidth = mc.font.width(" ");
+        int spaceWidth = LyricsText.width(mc, " ");
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
             String value = LyricsText.display(word.text());
             if (previous != null && needsSpace(previous.text(), value)) x += spaceWidth;
 
-            int wordWidth = mc.font.width(value);
+            int wordWidth = LyricsText.width(mc, value);
             float wordProgress = word.endMs() > word.startMs()
                     ? Math.max(0.0f, Math.min(1.0f,
                     (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())))
@@ -447,7 +449,7 @@ public final class LyricsWorldRenderer {
             // Reuse the measured word width at either endpoint; only measure a
             // substring while the karaoke fill is actually crossing the word.
             int sungWidth = split == 0 ? 0 : split == value.length()
-                    ? wordWidth : mc.font.width(sung);
+                    ? wordWidth : LyricsText.width(mc, sung);
 
             // Give each word a brief onset pulse, then let it settle at its
             // normal size while karaoke highlighting continues across the word.
@@ -473,8 +475,9 @@ public final class LyricsWorldRenderer {
                                com.mojang.blaze3d.vertex.PoseStack matrices,
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
+        String cacheKey = NebulaConfig.get().lyricsFontId + ":" + value;
         FormattedCharSequence orderedText = TEXT_CACHE.computeIfAbsent(
-                value, text -> Component.literal(text).getVisualOrderText());
+                cacheKey, ignored -> LyricsText.component(value).getVisualOrderText());
         // Two diagonal keyline passes preserve edge contrast at half the old
         // outline submission cost, which matters when rendering per-character karaoke.
         int codePointCount = value.codePointCount(0, value.length());
