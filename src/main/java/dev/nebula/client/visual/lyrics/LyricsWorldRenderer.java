@@ -360,16 +360,24 @@ public final class LyricsWorldRenderer {
             }
             String sung = value.substring(0, split);
             String pending = value.substring(split);
+            int wordWidth = mc.font.width(value);
+            float wordProgress = word.endMs() > word.startMs()
+                    ? Math.max(0.0f, Math.min(1.0f,
+                    (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())))
+                    : (position >= word.endMs() ? 1.0f : 0.0f);
+            // A restrained pop at the start of each timed word mirrors the
+            // source's kinetic lyric emphasis without shifting its layout.
+            float pop = wordProgress > 0.0f && wordProgress < 1.0f
+                    ? 1.0f + (float) Math.sin(wordProgress * Math.PI) * 0.075f : 1.0f;
             matrices.pushPose();
-            matrices.translate(x, 0.0f, 0.0f);
+            matrices.translate(x + wordWidth * 0.5f, 0.0f, 0.0f);
+            matrices.scale(pop, pop, 1.0f);
+            matrices.translate(-wordWidth * 0.5f, 0.0f, 0.0f);
             submit(queue, matrices, mc, sung, accent);
-            matrices.popPose();
-            x += mc.font.width(sung);
-            matrices.pushPose();
-            matrices.translate(x, 0.0f, 0.0f);
+            matrices.translate(mc.font.width(sung), 0.0f, 0.0f);
             submit(queue, matrices, mc, pending, withAlpha(0xFFE4E0F4, opacity));
             matrices.popPose();
-            x += mc.font.width(pending);
+            x += wordWidth;
             previous = word;
         }
     }
