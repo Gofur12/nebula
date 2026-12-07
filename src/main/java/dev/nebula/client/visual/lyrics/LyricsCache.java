@@ -32,7 +32,15 @@ public final class LyricsCache {
             List<LyricLine> lines = new ArrayList<>();
             for (Line line : entry.lines) {
                 if (line != null && line.text != null && !line.text.isBlank() && line.startMs >= 0L) {
-                    lines.add(new LyricLine(line.startMs, line.text));
+                    List<LyricWord> words = new ArrayList<>();
+                if (line.words != null) {
+                    for (Word word : line.words) {
+                        if (word != null && word.text != null && !word.text.isBlank()) {
+                            words.add(new LyricWord(word.startMs, word.endMs, word.text));
+                        }
+                    }
+                }
+                lines.add(new LyricLine(line.startMs, line.text, words));
                 }
             }
             if (lines.isEmpty()) return null;
@@ -54,6 +62,16 @@ public final class LyricsCache {
                 Line line = new Line();
                 line.startMs = lyric.timeMs();
                 line.text = lyric.text();
+                if (lyric.wordSynchronized()) {
+                    line.words = new ArrayList<>();
+                    for (LyricWord lyricWord : lyric.words()) {
+                        Word word = new Word();
+                        word.startMs = lyricWord.startMs();
+                        word.endMs = lyricWord.endMs();
+                        word.text = lyricWord.text();
+                        line.words.add(word);
+                    }
+                }
                 entry.lines.add(line);
             }
             Path file = cacheFile(track);
@@ -87,6 +105,13 @@ public final class LyricsCache {
 
     private static final class Line {
         long startMs;
+        String text = "";
+        List<Word> words;
+    }
+
+    private static final class Word {
+        long startMs;
+        long endMs;
         String text = "";
     }
 }
