@@ -53,7 +53,7 @@ public final class LyricsHudRenderer {
                 ? LyricsText.width(mc, " ") : 0;
         int lineWidth = activeLine != null && activeLine.wordSynchronized()
                 ? wordLineWidth(mc, activeLine.words(), lyricSpaceWidth) : LyricsText.width(mc, line);
-        int width = Math.min(maxWidth, Math.max(mc.font.width(title), (int)(lineWidth * scale)) + 24);
+        int width = Math.min(maxWidth, Math.max(LyricsText.width(mc, title), (int)(lineWidth * scale)) + 24);
         if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, (int)(LyricsText.width(mc, following) * scale) + 24));
         int height = following.isBlank() ? 38 : 50;
         boolean kineticStyle = "KINETIC".equals(style);
@@ -186,7 +186,7 @@ public final class LyricsHudRenderer {
             }
             if (!pending.isEmpty()) {
                 graphics.drawString(mc.font, LyricsText.component(pending), x, y, 0xFF8E8BA4, true);
-                x += mc.font.width(pending);
+                x += LyricsText.width(mc, pending);
             }
             previous = word;
             previousCjk = currentCjk;
