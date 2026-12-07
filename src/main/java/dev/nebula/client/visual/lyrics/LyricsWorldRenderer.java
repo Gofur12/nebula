@@ -352,30 +352,34 @@ public final class LyricsWorldRenderer {
                                              Minecraft mc, String value, long elapsedMs,
                                              int totalWidth, int color, int opacity) {
         if (value == null || value.isEmpty() || elapsedMs <= 0L || opacity <= 0) return;
-        int count = value.codePointCount(0, value.length());
+        GlyphLayout layout = CASCADE_LAYOUT_CACHE.computeIfAbsent(value, text -> {
+            int count = text.codePointCount(0, text.length());
+            String[] glyphs = new String[count];
+            int[] widths = new int[count];
+            int offset = 0;
+            for (int i = 0; i < count; i++) {
+                int next = text.offsetByCodePoints(offset, 1);
+                glyphs[i] = text.substring(offset, next);
+                widths[i] = mc.font.width(glyphs[i]);
+                offset = next;
+            }
+            return new GlyphLayout(glyphs, widths);
+        });
+        int count = layout.glyphs().length;
         long duration = Math.max(75L, Math.min(200L, count * 12L));
         float progress = Math.min(1.0f, (float) elapsedMs / duration);
         float visibleCount = count * progress;
-        long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
         int complete = Math.min(count, (int) visibleCount);
         float partial = visibleCount - complete;
         int visibleWidth = 0;
-        int scanOffset = 0;
-        for (int i = 0; i < complete; i++) {
-            int end = value.offsetByCodePoints(scanOffset, 1);
-            visibleWidth += mc.font.width(value.substring(scanOffset, end));
-            scanOffset = end;
-        }
-        if (complete < count && partial > 0.0f) {
-            int end = value.offsetByCodePoints(scanOffset, 1);
-            visibleWidth += mc.font.width(value.substring(scanOffset, end));
-        }
+        for (int i = 0; i < complete; i++) visibleWidth += layout.widths()[i];
+        if (complete < count && partial > 0.0f) visibleWidth += layout.widths()[complete];
+
         int x = Math.round((totalWidth - visibleWidth) * 0.5f);
-        int glyphStart = 0;
+        long characterDelayMs = Math.max(1L, duration / Math.max(1, count));
         for (int i = 0; i < complete; i++) {
-            int end = value.offsetByCodePoints(glyphStart, 1);
-            String glyph = value.substring(glyphStart, end);
-            int glyphWidth = mc.font.width(glyph);
+            String glyph = layout.glyphs()[i];
+            int glyphWidth = layout.widths()[i];
             long characterAgeMs = elapsedMs - i * characterDelayMs;
             float pulse = characterAgeMs >= 0L && characterAgeMs < 70L
                     ? (float) Math.sin((characterAgeMs / 70.0f) * Math.PI) : 0.0f;
@@ -389,12 +393,10 @@ public final class LyricsWorldRenderer {
             submit(queue, matrices, mc, glyph, color);
             matrices.popPose();
             x += glyphWidth;
-            glyphStart = end;
         }
         if (complete < count && partial > 0.0f) {
-            int end = value.offsetByCodePoints(glyphStart, 1);
-            String glyph = value.substring(glyphStart, end);
-            int glyphWidth = mc.font.width(glyph);
+            String glyph = layout.glyphs()[complete];
+            int glyphWidth = layout.widths()[complete];
             float pop = 0.72f + 0.28f * partial;
             matrices.pushPose();
             matrices.translate(x + glyphWidth * (1.0f - pop) * 0.5f, -2.0f * (1.0f - partial), 0.0f);
