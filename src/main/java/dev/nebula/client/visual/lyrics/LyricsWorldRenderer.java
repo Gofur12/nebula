@@ -82,9 +82,20 @@ public final class LyricsWorldRenderer {
                 : Math.min(0.10f, Math.max(0.0f, (nowNanos - lastFrameNanos) / 1_000_000_000.0f));
         lastFrameNanos = nowNanos;
         String trackKey = track.identityKey();
-        if (!trackKey.equals(lastTrackKey) || track.sampledAtNanos() < lastTrackSampleNanos) {
+        boolean trackChanged = !trackKey.equals(lastTrackKey);
+        boolean sampleRewound = track.sampledAtNanos() < lastTrackSampleNanos;
+        if (trackChanged || sampleRewound) {
             playbackFade = 0.0f;
             lastTrackKey = trackKey;
+        }
+        if (trackChanged) {
+            // Never carry a previous song's transition or reveal state into
+            // the next track; the first line should enter cleanly.
+            lastRenderedLineKey = "";
+            outgoingLineText = "";
+            previousLineText = "";
+            lastPlaybackTrackKey = "";
+            lastPlaybackPositionMs = -1L;
         }
         lastTrackSampleNanos = track.sampledAtNanos();
         float targetFade = track.playing() ? 1.0f : 0.0f;
@@ -121,7 +132,7 @@ public final class LyricsWorldRenderer {
         }
         if (activeIndex < 0 || activeIndex >= document.lines().size()) return;
         LyricLine active = document.lines().get(activeIndex);
-        String lineKey = track.identityKey() + ":" + activeIndex;
+        String lineKey = trackKey + ":" + activeIndex;
         if (!lineKey.equals(lastRenderedLineKey)) {
             if (!seekedForward && !lastRenderedLineKey.isEmpty()
                     && lastRenderedLineKey.startsWith(track.identityKey() + ":")) {
