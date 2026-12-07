@@ -1,0 +1,140 @@
+package dev.nebula.client.visual.lyrics;
+
+import dev.nebula.client.NebulaClient;
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.runtime.NebulaFeatureRuntime;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+
+/**
+ * Camera-facing lyric text submitted through Minecraft's 1.21.11 world render queue.
+ * No direct OpenGL state or render-pass manipulation is used.
+ */
+public final class LyricsWorldRenderer {
+    private static final int FULL_BRIGHT = 0x00F000F0;
+
+    private LyricsWorldRenderer() {}
+
+    public static void render(WorldRenderContext context) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.options.hideGui
+                || !NebulaFeatureRuntime.enabled("lyrics_hud")) return;
+
+        NebulaConfig cfg = NebulaConfig.get();
+        if (!"WORLD_3D".equalsIgnoreCase(cfg.lyricsStyle)) return;
+
+        LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
+        if (track == null || track.isEmpty()) return;
+        LyricsLookupResult lookup = NebulaClient.lyricsLookup().latest();
+        if (lookup == null || !track.identityKey().equals(lookup.trackKey())
+                || lookup.document() == null || lookup.document().isEmpty()) return;
+
+        LyricsDocument document = lookup.document();
+        if (!document.synchronizedLyrics()) return;
+
+        long position = track.positionNowMs();
+        LyricLine active = document.activeLine(position);
+        if (active == null) return;
+
+        Camera camera = mc.gameRenderer.getMainCamera();
+        if (camera == null || !camera.isInitialized()) return;
+
+        Vec3 cameraPos = camera.position();
+        org.joml.Vector3fc forward = camera.forwardVector();
+        double distance = 4.2;
+        Vec3 anchor = cameraPos.add(forward.x() * distance,
+                forward.y() * distance - 0.12, forward.z() * distance);
+
+        float bob = cfg.lyricsStyleAnimation
+                ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
+        int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
+        float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
+
+        var matrices = context.matrices();
+        SubmitNodeCollector queue = context.commandQueue().order(0);
+        matrices.pushPose();
+        matrices.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y + bob,
+                anchor.z - cameraPos.z);
+        matrices.mulPose(camera.rotation());
+        matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
+        matrices.scale(-0.025f * scale, -0.025f * scale, 0.025f * scale);
+
+        int lineWidth = lineWidth(mc, active);
+        matrices.pushPose();
+        matrices.translate(-lineWidth / 2.0f, -5.0f, 0.0f);
+        drawLine(queue, matrices, mc, active, position, accent);
+        matrices.popPose();
+
+        int nextIndex = document.activeIndex(position) + 1;
+        if (nextIndex >= 0 && nextIndex < document.lines().size()) {
+            LyricLine next = document.lines().get(nextIndex);
+            String nextText = next.text();
+            int nextWidth = mc.font.width(nextText);
+            matrices.pushPose();
+            matrices.translate(-nextWidth / 2.0f, 8.0f, 0.0f);
+            submit(queue, matrices, mc, nextText, 0xFF9D96B8);
+            matrices.popPose();
+        }
+
+        String title = track.title();
+        if (title.length() > 64) title = title.substring(0, 61) + "...";
+        int titleWidth = mc.font.width(title);
+        matrices.pushPose();
+        matrices.translate(-titleWidth / 2.0f, -19.0f, 0.0f);
+        submit(queue, matrices, mc, title, 0xFFBFB4E8);
+        matrices.popPose();
+
+        matrices.popPose();
+    }
+
+    private static int lineWidth(Minecraft mc, LyricLine line) {
+        int width = 0;
+        LyricWord previous = null;
+        for (LyricWord word : line.words()) {
+            if (previous != null && needsSpace(previous.text(), word.text())) width += mc.font.width(" ");
+            width += mc.font.width(word.text());
+            previous = word;
+        }
+        return width;
+    }
+
+    private static void drawLine(SubmitNodeCollector queue,
+                                 com.mojang.blaze3d.vertex.PoseStack matrices,
+                                 Minecraft mc, LyricLine line, long position, int accent) {
+        int x = 0;
+        LyricWord previous = null;
+        for (LyricWord word : line.words()) {
+            if (previous != null && needsSpace(previous.text(), word.text())) x += mc.font.width(" ");
+            int color = position >= word.startMs() ? accent : 0xFFE4E0F4;
+            matrices.pushPose();
+            matrices.translate(x, 0.0f, 0.0f);
+            submit(queue, matrices, mc, word.text(), color);
+            matrices.popPose();
+            x += mc.font.width(word.text());
+            previous = word;
+        }
+    }
+
+    private static void submit(SubmitNodeCollector queue,
+                               com.mojang.blaze3d.vertex.PoseStack matrices,
+                               Minecraft mc, String value, int color) {
+        if (value == null || value.isEmpty()) return;
+        queue.submitText(matrices, 0.0f, 0.0f,
+                Component.literal(value).getVisualOrderText(), true,
+                Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    private static boolean needsSpace(String left, String right) {
+        return !containsCjk(left) && !containsCjk(right);
+    }
+
+    private static boolean containsCjk(String value) {
+        return value.codePoints().anyMatch(c -> (c >= 0x4E00 && c <= 0x9FFF)
+                || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x3040 && c <= 0x30FF));
+    }
+}
