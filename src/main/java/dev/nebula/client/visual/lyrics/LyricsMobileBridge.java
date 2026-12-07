@@ -136,6 +136,15 @@ public final class LyricsMobileBridge implements AutoCloseable {
         if (command != null && !command.isBlank() && pendingCommands.size() < 32) pendingCommands.offer(command.trim());
     }
 
+    /** Uses the same command tokens consumed by LyricsZymu 1.5 MobileBridgeBackend. */
+    public void playPause() { enqueueCommand("play_pause"); }
+
+    public void next() { enqueueCommand("next"); }
+
+    public void previous() { enqueueCommand("previous"); }
+
+    public void seek(long positionMs) { enqueueCommand("seek:" + Math.max(0L, positionMs)); }
+
     private void startHttpReceiver() {
         try {
             ServerSocket server = new ServerSocket();
