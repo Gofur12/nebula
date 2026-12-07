@@ -1,0 +1,203 @@
+package dev.nebula.client.visual.lyrics;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** First-party catalog search for the in-client music hub. Playback is handled separately. */
+public final class LyricsMusicHub {
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+    private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Nebula-MusicHub");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private static volatile List<CatalogTrack> youtubeResults = List.of();
+    private static volatile String status = "";
+    private static volatile boolean searching;
+
+    private LyricsMusicHub() { }
+
+    public static void searchYoutube(String query) {
+        String clean = query == null ? "" : query.trim();
+        if (clean.isEmpty() || searching) return;
+        searching = true;
+        status = "Searching YouTube Music…";
+        WORKER.execute(() -> {
+            try {
+                JsonObject client = new JsonObject();
+                client.addProperty("clientName", "WEB_REMIX");
+                client.addProperty("clientVersion", "1.20240101.01.00");
+                JsonObject context = new JsonObject();
+                context.add("client", client);
+                JsonObject body = new JsonObject();
+                body.add("context", context);
+                body.addProperty("query", clean);
+                body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create("https://music.youtube.com/youtubei/v1/search?prettyPrint=false"))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Content-Type", "application/json")
+                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36")
+                        .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() < 200 || response.statusCode() >= 300)
+                    throw new IllegalStateException("YouTube Music returned HTTP " + response.statusCode());
+                List<CatalogTrack> parsed = parseYoutubeMusic(response.body());
+                youtubeResults = List.copyOf(parsed);
+                status = parsed.isEmpty() ? "No YouTube Music results" : parsed.size() + " results · YouTube Music";
+            } catch (Exception error) {
+                youtubeResults = List.of();
+                status = "YouTube Music search failed: " + safeMessage(error);
+            } finally {
+                searching = false;
+            }
+        });
+    }
+
+    public static List<CatalogTrack> youtubeResults() { return youtubeResults; }
+    public static String status() { return status; }
+    public static boolean searching() { return searching; }
+
+    static List<CatalogTrack> parseYoutubeMusic(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        JsonElement root = JsonParser.parseString(json);
+        ArrayList<JsonObject> renderers = new ArrayList<>();
+        collectMusicRenderers(root, renderers, 0);
+        ArrayList<CatalogTrack> results = new ArrayList<>();
+        LinkedHashSet<String> seen = new LinkedHashSet<>();
+        for (JsonObject item : renderers) {
+            String videoId = findString(item, "videoId");
+            if (videoId.isBlank() || !seen.add(videoId)) continue;
+            JsonArray columns = item.has("flexColumns") && item.get("flexColumns").isJsonArray()
+                    ? item.getAsJsonArray("flexColumns") : null;
+            if (columns == null || columns.isEmpty()) continue;
+            String title = textFrom(columns.get(0));
+            String subtitle = columns.size() > 1 ? textFrom(columns.get(1)) : "";
+            String artist = "";
+            String album = "";
+            long duration = 0L;
+            for (String part : subtitle.split("\\s*•\\s*")) {
+                String value = part.trim();
+                long parsed = parseDuration(value);
+                if (parsed > 0L) duration = parsed;
+                else if (!value.isBlank() && !value.equalsIgnoreCase("Song") && !value.equalsIgnoreCase("Video")) {
+                    if (artist.isBlank()) artist = value;
+                    else if (album.isBlank()) album = value;
+                }
+            }
+            if (title.isBlank()) continue;
+            String thumbnail = findThumbnail(item);
+            results.add(new CatalogTrack(videoId, title, artist, album, duration, thumbnail,
+                    "https://music.youtube.com/watch?v=" + videoId, "YouTube Music"));
+            if (results.size() >= 50) break;
+        }
+        return Collections.unmodifiableList(results);
+    }
+
+    private static void collectMusicRenderers(JsonElement element, List<JsonObject> out, int depth) {
+        if (element == null || depth > 48 || out.size() >= 100) return;
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("flexColumns") && (object.has("playlistItemData") || object.has("navigationEndpoint")))
+                out.add(object);
+            for (var entry : object.entrySet()) collectMusicRenderers(entry.getValue(), out, depth + 1);
+        } else if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) collectMusicRenderers(child, out, depth + 1);
+        }
+    }
+
+    private static String textFrom(JsonElement element) {
+        if (element == null || element.isJsonNull()) return "";
+        if (element.isJsonPrimitive()) return element.getAsString();
+        if (element.isJsonArray()) {
+            StringBuilder result = new StringBuilder();
+            for (JsonElement child : element.getAsJsonArray()) {
+                String value = textFrom(child);
+                if (!value.isBlank()) { if (!result.isEmpty()) result.append(' '); result.append(value); }
+            }
+            return result.toString().trim();
+        }
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("text") && object.get("text").isJsonPrimitive()) return object.get("text").getAsString();
+            if (object.has("simpleText")) return textFrom(object.get("simpleText"));
+            if (object.has("runs")) return textFrom(object.get("runs"));
+            if (object.has("flexColumnRenderer")) return textFrom(object.get("flexColumnRenderer"));
+            if (object.has("text")) return textFrom(object.get("text"));
+        }
+        return "";
+    }
+
+    private static String findString(JsonElement element, String key) {
+        if (element == null || element.isJsonNull()) return "";
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has(key) && object.get(key).isJsonPrimitive()) return object.get(key).getAsString();
+            for (var entry : object.entrySet()) {
+                String found = findString(entry.getValue(), key);
+                if (!found.isBlank()) return found;
+            }
+        } else if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) {
+                String found = findString(child, key);
+                if (!found.isBlank()) return found;
+            }
+        }
+        return "";
+    }
+
+    private static String findThumbnail(JsonObject item) {
+        String direct = findString(item, "url");
+        if (direct.startsWith("https://") && (direct.contains("ytimg") || direct.contains("googleusercontent"))) return direct;
+        String id = findString(item, "videoId");
+        return id.isBlank() ? "" : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
+    }
+
+    private static long parseDuration(String value) {
+        if (value == null || !value.matches("\\d{1,2}:\\d{2}(:\\d{2})?")) return 0L;
+        String[] parts = value.split(":");
+        try {
+            long seconds = 0L;
+            for (String part : parts) seconds = seconds * 60L + Long.parseLong(part);
+            return seconds * 1000L;
+        } catch (NumberFormatException ignored) { return 0L; }
+    }
+
+    private static String safeMessage(Exception error) {
+        String message = error.getMessage();
+        if (message == null || message.isBlank()) return error.getClass().getSimpleName();
+        return message.length() > 90 ? message.substring(0, 90) : message;
+    }
+
+    public record CatalogTrack(String videoId, String title, String artist, String album, long durationMs,
+                               String thumbnailUrl, String pageUrl, String provider) {
+        public CatalogTrack {
+            videoId = clean(videoId); title = clean(title); artist = clean(artist); album = clean(album);
+            thumbnailUrl = clean(thumbnailUrl); pageUrl = clean(pageUrl); provider = clean(provider);
+        }
+        private static String clean(String value) { return value == null ? "" : value.trim(); }
+        public String durationLabel() {
+            if (durationMs <= 0L) return "Live / unknown length";
+            long seconds = durationMs / 1000L;
+            return String.format(Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
+        }
+    }
+}
