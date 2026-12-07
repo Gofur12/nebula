@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.NebulaClient;
+import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.visual.lyrics.LyricLine;
@@ -43,6 +44,16 @@ public final class LyricsPage {
                     track.playing() ? Ui.OK : Ui.DIM);
         }
         cy += 80;
+
+        boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
+        ui.card(px, cy, pw, 25, 7, lyricsHud);
+        ui.text("In-game Lyrics HUD", px + 8, cy + 8, Ui.TEXT);
+        boolean nextLyricsHud = ui.toggle("lyrics:hud", px + pw - 29, cy + 5, lyricsHud);
+        if (nextLyricsHud != lyricsHud) {
+            NebulaConfig.get().moduleStates.put("lyrics_hud", nextLyricsHud);
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
 
         cy = ui.section("Lyrics", px, cy, pw);
         if (track == null) {
