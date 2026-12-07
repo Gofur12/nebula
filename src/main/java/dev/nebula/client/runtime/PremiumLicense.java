@@ -31,20 +31,29 @@ public final class PremiumLicense {
     private static synchronized void loadPersistentLicense(){
         NebulaConfig cfg=NebulaConfig.get();
         Path file=licensePath();
+        String configLicense=cfg.premiumLicenseId==null?"":cfg.premiumLicenseId.trim();
+        String configDevice=cfg.premiumDeviceId==null?"":cfg.premiumDeviceId.trim();
+        long configExpiry=cfg.premiumExpiresAt;
         if(Files.isRegularFile(file)){
             try(var reader=Files.newBufferedReader(file,StandardCharsets.UTF_8)){
                 JsonObject saved=JsonParser.parseReader(reader).getAsJsonObject();
-                String id=saved.has("licenseId")&&!saved.get("licenseId").isJsonNull()?saved.get("licenseId").getAsString():"";
-                String device=saved.has("deviceId")&&!saved.get("deviceId").isJsonNull()?saved.get("deviceId").getAsString():"";
-                long expiry=saved.has("expiresAt")&&!saved.get("expiresAt").isJsonNull()?saved.get("expiresAt").getAsLong():0L;
-                if(!id.isBlank())cfg.premiumLicenseId=id;
-                if(!device.isBlank())cfg.premiumDeviceId=device;
-                if(expiry>0L)cfg.premiumExpiresAt=expiry;
-                return;
-            }catch(Exception ex){NebulaClient.LOGGER.warn("Could not read Nebula Premium backup; preserving legacy config values",ex);}
+                String savedLicense=saved.has("licenseId")&&!saved.get("licenseId").isJsonNull()?saved.get("licenseId").getAsString().trim():"";
+                String savedDevice=saved.has("deviceId")&&!saved.get("deviceId").isJsonNull()?saved.get("deviceId").getAsString().trim():"";
+                long savedExpiry=saved.has("expiresAt")&&!saved.get("expiresAt").isJsonNull()?saved.get("expiresAt").getAsLong():0L;
+                // Never let an older sidecar overwrite valid identifiers already present in the
+                // established config file. Use the sidecar only to recover missing legacy fields.
+                cfg.premiumLicenseId=!configLicense.isBlank()?configLicense:savedLicense;
+                cfg.premiumDeviceId=!configDevice.isBlank()?configDevice:savedDevice;
+                cfg.premiumExpiresAt=configExpiry>0L?configExpiry:savedExpiry;
+            }catch(Exception ex){
+                NebulaClient.LOGGER.warn("Could not read Nebula Premium backup; preserving legacy config values",ex);
+                cfg.premiumLicenseId=configLicense;
+                cfg.premiumDeviceId=configDevice;
+                cfg.premiumExpiresAt=configExpiry;
+            }
         }
-        // One-time migration from versions that stored the license in nebulaclient.json.
-        if(cfg.premiumDeviceId!=null&&!cfg.premiumDeviceId.isBlank() || cfg.premiumLicenseId!=null&&!cfg.premiumLicenseId.isBlank()) savePersistentLicense();
+        // Persist the merged result so both stores stay aligned for every subsequent JAR update.
+        if(!cfg.premiumLicenseId.isBlank()||!cfg.premiumDeviceId.isBlank()) savePersistentLicense();
     }
     private static synchronized void savePersistentLicense(){
         NebulaConfig cfg=NebulaConfig.get();
