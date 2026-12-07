@@ -89,6 +89,18 @@ public final class LyricsPage {
         }
         cy += 31;
 
+        String[] styles = {"SKY", "FLOATING", "SCREEN", "WALL", "WORLD_3D",
+                "KINETIC", "COLLAGE_POP", "STICKER_PULSE", "SPARKLE_DRIFT"};
+        String activeStyle = NebulaConfig.get().lyricsStyle == null ? "SKY"
+                : NebulaConfig.get().lyricsStyle.toUpperCase(java.util.Locale.ROOT);
+        if (ui.button("lyrics:style", px, cy, pw, 25, "Visual style · " + activeStyle + "  ›", false)) {
+            int index = 0;
+            for (int i = 0; i < styles.length; i++) if (styles[i].equals(activeStyle)) index = i;
+            NebulaConfig.get().lyricsStyle = styles[(index + 1) % styles.length];
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+
         cy = ui.section("Lyrics", px, cy, pw);
         if (track == null) {
             cy = ui.paragraph("Lyrics will appear here when a supported Android media session is detected.",
