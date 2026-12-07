@@ -138,22 +138,29 @@ public final class LyricsHudRenderer {
 
     private static int wordLineWidth(Minecraft mc, java.util.List<LyricWord> words) {
         int width = 0;
+        int spaceWidth = mc.font.width(" ");
         LyricWord previous = null;
+        boolean previousCjk = false;
         for (LyricWord word : words) {
-            if (previous != null && needsWordSpace(previous.text(), word.text())) width += mc.font.width(" ");
+            boolean currentCjk = containsCjk(word.text());
+            if (previous != null && !previousCjk && !currentCjk) width += spaceWidth;
             width += mc.font.width(word.text());
             previous = word;
+            previousCjk = currentCjk;
         }
         return width;
     }
 
     private static void drawWordLine(GuiGraphics graphics, Minecraft mc, LyricLine line,
                                      long position, int x, int y, int accent) {
+        int spaceWidth = mc.font.width(" ");
         LyricWord previous = null;
+        boolean previousCjk = false;
         for (int i = 0; i < line.words().size(); i++) {
             LyricWord word = line.words().get(i);
-            if (previous != null && needsWordSpace(previous.text(), word.text())) x += mc.font.width(" ");
             String value = word.text();
+            boolean currentCjk = containsCjk(value);
+            if (previous != null && !previousCjk && !currentCjk) x += spaceWidth;
             int split = 0;
             if (position >= word.endMs()) {
                 split = value.length();
@@ -175,11 +182,8 @@ public final class LyricsHudRenderer {
                 x += mc.font.width(pending);
             }
             previous = word;
+            previousCjk = currentCjk;
         }
-    }
-
-    private static boolean needsWordSpace(String left, String right) {
-        return !containsCjk(left) && !containsCjk(right);
     }
 
     private static boolean containsCjk(String value) {
