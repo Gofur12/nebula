@@ -180,7 +180,6 @@ public final class LyricsMobileBridge implements AutoCloseable {
             String artist = string(object, "artist", "artistName", "author");
             String album = string(object, "album", "albumName");
             String source = string(object, "source", "sourceApp", "app", "package");
-            String cover = string(object, "albumArt", "coverUrl", "cover", "artwork");
             long duration = time(object, "durationMs", "duration");
             long position = time(object, "positionMs", "currentTime", "position");
             boolean playing = bool(object, "isPlaying", "playing", true);
