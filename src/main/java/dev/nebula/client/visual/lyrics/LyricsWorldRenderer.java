@@ -516,7 +516,19 @@ public final class LyricsWorldRenderer {
     }
 
     private static boolean containsCjk(String value) {
-        return value.codePoints().anyMatch(c -> (c >= 0x4E00 && c <= 0x9FFF)
-                || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x3040 && c <= 0x30FF));
+        // Avoid creating an IntStream/lambda for every adjacent word pair.
+        // Iterate by Unicode code point so supplementary characters remain safe.
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if ((codePoint >= 0x4E00 && codePoint <= 0x9FFF)
+                    || (codePoint >= 0xAC00 && codePoint <= 0xD7AF)
+                    || (codePoint >= 0x3040 && codePoint <= 0x30FF)
+                    || (codePoint >= 0xF900 && codePoint <= 0xFAFF)
+                    || (codePoint >= 0x20000 && codePoint <= 0x2FA1F)) {
+                return true;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return false;
     }
 }
