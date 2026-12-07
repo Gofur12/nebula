@@ -404,10 +404,14 @@ public final class LyricsWorldRenderer {
                     ? Math.max(0.0f, Math.min(1.0f,
                     (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())))
                     : (position >= word.endMs() ? 1.0f : 0.0f);
-            // A restrained pop at the start of each timed word mirrors the
-            // source's kinetic lyric emphasis without shifting its layout.
-            float pop = wordProgress > 0.0f && wordProgress < 1.0f
-                    ? 1.0f + (float) Math.sin(wordProgress * Math.PI) * 0.075f : 1.0f;
+            // Give each word a brief onset pulse, then let it settle at its
+            // normal size while karaoke highlighting continues across the word.
+            // Scaling around the word center keeps following words in place.
+            float pulseProgress = Math.min(1.0f, wordProgress / 0.22f);
+            float pulseEnvelope = wordProgress > 0.0f && wordProgress < 0.22f
+                    ? (float) Math.sin(pulseProgress * Math.PI) * (1.0f - pulseProgress * 0.35f)
+                    : 0.0f;
+            float pop = 1.0f + pulseEnvelope * 0.085f;
             matrices.pushPose();
             matrices.translate(x + wordWidth * 0.5f, 0.0f, 0.0f);
             matrices.scale(pop, pop, 1.0f);
