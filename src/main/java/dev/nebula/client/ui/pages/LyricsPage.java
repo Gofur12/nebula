@@ -201,6 +201,15 @@ public final class LyricsPage {
             if (NebulaConfig.get().autoSave) NebulaConfig.save();
         }
         cy += 31;
+        boolean songIntroFx = NebulaConfig.get().lyricsSongIntroFx;
+        ui.card(px, cy, pw, 25, 7, songIntroFx);
+        ui.text("Song intro fade", px + 8, cy + 8, Ui.TEXT);
+        boolean nextSongIntroFx = ui.toggle("lyrics:song-intro", px + pw - 29, cy + 5, songIntroFx);
+        if (nextSongIntroFx != songIntroFx) {
+            NebulaConfig.get().lyricsSongIntroFx = nextSongIntroFx;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
         boolean musicNotes = NebulaConfig.get().lyricsMusicNotes;
         ui.card(px, cy, pw, 25, 7, musicNotes);
         ui.text("Music notes when lyrics unavailable", px + 8, cy + 8, Ui.TEXT);
