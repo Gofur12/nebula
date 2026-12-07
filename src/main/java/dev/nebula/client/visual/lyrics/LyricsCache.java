@@ -37,7 +37,7 @@ public final class LyricsCache {
             }
             if (lines.isEmpty()) return null;
             return new LyricsDocument(lines, entry.source, true);
-        } catch (IOException | RuntimeException ignored) {
+        } catch (Exception ignored) {
             return null;
         }
     }
