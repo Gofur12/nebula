@@ -42,7 +42,7 @@ public final class LyricsWorldRenderer {
                 }
             };
 
-    private record GlyphLayout(String[] glyphs, int[] widths) {}
+    private record GlyphLayout(String[] glyphs, int[] widths, int totalWidth) {}
     private static long lastFrameNanos;
     private static long lastTrackSampleNanos = -1L;
     private static String lastTrackKey = "";
@@ -240,7 +240,7 @@ public final class LyricsWorldRenderer {
         // Keep at most two lyric lines alive during a transition: the outgoing
         // line fades upward while the incoming line settles into the main position.
         if (!outgoingLineText.isEmpty() && lineTransition < 1.0f) {
-            int outgoingWidth = mc.font.width(outgoingLineText);
+            int outgoingWidth = glyphLayout(mc, outgoingLineText).totalWidth();
             matrices.pushPose();
             matrices.translate(-outgoingWidth / 2.0f, -5.0f, 0.0f);
             drawCascadeFall(queue, matrices, mc, outgoingLineText, lineTransition,
@@ -309,14 +309,16 @@ public final class LyricsWorldRenderer {
             int count = text.codePointCount(0, text.length());
             String[] glyphs = new String[count];
             int[] widths = new int[count];
+            int totalWidth = 0;
             int offset = 0;
             for (int i = 0; i < count; i++) {
                 int next = text.offsetByCodePoints(offset, 1);
                 glyphs[i] = text.substring(offset, next);
                 widths[i] = mc.font.width(glyphs[i]);
+                totalWidth += widths[i];
                 offset = next;
             }
-            return new GlyphLayout(glyphs, widths);
+            return new GlyphLayout(glyphs, widths, totalWidth);
         });
     }
 
