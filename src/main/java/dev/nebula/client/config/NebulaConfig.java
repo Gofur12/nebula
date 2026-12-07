@@ -464,6 +464,10 @@ public final class NebulaConfig {
     }
 
     public void sanitize() {
+        // Keep license metadata well-formed even when older or partially-written JSON contains nulls.
+        premiumLicenseId = premiumLicenseId == null ? "" : premiumLicenseId.trim();
+        premiumDeviceId = premiumDeviceId == null ? "" : premiumDeviceId.trim();
+        premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         if (theme == null) theme = "nebula_aurora";
         if (font == null) font = "inter";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
