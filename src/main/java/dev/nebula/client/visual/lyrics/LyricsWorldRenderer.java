@@ -72,10 +72,16 @@ public final class LyricsWorldRenderer {
         if (camera == null || !camera.isInitialized()) return;
 
         Vec3 cameraPos = camera.position();
-        org.joml.Vector3fc forward = camera.forwardVector();
-        double distance = 4.2;
-        Vec3 anchor = cameraPos.add(forward.x() * distance,
-                forward.y() * distance - 0.12, forward.z() * distance);
+        // LyricsZymu anchors each lyric in front of the player rather than pinning
+        // it to the camera. This keeps the text in the world while the player moves.
+        float playerYaw = mc.player.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
+        double distance = 4.0;
+        Vec3 playerPos = mc.player.position();
+        Vec3 anchor = new Vec3(
+                playerPos.x - Math.sin(playerYaw) * distance,
+                playerPos.y + mc.player.getEyeHeight() + 0.18,
+                playerPos.z + Math.cos(playerYaw) * distance
+        );
 
         long lineStart = document.synchronizedLyrics() ? active.timeMs()
                 : (long) activeIndex * Math.max(1L, (track.durationMs() > 0L
