@@ -149,7 +149,6 @@ public final class LyricsHudRenderer {
 
     private static void drawWordLine(GuiGraphics graphics, Minecraft mc, LyricLine line,
                                      long position, int x, int y, int accent) {
-        int active = line.activeWordIndex(position);
         LyricWord previous = null;
         for (int i = 0; i < line.words().size(); i++) {
             LyricWord word = line.words().get(i);
@@ -184,7 +183,18 @@ public final class LyricsHudRenderer {
     }
 
     private static boolean containsCjk(String value) {
-        return value.codePoints().anyMatch(c -> (c >= 0x4E00 && c <= 0x9FFF)
-                || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x3040 && c <= 0x30FF));
+        // Avoid creating an IntStream for every word on every HUD frame.
+        for (int offset = 0; offset < value.length();) {
+            int codePoint = value.codePointAt(offset);
+            if ((codePoint >= 0x4E00 && codePoint <= 0x9FFF)
+                    || (codePoint >= 0x3400 && codePoint <= 0x4DBF)
+                    || (codePoint >= 0x20000 && codePoint <= 0x2FA1F)
+                    || (codePoint >= 0xAC00 && codePoint <= 0xD7AF)
+                    || (codePoint >= 0x3040 && codePoint <= 0x30FF)) {
+                return true;
+            }
+            offset += Character.charCount(codePoint);
+        }
+        return false;
     }
 }
