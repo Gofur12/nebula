@@ -9,6 +9,7 @@ import dev.nebula.client.visual.lyrics.LyricsDocument;
 import dev.nebula.client.visual.lyrics.LyricsFetchState;
 import dev.nebula.client.visual.lyrics.LyricsLookupResult;
 import dev.nebula.client.visual.lyrics.LyricsTrack;
+import dev.nebula.client.visual.lyrics.LyricsMusicHub;
 import dev.nebula.client.ui.render.Draw;
 
 import java.util.List;
@@ -52,6 +53,33 @@ public final class LyricsPage {
             if (filledWidth > 0) ui.card(px + 9, cy + 72, filledWidth, 3, 2, true);
         }
         cy += 88;
+
+        ui.text("MUSIC HUB · YOUTUBE MUSIC", px + 3, cy + 2, Ui.DIM);
+        cy += 17;
+        StringBuilder musicQuery = ui.textField("lyrics:music-search", px, cy, pw - 76, 25,
+                "Search songs or artists");
+        if (ui.button("lyrics:music-search-go", px + pw - 70, cy, 70, 25,
+                LyricsMusicHub.searching() ? "Wait…" : "Search", true)) {
+            LyricsMusicHub.searchYoutube(musicQuery.toString());
+        }
+        cy += 29;
+        String musicStatus = LyricsMusicHub.status();
+        if (!musicStatus.isBlank()) {
+            ui.text(ui.fit(musicStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
+            cy += 17;
+        }
+        List<LyricsMusicHub.CatalogTrack> musicResults = LyricsMusicHub.youtubeResults();
+        int shownMusicResults = Math.min(5, musicResults.size());
+        for (int i = 0; i < shownMusicResults; i++) {
+            LyricsMusicHub.CatalogTrack item = musicResults.get(i);
+            ui.card(px, cy, pw, 39, 7, false);
+            ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 6, Ui.TEXT);
+            String details = item.artist().isBlank() ? item.durationLabel()
+                    : item.artist() + " · " + item.durationLabel();
+            ui.text(ui.fit(details, pw - 16), px + 8, cy + 22, Ui.DIM);
+            cy += 43;
+        }
+        if (!musicResults.isEmpty()) cy += 3;
 
         if (track != null) {
             int buttonGap = 5;
