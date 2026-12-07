@@ -27,7 +27,7 @@ public final class LrcParser {
         }
 
         List<LyricLine> result = new ArrayList<>();
-        for (String rawLine : input.replace("\\r", "").split("\\n")) {
+        for (String rawLine : input.replace("\r", "").split("\n")) {
             Matcher matcher = TIMESTAMP.matcher(rawLine);
             List<Long> timestamps = new ArrayList<>();
             int endOfLastTimestamp = -1;
