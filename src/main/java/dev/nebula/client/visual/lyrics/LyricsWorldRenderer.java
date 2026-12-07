@@ -256,7 +256,7 @@ public final class LyricsWorldRenderer {
         else {
             // Character cascade is Unicode code-point safe.
             drawCharacterReveal(queue, matrices, mc, active.text(), position - lineStart,
-                    lineWidth, accent, incomingOpacity);
+                    lineWidth, accent, incomingOpacity, track.playing());
         }
         matrices.popPose();
 
@@ -273,7 +273,7 @@ public final class LyricsWorldRenderer {
 
         // Small orbiting light wisps echo LyricsZymu's fox-wisp ambience.
         // Keep the effect deterministic and text-queue based for Mobile GL compatibility.
-        if (cfg.lyricsStyleAnimation && opacity > 8) {
+        if (track.playing() && cfg.lyricsStyleAnimation && opacity > 8) {
             drawFoxWisps(queue, matrices, mc, nowNanos, opacity, lineWidth);
         }
 
@@ -354,7 +354,7 @@ public final class LyricsWorldRenderer {
     private static void drawCharacterReveal(OrderedSubmitNodeCollector queue,
                                              com.mojang.blaze3d.vertex.PoseStack matrices,
                                              Minecraft mc, String value, long elapsedMs,
-                                             int totalWidth, int color, int opacity) {
+                                             int totalWidth, int color, int opacity, boolean playing) {
         if (value == null || value.isEmpty() || elapsedMs <= 0L || opacity <= 0) return;
         GlyphLayout layout = glyphLayout(mc, value);
         int count = layout.glyphs().length;
@@ -373,7 +373,7 @@ public final class LyricsWorldRenderer {
             String glyph = layout.glyphs()[i];
             int glyphWidth = layout.widths()[i];
             long characterAgeMs = elapsedMs - i * characterDelayMs;
-            float pulse = characterAgeMs >= 0L && characterAgeMs < 70L
+            float pulse = playing && characterAgeMs >= 0L && characterAgeMs < 70L
                     ? (float) Math.sin((characterAgeMs / 70.0f) * Math.PI) : 0.0f;
             float glyphScale = 1.0f + pulse * 0.12f;
             matrices.pushPose();
