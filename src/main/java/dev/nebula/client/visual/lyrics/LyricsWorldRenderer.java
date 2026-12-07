@@ -23,6 +23,10 @@ public final class LyricsWorldRenderer {
     private static long lastTrackSampleNanos = -1L;
     private static String lastTrackKey = "";
     private static float playbackFade;
+    private static String lastRenderedLineKey = "";
+    private static String outgoingLineText = "";
+    private static String previousLineText = "";
+    private static long lineTransitionStartedNanos;
 
     private LyricsWorldRenderer() {}
 
@@ -69,6 +73,22 @@ public final class LyricsWorldRenderer {
         }
         if (activeIndex < 0 || activeIndex >= document.lines().size()) return;
         LyricLine active = document.lines().get(activeIndex);
+        String lineKey = track.identityKey() + ":" + activeIndex;
+        if (!lineKey.equals(lastRenderedLineKey)) {
+            if (!lastRenderedLineKey.isEmpty() && lastRenderedLineKey.startsWith(track.identityKey() + ":")) {
+                outgoingLineText = previousLineText;
+            } else {
+                outgoingLineText = "";
+            }
+            previousLineText = active.text();
+            lastRenderedLineKey = lineKey;
+            lineTransitionStartedNanos = nowNanos;
+        } else {
+            previousLineText = active.text();
+        }
+        float lineTransition = Math.min(1.0f,
+                Math.max(0.0f, (nowNanos - lineTransitionStartedNanos) / 180_000_000.0f));
+        if (lineTransition >= 1.0f) outgoingLineText = "";
 
         Camera camera = mc.gameRenderer.getMainCamera();
         if (camera == null || !camera.isInitialized()) return;
@@ -127,32 +147,32 @@ public final class LyricsWorldRenderer {
         matrices.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180.0f));
         matrices.scale(-0.025f * scale, -0.025f * scale, 0.025f * scale);
 
+        // Keep at most two lyric lines alive during a transition: the outgoing
+        // line fades upward while the incoming line settles into the main position.
+        if (!outgoingLineText.isEmpty() && lineTransition < 1.0f) {
+            int outgoingWidth = mc.font.width(outgoingLineText);
+            matrices.pushPose();
+            matrices.translate(-outgoingWidth / 2.0f, -5.0f - lineTransition * 3.0f, 0.0f);
+            submit(queue, matrices, mc, outgoingLineText,
+                    withAlpha(0xFFBEB5D8, Math.round(opacity * (1.0f - lineTransition))));
+            matrices.popPose();
+        }
+
         int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(active.text());
         matrices.pushPose();
-        matrices.translate(-lineWidth / 2.0f, -5.0f, 0.0f);
-        if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, accent, opacity);
+        matrices.translate(-lineWidth / 2.0f, 8.0f - lineTransition * 3.0f, 0.0f);
+        int incomingOpacity = Math.round(opacity * lineTransition);
+        if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, withAlpha(accent, lineTransition == 1.0f ? opacity : incomingOpacity), incomingOpacity);
         else {
-            // LyricsZymu's WORLD_3D renderer reveals a lyric as a short character
-            // cascade. Keep Unicode code points intact so CJK and emoji are not split.
+            // Character cascade is Unicode code-point safe.
             String revealed = revealCharacters(active.text(), position - lineStart);
             int revealedWidth = mc.font.width(revealed);
             matrices.pushPose();
             matrices.translate((lineWidth - revealedWidth) / 2.0f, 0.0f, 0.0f);
-            submit(queue, matrices, mc, revealed, accent);
+            submit(queue, matrices, mc, revealed, withAlpha(accent, incomingOpacity));
             matrices.popPose();
         }
         matrices.popPose();
-
-        int nextIndex = activeIndex + 1;
-        if (nextIndex >= 0 && nextIndex < document.lines().size()) {
-            LyricLine next = document.lines().get(nextIndex);
-            String nextText = next.text();
-            int nextWidth = mc.font.width(nextText);
-            matrices.pushPose();
-            matrices.translate(-nextWidth / 2.0f, 8.0f, 0.0f);
-            submit(queue, matrices, mc, nextText, withAlpha(0xFF9D96B8, Math.round(opacity * 0.62f)));
-            matrices.popPose();
-        }
 
         String title = track.title();
         if (title.length() > 64) title = title.substring(0, 61) + "...";
