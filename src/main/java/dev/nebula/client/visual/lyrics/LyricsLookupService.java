@@ -80,7 +80,7 @@ public final class LyricsLookupService implements AutoCloseable {
         }
         try {
             if (track.durationMs() > MAX_DURATION_MS) {
-                publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
+                if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
                         "Track duration is outside the lookup limit"));
                 return;
             }
@@ -104,10 +104,11 @@ public final class LyricsLookupService implements AutoCloseable {
                     : parsePlain(plain, source);
 
             if (document.isEmpty()) {
-                publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
+                if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
                         "The provider returned no usable lyric lines"));
                 return;
             }
+            if (cached != null && !document.synchronizedLyrics()) return;
 
             LyricsFetchState state = document.synchronizedLyrics()
                     ? LyricsFetchState.FOUND_SYNCED : LyricsFetchState.FOUND_PLAIN;
