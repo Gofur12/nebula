@@ -200,7 +200,10 @@ public final class LyricsWorldRenderer {
         int titleWidth = mc.font.width(title);
         matrices.pushPose();
         matrices.translate(-titleWidth / 2.0f, -19.0f, 0.0f);
-        submit(queue, matrices, mc, title, 0xFFBFB4E8);
+        // Keep the track title in sync with the lyric's pause/resume fade.
+        // Previously it stayed fully opaque while the lyric body faded away.
+        int titleOpacity = Math.round(opacity * (0.72f + 0.28f * playbackFade));
+        submit(queue, matrices, mc, title, withAlpha(0xFFBFB4E8, titleOpacity));
         matrices.popPose();
 
         // Small orbiting light wisps echo LyricsZymu's fox-wisp ambience.
