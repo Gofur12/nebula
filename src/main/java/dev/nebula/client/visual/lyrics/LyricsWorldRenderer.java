@@ -420,8 +420,8 @@ public final class LyricsWorldRenderer {
         int width = 0;
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
-            if (previous != null && needsSpace(LyricsText.display(previous.text()), LyricsText.display(word.text()))) width += mc.font.width(" ");
-            width += mc.font.width(LyricsText.display(word.text()));
+            if (previous != null && needsSpace(LyricsText.display(previous.text()), LyricsText.display(word.text()))) width += LyricsText.width(mc, " ");
+            width += LyricsText.width(mc, word.text());
             previous = word;
         }
         return width;
