@@ -48,12 +48,18 @@ public final class LyricsHudRenderer {
         String title = mc.font.plainSubstrByWidth(track.title(), maxWidth - 20);
         String line = mc.font.plainSubstrByWidth(current, (int)((maxWidth - 24) / scale));
         String following = next.isBlank() ? "" : mc.font.plainSubstrByWidth(next, (int)((maxWidth - 24) / scale));
+        int lyricSpaceWidth = activeLine != null && activeLine.wordSynchronized()
+                ? mc.font.width(" ") : 0;
         int lineWidth = activeLine != null && activeLine.wordSynchronized()
-                ? wordLineWidth(mc, activeLine.words()) : mc.font.width(line);
+                ? wordLineWidth(mc, activeLine.words(), lyricSpaceWidth) : mc.font.width(line);
         int width = Math.min(maxWidth, Math.max(mc.font.width(title), (int)(lineWidth * scale)) + 24);
         if (!following.isBlank()) width = Math.min(maxWidth, Math.max(width, (int)(mc.font.width(following) * scale) + 24));
         int height = following.isBlank() ? 38 : 50;
-        float pulse = cfg.lyricsStyleAnimation ? (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 260.0)) : 0.5f;
+        boolean kineticStyle = "KINETIC".equals(style);
+        boolean sparkleStyle = "SPARKLE_DRIFT".equals(style);
+        long animationTimeMs = kineticStyle || sparkleStyle ? System.currentTimeMillis() : 0L;
+        float pulse = kineticStyle && cfg.lyricsStyleAnimation
+                ? (float)(0.5 + 0.5 * Math.sin(animationTimeMs / 260.0)) : 0.5f;
         int x = (screenWidth - width) / 2;
         int y = Math.max(8, graphics.guiHeight() - 88 - height);
         int alpha = cfg.hudTransparency <= 0 ? 0xD8 : Math.max(0x50, Math.min(0xE8, 0xE8 - cfg.hudTransparency));
@@ -83,7 +89,7 @@ public final class LyricsHudRenderer {
                 graphics.fill(x, y, x + width, y + 2, accent);
             }
             case "KINETIC" -> {
-                int offset = (int)(Math.sin(System.currentTimeMillis() / 145.0) * 3.0);
+                int offset = (int)(Math.sin(animationTimeMs / 145.0) * 3.0);
                 y += offset;
                 graphics.fill(x - 5, y - 3, x + width + 5, y + height + 3, (alpha << 24) | 0x171025);
                 graphics.fill(x, y, x + Math.max(5, (int)(width * pulse)), y + 2, accent);
@@ -101,7 +107,7 @@ public final class LyricsHudRenderer {
             }
             case "SPARKLE_DRIFT" -> {
                 graphics.fill(x, y, x + width, y + height, (alpha << 24) | 0x11132A);
-                int sx = x + 6 + (int)((System.currentTimeMillis() / 37L) % Math.max(1, width - 12));
+                int sx = x + 6 + (int)((animationTimeMs / 37L) % Math.max(1, width - 12));
                 graphics.fill(sx, y + 3, sx + 2, y + 5, 0xFFFFFFFF);
                 graphics.fill(x, y + height - 2, x + width, y + height, accent);
             }
@@ -119,7 +125,7 @@ public final class LyricsHudRenderer {
         graphics.pose().translate((float) -x, (float) -y);
         graphics.drawString(mc.font, title, x + 8, y + 6, titleColor, true);
         if (activeLine != null && activeLine.wordSynchronized()) {
-            drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent);
+            drawWordLine(graphics, mc, activeLine, position, x + 8, y + 19, accent, lyricSpaceWidth);
         } else {
             graphics.drawString(mc.font, line, x + 8, y + 19, 0xFFFFFFFF, true);
         }
@@ -136,9 +142,8 @@ public final class LyricsHudRenderer {
         };
     }
 
-    private static int wordLineWidth(Minecraft mc, java.util.List<LyricWord> words) {
+    private static int wordLineWidth(Minecraft mc, java.util.List<LyricWord> words, int spaceWidth) {
         int width = 0;
-        int spaceWidth = mc.font.width(" ");
         LyricWord previous = null;
         boolean previousCjk = false;
         for (LyricWord word : words) {
@@ -152,8 +157,7 @@ public final class LyricsHudRenderer {
     }
 
     private static void drawWordLine(GuiGraphics graphics, Minecraft mc, LyricLine line,
-                                     long position, int x, int y, int accent) {
-        int spaceWidth = mc.font.width(" ");
+                                     long position, int x, int y, int accent, int spaceWidth) {
         LyricWord previous = null;
         boolean previousCjk = false;
         for (int i = 0; i < line.words().size(); i++) {
