@@ -64,7 +64,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
                         + "  \"pollIntervalMs\": 1000,\\n"
                         + "  \"bridgeUrls\": [\"" + DEFAULT_URL + "\"],\\n"
                         + "  \"watchFiles\": [\\n"
-                        + "    \"" + configDir.resolve("now_playing.json").toString().replace("\\\\", "/") + "\",\\n"
+                        + "    \"" + configDir.resolve("now_playing.json").toString().replace("\\", "/") + "\",\\n"
                         + "    \"/storage/emulated/0/LyricsZymu/now_playing.json\",\\n"
                         + "    \"/sdcard/LyricsZymu/now_playing.json\"\\n  ]\\n}\\n";
                 Files.writeString(configFile, defaults, StandardCharsets.UTF_8);
@@ -190,7 +190,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
             if (duration > 0L) position = Math.min(position, duration);
 
             return new LyricsTrack(title, artist.isBlank() ? artistFromTitle(title) : artist,
-                    album.isBlank() ? cover : album, source, duration, position, System.nanoTime(), playing);
+                    album, source, duration, position, System.nanoTime(), playing);
         } catch (RuntimeException ignored) {
             return null;
         }
