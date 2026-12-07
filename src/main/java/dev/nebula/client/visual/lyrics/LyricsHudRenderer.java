@@ -24,16 +24,20 @@ public final class LyricsHudRenderer {
 
         LyricsDocument document = result.document();
         long position = track.positionNowMs();
-        LyricLine activeLine = document.synchronizedLyrics() ? document.activeLine(position) : null;
-        if (document.synchronizedLyrics() && activeLine == null) return;
-        String current = activeLine != null ? activeLine.text() : document.lines().get(0).text();
-        String next = "";
-        if (activeLine != null) {
-            int active = document.activeIndex(position);
-            if (active + 1 < document.lines().size()) next = document.lines().get(active + 1).text();
-        } else if (document.lines().size() > 1) {
-            next = document.lines().get(1).text();
+        int activeIndex;
+        if (document.synchronizedLyrics()) {
+            activeIndex = document.activeIndex(position);
+        } else {
+            long duration = track.durationMs() > 0L ? track.durationMs()
+                    : Math.max(1L, document.lines().size()) * 4_000L;
+            long lineDuration = Math.max(1L, duration / Math.max(1, document.lines().size()));
+            activeIndex = (int) Math.min(document.lines().size() - 1, position / lineDuration);
         }
+        if (activeIndex < 0 || activeIndex >= document.lines().size()) return;
+        LyricLine activeLine = document.synchronizedLyrics() ? document.lines().get(activeIndex) : null;
+        String current = document.lines().get(activeIndex).text();
+        String next = activeIndex + 1 < document.lines().size()
+                ? document.lines().get(activeIndex + 1).text() : "";
 
         NebulaConfig cfg = NebulaConfig.get();
         String style = normalizeStyle(cfg.lyricsStyle);
