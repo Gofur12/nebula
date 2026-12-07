@@ -3,6 +3,8 @@ package dev.nebula.client.visual.lyrics;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
+import java.util.Queue;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -12,6 +14,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class AndroidYoutubePlayer {
     private static final AtomicLong GENERATION = new AtomicLong();
+    private static final Queue<LyricsMusicHub.CatalogTrack> QUEUE = new ArrayDeque<>();
     private static volatile Object player;
     private static volatile String title = "";
     private static volatile String artist = "";
@@ -26,6 +29,21 @@ public final class AndroidYoutubePlayer {
     public static String artist() { return artist; }
     public static boolean playing() { return playing; }
     public static boolean available() { return available; }
+    public static synchronized int queueSize() { return QUEUE.size(); }
+
+    public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
+        if (track != null && !track.videoId().isBlank()) QUEUE.add(track);
+    }
+
+    public static void playNext() {
+        LyricsMusicHub.CatalogTrack next;
+        synchronized (AndroidYoutubePlayer.class) { next = QUEUE.poll(); }
+        if (next == null) {
+            status = "Finished · Queue empty";
+            return;
+        }
+        play(next);
+    }
 
     public static void play(LyricsMusicHub.CatalogTrack track) {
         if (track == null || track.videoId().isBlank()) return;
@@ -88,6 +106,7 @@ public final class AndroidYoutubePlayer {
                                 player = null;
                                 status = "Finished · YouTube Music";
                                 invoke(next, "release");
+                                playNext();
                             }
                             return null;
                         }));
@@ -158,6 +177,7 @@ public final class AndroidYoutubePlayer {
 
     public static void stop() {
         GENERATION.incrementAndGet();
+        synchronized (AndroidYoutubePlayer.class) { QUEUE.clear(); }
         Object current = player;
         player = null;
         release(current);
