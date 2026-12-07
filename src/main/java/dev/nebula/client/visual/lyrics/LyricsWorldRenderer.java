@@ -9,6 +9,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.level.ClipContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
 /**
@@ -82,6 +84,22 @@ public final class LyricsWorldRenderer {
                 playerPos.y + mc.player.getEyeHeight() + 0.18,
                 playerPos.z + Math.cos(playerYaw) * distance
         );
+
+        // Match LyricsZymu's ray-clearance placement: stop the floating lyric
+        // just before the first solid surface instead of drawing it through walls.
+        Vec3 rayStart = mc.player.getEyePosition();
+        Vec3 rayDelta = anchor.subtract(rayStart);
+        double rayLength = rayDelta.length();
+        if (rayLength > 0.001) {
+            var obstruction = mc.level.clip(new ClipContext(
+                    rayStart, anchor, ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, mc.player));
+            if (obstruction.getType() == HitResult.Type.BLOCK) {
+                double clearDistance = rayStart.distanceTo(obstruction.getLocation()) - 0.28;
+                if (clearDistance < 1.0) return;
+                anchor = rayStart.add(rayDelta.scale(Math.min(1.0, clearDistance / rayLength)));
+            }
+        }
 
         long lineStart = document.synchronizedLyrics() ? active.timeMs()
                 : (long) activeIndex * Math.max(1L, (track.durationMs() > 0L
