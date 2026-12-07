@@ -237,6 +237,15 @@ public final class LyricsPage {
             if (NebulaConfig.get().autoSave) NebulaConfig.save();
         }
         cy += 31;
+        boolean cascadeExit = NebulaConfig.get().lyricsCascadeExit;
+        ui.card(px, cy, pw, 25, 7, cascadeExit);
+        ui.text("Cascade lyric exit", px + 8, cy + 8, Ui.TEXT);
+        boolean nextCascadeExit = ui.toggle("lyrics:cascade-exit", px + pw - 29, cy + 5, cascadeExit);
+        if (nextCascadeExit != cascadeExit) {
+            NebulaConfig.get().lyricsCascadeExit = nextCascadeExit;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
         int accent = NebulaConfig.get().lyricsAccentColor;
         int hue = rgbToHue(accent);
         ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
