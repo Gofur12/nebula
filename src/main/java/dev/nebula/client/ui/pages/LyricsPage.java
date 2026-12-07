@@ -77,6 +77,19 @@ public final class LyricsPage {
                 }
                 cy += 25;
             }
+            int lyricOffset = NebulaConfig.get().lyricsSongOffsets == null ? 0
+                    : NebulaConfig.get().lyricsSongOffsets.getOrDefault(track.identityKey(), 0);
+            ui.text("Lyric timing · " + (lyricOffset > 0 ? "+" : "") + lyricOffset + " ms",
+                    px + 3, cy + 2, Ui.DIM);
+            cy += 15;
+            int offsetButtonWidth = (pw - 5) / 2;
+            if (ui.button("lyrics:offset-minus", px, cy, offsetButtonWidth, 22, "- 100 ms", false)) {
+                setTrackOffset(track, lyricOffset - 100);
+            }
+            if (ui.button("lyrics:offset-plus", px + offsetButtonWidth + 5, cy, offsetButtonWidth, 22, "+ 100 ms", false)) {
+                setTrackOffset(track, lyricOffset + 100);
+            }
+            cy += 28;
         }
 
         boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
@@ -157,7 +170,9 @@ public final class LyricsPage {
                     cy += 23;
                 }
                 if (document.synchronizedLyrics()) {
-                    long position = track.positionNowMs();
+                    int offset = NebulaConfig.get().lyricsSongOffsets == null ? 0
+                            : NebulaConfig.get().lyricsSongOffsets.getOrDefault(track.identityKey(), 0);
+                    long position = Math.max(0L, track.positionNowMs() + offset);
                     int active = document.activeIndex(position);
                     List<LyricLine> lines = document.window(position, 3, 5);
                     for (LyricLine line : lines) {
