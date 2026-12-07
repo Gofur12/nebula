@@ -17,6 +17,10 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
  */
 public final class LyricsWorldRenderer {
     private static final int FULL_BRIGHT = 0x00F000F0;
+    private static long lastFrameNanos;
+    private static long lastTrackSampleNanos = -1L;
+    private static String lastTrackKey = "";
+    private static float playbackFade;
 
     private LyricsWorldRenderer() {}
 
@@ -35,6 +39,20 @@ public final class LyricsWorldRenderer {
                 || lookup.document() == null || lookup.document().isEmpty()) return;
 
         LyricsDocument document = lookup.document();
+        long nowNanos = System.nanoTime();
+        float deltaSeconds = lastFrameNanos == 0L ? 0.05f
+                : Math.min(0.10f, Math.max(0.0f, (nowNanos - lastFrameNanos) / 1_000_000_000.0f));
+        lastFrameNanos = nowNanos;
+        String trackKey = track.identityKey();
+        if (!trackKey.equals(lastTrackKey) || track.sampledAtNanos() < lastTrackSampleNanos) {
+            playbackFade = 0.0f;
+            lastTrackKey = trackKey;
+        }
+        lastTrackSampleNanos = track.sampledAtNanos();
+        float targetFade = track.playing() ? 1.0f : 0.0f;
+        float fadeSpeed = track.playing() ? 3.8f : 1.25f;
+        playbackFade = approach(playbackFade, targetFade, deltaSeconds * fadeSpeed);
+        if (playbackFade < 0.015f) return;
         long position = track.positionNowMs();
         int activeIndex;
         if (document.synchronizedLyrics()) {
@@ -70,7 +88,7 @@ public final class LyricsWorldRenderer {
         float fadeIn = Math.min(1.0f, Math.max(0.0f, (position - lineStart) / 260.0f));
         float fadeOut = lineEnd > lineStart
                 ? Math.min(1.0f, Math.max(0.0f, (lineEnd - position) / 240.0f)) : 1.0f;
-        int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut));
+        int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut) * playbackFade);
         float bob = cfg.lyricsStyleAnimation
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
         int accent = withAlpha(0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF), opacity);
@@ -165,6 +183,11 @@ public final class LyricsWorldRenderer {
         queue.submitText(matrices, 0.0f, 0.0f,
                 Component.literal(value).getVisualOrderText(), true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    private static float approach(float value, float target, float amount) {
+        if (value < target) return Math.min(target, value + amount);
+        return Math.max(target, value - amount);
     }
 
     private static int withAlpha(int color, int alpha) {
