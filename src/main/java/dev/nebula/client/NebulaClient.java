@@ -11,6 +11,7 @@ import dev.nebula.client.visual.cyberspace.CyberspaceRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceSkyRenderer;
 import dev.nebula.client.visual.cyberspace.CyberspaceAtmosphereRenderer;
 import dev.nebula.client.visual.mining.OreScannerRenderer;
+import dev.nebula.client.visual.lyrics.LyricsLookupService;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.runtime.NebulaServerFeatures;
@@ -25,6 +26,11 @@ import org.slf4j.LoggerFactory;
 public final class NebulaClient implements ClientModInitializer {
     public static final String MOD_ID = "nebulaclient";
     public static final Logger LOGGER = LoggerFactory.getLogger("NebulaClient");
+    private static final LyricsLookupService LYRICS_LOOKUP = new LyricsLookupService();
+
+    public static LyricsLookupService lyricsLookup() {
+        return LYRICS_LOOKUP;
+    }
 
     @Override
     public void onInitializeClient() {
@@ -46,6 +52,7 @@ public final class NebulaClient implements ClientModInitializer {
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
             OreScannerRenderer.close();
+            LYRICS_LOOKUP.close();
         });
 
         boolean[] firstOptionsSync = {false};
