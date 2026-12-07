@@ -69,6 +69,27 @@ public final class LyricsPage {
             ui.text(ui.fit(spotifyStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
             cy += 17;
         }
+        StringBuilder spotifyQuery = ui.textField("lyrics:spotify-search", px, cy, pw - 76, 25,
+                "Search Spotify tracks");
+        if (ui.button("lyrics:spotify-search-go", px + pw - 70, cy, 70, 25,
+                SpotifyPlaybackBridge.busy() ? "Wait…" : "Search", SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy())) {
+            SpotifyPlaybackBridge.searchTracks(spotifyQuery.toString());
+        }
+        cy += 29;
+        List<SpotifyPlaybackBridge.SpotifyTrack> spotifyResults = SpotifyPlaybackBridge.searchResults();
+        for (int i = 0; i < Math.min(4, spotifyResults.size()); i++) {
+            SpotifyPlaybackBridge.SpotifyTrack item = spotifyResults.get(i);
+            ui.card(px, cy, pw, 39, 7, false);
+            ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 5, Ui.TEXT);
+            String details = item.artist() + " · " + item.durationLabel();
+            ui.text(ui.fit(details, pw - 16), px + 8, cy + 21, Ui.DIM);
+            if (ui.button("lyrics:spotify-play:" + i, px + pw - 43, cy + 8, 35, 23, "▶", SpotifyPlaybackBridge.connected())) {
+                SpotifyPlaybackBridge.playTrack(item);
+            }
+            cy += 43;
+        }
+        if (!spotifyResults.isEmpty()) cy += 2;
+
         ui.text("MUSIC HUB · YOUTUBE MUSIC", px + 3, cy + 2, Ui.DIM);
         cy += 17;
         StringBuilder musicQuery = ui.textField("lyrics:music-search", px, cy, pw - 76, 25,
