@@ -81,6 +81,7 @@ public final class AndroidYoutubePlayer {
                 Object previous = player;
                 player = null;
                 release(previous);
+                player = next;
                 type.getMethod("prepareAsync").invoke(next);
                 status = "Buffering · " + track.title();
                 available = true;
