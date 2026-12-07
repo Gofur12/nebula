@@ -27,6 +27,8 @@ public final class LyricsWorldRenderer {
     private static String outgoingLineText = "";
     private static String previousLineText = "";
     private static long lineTransitionStartedNanos;
+    private static int worldGlowColor = 0xB69CFF;
+    private static int worldGlowAlpha;
 
     private LyricsWorldRenderer() {}
 
@@ -137,7 +139,17 @@ public final class LyricsWorldRenderer {
         int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut) * playbackFade);
         float bob = cfg.lyricsStyleAnimation
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
-        int accent = withAlpha(0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF), opacity);
+        // Soft beat pulse plus a restrained violet-to-magenta color drift.
+        double beatPhase = (position % 620L) / 620.0 * Math.PI * 2.0;
+        float beat = (float) (0.5 + 0.5 * Math.sin(beatPhase));
+        float colorDrift = cfg.lyricsStyleAnimation
+                ? (float) (0.5 + 0.5 * Math.sin(nowNanos / 1_700_000_000.0)) : 0.0f;
+        int baseAccent = cfg.lyricsAccentColor & 0xFFFFFF;
+        int dynamicAccent = cfg.lyricsStyleAnimation
+                ? blendRgb(baseAccent, 0xE58BFF, colorDrift * 0.34f) : baseAccent;
+        int accent = withAlpha(0xFF000000 | dynamicAccent, opacity);
+        worldGlowColor = blendRgb(dynamicAccent, 0xF7C7FF, 0.35f);
+        worldGlowAlpha = Math.round(opacity * (0.12f + beat * 0.18f));
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
 
         var matrices = context.matrices();
@@ -278,14 +290,32 @@ public final class LyricsWorldRenderer {
                                com.mojang.blaze3d.vertex.PoseStack matrices,
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
-        queue.submitText(matrices, 0.0f, 0.0f,
-                Component.literal(value).getVisualOrderText(), true,
+        var orderedText = Component.literal(value).getVisualOrderText();
+        // A subtle offset duplicate creates a lightweight halo without a blur shader
+        // or an extra render pass, keeping Mobile GL compatibility.
+        if (worldGlowAlpha > 0) {
+            matrices.pushPose();
+            matrices.translate(0.45f, 0.35f, 0.0f);
+            queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
+                    Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT,
+                    withAlpha(worldGlowColor, worldGlowAlpha), 0, 0);
+            matrices.popPose();
+        }
+        queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
     }
 
     private static float approach(float value, float target, float amount) {
         if (value < target) return Math.min(target, value + amount);
         return Math.max(target, value - amount);
+    }
+
+    private static int blendRgb(int from, int to, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int r = Math.round(((from >> 16) & 255) * (1.0f - t) + ((to >> 16) & 255) * t);
+        int g = Math.round(((from >> 8) & 255) * (1.0f - t) + ((to >> 8) & 255) * t);
+        int b = Math.round((from & 255) * (1.0f - t) + (to & 255) * t);
+        return (r << 16) | (g << 8) | b;
     }
 
     private static int withAlpha(int color, int alpha) {
