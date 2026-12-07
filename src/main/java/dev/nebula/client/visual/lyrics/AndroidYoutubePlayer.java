@@ -4,7 +4,10 @@ import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Queue;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -21,6 +24,10 @@ public final class AndroidYoutubePlayer {
     private static volatile String status = "Idle";
     private static volatile boolean playing;
     private static volatile boolean available;
+    private static volatile boolean shuffle;
+    // 0 = off, 1 = repeat one, 2 = repeat all.
+    private static volatile int repeatMode;
+    private static volatile LyricsMusicHub.CatalogTrack currentTrack;
 
     private AndroidYoutubePlayer() { }
 
@@ -30,6 +37,10 @@ public final class AndroidYoutubePlayer {
     public static boolean playing() { return playing; }
     public static boolean available() { return available; }
     public static synchronized int queueSize() { return QUEUE.size(); }
+    public static boolean shuffleEnabled() { return shuffle; }
+    public static void toggleShuffle() { shuffle = !shuffle; }
+    public static int repeatMode() { return repeatMode; }
+    public static void cycleRepeatMode() { repeatMode = (repeatMode + 1) % 3; }
 
     public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
         if (track != null && !track.videoId().isBlank()) QUEUE.add(track);
@@ -37,7 +48,17 @@ public final class AndroidYoutubePlayer {
 
     public static void playNext() {
         LyricsMusicHub.CatalogTrack next;
-        synchronized (AndroidYoutubePlayer.class) { next = QUEUE.poll(); }
+        synchronized (AndroidYoutubePlayer.class) {
+            if (QUEUE.isEmpty()) next = null;
+            else if (!shuffle || QUEUE.size() == 1) next = QUEUE.poll();
+            else {
+                List<LyricsMusicHub.CatalogTrack> tracks = new ArrayList<>(QUEUE);
+                int selected = ThreadLocalRandom.current().nextInt(tracks.size());
+                next = tracks.remove(selected);
+                QUEUE.clear();
+                QUEUE.addAll(tracks);
+            }
+        }
         if (next == null) {
             status = "Finished · Queue empty";
             return;
@@ -61,6 +82,7 @@ public final class AndroidYoutubePlayer {
     public static void play(LyricsMusicHub.CatalogTrack track) {
         if (track == null || track.videoId().isBlank()) return;
         long generation = GENERATION.incrementAndGet();
+        currentTrack = track;
         status = "Resolving YouTube audio…";
         playing = false;
         YoutubeStreamResolver.resolveAsync(track.videoId()).whenComplete((stream, error) -> {
@@ -119,7 +141,12 @@ public final class AndroidYoutubePlayer {
                                 player = null;
                                 status = "Finished · YouTube Music";
                                 invoke(next, "release");
-                                playNext();
+                                if (repeatMode == 1 && currentTrack != null) {
+                                    play(currentTrack);
+                                } else {
+                                    if (repeatMode == 2) enqueue(track);
+                                    playNext();
+                                }
                             }
                             return null;
                         }));
@@ -195,6 +222,7 @@ public final class AndroidYoutubePlayer {
         player = null;
         release(current);
         playing = false;
+        currentTrack = null;
         status = "Stopped";
     }
 
