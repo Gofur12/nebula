@@ -182,6 +182,16 @@ public final class LyricsPage {
             cy += 24;
         }
 
+        boolean beatPulse = NebulaConfig.get().lyricsBeatPulse;
+        ui.card(px, cy, pw, 25, 7, beatPulse);
+        ui.text("Beat-synced animation", px + 8, cy + 8, Ui.TEXT);
+        boolean nextBeatPulse = ui.toggle("lyrics:beat-pulse", px + pw - 29, cy + 5, beatPulse);
+        if (nextBeatPulse != beatPulse) {
+            NebulaConfig.get().lyricsBeatPulse = nextBeatPulse;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+
         int accent = NebulaConfig.get().lyricsAccentColor;
         int hue = rgbToHue(accent);
         ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
