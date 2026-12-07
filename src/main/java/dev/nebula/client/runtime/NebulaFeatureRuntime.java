@@ -2,6 +2,7 @@ package dev.nebula.client.runtime;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.visual.lyrics.LyricsHudRenderer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.CloudStatus;
@@ -52,6 +53,11 @@ public final class NebulaFeatureRuntime {
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "client_hud"),
                 NebulaHud::render
+        );
+        NebulaConfig.get().moduleStates.putIfAbsent("lyrics_hud", true);
+        HudElementRegistry.addLast(
+                Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "lyrics_hud"),
+                LyricsHudRenderer::render
         );
         ClientTickEvents.END_CLIENT_TICK.register(NebulaFeatureRuntime::tick);
         NebulaClient.LOGGER.info("Nebula runtime hooks registered");
