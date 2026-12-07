@@ -196,7 +196,6 @@ public final class NebulaAutomation {
     private static void tick(Minecraft mc) {
         ticks++;
         try {
-            handleKeys(mc);
             if (mc.player == null || mc.level == null || mc.gameMode == null
                     || mc.getConnection() == null || !mc.player.isAlive() || mc.player.isSpectator()
                     || mc.player.level() != mc.level) {
@@ -208,6 +207,7 @@ public final class NebulaAutomation {
                 miningStatus = "Off";
                 return;
             }
+            handleKeys(mc);
             boolean allowed = NebulaPolicyGate.allowed();
             if (!allowed) {
                 // A denied server must not leave modules armed for automatic reactivation later.
