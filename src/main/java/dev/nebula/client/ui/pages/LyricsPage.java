@@ -106,6 +106,13 @@ public final class LyricsPage {
             if (document.isEmpty()) {
                 cy = statusCard(ui, px, cy, pw, "No lyric lines", "The provider returned an empty document.");
             } else {
+                if (document.wordSynchronized()) {
+                    ui.chip("Word-synced · " + document.source(), px + 2, cy, true);
+                    cy += 23;
+                } else if (document.synchronizedLyrics()) {
+                    ui.chip("Line-synced · " + document.source(), px + 2, cy, false);
+                    cy += 23;
+                }
                 if (document.synchronizedLyrics()) {
                     long position = track.positionNowMs();
                     int active = document.activeIndex(position);
