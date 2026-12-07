@@ -100,6 +100,23 @@ public final class LyricsPage {
                 setTrackOffset(track, lyricOffset + 100);
             }
             cy += 28;
+            if (result != null && result.document() != null && result.document().synchronizedLyrics()) {
+                if (ui.button("lyrics:sync-current", px, cy, pw, 22, "Sync to nearest lyric line", false)) {
+                    long rawPosition = track.positionNowMs();
+                    long nearestTime = rawPosition;
+                    long bestDistance = Long.MAX_VALUE;
+                    for (LyricLine candidate : result.document().lines()) {
+                        if (candidate.text().isBlank()) continue;
+                        long distance = Math.abs(candidate.timeMs() - rawPosition);
+                        if (distance < bestDistance) {
+                            bestDistance = distance;
+                            nearestTime = candidate.timeMs();
+                        }
+                    }
+                    setTrackOffset(track, (int) Math.max(-15_000L, Math.min(15_000L, nearestTime - rawPosition)));
+                }
+                cy += 28;
+            }
         }
 
         boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
