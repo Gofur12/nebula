@@ -54,6 +54,21 @@ public final class LyricsPage {
         }
         cy += 88;
 
+        ui.text("SPOTIFY · ACCOUNT PLAYBACK", px + 3, cy + 2, Ui.DIM);
+        cy += 17;
+        StringBuilder spotifyClientId = ui.textField("lyrics:spotify-client-id", px, cy, pw - 76, 25,
+                "Spotify Developer Client ID");
+        if (ui.button("lyrics:spotify-connect", px + pw - 70, cy, 70, 25,
+                SpotifyPlaybackBridge.busy() ? "Wait…" : "Connect", !SpotifyPlaybackBridge.busy())) {
+            SpotifyPlaybackBridge.setClientId(spotifyClientId.toString());
+            SpotifyPlaybackBridge.login();
+        }
+        cy += 29;
+        String spotifyStatus = SpotifyPlaybackBridge.status();
+        if (!spotifyStatus.isBlank()) {
+            ui.text(ui.fit(spotifyStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
+            cy += 17;
+        }
         ui.text("MUSIC HUB · YOUTUBE MUSIC", px + 3, cy + 2, Ui.DIM);
         cy += 17;
         StringBuilder musicQuery = ui.textField("lyrics:music-search", px, cy, pw - 76, 25,
