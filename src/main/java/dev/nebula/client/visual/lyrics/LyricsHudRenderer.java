@@ -23,7 +23,9 @@ public final class LyricsHudRenderer {
                 || result.document() == null || result.document().isEmpty()) return;
 
         LyricsDocument document = result.document();
-        long position = track.positionNowMs();
+        NebulaConfig cfg = NebulaConfig.get();
+        int songOffset = cfg.lyricsSongOffsets == null ? 0 : cfg.lyricsSongOffsets.getOrDefault(track.identityKey(), 0);
+        long position = Math.max(0L, track.positionNowMs() + songOffset);
         int activeIndex;
         if (document.synchronizedLyrics()) {
             activeIndex = document.activeIndex(position);
@@ -39,7 +41,6 @@ public final class LyricsHudRenderer {
         String next = activeIndex + 1 < document.lines().size()
                 ? document.lines().get(activeIndex + 1).text() : "";
 
-        NebulaConfig cfg = NebulaConfig.get();
         String style = normalizeStyle(cfg.lyricsStyle);
         int accent = 0xFF000000 | (cfg.lyricsAccentColor & 0xFFFFFF);
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
