@@ -107,6 +107,8 @@ public final class NebulaConfig {
     public int lyricsGlowColor = -1;
     /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
     public String lyricsWorldOrientation = "PLAYER";
+    /** Distance of the WORLD_3D lyric anchor from the player, in blocks. */
+    public int lyricsWorldDistance = 4;
     /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
     public Map<String, Integer> lyricsSongOffsets = new LinkedHashMap<>();
     public int hitColor = 0xFF5D86;
@@ -292,6 +294,7 @@ public final class NebulaConfig {
         hudX = d.hudX;
         hudY = d.hudY;
         lyricsWorldOrientation = d.lyricsWorldOrientation;
+        lyricsWorldDistance = d.lyricsWorldDistance;
         lyricsBeatPulse = d.lyricsBeatPulse;
         lyricsMusicNotes = d.lyricsMusicNotes;
         lyricsBeatGlow = d.lyricsBeatGlow;
@@ -412,6 +415,7 @@ public final class NebulaConfig {
         hudX = p.hudX;
         hudY = p.hudY;
         lyricsWorldOrientation = p.lyricsWorldOrientation;
+        lyricsWorldDistance = p.lyricsWorldDistance;
         lyricsBeatPulse = p.lyricsBeatPulse;
         lyricsMusicNotes = p.lyricsMusicNotes;
         lyricsBeatGlow = p.lyricsBeatGlow;
@@ -501,6 +505,7 @@ public final class NebulaConfig {
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
         lyricsOpacity = clamp(lyricsOpacity, 20, 100);
+        lyricsWorldDistance = clamp(lyricsWorldDistance, 2, 8);
         lyricsGlowStrength = clamp(lyricsGlowStrength, 20, 250);
         if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
                 && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
