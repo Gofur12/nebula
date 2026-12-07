@@ -149,9 +149,27 @@ public final class LyricsHudRenderer {
         for (int i = 0; i < line.words().size(); i++) {
             LyricWord word = line.words().get(i);
             if (previous != null && needsWordSpace(previous.text(), word.text())) x += mc.font.width(" ");
-            int color = i == active ? accent : 0xFF8E8BA4;
-            graphics.drawString(mc.font, word.text(), x, y, color, true);
-            x += mc.font.width(word.text());
+            String value = word.text();
+            int split = 0;
+            if (position >= word.endMs()) {
+                split = value.length();
+            } else if (position > word.startMs() && word.endMs() > word.startMs()) {
+                float progress = Math.max(0.0f, Math.min(1.0f,
+                        (float) (position - word.startMs()) / (float) (word.endMs() - word.startMs())));
+                int codePoints = value.codePointCount(0, value.length());
+                split = value.offsetByCodePoints(0, Math.min(codePoints,
+                        Math.round(codePoints * progress)));
+            }
+            String sung = value.substring(0, split);
+            String pending = value.substring(split);
+            if (!sung.isEmpty()) {
+                graphics.drawString(mc.font, sung, x, y, accent, true);
+                x += mc.font.width(sung);
+            }
+            if (!pending.isEmpty()) {
+                graphics.drawString(mc.font, pending, x, y, 0xFF8E8BA4, true);
+                x += mc.font.width(pending);
+            }
             previous = word;
         }
     }
