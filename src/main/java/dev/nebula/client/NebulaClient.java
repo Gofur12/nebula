@@ -32,6 +32,10 @@ public final class NebulaClient implements ClientModInitializer {
         return LYRICS_LOOKUP;
     }
 
+    public static LyricsMobileBridge lyricsMobileBridge() {
+        return LYRICS_MOBILE;
+    }
+
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
