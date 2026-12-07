@@ -162,6 +162,22 @@ public final class LyricsPage {
         }
         cy += 24;
 
+        dev.nebula.client.font.NebulaFont[] lyricFonts = dev.nebula.client.font.NebulaFont.values();
+        String selectedLyricsFont = NebulaConfig.get().lyricsFontId == null ? "poppins"
+                : NebulaConfig.get().lyricsFontId;
+        dev.nebula.client.font.NebulaFont currentLyricsFont =
+                dev.nebula.client.font.NebulaFont.byId(selectedLyricsFont);
+        if (ui.button("lyrics:font", px, cy, pw, 25,
+                "Lyrics font · " + currentLyricsFont.display + "  ›", false)) {
+            int fontIndex = 0;
+            for (int i = 0; i < lyricFonts.length; i++) {
+                if (lyricFonts[i] == currentLyricsFont) fontIndex = i;
+            }
+            NebulaConfig.get().lyricsFontId = lyricFonts[(fontIndex + 1) % lyricFonts.length].id;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+
         boolean allCaps = NebulaConfig.get().lyricsAllCaps;
         ui.card(px, cy, pw, 25, 7, allCaps);
         ui.text("Lyrics in ALL CAPS", px + 8, cy + 8, Ui.TEXT);
