@@ -61,6 +61,10 @@ public final class LyricsDocument {
         return lines.subList(start, end);
     }
 
+    public boolean wordSynchronized() {
+        return lines.stream().anyMatch(LyricLine::wordSynchronized);
+    }
+
     public boolean isEmpty() {
         return lines.isEmpty();
     }
