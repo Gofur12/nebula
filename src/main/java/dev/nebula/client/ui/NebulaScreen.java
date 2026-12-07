@@ -263,6 +263,7 @@ public final class NebulaScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         ui.scroll(scrollY);
+        ui.scrollHorizontal(scrollX);
         return true;
     }
 
