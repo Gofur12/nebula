@@ -139,7 +139,7 @@ public final class LyricsPage {
         } else if (result == null || result.trackKey().isEmpty() || !result.trackKey().equals(track.identityKey())) {
             cy = statusCard(ui, px, cy, pw, "Waiting for track lookup", "The current media track is being matched.");
         } else if (result.state() == LyricsFetchState.SEARCHING) {
-            cy = statusCard(ui, px, cy, pw, "Searching LRCLIB", "Looking for synchronized or plain lyrics.");
+            cy = statusCard(ui, px, cy, pw, "Searching lyric providers", "Checking LRCLIB, NetEase rich-sync, then Musixmatch.");
         } else if (result.state() == LyricsFetchState.NOT_FOUND) {
             cy = statusCard(ui, px, cy, pw, "Lyrics not found", result.message());
         } else if (result.state() == LyricsFetchState.ERROR) {
@@ -186,7 +186,7 @@ public final class LyricsPage {
         ui.text("Local endpoint", px + 8, cy + 6, Ui.DIM);
         ui.text("127.0.0.1:8765 (commands + track receiver)", px + 8, cy + 21, Ui.TEXT);
         cy += 50;
-        cy = ui.paragraph("The media bridge is optional. If no compatible bridge is running in Zalith, the page stays idle and does not affect gameplay.",
+        cy = ui.paragraph("The media bridge is optional. Lyrics lookup checks the local cache first, then LRCLIB, NetEase YRC/LRC, and Musixmatch rich-sync/subtitles. If no compatible bridge is running in Zalith, the page stays idle.",
                 px + 2, cy, pw - 4, Ui.DIM);
         cy += 5;
 
