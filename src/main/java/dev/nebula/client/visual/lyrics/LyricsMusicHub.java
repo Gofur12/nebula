@@ -5,12 +5,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -22,8 +21,6 @@ import java.util.concurrent.Executors;
 
 /** First-party catalog search for the in-client music hub. Playback is handled separately. */
 public final class LyricsMusicHub {
-    private static final HttpClient HTTP = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Nebula-MusicHub");
         thread.setDaemon(true);
@@ -51,16 +48,8 @@ public final class LyricsMusicHub {
                 body.add("context", context);
                 body.addProperty("query", clean);
                 body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
-                HttpRequest request = HttpRequest.newBuilder()
-                        .uri(URI.create("https://music.youtube.com/youtubei/v1/search?prettyPrint=false"))
-                        .timeout(Duration.ofSeconds(15))
-                        .header("Content-Type", "application/json")
-                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36")
-                        .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8)).build();
-                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if (response.statusCode() < 200 || response.statusCode() >= 300)
-                    throw new IllegalStateException("YouTube Music returned HTTP " + response.statusCode());
-                List<CatalogTrack> parsed = parseYoutubeMusic(response.body());
+                String response = postSearch(body.toString());
+                List<CatalogTrack> parsed = parseYoutubeMusic(response);
                 youtubeResults = List.copyOf(parsed);
                 status = parsed.isEmpty() ? "No YouTube Music results" : parsed.size() + " results · YouTube Music";
             } catch (Exception error) {
@@ -70,6 +59,48 @@ public final class LyricsMusicHub {
                 searching = false;
             }
         });
+    }
+
+    private static String postSearch(String json) throws Exception {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) new URL(
+                    "https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection();
+            connection.setConnectTimeout(8000);
+            connection.setReadTimeout(15000);
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            connection.setRequestProperty("User-Agent",
+                    "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(json.getBytes(StandardCharsets.UTF_8));
+            }
+            int code = connection.getResponseCode();
+            if (code < 200 || code >= 300) {
+                InputStream error = connection.getErrorStream();
+                String detail = error == null ? "" : readLimited(error, 512_000);
+                throw new IllegalStateException("YouTube Music returned HTTP " + code + ": " + detail);
+            }
+            try (InputStream input = connection.getInputStream()) {
+                return readLimited(input, 2_500_000);
+            }
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static String readLimited(InputStream input, int limit) throws Exception {
+        try (InputStream in = input; java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int total = 0, count;
+            while ((count = in.read(buffer)) != -1 && total < limit) {
+                int accepted = Math.min(count, limit - total);
+                out.write(buffer, 0, accepted);
+                total += accepted;
+            }
+            return out.toString(StandardCharsets.UTF_8);
+        }
     }
 
     public static List<CatalogTrack> youtubeResults() { return youtubeResults; }
