@@ -1,0 +1,18 @@
+// Proyek sementara: hanya untuk me-remap jar dari intermediary ke Mojang mappings.
+plugins {
+    id 'fabric-loom' version '1.14.10'
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:1.21.11"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:0.18.1"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:0.141.5+1.21.11"
+    modImplementation files('../original/LyricsZymu-Mobile-1.5.jar')
+}
+
+tasks.register('resolveMods') {
+    doLast { configurations.compileClasspath.files.each { println "CP: $it" } }
+}
