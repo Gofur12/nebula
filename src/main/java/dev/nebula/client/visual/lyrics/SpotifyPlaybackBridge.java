@@ -26,6 +26,9 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -58,6 +61,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile String status = "Spotify belum terhubung";
     private static volatile boolean busy;
     private static volatile String authUrl = "";
+    private static volatile List<SpotifyTrack> searchResults = List.of();
 
     private SpotifyPlaybackBridge() { }
 
@@ -76,6 +80,40 @@ public final class SpotifyPlaybackBridge {
     public static String status() { load(); return status; }
     public static String authUrl() { return authUrl; }
     public static boolean busy() { return busy; }
+    public static List<SpotifyTrack> searchResults() { return searchResults; }
+    public static void searchTracks(String query) {
+        if (query == null || query.isBlank() || !connected()) return;
+        busy = true;
+        search(query).whenComplete((json, error) -> {
+            try {
+                if (error != null) { status = "Spotify search gagal: " + safeCause(error); searchResults = List.of(); return; }
+                JsonArray tracks = json.has("tracks") && json.get("tracks").isJsonObject()
+                        ? json.getAsJsonObject("tracks").getAsJsonArray("items") : new JsonArray();
+                ArrayList<SpotifyTrack> parsed = new ArrayList<>();
+                for (JsonElement element : tracks) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject item = element.getAsJsonObject();
+                    String uri = value(item, "uri");
+                    String title = value(item, "name");
+                    if (uri.isBlank() || title.isBlank()) continue;
+                    StringBuilder artist = new StringBuilder();
+                    if (item.has("artists") && item.get("artists").isJsonArray()) {
+                        for (JsonElement a : item.getAsJsonArray("artists")) {
+                            if (a.isJsonObject()) { if (!artist.isEmpty()) artist.append(", "); artist.append(value(a.getAsJsonObject(), "name")); }
+                        }
+                    }
+                    long duration = number(item, "duration_ms", 0L);
+                    parsed.add(new SpotifyTrack(uri, title, artist.toString(), duration));
+                }
+                searchResults = Collections.unmodifiableList(parsed);
+                status = parsed.size() + " hasil Spotify";
+            } finally { busy = false; }
+        });
+    }
+    public static void playTrack(SpotifyTrack track) {
+        if (track != null) playTrack(track.uri()).whenComplete((ignored, error) -> status = error == null
+                ? "Meminta Spotify memutar: " + track.title() : "Gagal memutar: " + safeCause(error));
+    }
     public static boolean connected() { load(); return !refreshToken.isBlank(); }
 
     public static void login() {
@@ -277,6 +315,16 @@ public final class SpotifyPlaybackBridge {
         try { return json.has(key) ? json.get(key).getAsLong() : fallback; }
         catch (RuntimeException ignored) { return fallback; }
     }
+    private static String safeCause(Throwable error) {
+        Throwable cause = error.getCause() == null ? error : error.getCause();
+        String message = cause.getMessage();
+        return message == null || message.isBlank() ? cause.getClass().getSimpleName()
+                : message.length() > 120 ? message.substring(0, 120) : message;
+    }
+    public record SpotifyTrack(String uri, String title, String artist, long durationMs) {
+        public String durationLabel() { long sec = Math.max(0, durationMs / 1000L); return String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60); }
+    }
+
     private static String safe(Exception error) {
         String message = error.getMessage();
         return message == null || message.isBlank() ? error.getClass().getSimpleName()
