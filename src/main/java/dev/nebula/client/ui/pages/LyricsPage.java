@@ -192,6 +192,15 @@ public final class LyricsPage {
         }
         cy += 31;
 
+        boolean musicNotes = NebulaConfig.get().lyricsMusicNotes;
+        ui.card(px, cy, pw, 25, 7, musicNotes);
+        ui.text("Music notes when lyrics unavailable", px + 8, cy + 8, Ui.TEXT);
+        boolean nextMusicNotes = ui.toggle("lyrics:music-notes", px + pw - 29, cy + 5, musicNotes);
+        if (nextMusicNotes != musicNotes) {
+            NebulaConfig.get().lyricsMusicNotes = nextMusicNotes;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
         int accent = NebulaConfig.get().lyricsAccentColor;
         int hue = rgbToHue(accent);
         ui.text("Accent hue · " + hue + "°", px + 3, cy + 2, Ui.DIM);
