@@ -162,6 +162,16 @@ public final class LyricsPage {
         }
         cy += 24;
 
+        boolean allCaps = NebulaConfig.get().lyricsAllCaps;
+        ui.card(px, cy, pw, 25, 7, allCaps);
+        ui.text("Lyrics in ALL CAPS", px + 8, cy + 8, Ui.TEXT);
+        boolean nextAllCaps = ui.toggle("lyrics:all-caps", px + pw - 29, cy + 5, allCaps);
+        if (nextAllCaps != allCaps) {
+            NebulaConfig.get().lyricsAllCaps = nextAllCaps;
+            if (NebulaConfig.get().autoSave) NebulaConfig.save();
+        }
+        cy += 31;
+
         boolean animations = NebulaConfig.get().lyricsStyleAnimation;
         ui.card(px, cy, pw, 25, 7, animations);
         ui.text("Style animations", px + 8, cy + 8, Ui.TEXT);
@@ -205,7 +215,7 @@ public final class LyricsPage {
                     for (LyricLine line : lines) {
                         boolean selected = active >= 0 && line == document.activeLine(position);
                         ui.card(px, cy, pw, selected ? 30 : 25, 7, selected);
-                        ui.text(ui.fit(line.text(), pw - 16), px + 8, cy + (selected ? 9 : 7),
+                        ui.text(ui.fit(dev.nebula.client.visual.lyrics.LyricsText.display(line.text()), pw - 16), px + 8, cy + (selected ? 9 : 7),
                                 selected ? Ui.TEXT : Ui.DIM);
                         cy += selected ? 34 : 28;
                     }
