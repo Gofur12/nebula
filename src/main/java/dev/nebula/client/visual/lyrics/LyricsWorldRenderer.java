@@ -196,7 +196,36 @@ public final class LyricsWorldRenderer {
         submit(queue, matrices, mc, title, 0xFFBFB4E8);
         matrices.popPose();
 
+        // Small orbiting light wisps echo LyricsZymu's fox-wisp ambience.
+        // Keep the effect deterministic and text-queue based for Mobile GL compatibility.
+        if (cfg.lyricsStyleAnimation && opacity > 8) {
+            drawFoxWisps(queue, matrices, mc, nowNanos, opacity, lineWidth);
+        }
+
         matrices.popPose();
+    }
+
+    private static void drawFoxWisps(OrderedSubmitNodeCollector queue,
+                                     com.mojang.blaze3d.vertex.PoseStack matrices,
+                                     Minecraft mc, long nowNanos, int opacity, int lineWidth) {
+        final int moteCount = 6;
+        float phase = nowNanos / 850_000_000.0f;
+        float spread = Math.max(30.0f, Math.min(92.0f, lineWidth * 0.5f + 24.0f));
+        for (int i = 0; i < moteCount; i++) {
+            float angle = phase * (0.72f + i * 0.035f) + (float) (Math.PI * 2.0 * i / moteCount);
+            float radius = spread * (0.72f + 0.18f * (float) Math.sin(phase * 1.35f + i));
+            float x = (float) Math.cos(angle) * radius;
+            float y = -3.0f + (float) Math.sin(angle * 1.17f) * (8.0f + (i % 3) * 3.0f);
+            float twinkle = 0.45f + 0.55f * (float) Math.sin(phase * 2.1f + i * 1.7f);
+            int alpha = Math.round(opacity * (0.18f + 0.34f * twinkle));
+            int color = (i % 2 == 0) ? 0xFFE7C8FF : 0xFFB9A6FF;
+            String glyph = (i % 3 == 0) ? "✧" : "·";
+            matrices.pushPose();
+            matrices.translate(x, y, 0.0f);
+            matrices.scale(i % 3 == 0 ? 0.82f : 1.0f, i % 3 == 0 ? 0.82f : 1.0f, 1.0f);
+            submit(queue, matrices, mc, glyph, withAlpha(color, alpha));
+            matrices.popPose();
+        }
     }
 
     private static void drawCascadeFall(OrderedSubmitNodeCollector queue,
