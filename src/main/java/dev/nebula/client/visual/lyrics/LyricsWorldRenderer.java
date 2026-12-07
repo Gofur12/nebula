@@ -143,7 +143,7 @@ public final class LyricsWorldRenderer {
                 // before the seek; settle directly on the line at the new position.
                 outgoingLineText = "";
             }
-            previousLineText = active.text();
+            previousLineText = LyricsText.display(active.text());
             lastRenderedLineKey = lineKey;
             long transitionMs = 180L;
             if (document.synchronizedLyrics() && activeIndex > 0) {
@@ -262,14 +262,14 @@ public final class LyricsWorldRenderer {
             matrices.popPose();
         }
 
-        int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(active.text());
+        int lineWidth = active.wordSynchronized() ? lineWidth(mc, active) : mc.font.width(LyricsText.display(active.text()));
         matrices.pushPose();
         matrices.translate(-lineWidth / 2.0f, 8.0f - lineTransition * 3.0f, 0.0f);
         int incomingOpacity = Math.round(opacity * lineTransition);
         if (active.wordSynchronized()) drawLine(queue, matrices, mc, active, position, withAlpha(accent, lineTransition == 1.0f ? opacity : incomingOpacity), incomingOpacity);
         else {
             // Character cascade is Unicode code-point safe.
-            drawCharacterReveal(queue, matrices, mc, active.text(), position - lineStart,
+            drawCharacterReveal(queue, matrices, mc, LyricsText.display(active.text()), position - lineStart,
                     lineWidth, accent, incomingOpacity, track.playing());
         }
         matrices.popPose();
@@ -418,8 +418,8 @@ public final class LyricsWorldRenderer {
         int width = 0;
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
-            if (previous != null && needsSpace(previous.text(), word.text())) width += mc.font.width(" ");
-            width += mc.font.width(word.text());
+            if (previous != null && needsSpace(LyricsText.display(previous.text()), LyricsText.display(word.text()))) width += mc.font.width(" ");
+            width += mc.font.width(LyricsText.display(word.text()));
             previous = word;
         }
         return width;
@@ -432,7 +432,7 @@ public final class LyricsWorldRenderer {
         int spaceWidth = mc.font.width(" ");
         LyricWord previous = null;
         for (LyricWord word : line.words()) {
-            String value = word.text();
+            String value = LyricsText.display(word.text());
             if (previous != null && needsSpace(previous.text(), value)) x += spaceWidth;
 
             int wordWidth = mc.font.width(value);
