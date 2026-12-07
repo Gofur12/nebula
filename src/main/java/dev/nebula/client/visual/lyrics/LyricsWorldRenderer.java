@@ -29,6 +29,8 @@ public final class LyricsWorldRenderer {
     private static long lineTransitionStartedNanos;
     private static int worldGlowColor = 0xB69CFF;
     private static int worldGlowAlpha;
+    private static float smoothedAnchorYaw;
+    private static boolean anchorYawInitialized;
 
     private LyricsWorldRenderer() {}
 
@@ -98,9 +100,18 @@ public final class LyricsWorldRenderer {
         Vec3 cameraPos = camera.position();
         // LyricsZymu anchors each lyric in front of the player rather than pinning
         // it to the camera. This keeps the text in the world while the player moves.
-        float anchorYawDegrees = "CAMERA".equalsIgnoreCase(cfg.lyricsWorldOrientation)
+        float targetAnchorYaw = "CAMERA".equalsIgnoreCase(cfg.lyricsWorldOrientation)
                 ? camera.getYRot() : mc.player.getYRot();
-        float playerYaw = anchorYawDegrees * net.minecraft.util.Mth.DEG_TO_RAD;
+        if (!anchorYawInitialized || !trackKey.equals(lastTrackKey)) {
+            smoothedAnchorYaw = targetAnchorYaw;
+            anchorYawInitialized = true;
+        } else {
+            // Interpolate the shortest angular path so switching between PLAYER
+            // and CAMERA orientation never snaps the world anchor across 360 degrees.
+            float yawDelta = wrapDegrees(targetAnchorYaw - smoothedAnchorYaw);
+            smoothedAnchorYaw += yawDelta * Math.min(1.0f, deltaSeconds * 8.0f);
+        }
+        float playerYaw = smoothedAnchorYaw * net.minecraft.util.Mth.DEG_TO_RAD;
         double distance = 4.0;
         Vec3 playerPos = mc.player.position();
         Vec3 anchor = new Vec3(
@@ -375,6 +386,13 @@ public final class LyricsWorldRenderer {
         }
         queue.submitText(matrices, 0.0f, 0.0f, orderedText, true,
                 Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+    }
+
+    private static float wrapDegrees(float degrees) {
+        float wrapped = degrees % 360.0f;
+        if (wrapped >= 180.0f) wrapped -= 360.0f;
+        if (wrapped < -180.0f) wrapped += 360.0f;
+        return wrapped;
     }
 
     private static float approach(float value, float target, float amount) {
