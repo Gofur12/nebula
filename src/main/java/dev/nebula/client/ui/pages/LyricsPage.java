@@ -77,6 +77,16 @@ public final class LyricsPage {
                 }
                 cy += 25;
             }
+            int repeatMode = NebulaClient.lyricsMobileBridge().repeatMode();
+            String repeatLabel = switch (repeatMode) {
+                case 1 -> "Repeat · All";
+                case 2 -> "Repeat · One";
+                default -> "Repeat · Off";
+            };
+            if (ui.button("lyrics:repeat", px, cy, pw, 22, repeatLabel + "  ↻", false)) {
+                NebulaClient.lyricsMobileBridge().cycleRepeatMode();
+            }
+            cy += 28;
             int lyricOffset = NebulaConfig.get().lyricsSongOffsets == null ? 0
                     : NebulaConfig.get().lyricsSongOffsets.getOrDefault(track.identityKey(), 0);
             ui.text("Lyric timing · " + (lyricOffset > 0 ? "+" : "") + lyricOffset + " ms",
