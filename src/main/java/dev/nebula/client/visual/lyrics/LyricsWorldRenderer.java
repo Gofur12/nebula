@@ -232,7 +232,7 @@ public final class LyricsWorldRenderer {
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
         // Use the song's detected beat grid instead of a fixed, arbitrary tempo.
         // The confidence-weighted pulse naturally stays subtle when timing is uncertain.
-        float beat = document.beatPulse(position);
+        float beat = cfg.lyricsBeatPulse ? document.beatPulse(position) : 0.0f;
         float colorDrift = cfg.lyricsStyleAnimation
                 ? (float) (0.5 + 0.5 * Math.sin(nowNanos / 1_700_000_000.0)) : 0.0f;
         int baseAccent = cfg.lyricsAccentColor & 0xFFFFFF;
