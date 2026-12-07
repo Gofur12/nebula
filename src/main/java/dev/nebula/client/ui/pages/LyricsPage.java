@@ -53,6 +53,32 @@ public final class LyricsPage {
         }
         cy += 88;
 
+        if (track != null) {
+            int buttonGap = 5;
+            int buttonWidth = (pw - buttonGap * 2) / 3;
+            if (ui.button("lyrics:previous", px, cy, buttonWidth, 24, "Previous", false)) {
+                NebulaClient.lyricsMobileBridge().previous();
+            }
+            if (ui.button("lyrics:play-pause", px + buttonWidth + buttonGap, cy, buttonWidth, 24,
+                    track.playing() ? "Pause" : "Play", true)) {
+                NebulaClient.lyricsMobileBridge().playPause();
+            }
+            if (ui.button("lyrics:next", px + (buttonWidth + buttonGap) * 2, cy, buttonWidth, 24, "Next", false)) {
+                NebulaClient.lyricsMobileBridge().next();
+            }
+            cy += 30;
+
+            if (track.durationMs() > 0L) {
+                int durationSeconds = (int) Math.min(Integer.MAX_VALUE, track.durationMs() / 1000L);
+                int currentSeconds = (int) Math.min(durationSeconds, track.positionNowMs() / 1000L);
+                int selectedSeconds = ui.slider("lyrics:seek", px, cy, pw, currentSeconds, 0, durationSeconds);
+                if (selectedSeconds != currentSeconds) {
+                    NebulaClient.lyricsMobileBridge().seek(selectedSeconds * 1000L);
+                }
+                cy += 25;
+            }
+        }
+
         boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
         ui.card(px, cy, pw, 25, 7, lyricsHud);
         ui.text("In-game Lyrics HUD", px + 8, cy + 8, Ui.TEXT);
