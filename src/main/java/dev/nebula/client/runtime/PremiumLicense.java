@@ -149,9 +149,17 @@ public final class PremiumLicense {
                     String state=json.has("status")&&!json.get("status").isJsonNull()?json.get("status").getAsString():"";
                     if(res.statusCode()>=200&&res.statusCode()<300&&ok&&"ACTIVE".equalsIgnoreCase(state)){
                         NebulaConfig c=NebulaConfig.get();
-                        if(activation&&json.has("licenseId")&&!json.get("licenseId").isJsonNull()){
-                            String returnedId=json.get("licenseId").getAsString().trim();
-                            if(!returnedId.isBlank())c.premiumLicenseId=returnedId;
+                        if(activation){
+                            String returnedId=json.has("licenseId")&&!json.get("licenseId").isJsonNull()
+                                    ?json.get("licenseId").getAsString().trim():"";
+                            // An activation must bind the newly issued entitlement ID. Never report
+                            // success by accidentally retaining a previous member's/old key's ID.
+                            if(returnedId.isBlank()){
+                                status="Activation response missing license ID — retrying";
+                                NebulaClient.LOGGER.warn("Nebula Premium activation response omitted licenseId");
+                                return;
+                            }
+                            c.premiumLicenseId=returnedId;
                         }
                         if(json.has("expiresAt")&&!json.get("expiresAt").isJsonNull())c.premiumExpiresAt=json.get("expiresAt").getAsLong();
                         c.premiumUpdatedAt=System.currentTimeMillis();
