@@ -90,7 +90,7 @@ public final class LyricsWorldRenderer {
         boolean trackChanged = !trackKey.equals(lastTrackKey);
         boolean sampleRewound = track.sampledAtNanos() < lastTrackSampleNanos;
         if (trackChanged || sampleRewound) {
-            playbackFade = 0.0f;
+            playbackFade = cfg.lyricsSongIntroFx ? 0.0f : 1.0f;
             lastTrackKey = trackKey;
         }
         if (trackChanged) {
