@@ -40,7 +40,9 @@ public final class LyricsPage {
                     pw - 18), px + 9, cy + 41, Ui.DIM);
             String status = track.playing() ? "Playing" : "Paused";
             String source = track.source().isBlank() ? "Android media" : track.source();
-            ui.text(ui.fit(status + " · " + source, pw - 18), px + 9, cy + 56,
+            String timing = formatTime(track.positionNowMs())
+                    + (track.durationMs() > 0 ? " / " + formatTime(track.durationMs()) : "");
+            ui.text(ui.fit(status + " · " + source + " · " + timing, pw - 18), px + 9, cy + 56,
                     track.playing() ? Ui.OK : Ui.DIM);
         }
         cy += 80;
@@ -107,6 +109,11 @@ public final class LyricsPage {
         cy += 5;
 
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static String formatTime(long millis) {
+        long seconds = Math.max(0L, millis) / 1000L;
+        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
     }
 
     private static int statusCard(Ui ui, int x, int y, int w, String title, String detail) {
