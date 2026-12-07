@@ -163,6 +163,22 @@ public final class LyricsPage {
             }
             cy += 26;
         }
+        int modeGap = 5;
+        int modeButtonWidth = (pw - modeGap) / 2;
+        String shuffleLabel = "Shuffle · " + (AndroidYoutubePlayer.shuffleEnabled() ? "On" : "Off");
+        if (ui.button("lyrics:youtube-shuffle", px, cy, modeButtonWidth, 22, shuffleLabel, false)) {
+            AndroidYoutubePlayer.toggleShuffle();
+        }
+        String repeatLabel = switch (AndroidYoutubePlayer.repeatMode()) {
+            case 1 -> "Repeat · One";
+            case 2 -> "Repeat · All";
+            default -> "Repeat · Off";
+        };
+        if (ui.button("lyrics:youtube-repeat", px + modeButtonWidth + modeGap, cy,
+                modeButtonWidth, 22, repeatLabel, false)) {
+            AndroidYoutubePlayer.cycleRepeatMode();
+        }
+        cy += 26;
         List<LyricsMusicHub.CatalogTrack> musicResults = LyricsMusicHub.youtubeResults();
         int shownMusicResults = Math.min(5, musicResults.size());
         for (int i = 0; i < shownMusicResults; i++) {
