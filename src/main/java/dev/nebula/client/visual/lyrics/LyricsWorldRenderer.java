@@ -226,7 +226,8 @@ public final class LyricsWorldRenderer {
         float fadeIn = Math.min(1.0f, Math.max(0.0f, (position - lineStart) / 260.0f));
         float fadeOut = lineEnd > lineStart
                 ? Math.min(1.0f, Math.max(0.0f, (lineEnd - position) / 240.0f)) : 1.0f;
-        int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut) * playbackFade);
+        int opacity = Math.round(255.0f * Math.min(fadeIn, fadeOut) * playbackFade
+                * (cfg.lyricsOpacity / 100.0f));
         float bob = cfg.lyricsStyleAnimation
                 ? (float) Math.sin(System.currentTimeMillis() / 520.0) * 0.035f : 0.0f;
         // Use the song's detected beat grid instead of a fixed, arbitrary tempo.
@@ -238,8 +239,11 @@ public final class LyricsWorldRenderer {
         int dynamicAccent = cfg.lyricsStyleAnimation
                 ? blendRgb(baseAccent, 0xE58BFF, colorDrift * 0.34f) : baseAccent;
         int accent = withAlpha(0xFF000000 | dynamicAccent, opacity);
-        worldGlowColor = blendRgb(dynamicAccent, 0xF7C7FF, 0.35f);
-        worldGlowAlpha = Math.round(opacity * (0.12f + beat * 0.18f));
+        worldGlowColor = cfg.lyricsGlowColor == -1
+                ? blendRgb(dynamicAccent, 0xF7C7FF, 0.35f) : cfg.lyricsGlowColor & 0xFFFFFF;
+        worldGlowAlpha = cfg.lyricsGlow
+                ? Math.min(96, Math.round(opacity * (0.12f + beat * 0.18f)
+                * (cfg.lyricsGlowStrength / 100.0f))) : 0;
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
 
         var matrices = context.matrices();
