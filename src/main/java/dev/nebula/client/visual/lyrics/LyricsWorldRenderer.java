@@ -6,7 +6,7 @@ import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -56,7 +56,7 @@ public final class LyricsWorldRenderer {
         float scale = Math.max(0.6f, Math.min(1.6f, cfg.lyricsTextScale / 100.0f));
 
         var matrices = context.matrices();
-        SubmitNodeCollector queue = context.commandQueue().order(0);
+        OrderedSubmitNodeCollector queue = context.commandQueue().order(0);
         matrices.pushPose();
         matrices.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y + bob,
                 anchor.z - cameraPos.z);
@@ -103,7 +103,7 @@ public final class LyricsWorldRenderer {
         return width;
     }
 
-    private static void drawLine(SubmitNodeCollector queue,
+    private static void drawLine(OrderedSubmitNodeCollector queue,
                                  com.mojang.blaze3d.vertex.PoseStack matrices,
                                  Minecraft mc, LyricLine line, long position, int accent) {
         int x = 0;
@@ -120,7 +120,7 @@ public final class LyricsWorldRenderer {
         }
     }
 
-    private static void submit(SubmitNodeCollector queue,
+    private static void submit(OrderedSubmitNodeCollector queue,
                                com.mojang.blaze3d.vertex.PoseStack matrices,
                                Minecraft mc, String value, int color) {
         if (value == null || value.isEmpty()) return;
