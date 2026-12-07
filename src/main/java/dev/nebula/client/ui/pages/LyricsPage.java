@@ -58,6 +58,9 @@ public final class LyricsPage {
         cy += 17;
         StringBuilder spotifyClientId = ui.textField("lyrics:spotify-client-id", px, cy, pw - 76, 25,
                 "Spotify Developer Client ID");
+        if (spotifyClientId.isEmpty() && !SpotifyPlaybackBridge.clientId().isBlank()) {
+            spotifyClientId.append(SpotifyPlaybackBridge.clientId());
+        }
         if (ui.button("lyrics:spotify-connect", px + pw - 70, cy, 70, 25,
                 SpotifyPlaybackBridge.busy() ? "Wait…" : "Connect", !SpotifyPlaybackBridge.busy())) {
             SpotifyPlaybackBridge.setClientId(spotifyClientId.toString());
