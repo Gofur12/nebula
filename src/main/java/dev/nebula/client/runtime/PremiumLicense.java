@@ -40,11 +40,14 @@ public final class PremiumLicense {
                 String savedLicense=saved.has("licenseId")&&!saved.get("licenseId").isJsonNull()?saved.get("licenseId").getAsString().trim():"";
                 String savedDevice=saved.has("deviceId")&&!saved.get("deviceId").isJsonNull()?saved.get("deviceId").getAsString().trim():"";
                 long savedExpiry=saved.has("expiresAt")&&!saved.get("expiresAt").isJsonNull()?saved.get("expiresAt").getAsLong():0L;
-                // Never let an older sidecar overwrite valid identifiers already present in the
-                // established config file. Use the sidecar only to recover missing legacy fields.
-                cfg.premiumLicenseId=!configLicense.isBlank()?configLicense:savedLicense;
-                cfg.premiumDeviceId=!configDevice.isBlank()?configDevice:savedDevice;
-                cfg.premiumExpiresAt=configExpiry>0L?configExpiry:savedExpiry;
+                long savedUpdated=saved.has("updatedAt")&&!saved.get("updatedAt").isJsonNull()?saved.get("updatedAt").getAsLong():0L;
+                // Prefer the newest committed store; legacy sidecars without timestamps never
+                // override populated values in the established config.
+                boolean backupIsNewer=savedUpdated>0L&&savedUpdated>configUpdated;
+                cfg.premiumLicenseId=backupIsNewer&&!savedLicense.isBlank()?savedLicense:(!configLicense.isBlank()?configLicense:savedLicense);
+                cfg.premiumDeviceId=backupIsNewer&&!savedDevice.isBlank()?savedDevice:(!configDevice.isBlank()?configDevice:savedDevice);
+                cfg.premiumExpiresAt=backupIsNewer?savedExpiry:(configExpiry>0L?configExpiry:savedExpiry);
+                cfg.premiumUpdatedAt=Math.max(configUpdated,savedUpdated);
             }catch(Exception ex){
                 NebulaClient.LOGGER.warn("Could not read Nebula Premium backup; preserving legacy config values",ex);
                 cfg.premiumLicenseId=configLicense;
@@ -59,11 +62,14 @@ public final class PremiumLicense {
         NebulaConfig cfg=NebulaConfig.get();
         Path file=licensePath();
         try{
+            if(cfg.premiumUpdatedAt<=0L)cfg.premiumUpdatedAt=System.currentTimeMillis();
+            NebulaConfig.save();
             Files.createDirectories(file.getParent());
             JsonObject saved=new JsonObject();
             saved.addProperty("licenseId",cfg.premiumLicenseId==null?"":cfg.premiumLicenseId);
             saved.addProperty("deviceId",cfg.premiumDeviceId==null?"":cfg.premiumDeviceId);
-            saved.addProperty("expiresAt",cfg.premiumExpiresAt);\n            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);
+            saved.addProperty("expiresAt",cfg.premiumExpiresAt);
+            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);\n            saved.addProperty("updatedAt",cfg.premiumUpdatedAt);
             Path tmp=file.resolveSibling(file.getFileName()+".tmp");
             Files.writeString(tmp,saved.toString(),StandardCharsets.UTF_8);
             try{Files.move(tmp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
@@ -146,6 +152,7 @@ public final class PremiumLicense {
                             if(!returnedId.isBlank())c.premiumLicenseId=returnedId;
                         }
                         if(json.has("expiresAt")&&!json.get("expiresAt").isJsonNull())c.premiumExpiresAt=json.get("expiresAt").getAsLong();
+                        c.premiumUpdatedAt=System.currentTimeMillis();
                         NebulaConfig.save();savePersistentLicense();active=true;status="ACTIVE";
                     }else{
                         String error=json.has("error")&&!json.get("error").isJsonNull()?json.get("error").getAsString():state;
