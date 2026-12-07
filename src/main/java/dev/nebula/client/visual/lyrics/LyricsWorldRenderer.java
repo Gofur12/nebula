@@ -102,7 +102,8 @@ public final class LyricsWorldRenderer {
         float fadeSpeed = track.playing() ? 3.8f : 1.25f;
         playbackFade = approach(playbackFade, targetFade, deltaSeconds * fadeSpeed);
         if (playbackFade < 0.015f) return;
-        long position = track.positionNowMs();
+        int songOffset = cfg.lyricsSongOffsets == null ? 0 : cfg.lyricsSongOffsets.getOrDefault(track.identityKey(), 0);
+        long position = Math.max(0L, track.positionNowMs() + songOffset);
         // A backwards seek (or track repeat) can land inside the same lyric line,
         // so the ordinary line-index transition would otherwise leave the old
         // reveal state untouched. Re-arm the incoming line when playback jumps back.
