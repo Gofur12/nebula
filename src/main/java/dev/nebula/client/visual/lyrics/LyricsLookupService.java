@@ -88,11 +88,13 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     private void lookup(LyricsTrack track, String key, long token) {
-        LyricsDocument cached = LyricsCache.read(track);
-        if (cached != null) {
-            publish(token, new LyricsLookupResult(key, cached, LyricsFetchState.FOUND_SYNCED, "Loaded from cache"));
-        }
+        LyricsDocument cached = null;
         try {
+            cached = LyricsCache.read(track);
+            if (cached != null) {
+                publish(token, new LyricsLookupResult(key, cached, LyricsFetchState.FOUND_SYNCED, "Loaded from cache"));
+            }
+            if (!isCurrent(token)) return;
             if (track.durationMs() > MAX_DURATION_MS) {
                 if (cached == null) publish(token, new LyricsLookupResult(key, null, LyricsFetchState.NOT_FOUND,
                         "Track duration is outside the lookup limit"));
