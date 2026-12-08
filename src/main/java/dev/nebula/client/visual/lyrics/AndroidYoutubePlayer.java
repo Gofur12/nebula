@@ -36,6 +36,25 @@ public final class AndroidYoutubePlayer {
     public static String artist() { return artist; }
     public static boolean playing() { return playing; }
     public static boolean available() { return available; }
+    public static long positionMs() { return readPlayerTime("getCurrentPosition"); }
+    public static long durationMs() { return readPlayerTime("getDuration"); }
+    public static void seekTo(long positionMs) {
+        Object current = player;
+        if (current == null) return;
+        try {
+            current.getClass().getMethod("seekTo", int.class)
+                    .invoke(current, (int) Math.max(0L, Math.min(Integer.MAX_VALUE, positionMs)));
+        } catch (Throwable ignored) { }
+    }
+
+    private static long readPlayerTime(String methodName) {
+        Object current = player;
+        if (current == null) return 0L;
+        try {
+            Object value = current.getClass().getMethod(methodName).invoke(current);
+            return value instanceof Number number ? Math.max(0L, number.longValue()) : 0L;
+        } catch (Throwable ignored) { return 0L; }
+    }
     public static synchronized int queueSize() { return QUEUE.size(); }
     public static boolean shuffleEnabled() { return shuffle; }
     public static void toggleShuffle() { shuffle = !shuffle; }
