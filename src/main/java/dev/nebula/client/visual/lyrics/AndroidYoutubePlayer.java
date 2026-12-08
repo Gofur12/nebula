@@ -81,9 +81,14 @@ public final class AndroidYoutubePlayer {
             }
         }
         if (next == null) {
-            available = false;
-            playing = false;
-            status = "Finished · Queue empty";
+            synchronized (AndroidYoutubePlayer.class) {
+                currentTrack = null;
+                title = "";
+                artist = "";
+                available = false;
+                playing = false;
+                status = "Finished · Queue empty";
+            }
             return;
         }
         play(next);
@@ -115,6 +120,8 @@ public final class AndroidYoutubePlayer {
             previous = player;
             player = null;
             currentTrack = track;
+            title = track.title();
+            artist = track.artist();
             available = false;
             status = "Resolving YouTube audio…";
             playing = false;
@@ -326,6 +333,8 @@ public final class AndroidYoutubePlayer {
             current = player;
             player = null;
             currentTrack = null;
+            title = "";
+            artist = "";
             playing = false;
             available = false;
             status = "Stopped";
