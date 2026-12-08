@@ -140,10 +140,11 @@ public final class LyricsMusicHub {
         try (InputStream in = input; java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
             int total = 0, count;
-            while ((count = in.read(buffer)) != -1 && total < limit) {
-                int accepted = Math.min(count, limit - total);
-                out.write(buffer, 0, accepted);
-                total += accepted;
+            while ((count = in.read(buffer)) != -1) {
+                if (count > limit - total)
+                    throw new IOException("YouTube Music response exceeds " + limit + " bytes");
+                out.write(buffer, 0, count);
+                total += count;
             }
             return out.toString(StandardCharsets.UTF_8);
         }
