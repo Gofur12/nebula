@@ -323,6 +323,11 @@ public final class LyricsPage {
         String playlistLabel = selectedPlaylist == null ? "Playlist: none" :
                 "Playlist: " + selectedPlaylist.name + " · " + selectedPlaylist.tracks.size() + " tracks";
         y = ui.paragraph(playlistLabel, x + 2, y, w - 4, Ui.DIM) + 4;
+        String playlistPersistence = playlistStore.persistenceStatus();
+        if (playlistPersistence.startsWith("Playlist save failed:")
+                || playlistPersistence.startsWith("Playlist load failed:")) {
+            y = ui.paragraph(playlistPersistence, x + 2, y, w - 4, Ui.DIM) + 4;
+        }
         int viewHalf = (w - 6) / 2;
         if (ui.button("lyrics-hub:youtube-view-catalog", x, y, viewHalf, 23, "Search results", !showPlaylist))
             showPlaylist = false;
@@ -364,7 +369,7 @@ public final class LyricsPage {
         if (!AndroidYoutubePlayer.title().isBlank()) {
             int half = (w - 6) / 2;
             if (ui.button("lyrics-hub:youtube-toggle", x, y, half, 24,
-                    AndroidYoutubePlayer.playing() ? "Pause" : "Resume", true)) {
+                    AndroidYoutubePlayer.playing() ? "Pause" : "Resume", AndroidYoutubePlayer.available())) {
                 if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause();
                 else AndroidYoutubePlayer.resume();
             }
