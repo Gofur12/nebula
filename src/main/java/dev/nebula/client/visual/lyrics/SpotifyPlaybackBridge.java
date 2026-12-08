@@ -32,6 +32,7 @@ import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Spotify account and playback bridge following LyricsZymu's PKCE flow.
@@ -74,6 +75,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
     private static volatile long lastPlaybackRefreshRequestedAt;
+    private static final AtomicLong COLLECTION_REQUEST = new AtomicLong();
 
 
     private SpotifyPlaybackBridge() { }
@@ -112,6 +114,7 @@ public final class SpotifyPlaybackBridge {
     public static String collectionMode() { return collectionMode; }
 
     public static void loadSavedTracks() {
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
         collectionMode = "library";
         playlistTracks = List.of();
@@ -119,6 +122,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         requestAllItems(API + "/me/tracks?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
+                if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) { status = "Gagal memuat Spotify Liked Songs: " + playbackError(error); libraryTracks = List.of(); return; }
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
@@ -135,11 +139,13 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadPlaylists() {
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
         collectionMode = "playlists";
         busy = true;
         requestAllItems(API + "/me/playlists?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
+                if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) { status = "Gagal memuat playlist Spotify: " + playbackError(error); playlists = List.of(); return; }
                 ArrayList<SpotifyPlaylist> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
@@ -177,6 +183,7 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadPlaylistTracks(SpotifyPlaylist playlist) {
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
         collectionMode = "playlist";
         selectedPlaylistName = playlist.name();
@@ -186,6 +193,7 @@ public final class SpotifyPlaybackBridge {
         status = "Memuat lagu playlist: " + playlist.name();
         requestAllItems(API + "/playlists/" + playlist.id() + "/tracks?limit=50", "items", 8).whenComplete((items, error) -> {
             try {
+                if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) { status = "Gagal membuka playlist: " + playbackError(error); playlistTracks = List.of(); return; }
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
@@ -204,6 +212,7 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadRecentlyPlayed() {
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
         collectionMode = "library";
         playlistTracks = List.of();
@@ -211,6 +220,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         request("GET", API + "/me/player/recently-played?limit=30", null).whenComplete((json, error) -> {
             try {
+                if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) { status = "Gagal memuat riwayat Spotify: " + playbackError(error); libraryTracks = List.of(); return; }
                 JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
@@ -398,6 +408,7 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "search";
         libraryTracks = List.of();
         playlistTracks = List.of();
@@ -411,6 +422,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         search(query).whenComplete((json, error) -> {
             try {
+                if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) {
                     status = "Spotify search gagal: " + safeCause(error);
                     searchResults = List.of();
