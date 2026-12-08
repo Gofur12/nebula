@@ -22,6 +22,7 @@ public final class ZymuPlaylistStore {
     private final Path file;
     private final List<Playlist> playlists = new ArrayList<>();
     private String selectedId = "";
+    private volatile String persistenceStatus = "Playlist storage ready";
 
     public static ZymuPlaylistStore get() { return INSTANCE; }
 
@@ -35,6 +36,7 @@ public final class ZymuPlaylistStore {
     }
 
     public synchronized String selectedId() { return selectedId; }
+    public String persistenceStatus() { return persistenceStatus; }
 
     public synchronized Playlist selectedPlaylist() {
         Playlist playlist = find(selectedId);
@@ -165,7 +167,10 @@ public final class ZymuPlaylistStore {
             }
             selectedId = stored.selectedId == null ? "" : stored.selectedId;
             if (find(selectedId) == null) selectedId = playlists.isEmpty() ? "" : playlists.get(0).id;
-        } catch (Exception ignored) { }
+            persistenceStatus = "Playlist data loaded";
+        } catch (Exception error) {
+            persistenceStatus = "Playlist load failed: " + safeMessage(error);
+        }
     }
 
     private void save() {
@@ -180,10 +185,19 @@ public final class ZymuPlaylistStore {
             Files.writeString(temporary, GSON.toJson(stored), StandardCharsets.UTF_8);
             try {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (IOException ignored) {
+            } catch (IOException atomicMoveError) {
                 Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING);
             }
-        } catch (IOException ignored) { }
+            persistenceStatus = "Playlist saved";
+        } catch (Exception error) {
+            persistenceStatus = "Playlist save failed: " + safeMessage(error);
+        }
+    }
+
+    private static String safeMessage(Exception error) {
+        String message = error.getMessage();
+        if (message == null || message.isBlank()) message = error.getClass().getSimpleName();
+        return message.length() > 80 ? message.substring(0, 80) : message;
     }
 
     public static final class Playlist {
