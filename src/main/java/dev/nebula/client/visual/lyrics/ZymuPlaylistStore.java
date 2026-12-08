@@ -39,6 +39,18 @@ public final class ZymuPlaylistStore {
         return playlist == null ? null : playlist.copy();
     }
 
+    public synchronized void cycleSelected() {
+        if (playlists.isEmpty()) return;
+        int current = 0;
+        for (int i = 0; i < playlists.size(); i++) {
+            if (playlists.get(i).id.equals(selectedId)) { current = i; break; }
+        }
+        selectedId = playlists.get((current + 1) % playlists.size()).id;
+        save();
+    }
+
+    public synchronized int playlistCount() { return playlists.size(); }
+
     public synchronized boolean addToSelected(LyricsMusicHub.CatalogTrack track) {
         if (track == null) return false;
         if (find(selectedId) == null) {
