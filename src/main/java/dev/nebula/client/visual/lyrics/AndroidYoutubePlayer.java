@@ -108,14 +108,18 @@ public final class AndroidYoutubePlayer {
 
     public static void play(LyricsMusicHub.CatalogTrack track) {
         if (track == null || track.videoId().isBlank()) return;
-        long generation = GENERATION.incrementAndGet();
-        Object previous = player;
-        player = null;
+        long generation;
+        Object previous;
+        synchronized (AndroidYoutubePlayer.class) {
+            generation = GENERATION.incrementAndGet();
+            previous = player;
+            player = null;
+            currentTrack = track;
+            available = false;
+            status = "Resolving YouTube audio…";
+            playing = false;
+        }
         release(previous);
-        currentTrack = track;
-        available = false;
-        status = "Resolving YouTube audio…";
-        playing = false;
         YoutubeStreamResolver.resolveAsync(track.videoId()).whenComplete((stream, error) -> {
             if (generation != GENERATION.get()) return;
             if (error != null || stream == null) {
@@ -223,20 +227,22 @@ public final class AndroidYoutubePlayer {
                 // The stream resolver and MediaPlayer setup are asynchronous.
                 // A newer play/stop/skip may have happened while listeners were
                 // being installed; discard this stale instance before publishing it.
-                if (generation != GENERATION.get()) {
-                    release(next);
-                    return;
+                synchronized (AndroidYoutubePlayer.class) {
+                    if (generation != GENERATION.get()) {
+                        release(next);
+                        return;
+                    }
+                    Object previous = player;
+                    player = null;
+                    release(previous);
+                    player = next;
+                    // Publish buffering before prepareAsync: Android may invoke the
+                    // prepared callback very quickly on cached or local streams.
+                    status = "Buffering · " + track.title();
+                    playing = false;
+                    available = false;
+                    type.getMethod("prepareAsync").invoke(next);
                 }
-                Object previous = player;
-                player = null;
-                release(previous);
-                player = next;
-                // Publish buffering before prepareAsync: Android may invoke the
-                // prepared callback very quickly on cached or local streams.
-                status = "Buffering · " + track.title();
-                playing = false;
-                available = false;
-                type.getMethod("prepareAsync").invoke(next);
             } catch (Throwable error) {
                 if (player == next) player = null;
                 release(next);
