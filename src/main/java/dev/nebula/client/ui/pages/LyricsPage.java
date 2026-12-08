@@ -285,11 +285,19 @@ public final class LyricsPage {
             String queueStatus = playerStatus + "  ·  " + queued + (queued == 1 ? " track queued" : " tracks queued");
             y = ui.paragraph(queueStatus, x + 2, y, w - 4, Ui.DIM) + 4;
         }
-        String upcoming = AndroidYoutubePlayer.nextQueuedTitle();
-        if (!upcoming.isBlank()) {
-            String queueLabel = AndroidYoutubePlayer.shuffleEnabled()
-                    ? "Up next · Shuffle enabled" : "Up next · " + upcoming;
-            y = ui.paragraph(queueLabel, x + 2, y, w - 4, Ui.DIM) + 4;
+        List<String> queuePreview = AndroidYoutubePlayer.queuePreview();
+        if (!queuePreview.isEmpty()) {
+            if (AndroidYoutubePlayer.shuffleEnabled()) {
+                y = ui.paragraph("Shuffle queue · " + queuePreview.size()
+                        + (AndroidYoutubePlayer.queueSize() > queuePreview.size() ? "+" : "") + " previewed",
+                        x + 2, y, w - 4, Ui.DIM) + 3;
+            } else {
+                y = ui.paragraph("Up next · " + queuePreview.get(0), x + 2, y, w - 4, Ui.DIM) + 3;
+            }
+            for (int i = 1; i < queuePreview.size(); i++) {
+                y = ui.paragraph("  " + (i + 1) + ". " + queuePreview.get(i),
+                        x + 2, y, w - 4, Ui.DIM) + 2;
+            }
         }
         ZymuPlaylistStore playlistStore = ZymuPlaylistStore.get();
         int playlistHalf = (w - 6) / 2;
