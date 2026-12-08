@@ -87,7 +87,13 @@ public final class SpotifyPlaybackBridge {
             refreshToken = "";
             accessToken = "";
             accessExpiresAt = 0L;
+            COLLECTION_REQUEST.incrementAndGet();
             searchResults = List.of();
+            libraryTracks = List.of();
+            playlists = List.of();
+            selectedPlaylistName = "";
+            playlistTracks = List.of();
+            collectionMode = "search";
             devices = List.of();
             selectedDeviceId = "";
             currentTitle = "";
