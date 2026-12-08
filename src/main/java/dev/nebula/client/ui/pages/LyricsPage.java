@@ -281,7 +281,9 @@ public final class LyricsPage {
         }
         String playerStatus = AndroidYoutubePlayer.status();
         if (!playerStatus.isBlank()) {
-            y = ui.paragraph(playerStatus + "  ·  Queue " + AndroidYoutubePlayer.queueSize(), x + 2, y, w - 4, Ui.DIM) + 4;
+            int queued = AndroidYoutubePlayer.queueSize();
+            String queueStatus = playerStatus + "  ·  " + queued + (queued == 1 ? " track queued" : " tracks queued");
+            y = ui.paragraph(queueStatus, x + 2, y, w - 4, Ui.DIM) + 4;
         }
         String upcoming = AndroidYoutubePlayer.nextQueuedTitle();
         if (!upcoming.isBlank()) {
