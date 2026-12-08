@@ -182,6 +182,29 @@ public final class LyricsPage {
             if (ui.button("lyrics-hub:spotify-recent", x + libraryHalf + 6, y, libraryHalf, 23, "Recently Played", !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.loadRecentlyPlayed();
             y += 29;
+            if (ui.button("lyrics-hub:spotify-playlists-load", x, y, w, 23, "Load Spotify Playlists", !SpotifyPlaybackBridge.busy()))
+                SpotifyPlaybackBridge.loadPlaylists();
+            y += 28;
+            for (int i = 0; i < Math.min(4, SpotifyPlaybackBridge.playlists().size()); i++) {
+                SpotifyPlaybackBridge.SpotifyPlaylist playlist = SpotifyPlaybackBridge.playlists().get(i);
+                String label = playlist.name() + " · " + playlist.trackCount();
+                if (ui.button("lyrics-hub:spotify-playlist:" + i, x, y, w, 22, ui.fit(label, w - 10),
+                        !SpotifyPlaybackBridge.busy()))
+                    SpotifyPlaybackBridge.loadPlaylistTracks(playlist);
+                y += 25;
+            }
+            if (!SpotifyPlaybackBridge.selectedPlaylistName().isBlank()) {
+                y = ui.paragraph("Playlist: " + SpotifyPlaybackBridge.selectedPlaylistName(),
+                        x + 2, y, w - 4, Ui.DIM) + 3;
+            }
+            if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+                ui.card(x, y, w, 48, 8, SpotifyPlaybackBridge.currentPlaying());
+                ui.text(ui.fit(SpotifyPlaybackBridge.currentTitle(), w - 18), x + 9, y + 7, Ui.TEXT);
+                ui.text(ui.fit(SpotifyPlaybackBridge.currentArtist() + " · "
+                        + formatTime(SpotifyPlaybackBridge.currentProgressMs()) + " / "
+                        + formatTime(SpotifyPlaybackBridge.currentDurationMs()), w - 18), x + 9, y + 26, Ui.DIM);
+                y += 54;
+            }
             for (int i = 0; i < Math.min(5, SpotifyPlaybackBridge.devices().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyDevice device = SpotifyPlaybackBridge.devices().get(i);
                 String label = (device.active() || device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()) ? "● " : "○ ")
@@ -206,8 +229,10 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy()))
             SpotifyPlaybackBridge.searchTracks(query.toString());
         y += 34;
-        List<SpotifyPlaybackBridge.SpotifyTrack> results = SpotifyPlaybackBridge.libraryTracks().isEmpty()
-                ? SpotifyPlaybackBridge.searchResults() : SpotifyPlaybackBridge.libraryTracks();
+        List<SpotifyPlaybackBridge.SpotifyTrack> results = !SpotifyPlaybackBridge.playlistTracks().isEmpty()
+                ? SpotifyPlaybackBridge.playlistTracks()
+                : !SpotifyPlaybackBridge.libraryTracks().isEmpty()
+                    ? SpotifyPlaybackBridge.libraryTracks() : SpotifyPlaybackBridge.searchResults();
         for (int i = 0; i < Math.min(12, results.size()); i++) {
             SpotifyPlaybackBridge.SpotifyTrack item = results.get(i);
             ui.card(x, y, w, 42, 8, false);
