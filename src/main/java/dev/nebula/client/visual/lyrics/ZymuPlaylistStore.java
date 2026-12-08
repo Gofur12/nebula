@@ -18,6 +18,9 @@ import java.util.Set;
 /** Lightweight persistent playlist store compatible with Lyrics Zymu playlist JSON shape. */
 public final class ZymuPlaylistStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final int MAX_PLAYLISTS = 100;
+    private static final int MAX_TRACKS_PER_PLAYLIST = 500;
+    private static final long MAX_FILE_BYTES = 2_000_000L;
     private static final ZymuPlaylistStore INSTANCE = new ZymuPlaylistStore(FabricLoader.getInstance().getConfigDir());
     private final Path file;
     private final List<Playlist> playlists = new ArrayList<>();
@@ -59,12 +62,17 @@ public final class ZymuPlaylistStore {
         if (track == null) return false;
         if (find(selectedId) == null) {
             Playlist created = create("Favorites");
+            if (created == null) return false;
             selectedId = created.id;
         }
         return add(selectedId, track.title(), track.artist(), track.videoId());
     }
 
     public synchronized Playlist create(String name) {
+        if (playlists.size() >= MAX_PLAYLISTS) {
+            persistenceStatus = "Playlist limit reached (100)";
+            return null;
+        }
         Playlist playlist = new Playlist();
         playlist.id = UUID.randomUUID().toString();
         playlist.name = cleanText(name, "Playlist", 48);
@@ -90,6 +98,10 @@ public final class ZymuPlaylistStore {
         String cleanArtist = cleanText(artist, "", 120);
         String cleanTitle = cleanText(title, "", 200);
         if (cleanTitle.isBlank()) return false;
+        if (playlist.tracks.size() >= MAX_TRACKS_PER_PLAYLIST) {
+            persistenceStatus = "Playlist track limit reached (500)";
+            return false;
+        }
         for (PlaylistTrack existing : playlist.tracks) {
             boolean sameVideo = !cleanVideoId.isBlank() && cleanVideoId.equals(existing.videoId);
             boolean sameMetadata = (existing.artist + "\u0000" + existing.title)
@@ -140,16 +152,19 @@ public final class ZymuPlaylistStore {
     private void load() {
         try {
             if (!Files.isRegularFile(file)) return;
+            if (Files.size(file) > MAX_FILE_BYTES) throw new IOException("Playlist file exceeds 2 MB");
             PlaylistFile stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), PlaylistFile.class);
             if (stored == null || stored.playlists == null) return;
             Set<String> playlistIds = new HashSet<>();
-            for (Playlist p : stored.playlists) {
+            for (Playlist p : stored.playlists.stream().limit(MAX_PLAYLISTS).toList()) {
                 if (p == null) continue;
                 if (p.id == null || p.id.isBlank() || !playlistIds.add(p.id)) {
                     do { p.id = UUID.randomUUID().toString(); } while (!playlistIds.add(p.id));
                 }
                 p.name = cleanText(p.name, "Playlist", 48);
                 if (p.tracks == null) p.tracks = new ArrayList<>();
+                if (p.tracks.size() > MAX_TRACKS_PER_PLAYLIST)
+                    p.tracks = new ArrayList<>(p.tracks.subList(0, MAX_TRACKS_PER_PLAYLIST));
                 Set<String> trackKeys = new HashSet<>();
                 p.tracks.removeIf(track -> {
                     if (track == null || track.title == null || track.title.isBlank()) return true;
