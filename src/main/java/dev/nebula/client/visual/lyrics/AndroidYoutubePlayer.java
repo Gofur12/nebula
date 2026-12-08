@@ -292,13 +292,17 @@ public final class AndroidYoutubePlayer {
                 throw error;
             }
         } catch (Throwable error) {
-            if (generation == GENERATION.get()) {
-                Object failed = player;
-                player = null;
-                release(failed);
-                available = false;
-                playing = false;
-                status = "YouTube player error: " + safe(error);
+            synchronized (AndroidYoutubePlayer.class) {
+                // A failed setup may finish after a newer track has started.
+                // Only publish failure state for the generation that created it.
+                if (generation == GENERATION.get()) {
+                    Object failed = player;
+                    player = null;
+                    release(failed);
+                    available = false;
+                    playing = false;
+                    status = "YouTube player error: " + safe(error);
+                }
             }
         }
     }
