@@ -62,6 +62,10 @@ public final class AndroidYoutubePlayer {
         } catch (Throwable ignored) { return 0L; }
     }
     public static synchronized int queueSize() { return QUEUE.size(); }
+    public static synchronized String nextQueuedTitle() {
+        LyricsMusicHub.CatalogTrack next = QUEUE.peek();
+        return next == null ? "" : next.title();
+    }
     public static boolean shuffleEnabled() { return shuffle; }
     public static void toggleShuffle() { shuffle = !shuffle; }
     public static int repeatMode() { return repeatMode; }
