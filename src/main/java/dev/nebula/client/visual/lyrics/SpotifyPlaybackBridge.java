@@ -120,6 +120,10 @@ public final class SpotifyPlaybackBridge {
         playbackState().whenComplete((json, error) -> {
             try {
                 if (error != null) {
+                    // Freeze the last confirmed position when the API is unreachable.
+                    // Otherwise currentProgressMs() keeps advancing a stale track as if it were live.
+                    currentPlaying = false;
+                    currentProgressUpdatedAt = 0L;
                     status = "Gagal menyinkronkan playback: " + playbackError(error);
                     return;
                 }
