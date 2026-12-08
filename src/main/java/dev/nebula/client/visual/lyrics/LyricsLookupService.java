@@ -167,7 +167,10 @@ public final class LyricsLookupService implements AutoCloseable {
         HttpResponse<String> response = get(query);
         if (response.statusCode() == 200 && response.body() != null
                 && response.body().trim().startsWith("{")) {
-            return JsonParser.parseString(response.body()).getAsJsonObject();
+            JsonObject candidate = JsonParser.parseString(response.body()).getAsJsonObject();
+            return matchesTrackMetadata(track, string(candidate, "trackName"),
+                    string(candidate, "artistName"), number(candidate, "duration"))
+                    ? candidate : null;
         }
         return null;
     }
@@ -302,7 +305,7 @@ public final class LyricsLookupService implements AutoCloseable {
                     }
                 }
                 boolean artistMatch = track.artist().isBlank()
-                        || normalize(artists.toString()).contains(normalize(track.artist()));
+                        || similarArtist(track.artist(), artists.toString());
                 if (!artistMatch) continue;
                 long duration = number(song, "duration");
                 long diff = track.durationMs() > 0L && duration > 0L
@@ -595,6 +598,16 @@ public final class LyricsLookupService implements AutoCloseable {
 
     private static String encode(String value) {
         return URLEncoder.encode(value == null ? "" : value, StandardCharsets.UTF_8);
+    }
+
+    private static boolean matchesTrackMetadata(LyricsTrack track, String title,
+                                                 String artist, long durationSeconds) {
+        if (titleMatchScore(track.title(), title) >= 1000.0) return false;
+        if (!track.artist().isBlank() && !similarArtist(track.artist(), artist)) return false;
+        long candidateDurationMs = durationSeconds > 0L && durationSeconds <= MAX_DURATION_MS / 1000L
+                ? durationSeconds * 1000L : 0L;
+        return track.durationMs() <= 0L || candidateDurationMs <= 0L
+                || Math.abs(track.durationMs() - candidateDurationMs) <= 3_000L;
     }
 
     private static boolean similar(String expected, String actual) {
