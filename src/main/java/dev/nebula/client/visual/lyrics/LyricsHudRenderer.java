@@ -139,7 +139,10 @@ public final class LyricsHudRenderer {
     }
 
     private static LyricsTrack currentLyricsTrack() {
-        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+        // Prefer the provider that is actively playing. Keep a paused Spotify
+        // track as the fallback when YouTube Music is not actively playing.
+        if (SpotifyPlaybackBridge.hasCurrentTrack()
+                && (SpotifyPlaybackBridge.currentPlaying() || !AndroidYoutubePlayer.playing())) {
             return new LyricsTrack(SpotifyPlaybackBridge.currentTitle(),
                     SpotifyPlaybackBridge.currentArtist(), "", "Spotify",
                     SpotifyPlaybackBridge.currentDurationMs(),
