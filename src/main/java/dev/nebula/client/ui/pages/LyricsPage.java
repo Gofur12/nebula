@@ -146,6 +146,23 @@ public final class LyricsPage {
             ui.text(ui.fit(youtubePlaybackStatus + queueLabel, pw - 6), px + 3, cy + 1, Ui.DIM);
             cy += 17;
         }
+        if (!AndroidYoutubePlayer.title().isBlank()) {
+            ui.text(ui.fit(AndroidYoutubePlayer.title(), pw - 6), px + 3, cy + 1, Ui.TEXT);
+            cy += 16;
+            if (!AndroidYoutubePlayer.artist().isBlank()) {
+                ui.text(ui.fit(AndroidYoutubePlayer.artist(), pw - 6), px + 3, cy + 1, Ui.DIM);
+                cy += 16;
+            }
+            long youtubeDuration = AndroidYoutubePlayer.durationMs();
+            if (youtubeDuration > 0L) {
+                int maxSeconds = (int) Math.min(Integer.MAX_VALUE, youtubeDuration / 1000L);
+                int currentSeconds = (int) Math.min(maxSeconds, AndroidYoutubePlayer.positionMs() / 1000L);
+                int selectedSeconds = ui.slider("lyrics:youtube-seek", px, cy, pw,
+                        currentSeconds, 0, Math.max(1, maxSeconds));
+                if (selectedSeconds != currentSeconds) AndroidYoutubePlayer.seekTo(selectedSeconds * 1000L);
+                cy += 24;
+            }
+        }
         if (AndroidYoutubePlayer.playing()) {
             int controlGap = 5;
             int controlWidth = (pw - controlGap) / 2;
