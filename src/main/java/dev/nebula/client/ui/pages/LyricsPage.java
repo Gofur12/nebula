@@ -200,7 +200,7 @@ public final class LyricsPage {
         int modeGap = 5;
         int modeButtonWidth = (pw - modeGap) / 2;
         String shuffleLabel = "Shuffle · " + (AndroidYoutubePlayer.shuffleEnabled() ? "On" : "Off");
-        if (ui.button("lyrics:youtube-shuffle", px, cy, modeButtonWidth, 22, shuffleLabel, false)) {
+        if (ui.button("lyrics:youtube-shuffle", px, cy, modeButtonWidth, 22, shuffleLabel, true)) {
             AndroidYoutubePlayer.toggleShuffle();
         }
         String youtubeRepeatLabel = switch (AndroidYoutubePlayer.repeatMode()) {
@@ -209,7 +209,7 @@ public final class LyricsPage {
             default -> "Repeat · Off";
         };
         if (ui.button("lyrics:youtube-repeat", px + modeButtonWidth + modeGap, cy,
-                modeButtonWidth, 22, youtubeRepeatLabel, false)) {
+                modeButtonWidth, 22, youtubeRepeatLabel, true)) {
             AndroidYoutubePlayer.cycleRepeatMode();
         }
         cy += 26;
