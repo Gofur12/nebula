@@ -24,7 +24,12 @@ public final class LrcParser {
                 default -> Long.parseLong(fraction.substring(0, 3));
             };
         }
-        return (minutes * 60L + seconds) * 1000L + millis;
+        try {
+            return Math.addExact(Math.multiplyExact(Math.addExact(
+                    Math.multiplyExact(minutes, 60L), seconds), 1000L), millis);
+        } catch (ArithmeticException overflow) {
+            return -1L;
+        }
     }
 
     private static long applyOffset(long timestamp, long offsetMs) {
