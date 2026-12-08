@@ -67,7 +67,7 @@ public final class ZymuPlaylistStore {
     public synchronized Playlist create(String name) {
         Playlist playlist = new Playlist();
         playlist.id = UUID.randomUUID().toString();
-        playlist.name = name == null || name.isBlank() ? "Playlist" : name.trim();
+        playlist.name = cleanText(name, "Playlist", 48);
         playlist.tracks = new ArrayList<>();
         playlists.add(playlist);
         if (selectedId.isEmpty()) selectedId = playlist.id;
@@ -87,8 +87,9 @@ public final class ZymuPlaylistStore {
         if (playlist == null || title == null || title.isBlank()) return false;
         String cleanVideoId = videoId == null ? "" : videoId.trim();
         if (!cleanVideoId.isBlank() && !cleanVideoId.matches("[A-Za-z0-9_-]{11}")) return false;
-        String cleanArtist = artist == null ? "" : artist.trim();
-        String cleanTitle = title.trim();
+        String cleanArtist = cleanText(artist, "", 120);
+        String cleanTitle = cleanText(title, "", 200);
+        if (cleanTitle.isBlank()) return false;
         for (PlaylistTrack existing : playlist.tracks) {
             boolean sameVideo = !cleanVideoId.isBlank() && cleanVideoId.equals(existing.videoId);
             boolean sameMetadata = (existing.artist + "\u0000" + existing.title)
@@ -115,7 +116,8 @@ public final class ZymuPlaylistStore {
     public synchronized boolean rename(String playlistId, String name) {
         Playlist playlist = find(playlistId);
         if (playlist == null || name == null || name.isBlank()) return false;
-        playlist.name = name.trim();
+        playlist.name = cleanText(name, "", 48);
+        if (playlist.name.isBlank()) return false;
         save();
         return true;
     }
@@ -146,14 +148,14 @@ public final class ZymuPlaylistStore {
                 if (p.id == null || p.id.isBlank() || !playlistIds.add(p.id)) {
                     do { p.id = UUID.randomUUID().toString(); } while (!playlistIds.add(p.id));
                 }
-                if (p.name == null || p.name.isBlank()) p.name = "Playlist";
-                else p.name = p.name.trim();
+                p.name = cleanText(p.name, "Playlist", 48);
                 if (p.tracks == null) p.tracks = new ArrayList<>();
                 Set<String> trackKeys = new HashSet<>();
                 p.tracks.removeIf(track -> {
                     if (track == null || track.title == null || track.title.isBlank()) return true;
-                    track.title = track.title.trim();
-                    track.artist = track.artist == null ? "" : track.artist.trim();
+                    track.title = cleanText(track.title, "", 200);
+                    track.artist = cleanText(track.artist, "", 120);
+                    if (track.title.isBlank()) return true;
                     if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) {
                         track.videoId = "";
                     }
@@ -192,6 +194,13 @@ public final class ZymuPlaylistStore {
         } catch (Exception error) {
             persistenceStatus = "Playlist save failed: " + safeMessage(error);
         }
+    }
+
+    private static String cleanText(String value, String fallback, int maxLength) {
+        if (value == null) return fallback;
+        String clean = value.trim();
+        if (clean.isBlank()) return fallback;
+        return clean.length() > maxLength ? clean.substring(0, maxLength) : clean;
     }
 
     private static String safeMessage(Exception error) {
