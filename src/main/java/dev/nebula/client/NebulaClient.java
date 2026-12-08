@@ -14,6 +14,7 @@ import dev.nebula.client.visual.mining.OreScannerRenderer;
 import dev.nebula.client.visual.lyrics.LyricsLookupService;
 import dev.nebula.client.visual.lyrics.LyricsMobileBridge;
 import dev.nebula.client.visual.lyrics.LyricsTrack;
+import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.runtime.PremiumLicense;
 import dev.nebula.client.runtime.NebulaServerFeatures;
@@ -65,7 +66,14 @@ public final class NebulaClient implements ClientModInitializer {
         });
 
         boolean[] firstOptionsSync = {false};
+        int[] spotifySyncTicks = {0};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (++spotifySyncTicks[0] >= 100) {
+                spotifySyncTicks[0] = 0;
+                if (SpotifyPlaybackBridge.connected()) {
+                    SpotifyPlaybackBridge.refreshPlaybackState();
+                }
+            }
             LyricsTrack currentTrack = LYRICS_MOBILE.latest();
             if (currentTrack != null) {
                 LYRICS_LOOKUP.request(currentTrack);
