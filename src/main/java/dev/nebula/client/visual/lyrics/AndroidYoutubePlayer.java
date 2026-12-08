@@ -130,7 +130,7 @@ public final class AndroidYoutubePlayer {
 
     public static synchronized void clearQueue() {
         QUEUE.clear();
-        if (!playing) status = "Queue cleared";
+        status = playing ? "Queue cleared · current playback continues" : "Queue cleared";
     }
 
     /** Retry the selected track after a resolver or Android playback failure. */
