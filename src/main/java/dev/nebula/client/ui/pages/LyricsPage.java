@@ -185,7 +185,7 @@ public final class LyricsPage {
             if (ui.button("lyrics-hub:spotify-playlists-load", x, y, w, 23, "Load Spotify Playlists", !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.loadPlaylists();
             y += 28;
-            for (int i = 0; i < Math.min(4, SpotifyPlaybackBridge.playlists().size()); i++) {
+            for (int i = 0; i < Math.min(12, SpotifyPlaybackBridge.playlists().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyPlaylist playlist = SpotifyPlaybackBridge.playlists().get(i);
                 String label = playlist.name() + " · " + playlist.trackCount();
                 int playlistNameWidth = Math.max(40, w - 38);
@@ -209,7 +209,7 @@ public final class LyricsPage {
                         + formatTime(SpotifyPlaybackBridge.currentDurationMs()), w - 18), x + 9, y + 26, Ui.DIM);
                 y += 54;
             }
-            for (int i = 0; i < Math.min(5, SpotifyPlaybackBridge.devices().size()); i++) {
+            for (int i = 0; i < Math.min(8, SpotifyPlaybackBridge.devices().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyDevice device = SpotifyPlaybackBridge.devices().get(i);
                 String label = (device.active() || device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()) ? "● " : "○ ")
                         + (device.name().isBlank() ? device.type() : device.name());
