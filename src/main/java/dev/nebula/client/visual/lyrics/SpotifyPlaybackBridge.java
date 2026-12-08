@@ -579,8 +579,21 @@ public final class SpotifyPlaybackBridge {
 
     /** Fire a playback command from the Lyrics page and surface a readable result. */
     public static void controlPlayback(String action) {
-        if (busy || !connected()) return;
+        if (!("pause".equals(action) || "resume".equals(action)
+                || "next".equals(action) || "previous".equals(action))) {
+            status = "Perintah kontrol Spotify tidak dikenal";
+            return;
+        }
+        if (!connected()) {
+            status = "Hubungkan Spotify terlebih dahulu";
+            return;
+        }
+        if (busy) {
+            status = "Spotify sedang memproses perintah sebelumnya";
+            return;
+        }
         busy = true;
+        status = "Mengirim perintah Spotify…";
         control(action).whenComplete((ignored, error) -> {
             try {
                 if (error == null) {
