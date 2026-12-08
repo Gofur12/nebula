@@ -117,9 +117,11 @@ public final class SpotifyPlaybackBridge {
         if (busy || !connected()) return;
         long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "library";
+        libraryTracks = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
+        status = "Memuat Spotify Liked Songs…";
         requestAllItems(API + "/me/tracks?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
                 if (requestId != COLLECTION_REQUEST.get()) return;
@@ -144,6 +146,7 @@ public final class SpotifyPlaybackBridge {
         collectionMode = "playlists";
         searchResults = List.of();
         libraryTracks = List.of();
+        playlists = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
@@ -220,9 +223,11 @@ public final class SpotifyPlaybackBridge {
         if (busy || !connected()) return;
         long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "library";
+        libraryTracks = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
+        status = "Memuat riwayat Spotify…";
         request("GET", API + "/me/player/recently-played?limit=30", null).whenComplete((json, error) -> {
             try {
                 if (requestId != COLLECTION_REQUEST.get()) return;
