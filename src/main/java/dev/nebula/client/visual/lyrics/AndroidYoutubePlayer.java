@@ -90,12 +90,15 @@ public final class AndroidYoutubePlayer {
     }
 
     public static void skipCurrent() {
-        GENERATION.incrementAndGet();
-        Object current = player;
-        player = null;
+        Object current;
+        synchronized (AndroidYoutubePlayer.class) {
+            GENERATION.incrementAndGet();
+            current = player;
+            player = null;
+            playing = false;
+            available = false;
+        }
         release(current);
-        playing = false;
-        available = false;
         playNext();
     }
 
@@ -151,19 +154,34 @@ public final class AndroidYoutubePlayer {
                                 release(next);
                                 return null;
                             }
-                            if (!invokeNoArgs(next, "start")) {
-                                available = false;
-                                playing = false;
-                                status = "Android gagal memulai audio";
-                                release(next);
-                                return null;
+                            synchronized (AndroidYoutubePlayer.class) {
+                                if (generation != GENERATION.get()) {
+                                    if (player == next) player = null;
+                                    release(next);
+                                    return null;
+                                }
+                                if (!invokeNoArgs(next, "start")) {
+                                    if (player == next) player = null;
+                                    available = false;
+                                    playing = false;
+                                    status = "Android gagal memulai audio";
+                                    release(next);
+                                    return null;
+                                }
+                                // Re-check while holding the same lock used by stop/skip
+                                // so a late prepared callback cannot restart stopped audio.
+                                if (generation != GENERATION.get()) {
+                                    if (player == next) player = null;
+                                    release(next);
+                                    return null;
+                                }
+                                player = next;
+                                title = track.title();
+                                artist = track.artist();
+                                playing = true;
+                                status = "Playing · YouTube Music";
+                                available = true;
                             }
-                            player = next;
-                            title = track.title();
-                            artist = track.artist();
-                            playing = true;
-                            status = "Playing · YouTube Music";
-                            available = true;
                             return null;
                         }));
                 type.getMethod("setOnPreparedListener", preparedType).invoke(next, prepared);
@@ -295,15 +313,18 @@ public final class AndroidYoutubePlayer {
     }
 
     public static void stop() {
-        GENERATION.incrementAndGet();
-        synchronized (AndroidYoutubePlayer.class) { QUEUE.clear(); }
-        Object current = player;
-        player = null;
+        Object current;
+        synchronized (AndroidYoutubePlayer.class) {
+            GENERATION.incrementAndGet();
+            QUEUE.clear();
+            current = player;
+            player = null;
+            currentTrack = null;
+            playing = false;
+            available = false;
+            status = "Stopped";
+        }
         release(current);
-        playing = false;
-        available = false;
-        currentTrack = null;
-        status = "Stopped";
     }
 
     private static String safe(Throwable error) {
