@@ -354,7 +354,10 @@ public final class AndroidYoutubePlayer {
     public static void pause() {
         synchronized (AndroidYoutubePlayer.class) {
             Object current = player;
-            if (current == null || !available || !playing) return;
+            if (current == null || !available || !playing) {
+                if (currentTrack != null && !available) status = "Audio masih disiapkan · tunggu buffering selesai";
+                return;
+            }
             if (current != player || !invokeNoArgs(current, "pause")) {
                 status = "Gagal menjeda audio YouTube";
                 return;
@@ -367,7 +370,10 @@ public final class AndroidYoutubePlayer {
     public static void resume() {
         synchronized (AndroidYoutubePlayer.class) {
             Object current = player;
-            if (current == null || !available || playing) return;
+            if (current == null || !available || playing) {
+                if (currentTrack != null && !available) status = "Audio masih disiapkan · tunggu buffering selesai";
+                return;
+            }
             if (current != player || !invokeNoArgs(current, "start")) {
                 status = "Gagal melanjutkan audio YouTube";
                 return;
