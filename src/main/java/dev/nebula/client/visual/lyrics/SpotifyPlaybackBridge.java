@@ -170,7 +170,9 @@ public final class SpotifyPlaybackBridge {
                 JsonArray items = json.has("devices") && json.get("devices").isJsonArray()
                         ? json.getAsJsonArray("devices") : new JsonArray();
                 ArrayList<SpotifyDevice> found = new ArrayList<>();
-                selectedDeviceId = "";
+                String previouslySelectedDeviceId = selectedDeviceId;
+                String activeDeviceId = "";
+                boolean previousSelectionStillAvailable = false;
                 for (JsonElement element : items) {
                     if (!element.isJsonObject()) continue;
                     JsonObject item = element.getAsJsonObject();
@@ -180,15 +182,20 @@ public final class SpotifyPlaybackBridge {
                     String name = value(item, "name");
                     String type = value(item, "type");
                     found.add(new SpotifyDevice(id, name, type, active));
-                    if (active) selectedDeviceId = id;
+                    if (active) activeDeviceId = id;
+                    if (id.equals(previouslySelectedDeviceId)) previousSelectionStillAvailable = true;
                 }
                 devices = Collections.unmodifiableList(found);
+                // Keep a manual selection across refreshes unless Spotify reports a different active device.
+                selectedDeviceId = !activeDeviceId.isBlank() ? activeDeviceId
+                        : previousSelectionStillAvailable ? previouslySelectedDeviceId : "";
                 if (found.isEmpty()) {
+                    selectedDeviceId = "";
                     status = "Tidak ada perangkat Spotify aktif. Buka Spotify di perangkat tujuan lalu Refresh.";
                 } else if (selectedDeviceId.isBlank()) {
                     status = found.size() + " perangkat ditemukan · pilih perangkat untuk playback";
                 } else {
-                    status = found.size() + " perangkat · perangkat aktif terdeteksi";
+                    status = found.size() + " perangkat · perangkat pilihan tersedia";
                 }
             } finally { busy = false; }
         });
