@@ -274,7 +274,7 @@ public final class LyricsPage {
         if (source.contains("spotify")) {
             SpotifyPlaybackBridge.controlPlayback(action);
         } else if (source.contains("youtube")) {
-            if ("previous".equals(action)) AndroidYoutubePlayer.skipCurrent();
+            if ("previous".equals(action)) AndroidYoutubePlayer.seekTo(0L);
             else if ("next".equals(action)) AndroidYoutubePlayer.skipCurrent();
             else if ("pause".equals(action)) AndroidYoutubePlayer.pause();
             else if ("resume".equals(action)) AndroidYoutubePlayer.resume();
