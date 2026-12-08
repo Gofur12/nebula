@@ -188,8 +188,10 @@ public final class SpotifyPlaybackBridge {
         body.addProperty("context_uri", "spotify:playlist:" + playlist.id());
         String endpoint = API + "/me/player/play";
         if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
+        long session = ACCOUNT_SESSION.get();
         busy = true;
         request("PUT", endpoint, body).whenComplete((ignored, error) -> {
+            if (session != ACCOUNT_SESSION.get()) return;
             try {
                 status = error == null ? "Memutar playlist: " + playlist.name()
                         : "Gagal memutar playlist: " + playbackError(error);
@@ -275,11 +277,13 @@ public final class SpotifyPlaybackBridge {
             status = "URI lagu Spotify tidak valid";
             return;
         }
+        long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Menambahkan ke antrean: " + track.title();
         request("POST", API + "/me/player/queue?uri=" + enc(uri)
                 + (selectedDeviceId.isBlank() ? "" : "&device_id=" + enc(selectedDeviceId)), null)
                 .whenComplete((ignored, error) -> {
+                    if (session != ACCOUNT_SESSION.get()) return;
                     try {
                         status = error == null ? "Ditambahkan ke antrean: " + track.title()
                                 : "Gagal menambah antrean: " + playbackError(error);
@@ -379,14 +383,13 @@ public final class SpotifyPlaybackBridge {
     public static void refreshDevices() {
         if (!connected() || busy) return;
         long session = ACCOUNT_SESSION.get();
-        devices = List.of();
         busy = true;
         status = "Memuat perangkat Spotify…";
         request("GET", API + "/me/player/devices", null).whenComplete((json, error) -> {
             try {
                 if (session != ACCOUNT_SESSION.get()) return;
                 if (error != null) {
-                    selectedDeviceId = "";
+                    // Keep the last confirmed device list and selection visible on transient API failures.
                     status = "Gagal memuat perangkat: " + safeCause(error);
                     return;
                 }
@@ -489,8 +492,10 @@ public final class SpotifyPlaybackBridge {
     }
     public static void playTrack(SpotifyTrack track) {
         if (track == null || busy || !connected()) return;
+        long session = ACCOUNT_SESSION.get();
         busy = true;
         playTrack(track.uri()).whenComplete((ignored, error) -> {
+            if (session != ACCOUNT_SESSION.get()) return;
             try {
                 status = error == null
                         ? "Meminta Spotify memutar: " + track.title()
@@ -510,12 +515,14 @@ public final class SpotifyPlaybackBridge {
             return;
         }
         if (busy) return;
+        long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Menyiapkan login Spotify…";
-        IO.execute(SpotifyPlaybackBridge::loginFlow);
+        IO.execute(() -> loginFlow(session));
     }
 
-    private static void loginFlow() {
+    private static void loginFlow(long session) {
+        if (session != ACCOUNT_SESSION.get()) return;
         try (ServerSocket server = new ServerSocket()) {
             server.setReuseAddress(true);
             server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 2);
@@ -565,12 +572,13 @@ public final class SpotifyPlaybackBridge {
                 if (!oauthError.isBlank()) throw new IllegalStateException("Spotify login ditolak: " + oauthError);
                 if (code == null || code.isBlank()) throw new IllegalStateException("Authorization code Spotify tidak ditemukan");
             }
+            if (session != ACCOUNT_SESSION.get()) return;
             exchangeCode(code, verifier);
-            status = "Spotify terhubung";
+            if (session == ACCOUNT_SESSION.get()) status = "Spotify terhubung";
         } catch (Exception error) {
-            status = "Login Spotify gagal: " + safe(error);
+            if (session == ACCOUNT_SESSION.get()) status = "Login Spotify gagal: " + safe(error);
         } finally {
-            busy = false;
+            if (session == ACCOUNT_SESSION.get()) busy = false;
         }
     }
 
@@ -620,9 +628,11 @@ public final class SpotifyPlaybackBridge {
             status = "Spotify sedang memproses perintah sebelumnya";
             return;
         }
+        long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Mengirim perintah Spotify…";
         control(action).whenComplete((ignored, error) -> {
+            if (session != ACCOUNT_SESSION.get()) return;
             try {
                 if (error == null) {
                     status = switch (action) {
