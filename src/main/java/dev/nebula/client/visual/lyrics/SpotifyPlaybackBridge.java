@@ -65,6 +65,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile String currentArtist = "";
     private static volatile long currentDurationMs;
     private static volatile long currentProgressMs;
+    private static volatile long currentProgressUpdatedAt;
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
 
@@ -92,7 +93,13 @@ public final class SpotifyPlaybackBridge {
     public static String currentTitle() { return currentTitle; }
     public static String currentArtist() { return currentArtist; }
     public static long currentDurationMs() { return currentDurationMs; }
-    public static long currentProgressMs() { return currentProgressMs; }
+    public static long currentProgressMs() {
+        long progress = currentProgressMs;
+        if (currentPlaying && currentProgressUpdatedAt > 0L) {
+            progress += Math.max(0L, System.currentTimeMillis() - currentProgressUpdatedAt);
+        }
+        return currentDurationMs > 0L ? Math.min(progress, currentDurationMs) : progress;
+    }
     public static boolean currentPlaying() { return currentPlaying; }
     public static boolean hasCurrentTrack() { return hasCurrentTrack; }
 
@@ -111,6 +118,7 @@ public final class SpotifyPlaybackBridge {
                     currentArtist = "";
                     currentDurationMs = 0L;
                     currentProgressMs = 0L;
+                    currentProgressUpdatedAt = 0L;
                     currentPlaying = false;
                     status = "Tidak ada lagu Spotify yang sedang diputar";
                     return;
@@ -131,6 +139,7 @@ public final class SpotifyPlaybackBridge {
                 currentDurationMs = number(item, "duration_ms", 0L);
                 currentProgressMs = number(json, "progress_ms", 0L);
                 currentPlaying = json.has("is_playing") && json.get("is_playing").getAsBoolean();
+                currentProgressUpdatedAt = System.currentTimeMillis();
                 hasCurrentTrack = !currentTitle.isBlank();
                 status = hasCurrentTrack
                         ? (currentPlaying ? "Spotify sedang memutar" : "Spotify dijeda") + " · status tersinkron"
