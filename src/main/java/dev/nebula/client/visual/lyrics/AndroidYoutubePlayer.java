@@ -45,8 +45,11 @@ public final class AndroidYoutubePlayer {
             Object current = player;
             if (current == null || !available) return;
             try {
+                long duration = readPlayerTime("getDuration");
+                long upperBound = duration > 0L ? duration : Integer.MAX_VALUE;
+                long boundedPosition = Math.max(0L, Math.min(upperBound, positionMs));
                 current.getClass().getMethod("seekTo", int.class)
-                        .invoke(current, (int) Math.max(0L, Math.min(Integer.MAX_VALUE, positionMs)));
+                        .invoke(current, (int) Math.min(Integer.MAX_VALUE, boundedPosition));
             } catch (Throwable error) {
                 status = "Gagal mengubah posisi audio YouTube";
             }
@@ -77,6 +80,10 @@ public final class AndroidYoutubePlayer {
     public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
         if (track == null || !validVideoId(track.videoId())) {
             status = "Lagu YouTube tidak valid · tidak ditambahkan ke antrean";
+            return;
+        }
+        if (QUEUE.size() >= 500) {
+            status = "Antrean mencapai batas 500 track";
             return;
         }
         QUEUE.add(track);
