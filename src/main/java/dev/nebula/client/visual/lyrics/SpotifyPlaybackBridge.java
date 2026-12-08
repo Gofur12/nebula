@@ -147,9 +147,12 @@ public final class SpotifyPlaybackBridge {
                     }
                 }
                 currentArtist = artists.toString();
-                currentDurationMs = number(item, "duration_ms", 0L);
-                currentProgressMs = number(json, "progress_ms", 0L);
-                currentPlaying = json.has("is_playing") && json.get("is_playing").getAsBoolean();
+                long duration = number(item, "duration_ms", 0L);
+                currentDurationMs = duration > 0L && duration <= 86_400_000L ? duration : 0L;
+                long progress = Math.max(0L, number(json, "progress_ms", 0L));
+                currentProgressMs = currentDurationMs > 0L
+                        ? Math.min(progress, currentDurationMs) : progress;
+                currentPlaying = booleanValue(json, "is_playing", false);
                 currentProgressUpdatedAt = System.currentTimeMillis();
                 hasCurrentTrack = !currentTitle.isBlank();
                 status = hasCurrentTrack
@@ -573,8 +576,16 @@ public final class SpotifyPlaybackBridge {
         return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsString() : "";
     }
     private static long number(JsonObject json, String key, long fallback) {
-        try { return json.has(key) ? json.get(key).getAsLong() : fallback; }
+        try { return json.has(key) && !json.get(key).isJsonNull() ? json.get(key).getAsLong() : fallback; }
         catch (RuntimeException ignored) { return fallback; }
+    }
+    private static boolean booleanValue(JsonObject json, String key, boolean fallback) {
+        try {
+            if (!json.has(key) || json.get(key).isJsonNull()) return fallback;
+            return json.get(key).getAsBoolean();
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
     }
     private static String safeCause(Throwable error) {
         Throwable cause = error.getCause() == null ? error : error.getCause();
