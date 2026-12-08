@@ -92,6 +92,21 @@ public final class LyricsPage {
         }
         if (!spotifyDevices.isEmpty()) cy += 2;
 
+        int spotifyControlGap = 4;
+        int spotifyControlWidth = (pw - spotifyControlGap * 3) / 4;
+        boolean spotifyControlsEnabled = SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy();
+        String[] spotifyActions = {"previous", "resume", "pause", "next"};
+        String[] spotifyLabels = {"|◀", "▶", "Ⅱ", "▶|"};
+        for (int i = 0; i < spotifyActions.length; i++) {
+            final String action = spotifyActions[i];
+            if (ui.button("lyrics:spotify-control:" + action,
+                    px + i * (spotifyControlWidth + spotifyControlGap), cy,
+                    spotifyControlWidth, 23, spotifyLabels[i], spotifyControlsEnabled)) {
+                SpotifyPlaybackBridge.controlPlayback(action);
+            }
+        }
+        cy += 27;
+
         StringBuilder spotifyQuery = ui.textField("lyrics:spotify-search", px, cy, pw - 76, 25,
                 "Search Spotify tracks");
         if (ui.button("lyrics:spotify-search-go", px + pw - 70, cy, 70, 25,
