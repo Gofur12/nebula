@@ -123,7 +123,8 @@ public final class LyricsPage {
             ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 5, Ui.TEXT);
             String details = item.artist() + " · " + item.durationLabel();
             ui.text(ui.fit(details, pw - 16), px + 8, cy + 21, Ui.DIM);
-            if (ui.button("lyrics:spotify-play:" + i, px + pw - 43, cy + 8, 35, 23, "▶", SpotifyPlaybackBridge.connected())) {
+            if (ui.button("lyrics:spotify-play:" + i, px + pw - 43, cy + 8, 35, 23, "▶",
+                    SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy())) {
                 SpotifyPlaybackBridge.playTrack(item);
             }
             cy += 43;
