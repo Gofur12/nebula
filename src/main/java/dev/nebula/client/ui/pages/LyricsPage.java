@@ -27,6 +27,9 @@ public final class LyricsPage {
         int pw = w - 14;
         int cy = top + 2;
 
+        // Keep Spotify's now-playing snapshot fresh while the Lyrics page is open.
+        // The bridge throttles this to one request every two seconds.
+        if (SpotifyPlaybackBridge.connected()) SpotifyPlaybackBridge.refreshPlaybackState();
         LyricsTrack track = currentLyricsTrack();
         LyricsLookupResult previousResult = NebulaClient.lyricsLookup().latest();
         if (track == null) {
