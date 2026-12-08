@@ -418,8 +418,25 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static void openBrowser(String url) {
-        try { net.minecraft.util.Util.getOperatingSystem().open(url); }
-        catch (Throwable ignored) { status = "Buka URL login Spotify: " + url; }
+        try {
+            Class<?> utilClass = Class.forName("net.minecraft.util.Util");
+            Object operatingSystem = null;
+            for (java.lang.reflect.Method method : utilClass.getDeclaredMethods()) {
+                if (method.getName().equals("getOperatingSystem") && method.getParameterCount() == 0) {
+                    operatingSystem = method.invoke(null);
+                    break;
+                }
+            }
+            if (operatingSystem != null) {
+                for (java.lang.reflect.Method method : operatingSystem.getClass().getMethods()) {
+                    if (!method.getName().equals("open") || method.getParameterCount() != 1) continue;
+                    Class<?> parameter = method.getParameterTypes()[0];
+                    if (parameter == String.class) { method.invoke(operatingSystem, url); return; }
+                    if (parameter == URI.class) { method.invoke(operatingSystem, URI.create(url)); return; }
+                }
+            }
+        } catch (Throwable ignored) { }
+        status = "Buka URL login Spotify: " + url;
     }
 
     private static Map<String, String> parseQuery(String target) {
