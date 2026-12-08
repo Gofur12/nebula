@@ -63,6 +63,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile List<SpotifyPlaylist> playlists = List.of();
     private static volatile String selectedPlaylistName = "";
     private static volatile List<SpotifyTrack> playlistTracks = List.of();
+    private static volatile String collectionMode = "search";
     private static volatile List<SpotifyDevice> devices = List.of();
     private static volatile String selectedDeviceId = "";
     private static volatile String currentTitle = "";
@@ -108,9 +109,11 @@ public final class SpotifyPlaybackBridge {
     public static List<SpotifyPlaylist> playlists() { return playlists; }
     public static String selectedPlaylistName() { return selectedPlaylistName; }
     public static List<SpotifyTrack> playlistTracks() { return playlistTracks; }
+    public static String collectionMode() { return collectionMode; }
 
     public static void loadSavedTracks() {
         if (busy || !connected()) return;
+        collectionMode = "library";
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
@@ -134,6 +137,7 @@ public final class SpotifyPlaybackBridge {
 
     public static void loadPlaylists() {
         if (busy || !connected()) return;
+        collectionMode = "playlists";
         busy = true;
         request("GET", API + "/me/playlists?limit=30", null).whenComplete((json, error) -> {
             try {
@@ -176,6 +180,7 @@ public final class SpotifyPlaybackBridge {
 
     public static void loadPlaylistTracks(SpotifyPlaylist playlist) {
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
+        collectionMode = "playlist";
         busy = true;
         request("GET", API + "/playlists/" + playlist.id() + "/tracks?limit=50", null).whenComplete((json, error) -> {
             try {
@@ -199,6 +204,7 @@ public final class SpotifyPlaybackBridge {
 
     public static void loadRecentlyPlayed() {
         if (busy || !connected()) return;
+        collectionMode = "library";
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
@@ -374,6 +380,8 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
+        collectionMode = "search";
+        libraryTracks = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         if (query == null || query.isBlank()) {
