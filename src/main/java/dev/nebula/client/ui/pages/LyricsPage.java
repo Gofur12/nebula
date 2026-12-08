@@ -80,6 +80,24 @@ public final class LyricsPage {
             SpotifyPlaybackBridge.refreshDevices();
         }
         cy += 27;
+        if (ui.button("lyrics:spotify-playback-refresh", px, cy, pw, 22,
+                SpotifyPlaybackBridge.busy() ? "Syncing playback…" : "Refresh now playing",
+                SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy())) {
+            SpotifyPlaybackBridge.refreshPlaybackState();
+        }
+        cy += 26;
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+            ui.card(px, cy, pw, 48, 8, SpotifyPlaybackBridge.currentPlaying());
+            ui.text("SPOTIFY NOW PLAYING", px + 8, cy + 5, Ui.DIM);
+            ui.text(ui.fit(SpotifyPlaybackBridge.currentTitle(), pw - 16), px + 8, cy + 18, Ui.TEXT);
+            String spotifyArtist = SpotifyPlaybackBridge.currentArtist();
+            ui.text(ui.fit((spotifyArtist.isBlank() ? "Unknown artist" : spotifyArtist)
+                    + " · " + (SpotifyPlaybackBridge.currentPlaying() ? "Playing" : "Paused")
+                    + " · " + formatTime(SpotifyPlaybackBridge.currentProgressMs())
+                    + " / " + formatTime(SpotifyPlaybackBridge.currentDurationMs()), pw - 16),
+                    px + 8, cy + 33, Ui.DIM);
+            cy += 54;
+        }
         List<SpotifyPlaybackBridge.SpotifyDevice> spotifyDevices = SpotifyPlaybackBridge.devices();
         for (int i = 0; i < Math.min(3, spotifyDevices.size()); i++) {
             SpotifyPlaybackBridge.SpotifyDevice device = spotifyDevices.get(i);
