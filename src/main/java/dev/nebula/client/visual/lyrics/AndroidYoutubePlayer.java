@@ -66,6 +66,9 @@ public final class AndroidYoutubePlayer {
         LyricsMusicHub.CatalogTrack next = QUEUE.peek();
         return next == null ? "" : next.title();
     }
+    public static synchronized List<String> queuePreview() {
+        return QUEUE.stream().limit(3).map(LyricsMusicHub.CatalogTrack::title).toList();
+    }
     public static boolean shuffleEnabled() { return shuffle; }
     public static void toggleShuffle() { shuffle = !shuffle; }
     public static int repeatMode() { return repeatMode; }
