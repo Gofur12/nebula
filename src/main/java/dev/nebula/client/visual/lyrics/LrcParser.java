@@ -15,6 +15,7 @@ public final class LrcParser {
     private static long parseTimestamp(String minutesText, String secondsText, String fraction) {
         long minutes = Long.parseLong(minutesText);
         long seconds = Long.parseLong(secondsText);
+        if (seconds >= 60L) return -1L;
         long millis = 0L;
         if (fraction != null) {
             millis = switch (fraction.length()) {
@@ -24,6 +25,12 @@ public final class LrcParser {
             };
         }
         return (minutes * 60L + seconds) * 1000L + millis;
+    }
+
+    private static long applyOffset(long timestamp, long offsetMs) {
+        if (offsetMs > 0L && timestamp > Long.MAX_VALUE - offsetMs) return Long.MAX_VALUE;
+        if (offsetMs < 0L && timestamp < Long.MIN_VALUE - offsetMs) return 0L;
+        return Math.max(0L, timestamp + offsetMs);
     }
 
     public static LyricsDocument parse(String input, String source) {
@@ -47,20 +54,8 @@ public final class LrcParser {
             List<Long> timestamps = new ArrayList<>();
             int endOfLastTimestamp = -1;
             while (matcher.find()) {
-                long minutes = Long.parseLong(matcher.group(1));
-                long seconds = Long.parseLong(matcher.group(2));
-                String fraction = matcher.group(3);
-                long millis = 0L;
-                if (fraction != null) {
-                    millis = switch (fraction.length()) {
-                        case 1 -> Long.parseLong(fraction) * 100L;
-                        case 2 -> Long.parseLong(fraction) * 10L;
-                        default -> Long.parseLong(fraction.substring(0, 3));
-                    };
-                }
-                if (seconds < 60) {
-                    timestamps.add(Math.max(0L, (minutes * 60L + seconds) * 1000L + millis + offsetMs));
-                }
+                long timestamp = parseTimestamp(matcher.group(1), matcher.group(2), matcher.group(3));
+                if (timestamp >= 0L) timestamps.add(applyOffset(timestamp, offsetMs));
                 endOfLastTimestamp = matcher.end();
             }
             if (timestamps.isEmpty()) continue;
@@ -86,9 +81,11 @@ public final class LrcParser {
                     }
                 }
                 long wordTime = parseTimestamp(wordMatcher.group(1), wordMatcher.group(2),
-                        wordMatcher.group(3)) + offsetMs;
-                wordStarts.add(Math.max(0L, wordTime));
-                wordTexts.add("");
+                        wordMatcher.group(3));
+                if (wordTime >= 0L) {
+                    wordStarts.add(applyOffset(wordTime, offsetMs));
+                    wordTexts.add("");
+                }
                 cursor = wordMatcher.end();
             }
             String tail = lyricSource.substring(cursor).strip();
