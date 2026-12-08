@@ -53,19 +53,19 @@ public final class LyricsLookupService implements AutoCloseable {
         return latest;
     }
 
-    public void clear() {
+    public synchronized void clear() {
         requestSequence.incrementAndGet();
         latest = new LyricsLookupResult("", null, LyricsFetchState.IDLE, "");
     }
 
     /** Force a fresh provider lookup for the currently selected track. */
-    public void retry(LyricsTrack track) {
+    public synchronized void retry(LyricsTrack track) {
         if (closed || track == null || track.isEmpty()) return;
         clear();
         request(track);
     }
 
-    public void request(LyricsTrack track) {
+    public synchronized void request(LyricsTrack track) {
         if (closed || track == null || track.isEmpty()) {
             clear();
             return;
@@ -587,7 +587,7 @@ public final class LyricsLookupService implements AutoCloseable {
         return !closed && requestSequence.get() == token && !Thread.currentThread().isInterrupted();
     }
 
-    private void publish(long token, LyricsLookupResult result) {
+    private synchronized void publish(long token, LyricsLookupResult result) {
         if (!closed && requestSequence.get() == token) latest = result;
     }
 
