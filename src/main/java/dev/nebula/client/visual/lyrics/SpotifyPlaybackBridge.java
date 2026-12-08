@@ -79,6 +79,17 @@ public final class SpotifyPlaybackBridge {
             refreshToken = "";
             accessToken = "";
             accessExpiresAt = 0L;
+            searchResults = List.of();
+            devices = List.of();
+            selectedDeviceId = "";
+            currentTitle = "";
+            currentArtist = "";
+            currentDurationMs = 0L;
+            currentProgressMs = 0L;
+            currentProgressUpdatedAt = 0L;
+            currentPlaying = false;
+            hasCurrentTrack = false;
+            status = clean.isBlank() ? "Spotify belum terhubung" : "Client ID berubah · hubungkan ulang Spotify";
             save();
         }
     }
