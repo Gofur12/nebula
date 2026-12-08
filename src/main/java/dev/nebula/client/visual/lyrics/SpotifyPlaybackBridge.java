@@ -377,7 +377,11 @@ public final class SpotifyPlaybackBridge {
         status = "Memuat perangkat Spotify…";
         request("GET", API + "/me/player/devices", null).whenComplete((json, error) -> {
             try {
-                if (error != null) { status = "Gagal memuat perangkat: " + safeCause(error); return; }
+                if (error != null) {
+                    selectedDeviceId = "";
+                    status = "Gagal memuat perangkat: " + safeCause(error);
+                    return;
+                }
                 JsonArray items = json.has("devices") && json.get("devices").isJsonArray()
                         ? json.getAsJsonArray("devices") : new JsonArray();
                 ArrayList<SpotifyDevice> found = new ArrayList<>();
