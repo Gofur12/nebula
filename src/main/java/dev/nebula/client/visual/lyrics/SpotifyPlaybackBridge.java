@@ -408,18 +408,21 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
-        collectionMode = "search";
-        libraryTracks = List.of();
-        playlistTracks = List.of();
-        selectedPlaylistName = "";
         if (query == null || query.isBlank()) {
             COLLECTION_REQUEST.incrementAndGet();
+            collectionMode = "search";
             searchResults = List.of();
+            libraryTracks = List.of();
+            playlistTracks = List.of();
+            selectedPlaylistName = "";
             return;
         }
         if (busy || !connected()) return;
         long requestId = COLLECTION_REQUEST.incrementAndGet();
+        collectionMode = "search";
         libraryTracks = List.of();
+        playlistTracks = List.of();
+        selectedPlaylistName = "";
         busy = true;
         search(query).whenComplete((json, error) -> {
             try {
