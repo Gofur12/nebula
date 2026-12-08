@@ -120,20 +120,25 @@ public final class LyricsLookupService implements AutoCloseable {
 
             // LyricsZymu 1.5 has a dedicated speed-variant path: find the original
             // recording and scale every line/word timestamp to the current track duration.
+            if (!isCurrent(token)) return;
             if (document.isEmpty() && SPEED_VARIANT.matcher(track.title()).find()) {
                 LyricsDocument stretched = fetchSpeedStretched(track);
                 if (stretched != null && !stretched.isEmpty()) document = stretched;
             }
 
+            if (!isCurrent(token)) return;
+
             // LyricsZymu 1.5 prefers NetEase rich-sync data when available,
             // while retaining LRCLIB/cache results when the provider is unavailable.
             LyricsDocument netease = fetchNetease(track);
+            if (!isCurrent(token)) return;
             if (netease != null && !netease.isEmpty()
                     && (document.isEmpty() || !document.synchronizedLyrics() || netease.wordSynchronized())) {
                 document = netease;
             }
-            if (!document.wordSynchronized()) {
+            if (!document.wordSynchronized() && isCurrent(token)) {
                 LyricsDocument musixmatch = fetchMusixmatch(track);
+                if (!isCurrent(token)) return;
                 if (musixmatch != null && !musixmatch.isEmpty()
                         && (document.isEmpty() || !document.synchronizedLyrics() || musixmatch.wordSynchronized())) {
                     document = musixmatch;
@@ -576,6 +581,10 @@ public final class LyricsLookupService implements AutoCloseable {
             if (!line.isBlank()) lines.add(new LyricLine(timestamp++, line));
         }
         return new LyricsDocument(lines, source, false);
+    }
+
+    private boolean isCurrent(long token) {
+        return !closed && requestSequence.get() == token && !Thread.currentThread().isInterrupted();
     }
 
     private void publish(long token, LyricsLookupResult result) {
