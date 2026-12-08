@@ -2,6 +2,7 @@ package dev.nebula.client.visual.lyrics;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -14,10 +15,13 @@ import java.util.UUID;
 
 /** Lightweight persistent playlist store compatible with Lyrics Zymu playlist JSON shape. */
 public final class ZymuPlaylistStore {
+    private static final ZymuPlaylistStore INSTANCE = new ZymuPlaylistStore(FabricLoader.getInstance().getConfigDir());
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private final Path file;
     private final List<Playlist> playlists = new ArrayList<>();
     private String selectedId = "";
+
+    public static ZymuPlaylistStore get() { return INSTANCE; }
 
     public ZymuPlaylistStore(Path configDirectory) {
         this.file = configDirectory.resolve("lyricszymu").resolve("playlists.json");
@@ -29,6 +33,20 @@ public final class ZymuPlaylistStore {
     }
 
     public synchronized String selectedId() { return selectedId; }
+
+    public synchronized Playlist selectedPlaylist() {
+        Playlist playlist = find(selectedId);
+        return playlist == null ? null : playlist.copy();
+    }
+
+    public synchronized boolean addToSelected(LyricsMusicHub.CatalogTrack track) {
+        if (track == null) return false;
+        if (find(selectedId) == null) {
+            Playlist created = create("Favorites");
+            selectedId = created.id;
+        }
+        return add(selectedId, track.title(), track.artist(), track.videoId());
+    }
 
     public synchronized Playlist create(String name) {
         Playlist playlist = new Playlist();
@@ -44,6 +62,7 @@ public final class ZymuPlaylistStore {
     public synchronized boolean select(String id) {
         if (find(id) == null) return false;
         selectedId = id;
+        save();
         return true;
     }
 
