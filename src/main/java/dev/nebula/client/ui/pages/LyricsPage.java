@@ -92,7 +92,10 @@ public final class LyricsPage {
             SpotifyPlaybackBridge.refreshPlaybackState();
         }
         cy += 26;
-        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+        // Prefer the provider that is actively playing. Keep a paused Spotify
+        // track as the fallback when YouTube Music is not actively playing.
+        if (SpotifyPlaybackBridge.hasCurrentTrack()
+                && (SpotifyPlaybackBridge.currentPlaying() || !AndroidYoutubePlayer.playing())) {
             ui.card(px, cy, pw, 48, 8, SpotifyPlaybackBridge.currentPlaying());
             ui.text("SPOTIFY NOW PLAYING", px + 8, cy + 5, Ui.DIM);
             ui.text(ui.fit(SpotifyPlaybackBridge.currentTitle(), pw - 16), px + 8, cy + 18, Ui.TEXT);
