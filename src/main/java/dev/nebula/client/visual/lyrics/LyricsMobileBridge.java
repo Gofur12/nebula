@@ -376,7 +376,13 @@ public final class LyricsMobileBridge implements AutoCloseable {
     }
 
     private void accept(LyricsTrack parsed) {
-        if (parsed != null && !parsed.isEmpty()) {
+        if (parsed != null && parsed.isEmpty()) {
+            latest = null;
+            lastSuccessAt = 0L;
+            lastHistoryKey = "";
+            return;
+        }
+        if (parsed != null) {
             String key = parsed.identityKey();
             if (!key.equals(lastHistoryKey)) {
                 synchronized (history) {
@@ -401,10 +407,14 @@ public final class LyricsMobileBridge implements AutoCloseable {
             if (object.has("state") && object.get("state").isJsonObject()) {
                 object = object.getAsJsonObject("state");
             }
-            if (object.has("hasTrack") && !bool(object, "hasTrack", "has_track", true)) return null;
+            if (object.has("hasTrack") && !bool(object, "hasTrack", "has_track", true)) {
+                return emptyTrack();
+            }
 
             String title = string(object, "title", "track", "trackName", "name");
-            if (title.isBlank() || isIdle(title, string(object, "source", "sourceApp", "app"))) return null;
+            if (title.isBlank() || isIdle(title, string(object, "source", "sourceApp", "app"))) {
+                return emptyTrack();
+            }
             String artist = string(object, "artist", "artistName", "author");
             String album = string(object, "album", "albumName");
             String source = string(object, "source", "sourceApp", "app", "package");
@@ -421,6 +431,10 @@ public final class LyricsMobileBridge implements AutoCloseable {
         } catch (RuntimeException ignored) {
             return null;
         }
+    }
+
+    private static LyricsTrack emptyTrack() {
+        return new LyricsTrack("", "", "", "", 0L, 0L, System.nanoTime(), false);
     }
 
     private static boolean isIdle(String title, String source) {
