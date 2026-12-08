@@ -228,15 +228,32 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void enqueueTrack(SpotifyTrack track) {
-        if (track == null || busy || !connected()) return;
+        if (!connected()) {
+            status = "Hubungkan Spotify terlebih dahulu untuk memakai antrean";
+            return;
+        }
+        if (busy) {
+            status = "Spotify sedang memproses perintah sebelumnya";
+            return;
+        }
+        if (track == null) {
+            status = "Lagu Spotify tidak valid";
+            return;
+        }
         String uri = track.uri();
-        if (!uri.matches("spotify:track:[A-Za-z0-9]+")) return;
+        if (!uri.matches("spotify:track:[A-Za-z0-9]+")) {
+            status = "URI lagu Spotify tidak valid";
+            return;
+        }
         busy = true;
+        status = "Menambahkan ke antrean: " + track.title();
         request("POST", API + "/me/player/queue?uri=" + enc(uri)
                 + (selectedDeviceId.isBlank() ? "" : "&device_id=" + enc(selectedDeviceId)), null)
                 .whenComplete((ignored, error) -> {
-                    try { status = error == null ? "Ditambahkan ke antrean: " + track.title() : "Gagal menambah antrean: " + playbackError(error); }
-                    finally { busy = false; }
+                    try {
+                        status = error == null ? "Ditambahkan ke antrean: " + track.title()
+                                : "Gagal menambah antrean: " + playbackError(error);
+                    } finally { busy = false; }
                 });
     }
 
