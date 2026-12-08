@@ -366,7 +366,9 @@ public final class SpotifyPlaybackBridge {
 
     public static void refreshDevices() {
         if (!connected() || busy) return;
+        devices = List.of();
         busy = true;
+        status = "Memuat perangkat Spotify…";
         request("GET", API + "/me/player/devices", null).whenComplete((json, error) -> {
             try {
                 if (error != null) { status = "Gagal memuat perangkat: " + safeCause(error); return; }
@@ -430,10 +432,12 @@ public final class SpotifyPlaybackBridge {
         if (busy || !connected()) return;
         long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "search";
+        searchResults = List.of();
         libraryTracks = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
+        status = "Mencari di Spotify…";
         search(query).whenComplete((json, error) -> {
             try {
                 if (requestId != COLLECTION_REQUEST.get()) return;
