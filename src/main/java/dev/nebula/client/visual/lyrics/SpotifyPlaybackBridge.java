@@ -215,16 +215,25 @@ public final class SpotifyPlaybackBridge {
                 }
                 Map<String, String> query = parseQuery(target);
                 String receivedState = query.getOrDefault("state", "");
+                String oauthError = query.getOrDefault("error", "");
                 code = query.get("code");
-                String response = receivedState.equals(state) && code != null
+                boolean stateValid = receivedState.equals(state);
+                boolean accepted = stateValid && oauthError.isBlank() && code != null && !code.isBlank();
+                String response = accepted
                         ? "Spotify login diterima. Kembali ke Minecraft."
-                        : "Login Spotify gagal atau state tidak cocok.";
-                byte[] bytes = ("HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: "
-                        + response.getBytes(StandardCharsets.UTF_8).length + "\r\n\r\n" + response).getBytes(StandardCharsets.UTF_8);
+                        : !stateValid ? "Login Spotify gagal: state tidak cocok."
+                        : !oauthError.isBlank() ? "Login Spotify ditolak: " + oauthError
+                        : "Login Spotify gagal: authorization code tidak ditemukan.";
+                String httpStatus = accepted ? "200 OK" : "400 Bad Request";
+                byte[] responseBody = response.getBytes(StandardCharsets.UTF_8);
+                byte[] bytes = ("HTTP/1.1 " + httpStatus + "\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: "
+                        + responseBody.length + "\r\n\r\n" + response).getBytes(StandardCharsets.UTF_8);
                 OutputStream out = socket.getOutputStream();
                 out.write(bytes);
                 out.flush();
-                if (!receivedState.equals(state)) throw new IllegalStateException("OAuth state tidak cocok");
+                if (!stateValid) throw new IllegalStateException("OAuth state tidak cocok");
+                if (!oauthError.isBlank()) throw new IllegalStateException("Spotify login ditolak: " + oauthError);
+                if (code == null || code.isBlank()) throw new IllegalStateException("Authorization code Spotify tidak ditemukan");
             }
             exchangeCode(code, verifier);
             status = "Spotify terhubung";
