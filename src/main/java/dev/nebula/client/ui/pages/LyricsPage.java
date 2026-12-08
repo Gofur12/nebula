@@ -283,6 +283,12 @@ public final class LyricsPage {
         if (!playerStatus.isBlank()) {
             y = ui.paragraph(playerStatus + "  ·  Queue " + AndroidYoutubePlayer.queueSize(), x + 2, y, w - 4, Ui.DIM) + 4;
         }
+        String upcoming = AndroidYoutubePlayer.nextQueuedTitle();
+        if (!upcoming.isBlank()) {
+            String queueLabel = AndroidYoutubePlayer.shuffleEnabled()
+                    ? "Up next · Shuffle enabled" : "Up next · " + upcoming;
+            y = ui.paragraph(queueLabel, x + 2, y, w - 4, Ui.DIM) + 4;
+        }
         ZymuPlaylistStore playlistStore = ZymuPlaylistStore.get();
         int playlistHalf = (w - 6) / 2;
         if (ui.button("lyrics-hub:playlist-new", x, y, playlistHalf, 23, "＋ New playlist", true)) {
