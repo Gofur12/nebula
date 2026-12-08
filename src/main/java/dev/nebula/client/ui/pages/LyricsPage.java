@@ -233,10 +233,22 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy()))
             SpotifyPlaybackBridge.searchTracks(query.toString());
         y += 34;
-        List<SpotifyPlaybackBridge.SpotifyTrack> results = !SpotifyPlaybackBridge.playlistTracks().isEmpty()
-                ? SpotifyPlaybackBridge.playlistTracks()
-                : !SpotifyPlaybackBridge.libraryTracks().isEmpty()
-                    ? SpotifyPlaybackBridge.libraryTracks() : SpotifyPlaybackBridge.searchResults();
+        List<SpotifyPlaybackBridge.SpotifyTrack> results = switch (SpotifyPlaybackBridge.collectionMode()) {
+            case "playlist" -> SpotifyPlaybackBridge.playlistTracks();
+            case "library" -> SpotifyPlaybackBridge.libraryTracks();
+            default -> SpotifyPlaybackBridge.searchResults();
+        };
+        if (results.isEmpty()) {
+            String emptyMessage = switch (SpotifyPlaybackBridge.collectionMode()) {
+                case "playlist" -> "Playlist ini belum memiliki lagu yang bisa ditampilkan";
+                case "library" -> "Belum ada lagu pada koleksi ini";
+                case "playlists" -> "Pilih Load Spotify Playlists untuk melihat koleksi";
+                default -> "Cari lagu atau artis untuk mulai";
+            };
+            ui.card(x, y, w, 42, 8, false);
+            ui.text(ui.fit(emptyMessage, w - 18), x + 9, y + 15, Ui.DIM);
+            y += 47;
+        }
         for (int i = 0; i < Math.min(12, results.size()); i++) {
             SpotifyPlaybackBridge.SpotifyTrack item = results.get(i);
             ui.card(x, y, w, 42, 8, false);
@@ -345,7 +357,19 @@ public final class LyricsPage {
             AndroidYoutubePlayer.skipCurrent();
         if (ui.button("lyrics-hub:youtube-clear", x + half + 6, y, half, 24, "Clear queue", AndroidYoutubePlayer.queueSize() > 0))
             AndroidYoutubePlayer.clearQueue();
-        y += 31;
+        y += 29;
+        int controlHalf = (w - 6) / 2;
+        String shuffleLabel = AndroidYoutubePlayer.shuffleEnabled() ? "Shuffle: ON" : "Shuffle: OFF";
+        if (ui.button("lyrics-hub:youtube-shuffle", x, y, controlHalf, 23, shuffleLabel, true))
+            AndroidYoutubePlayer.toggleShuffle();
+        String repeatLabel = switch (AndroidYoutubePlayer.repeatMode()) {
+            case 1 -> "Repeat: ONE";
+            case 2 -> "Repeat: ALL";
+            default -> "Repeat: OFF";
+        };
+        if (ui.button("lyrics-hub:youtube-repeat", x + controlHalf + 6, y, controlHalf, 23, repeatLabel, true))
+            AndroidYoutubePlayer.cycleRepeatMode();
+        y += 30;
         List<LyricsMusicHub.CatalogTrack> results = LyricsMusicHub.youtubeResults();
         for (int i = 0; i < Math.min(10, results.size()); i++) {
             LyricsMusicHub.CatalogTrack item = results.get(i);
