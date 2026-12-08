@@ -6,6 +6,8 @@ import java.lang.reflect.Proxy;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Queue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
@@ -115,17 +117,24 @@ public final class AndroidYoutubePlayer {
                 status = "YouTube stream unavailable: " + safe(error);
                 return;
             }
-            startAndroidPlayer(stream.url(), track, generation);
+            startAndroidPlayer(stream.url(), stream.userAgent(), track, generation);
         });
     }
 
-    private static void startAndroidPlayer(String url, LyricsMusicHub.CatalogTrack track, long generation) {
+    private static void startAndroidPlayer(String url, String userAgent, LyricsMusicHub.CatalogTrack track, long generation) {
         try {
             Class<?> type = Class.forName("android.media.MediaPlayer");
             Object next = type.getConstructor().newInstance();
             try {
                 type.getMethod("setAudioStreamType", int.class).invoke(next, 3);
-                type.getMethod("setDataSource", String.class).invoke(next, url);
+                Map<String, String> headers = new HashMap<>();
+                if (userAgent != null && !userAgent.isBlank()) headers.put("User-Agent", userAgent);
+                headers.put("Referer", "https://www.youtube.com/");
+                try {
+                    type.getMethod("setDataSource", String.class, Map.class).invoke(next, url, headers);
+                } catch (NoSuchMethodException unsupportedHeaders) {
+                    type.getMethod("setDataSource", String.class).invoke(next, url);
+                }
                 Class<?> preparedType = Class.forName("android.media.MediaPlayer$OnPreparedListener");
                 Object prepared = Proxy.newProxyInstance(preparedType.getClassLoader(),
                         new Class<?>[]{preparedType}, listener((proxy, method, args) -> {
