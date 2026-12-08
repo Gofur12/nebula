@@ -41,12 +41,16 @@ public final class AndroidYoutubePlayer {
     public static long positionMs() { return readPlayerTime("getCurrentPosition"); }
     public static long durationMs() { return readPlayerTime("getDuration"); }
     public static void seekTo(long positionMs) {
-        Object current = player;
-        if (current == null) return;
-        try {
-            current.getClass().getMethod("seekTo", int.class)
-                    .invoke(current, (int) Math.max(0L, Math.min(Integer.MAX_VALUE, positionMs)));
-        } catch (Throwable ignored) { }
+        synchronized (AndroidYoutubePlayer.class) {
+            Object current = player;
+            if (current == null || !available) return;
+            try {
+                current.getClass().getMethod("seekTo", int.class)
+                        .invoke(current, (int) Math.max(0L, Math.min(Integer.MAX_VALUE, positionMs)));
+            } catch (Throwable error) {
+                status = "Gagal mengubah posisi audio YouTube";
+            }
+        }
     }
 
     private static long readPlayerTime(String methodName) {
@@ -318,25 +322,29 @@ public final class AndroidYoutubePlayer {
     }
 
     public static void pause() {
-        Object current = player;
-        if (current == null || !playing) return;
-        if (!invokeNoArgs(current, "pause")) {
-            status = "Gagal menjeda audio YouTube";
-            return;
+        synchronized (AndroidYoutubePlayer.class) {
+            Object current = player;
+            if (current == null || !available || !playing) return;
+            if (current != player || !invokeNoArgs(current, "pause")) {
+                status = "Gagal menjeda audio YouTube";
+                return;
+            }
+            playing = false;
+            status = "Paused · YouTube Music";
         }
-        playing = false;
-        status = "Paused · YouTube Music";
     }
 
     public static void resume() {
-        Object current = player;
-        if (current == null || playing) return;
-        if (!invokeNoArgs(current, "start")) {
-            status = "Gagal melanjutkan audio YouTube";
-            return;
+        synchronized (AndroidYoutubePlayer.class) {
+            Object current = player;
+            if (current == null || !available || playing) return;
+            if (current != player || !invokeNoArgs(current, "start")) {
+                status = "Gagal melanjutkan audio YouTube";
+                return;
+            }
+            playing = true;
+            status = "Playing · YouTube Music";
         }
-        playing = true;
-        status = "Playing · YouTube Music";
     }
 
     public static void stop() {
