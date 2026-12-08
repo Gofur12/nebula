@@ -130,7 +130,7 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
-        if (query == null || query.isBlank() || !connected()) return;
+        if (query == null || query.isBlank() || busy || !connected()) return;
         busy = true;
         search(query).whenComplete((json, error) -> {
             try {
