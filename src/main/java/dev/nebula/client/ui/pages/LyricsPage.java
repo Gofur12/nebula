@@ -314,7 +314,7 @@ public final class LyricsPage {
         int playlistHalf = (w - 6) / 2;
         if (ui.button("lyrics-hub:playlist-new", x, y, playlistHalf, 23, "＋ New playlist", true)) {
             ZymuPlaylistStore.Playlist created = playlistStore.create("Nebula Mix " + (playlistStore.playlistCount()));
-            playlistStore.select(created.id);
+            if (created != null) playlistStore.select(created.id);
         }
         if (ui.button("lyrics-hub:playlist-cycle", x + playlistHalf + 6, y, playlistHalf, 23,
                 "Switch playlist", playlistStore.playlistCount() > 1)) playlistStore.cycleSelected();
