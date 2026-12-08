@@ -144,7 +144,11 @@ public final class AndroidYoutubePlayer {
                 Object prepared = Proxy.newProxyInstance(preparedType.getClassLoader(),
                         new Class<?>[]{preparedType}, listener((proxy, method, args) -> {
                             if (generation != GENERATION.get()) {
-                                invoke(next, "release");
+                                // A stop/skip can race with prepareAsync after this
+                                // player was assigned. Never leave a released player
+                                // published as the current instance.
+                                if (player == next) player = null;
+                                release(next);
                                 return null;
                             }
                             if (!invokeNoArgs(next, "start")) {
