@@ -29,15 +29,27 @@ public final class LyricsMusicHub {
     private static volatile List<CatalogTrack> youtubeResults = List.of();
     private static volatile String status = "";
     private static volatile boolean searching;
+    private static String pendingQuery = "";
 
     private LyricsMusicHub() { }
 
-    public static void searchYoutube(String query) {
+    public static synchronized void searchYoutube(String query) {
         String clean = query == null ? "" : query.trim();
-        if (clean.isEmpty() || searching) return;
+        if (clean.isEmpty()) return;
+        if (searching) {
+            // Keep only the newest request so rapid searches do not leave stale results.
+            pendingQuery = clean;
+            status = "Search queued…";
+            return;
+        }
         searching = true;
         status = "Searching YouTube Music…";
-        WORKER.execute(() -> {
+        WORKER.execute(() -> runSearches(clean));
+    }
+
+    private static void runSearches(String firstQuery) {
+        String query = firstQuery;
+        while (!query.isBlank()) {
             try {
                 JsonObject client = new JsonObject();
                 client.addProperty("clientName", "WEB_REMIX");
@@ -46,7 +58,7 @@ public final class LyricsMusicHub {
                 context.add("client", client);
                 JsonObject body = new JsonObject();
                 body.add("context", context);
-                body.addProperty("query", clean);
+                body.addProperty("query", query);
                 body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
                 String response = postSearch(body.toString());
                 List<CatalogTrack> parsed = parseYoutubeMusic(response);
@@ -55,10 +67,18 @@ public final class LyricsMusicHub {
             } catch (Exception error) {
                 youtubeResults = List.of();
                 status = "YouTube Music search failed: " + safeMessage(error);
-            } finally {
-                searching = false;
             }
-        });
+
+            synchronized (LyricsMusicHub.class) {
+                query = pendingQuery;
+                pendingQuery = "";
+                if (query.isBlank()) {
+                    searching = false;
+                    return;
+                }
+                status = "Searching latest query…";
+            }
+        }
     }
 
     private static String postSearch(String json) throws Exception {
