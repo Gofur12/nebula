@@ -270,11 +270,11 @@ public final class LyricsZymuTitleCleaner {
    }
 
    public static List<String[]> variants(String var0, String var1) {
-      LinkedHashSet var5 = new LinkedHashSet();
-      ArrayList var6 = new ArrayList();
+      LinkedHashSet<String> var5 = new LinkedHashSet<>();
+      ArrayList<String[]> var6 = new ArrayList<>();
       String var7 = var0 == null ? "" : var0;
       String var8 = var1 == null ? "" : var1;
-      ArrayList var9 = new ArrayList();
+      ArrayList<String[]> var9 = new ArrayList<>();
       var9.add(new String[]{var7, var8});
       var9.add(new String[]{var7, FEAT.matcher(var8).replaceAll(" ").trim()});
       var9.add(new String[]{var7, clean(var8)});
