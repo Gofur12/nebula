@@ -125,6 +125,7 @@ public final class AndroidYoutubePlayer {
 
     public static synchronized void clearQueue() {
         QUEUE.clear();
+        if (!playing) status = currentTrack == null ? "Queue cleared" : "Queue cleared · playback stopped";
     }
 
     public static void play(LyricsMusicHub.CatalogTrack track) {
