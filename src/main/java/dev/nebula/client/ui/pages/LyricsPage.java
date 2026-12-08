@@ -27,7 +27,13 @@ public final class LyricsPage {
         int pw = w - 14;
         int cy = top + 2;
 
-        LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
+        LyricsTrack track = currentLyricsTrack();
+        LyricsLookupResult previousResult = NebulaClient.lyricsLookup().latest();
+        if (track == null) {
+            if (previousResult != null && !previousResult.trackKey().isEmpty()) NebulaClient.lyricsLookup().clear();
+        } else {
+            NebulaClient.lyricsLookup().request(track);
+        }
         LyricsLookupResult result = NebulaClient.lyricsLookup().latest();
 
         ui.card(px, cy, pw, 80, 10, track != null);
@@ -588,6 +594,29 @@ public final class LyricsPage {
         }
 
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    /**
+     * Uses the in-client players as the primary lyric clock, then falls back to
+     * the Android media-session bridge. This keeps Spotify and YouTube playback
+     * on the same lookup/highlight path as external Android media.
+     */
+    private static LyricsTrack currentLyricsTrack() {
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+            return new LyricsTrack(SpotifyPlaybackBridge.currentTitle(),
+                    SpotifyPlaybackBridge.currentArtist(), "", "Spotify",
+                    SpotifyPlaybackBridge.currentDurationMs(),
+                    SpotifyPlaybackBridge.currentProgressMs(), System.nanoTime(),
+                    SpotifyPlaybackBridge.currentPlaying());
+        }
+        String youtubeTitle = AndroidYoutubePlayer.title();
+        if (!youtubeTitle.isBlank()) {
+            return new LyricsTrack(youtubeTitle, AndroidYoutubePlayer.artist(), "",
+                    "YouTube Music", AndroidYoutubePlayer.durationMs(),
+                    AndroidYoutubePlayer.positionMs(), System.nanoTime(),
+                    AndroidYoutubePlayer.playing());
+        }
+        return NebulaClient.lyricsMobileBridge().latest();
     }
 
     private static int rgbToHue(int rgb) {
