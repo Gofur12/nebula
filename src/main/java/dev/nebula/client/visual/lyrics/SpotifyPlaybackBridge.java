@@ -89,6 +89,8 @@ public final class SpotifyPlaybackBridge {
             refreshToken = "";
             accessToken = "";
             accessExpiresAt = 0L;
+            busy = false;
+            lastPlaybackRefreshRequestedAt = 0L;
             COLLECTION_REQUEST.incrementAndGet();
             searchResults = List.of();
             libraryTracks = List.of();
@@ -144,7 +146,7 @@ public final class SpotifyPlaybackBridge {
                 }
                 libraryTracks = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " lagu dari Liked Songs";
-            } finally { busy = false; }
+            } finally { if (requestId == COLLECTION_REQUEST.get()) busy = false; }
         });
     }
 
@@ -369,7 +371,7 @@ public final class SpotifyPlaybackBridge {
                         ? (currentPlaying ? "Spotify sedang memutar" : "Spotify dijeda") + " · status tersinkron"
                         : "Tidak ada lagu Spotify yang sedang diputar";
             } finally {
-                busy = false;
+                if (session == ACCOUNT_SESSION.get()) busy = false;
             }
         });
     }
@@ -417,7 +419,7 @@ public final class SpotifyPlaybackBridge {
                 } else {
                     status = found.size() + " perangkat · perangkat pilihan tersedia";
                 }
-            } finally { busy = false; }
+            } finally { if (session == ACCOUNT_SESSION.get()) busy = false; }
         });
     }
 
@@ -430,8 +432,8 @@ public final class SpotifyPlaybackBridge {
         body.addProperty("play", false);
         busy = true;
         request("PUT", API + "/me/player", body).whenComplete((ignored, error) -> {
-            busy = false;
             if (session != ACCOUNT_SESSION.get()) return;
+            busy = false;
             if (error == null) { selectedDeviceId = device.id(); status = "Perangkat aktif: " + device.name(); }
             else status = "Gagal memilih perangkat: " + safeCause(error);
         });
@@ -481,7 +483,7 @@ public final class SpotifyPlaybackBridge {
                 searchResults = List.of();
                 status = "Respons pencarian Spotify tidak valid";
             } finally {
-                busy = false;
+                if (requestId == COLLECTION_REQUEST.get()) busy = false;
             }
         });
     }
