@@ -215,32 +215,53 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
-        if (query == null || query.isBlank() || busy || !connected()) return;
+        if (query == null || query.isBlank()) {
+            searchResults = List.of();
+            return;
+        }
+        if (busy || !connected()) return;
         busy = true;
         search(query).whenComplete((json, error) -> {
             try {
-                if (error != null) { status = "Spotify search gagal: " + safeCause(error); searchResults = List.of(); return; }
-                JsonArray tracks = json.has("tracks") && json.get("tracks").isJsonObject()
-                        ? json.getAsJsonObject("tracks").getAsJsonArray("items") : new JsonArray();
+                if (error != null) {
+                    status = "Spotify search gagal: " + safeCause(error);
+                    searchResults = List.of();
+                    return;
+                }
+                JsonArray tracks = new JsonArray();
+                if (json.has("tracks") && json.get("tracks").isJsonObject()) {
+                    JsonElement items = json.getAsJsonObject("tracks").get("items");
+                    if (items != null && items.isJsonArray()) tracks = items.getAsJsonArray();
+                }
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
                 for (JsonElement element : tracks) {
                     if (!element.isJsonObject()) continue;
                     JsonObject item = element.getAsJsonObject();
                     String uri = value(item, "uri");
                     String title = value(item, "name");
-                    if (uri.isBlank() || title.isBlank()) continue;
+                    if (!uri.matches("spotify:track:[A-Za-z0-9]+") || title.isBlank()) continue;
                     StringBuilder artist = new StringBuilder();
                     if (item.has("artists") && item.get("artists").isJsonArray()) {
                         for (JsonElement a : item.getAsJsonArray("artists")) {
-                            if (a.isJsonObject()) { if (!artist.isEmpty()) artist.append(", "); artist.append(value(a.getAsJsonObject(), "name")); }
+                            if (!a.isJsonObject()) continue;
+                            String name = value(a.getAsJsonObject(), "name");
+                            if (name.isBlank()) continue;
+                            if (!artist.isEmpty()) artist.append(", ");
+                            artist.append(name);
                         }
                     }
                     long duration = number(item, "duration_ms", 0L);
+                    if (duration <= 0L || duration > 86_400_000L) continue;
                     parsed.add(new SpotifyTrack(uri, title, artist.toString(), duration));
                 }
                 searchResults = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " hasil Spotify";
-            } finally { busy = false; }
+            } catch (RuntimeException parseError) {
+                searchResults = List.of();
+                status = "Respons pencarian Spotify tidak valid";
+            } finally {
+                busy = false;
+            }
         });
     }
     public static void playTrack(SpotifyTrack track) {
