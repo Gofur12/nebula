@@ -111,6 +111,8 @@ public final class SpotifyPlaybackBridge {
 
     public static void loadSavedTracks() {
         if (busy || !connected()) return;
+        playlistTracks = List.of();
+        selectedPlaylistName = "";
         busy = true;
         request("GET", API + "/me/tracks?limit=30", null).whenComplete((json, error) -> {
             try {
@@ -197,6 +199,8 @@ public final class SpotifyPlaybackBridge {
 
     public static void loadRecentlyPlayed() {
         if (busy || !connected()) return;
+        playlistTracks = List.of();
+        selectedPlaylistName = "";
         busy = true;
         request("GET", API + "/me/player/recently-played?limit=30", null).whenComplete((json, error) -> {
             try {
@@ -370,6 +374,8 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
+        playlistTracks = List.of();
+        selectedPlaylistName = "";
         if (query == null || query.isBlank()) {
             searchResults = List.of();
             return;
