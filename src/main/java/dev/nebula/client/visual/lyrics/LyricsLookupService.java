@@ -688,7 +688,8 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (closed) return;
         closed = true;
         requestSequence.incrementAndGet();
         worker.shutdownNow();
