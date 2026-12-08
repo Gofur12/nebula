@@ -413,7 +413,7 @@ public final class LyricsPage {
                 ZymuPlaylistStore.get().addToSelected(item);
             if (ui.button("lyrics-hub:youtube-play:" + i, x + w - 57, y + 9, 25, 24, "▶", true))
                 AndroidYoutubePlayer.play(item);
-            if (ui.button("lyrics-hub:youtube-queue:" + i, x + w - 29, y + 9, 24, 24, "+", false))
+            if (ui.button("lyrics-hub:youtube-queue:" + i, x + w - 29, y + 9, 24, 24, "+", true))
                 AndroidYoutubePlayer.enqueue(item);
             y += 48;
         }
