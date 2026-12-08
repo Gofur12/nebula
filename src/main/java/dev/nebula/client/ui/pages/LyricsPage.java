@@ -176,8 +176,11 @@ public final class LyricsPage {
             if (ui.button("lyrics-hub:spotify-refresh", x + half + 6, y, half, 24, "Refresh", !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.refreshPlaybackState();
             y += 29;
-            if (ui.button("lyrics-hub:spotify-liked", x, y, w, 23, "Load Liked Songs", !SpotifyPlaybackBridge.busy()))
+            int libraryHalf = (w - 6) / 2;
+            if (ui.button("lyrics-hub:spotify-liked", x, y, libraryHalf, 23, "Liked Songs", !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.loadSavedTracks();
+            if (ui.button("lyrics-hub:spotify-recent", x + libraryHalf + 6, y, libraryHalf, 23, "Recently Played", !SpotifyPlaybackBridge.busy()))
+                SpotifyPlaybackBridge.loadRecentlyPlayed();
             y += 29;
             for (int i = 0; i < Math.min(5, SpotifyPlaybackBridge.devices().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyDevice device = SpotifyPlaybackBridge.devices().get(i);
