@@ -18,6 +18,9 @@ import java.util.List;
 
 /** Playback status and lyric viewer for the optional Android/Zalith media bridge. */
 public final class LyricsPage {
+    private static boolean showServices;
+    private static boolean showAdvanced;
+
     private LyricsPage() {}
 
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
@@ -65,6 +68,12 @@ public final class LyricsPage {
         }
         cy += 88;
 
+        if (ui.button("lyrics:services-toggle", px, cy, pw, 25,
+                showServices ? "Music services · Hide" : "Music services · Spotify + YouTube Music", true)) {
+            showServices = !showServices;
+        }
+        cy += 30;
+        if (showServices) {
         ui.text("SPOTIFY · ACCOUNT PLAYBACK", px + 3, cy + 2, Ui.DIM);
         cy += 17;
         StringBuilder spotifyClientId = ui.textField("lyrics:spotify-client-id", px, cy, pw - 76, 25,
@@ -335,6 +344,14 @@ public final class LyricsPage {
             }
         }
 
+        }
+
+        if (ui.button("lyrics:advanced-toggle", px, cy, pw, 25,
+                showAdvanced ? "Lyrics appearance · Hide settings" : "Lyrics appearance · Customize", true)) {
+            showAdvanced = !showAdvanced;
+        }
+        cy += 30;
+        if (showAdvanced) {
         boolean lyricsHud = NebulaConfig.get().moduleStates.getOrDefault("lyrics_hud", true);
         ui.card(px, cy, pw, 25, 7, lyricsHud);
         ui.text("In-game Lyrics HUD", px + 8, cy + 8, Ui.TEXT);
@@ -508,6 +525,8 @@ public final class LyricsPage {
             if (NebulaConfig.get().autoSave) NebulaConfig.save();
         }
         cy += 31;
+
+        }
 
         cy = ui.section("Lyrics", px, cy, pw);
         if (track == null) {
