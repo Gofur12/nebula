@@ -125,7 +125,17 @@ public final class AndroidYoutubePlayer {
 
     public static synchronized void clearQueue() {
         QUEUE.clear();
-        if (!playing) status = currentTrack == null ? "Queue cleared" : "Queue cleared · playback stopped";
+        if (!playing) status = "Queue cleared";
+    }
+
+    /** Retry the selected track after a resolver or Android playback failure. */
+    public static void retryCurrent() {
+        LyricsMusicHub.CatalogTrack retry;
+        synchronized (AndroidYoutubePlayer.class) {
+            retry = currentTrack;
+            if (retry == null || playing) return;
+        }
+        play(retry);
     }
 
     public static void play(LyricsMusicHub.CatalogTrack track) {
