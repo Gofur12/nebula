@@ -285,6 +285,17 @@ public final class LyricsPage {
             String queueStatus = playerStatus + "  ·  " + queued + (queued == 1 ? " track queued" : " tracks queued");
             y = ui.paragraph(queueStatus, x + 2, y, w - 4, Ui.DIM) + 4;
         }
+        boolean youtubeFailed = !AndroidYoutubePlayer.title().isBlank()
+                && !AndroidYoutubePlayer.playing() && !AndroidYoutubePlayer.available()
+                && (playerStatus.startsWith("YouTube stream unavailable:")
+                || playerStatus.startsWith("YouTube player error:")
+                || playerStatus.equals("Android audio error")
+                || playerStatus.equals("Android gagal memulai audio"));
+        if (youtubeFailed) {
+            if (ui.button("lyrics-hub:youtube-retry", x, y, w, 23, "Retry current track", true))
+                AndroidYoutubePlayer.retryCurrent();
+            y += 28;
+        }
         List<String> queuePreview = AndroidYoutubePlayer.queuePreview();
         if (!queuePreview.isEmpty()) {
             if (AndroidYoutubePlayer.shuffleEnabled()) {
