@@ -124,6 +124,27 @@ public final class SpotifyPlaybackBridge {
         });
     }
 
+    public static void loadRecentlyPlayed() {
+        if (busy || !connected()) return;
+        busy = true;
+        request("GET", API + "/me/player/recently-played?limit=30", null).whenComplete((json, error) -> {
+            try {
+                if (error != null) { status = "Gagal memuat riwayat Spotify: " + playbackError(error); libraryTracks = List.of(); return; }
+                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
+                ArrayList<SpotifyTrack> parsed = new ArrayList<>();
+                for (JsonElement element : items) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject wrapper = element.getAsJsonObject();
+                    JsonObject item = wrapper.has("track") && wrapper.get("track").isJsonObject() ? wrapper.getAsJsonObject("track") : wrapper;
+                    SpotifyTrack track = parseTrack(item);
+                    if (track != null && parsed.stream().noneMatch(existing -> existing.uri().equals(track.uri()))) parsed.add(track);
+                }
+                libraryTracks = Collections.unmodifiableList(parsed);
+                status = parsed.size() + " lagu di riwayat terakhir";
+            } finally { busy = false; }
+        });
+    }
+
     public static void enqueueTrack(SpotifyTrack track) {
         if (track == null || busy || !connected()) return;
         String uri = track.uri();
@@ -283,6 +304,7 @@ public final class SpotifyPlaybackBridge {
             return;
         }
         if (busy || !connected()) return;
+        libraryTracks = List.of();
         busy = true;
         search(query).whenComplete((json, error) -> {
             try {
