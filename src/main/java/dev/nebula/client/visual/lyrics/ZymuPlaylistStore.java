@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Lightweight persistent playlist store compatible with Lyrics Zymu playlist JSON shape. */
 public final class ZymuPlaylistStore {
@@ -136,18 +138,29 @@ public final class ZymuPlaylistStore {
             if (!Files.isRegularFile(file)) return;
             PlaylistFile stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), PlaylistFile.class);
             if (stored == null || stored.playlists == null) return;
+            Set<String> playlistIds = new HashSet<>();
             for (Playlist p : stored.playlists) {
                 if (p == null) continue;
-                if (p.id == null || p.id.isBlank()) p.id = UUID.randomUUID().toString();
+                if (p.id == null || p.id.isBlank() || !playlistIds.add(p.id)) {
+                    do { p.id = UUID.randomUUID().toString(); } while (!playlistIds.add(p.id));
+                }
                 if (p.name == null || p.name.isBlank()) p.name = "Playlist";
+                else p.name = p.name.trim();
                 if (p.tracks == null) p.tracks = new ArrayList<>();
-                p.tracks.removeIf(t -> t == null || t.title == null || t.title.isBlank());
-                for (PlaylistTrack track : p.tracks) {
-                    if (track.artist == null) track.artist = "";
+                Set<String> trackKeys = new HashSet<>();
+                p.tracks.removeIf(track -> {
+                    if (track == null || track.title == null || track.title.isBlank()) return true;
+                    track.title = track.title.trim();
+                    track.artist = track.artist == null ? "" : track.artist.trim();
                     if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) {
                         track.videoId = "";
                     }
-                }
+                    String key = !track.videoId.isBlank()
+                            ? "video:" + track.videoId
+                            : "metadata:" + track.artist.toLowerCase(java.util.Locale.ROOT)
+                                    + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT);
+                    return !trackKeys.add(key);
+                });
                 playlists.add(p);
             }
             selectedId = stored.selectedId == null ? "" : stored.selectedId;
