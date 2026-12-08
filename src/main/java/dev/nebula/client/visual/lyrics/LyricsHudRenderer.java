@@ -16,8 +16,9 @@ public final class LyricsHudRenderer {
                 || !NebulaFeatureRuntime.enabled("lyrics_hud")) return;
         if ("WORLD_3D".equalsIgnoreCase(NebulaConfig.get().lyricsStyle)) return;
 
-        LyricsTrack track = NebulaClient.lyricsMobileBridge().latest();
+        LyricsTrack track = currentLyricsTrack();
         if (track == null) return;
+        NebulaClient.lyricsLookup().request(track);
         LyricsLookupResult result = NebulaClient.lyricsLookup().latest();
         if (result == null || !track.identityKey().equals(result.trackKey())
                 || result.document() == null || result.document().isEmpty()) return;
@@ -135,6 +136,24 @@ public final class LyricsHudRenderer {
         }
         if (!following.isBlank()) graphics.drawString(mc.font, LyricsText.component(following), x + 8, y + 34, withAlpha(0xFF9D9AAF, lyricAlpha), true);
         graphics.pose().popMatrix();
+    }
+
+    private static LyricsTrack currentLyricsTrack() {
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+            return new LyricsTrack(SpotifyPlaybackBridge.currentTitle(),
+                    SpotifyPlaybackBridge.currentArtist(), "", "Spotify",
+                    SpotifyPlaybackBridge.currentDurationMs(),
+                    SpotifyPlaybackBridge.currentProgressMs(), System.nanoTime(),
+                    SpotifyPlaybackBridge.currentPlaying());
+        }
+        String youtubeTitle = AndroidYoutubePlayer.title();
+        if (!youtubeTitle.isBlank()) {
+            return new LyricsTrack(youtubeTitle, AndroidYoutubePlayer.artist(), "",
+                    "YouTube Music", AndroidYoutubePlayer.durationMs(),
+                    AndroidYoutubePlayer.positionMs(), System.nanoTime(),
+                    AndroidYoutubePlayer.playing());
+        }
+        return NebulaClient.lyricsMobileBridge().latest();
     }
 
     private static String normalizeStyle(String style) {
