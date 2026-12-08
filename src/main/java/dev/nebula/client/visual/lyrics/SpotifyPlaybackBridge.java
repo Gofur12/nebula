@@ -60,6 +60,9 @@ public final class SpotifyPlaybackBridge {
     private static volatile String authUrl = "";
     private static volatile List<SpotifyTrack> searchResults = List.of();
     private static volatile List<SpotifyTrack> libraryTracks = List.of();
+    private static volatile List<SpotifyPlaylist> playlists = List.of();
+    private static volatile String selectedPlaylistName = "";
+    private static volatile List<SpotifyTrack> playlistTracks = List.of();
     private static volatile List<SpotifyDevice> devices = List.of();
     private static volatile String selectedDeviceId = "";
     private static volatile String currentTitle = "";
@@ -102,6 +105,9 @@ public final class SpotifyPlaybackBridge {
     public static boolean busy() { return busy; }
     public static List<SpotifyTrack> searchResults() { return searchResults; }
     public static List<SpotifyTrack> libraryTracks() { return libraryTracks; }
+    public static List<SpotifyPlaylist> playlists() { return playlists; }
+    public static String selectedPlaylistName() { return selectedPlaylistName; }
+    public static List<SpotifyTrack> playlistTracks() { return playlistTracks; }
 
     public static void loadSavedTracks() {
         if (busy || !connected()) return;
@@ -120,6 +126,50 @@ public final class SpotifyPlaybackBridge {
                 }
                 libraryTracks = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " lagu dari Liked Songs";
+            } finally { busy = false; }
+        });
+    }
+
+    public static void loadPlaylists() {
+        if (busy || !connected()) return;
+        busy = true;
+        request("GET", API + "/me/playlists?limit=30", null).whenComplete((json, error) -> {
+            try {
+                if (error != null) { status = "Gagal memuat playlist Spotify: " + playbackError(error); playlists = List.of(); return; }
+                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
+                ArrayList<SpotifyPlaylist> parsed = new ArrayList<>();
+                for (JsonElement element : items) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject item = element.getAsJsonObject();
+                    String id = value(item, "id"), name = value(item, "name");
+                    if (id.matches("[A-Za-z0-9]+") && !name.isBlank())
+                        parsed.add(new SpotifyPlaylist(id, name, (int) number(item, "total", 0L)));
+                }
+                playlists = Collections.unmodifiableList(parsed);
+                status = parsed.size() + " playlist Spotify ditemukan";
+            } finally { busy = false; }
+        });
+    }
+
+    public static void loadPlaylistTracks(SpotifyPlaylist playlist) {
+        if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
+        busy = true;
+        request("GET", API + "/playlists/" + playlist.id() + "/tracks?limit=50", null).whenComplete((json, error) -> {
+            try {
+                if (error != null) { status = "Gagal membuka playlist: " + playbackError(error); playlistTracks = List.of(); return; }
+                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
+                ArrayList<SpotifyTrack> parsed = new ArrayList<>();
+                for (JsonElement element : items) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject wrapper = element.getAsJsonObject();
+                    JsonObject item = wrapper.has("track") && wrapper.get("track").isJsonObject() ? wrapper.getAsJsonObject("track") : wrapper;
+                    SpotifyTrack track = parseTrack(item);
+                    if (track != null) parsed.add(track);
+                }
+                playlistTracks = Collections.unmodifiableList(parsed);
+                selectedPlaylistName = playlist.name();
+                libraryTracks = List.of();
+                status = parsed.size() + " lagu dari " + playlist.name();
             } finally { busy = false; }
         });
     }
@@ -690,6 +740,8 @@ public final class SpotifyPlaybackBridge {
     }
 
     public record SpotifyDevice(String id, String name, String type, boolean active) { }
+
+    public record SpotifyPlaylist(String id, String name, int trackCount) { }
 
     public record SpotifyTrack(String uri, String title, String artist, long durationMs) {
         public String durationLabel() { long sec = Math.max(0, durationMs / 1000L); return String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60); }
