@@ -142,10 +142,11 @@ public final class SpotifyPlaybackBridge {
                     if (!element.isJsonObject()) continue;
                     JsonObject item = element.getAsJsonObject();
                     String id = value(item, "id"), name = value(item, "name");
-                    if (id.matches("[A-Za-z0-9]+") && !name.isBlank())
+                    if (id.matches("[A-Za-z0-9]+") && !name.isBlank()) {
                         int trackCount = item.has("tracks") && item.get("tracks").isJsonObject()
-                            ? (int) number(item.getAsJsonObject("tracks"), "total", 0L) : 0;
+                                ? (int) number(item.getAsJsonObject("tracks"), "total", 0L) : 0;
                         parsed.add(new SpotifyPlaylist(id, name, trackCount));
+                    }
                 }
                 playlists = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " playlist Spotify ditemukan";
