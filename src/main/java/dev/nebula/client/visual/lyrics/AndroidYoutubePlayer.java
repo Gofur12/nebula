@@ -202,6 +202,13 @@ public final class AndroidYoutubePlayer {
                         }));
                 type.getMethod("setOnCompletionListener", completionType).invoke(next, completionListener);
 
+                // The stream resolver and MediaPlayer setup are asynchronous.
+                // A newer play/stop/skip may have happened while listeners were
+                // being installed; discard this stale instance before publishing it.
+                if (generation != GENERATION.get()) {
+                    release(next);
+                    return;
+                }
                 Object previous = player;
                 player = null;
                 release(previous);
