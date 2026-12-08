@@ -214,10 +214,13 @@ public final class AndroidYoutubePlayer {
                 Class<?> completionType = Class.forName("android.media.MediaPlayer$OnCompletionListener");
                 Object completionListener = Proxy.newProxyInstance(completionType.getClassLoader(),
                         new Class<?>[]{completionType}, listener((proxy, method, args) -> {
-                            if (generation == GENERATION.get()) {
+                            // Serialize completion with stop/skip/play. Otherwise a completion
+                            // callback that races with Stop can enqueue and start another track.
+                            synchronized (AndroidYoutubePlayer.class) {
+                                if (generation != GENERATION.get()) return null;
                                 playing = false;
                                 available = false;
-                                player = null;
+                                if (player == next) player = null;
                                 status = "Finished · YouTube Music";
                                 invoke(next, "release");
                                 if (repeatMode == 1 && currentTrack != null) {
