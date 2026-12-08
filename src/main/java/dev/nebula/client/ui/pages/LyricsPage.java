@@ -24,6 +24,7 @@ import java.util.Locale;
 public final class LyricsPage {
     private enum Tab { NOW_PLAYING, SPOTIFY, YOUTUBE }
     private static Tab tab = Tab.NOW_PLAYING;
+    private static boolean showPlaylist = false;
 
     private LyricsPage() {}
 
@@ -244,6 +245,44 @@ public final class LyricsPage {
         String playlistLabel = selectedPlaylist == null ? "Playlist: none" :
                 "Playlist: " + selectedPlaylist.name + " · " + selectedPlaylist.tracks.size() + " tracks";
         y = ui.paragraph(playlistLabel, x + 2, y, w - 4, Ui.DIM) + 4;
+        int viewHalf = (w - 6) / 2;
+        if (ui.button("lyrics-hub:youtube-view-catalog", x, y, viewHalf, 23, "Search results", !showPlaylist))
+            showPlaylist = false;
+        if (ui.button("lyrics-hub:youtube-view-playlist", x + viewHalf + 6, y, viewHalf, 23, "Playlist tracks", showPlaylist))
+            showPlaylist = true;
+        y += 29;
+        if (showPlaylist) {
+            if (selectedPlaylist == null || selectedPlaylist.tracks.isEmpty()) {
+                ui.card(x, y, w, 48, 8, false);
+                ui.text("This playlist is empty", x + 10, y + 16, Ui.DIM);
+                y += 55;
+            } else {
+                int trackIndex = 0;
+                for (ZymuPlaylistStore.PlaylistTrack saved : selectedPlaylist.tracks) {
+                    final int index = trackIndex++;
+                    ui.card(x, y, w, 43, 8, false);
+                    ui.text(ui.fit(saved.title, w - 88), x + 9, y + 6, Ui.TEXT);
+                    ui.text(ui.fit(saved.artist, w - 88), x + 9, y + 24, Ui.DIM);
+                    if (ui.button("lyrics-hub:playlist-play:" + index, x + w - 78, y + 9, 24, 24, "▶", !saved.videoId.isBlank()))
+                        AndroidYoutubePlayer.play(toCatalogTrack(saved));
+                    if (ui.button("lyrics-hub:playlist-queue:" + index, x + w - 51, y + 9, 22, 24, "+", !saved.videoId.isBlank()))
+                        AndroidYoutubePlayer.enqueue(toCatalogTrack(saved));
+                    if (ui.button("lyrics-hub:playlist-remove:" + index, x + w - 26, y + 9, 24, 24, "×", true))
+                        playlistStore.remove(selectedPlaylist.id, index);
+                    y += 48;
+                }
+                if (ui.button("lyrics-hub:playlist-play-all", x, y, w, 25, "▶ Play playlist", true)) {
+                    AndroidYoutubePlayer.clearQueue();
+                    for (ZymuPlaylistStore.PlaylistTrack saved : selectedPlaylist.tracks) {
+                        LyricsMusicHub.CatalogTrack queued = toCatalogTrack(saved);
+                        if (!queued.videoId().isBlank()) AndroidYoutubePlayer.enqueue(queued);
+                    }
+                    AndroidYoutubePlayer.skipCurrent();
+                }
+                y += 31;
+            }
+        }
+        if (!showPlaylist) {
         if (!AndroidYoutubePlayer.title().isBlank()) {
             int half = (w - 6) / 2;
             if (ui.button("lyrics-hub:youtube-toggle", x, y, half, 24,
@@ -283,7 +322,15 @@ public final class LyricsPage {
                 AndroidYoutubePlayer.enqueue(item);
             y += 48;
         }
+        }
         return y + 5;
+    }
+
+    private static LyricsMusicHub.CatalogTrack toCatalogTrack(ZymuPlaylistStore.PlaylistTrack saved) {
+        String id = saved.videoId == null ? "" : saved.videoId.trim();
+        return new LyricsMusicHub.CatalogTrack(id, saved.title, saved.artist, "", 0L,
+                id.isBlank() ? "" : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg",
+                id.isBlank() ? "" : "https://music.youtube.com/watch?v=" + id, "YouTube Music");
     }
 
     private static void control(String source, String action, boolean playing) {
