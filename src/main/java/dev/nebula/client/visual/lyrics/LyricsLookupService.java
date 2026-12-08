@@ -220,8 +220,8 @@ public final class LyricsLookupService implements AutoCloseable {
         try {
             String originalTitle = canonicalTitle(track.title());
             String originalArtist = canonicalArtist(track.artist());
-            String query = API + "/search?track_name=" + encode(originalTitle)
-                    + (originalArtist.isBlank() ? "" : "&artist_name=" + encode(originalArtist));
+            String searchText = (originalTitle + " " + originalArtist).trim();
+            String query = API + "/search?q=" + encode(searchText);
             HttpResponse<String> response = get(query);
             if (response.statusCode() != 200 || response.body() == null
                     || !response.body().trim().startsWith("[")) return null;
@@ -244,7 +244,9 @@ public final class LyricsLookupService implements AutoCloseable {
                 String actualArtist = normalize(candidateArtist);
                 if (expected.isBlank() || !(actual.equals(expected)
                         || actual.startsWith(expected) || expected.startsWith(actual))) continue;
-                if (!artist.isBlank() && !(actualArtist.contains(artist) || artist.contains(actualArtist))) continue;
+                if (!artist.isBlank() && (actualArtist.isBlank()
+                        || !(actualArtist.equals(artist) || actualArtist.contains(artist)
+                        || artist.contains(actualArtist)))) continue;
                 double ratio = (double) track.durationMs() / sourceDuration;
                 if (ratio < 0.55 || ratio > 1.6) continue;
                 double score = (actual.equals(expected) ? 0.0 : 10.0)
