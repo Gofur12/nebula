@@ -76,6 +76,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile boolean hasCurrentTrack;
     private static volatile long lastPlaybackRefreshRequestedAt;
     private static final AtomicLong COLLECTION_REQUEST = new AtomicLong();
+    private static final AtomicLong ACCOUNT_SESSION = new AtomicLong();
 
 
     private SpotifyPlaybackBridge() { }
@@ -83,6 +84,7 @@ public final class SpotifyPlaybackBridge {
     public static synchronized void setClientId(String value) {
         String clean = value == null ? "" : value.trim();
         if (!clean.equals(clientId)) {
+            ACCOUNT_SESSION.incrementAndGet();
             clientId = clean;
             refreshToken = "";
             accessToken = "";
@@ -314,6 +316,7 @@ public final class SpotifyPlaybackBridge {
 
     public static void refreshPlaybackState() {
         if (!connected() || busy) return;
+        long session = ACCOUNT_SESSION.get();
         long now = System.currentTimeMillis();
         // LyricsPage may call this while rendering; throttle network polling.
         if (now - lastPlaybackRefreshRequestedAt < 2_000L) return;
@@ -321,6 +324,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         playbackState().whenComplete((json, error) -> {
             try {
+                if (session != ACCOUNT_SESSION.get()) return;
                 if (error != null) {
                     // Freeze the last confirmed position when the API is unreachable.
                     // Otherwise currentProgressMs() keeps advancing a stale track as if it were live.
@@ -372,11 +376,13 @@ public final class SpotifyPlaybackBridge {
 
     public static void refreshDevices() {
         if (!connected() || busy) return;
+        long session = ACCOUNT_SESSION.get();
         devices = List.of();
         busy = true;
         status = "Memuat perangkat Spotify…";
         request("GET", API + "/me/player/devices", null).whenComplete((json, error) -> {
             try {
+                if (session != ACCOUNT_SESSION.get()) return;
                 if (error != null) {
                     selectedDeviceId = "";
                     status = "Gagal memuat perangkat: " + safeCause(error);
@@ -417,6 +423,7 @@ public final class SpotifyPlaybackBridge {
 
     public static void selectDevice(SpotifyDevice device) {
         if (device == null || device.id().isBlank() || busy || !connected()) return;
+        long session = ACCOUNT_SESSION.get();
         JsonObject body = new JsonObject();
         JsonArray ids = new JsonArray(); ids.add(device.id());
         body.add("device_ids", ids);
@@ -424,6 +431,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         request("PUT", API + "/me/player", body).whenComplete((ignored, error) -> {
             busy = false;
+            if (session != ACCOUNT_SESSION.get()) return;
             if (error == null) { selectedDeviceId = device.id(); status = "Perangkat aktif: " + device.name(); }
             else status = "Gagal memilih perangkat: " + safeCause(error);
         });
