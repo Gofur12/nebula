@@ -188,9 +188,13 @@ public final class LyricsPage {
             for (int i = 0; i < Math.min(4, SpotifyPlaybackBridge.playlists().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyPlaylist playlist = SpotifyPlaybackBridge.playlists().get(i);
                 String label = playlist.name() + " · " + playlist.trackCount();
-                if (ui.button("lyrics-hub:spotify-playlist:" + i, x, y, w, 22, ui.fit(label, w - 10),
+                int playlistNameWidth = Math.max(40, w - 38);
+                if (ui.button("lyrics-hub:spotify-playlist:" + i, x, y, playlistNameWidth, 22, ui.fit(label, playlistNameWidth - 8),
                         !SpotifyPlaybackBridge.busy()))
                     SpotifyPlaybackBridge.loadPlaylistTracks(playlist);
+                if (ui.button("lyrics-hub:spotify-playlist-play:" + i, x + playlistNameWidth + 4, y, 34, 22, "▶",
+                        !SpotifyPlaybackBridge.busy()))
+                    SpotifyPlaybackBridge.playPlaylist(playlist);
                 y += 25;
             }
             if (!SpotifyPlaybackBridge.selectedPlaylistName().isBlank()) {
