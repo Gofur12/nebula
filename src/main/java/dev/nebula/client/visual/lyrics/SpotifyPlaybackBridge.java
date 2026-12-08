@@ -43,7 +43,7 @@ public final class SpotifyPlaybackBridge {
     private static final String REDIRECT_URI = "http://127.0.0.1:8789/callback";
     private static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
     private static final String API = "https://api.spotify.com/v1";
-    private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played";
+    private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative user-read-recently-played";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "Nebula-Spotify");
         thread.setDaemon(true);
