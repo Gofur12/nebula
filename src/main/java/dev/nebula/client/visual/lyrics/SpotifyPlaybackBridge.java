@@ -67,12 +67,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile long currentProgressMs;
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
-    private static volatile String currentTitle = "";
-    private static volatile String currentArtist = "";
-    private static volatile long currentDurationMs;
-    private static volatile long currentProgressMs;
-    private static volatile boolean currentPlaying;
-    private static volatile boolean hasCurrentTrack;
+
 
     private SpotifyPlaybackBridge() { }
 
