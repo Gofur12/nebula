@@ -58,6 +58,13 @@ public final class LyricsLookupService implements AutoCloseable {
         latest = new LyricsLookupResult("", null, LyricsFetchState.IDLE, "");
     }
 
+    /** Force a fresh provider lookup for the currently selected track. */
+    public void retry(LyricsTrack track) {
+        if (closed || track == null || track.isEmpty()) return;
+        clear();
+        request(track);
+    }
+
     public void request(LyricsTrack track) {
         if (closed || track == null || track.isEmpty()) {
             clear();
