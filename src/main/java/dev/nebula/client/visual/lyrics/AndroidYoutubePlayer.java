@@ -142,7 +142,13 @@ public final class AndroidYoutubePlayer {
                                 invoke(next, "release");
                                 return null;
                             }
-                            invoke(next, "start");
+                            if (!invokeNoArgs(next, "start")) {
+                                available = false;
+                                playing = false;
+                                status = "Android gagal memulai audio";
+                                release(next);
+                                return null;
+                            }
                             player = next;
                             title = track.title();
                             artist = track.artist();
@@ -158,6 +164,7 @@ public final class AndroidYoutubePlayer {
                         new Class<?>[]{errorType}, listener((proxy, method, args) -> {
                             if (generation == GENERATION.get()) {
                                 playing = false;
+                                available = false;
                                 if (player == next) player = null;
                                 status = "Android audio error";
                                 release(next);
@@ -193,7 +200,7 @@ public final class AndroidYoutubePlayer {
                 // prepared callback very quickly on cached or local streams.
                 status = "Buffering · " + track.title();
                 playing = false;
-                available = true;
+                available = false;
                 type.getMethod("prepareAsync").invoke(next);
             } catch (Throwable error) {
                 if (player == next) player = null;
@@ -232,6 +239,16 @@ public final class AndroidYoutubePlayer {
         catch (Throwable ignored) { }
     }
 
+    private static boolean invokeNoArgs(Object target, String method) {
+        if (target == null) return false;
+        try {
+            target.getClass().getMethod(method).invoke(target);
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static void release(Object target) {
         if (target == null) return;
         invoke(target, "stop");
@@ -241,7 +258,10 @@ public final class AndroidYoutubePlayer {
     public static void pause() {
         Object current = player;
         if (current == null || !playing) return;
-        invoke(current, "pause");
+        if (!invokeNoArgs(current, "pause")) {
+            status = "Gagal menjeda audio YouTube";
+            return;
+        }
         playing = false;
         status = "Paused · YouTube Music";
     }
@@ -249,7 +269,10 @@ public final class AndroidYoutubePlayer {
     public static void resume() {
         Object current = player;
         if (current == null || playing) return;
-        invoke(current, "start");
+        if (!invokeNoArgs(current, "start")) {
+            status = "Gagal melanjutkan audio YouTube";
+            return;
+        }
         playing = true;
         status = "Playing · YouTube Music";
     }
@@ -261,6 +284,7 @@ public final class AndroidYoutubePlayer {
         player = null;
         release(current);
         playing = false;
+        available = false;
         currentTrack = null;
         status = "Stopped";
     }
