@@ -75,7 +75,7 @@ public final class LyricsZymuTitleCleaner {
          return "Phonk";
       } else if (var2.contains("anime") || var2.contains("ost") || var2.contains("soundtrack")) {
          return "Anime / OST";
-      } else if (var2.contains("lofi") || var2.contains("lo-fi") || var2.contains("chill") || var2.contains("ambient")) {
+      } else if (var2.contains("lofi") || var2.contains("lo-fi") || var2.contains("lo fi") || var2.contains("chill") || var2.contains("ambient")) {
          return "Chill / Lofi";
       } else if (var2.contains("edm")
          || var2.contains("electronic")
@@ -84,7 +84,7 @@ public final class LyricsZymuTitleCleaner {
          || var2.contains("dubstep")
          || var2.contains("trance")) {
          return "EDM / Electronic";
-      } else if (var2.contains("hip") || var2.contains("rap") || var2.contains("trap") || var2.contains("r&b")) {
+      } else if (var2.contains("hip") || var2.contains("rap") || var2.contains("trap") || var2.contains("drill") || var2.contains("r&b") || var2.equals("rnb") || var2.contains("rhythm and blues")) {
          return "Hip-Hop";
       } else if (var2.contains("rock") || var2.contains("indie") || var2.contains("metal") || var2.contains("punk")) {
          return "Rock / Indie";
