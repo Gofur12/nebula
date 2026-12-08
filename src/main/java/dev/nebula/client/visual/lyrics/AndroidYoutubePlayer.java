@@ -73,9 +73,19 @@ public final class AndroidYoutubePlayer {
         return QUEUE.stream().limit(3).map(LyricsMusicHub.CatalogTrack::title).toList();
     }
     public static boolean shuffleEnabled() { return shuffle; }
-    public static void toggleShuffle() { shuffle = !shuffle; }
+    public static synchronized void toggleShuffle() {
+        shuffle = !shuffle;
+        status = shuffle ? "Shuffle enabled" : "Shuffle disabled";
+    }
     public static int repeatMode() { return repeatMode; }
-    public static void cycleRepeatMode() { repeatMode = (repeatMode + 1) % 3; }
+    public static synchronized void cycleRepeatMode() {
+        repeatMode = (repeatMode + 1) % 3;
+        status = switch (repeatMode) {
+            case 1 -> "Repeat one enabled";
+            case 2 -> "Repeat all enabled";
+            default -> "Repeat disabled";
+        };
+    }
 
     public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
         if (track == null || !validVideoId(track.videoId())) {
