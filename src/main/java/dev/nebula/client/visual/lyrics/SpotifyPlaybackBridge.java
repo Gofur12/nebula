@@ -68,6 +68,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile long currentProgressUpdatedAt;
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
+    private static volatile long lastPlaybackRefreshRequestedAt;
 
 
     private SpotifyPlaybackBridge() { }
@@ -116,6 +117,10 @@ public final class SpotifyPlaybackBridge {
 
     public static void refreshPlaybackState() {
         if (!connected() || busy) return;
+        long now = System.currentTimeMillis();
+        // LyricsPage may call this while rendering; throttle network polling.
+        if (now - lastPlaybackRefreshRequestedAt < 2_000L) return;
+        lastPlaybackRefreshRequestedAt = now;
         busy = true;
         playbackState().whenComplete((json, error) -> {
             try {
