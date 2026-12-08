@@ -75,7 +75,7 @@ public final class AndroidYoutubePlayer {
     public static void cycleRepeatMode() { repeatMode = (repeatMode + 1) % 3; }
 
     public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
-        if (track == null || track.videoId().isBlank()) {
+        if (track == null || !validVideoId(track.videoId())) {
             status = "Lagu YouTube tidak valid · tidak ditambahkan ke antrean";
             return;
         }
@@ -144,7 +144,10 @@ public final class AndroidYoutubePlayer {
     }
 
     public static void play(LyricsMusicHub.CatalogTrack track) {
-        if (track == null || track.videoId().isBlank()) return;
+        if (track == null || !validVideoId(track.videoId())) {
+            status = "ID video YouTube tidak valid";
+            return;
+        }
         long generation;
         Object previous;
         synchronized (AndroidYoutubePlayer.class) {
@@ -389,6 +392,10 @@ public final class AndroidYoutubePlayer {
             status = "Stopped";
         }
         release(current);
+    }
+
+    private static boolean validVideoId(String videoId) {
+        return videoId != null && videoId.trim().matches("[A-Za-z0-9_-]{11}");
     }
 
     private static String safe(Throwable error) {
