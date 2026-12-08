@@ -226,10 +226,18 @@ public final class LyricsMusicHub {
         if (value == null || !value.matches("\\d{1,2}:\\d{2}(:\\d{2})?")) return 0L;
         String[] parts = value.split(":");
         try {
-            long seconds = 0L;
-            for (String part : parts) seconds = seconds * 60L + Long.parseLong(part);
-            return seconds * 1000L;
-        } catch (NumberFormatException ignored) { return 0L; }
+            long first = Long.parseLong(parts[0]);
+            long second = Long.parseLong(parts[1]);
+            long last = parts.length == 3 ? Long.parseLong(parts[2]) : second;
+            if (last >= 60L || (parts.length == 3 && second >= 60L)) return 0L;
+            long totalSeconds = parts.length == 3
+                    ? Math.addExact(Math.multiplyExact(first, 3600L),
+                            Math.addExact(Math.multiplyExact(second, 60L), last))
+                    : Math.addExact(Math.multiplyExact(first, 60L), last);
+            return Math.multiplyExact(totalSeconds, 1000L);
+        } catch (NumberFormatException | ArithmeticException ignored) {
+            return 0L;
+        }
     }
 
     private static String safeMessage(Exception error) {
