@@ -374,6 +374,10 @@ public final class SpotifyPlaybackBridge {
                 status = hasCurrentTrack
                         ? (currentPlaying ? "Spotify sedang memutar" : "Spotify dijeda") + " · status tersinkron"
                         : "Tidak ada lagu Spotify yang sedang diputar";
+            } catch (RuntimeException malformed) {
+                currentPlaying = false;
+                currentProgressUpdatedAt = 0L;
+                status = "Respons playback Spotify tidak valid";
             } finally {
                 if (session == ACCOUNT_SESSION.get()) busy = false;
             }
@@ -422,6 +426,8 @@ public final class SpotifyPlaybackBridge {
                 } else {
                     status = found.size() + " perangkat · perangkat pilihan tersedia";
                 }
+            } catch (RuntimeException malformed) {
+                status = "Respons daftar perangkat Spotify tidak valid";
             } finally { if (session == ACCOUNT_SESSION.get()) busy = false; }
         });
     }
