@@ -392,8 +392,7 @@ public final class SpotifyPlaybackBridge {
                 }
                 devices = Collections.unmodifiableList(found);
                 // Keep a manual selection across refreshes unless Spotify reports a different active device.
-                selectedDeviceId = !activeDeviceId.isBlank() ? activeDeviceId
-                        : previousSelectionStillAvailable ? previouslySelectedDeviceId : "";
+                selectedDeviceId = previousSelectionStillAvailable ? previouslySelectedDeviceId : activeDeviceId;
                 if (found.isEmpty()) {
                     selectedDeviceId = "";
                     status = "Tidak ada perangkat Spotify aktif. Buka Spotify di perangkat tujuan lalu Refresh.";
