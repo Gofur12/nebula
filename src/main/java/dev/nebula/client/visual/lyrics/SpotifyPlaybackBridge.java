@@ -117,10 +117,9 @@ public final class SpotifyPlaybackBridge {
         playlistTracks = List.of();
         selectedPlaylistName = "";
         busy = true;
-        request("GET", API + "/me/tracks?limit=30", null).whenComplete((json, error) -> {
+        requestAllItems(API + "/me/tracks?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
                 if (error != null) { status = "Gagal memuat Spotify Liked Songs: " + playbackError(error); libraryTracks = List.of(); return; }
-                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
                     if (!element.isJsonObject()) continue;
@@ -139,10 +138,9 @@ public final class SpotifyPlaybackBridge {
         if (busy || !connected()) return;
         collectionMode = "playlists";
         busy = true;
-        request("GET", API + "/me/playlists?limit=30", null).whenComplete((json, error) -> {
+        requestAllItems(API + "/me/playlists?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
                 if (error != null) { status = "Gagal memuat playlist Spotify: " + playbackError(error); playlists = List.of(); return; }
-                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
                 ArrayList<SpotifyPlaylist> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
                     if (!element.isJsonObject()) continue;
@@ -182,10 +180,9 @@ public final class SpotifyPlaybackBridge {
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
         collectionMode = "playlist";
         busy = true;
-        request("GET", API + "/playlists/" + playlist.id() + "/tracks?limit=50", null).whenComplete((json, error) -> {
+        requestAllItems(API + "/playlists/" + playlist.id() + "/tracks?limit=50", "items", 8).whenComplete((items, error) -> {
             try {
                 if (error != null) { status = "Gagal membuka playlist: " + playbackError(error); playlistTracks = List.of(); return; }
-                JsonArray items = json.has("items") && json.get("items").isJsonArray() ? json.getAsJsonArray("items") : new JsonArray();
                 ArrayList<SpotifyTrack> parsed = new ArrayList<>();
                 for (JsonElement element : items) {
                     if (!element.isJsonObject()) continue;
@@ -559,6 +556,31 @@ public final class SpotifyPlaybackBridge {
                 busy = false;
                 if (error == null) refreshPlaybackState();
             }
+        });
+    }
+
+    /**
+     * Collect paginated Spotify collection results without blocking the client thread.
+     * The page count is bounded so very large libraries cannot monopolize the single IO worker.
+     */
+    private static CompletableFuture<JsonArray> requestAllItems(String firstUrl, String itemsKey, int maxPages) {
+        JsonArray collected = new JsonArray();
+        return requestItemsPage(firstUrl, itemsKey, Math.max(1, maxPages), collected)
+                .thenApply(ignored -> collected);
+    }
+
+    private static CompletableFuture<Void> requestItemsPage(String url, String itemsKey,
+                                                              int remainingPages, JsonArray collected) {
+        if (remainingPages <= 0 || url == null || !url.startsWith(API + "/")) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return request("GET", url, null).thenCompose(json -> {
+            JsonElement rawItems = json.get(itemsKey);
+            if (rawItems != null && rawItems.isJsonArray()) {
+                for (JsonElement item : rawItems.getAsJsonArray()) collected.add(item.deepCopy());
+            }
+            String next = value(json, "next");
+            return requestItemsPage(next, itemsKey, remainingPages - 1, collected);
         });
     }
 
