@@ -81,7 +81,11 @@ public final class AndroidYoutubePlayer {
             }
         }
         if (next == null) {
+            Object finished;
             synchronized (AndroidYoutubePlayer.class) {
+                GENERATION.incrementAndGet();
+                finished = player;
+                player = null;
                 currentTrack = null;
                 title = "";
                 artist = "";
@@ -89,6 +93,7 @@ public final class AndroidYoutubePlayer {
                 playing = false;
                 status = "Finished · Queue empty";
             }
+            release(finished);
             return;
         }
         play(next);
@@ -130,10 +135,15 @@ public final class AndroidYoutubePlayer {
         YoutubeStreamResolver.resolveAsync(track.videoId()).whenComplete((stream, error) -> {
             if (generation != GENERATION.get()) return;
             if (error != null || stream == null) {
-                player = null;
-                playing = false;
-                available = false;
-                status = "YouTube stream unavailable: " + safe(error);
+                synchronized (AndroidYoutubePlayer.class) {
+                    if (generation != GENERATION.get()) return;
+                    Object failed = player;
+                    player = null;
+                    playing = false;
+                    available = false;
+                    status = "YouTube stream unavailable: " + safe(error);
+                    release(failed);
+                }
                 return;
             }
             startAndroidPlayer(stream.url(), stream.userAgent(), track, generation);
