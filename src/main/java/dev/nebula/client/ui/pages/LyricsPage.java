@@ -231,7 +231,16 @@ public final class LyricsPage {
         if (!playerStatus.isBlank()) {
             y = ui.paragraph(playerStatus + "  ·  Queue " + AndroidYoutubePlayer.queueSize(), x + 2, y, w - 4, Ui.DIM) + 4;
         }
-        ZymuPlaylistStore.Playlist selectedPlaylist = ZymuPlaylistStore.get().selectedPlaylist();
+        ZymuPlaylistStore playlistStore = ZymuPlaylistStore.get();
+        int playlistHalf = (w - 6) / 2;
+        if (ui.button("lyrics-hub:playlist-new", x, y, playlistHalf, 23, "＋ New playlist", true)) {
+            ZymuPlaylistStore.Playlist created = playlistStore.create("Nebula Mix " + (playlistStore.playlistCount()));
+            playlistStore.select(created.id);
+        }
+        if (ui.button("lyrics-hub:playlist-cycle", x + playlistHalf + 6, y, playlistHalf, 23,
+                "Switch playlist", playlistStore.playlistCount() > 1)) playlistStore.cycleSelected();
+        y += 28;
+        ZymuPlaylistStore.Playlist selectedPlaylist = playlistStore.selectedPlaylist();
         String playlistLabel = selectedPlaylist == null ? "Playlist: none" :
                 "Playlist: " + selectedPlaylist.name + " · " + selectedPlaylist.tracks.size() + " tracks";
         y = ui.paragraph(playlistLabel, x + 2, y, w - 4, Ui.DIM) + 4;
