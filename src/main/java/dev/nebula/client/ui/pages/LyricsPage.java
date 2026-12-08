@@ -99,7 +99,7 @@ public final class LyricsPage {
             cy += 54;
         }
         List<SpotifyPlaybackBridge.SpotifyDevice> spotifyDevices = SpotifyPlaybackBridge.devices();
-        for (int i = 0; i < Math.min(3, spotifyDevices.size()); i++) {
+        for (int i = 0; i < Math.min(6, spotifyDevices.size()); i++) {
             SpotifyPlaybackBridge.SpotifyDevice device = spotifyDevices.get(i);
             String deviceName = device.name().isBlank() ? device.type() : device.name();
             String label = (device.active() || device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))
@@ -135,7 +135,7 @@ public final class LyricsPage {
         }
         cy += 29;
         List<SpotifyPlaybackBridge.SpotifyTrack> spotifyResults = SpotifyPlaybackBridge.searchResults();
-        for (int i = 0; i < Math.min(4, spotifyResults.size()); i++) {
+        for (int i = 0; i < Math.min(8, spotifyResults.size()); i++) {
             SpotifyPlaybackBridge.SpotifyTrack item = spotifyResults.get(i);
             ui.card(px, cy, pw, 39, 7, false);
             ui.text(ui.fit(item.title(), pw - 16), px + 8, cy + 5, Ui.TEXT);
@@ -237,7 +237,7 @@ public final class LyricsPage {
         }
         cy += 26;
         List<LyricsMusicHub.CatalogTrack> musicResults = LyricsMusicHub.youtubeResults();
-        int shownMusicResults = Math.min(5, musicResults.size());
+        int shownMusicResults = Math.min(8, musicResults.size());
         for (int i = 0; i < shownMusicResults; i++) {
             LyricsMusicHub.CatalogTrack item = musicResults.get(i);
             ui.card(px, cy, pw, 39, 7, false);
