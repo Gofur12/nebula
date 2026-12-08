@@ -142,7 +142,12 @@ public final class SpotifyPlaybackBridge {
         if (busy || !connected()) return;
         long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "playlists";
+        searchResults = List.of();
+        libraryTracks = List.of();
+        playlistTracks = List.of();
+        selectedPlaylistName = "";
         busy = true;
+        status = "Memuat playlist Spotify…";
         requestAllItems(API + "/me/playlists?limit=50", "items", 4).whenComplete((items, error) -> {
             try {
                 if (requestId != COLLECTION_REQUEST.get()) return;
