@@ -149,12 +149,12 @@ public final class LyricsDocument {
         boolean previousVowel = false;
         for (int i = 0; i < word.length(); i++) {
             char ch = word.charAt(i);
-            boolean vowel = "aeiouyäöüAEIOUYÄÖÜ".indexOf(ch) >= 0;
+            boolean vowel = "aeiouyäöüáàâãåæéèêëíìîïóòôõøœúùûüýÿıİAEIOUYÄÖÜÁÀÂÃÅÆÉÈÊËÍÌÎÏÓÒÔÕØŒÚÙÛÝŸ".indexOf(ch) >= 0;
             if (vowel && !previousVowel) syllables++;
             previousVowel = vowel;
         }
         float weight = Math.max(1, syllables);
-        if (!word.isEmpty() && ",.!?)".indexOf(word.charAt(word.length() - 1)) >= 0) weight += 0.6f;
+        if (!word.isEmpty() && ",.!?;:)…".indexOf(word.charAt(word.length() - 1)) >= 0) weight += 0.6f;
         return weight;
     }
 
