@@ -316,9 +316,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
     private static long parseTime(String value) {
         if (value == null || value.isBlank()) return 0L;
         try {
-            double parsed = Double.parseDouble(value.trim());
-            if (parsed <= 0.0) return 0L;
-            return parsed > 10_000.0 ? Math.round(parsed) : Math.round(parsed * 1000.0);
+            return normalizeTime(Double.parseDouble(value.trim()));
         } catch (NumberFormatException ignored) {
             return 0L;
         }
@@ -464,11 +462,19 @@ public final class LyricsMobileBridge implements AutoCloseable {
         for (String key : keys) {
             if (!object.has(key) || object.get(key).isJsonNull()) continue;
             try {
-                double value = object.get(key).getAsDouble();
-                if (value >= 0) return value > 10_000 ? Math.round(value) : Math.round(value * 1000.0);
+                long parsed = normalizeTime(object.get(key).getAsDouble());
+                if (parsed > 0L) return parsed;
             } catch (RuntimeException ignored) { }
         }
         return 0L;
+    }
+
+    private static long normalizeTime(double value) {
+        if (!Double.isFinite(value) || value < 0.0) return 0L;
+        double millis = value > 10_000.0 ? value : value * 1000.0;
+        // Reject corrupt or implausible bridge timestamps instead of overflowing playback position.
+        if (!Double.isFinite(millis) || millis > 604_800_000.0) return 0L;
+        return Math.round(millis);
     }
 
     private static long number(JsonObject object, String key, long fallback) {
