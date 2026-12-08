@@ -664,7 +664,8 @@ public final class SpotifyPlaybackBridge {
                 if (token == null) throw new IllegalStateException("Spotify belum login");
                 return httpJson(method, url, body, "Bearer " + token);
             } catch (Exception error) {
-                status = "Spotify: " + safe(error);
+                // Request owners publish their own completion status. Writing here from
+                // the shared IO worker can overwrite a newer UI state after a stale failure.
                 throw new RuntimeException(error);
             }
         }, IO);
