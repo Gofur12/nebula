@@ -35,7 +35,18 @@ public final class LyricsMusicHub {
 
     public static synchronized void searchYoutube(String query) {
         String clean = query == null ? "" : query.trim();
-        if (clean.isEmpty()) return;
+        if (clean.isEmpty()) {
+            youtubeResults = List.of();
+            if (searching) {
+                // A null pending query is an explicit clear request, distinct from no pending request.
+                pendingQuery = null;
+                status = "Search cleared…";
+            } else {
+                pendingQuery = "";
+                status = "Enter a song or artist to search";
+            }
+            return;
+        }
         youtubeResults = List.of();
         if (searching) {
             // Keep only the newest request and hide results from the older in-flight query.
@@ -74,6 +85,12 @@ public final class LyricsMusicHub {
             synchronized (LyricsMusicHub.class) {
                 String newestQuery = pendingQuery;
                 pendingQuery = "";
+                if (newestQuery == null) {
+                    youtubeResults = List.of();
+                    status = "Search cleared";
+                    searching = false;
+                    return;
+                }
                 if (newestQuery.isBlank()) {
                     youtubeResults = parsed;
                     status = resultStatus;
