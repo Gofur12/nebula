@@ -15,6 +15,7 @@ import dev.nebula.client.visual.lyrics.LyricsMusicHub;
 import dev.nebula.client.visual.lyrics.LyricsText;
 import dev.nebula.client.visual.lyrics.LyricsTrack;
 import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
+import dev.nebula.client.visual.lyrics.ZymuPlaylistStore;
 
 import java.util.List;
 import java.util.Locale;
@@ -230,6 +231,10 @@ public final class LyricsPage {
         if (!playerStatus.isBlank()) {
             y = ui.paragraph(playerStatus + "  ·  Queue " + AndroidYoutubePlayer.queueSize(), x + 2, y, w - 4, Ui.DIM) + 4;
         }
+        ZymuPlaylistStore.Playlist selectedPlaylist = ZymuPlaylistStore.get().selectedPlaylist();
+        String playlistLabel = selectedPlaylist == null ? "Playlist: none" :
+                "Playlist: " + selectedPlaylist.name + " · " + selectedPlaylist.tracks.size() + " tracks";
+        y = ui.paragraph(playlistLabel, x + 2, y, w - 4, Ui.DIM) + 4;
         if (!AndroidYoutubePlayer.title().isBlank()) {
             int half = (w - 6) / 2;
             if (ui.button("lyrics-hub:youtube-toggle", x, y, half, 24,
@@ -258,9 +263,11 @@ public final class LyricsPage {
         for (int i = 0; i < Math.min(10, results.size()); i++) {
             LyricsMusicHub.CatalogTrack item = results.get(i);
             ui.card(x, y, w, 43, 8, false);
-            ui.text(ui.fit(item.title(), w - 65), x + 9, y + 6, Ui.TEXT);
+            ui.text(ui.fit(item.title(), w - 92), x + 9, y + 6, Ui.TEXT);
             String detail = item.artist().isBlank() ? item.durationLabel() : item.artist() + " · " + item.durationLabel();
-            ui.text(ui.fit(detail, w - 65), x + 9, y + 24, Ui.DIM);
+            ui.text(ui.fit(detail, w - 92), x + 9, y + 24, Ui.DIM);
+            if (ui.button("lyrics-hub:youtube-save:" + i, x + w - 85, y + 9, 24, 24, "♥", true))
+                ZymuPlaylistStore.get().addToSelected(item);
             if (ui.button("lyrics-hub:youtube-play:" + i, x + w - 57, y + 9, 25, 24, "▶", true))
                 AndroidYoutubePlayer.play(item);
             if (ui.button("lyrics-hub:youtube-queue:" + i, x + w - 29, y + 9, 24, 24, "+", false))
