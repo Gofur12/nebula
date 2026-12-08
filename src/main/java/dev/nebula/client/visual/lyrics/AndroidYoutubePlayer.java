@@ -210,7 +210,8 @@ public final class AndroidYoutubePlayer {
                 Class<?> errorType = Class.forName("android.media.MediaPlayer$OnErrorListener");
                 Object errorListener = Proxy.newProxyInstance(errorType.getClassLoader(),
                         new Class<?>[]{errorType}, listener((proxy, method, args) -> {
-                            if (generation == GENERATION.get()) {
+                            synchronized (AndroidYoutubePlayer.class) {
+                                if (generation != GENERATION.get()) return true;
                                 playing = false;
                                 available = false;
                                 if (player == next) player = null;
