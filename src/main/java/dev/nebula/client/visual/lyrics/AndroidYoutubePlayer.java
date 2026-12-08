@@ -75,7 +75,12 @@ public final class AndroidYoutubePlayer {
     public static void cycleRepeatMode() { repeatMode = (repeatMode + 1) % 3; }
 
     public static synchronized void enqueue(LyricsMusicHub.CatalogTrack track) {
-        if (track != null && !track.videoId().isBlank()) QUEUE.add(track);
+        if (track == null || track.videoId().isBlank()) {
+            status = "Lagu YouTube tidak valid · tidak ditambahkan ke antrean";
+            return;
+        }
+        QUEUE.add(track);
+        status = "Ditambahkan ke antrean · " + QUEUE.size() + " track";
     }
 
     public static void playNext() {
