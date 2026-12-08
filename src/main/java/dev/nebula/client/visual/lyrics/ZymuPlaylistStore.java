@@ -15,8 +15,8 @@ import java.util.UUID;
 
 /** Lightweight persistent playlist store compatible with Lyrics Zymu playlist JSON shape. */
 public final class ZymuPlaylistStore {
-    private static final ZymuPlaylistStore INSTANCE = new ZymuPlaylistStore(FabricLoader.getInstance().getConfigDir());
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final ZymuPlaylistStore INSTANCE = new ZymuPlaylistStore(FabricLoader.getInstance().getConfigDir());
     private final Path file;
     private final List<Playlist> playlists = new ArrayList<>();
     private String selectedId = "";
