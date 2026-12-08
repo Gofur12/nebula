@@ -486,7 +486,10 @@ public final class LyricsLookupService implements AutoCloseable {
                 JsonObject item = row.getAsJsonObject();
                 double lineStart = item.has("ts") ? item.get("ts").getAsDouble() : 0.0;
                 double lineEnd = item.has("te") ? item.get("te").getAsDouble() : lineStart + 5.0;
-                if (!item.has("l") || !item.get("l").isJsonArray()) continue;
+                // Reject invalid intervals before converting provider seconds to milliseconds.
+                if (!Double.isFinite(lineStart) || !Double.isFinite(lineEnd)
+                        || lineStart < 0.0 || lineEnd < lineStart || lineEnd > 900.0
+                        || !item.has("l") || !item.get("l").isJsonArray()) continue;
                 List<String> tokens = new ArrayList<>();
                 List<Long> starts = new ArrayList<>();
                 StringBuilder token = new StringBuilder();
@@ -496,6 +499,7 @@ public final class LyricsLookupService implements AutoCloseable {
                     JsonObject word = part.getAsJsonObject();
                     String chunk = string(word, "c");
                     double offset = word.has("o") ? word.get("o").getAsDouble() : 0.0;
+                    if (!Double.isFinite(offset) || offset < 0.0 || lineStart + offset > lineEnd) continue;
                     if (chunk.isBlank()) {
                         flushMusixmatchToken(tokens, starts, token, tokenStart);
                         tokenStart = -1L;
