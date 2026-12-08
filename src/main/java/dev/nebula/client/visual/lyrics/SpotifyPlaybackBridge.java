@@ -383,7 +383,7 @@ public final class SpotifyPlaybackBridge {
                     JsonObject item = element.getAsJsonObject();
                     String id = value(item, "id");
                     if (id.isBlank()) continue;
-                    boolean active = item.has("is_active") && item.get("is_active").getAsBoolean();
+                    boolean active = booleanValue(item, "is_active", false);
                     String name = value(item, "name");
                     String type = value(item, "type");
                     found.add(new SpotifyDevice(id, name, type, active));
