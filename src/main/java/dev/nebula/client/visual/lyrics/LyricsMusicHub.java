@@ -35,6 +35,7 @@ public final class LyricsMusicHub {
 
     public static synchronized void searchYoutube(String query) {
         String clean = query == null ? "" : query.trim();
+        if (clean.length() > 160) clean = clean.substring(0, 160).trim();
         if (clean.isEmpty()) {
             youtubeResults = List.of();
             if (searching) {
