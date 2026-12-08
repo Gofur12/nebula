@@ -442,7 +442,9 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
-        if (query == null || query.isBlank()) {
+        query = query == null ? "" : query.trim();
+        if (query.length() > 160) query = query.substring(0, 160).trim();
+        if (query.isBlank()) {
             COLLECTION_REQUEST.incrementAndGet();
             collectionMode = "search";
             searchResults = List.of();
@@ -583,7 +585,11 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static CompletableFuture<JsonObject> search(String query) {
-        return request("GET", API + "/search?type=track&limit=20&q=" + enc(query == null ? "" : query.trim()), null);
+        String clean = query == null ? "" : query.trim();
+        if (clean.isBlank()) return CompletableFuture.failedFuture(
+                new IllegalArgumentException("Kata pencarian Spotify kosong"));
+        if (clean.length() > 160) clean = clean.substring(0, 160).trim();
+        return request("GET", API + "/search?type=track&limit=20&q=" + enc(clean), null);
     }
 
     public static CompletableFuture<JsonObject> playbackState() {
