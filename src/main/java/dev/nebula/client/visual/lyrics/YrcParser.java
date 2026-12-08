@@ -38,8 +38,9 @@ public final class YrcParser {
             long tokenEnd = -1L;
 
             while (wordMatcher.find()) {
-                long wordStart = Math.max(0L, parseLong(wordMatcher.group(1)) - offset);
-                long wordEnd = Math.max(wordStart, wordStart + parseLong(wordMatcher.group(2)));
+                long wordStart = subtractOffset(parseLong(wordMatcher.group(1)), offset);
+                long wordEnd = safeAdd(wordStart, parseLong(wordMatcher.group(2)));
+                if (wordEnd < wordStart) continue;
                 String chunk = wordMatcher.group(3);
                 if (tokenStart < 0L) tokenStart = wordStart;
                 token.append(chunk);
