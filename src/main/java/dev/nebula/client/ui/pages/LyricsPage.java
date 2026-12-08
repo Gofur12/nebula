@@ -154,11 +154,15 @@ public final class LyricsPage {
         StringBuilder musicQuery = ui.textField("lyrics:music-search", px, cy, pw - 76, 25,
                 "Search songs or artists");
         if (ui.button("lyrics:music-search-go", px + pw - 70, cy, 70, 25,
-                LyricsMusicHub.searching() ? "Wait…" : "Search", true)) {
+                LyricsMusicHub.searching() ? "Queue" : "Search", true)) {
             LyricsMusicHub.searchYoutube(musicQuery.toString());
         }
         cy += 29;
         String musicStatus = LyricsMusicHub.status();
+        if (!musicStatus.isBlank()) {
+            ui.text(ui.fit(musicStatus, pw - 6), px + 3, cy + 1, Ui.DIM);
+            cy += 17;
+        }
         String youtubePlaybackStatus = AndroidYoutubePlayer.status();
         if (!youtubePlaybackStatus.isBlank()) {
             String queueLabel = " · Queue " + AndroidYoutubePlayer.queueSize();
