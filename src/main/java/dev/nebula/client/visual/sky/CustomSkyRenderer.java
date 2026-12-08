@@ -46,6 +46,10 @@ public final class CustomSkyRenderer {
     private static final int DUST_LANE_SEGMENTS = 72;
     private static final int GALACTIC_ARM_COUNT = 2;
     private static final int GALACTIC_ARM_SEGMENTS = 96;
+    private static final int AURORA_CURTAIN_COUNT = 6;
+    private static final int AURORA_CURTAIN_SEGMENTS = 96;
+    private static final int AURORA_RAY_COUNT = 64;
+    private static final int AURORA_RAY_SEGMENTS = 16;
     private static final int COMET_COUNT = 7;
     private static final int CORE_GLOW_SEGMENTS = 48;
     private static final int CORE_GLOW_RINGS = 6;
@@ -93,6 +97,7 @@ public final class CustomSkyRenderer {
     private static GpuBuffer dustBuffer;
     private static GpuBuffer coreGlowBuffer;
     private static GpuBuffer coreHaloBuffer;
+    private static GpuBuffer auroraBuffer;
     private static GpuBuffer cometBuffer;
     private static GpuBuffer nebulaBuffer;
     private static GpuBuffer filamentBuffer;
@@ -174,6 +179,7 @@ public final class CustomSkyRenderer {
             if (dustBuffer == null) dustBuffer = createCosmicDust();
             if (coreGlowBuffer == null) coreGlowBuffer = createCoreGlow();
             if (coreHaloBuffer == null) coreHaloBuffer = createCoreHalo();
+            if (auroraBuffer == null) auroraBuffer = createAuroraCurtains();
             if (cometBuffer == null) cometBuffer = createCometField();
             if (nebulaBuffer == null || !cloudPreset.equals(nebulaPreset)) {
                 if (nebulaBuffer != null) nebulaBuffer.close();
@@ -352,6 +358,35 @@ public final class CustomSkyRenderer {
                 }
                 modelView.popMatrix();
 
+                }
+
+                if (!customMix || config.customSkyAurora) {
+                    // The aurora is anchored independently of the user sky rotation.
+                    // Its static mesh is animated only by a restrained local breathing motion.
+                    modelView.pushMatrix();
+                    modelView.rotateY((float) -Math.toRadians(rotationDegrees));
+                    float auroraSway = (float) Math.sin(animationTime * 0.17D) * 0.008F
+                            + (float) Math.sin(animationTime * 0.31D) * 0.004F;
+                    float auroraBreath = 0.88F + 0.12F * (float) Math.sin(animationTime * 0.42D);
+                    modelView.rotateZ(auroraSway);
+                    GpuBufferSlice auroraTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+                            modelView,
+                            new Vector4f(brightness * 0.94F, brightness * 0.72F,
+                                    brightness * 1.18F, opacity * nightFactor * auroraBreath),
+                            new Vector3f(), new Matrix4f());
+                    modelView.popMatrix();
+                    try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                            () -> "Nebula Aurora Curtains v2", color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        pass.setPipeline(STAR_PIPELINE);
+                        RenderSystem.bindDefaultUniforms(pass);
+                        pass.setUniform("DynamicTransforms", auroraTransforms);
+                        pass.setVertexBuffer(0, auroraBuffer);
+                        var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+                        int indexCount = (AURORA_CURTAIN_COUNT * AURORA_CURTAIN_SEGMENTS
+                                + AURORA_RAY_COUNT * AURORA_RAY_SEGMENTS) * 6;
+                        pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                        pass.drawIndexed(0, 0, indexCount, 1);
+                    }
                 }
 
                 if (!customMix || config.customSkyComets) {
@@ -632,6 +667,97 @@ public final class CustomSkyRenderer {
             try (MeshData mesh = builder.buildOrThrow()) {
                 return RenderSystem.getDevice().createBuffer(
                         () -> "Nebula Custom Sky Sphere", 32, mesh.vertexBuffer());
+            }
+        }
+    }
+
+    /**
+     * Builds broad, overlapping violet aurora curtains with soft vertical falloff
+     * and a sparse field of tapered field-aligned rays. Geometry is uploaded once.
+     */
+    private static GpuBuffer createAuroraCurtains() {
+        int quadCount = AURORA_CURTAIN_COUNT * AURORA_CURTAIN_SEGMENTS
+                + AURORA_RAY_COUNT * AURORA_RAY_SEGMENTS;
+        int vertexCount = quadCount * 4;
+        int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        Vector3f center = new Vector3f(0.0F, 0.0F, BASE_RADIUS * 0.972F);
+        Vector3f right = new Vector3f(1.0F, 0.0F, 0.0F);
+        Vector3f up = new Vector3f(0.0F, 1.0F, 0.0F);
+
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(byteSize)) {
+            BufferBuilder builder = new BufferBuilder(
+                    bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+
+            int[][] palette = {
+                    {112, 72, 226}, {151, 82, 244}, {190, 105, 255},
+                    {224, 126, 246}, {120, 94, 255}, {238, 112, 208}
+            };
+            for (int curtain = 0; curtain < AURORA_CURTAIN_COUNT; curtain++) {
+                float phase = curtain * 1.31F + 0.45F;
+                float baseY = 4.0F + curtain * 1.35F;
+                float width = 122.0F - curtain * 3.0F;
+                int[] color = palette[curtain];
+                for (int segment = 0; segment < AURORA_CURTAIN_SEGMENTS; segment++) {
+                    float t0 = (float) segment / AURORA_CURTAIN_SEGMENTS;
+                    float t1 = (float) (segment + 1) / AURORA_CURTAIN_SEGMENTS;
+                    float x0 = (t0 - 0.5F) * width;
+                    float x1 = (t1 - 0.5F) * width;
+                    float fold0 = (float) Math.sin(t0 * Math.PI * 2.35D + phase)
+                            + 0.34F * (float) Math.sin(t0 * Math.PI * 6.2D + phase * 1.7F);
+                    float fold1 = (float) Math.sin(t1 * Math.PI * 2.35D + phase)
+                            + 0.34F * (float) Math.sin(t1 * Math.PI * 6.2D + phase * 1.7F);
+                    float lower0 = baseY + fold0 * 5.6F;
+                    float lower1 = baseY + fold1 * 5.6F;
+                    float height0 = 29.0F + 9.0F * (float) Math.sin(t0 * Math.PI * 1.8D + phase);
+                    float height1 = 29.0F + 9.0F * (float) Math.sin(t1 * Math.PI * 1.8D + phase);
+                    float envelope0 = (float) Math.pow(Math.max(0.0D, Math.sin(Math.PI * t0)), 0.62D);
+                    float envelope1 = (float) Math.pow(Math.max(0.0D, Math.sin(Math.PI * t1)), 0.62D);
+                    int lowerAlpha0 = Math.round(94.0F * envelope0);
+                    int lowerAlpha1 = Math.round(94.0F * envelope1);
+                    int upperAlpha0 = Math.round(9.0F * envelope0);
+                    int upperAlpha1 = Math.round(9.0F * envelope1);
+                    addNebulaVertex(builder, center, right, up,
+                            x0, lower0, color[0], color[1], color[2], lowerAlpha0);
+                    addNebulaVertex(builder, center, right, up,
+                            x0 - fold0 * 0.7F, lower0 + height0, color[0], color[1], color[2], upperAlpha0);
+                    addNebulaVertex(builder, center, right, up,
+                            x1 - fold1 * 0.7F, lower1 + height1, color[0], color[1], color[2], upperAlpha1);
+                    addNebulaVertex(builder, center, right, up,
+                            x1, lower1, color[0], color[1], color[2], lowerAlpha1);
+                }
+            }
+
+            // Sparse, softly tapered rays create the characteristic folded light shafts.
+            for (int ray = 0; ray < AURORA_RAY_COUNT; ray++) {
+                float xBase = -59.0F + ray * (118.0F / (AURORA_RAY_COUNT - 1));
+                float phase = ray * 2.399F + 0.8F;
+                float rayWidth = 0.10F + (ray % 4) * 0.045F;
+                int red = ray % 5 == 0 ? 220 : 164;
+                int green = ray % 5 == 0 ? 142 : 112;
+                int blue = 255;
+                for (int segment = 0; segment < AURORA_RAY_SEGMENTS; segment++) {
+                    float t0 = (float) segment / AURORA_RAY_SEGMENTS;
+                    float t1 = (float) (segment + 1) / AURORA_RAY_SEGMENTS;
+                    float bend0 = (float) Math.sin(phase + t0 * 2.8F) * (0.8F + t0 * 1.8F);
+                    float bend1 = (float) Math.sin(phase + t1 * 2.8F) * (0.8F + t1 * 1.8F);
+                    float x0 = xBase + bend0;
+                    float x1 = xBase + bend1;
+                    float y0 = 5.0F + t0 * 34.0F;
+                    float y1 = 5.0F + t1 * 34.0F;
+                    float w0 = rayWidth * (1.0F - t0 * 0.78F);
+                    float w1 = rayWidth * (1.0F - t1 * 0.78F);
+                    int a0 = Math.round(42.0F * (1.0F - t0 * 0.72F));
+                    int a1 = Math.round(42.0F * (1.0F - t1 * 0.72F));
+                    addNebulaVertex(builder, center, right, up, x0 - w0, y0, red, green, blue, a0);
+                    addNebulaVertex(builder, center, right, up, x0 + w0, y0, red, green, blue, a0);
+                    addNebulaVertex(builder, center, right, up, x1 + w1, y1, red, green, blue, a1);
+                    addNebulaVertex(builder, center, right, up, x1 - w1, y1, red, green, blue, a1);
+                }
+            }
+
+            try (MeshData mesh = builder.buildOrThrow()) {
+                return RenderSystem.getDevice().createBuffer(
+                        () -> "Nebula Aurora Curtains v2", 32, mesh.vertexBuffer());
             }
         }
     }
@@ -1404,6 +1530,10 @@ public final class CustomSkyRenderer {
         if (coreGlowBuffer != null) {
             coreGlowBuffer.close();
             coreGlowBuffer = null;
+        }
+        if (auroraBuffer != null) {
+            auroraBuffer.close();
+            auroraBuffer = null;
         }
         if (cometBuffer != null) {
             cometBuffer.close();
