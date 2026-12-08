@@ -10,6 +10,8 @@ import dev.nebula.client.visual.lyrics.LyricsFetchState;
 import dev.nebula.client.visual.lyrics.LyricsLookupResult;
 import dev.nebula.client.visual.lyrics.LyricsTrack;
 import dev.nebula.client.visual.lyrics.LyricsMusicHub;
+import dev.nebula.client.visual.lyrics.AndroidYoutubePlayer;
+import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
 import dev.nebula.client.ui.render.Draw;
 
 import java.util.List;
@@ -184,13 +186,13 @@ public final class LyricsPage {
         if (ui.button("lyrics:youtube-shuffle", px, cy, modeButtonWidth, 22, shuffleLabel, false)) {
             AndroidYoutubePlayer.toggleShuffle();
         }
-        String repeatLabel = switch (AndroidYoutubePlayer.repeatMode()) {
+        String youtubeRepeatLabel = switch (AndroidYoutubePlayer.repeatMode()) {
             case 1 -> "Repeat · One";
             case 2 -> "Repeat · All";
             default -> "Repeat · Off";
         };
         if (ui.button("lyrics:youtube-repeat", px + modeButtonWidth + modeGap, cy,
-                modeButtonWidth, 22, repeatLabel, false)) {
+                modeButtonWidth, 22, youtubeRepeatLabel, false)) {
             AndroidYoutubePlayer.cycleRepeatMode();
         }
         cy += 26;
