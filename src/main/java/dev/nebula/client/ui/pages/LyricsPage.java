@@ -507,12 +507,24 @@ public final class LyricsPage {
             cy = statusCard(ui, px, cy, pw, "Searching lyric providers", "Checking LRCLIB, NetEase rich-sync, then Musixmatch.");
         } else if (result.state() == LyricsFetchState.NOT_FOUND) {
             cy = statusCard(ui, px, cy, pw, "Lyrics not found", result.message());
+            if (ui.button("lyrics:retry-lookup", px, cy, pw, 22, "Retry lyric search", true)) {
+                NebulaClient.lyricsLookup().retry(track);
+            }
+            cy += 26;
         } else if (result.state() == LyricsFetchState.ERROR) {
             cy = statusCard(ui, px, cy, pw, "Lookup unavailable", result.message());
+            if (ui.button("lyrics:retry-lookup", px, cy, pw, 22, "Retry lyric search", true)) {
+                NebulaClient.lyricsLookup().retry(track);
+            }
+            cy += 26;
         } else {
             LyricsDocument document = result.document();
             if (document.isEmpty()) {
                 cy = statusCard(ui, px, cy, pw, "No lyric lines", "The provider returned an empty document.");
+                if (ui.button("lyrics:retry-lookup", px, cy, pw, 22, "Retry lyric search", true)) {
+                    NebulaClient.lyricsLookup().retry(track);
+                }
+                cy += 26;
             } else {
                 if (document.wordSynchronized()) {
                     ui.chip("Word-synced · " + document.source(), px + 2, cy, true);
