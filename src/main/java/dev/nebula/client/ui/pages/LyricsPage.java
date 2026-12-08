@@ -175,7 +175,10 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.refreshDevices();
             if (ui.button("lyrics-hub:spotify-refresh", x + half + 6, y, half, 24, "Refresh", !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.refreshPlaybackState();
-            y += 31;
+            y += 29;
+            if (ui.button("lyrics-hub:spotify-liked", x, y, w, 23, "Load Liked Songs", !SpotifyPlaybackBridge.busy()))
+                SpotifyPlaybackBridge.loadSavedTracks();
+            y += 29;
             for (int i = 0; i < Math.min(5, SpotifyPlaybackBridge.devices().size()); i++) {
                 SpotifyPlaybackBridge.SpotifyDevice device = SpotifyPlaybackBridge.devices().get(i);
                 String label = (device.active() || device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()) ? "● " : "○ ")
@@ -200,15 +203,19 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy()))
             SpotifyPlaybackBridge.searchTracks(query.toString());
         y += 34;
-        List<SpotifyPlaybackBridge.SpotifyTrack> results = SpotifyPlaybackBridge.searchResults();
-        for (int i = 0; i < Math.min(8, results.size()); i++) {
+        List<SpotifyPlaybackBridge.SpotifyTrack> results = SpotifyPlaybackBridge.libraryTracks().isEmpty()
+                ? SpotifyPlaybackBridge.searchResults() : SpotifyPlaybackBridge.libraryTracks();
+        for (int i = 0; i < Math.min(12, results.size()); i++) {
             SpotifyPlaybackBridge.SpotifyTrack item = results.get(i);
             ui.card(x, y, w, 42, 8, false);
-            ui.text(ui.fit(item.title(), w - 58), x + 9, y + 7, Ui.TEXT);
-            ui.text(ui.fit(item.artist() + " · " + item.durationLabel(), w - 58), x + 9, y + 24, Ui.DIM);
-            if (ui.button("lyrics-hub:spotify-play:" + i, x + w - 42, y + 9, 33, 24, "▶",
+            ui.text(ui.fit(item.title(), w - 82), x + 9, y + 7, Ui.TEXT);
+            ui.text(ui.fit(item.artist() + " · " + item.durationLabel(), w - 82), x + 9, y + 24, Ui.DIM);
+            if (ui.button("lyrics-hub:spotify-play:" + i, x + w - 72, y + 9, 31, 24, "▶",
                     SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy()))
                 SpotifyPlaybackBridge.playTrack(item);
+            if (ui.button("lyrics-hub:spotify-queue:" + i, x + w - 37, y + 9, 28, 24, "+",
+                    SpotifyPlaybackBridge.connected() && !SpotifyPlaybackBridge.busy()))
+                SpotifyPlaybackBridge.enqueueTrack(item);
             y += 47;
         }
         return y + 5;
