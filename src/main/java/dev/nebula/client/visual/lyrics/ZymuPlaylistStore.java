@@ -81,14 +81,20 @@ public final class ZymuPlaylistStore {
     public synchronized boolean add(String playlistId, String title, String artist, String videoId) {
         Playlist playlist = find(playlistId);
         if (playlist == null || title == null || title.isBlank()) return false;
-        String key = (artist == null ? "" : artist.trim()) + "\u0000" + title.trim();
-        for (PlaylistTrack track : playlist.tracks) {
-            if ((track.artist + "\u0000" + track.title).equalsIgnoreCase(key)) return false;
+        String cleanVideoId = videoId == null ? "" : videoId.trim();
+        if (!cleanVideoId.isBlank() && !cleanVideoId.matches("[A-Za-z0-9_-]{11}")) return false;
+        String cleanArtist = artist == null ? "" : artist.trim();
+        String cleanTitle = title.trim();
+        for (PlaylistTrack existing : playlist.tracks) {
+            boolean sameVideo = !cleanVideoId.isBlank() && cleanVideoId.equals(existing.videoId);
+            boolean sameMetadata = (existing.artist + "\u0000" + existing.title)
+                    .equalsIgnoreCase(cleanArtist + "\u0000" + cleanTitle);
+            if (sameVideo || sameMetadata) return false;
         }
         PlaylistTrack track = new PlaylistTrack();
-        track.title = title.trim();
-        track.artist = artist == null ? "" : artist.trim();
-        track.videoId = videoId == null ? "" : videoId.trim();
+        track.title = cleanTitle;
+        track.artist = cleanArtist;
+        track.videoId = cleanVideoId;
         playlist.tracks.add(track);
         save();
         return true;
@@ -136,6 +142,12 @@ public final class ZymuPlaylistStore {
                 if (p.name == null || p.name.isBlank()) p.name = "Playlist";
                 if (p.tracks == null) p.tracks = new ArrayList<>();
                 p.tracks.removeIf(t -> t == null || t.title == null || t.title.isBlank());
+                for (PlaylistTrack track : p.tracks) {
+                    if (track.artist == null) track.artist = "";
+                    if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) {
+                        track.videoId = "";
+                    }
+                }
                 playlists.add(p);
             }
             selectedId = stored.selectedId == null ? "" : stored.selectedId;
