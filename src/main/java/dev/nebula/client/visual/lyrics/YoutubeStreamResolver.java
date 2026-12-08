@@ -127,7 +127,13 @@ public final class YoutubeStreamResolver {
             String url = string(format, "url");
             String mime = string(format, "mimeType").toLowerCase(Locale.ROOT);
             String codecs = string(format, "codecs").toLowerCase(Locale.ROOT);
-            if (url.isBlank() || !url.startsWith("https://") || url.contains("googlevideo.com") == false) continue;
+            if (url.isBlank() || !url.startsWith("https://")) continue;
+            try {
+                String host = URI.create(url).getHost();
+                if (host == null || !(host.equals("googlevideo.com") || host.endsWith(".googlevideo.com"))) continue;
+            } catch (RuntimeException invalidUrl) {
+                continue;
+            }
             if (mime.startsWith("video/") || mime.contains("webm") || mime.contains("opus")) continue;
             boolean mp3 = mime.contains("audio/mpeg");
             boolean aac = mime.contains("audio/mp4") || mime.contains("mp4a") || codecs.contains("mp4a");
