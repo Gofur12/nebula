@@ -36,8 +36,9 @@ public final class LyricsMusicHub {
     public static synchronized void searchYoutube(String query) {
         String clean = query == null ? "" : query.trim();
         if (clean.isEmpty()) return;
+        youtubeResults = List.of();
         if (searching) {
-            // Keep only the newest request so rapid searches do not leave stale results.
+            // Keep only the newest request and hide results from the older in-flight query.
             pendingQuery = clean;
             status = "Search queued…";
             return;
@@ -50,6 +51,8 @@ public final class LyricsMusicHub {
     private static void runSearches(String firstQuery) {
         String query = firstQuery;
         while (!query.isBlank()) {
+            List<CatalogTrack> parsed = List.of();
+            String resultStatus;
             try {
                 JsonObject client = new JsonObject();
                 client.addProperty("clientName", "WEB_REMIX");
@@ -61,23 +64,28 @@ public final class LyricsMusicHub {
                 body.addProperty("query", query);
                 body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
                 String response = postSearch(body.toString());
-                List<CatalogTrack> parsed = parseYoutubeMusic(response);
-                youtubeResults = List.copyOf(parsed);
-                status = parsed.isEmpty() ? "No YouTube Music results" : parsed.size() + " results · YouTube Music";
+                parsed = List.copyOf(parseYoutubeMusic(response));
+                resultStatus = parsed.isEmpty() ? "No YouTube Music results"
+                        : parsed.size() + " results · YouTube Music";
             } catch (Exception error) {
-                youtubeResults = List.of();
-                status = "YouTube Music search failed: " + safeMessage(error);
+                resultStatus = "YouTube Music search failed: " + safeMessage(error);
             }
 
             synchronized (LyricsMusicHub.class) {
-                query = pendingQuery;
+                String newestQuery = pendingQuery;
                 pendingQuery = "";
-                if (query.isBlank()) {
+                if (newestQuery.isBlank()) {
+                    youtubeResults = parsed;
+                    status = resultStatus;
                     searching = false;
                     return;
                 }
+                query = newestQuery;
                 status = "Searching latest query…";
             }
+        }
+        synchronized (LyricsMusicHub.class) {
+            searching = false;
         }
     }
 
