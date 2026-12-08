@@ -178,7 +178,7 @@ public final class SpotifyPlaybackBridge {
                 }
                 playlists = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " playlist Spotify ditemukan";
-            } finally { busy = false; }
+            } finally { if (requestId == COLLECTION_REQUEST.get()) busy = false; }
         });
     }
 
@@ -225,7 +225,7 @@ public final class SpotifyPlaybackBridge {
                 selectedPlaylistName = playlist.name();
                 libraryTracks = List.of();
                 status = parsed.size() + " lagu dari " + playlist.name();
-            } finally { busy = false; }
+            } finally { if (requestId == COLLECTION_REQUEST.get()) busy = false; }
         });
     }
 
@@ -253,7 +253,7 @@ public final class SpotifyPlaybackBridge {
                 }
                 libraryTracks = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " lagu di riwayat terakhir";
-            } finally { busy = false; }
+            } finally { if (requestId == COLLECTION_REQUEST.get()) busy = false; }
         });
     }
 
