@@ -114,8 +114,8 @@ public final class SpotifyPlaybackBridge {
     public static String collectionMode() { return collectionMode; }
 
     public static void loadSavedTracks() {
-        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "library";
         playlistTracks = List.of();
         selectedPlaylistName = "";
@@ -139,8 +139,8 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadPlaylists() {
-        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "playlists";
         busy = true;
         requestAllItems(API + "/me/playlists?limit=50", "items", 4).whenComplete((items, error) -> {
@@ -183,8 +183,8 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadPlaylistTracks(SpotifyPlaylist playlist) {
-        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "playlist";
         selectedPlaylistName = playlist.name();
         playlistTracks = List.of();
@@ -212,8 +212,8 @@ public final class SpotifyPlaybackBridge {
     }
 
     public static void loadRecentlyPlayed() {
-        long requestId = COLLECTION_REQUEST.incrementAndGet();
         if (busy || !connected()) return;
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "library";
         playlistTracks = List.of();
         selectedPlaylistName = "";
@@ -408,16 +408,17 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void searchTracks(String query) {
-        long requestId = COLLECTION_REQUEST.incrementAndGet();
         collectionMode = "search";
         libraryTracks = List.of();
         playlistTracks = List.of();
         selectedPlaylistName = "";
         if (query == null || query.isBlank()) {
+            COLLECTION_REQUEST.incrementAndGet();
             searchResults = List.of();
             return;
         }
         if (busy || !connected()) return;
+        long requestId = COLLECTION_REQUEST.incrementAndGet();
         libraryTracks = List.of();
         busy = true;
         search(query).whenComplete((json, error) -> {
