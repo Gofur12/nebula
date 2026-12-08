@@ -61,6 +61,18 @@ public final class SpotifyPlaybackBridge {
     private static volatile List<SpotifyTrack> searchResults = List.of();
     private static volatile List<SpotifyDevice> devices = List.of();
     private static volatile String selectedDeviceId = "";
+    private static volatile String currentTitle = "";
+    private static volatile String currentArtist = "";
+    private static volatile long currentDurationMs;
+    private static volatile long currentProgressMs;
+    private static volatile boolean currentPlaying;
+    private static volatile boolean hasCurrentTrack;
+    private static volatile String currentTitle = "";
+    private static volatile String currentArtist = "";
+    private static volatile long currentDurationMs;
+    private static volatile long currentProgressMs;
+    private static volatile boolean currentPlaying;
+    private static volatile boolean hasCurrentTrack;
 
     private SpotifyPlaybackBridge() { }
 
@@ -82,6 +94,57 @@ public final class SpotifyPlaybackBridge {
     public static List<SpotifyTrack> searchResults() { return searchResults; }
     public static List<SpotifyDevice> devices() { return devices; }
     public static String selectedDeviceId() { return selectedDeviceId; }
+    public static String currentTitle() { return currentTitle; }
+    public static String currentArtist() { return currentArtist; }
+    public static long currentDurationMs() { return currentDurationMs; }
+    public static long currentProgressMs() { return currentProgressMs; }
+    public static boolean currentPlaying() { return currentPlaying; }
+    public static boolean hasCurrentTrack() { return hasCurrentTrack; }
+
+    public static void refreshPlaybackState() {
+        if (!connected() || busy) return;
+        busy = true;
+        playbackState().whenComplete((json, error) -> {
+            try {
+                if (error != null) {
+                    status = "Gagal menyinkronkan playback: " + playbackError(error);
+                    return;
+                }
+                if (!json.has("item") || !json.get("item").isJsonObject()) {
+                    hasCurrentTrack = false;
+                    currentTitle = "";
+                    currentArtist = "";
+                    currentDurationMs = 0L;
+                    currentProgressMs = 0L;
+                    currentPlaying = false;
+                    status = "Tidak ada lagu Spotify yang sedang diputar";
+                    return;
+                }
+                JsonObject item = json.getAsJsonObject("item");
+                currentTitle = value(item, "name");
+                StringBuilder artists = new StringBuilder();
+                if (item.has("artists") && item.get("artists").isJsonArray()) {
+                    for (JsonElement artist : item.getAsJsonArray("artists")) {
+                        if (!artist.isJsonObject()) continue;
+                        String name = value(artist.getAsJsonObject(), "name");
+                        if (name.isBlank()) continue;
+                        if (!artists.isEmpty()) artists.append(", ");
+                        artists.append(name);
+                    }
+                }
+                currentArtist = artists.toString();
+                currentDurationMs = number(item, "duration_ms", 0L);
+                currentProgressMs = number(json, "progress_ms", 0L);
+                currentPlaying = json.has("is_playing") && json.get("is_playing").getAsBoolean();
+                hasCurrentTrack = !currentTitle.isBlank();
+                status = hasCurrentTrack
+                        ? (currentPlaying ? "Spotify sedang memutar" : "Spotify dijeda") + " · status tersinkron"
+                        : "Tidak ada lagu Spotify yang sedang diputar";
+            } finally {
+                busy = false;
+            }
+        });
+    }
 
     public static void refreshDevices() {
         if (!connected() || busy) return;
@@ -168,6 +231,7 @@ public final class SpotifyPlaybackBridge {
                         : "Gagal memutar: " + playbackError(error);
             } finally {
                 busy = false;
+                if (error == null) refreshPlaybackState();
             }
         });
     }
@@ -294,6 +358,7 @@ public final class SpotifyPlaybackBridge {
                 }
             } finally {
                 busy = false;
+                if (error == null) refreshPlaybackState();
             }
         });
     }
