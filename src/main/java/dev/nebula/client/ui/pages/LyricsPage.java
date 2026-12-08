@@ -373,7 +373,7 @@ public final class LyricsPage {
                 if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause();
                 else AndroidYoutubePlayer.resume();
             }
-            if (ui.button("lyrics-hub:youtube-stop", x + half + 6, y, half, 24, "Stop", false))
+            if (ui.button("lyrics-hub:youtube-stop", x + half + 6, y, half, 24, "Stop", true))
                 AndroidYoutubePlayer.stop();
             y += 30;
             if (AndroidYoutubePlayer.durationMs() > 0) {
