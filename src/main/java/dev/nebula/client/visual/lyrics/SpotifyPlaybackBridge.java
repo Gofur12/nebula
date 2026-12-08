@@ -179,7 +179,11 @@ public final class SpotifyPlaybackBridge {
     public static void loadPlaylistTracks(SpotifyPlaylist playlist) {
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
         collectionMode = "playlist";
+        selectedPlaylistName = playlist.name();
+        playlistTracks = List.of();
+        libraryTracks = List.of();
         busy = true;
+        status = "Memuat lagu playlist: " + playlist.name();
         requestAllItems(API + "/playlists/" + playlist.id() + "/tracks?limit=50", "items", 8).whenComplete((items, error) -> {
             try {
                 if (error != null) { status = "Gagal membuka playlist: " + playbackError(error); playlistTracks = List.of(); return; }
