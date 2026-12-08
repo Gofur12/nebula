@@ -143,11 +143,31 @@ public final class SpotifyPlaybackBridge {
                     JsonObject item = element.getAsJsonObject();
                     String id = value(item, "id"), name = value(item, "name");
                     if (id.matches("[A-Za-z0-9]+") && !name.isBlank())
-                        parsed.add(new SpotifyPlaylist(id, name, (int) number(item, "total", 0L)));
+                        int trackCount = item.has("tracks") && item.get("tracks").isJsonObject()
+                            ? (int) number(item.getAsJsonObject("tracks"), "total", 0L) : 0;
+                        parsed.add(new SpotifyPlaylist(id, name, trackCount));
                 }
                 playlists = Collections.unmodifiableList(parsed);
                 status = parsed.size() + " playlist Spotify ditemukan";
             } finally { busy = false; }
+        });
+    }
+
+    public static void playPlaylist(SpotifyPlaylist playlist) {
+        if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
+        JsonObject body = new JsonObject();
+        body.addProperty("context_uri", "spotify:playlist:" + playlist.id());
+        String endpoint = API + "/me/player/play";
+        if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
+        busy = true;
+        request("PUT", endpoint, body).whenComplete((ignored, error) -> {
+            try {
+                status = error == null ? "Memutar playlist: " + playlist.name()
+                        : "Gagal memutar playlist: " + playbackError(error);
+            } finally {
+                busy = false;
+                if (error == null) refreshPlaybackState();
+            }
         });
     }
 
