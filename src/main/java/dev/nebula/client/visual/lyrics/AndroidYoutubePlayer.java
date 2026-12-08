@@ -81,6 +81,8 @@ public final class AndroidYoutubePlayer {
             }
         }
         if (next == null) {
+            available = false;
+            playing = false;
             status = "Finished · Queue empty";
             return;
         }
@@ -93,6 +95,7 @@ public final class AndroidYoutubePlayer {
         player = null;
         release(current);
         playing = false;
+        available = false;
         playNext();
     }
 
@@ -107,6 +110,7 @@ public final class AndroidYoutubePlayer {
         player = null;
         release(previous);
         currentTrack = track;
+        available = false;
         status = "Resolving YouTube audio…";
         playing = false;
         YoutubeStreamResolver.resolveAsync(track.videoId()).whenComplete((stream, error) -> {
@@ -114,6 +118,7 @@ public final class AndroidYoutubePlayer {
             if (error != null || stream == null) {
                 player = null;
                 playing = false;
+                available = false;
                 status = "YouTube stream unavailable: " + safe(error);
                 return;
             }
@@ -178,6 +183,7 @@ public final class AndroidYoutubePlayer {
                         new Class<?>[]{completionType}, listener((proxy, method, args) -> {
                             if (generation == GENERATION.get()) {
                                 playing = false;
+                                available = false;
                                 player = null;
                                 status = "Finished · YouTube Music";
                                 invoke(next, "release");
