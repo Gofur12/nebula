@@ -266,6 +266,29 @@ public final class SpotifyPlaybackBridge {
         };
     }
 
+    /** Fire a playback command from the Lyrics page and surface a readable result. */
+    public static void controlPlayback(String action) {
+        if (busy || !connected()) return;
+        busy = true;
+        control(action).whenComplete((ignored, error) -> {
+            try {
+                if (error == null) {
+                    status = switch (action) {
+                        case "pause" -> "Spotify dijeda";
+                        case "resume" -> "Spotify dilanjutkan";
+                        case "next" -> "Spotify: next track";
+                        case "previous" -> "Spotify: previous track";
+                        default -> "Perintah Spotify selesai";
+                    };
+                } else {
+                    status = "Kontrol Spotify gagal: " + playbackError(error);
+                }
+            } finally {
+                busy = false;
+            }
+        });
+    }
+
     private static CompletableFuture<JsonObject> request(String method, String url, JsonObject body) {
         return CompletableFuture.supplyAsync(() -> {
             try {
