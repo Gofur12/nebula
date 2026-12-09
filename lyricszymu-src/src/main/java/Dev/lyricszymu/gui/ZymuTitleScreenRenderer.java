@@ -111,7 +111,7 @@ public final class ZymuTitleScreenRenderer {
    private static final ZymuTitleScreenRenderer.Layout L = new ZymuTitleScreenRenderer.Layout();
 
    private static Field findBtnOnPressField() {
-      for (Class<Button> var0 = Button.class; var0 != null && var0 != Object.class; var0 = var0.getSuperclass()) {
+      for (Class<?> var0 = Button.class; var0 != null && var0 != Object.class; var0 = var0.getSuperclass()) {
          try {
             Field var1 = var0.getDeclaredField("field_22767");
             var1.setAccessible(true);
