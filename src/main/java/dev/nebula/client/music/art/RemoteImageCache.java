@@ -54,19 +54,34 @@ public final class RemoteImageCache implements AutoCloseable {
             if (cached != null) cache.remove(url);
         }
 
-        return inFlight.computeIfAbsent(url, key -> CompletableFuture.supplyAsync(() -> {
+        synchronized (inFlight) {
+            CompletableFuture<ImageData> existing = inFlight.get(url);
+            if (existing != null) return existing;
+
+            CompletableFuture<ImageData> pending = new CompletableFuture<>();
+            inFlight.put(url, pending);
             try {
-                ImageData image = download(key);
-                if (!image.isEmpty() && !closed) {
-                    synchronized (cache) {
-                        cache.put(key, new CacheEntry(image, System.currentTimeMillis() + TTL_MS));
+                workers.execute(() -> {
+                    try {
+                        ImageData image = download(url);
+                        if (!image.isEmpty() && !closed) {
+                            synchronized (cache) {
+                                cache.put(url, new CacheEntry(image, System.currentTimeMillis() + TTL_MS));
+                            }
+                        }
+                        pending.complete(image);
+                    } catch (RuntimeException exception) {
+                        pending.complete(ImageData.empty());
+                    } finally {
+                        inFlight.remove(url, pending);
                     }
-                }
-                return image;
-            } finally {
-                inFlight.remove(key);
+                });
+            } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                inFlight.remove(url, pending);
+                pending.complete(ImageData.empty());
             }
-        }, workers));
+            return pending;
+        }
     }
 
     private ImageData download(String url) {
