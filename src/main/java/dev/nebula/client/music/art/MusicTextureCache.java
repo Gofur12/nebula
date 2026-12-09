@@ -29,6 +29,8 @@ import java.util.concurrent.TimeUnit;
  */
 public final class MusicTextureCache {
     private static final int MAX_TEXTURES = 48;
+    private static final int MAX_IMAGE_DIMENSION = 1024;
+    private static final long MAX_IMAGE_PIXELS = 1024L * 1024L;
     private static final long FAILURE_RETRY_MS = TimeUnit.SECONDS.toMillis(30);
     private static final RemoteImageCache DOWNLOADS = new RemoteImageCache();
     // NativeImage decoding is CPU work; keep it off Minecraft's render thread.
@@ -106,6 +108,16 @@ public final class MusicTextureCache {
                 decoded = NativeImage.read(input);
             }
             if (decoded == null) throw new IOException("Unsupported or invalid cover image.");
+
+            // Compressed byte limits do not prevent decompression bombs. Reject oversized
+            // dimensions before the image can be queued for GPU texture registration.
+            int width = decoded.getWidth();
+            int height = decoded.getHeight();
+            long pixels = (long) width * (long) height;
+            if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIMENSION
+                    || height > MAX_IMAGE_DIMENSION || pixels > MAX_IMAGE_PIXELS) {
+                throw new IOException("Cover image dimensions exceed the mobile texture budget.");
+            }
 
             NativeImage ready = decoded;
             decoded = null;
