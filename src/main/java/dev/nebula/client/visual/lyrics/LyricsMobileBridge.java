@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.Gson;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.InputStream;
@@ -60,9 +61,11 @@ public final class LyricsMobileBridge implements AutoCloseable {
     private volatile long lastSuccessAt;
     private volatile boolean closed;
     private volatile int repeatMode;
+    private volatile Path historyFile;
 
     public void start() {
         loadConfig();
+        loadHistory();
         startHttpReceiver();
         worker.scheduleWithFixedDelay(this::pollSafely, 0L, pollIntervalMs, TimeUnit.MILLISECONDS);
     }
@@ -165,6 +168,67 @@ public final class LyricsMobileBridge implements AutoCloseable {
     }
 
     public record TrackHistory(String title, String artist, String source, long playedAt) { }
+
+    /** Clears persisted mobile playback history without affecting the active track. */
+    public void clearHistory() {
+        synchronized (history) { history.clear(); }
+        lastHistoryKey = "";
+        saveHistory();
+    }
+
+    private void loadHistory() {
+        Path directory = FabricLoader.getInstance().getConfigDir().resolve("lyricszymu");
+        historyFile = directory.resolve("mobile_history.json");
+        try {
+            if (!Files.isRegularFile(historyFile) || Files.size(historyFile) > 131_072L) return;
+            JsonElement root = JsonParser.parseString(Files.readString(historyFile, StandardCharsets.UTF_8));
+            if (!root.isJsonArray()) return;
+            synchronized (history) {
+                history.clear();
+                for (JsonElement element : root.getAsJsonArray()) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject item = element.getAsJsonObject();
+                    String itemTitle = string(item, "title");
+                    if (itemTitle.isBlank()) continue;
+                    history.addLast(new TrackHistory(itemTitle, string(item, "artist"),
+                            string(item, "source"), Math.max(0L, number(item, "playedAt", 0L))));
+                    if (history.size() >= 30) break;
+                }
+            }
+        } catch (Exception ignored) {
+            // Corrupt history is optional; the bridge remains usable.
+        }
+    }
+
+    private void saveHistory() {
+        Path target = historyFile;
+        if (target == null) return;
+        try {
+            JsonArray array = new JsonArray();
+            synchronized (history) {
+                for (TrackHistory item : history) {
+                    JsonObject row = new JsonObject();
+                    row.addProperty("title", item.title());
+                    row.addProperty("artist", item.artist());
+                    row.addProperty("source", item.source());
+                    row.addProperty("playedAt", item.playedAt());
+                    array.add(row);
+                }
+            }
+            Files.createDirectories(target.getParent());
+            Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+            Files.writeString(temporary, new Gson().toJson(array), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException ignored) {
+                Files.move(temporary, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception ignored) {
+            // Persistence failure must not interrupt mobile playback polling.
+        }
+    }
+
 
     private void startHttpReceiver() {
         try {
@@ -391,6 +455,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
                     while (history.size() > 30) history.removeLast();
                 }
                 lastHistoryKey = key;
+                saveHistory();
             }
             latest = parsed;
             lastSuccessAt = System.currentTimeMillis();

@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.NebulaClient;
 
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
@@ -34,20 +35,10 @@ public final class LyricsPage {
     private static int spotifyPage;
     private static int spotifyDevicePage;
     private static String spotifyDiscoveryQuery = "";
-    private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
 
     private static LyricsMobileBridge mobileBridge() {
-        if (mobileBridge == null) {
-            synchronized (LyricsPage.class) {
-                if (mobileBridge == null) {
-                    LyricsMobileBridge bridge = new LyricsMobileBridge();
-                    bridge.start();
-                    mobileBridge = bridge;
-                }
-            }
-        }
-        return mobileBridge;
+        return NebulaClient.lyricsMobileBridge();
     }
     private static final String[] TABS = {"Lyrics", "Spotify", "YT Music", "Musik HP", "Queue"};
     private static final String[] TAB_IDS = {"lyrics", "spotify", "ytmusic", "phone", "queue"};
@@ -863,6 +854,10 @@ public final class LyricsPage {
         if (ui.button("lyrics.phone.next", x + 10 + bw * 2, by, bw, 23, "Next", false)) bridge.next();
         if (ui.button("lyrics.phone.repeat", x + 2, by + 29, Math.min(120, w - 4), 22, "Repeat " + bridge.repeatMode(), false)) {
             bridge.cycleRepeatMode();
+        }
+        if (ui.button("lyrics.phone.history.clear", x + Math.max(126, w - 104), by + 29,
+                Math.min(102, Math.max(54, w - 130)), 22, "Clear History", false)) {
+            bridge.clearHistory();
         }
 
         int historyY = by + 59;
