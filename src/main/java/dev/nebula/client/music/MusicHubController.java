@@ -403,9 +403,11 @@ public final class MusicHubController implements AutoCloseable {
             return result;
         }).whenComplete((result, failure) -> {
             spotifyPlaybackRequestInFlight.set(false);
-            if (failure != null || result == null || !result.success()) {
-                nextSpotifyPollNanos = System.nanoTime() + SPOTIFY_RETRY_INTERVAL_NANOS;
-            }
+            long interval = failure != null || result == null || !result.success()
+                    ? SPOTIFY_RETRY_INTERVAL_NANOS : SPOTIFY_POLL_INTERVAL_NANOS;
+            // Start the cooldown after completion so a slow response cannot trigger an
+            // immediate follow-up request on the very next client tick.
+            nextSpotifyPollNanos = System.nanoTime() + interval;
         });
     }
 
