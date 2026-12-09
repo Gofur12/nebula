@@ -897,7 +897,8 @@ public final class WorldLyrics {
             var4.add(var0);
          }
 
-         for (Entity var7 : var4) {
+         for (Object var7x : var4) {
+             Entity var7 = (Entity)var7x;
             AABB var8 = var7.getBoundingBox();
             Vec3 var9 = var8.getCenter().subtract(var3);
             double var10 = var9.length();
@@ -1208,7 +1209,8 @@ public final class WorldLyrics {
                   var8 -= 250.0F;
                }
 
-               for (float[] var53 : var33) {
+               for (Object var53x : var33) {
+                   float[] var53 = (float[])var53x;
                   float var54 = Math.abs(wrap(var5 - var53[0])) - var53[2] - 12.0F;
                   float var55 = Math.abs(var51 - var53[1]) - var53[3] - 6.0F;
                   if (var54 < 0.0F && var55 < 0.0F) {
@@ -1425,7 +1427,8 @@ public final class WorldLyrics {
 
       float var100 = 0.0F;
 
-      for (int[] var105 : var98) {
+      for (Object var105x : var98) {
+          int[] var105 = (int[])var105x;
          float var108 = 0.0F;
 
          for (int var3 = var105[0]; var3 < var105[1]; var3++) {
