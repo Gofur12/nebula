@@ -8,6 +8,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -46,7 +47,7 @@ final class WorldLyricsWallPlacement {
             Vec3 direction = direction(candidateYaw, candidatePitch);
             BlockHitResult hit = level.clip(new ClipContext(camera,
                     camera.add(direction.scale(16.0)), ClipContext.Block.OUTLINE,
-                    ClipContext.Fluid.NONE, null));
+                    ClipContext.Fluid.NONE, CollisionContext.empty()));
             if (hit.getType() != HitResult.Type.BLOCK) continue;
             Direction face = hit.getDirection();
             if (face.getAxis() == Direction.Axis.Y) continue;
@@ -117,12 +118,12 @@ final class WorldLyricsWallPlacement {
             Vec3 above = camera.add(forward.x * distance, 1.0, forward.z * distance);
             Vec3 down = above.add(0.0, -8.0, 0.0);
             BlockHitResult floor = level.clip(new ClipContext(above, down,
-                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, null));
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
             if (floor.getType() != HitResult.Type.BLOCK || floor.getDirection() != Direction.UP) continue;
 
             Vec3 anchor = floor.getLocation().add(0.0, 0.04, 0.0);
             BlockHitResult obstruction = level.clip(new ClipContext(camera, anchor,
-                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, null));
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, CollisionContext.empty()));
             if (obstruction.getType() == HitResult.Type.BLOCK
                     && obstruction.getLocation().distanceTo(anchor) <= 0.3) continue;
 
