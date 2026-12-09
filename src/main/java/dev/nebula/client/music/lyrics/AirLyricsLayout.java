@@ -21,23 +21,49 @@ public final class AirLyricsLayout {
     private static final long EXIT_MS = 520L;
     private static final int MAX_VISIBLE_CHUNKS = 12;
 
-    private AirLyricsLayout() {}
+    private final ArrayList<ExitingFrame> exiting = new ArrayList<>(1);
+    private List<ChunkFrame> lastActive = List.of();
+    private long lastLineKey = Long.MIN_VALUE;
+    private long lastPositionMs = -1L;
+
+    public void clear() {
+        exiting.clear();
+        lastActive = List.of();
+        lastLineKey = Long.MIN_VALUE;
+        lastPositionMs = -1L;
+    }
 
     /**
      * Samples the current line into sky-anchored chunks. When skyOpen is false the source
      * renderer suppresses sky placement unless underground display is explicitly enabled.
      */
-    public static Frame sample(LyricsTimeline timeline, long lineChangedAtMs,
+    public Frame sample(LyricsTimeline timeline, long lineChangedAtMs,
                                long nowMs, float cameraYaw, float cameraPitch,
                                boolean skyOpen, boolean showUnderground) {
         if (timeline == null || !timeline.hasLyrics() || timeline.active() == null) {
+            clear();
             return Frame.empty();
         }
-        if (!skyOpen && !showUnderground) return Frame.empty();
+        if (!skyOpen && !showUnderground) {
+            lastActive = List.of();
+            return Frame.empty();
+        }
 
         LyricsLine line = timeline.active();
+        long position = timeline.positionMs();
+        long lineKey = (((long) line.index()) << 32) ^ line.startMs();
+        if (lastPositionMs >= 0L && position < lastPositionMs - 1500L) clear();
+        if (lastLineKey != Long.MIN_VALUE && lineKey != lastLineKey && !lastActive.isEmpty()) {
+            exiting.clear();
+            exiting.add(new ExitingFrame(lastActive, nowMs));
+        }
+        lastLineKey = lineKey;
+        lastPositionMs = position;
         List<Chunk> chunks = chunks(line);
-        if (chunks.isEmpty()) return Frame.empty();
+        if (chunks.isEmpty()) {
+            lastActive = List.of();
+            return Frame.empty();
+        }
 
         int activeWord = activeWordIndex(line, timeline.positionMs());
         ArrayList<ChunkFrame> frames = new ArrayList<>();
@@ -58,7 +84,19 @@ public final class AirLyricsLayout {
             frames.add(new ChunkFrame(chunk.text(), i, slot, yaw, pitch, distance,
                     size, alpha, chunk.startMs(), chunk.endMs()));
         }
-        return new Frame(frames, true, !skyOpen);
+        lastActive = List.copyOf(frames);
+        ArrayList<ChunkFrame> combined = new ArrayList<>(frames);
+        for (int i = exiting.size() - 1; i >= 0; i--) {
+            ExitingFrame old = exiting.get(i);
+            float fade = 1f - easeOutCubic((float) (nowMs - old.exitAtMs) / EXIT_MS);
+            if (fade <= 0.005f) { exiting.remove(i); continue; }
+            for (ChunkFrame chunk : old.chunks) {
+                combined.add(new ChunkFrame(chunk.text(), chunk.chunkIndex(), chunk.slot(),
+                        chunk.yawOffsetDegrees(), chunk.pitchOffsetDegrees(), chunk.distance(),
+                        chunk.scale(), chunk.opacity() * fade, chunk.startMs(), chunk.endMs()));
+            }
+        }
+        return new Frame(combined, true, !skyOpen);
     }
 
     private static List<Chunk> chunks(LyricsLine line) {
@@ -150,6 +188,9 @@ public final class AirLyricsLayout {
     }
 
     private record Chunk(String text, long startMs, long endMs) {}
+    private record ExitingFrame(List<ChunkFrame> chunks, long exitAtMs) {
+        private ExitingFrame { chunks = List.copyOf(chunks); }
+    }
 
     public record ChunkFrame(String text, int chunkIndex, int slot,
                              float yawOffsetDegrees, float pitchOffsetDegrees,

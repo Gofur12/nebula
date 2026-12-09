@@ -21,6 +21,7 @@ public final class WorldLyricsWorldRenderer {
     private static final float WORLD_TEXT_UNIT = 0.025f;
     private static final World3DLyricsLayout WORLD_3D_LAYOUT = new World3DLyricsLayout();
     private static final WorldLyricsLayout WORLD_LAYOUT = new WorldLyricsLayout();
+    private static final AirLyricsLayout AIR_LAYOUT = new AirLyricsLayout();
 
     private WorldLyricsWorldRenderer() {}
 
@@ -36,11 +37,12 @@ public final class WorldLyricsWorldRenderer {
             WORLD_LAYOUT.clear();
             WorldLyricsFloatingPlacement.clear();
             WorldLyricsWallPlacement.clear();
+            AIR_LAYOUT.clear();
             return;
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
         LyricsStyleSettings settings = hub.lyricsStyle();
-        if (settings == null) return;
+        if (settings == null) { AIR_LAYOUT.clear(); return; }
         LyricsTimeline timeline = hub.lyricsTimeline();
         if (timeline == null || !timeline.hasLyrics()) {
             WORLD_3D_LAYOUT.clear();
@@ -58,13 +60,16 @@ public final class WorldLyricsWorldRenderer {
             WORLD_LAYOUT.clear();
             renderAir(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WALL) {
+            AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
             renderWall(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WORLD) {
+            AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
             renderWorld(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else {
+            AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
         }
@@ -245,7 +250,7 @@ public final class WorldLyricsWorldRenderer {
                                   LyricsStyleSettings settings) {
         Vec3 cameraPos = camera.position();
         boolean skyOpen = client.level.canSeeSky(client.player.blockPosition());
-        AirLyricsLayout.Frame frame = AirLyricsLayout.sample(
+        AirLyricsLayout.Frame frame = AIR_LAYOUT.sample(
                 timeline, timeline.active().startMs(), timeline.positionMs(),
                 client.player.getYRot(), client.player.getXRot(), skyOpen, false);
         if (frame.isEmpty()) return;
