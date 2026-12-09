@@ -99,6 +99,14 @@ public final class SpotifyApiClient implements AutoCloseable {
         });
     }
 
+    /** Transfers Spotify Connect playback to a device returned by /me/player/devices. */
+    public CompletableFuture<ApiResult<Boolean>> transferPlayback(String deviceId) {
+        if (deviceId == null || deviceId.isBlank()) {
+            return done(ApiResult.failure("Choose a Spotify Connect device first."));
+        }
+        String body = "{\"device_ids\":[\"" + jsonEscape(deviceId) + "\"],\"play\":false}";
+        return command("PUT", "/me/player", body);
+    }
     public CompletableFuture<ApiResult<Boolean>> play(String deviceId, String spotifyUri) {
         String suffix = deviceQuery(deviceId);
         String body = spotifyUri == null || spotifyUri.isBlank() ? "{}"
