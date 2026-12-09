@@ -104,7 +104,7 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             Candidate best = choose(formats);
             if (best == null) best = choose(streaming.getAsJsonArray("formats"));
             if (best == null) {
-                return Resolution.failure("No directly playable audio URL was exposed; YouTube returned ciphered or unsupported formats.");
+                return Resolution.failure("No directly playable audio URL using a supported MP3/AAC/Vorbis codec was exposed; YouTube may have returned ciphered or unsupported Opus/WebM formats.");
             }
             return new Resolution(best.url, best.mimeType, best.bitrate, best.contentLength,
                     string(object(root, "videoDetails"), "title"), "");
@@ -122,7 +122,7 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             if (!element.isJsonObject()) continue;
             JsonObject format = element.getAsJsonObject();
             String mime = string(format, "mimeType");
-            if (!mime.startsWith("audio/")) continue;
+            if (!supportsReferenceDecoder(mime)) continue;
             String url = string(format, "url");
             if (!isHttps(url)) continue;
             int bitrate = integer(format, "bitrate");
@@ -131,6 +131,30 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             if (best == null || candidate.bitrate > best.bitrate) best = candidate;
         }
         return best;
+    }
+
+    /**
+     * Limits resolution to codecs the LyricsZymu reference player actually decodes.
+     * That player handles MP3, AAC in ADTS/MP4, and Vorbis in Ogg; it does not
+     * decode YouTube's common Opus-in-WebM formats. Returning an arbitrary audio/*
+     * URL would only defer a predictable decoder failure until playback.
+     */
+    public static boolean supportsReferenceDecoder(String mimeType) {
+        if (mimeType == null || mimeType.isBlank()) return false;
+        String normalized = mimeType.toLowerCase(java.util.Locale.ROOT).trim();
+        int separator = normalized.indexOf(';');
+        String container = (separator >= 0 ? normalized.substring(0, separator) : normalized).trim();
+        String codecs = separator >= 0 ? normalized.substring(separator + 1).trim() : "";
+
+        if ("audio/mpeg".equals(container) || "audio/mp3".equals(container)) return true;
+        if ("audio/mp4".equals(container) || "audio/aac".equals(container)) {
+            return codecs.isEmpty() || codecs.contains("mp4a.40.2") || codecs.contains("mp4a.40.5")
+                    || codecs.contains("mp4a.40.29");
+        }
+        if ("audio/ogg".equals(container) || "application/ogg".equals(container)) {
+            return codecs.isEmpty() || codecs.contains("vorbis");
+        }
+        return false;
     }
 
     private static boolean isHttps(String value) {
