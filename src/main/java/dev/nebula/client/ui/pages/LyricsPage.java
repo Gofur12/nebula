@@ -466,7 +466,6 @@ public final class LyricsPage {
                 "Repeat " + repeat.toUpperCase(java.util.Locale.ROOT), !"off".equals(repeat))) {
             SpotifyPlaybackBridge.controlPlayback("repeat_" + nextRepeat);
         }
-        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, modeY + 22, Ui.DIM);
         int volumeY = modeY + 23;
         int volume = SpotifyPlaybackBridge.volumePercent();
         int volumeButtonW = 36;
@@ -477,7 +476,8 @@ public final class LyricsPage {
         if (ui.button("lyrics.spotify.volume.up", x + 108, volumeY, volumeButtonW, 19, "+10", false)) {
             SpotifyPlaybackBridge.setVolumePercent(Math.min(100, (volume < 0 ? 50 : volume) + 10));
         }
-        int listY = nowY + 104;
+        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, volumeY + 22, Ui.DIM);
+        int listY = nowY + 126;
         if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
             if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 20, "← Playlists", false)) {
                 spotifyPage = 0;
