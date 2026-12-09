@@ -5,7 +5,7 @@ package dev.nebula.client.music.lyrics;
  *
  * Keeps timestamp selection and word-level progress out of render callbacks. The caller supplies
  * the provider's current position; this class performs no I/O and is safe to use on the client
- * thread. Empty/unsynchronized lyric documents are represented explicitly.
+ * thread. Empty/unsynchronized lyric documents and timestamp gaps are represented explicitly.
  */
 public record LyricsTimeline(
         int activeIndex,
@@ -39,15 +39,27 @@ public record LyricsTimeline(
                     document.synchronizedLyrics(), true);
         }
 
-        LyricsLine active = document.lines().get(index);
-        LyricsLine previous = index > 0 ? document.lines().get(index - 1) : null;
+        LyricsLine started = document.lines().get(index);
         LyricsLine next = index + 1 < document.lines().size()
                 ? document.lines().get(index + 1) : null;
-        long span = Math.max(1L, active.endMs() - active.startMs());
-        float progress = (float) (position - active.startMs()) / (float) span;
+        boolean insideLine = position <= started.endMs();
+        LyricsLine active = insideLine ? started : null;
+        LyricsLine previous = insideLine
+                ? (index > 0 ? document.lines().get(index - 1) : null)
+                : started;
+        int activeIndex = insideLine ? index : -1;
+
+        long span = Math.max(1L, started.endMs() - started.startMs());
+        float progress = insideLine
+                ? (float) (position - started.startMs()) / (float) span : 0f;
         long untilNext = next == null ? 0L : Math.max(0L, next.startMs() - position);
-        return new LyricsTimeline(index, previous, active, next, position,
+        return new LyricsTimeline(activeIndex, previous, active, next, position,
                 untilNext, progress, document.synchronizedLyrics(), true);
+    }
+
+    /** True only while the timestamped active line is currently valid. */
+    public boolean hasActiveLine() {
+        return active != null;
     }
 
     /** Word timing progress for renderers that animate syllables/words individually. */
