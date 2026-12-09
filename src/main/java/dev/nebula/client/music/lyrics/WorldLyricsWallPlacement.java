@@ -56,7 +56,11 @@ final class WorldLyricsWallPlacement {
             Vec3 normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
             Vec3 tangent = new Vec3(-normal.z, 0.0, normal.x);
             Vec3 base = hit.getLocation().add(normal.scale(0.045));
-            Quaternionf facing = new Quaternionf().rotationY((float) Math.atan2(normal.x, normal.z));
+            // Match LyricsZymu wallPlace(): derive yaw from the hit-face normal, then
+            // rotate the local text plane with the source's rotationYXZ convention.
+            float surfaceYaw = (float) Math.toDegrees(Math.atan2(normal.z, -normal.x));
+            Quaternionf facing = new Quaternionf().rotationYXZ(
+                    (float) Math.PI - (float) Math.toRadians(surfaceYaw), 0f, 0f);
             Placement fitted = fitToSurface(level, base, normal, facing, width, height, face);
             if (fitted == null) continue;
             float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
@@ -74,7 +78,7 @@ final class WorldLyricsWallPlacement {
         if (best == null) {
             // LyricsZymu's second-stage fallback searches for a walkable horizontal
             // surface above the view ray before falling back to a free-floating anchor.
-            best = resolveHorizontalFallback(level, camera, yaw, key, tick);
+            best = resolveHorizontalFallback(level, camera, yaw, width, height, key, tick);
         }
         if (best == null) {
             Vec3 fallback = camera.add(direction(yaw, clamp(pitch, -20f, 20f)).scale(6.0));
@@ -103,7 +107,7 @@ final class WorldLyricsWallPlacement {
      * camera-to-surface path is visibly obstructed.
      */
     private static Placement resolveHorizontalFallback(Level level, Vec3 camera,
-                                                       float yaw, long key, long tick) {
+                                                       float yaw, float width, float height, long key, long tick) {
         Placement best = null;
         float bestScore = -Float.MAX_VALUE;
         for (int i = 0; i < 8; i++) {
@@ -128,7 +132,7 @@ final class WorldLyricsWallPlacement {
                     (float)Math.PI - (float)Math.toRadians(towardCamera),
                     -(float)(Math.PI * 0.5), 0f);
             Placement fitted = fitToSurface(level, anchor, new Vec3(0, 1, 0),
-                    facing, 2.0f, 1.0f, Direction.UP);
+                    facing, width, height, Direction.UP);
             if (fitted == null) continue;
             float score = (i == 0 ? 50f : 0f)
                     - (1f - fitted.fit()) * 180f
