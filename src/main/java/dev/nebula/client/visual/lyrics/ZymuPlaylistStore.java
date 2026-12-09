@@ -139,8 +139,9 @@ public final class ZymuPlaylistStore {
         }
         for (PlaylistTrack existing : playlist.tracks) {
             boolean sameVideo = !cleanVideoId.isBlank() && cleanVideoId.equals(existing.videoId);
-            boolean sameMetadata = (existing.artist + "\u0000" + existing.title)
-                    .equalsIgnoreCase(cleanArtist + "\u0000" + cleanTitle);
+            boolean sameMetadata = !"spotify".equals(existing.provider)
+                    && (existing.artist + "\u0000" + existing.title)
+                            .equalsIgnoreCase(cleanArtist + "\u0000" + cleanTitle);
             if (sameVideo || sameMetadata) return false;
         }
         PlaylistTrack track = new PlaylistTrack();
@@ -227,8 +228,10 @@ public final class ZymuPlaylistStore {
                     track.artist = cleanText(track.artist, "", 120);
                     if (track.title.isBlank()) return true;
                     if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) track.videoId = "";
+                    boolean spotifyEntry = "spotify".equals(track.provider);
                     if (track.spotifyUri == null || !track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}")) track.spotifyUri = "";
-                    track.provider = "spotify".equals(track.provider) && !track.spotifyUri.isBlank() ? "spotify" : "youtube";
+                    if (spotifyEntry && track.spotifyUri.isBlank()) return true;
+                    track.provider = spotifyEntry ? "spotify" : "youtube";
                     String key = "spotify".equals(track.provider)
                             ? "spotify:" + track.spotifyUri
                             : (!track.videoId.isBlank()
