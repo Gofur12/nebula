@@ -30,6 +30,7 @@ public final class LyricsPage {
     private static int playlistGenreFilterIndex;
     private static String youtubeDiscoveryQuery = "";
     private static int spotifyGenreIndex;
+    private static int spotifyPage;
     private static String spotifyDiscoveryQuery = "";
     private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
@@ -396,6 +397,7 @@ public final class LyricsPage {
         if (ui.button("lyrics.spotify.search", x + w - 80, rowY, 78, 24, "Search", true)
                 && !query.toString().isBlank()) {
             spotifyDiscoveryQuery = "";
+            spotifyPage = 0;
             SpotifyPlaybackBridge.searchTracks(query.toString());
         }
         String[] genreLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
@@ -423,10 +425,12 @@ public final class LyricsPage {
         }
         SpotifyPlaybackBridge.refreshPlaybackState();
         int actionY = genreY + 44;
-        int actionW = Math.max(62, (w - 10) / 3);
-        if (ui.button("lyrics.spotify.devices", x + 2, actionY, actionW, 22, "Devices", false)) SpotifyPlaybackBridge.refreshDevices();
-        if (ui.button("lyrics.spotify.playlists", x + 6 + actionW, actionY, actionW, 22, "Playlists", false)) SpotifyPlaybackBridge.loadPlaylists();
-        if (ui.button("lyrics.spotify.recent", x + 10 + actionW * 2, actionY, actionW, 22, "Recently played", false)) SpotifyPlaybackBridge.loadRecentlyPlayed();
+        int actionGap = 3;
+        int actionW = Math.max(42, (w - 8 - actionGap * 3) / 4);
+        if (ui.button("lyrics.spotify.liked", x + 2, actionY, actionW, 22, "Liked", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadSavedTracks(); }
+        if (ui.button("lyrics.spotify.devices", x + 2 + actionW + actionGap, actionY, actionW, 22, "Devices", false)) { spotifyPage = 0; SpotifyPlaybackBridge.refreshDevices(); }
+        if (ui.button("lyrics.spotify.playlists", x + 2 + (actionW + actionGap) * 2, actionY, actionW, 22, "Playlists", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadPlaylists(); }
+        if (ui.button("lyrics.spotify.recent", x + 2 + (actionW + actionGap) * 3, actionY, actionW, 22, "Recent", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadRecentlyPlayed(); }
         int deviceY = actionY + 27;
         var devices = SpotifyPlaybackBridge.devices();
         int deviceX = x + 2;
@@ -452,29 +456,49 @@ public final class LyricsPage {
         ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, nowY + 43, Ui.DIM);
         int listY = nowY + 60;
         int rowH = 31;
-        int visible = Math.max(0, (y + h - listY) / rowH);
+        boolean playlistView = "playlists".equals(SpotifyPlaybackBridge.collectionMode());
+        boolean trackView = !playlistView && !"devices".equals(SpotifyPlaybackBridge.collectionMode());
         var results = SpotifyPlaybackBridge.searchResults();
-        if ("playlists".equals(SpotifyPlaybackBridge.collectionMode())) {
-            var playlists = SpotifyPlaybackBridge.playlists();
-            for (int i = 0; i < Math.min(playlists.size(), visible); i++) {
-                var playlist = playlists.get(i);
-                int ry = listY + i * rowH;
-                ui.card(x + 2, ry, w - 4, 27, 6, false);
-                ui.text(ui.fit(playlist.name() + " · " + playlist.trackCount() + " lagu", w - 90), x + 9, ry + 8, Ui.TEXT);
-                if (ui.button("lyrics.spotify.playlist." + i, x + w - 82, ry + 3, 74, 21, "Play", true)) SpotifyPlaybackBridge.playPlaylist(playlist);
-            }
-        } else {
+        int resultCount;
+        if (playlistView) resultCount = SpotifyPlaybackBridge.playlists().size();
+        else {
             if ("library".equals(SpotifyPlaybackBridge.collectionMode())) results = SpotifyPlaybackBridge.libraryTracks();
             if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) results = SpotifyPlaybackBridge.playlistTracks();
-            for (int i = 0; i < Math.min(results.size(), visible); i++) {
+            resultCount = results.size();
+        }
+        int pageSize = Math.max(1, Math.min(6, (y + h - listY - 19) / rowH));
+        int pageCount = Math.max(1, (resultCount + pageSize - 1) / pageSize);
+        spotifyPage = Math.max(0, Math.min(spotifyPage, pageCount - 1));
+        int startIndex = spotifyPage * pageSize;
+        int endIndex = Math.min(resultCount, startIndex + pageSize);
+        if (playlistView) {
+            var playlists = SpotifyPlaybackBridge.playlists();
+            for (int i = startIndex; i < endIndex; i++) {
+                var playlist = playlists.get(i);
+                int ry = listY + (i - startIndex) * rowH;
+                ui.card(x + 2, ry, w - 4, 27, 6, false);
+                ui.text(ui.fit(playlist.name() + " · " + playlist.trackCount() + " lagu", w - 150), x + 9, ry + 8, Ui.TEXT);
+                if (ui.button("lyrics.spotify.playlist.open." + i, x + w - 142, ry + 3, 64, 21, "Open", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadPlaylistTracks(playlist); }
+                if (ui.button("lyrics.spotify.playlist.play." + i, x + w - 74, ry + 3, 66, 21, "Play", true)) SpotifyPlaybackBridge.playPlaylist(playlist);
+            }
+        } else if (trackView) {
+            for (int i = startIndex; i < endIndex; i++) {
                 var track = results.get(i);
-                int ry = listY + i * rowH;
+                int ry = listY + (i - startIndex) * rowH;
                 ui.card(x + 2, ry, w - 4, 27, 6, false);
                 ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
                 ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
                 if (ui.button("lyrics.spotify.track." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) SpotifyPlaybackBridge.playTrack(track);
                 if (ui.button("lyrics.spotify.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) SpotifyPlaybackBridge.enqueueTrack(track);
             }
+        } else if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
+            if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 21, "← Playlists", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadPlaylists(); }
+        }
+        if (pageCount > 1 && (playlistView || trackView)) {
+            int navY = y + h - 19;
+            if (ui.button("lyrics.spotify.page.prev", x + 2, navY, 56, 18, "Prev", false) && spotifyPage > 0) spotifyPage--;
+            ui.text("Page " + (spotifyPage + 1) + "/" + pageCount + " · " + resultCount, x + 64, navY + 5, Ui.DIM);
+            if (ui.button("lyrics.spotify.page.next", x + w - 58, navY, 56, 18, "Next", false) && spotifyPage < pageCount - 1) spotifyPage++;
         }
     }
 
