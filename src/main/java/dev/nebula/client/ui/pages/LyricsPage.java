@@ -747,9 +747,20 @@ public final class LyricsPage {
         if (ui.button("lyrics.queue.yt.shuffle", x + 2, nativeY + 17, 82, 21, AndroidYoutubePlayer.shuffleEnabled() ? "Shuffle ON" : "Shuffle", false)) AndroidYoutubePlayer.toggleShuffle();
         if (ui.button("lyrics.queue.yt.repeat", x + 88, nativeY + 17, 82, 21, "Repeat " + AndroidYoutubePlayer.repeatMode(), false)) AndroidYoutubePlayer.cycleRepeatMode();
         if (ui.button("lyrics.queue.yt.clear", x + 174, nativeY + 17, 58, 21, "Clear", false)) AndroidYoutubePlayer.clearQueue();
-        var preview = AndroidYoutubePlayer.queuePreview();
-        for (int i = 0; i < preview.size(); i++) ui.text(ui.fit((i + 1) + ". " + preview.get(i), w - 12), x + 4, nativeY + 44 + i * 15, Ui.DIM);
-        int rowY = nativeY + 94;
+        if (ui.button("lyrics.queue.yt.stop", x + 236, nativeY + 17, 58, 21, "Stop", false)) AndroidYoutubePlayer.stopPlayback();
+        var queuedTracks = AndroidYoutubePlayer.queueTracks();
+        int queueRowY = nativeY + 43;
+        int queueRows = Math.min(4, queuedTracks.size());
+        for (int i = 0; i < queueRows; i++) {
+            var queued = queuedTracks.get(i);
+            int ry = queueRowY + i * 24;
+            ui.card(x + 2, ry, w - 4, 21, 5, false);
+            ui.text(ui.fit((i + 1) + ". " + queued.title() + " · " + queued.artist(), w - 112), x + 8, ry + 7, Ui.TEXT);
+            if (ui.button("lyrics.queue.yt.play." + i, x + w - 104, ry + 2, 46, 18, "Play", true)) AndroidYoutubePlayer.playQueueIndex(i);
+            if (ui.button("lyrics.queue.yt.remove." + i, x + w - 54, ry + 2, 46, 18, "X", false)) AndroidYoutubePlayer.removeQueueIndex(i);
+        }
+        if (queuedTracks.size() > queueRows) ui.text("+" + (queuedTracks.size() - queueRows) + " lagu lainnya", x + 4, queueRowY + queueRows * 24 + 2, Ui.DIM);
+        int rowY = queueRowY + Math.max(1, queueRows) * 24 + 5;
         if (!SpotifyPlaybackBridge.connected()) {
             ui.text("Hubungkan Spotify untuk mengatur antrean.", x + 2, rowY, Ui.DIM);
             return;
