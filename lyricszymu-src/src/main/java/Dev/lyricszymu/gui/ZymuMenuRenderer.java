@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterInit;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseClick;
@@ -215,7 +216,7 @@ public final class ZymuMenuRenderer {
    private static final Field F_CAT_TEXT = findField(CategoryEntry.class, "field_62179");
    private static final Field F_BTN_ONPRESS = findField(Button.class, "field_22767");
    private static final Method M_LIST_CENTER = findMethod(
-      AbstractSelectionList.class, "method_25324", nestedClass("net.minecraft.client.gui.components.AbstractSelectionList$Entry")
+      AbstractSelectionList.class, "method_25324", nestedClass("net.minecraft.class_350$class_351")
    );
    private static final Method M_SRVLIST_UPDATE = findMethod(ServerSelectionList.class, "method_20131");
    private static final Method M_MP_REFRESH = findMethod(JoinMultiplayerScreen.class, "method_2534");
@@ -275,11 +276,14 @@ public final class ZymuMenuRenderer {
       return null;
    }
 
-   private static Class<?> nestedClass(String name) {
+   private static Class<?> nestedClass(String intermediaryName) {
+      String runtimeName = FabricLoader.getInstance()
+         .getMappingResolver()
+         .mapClassName("intermediary", intermediaryName);
       try {
-         return Class.forName(name);
+         return Class.forName(runtimeName);
       } catch (ClassNotFoundException exception) {
-         throw new IllegalStateException("Missing Minecraft nested class: " + name, exception);
+         throw new IllegalStateException("Missing Minecraft nested class: " + runtimeName, exception);
       }
    }
 
