@@ -294,7 +294,8 @@ public final class ZymuTitleScreenRenderer {
             AbstractWidget var11 = null;
             AbstractWidget var12 = null;
             if (var1 != null) {
-               for (GuiEventListener var14 : var1) {
+               for (Object var14x : var1) {
+                   if (!(var14x instanceof GuiEventListener var14)) continue;
                   if (var14 instanceof AbstractWidget var15) {
                      Component var16 = var15.getMessage();
                      String var17 = var16 == null ? "" : var16.getString();
