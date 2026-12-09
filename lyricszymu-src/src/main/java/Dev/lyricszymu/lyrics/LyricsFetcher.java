@@ -1051,7 +1051,8 @@ public final class LyricsFetcher {
 
       Lyrics var12 = null;
 
-      for (Future<Lyrics> var8 : var5) {
+      for (Object var8x : var5) {
+          Future<Lyrics> var8 = (Future<Lyrics>)var8x;
          if (var12 != null) {
             var8.cancel(true);
          } else {
@@ -1512,13 +1513,14 @@ public final class LyricsFetcher {
                String var16 = var27.replaceAll("<\\d{1,3}:\\d{1,2}(?:[.:]\\d+)?>", "").trim();
                List var28 = enhancedWords(var27, var3);
 
-               for (long var19 : var13) {
+               for (Object var19x : var13) {
+                   long var19 = ((Number)var19x).longValue();
                   var7.add(new Object[]{var19, var16, var13.size() == 1 ? var28 : null});
                }
             }
          }
 
-         var7.sort((var0x, var1x) -> Long.compare((Long)var0x[0], (Long)var1x[0]));
+         var7.sort((var0x, var1x) -> Long.compare((Long)((Object[])var0x)[0], (Long)((Object[])var1x)[0]));
          ArrayList var21 = new ArrayList();
          boolean var22 = false;
 
