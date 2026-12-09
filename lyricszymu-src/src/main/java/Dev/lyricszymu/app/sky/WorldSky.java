@@ -191,7 +191,7 @@ public final class WorldSky {
             Minecraft var4 = Minecraft.getInstance();
             var3 = RenderSystem.getShaderFog();
             FogRenderer var5 = ((GameRendererAccessor)var4.gameRenderer).lyricszymu$fogRenderer();
-            RenderSystem.setShaderFog(FogRenderer.getBuffer(FogMode.NONE));
+            RenderSystem.setShaderFog(var5.getBuffer(FogMode.NONE));
          } catch (Throwable var10) {
             var3 = null;
          }
