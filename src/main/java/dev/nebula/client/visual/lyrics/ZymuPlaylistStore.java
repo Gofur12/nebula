@@ -68,6 +68,41 @@ public final class ZymuPlaylistStore {
         return add(selectedId, track.title(), track.artist(), track.videoId());
     }
 
+    /** Save a Spotify catalog track into the same local playlist collection. */
+    public synchronized boolean addSpotifyToSelected(SpotifyPlaybackBridge.SpotifyTrack track) {
+        if (track == null || track.uri() == null || !track.uri().matches("spotify:track:[A-Za-z0-9]{22}")) return false;
+        if (find(selectedId) == null) {
+            Playlist created = create("Favorites");
+            if (created == null) return false;
+            selectedId = created.id;
+        }
+        return addSpotify(selectedId, track.title(), track.artist(), track.uri());
+    }
+
+    public synchronized boolean addSpotify(String playlistId, String title, String artist, String spotifyUri) {
+        Playlist playlist = find(playlistId);
+        if (playlist == null || title == null || title.isBlank()
+                || spotifyUri == null || !spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}")) return false;
+        String cleanTitle = cleanText(title, "", 200);
+        String cleanArtist = cleanText(artist, "", 120);
+        if (cleanTitle.isBlank()) return false;
+        if (playlist.tracks.size() >= MAX_TRACKS_PER_PLAYLIST) {
+            persistenceStatus = "Playlist track limit reached (500)";
+            return false;
+        }
+        for (PlaylistTrack existing : playlist.tracks) {
+            if (spotifyUri.equals(existing.spotifyUri)) return false;
+        }
+        PlaylistTrack saved = new PlaylistTrack();
+        saved.title = cleanTitle;
+        saved.artist = cleanArtist;
+        saved.provider = "spotify";
+        saved.spotifyUri = spotifyUri;
+        playlist.tracks.add(saved);
+        save();
+        return true;
+    }
+
     public synchronized Playlist create(String name) {
         if (playlists.size() >= MAX_PLAYLISTS) {
             persistenceStatus = "Playlist limit reached (100)";
@@ -191,10 +226,12 @@ public final class ZymuPlaylistStore {
                     track.title = cleanText(track.title, "", 200);
                     track.artist = cleanText(track.artist, "", 120);
                     if (track.title.isBlank()) return true;
-                    if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) {
-                        track.videoId = "";
-                    }
-                    String key = !track.videoId.isBlank()
+                    if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) track.videoId = "";
+                    if (track.spotifyUri == null || !track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}")) track.spotifyUri = "";
+                    track.provider = "spotify".equals(track.provider) && !track.spotifyUri.isBlank() ? "spotify" : "youtube";
+                    String key = "spotify".equals(track.provider)
+                            ? "spotify:" + track.spotifyUri
+                            : (!track.videoId.isBlank()
                             ? "video:" + track.videoId
                             : "metadata:" + track.artist.toLowerCase(java.util.Locale.ROOT)
                                     + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT);
@@ -262,10 +299,13 @@ public final class ZymuPlaylistStore {
         public String title = "";
         public String artist = "";
         public String videoId = "";
+        public String provider = "youtube";
+        public String spotifyUri = "";
         public String genre = "General";
         private PlaylistTrack copy() {
             PlaylistTrack copy = new PlaylistTrack();
-            copy.title = title; copy.artist = artist; copy.videoId = videoId; copy.genre = genre;
+            copy.title = title; copy.artist = artist; copy.videoId = videoId;
+            copy.provider = provider; copy.spotifyUri = spotifyUri; copy.genre = genre;
             return copy;
         }
     }
