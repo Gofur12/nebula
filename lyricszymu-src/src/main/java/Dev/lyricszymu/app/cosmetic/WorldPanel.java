@@ -983,15 +983,16 @@ final class WorldPanel {
 
       int var3;
       for (int var11 = 0; var11 < var13 && (var3 = this.deathPage * var13 + var11) < 7; var11++) {
+         final int selectedDeathFx = var3;
          this.option(
-            "de" + var3,
+            "de" + selectedDeathFx,
             206.0F + var11 % 2 * 82,
             134 + var11 / 2 * 18,
             78.0F,
             15.0F,
-            Component.translatable("lyricszymu.ui.death." + var3).getString(),
-            var1.deathFx == var3,
-            () -> var1.deathFx = var3,
+            Component.translatable("lyricszymu.ui.death." + selectedDeathFx).getString(),
+            var1.deathFx == selectedDeathFx,
+            () -> var1.deathFx = selectedDeathFx,
             var2
          );
       }
