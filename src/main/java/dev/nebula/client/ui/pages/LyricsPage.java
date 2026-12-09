@@ -27,6 +27,7 @@ public final class LyricsPage {
     private static int lyricsSubTab;
     private static boolean localPlaylistView;
     private static int youtubeGenreIndex;
+    private static int youtubePage;
     private static int playlistGenreFilterIndex;
     private static String youtubeDiscoveryQuery = "";
     private static int spotifyGenreIndex;
@@ -508,6 +509,7 @@ public final class LyricsPage {
         StringBuilder query = ui.textField("lyrics.ytmusic.query", x + 2, rowY, Math.max(70, w - 88), 24, "Cari judul atau artis");
         if (ui.button("lyrics.ytmusic.search", x + w - 80, rowY, 78, 24, "Search", true)) {
             youtubeDiscoveryQuery = "";
+            youtubePage = 0;
             LyricsMusicHub.searchYoutube(query.toString());
         }
         String[] genreLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
@@ -529,6 +531,7 @@ public final class LyricsPage {
                     if (wasDiscovery) LyricsMusicHub.searchYoutube("");
                 } else if (currentQuery.isEmpty() || wasDiscovery) {
                     youtubeDiscoveryQuery = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.discoveryQueryForGenre(filter);
+                    youtubePage = 0;
                     LyricsMusicHub.searchYoutube(youtubeDiscoveryQuery);
                 }
             }
@@ -661,9 +664,14 @@ public final class LyricsPage {
             return;
         }
         var results = LyricsMusicHub.youtubeResults();
-        for (int i = 0; i < Math.min(results.size(), visible); i++) {
+        int pageSize = Math.max(1, Math.min(6, (y + h - listY - 20) / rowH));
+        int pageCount = Math.max(1, (results.size() + pageSize - 1) / pageSize);
+        youtubePage = Math.max(0, Math.min(youtubePage, pageCount - 1));
+        int startIndex = youtubePage * pageSize;
+        int endIndex = Math.min(results.size(), startIndex + pageSize);
+        for (int i = startIndex; i < endIndex; i++) {
             var track = results.get(i);
-            int ry = listY + i * rowH;
+            int ry = listY + (i - startIndex) * rowH;
             ui.card(x + 2, ry, w - 4, 28, 6, false);
             ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
             ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
@@ -672,6 +680,12 @@ public final class LyricsPage {
             if (ui.button("lyrics.ytmusic.save." + i, x + w - 56, ry + 3, 48, 21, "+PL", false)) {
                 playlists.addToSelected(track);
             }
+        }
+        if (pageCount > 1) {
+            int navY = y + h - 19;
+            if (ui.button("lyrics.ytmusic.page.prev", x + 2, navY, 56, 18, "Prev", false) && youtubePage > 0) youtubePage--;
+            ui.text("Page " + (youtubePage + 1) + "/" + pageCount + " · " + results.size(), x + 64, navY + 5, Ui.DIM);
+            if (ui.button("lyrics.ytmusic.page.next", x + w - 58, navY, 56, 18, "Next", false) && youtubePage < pageCount - 1) youtubePage++;
         }
         if (results.isEmpty() && !LyricsMusicHub.searching()) {
             ui.text("Hasil pencarian akan muncul di sini.", x + 2, listY + 5, Ui.DIM);
