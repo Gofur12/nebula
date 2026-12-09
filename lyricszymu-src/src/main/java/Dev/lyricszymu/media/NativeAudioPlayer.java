@@ -1,7 +1,6 @@
 package Dev.lyricszymu.media;
 
 import Dev.lyricszymu.LyricsZymu;
-import Dev.lyricszymu.streambridge.StreamBridgeManager;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -540,7 +539,7 @@ public final class NativeAudioPlayer {
 
    public void next() {
       if (this.tryAcquireManualSkipPermit()) {
-         if (!StreamBridgeManager.get().requests().hasActiveRequest() || !StreamBridgeManager.get().requests().onPlayerTrackCompleted(this.activeTrack)) {
+
             Object var2 = this.lock;
             NativeAudioPlayer.NativeTrack var1;
             synchronized (var2) {
@@ -1119,7 +1118,7 @@ public final class NativeAudioPlayer {
    private void onTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
       if (this.repeatMode == 1) {
          this.startTrackInternal(var1);
-      } else if (!StreamBridgeManager.get().requests().onPlayerTrackCompleted(var1)) {
+      } else {
          NativeAudioPlayer.NativeTrack var2 = null;
          Object var3 = this.lock;
          synchronized (var3) {
