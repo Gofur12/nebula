@@ -268,7 +268,7 @@ public final class MobileBridgeBackend implements MediaBackend {
 
             if (!"/state".equals(var9) && !"/api/bridge/state".equals(var9)) {
                if ("/update".equals(var9)) {
-                  Map var23 = parseQuery(var10);
+                  Map<String, String> var23 = parseQuery(var10);
                   String var25 = var23.getOrDefault("action", "").toLowerCase(Locale.ROOT);
                   if (!"stop".equals(var25) && !"clear".equals(var25)) {
                      MobileBridgeBackend.TrackPayload var17 = payloadFromQuery(var23, this.httpPayload);
