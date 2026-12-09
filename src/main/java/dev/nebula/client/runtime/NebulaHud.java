@@ -35,15 +35,12 @@ public final class NebulaHud {
 
         add(rows, "health_hud", "HP  " + one(p.getHealth()) + " / " + one(p.getMaxHealth()));
         add(rows, "absorption_hud", "ABS  " + one(p.getAbsorptionAmount()));
-        if (cfg.lyricsExtraHudEnabled) { if (cfg.lyricsExtraHudArmor) rows.add("ARMOR  " + p.getArmorValue()); }
-        else add(rows, "armor_hud", "ARMOR  " + p.getArmorValue());
+        add(rows, "armor_hud", "ARMOR  " + p.getArmorValue());
         add(rows, "hunger_hud", "HUNGER  " + p.getFoodData().getFoodLevel() + " / 20");
         add(rows, "saturation_display", "SATURATION  " + one(p.getFoodData().getSaturationLevel()));
-        if (cfg.lyricsExtraHudEnabled) { if (cfg.lyricsExtraHudXp) rows.add("XP  " + Math.round(p.experienceProgress * 100) + "%"); }
-        else add(rows, "experience_hud", "XP  " + Math.round(p.experienceProgress * 100) + "%");
+        add(rows, "experience_hud", "XP  " + Math.round(p.experienceProgress * 100) + "%");
         add(rows, "level_display", "LEVEL  " + p.experienceLevel);
-        if (cfg.lyricsExtraHudEnabled) { if (cfg.lyricsExtraHudCoords) rows.add("XYZ  " + p.blockPosition().getX() + "  " + p.blockPosition().getY() + "  " + p.blockPosition().getZ()); }
-        else addAny(rows, "XYZ  " + p.blockPosition().getX() + "  " + p.blockPosition().getY() + "  " + p.blockPosition().getZ(), "coordinates", "coordinates_hud", "coordinates_display");
+        addAny(rows, "XYZ  " + p.blockPosition().getX() + "  " + p.blockPosition().getY() + "  " + p.blockPosition().getZ(), "coordinates", "coordinates_hud", "coordinates_display");
         add(rows, "biome_display", "BIOME  " + biomeName(mc, p.blockPosition()));
         add(rows, "dimension_display", "DIM  " + mc.level.dimension().identifier());
         addAny(rows, "FACING  " + direction(p.getDirection()), "direction_hud", "facing_direction", "direction_indicator");
@@ -58,10 +55,8 @@ public final class NebulaHud {
         add(rows, "totem_counter", "TOTEMS  " + NebulaFeatureRuntime.count(inv, net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
         add(rows, "golden_apple_counter", "GOLDEN APPLES  " + NebulaFeatureRuntime.count(inv, net.minecraft.world.item.Items.GOLDEN_APPLE));
         add(rows, "potion_counter", "POTIONS  " + NebulaFeatureRuntime.potionCount(inv));
-        if (cfg.lyricsExtraHudEnabled) { if (cfg.lyricsExtraHudHeldItem) rows.add("ITEM  " + p.getMainHandItem().getHoverName().getString()); }
-        else add(rows, "selected_item_display", "ITEM  " + p.getMainHandItem().getHoverName().getString());
-        if (cfg.lyricsExtraHudEnabled) { if (cfg.lyricsExtraHudPlayerStatus) rows.add("PLAYER  " + p.getName().getString() + "  ·  HP " + one(p.getHealth()) + "  ·  LVL " + p.experienceLevel); }
-        else add(rows, "player_information_hud", "PLAYER  " + p.getName().getString() + "  ·  HP " + one(p.getHealth()) + "  ·  LVL " + p.experienceLevel);
+        add(rows, "selected_item_display", "ITEM  " + p.getMainHandItem().getHoverName().getString());
+        add(rows, "player_information_hud", "PLAYER  " + p.getName().getString() + "  ·  HP " + one(p.getHealth()) + "  ·  LVL " + p.experienceLevel);
         add(rows, "cps_counter", "CPS  L " + NebulaFeatureRuntime.leftCps() + "  /  R " + NebulaFeatureRuntime.rightCps());
         add(rows, "left_cps", "LEFT CPS  " + NebulaFeatureRuntime.leftCps());
         add(rows, "right_cps", "RIGHT CPS  " + NebulaFeatureRuntime.rightCps());
