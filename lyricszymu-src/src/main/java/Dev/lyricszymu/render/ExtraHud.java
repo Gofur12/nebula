@@ -319,13 +319,6 @@ public final class ExtraHud {
                }
 
 
-else {
-                  BOX_STREAM_TOGGLE[2] = 0.0F;
-                  BOX_STREAM_TOGGLE[3] = 0.0F;
-                  BOX_STREAM_GEAR[2] = 0.0F;
-                  BOX_STREAM_GEAR[3] = 0.0F;
-               }
-
                if (var4) {
                   boolean var16 = ThemeRenderer.isGlassTheme();
 
