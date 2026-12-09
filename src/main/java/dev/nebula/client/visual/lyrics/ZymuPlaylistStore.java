@@ -244,6 +244,7 @@ public final class ZymuPlaylistStore {
                     do { p.id = UUID.randomUUID().toString(); } while (!playlistIds.add(p.id));
                 }
                 p.name = cleanText(p.name, "Playlist", 48);
+                p.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(p.genre);
                 if (p.tracks == null) p.tracks = new ArrayList<>();
                 if (p.tracks.size() > MAX_TRACKS_PER_PLAYLIST)
                     p.tracks = new ArrayList<>(p.tracks.subList(0, MAX_TRACKS_PER_PLAYLIST));
@@ -252,18 +253,39 @@ public final class ZymuPlaylistStore {
                     if (track == null || track.title == null || track.title.isBlank()) return true;
                     track.title = cleanText(track.title, "", 200);
                     track.artist = cleanText(track.artist, "", 120);
+                    track.album = cleanText(track.album, "", 160);
+                    track.platform = cleanText(track.platform, "", 40);
+                    track.localPath = cleanText(track.localPath, "", 2048);
+                    track.streamUrl = cleanText(track.streamUrl, "", 2048);
                     if (track.title.isBlank()) return true;
+
+                    // LyricsZymu's original PlaylistManager uses platform/ytVideoId,
+                    // while Nebula stores provider/videoId. Accept both schemas.
                     if (track.videoId == null || !track.videoId.matches("[A-Za-z0-9_-]{11}")) track.videoId = "";
-                    boolean spotifyEntry = "spotify".equals(track.provider);
+                    if (track.ytVideoId == null || !track.ytVideoId.matches("[A-Za-z0-9_-]{11}")) track.ytVideoId = "";
+                    if (track.videoId.isBlank()) track.videoId = track.ytVideoId;
                     if (track.spotifyUri == null || !track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}")) track.spotifyUri = "";
-                    if (spotifyEntry && track.spotifyUri.isBlank()) return true;
-                    track.provider = spotifyEntry ? "spotify" : "youtube";
+
+                    if (!track.spotifyUri.isBlank()) {
+                        track.provider = "spotify";
+                    } else if (!track.videoId.isBlank()) {
+                        track.provider = "youtube";
+                    } else if (!track.localPath.isBlank() || !track.streamUrl.isBlank()) {
+                        track.provider = "local";
+                    } else {
+                        track.provider = cleanText(track.provider, "unavailable", 24).toLowerCase(java.util.Locale.ROOT);
+                        if (!"unavailable".equals(track.provider)) track.provider = "unavailable";
+                    }
                     String key = "spotify".equals(track.provider)
                             ? "spotify:" + track.spotifyUri
                             : (!track.videoId.isBlank()
                             ? "video:" + track.videoId
+                            : (!track.localPath.isBlank()
+                            ? "local:" + track.localPath
+                            : (!track.streamUrl.isBlank()
+                            ? "stream:" + track.streamUrl
                             : "metadata:" + track.artist.toLowerCase(java.util.Locale.ROOT)
-                                    + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT));
+                                    + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT))));
                     return !trackKeys.add(key);
                 });
                 playlists.add(p);
@@ -314,10 +336,11 @@ public final class ZymuPlaylistStore {
         public String id = "";
         public String name = "";
         public String genre = "General";
+        public long createdAt;
         public List<PlaylistTrack> tracks = new ArrayList<>();
         private Playlist copy() {
             Playlist copy = new Playlist();
-            copy.id = id; copy.name = name; copy.genre = genre;
+            copy.id = id; copy.name = name; copy.genre = genre; copy.createdAt = createdAt;
             copy.tracks = new ArrayList<>();
             for (PlaylistTrack track : tracks) copy.tracks.add(track.copy());
             return copy;
@@ -331,10 +354,23 @@ public final class ZymuPlaylistStore {
         public String provider = "youtube";
         public String spotifyUri = "";
         public String genre = "General";
+        // Legacy LyricsZymu 1.5 fields retained so a save cannot erase imported metadata.
+        public String platform = "";
+        public String ytVideoId = "";
+        public String album = "";
+        public long durationMs;
+        public String streamUrl = "";
+        public String localPath = "";
+        public String coverUrl = "";
+        public String externalUrl = "";
+        public boolean preview;
         private PlaylistTrack copy() {
             PlaylistTrack copy = new PlaylistTrack();
             copy.title = title; copy.artist = artist; copy.videoId = videoId;
             copy.provider = provider; copy.spotifyUri = spotifyUri; copy.genre = genre;
+            copy.platform = platform; copy.ytVideoId = ytVideoId; copy.album = album;
+            copy.durationMs = durationMs; copy.streamUrl = streamUrl; copy.localPath = localPath;
+            copy.coverUrl = coverUrl; copy.externalUrl = externalUrl; copy.preview = preview;
             return copy;
         }
     }
