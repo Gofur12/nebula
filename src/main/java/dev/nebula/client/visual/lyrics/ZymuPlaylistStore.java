@@ -285,7 +285,7 @@ public final class ZymuPlaylistStore {
             List<SpotifyPlaybackBridge.SpotifyTrack> queue = new ArrayList<>();
             for (PlaylistTrack track : tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
                     track.spotifyUri, track.title, track.artist, 0L));
-            SpotifyPlaybackBridge.playTracks(queue);
+            SpotifyPlaybackBridge.playTracks(queue, start);
         } else if (youtubeOnly) {
             PlaylistTrack first = tracks.get(start);
             AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(first.videoId, first.title, first.artist,

@@ -194,22 +194,36 @@ public final class SpotifyPlaybackBridge {
 
     /** Play a local Spotify-only playlist in its saved order, matching LyricsZymu playlist playback. */
     public static void playTracks(List<SpotifyTrack> tracks) {
+        playTracks(tracks, 0);
+    }
+
+    /** Plays a saved Spotify playlist beginning at the requested source-track index. */
+    public static void playTracks(List<SpotifyTrack> tracks, int startIndex) {
         if (tracks == null || tracks.isEmpty() || busy || !connected()) return;
         if (tracks.size() > 100) {
             status = "Spotify membatasi sekali putar playlist hingga 100 lagu";
             return;
         }
+        int requestedIndex = Math.max(0, Math.min(tracks.size() - 1, startIndex));
         JsonArray uris = new JsonArray();
         java.util.HashSet<String> unique = new java.util.HashSet<>();
-        for (SpotifyTrack track : tracks) {
+        int offsetPosition = -1;
+        for (int i = 0; i < tracks.size(); i++) {
+            SpotifyTrack track = tracks.get(i);
             if (track == null || track.uri() == null
                     || !track.uri().matches("spotify:track:[A-Za-z0-9]{22}")
                     || !unique.add(track.uri())) continue;
+            if (i == requestedIndex) offsetPosition = uris.size();
             uris.add(track.uri());
         }
         if (uris.isEmpty()) { status = "Playlist tidak memiliki track Spotify valid"; return; }
         JsonObject body = new JsonObject();
         body.add("uris", uris);
+        if (offsetPosition > 0) {
+            JsonObject offset = new JsonObject();
+            offset.addProperty("position", offsetPosition);
+            body.add("offset", offset);
+        }
         String endpoint = API + "/me/player/play";
         if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
         long session = ACCOUNT_SESSION.get();
