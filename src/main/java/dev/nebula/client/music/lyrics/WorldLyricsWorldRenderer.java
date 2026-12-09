@@ -6,6 +6,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.ClipContext;
@@ -114,7 +117,7 @@ public final class WorldLyricsWorldRenderer {
                     ^ (Float.floatToIntBits(chunk.yawOffsetDegrees()) * 31L)
                     ^ Float.floatToIntBits(chunk.pitchOffsetDegrees());
             anchor = WorldLyricsFloatingPlacement.resolve(client.level, cameraPos, anchor,
-                    new Quaternionf(camera.rotation()), font.width(chunk.text()) * worldScale,
+                    new Quaternionf(camera.rotation()), font.width(styled(settings, chunk.text())) * worldScale,
                     9.0f * worldScale, client.level.getGameTime(), placementKey);
             PoseStack pose = context.matrices();
             pose.pushPose();
@@ -123,8 +126,8 @@ public final class WorldLyricsWorldRenderer {
             float scale = worldScale;
             pose.scale(-scale, -scale, scale);
             int color = withAlpha(settings.activeColor(), chunk.opacity() * settings.opacity());
-            float xOffset = -font.width(chunk.text()) / 2f;
-            font.drawInBatch(chunk.text(), xOffset, 0f, color, settings.glow() > 0.05f,
+            float xOffset = -font.width(styled(settings, chunk.text())) / 2f;
+            font.drawInBatch(styled(settings, chunk.text()), xOffset, 0f, color, settings.glow() > 0.05f,
                     pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
             pose.popPose();
         }
@@ -166,13 +169,13 @@ public final class WorldLyricsWorldRenderer {
             final float heroScale = 1.9f;
             final float regularScale = 1.0f;
             final float maxRowWidth = 240f;
-            final float gap = Math.max(3f, font.width(" "));
+            final float gap = Math.max(3f, font.width(styled(settings, " ")));
             float em = Math.max(1f, font.lineHeight);
             List<List<Integer>> rows = new java.util.ArrayList<>();
             rows.add(new java.util.ArrayList<>());
             float rowWidth = 0f;
             for (int i = 1; i < words.size(); i++) {
-                float width = font.width(words.get(i).text()) * regularScale;
+                float width = font.width(styled(settings, words.get(i).text())) * regularScale;
                 float nextWidth = rowWidth + (rows.get(rows.size() - 1).isEmpty() ? 0f : gap) + width;
                 if (nextWidth > maxRowWidth && !rows.get(rows.size() - 1).isEmpty()) {
                     rows.add(new java.util.ArrayList<>());
@@ -202,7 +205,7 @@ public final class WorldLyricsWorldRenderer {
                 float x;
                 float y;
                 if (i == 0) {
-                    x = -font.width(word.text()) * heroScale * 0.5f;
+                    x = -font.width(styled(settings, word.text())) * heroScale * 0.5f;
                     y = em * 0.62f;
                 } else {
                     int rowIndex = 0;
@@ -213,11 +216,11 @@ public final class WorldLyricsWorldRenderer {
                     }
                     List<Integer> row = rows.get(rowIndex);
                     float width = 0f;
-                    for (int index : row) width += font.width(words.get(index).text());
+                    for (int index : row) width += font.width(styled(settings, words.get(index).text()));
                     width += Math.max(0, row.size() - 1) * gap;
                     float cursor = -width * 0.5f;
                     for (int j = 0; j < itemIndex; j++)
-                        cursor += font.width(words.get(row.get(j)).text()) + gap;
+                        cursor += font.width(styled(settings, words.get(row.get(j)).text())) + gap;
                     x = cursor;
                     y = (-0.5f - rowIndex * 0.96f) * em;
                 }
@@ -234,7 +237,7 @@ public final class WorldLyricsWorldRenderer {
                 pose.pushPose();
                 pose.translate(x, y + (1f - eased) * 2.2f, 0f);
                 pose.scale(wordScale * pop, wordScale * pop, wordScale * pop);
-                font.drawInBatch(word.text(), 0f, 0f, color,
+                font.drawInBatch(styled(settings, word.text()), 0f, 0f, color,
                         settings.glow() > 0.05f, pose.last().pose(), buffers,
                         Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
                 pose.popPose();
@@ -259,7 +262,7 @@ public final class WorldLyricsWorldRenderer {
         pose.scale(-scale, -scale, scale);
         String text = line.line().text();
         int color = withAlpha(settings.activeColor(), line.opacity() * settings.opacity());
-        font.drawInBatch(text, -font.width(text) / 2f, line.verticalOffset(), color,
+        font.drawInBatch(styled(settings, text), -font.width(styled(settings, text)) / 2f, line.verticalOffset(), color,
                 settings.glow() > 0.05f, pose.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
         pose.popPose();
@@ -299,7 +302,7 @@ public final class WorldLyricsWorldRenderer {
         List<LyricsLine.WordTiming> words = active.words();
         String fullText = active.text();
         float baseScale = WORLD_TEXT_UNIT * settings.scale();
-        int spaceWidth = font.width(" ");
+        int spaceWidth = font.width(styled(settings, " "));
         float renderedTextWidth = measureWallTextWidth(font, fullText, words, spaceWidth);
         float fullWidth = renderedTextWidth * baseScale;
         long key = (((long) fullText.hashCode()) << 32) ^ active.index();
@@ -317,7 +320,7 @@ public final class WorldLyricsWorldRenderer {
 
         if (words.isEmpty()) {
             int color = withAlpha(settings.activeColor(), settings.opacity());
-            font.drawInBatch(fullText, -font.width(fullText) / 2f, 0f, color,
+            font.drawInBatch(styled(settings, fullText), -font.width(styled(settings, fullText)) / 2f, 0f, color,
                     settings.glow() > 0.05f, pose.last().pose(), buffers,
                     Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
         } else {
@@ -327,7 +330,7 @@ public final class WorldLyricsWorldRenderer {
             float[] widths = new float[words.size()];
             float totalWidth = 0f;
             for (int i = 0; i < words.size(); i++) {
-                widths[i] = font.width(words.get(i).text());
+                widths[i] = font.width(styled(settings, words.get(i).text()));
                 totalWidth += widths[i];
                 if (i + 1 < words.size()) totalWidth += spaceWidth;
             }
@@ -352,7 +355,7 @@ public final class WorldLyricsWorldRenderer {
                     pose.pushPose();
                     pose.translate(cursor, rise, 0f);
                     pose.scale(pulse, pulse, 1f);
-                    font.drawInBatch(word.text(), 0f, 0f, color,
+                    font.drawInBatch(styled(settings, word.text()), 0f, 0f, color,
                             settings.glow() > 0.05f, pose.last().pose(), buffers,
                             Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
                     pose.popPose();
@@ -366,10 +369,10 @@ public final class WorldLyricsWorldRenderer {
     private static float measureWallTextWidth(Font font, String fullText,
                                                 List<LyricsLine.WordTiming> words,
                                                 int spaceWidth) {
-        if (words.isEmpty()) return font.width(fullText);
+        if (words.isEmpty()) return font.width(styled(settings, fullText));
         float width = 0f;
         for (int i = 0; i < words.size(); i++) {
-            width += font.width(words.get(i).text());
+            width += font.width(styled(settings, words.get(i).text()));
             if (i + 1 < words.size()) width += spaceWidth;
         }
         return width;
@@ -404,11 +407,16 @@ public final class WorldLyricsWorldRenderer {
             float scale = WORLD_TEXT_UNIT * settings.scale() * chunk.scale();
             pose.scale(-scale, -scale, scale);
             int color = withAlpha(settings.accentColor(), chunk.opacity() * settings.opacity());
-            float xOffset = -font.width(chunk.text()) / 2f;
-            font.drawInBatch(chunk.text(), xOffset, 0f, color, settings.glow() > 0.05f,
+            float xOffset = -font.width(styled(settings, chunk.text())) / 2f;
+            font.drawInBatch(styled(settings, chunk.text()), xOffset, 0f, color, settings.glow() > 0.05f,
                     pose.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
             pose.popPose();
         }
+    }
+
+    /** Apply the selected Nebula font family to world-space lyric text. */
+    private static Component styled(LyricsStyleSettings settings, String text) {
+        return FontManager.styled(text, NebulaFont.byId(settings.font()));
     }
 
     private static int withAlpha(int argb, float opacity) {
