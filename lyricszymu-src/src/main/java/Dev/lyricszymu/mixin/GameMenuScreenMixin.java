@@ -22,7 +22,7 @@ public abstract class GameMenuScreenMixin {
    )
    private void lyricszymu$renderPauseBackdrop(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
       if (this.field_19319) {
-         Screen var6 = (Screen)this;
+         Screen var6 = (Screen)(Object)this;
          ZymuVanillaThemeRenderer.renderGameMenuBackdrop(var1, var6.width, var6.height);
       }
    }
