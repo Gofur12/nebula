@@ -18,7 +18,7 @@ public abstract class TitleScreenMixin {
       require = 0
    )
    private void lyricszymu$onTitleInit(CallbackInfo var1) {
-      ZymuTitleScreenRenderer.onInit((TitleScreen)this);
+      ZymuTitleScreenRenderer.onInit((TitleScreen)(Object)this);
    }
 
    @Inject(
@@ -28,7 +28,7 @@ public abstract class TitleScreenMixin {
       require = 0
    )
    private void lyricszymu$onTitleMouseClicked(MouseButtonEvent var1, boolean var2, CallbackInfoReturnable<Boolean> var3) {
-      if (var1 != null && ZymuTitleScreenRenderer.handleMouseClicked((TitleScreen)this, var1.x(), var1.y(), var1.button(), var1)) {
+      if (var1 != null && ZymuTitleScreenRenderer.handleMouseClicked((TitleScreen)(Object)this, var1.x(), var1.y(), var1.button(), var1)) {
          var3.setReturnValue(true);
       }
    }
@@ -41,7 +41,7 @@ public abstract class TitleScreenMixin {
    )
    private void lyricszymu$renderZymuBackground(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
       if (ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
-         ZymuTitleScreenRenderer.renderZymuBackground((TitleScreen)this, var1);
+         ZymuTitleScreenRenderer.renderZymuBackground((TitleScreen)(Object)this, var1);
          var5.cancel();
       }
    }
@@ -54,7 +54,7 @@ public abstract class TitleScreenMixin {
    )
    private void lyricszymu$renderTitleDashboard(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
       if (ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
-         ZymuTitleScreenRenderer.renderFullDashboard((TitleScreen)this, var1, var2, var3, var4);
+         ZymuTitleScreenRenderer.renderFullDashboard((TitleScreen)(Object)this, var1, var2, var3, var4);
          var5.cancel();
       }
    }
@@ -66,7 +66,7 @@ public abstract class TitleScreenMixin {
    )
    private void lyricszymu$renderPanoramaOverlay(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
       if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
-         ZymuTitleScreenRenderer.renderPanoramaOverlay((TitleScreen)this, var1, var2, var3, var4);
+         ZymuTitleScreenRenderer.renderPanoramaOverlay((TitleScreen)(Object)this, var1, var2, var3, var4);
       }
    }
 }
