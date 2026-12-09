@@ -1,6 +1,7 @@
 package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.music.lyrics.KineticLyricsHudRenderer;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
@@ -16,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Optional visual clean-up hooks. These affect only the local HUD renderer. */
 @Mixin(Gui.class)
 public abstract class GuiMixin {
+
+    @Inject(method = "render", at = @At("TAIL"))
+    private void nebula$renderKineticLyrics(GuiGraphics graphics, DeltaTracker tickCounter,
+                                            CallbackInfo ci) {
+        KineticLyricsHudRenderer.render(graphics);
+    }
+
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void nebula$customCrosshair(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {

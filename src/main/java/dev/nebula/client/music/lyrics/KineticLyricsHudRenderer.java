@@ -1,0 +1,87 @@
+package dev.nebula.client.music.lyrics;
+
+import dev.nebula.client.music.MusicHubController;
+import dev.nebula.client.music.MusicPlaybackClock;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import java.util.List;
+
+/** Native HUD adapter for the LyricsZymu KineticLyrics layout model. */
+public final class KineticLyricsHudRenderer {
+    private KineticLyricsHudRenderer() {}
+
+    public static void render(GuiGraphics graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.player == null || minecraft.level == null
+                || minecraft.options.hideGui || graphics == null) return;
+        MusicHubController hub = MusicHubController.get();
+        MusicPlaybackClock.Snapshot playback = hub.playbackClock().snapshot();
+        if (!playback.hasTrack()) return;
+        LyricsStyleSettings settings = hub.lyricsStyle();
+        if (settings == null || settings.style() != LyricsStyleSettings.Style.KINETIC) return;
+        KineticLyricsLayout.Frame frame = KineticLyricsLayout.sample(hub.lyricsTimeline(), settings);
+        if (frame.isEmpty()) return;
+
+        int guiWidth = graphics.guiWidth();
+        int guiHeight = graphics.guiHeight();
+        float scale = settings.scale();
+        float lineHeight = settings.textSize() * scale * 1.32f;
+        float totalHeight = Math.max(lineHeight, frame.lines().size() * lineHeight);
+        float baseY = switch (settings.position()) {
+            case TOP_LEFT, TOP_CENTER, TOP_RIGHT -> 18f;
+            case CENTER_LEFT, CENTER, CENTER_RIGHT -> (guiHeight - totalHeight) * 0.5f;
+            case BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT -> guiHeight - totalHeight - 34f;
+        };
+
+        graphics.pose().pushPose();
+        try {
+            graphics.pose().scale(scale, scale, 1f);
+            float inverseScale = 1f / scale;
+            float scaledWidth = guiWidth * inverseScale;
+            float scaledBaseY = baseY * inverseScale;
+            for (KineticLyricsLayout.LineFrame line : frame.lines()) {
+                if (line.line().text().isBlank()) continue;
+                float y = scaledBaseY + line.yOffset() * inverseScale;
+                float width = minecraft.font.width(line.line().text());
+                float x = switch (settings.position()) {
+                    case TOP_LEFT, CENTER_LEFT, BOTTOM_LEFT -> 14f * inverseScale;
+                    case TOP_RIGHT, CENTER_RIGHT, BOTTOM_RIGHT -> scaledWidth - width - 14f * inverseScale;
+                    default -> (scaledWidth - width) * 0.5f;
+                };
+                int color = line.active() ? settings.activeColor() : settings.inactiveColor();
+                drawWords(graphics, minecraft, line.words(), x, y, color,
+                        settings.opacity() * line.opacity(),
+                        line.active() && settings.glow() > 0f, settings.accentColor());
+            }
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    private static void drawWords(GuiGraphics graphics, Minecraft minecraft,
+                                  List<KineticLyricsLayout.WordFrame> words,
+                                  float x, float y, int color, float opacity,
+                                  boolean glow, int accentColor) {
+        if (words == null || words.isEmpty()) return;
+        float cursor = x;
+        for (KineticLyricsLayout.WordFrame word : words) {
+            float reveal = word.revealProgress();
+            if (reveal <= 0.01f) continue;
+            String value = word.text();
+            int wordWidth = minecraft.font.width(value + " ");
+            if (glow) {
+                graphics.drawString(minecraft.font, value, Math.round(cursor), Math.round(y),
+                        withAlpha(accentColor, opacity * reveal * 0.28f), false);
+            }
+            graphics.drawString(minecraft.font, value, Math.round(cursor), Math.round(y),
+                    withAlpha(color, opacity * reveal), true);
+            cursor += wordWidth;
+        }
+    }
+
+    private static int withAlpha(int argb, float opacity) {
+        int alpha = Math.max(0, Math.min(255, Math.round(((argb >>> 24) & 0xFF)
+                * Math.max(0f, Math.min(1f, opacity)))));
+        return (argb & 0x00FFFFFF) | (alpha << 24);
+    }
+}
