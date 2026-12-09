@@ -99,6 +99,39 @@ public final class MusicHubPage {
         int cy = y + 27;
         ui.text("Status: " + s.spotifyStatus(), x + 7, cy, Ui.DIM);
         cy += 20;
+        SpotifyApiClient.Playback playback = s.spotifyPlayback();
+        if (playback != null && playback.track() != null) {
+            SpotifyApiClient.Track now = playback.track();
+            ui.card(x + 3, cy, w - 10, 48, 7, true);
+            ui.musicArtwork(hub.spotifyArtwork(now), x + 8, cy + 4, 40);
+            ui.text(ui.fit(now.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
+            ui.text(ui.fit(now.artist(), w - 68), x + 55, cy + 21, Ui.DIM);
+            long durationMs = Math.max(1L, now.durationMs());
+            int percent = (int) Math.max(0L, Math.min(100L,
+                    playback.progressMs() * 100L / durationMs));
+            ui.text(percent + "% · " + duration(playback.progressMs()) + " / "
+                    + duration(now.durationMs()), x + 55, cy + 34, Ui.DIM);
+            cy += 52;
+            int bw = Math.max(48, (w - 24) / 3);
+            if (ui.button("music:spotify:previous", x + 4, cy, bw, 21, "Previous", false))
+                spotifyAction(hub.spotifyPrevious(playback.deviceId()), st, "Previous track");
+            if (ui.button("music:spotify:toggle", x + 8 + bw, cy, bw, 21,
+                    playback.playing() ? "Pause" : "Resume", true)) {
+                var action = playback.playing() ? hub.spotifyPause(playback.deviceId())
+                        : hub.spotifyResume(playback.deviceId());
+                spotifyAction(action, st, playback.playing() ? "Paused" : "Resumed");
+            }
+            if (ui.button("music:spotify:next", x + 12 + bw * 2, cy, bw, 21, "Next", false))
+                spotifyAction(hub.spotifyNext(playback.deviceId()), st, "Next track");
+            cy += 27;
+        } else {
+            ui.text("No active Spotify playback device.", x + 7, cy, Ui.DIM);
+            cy += 19;
+        }
+        if (!s.spotifyPlaybackError().isBlank()) {
+            ui.text(ui.fit(s.spotifyPlaybackError(), w - 16), x + 7, cy, 0xFFFF8D9B);
+            cy += 19;
+        }
         StringBuilder q = ui.textField("music:spotify:query", x + 4, cy, w - 86, 22, "Search Spotify tracks");
         if (ui.button("music:spotify:search", x + w - 82, cy, 78, 22, "Search", false) && !q.toString().isBlank())
             hub.searchSpotify(q.toString());
@@ -113,9 +146,28 @@ public final class MusicHubPage {
             ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
             ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
             ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
+            if (ui.button("music:spotify:play:" + t.id(), x + w - 66, cy + 13, 52, 22, "Play", true)) {
+                String deviceId = playback == null ? null : playback.deviceId();
+                spotifyAction(hub.spotifyPlay(deviceId, t), st, "Spotify playback");
+            }
             cy += 52;
         }
         ui.endScroll("scroll:music:spotify", x, sy, w, sh, cy + 4);
+    }
+
+    private static void spotifyAction(
+            java.util.concurrent.CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> action,
+            UiState state, String successMessage) {
+        action.whenComplete((result, failure) -> Minecraft.getInstance().execute(() -> {
+            if (failure != null) {
+                state.toast(successMessage + " failed: " + failure.getMessage(), true);
+            } else if (result == null || !result.success()) {
+                state.toast(successMessage + " failed: "
+                        + (result == null ? "No response from Spotify." : result.error()), true);
+            } else {
+                state.toast(successMessage + " requested.", false);
+            }
+        }));
     }
 
     private static String duration(long millis) {

@@ -529,6 +529,11 @@ public final class MusicHubController implements AutoCloseable {
         return synchronizeAfterSpotifyCommand(() -> spotify.pause(deviceId));
     }
 
+    /** Resumes Spotify Connect playback on the selected device without selecting a new track. */
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyResume(String deviceId) {
+        return synchronizeAfterSpotifyCommand(() -> spotify.play(deviceId, null));
+    }
+
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyNext(String deviceId) {
         return synchronizeAfterSpotifyCommand(() -> spotify.next(deviceId));
     }
