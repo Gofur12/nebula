@@ -171,7 +171,7 @@ public final class HelmetLayer extends RenderLayer<AvatarRenderState, PlayerMode
 
       ArrayList var24 = new ArrayList();
 
-      for (Entry var26 : var5.entrySet()) {
+      for (Entry var26 : (Set<Entry>)(Set)var5.entrySet()) {
          long var27 = (Long)var26.getKey();
          int var12 = (int)(var27 >> 40) - 1000;
          int var28 = (int)(var27 >> 20 & 1048575L) - 1000;
