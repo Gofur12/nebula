@@ -964,7 +964,6 @@ public class LyricsZymuScreen extends Screen {
       PERF("perf", "perf"),
       EXTRA("extra", "move"),
       EXTRA_HUD("extra_hud", "extra_hud"),
-      ZYMU_KEY("zymu_key", "zymu_key"),
       KEYS("keys", "keys"),
       SAVED("saved", "saved");
 
