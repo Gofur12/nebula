@@ -229,6 +229,10 @@ public final class LyricsPage {
         lyricsToggle(ui, cfg, "lyrics.display.caps", "All caps", cfg.lyricsAllCaps, left, row + step * 4, step);
         int opacityY = row + step * 5 + 2;
         if (opacityY + 22 > y + h) opacityY = y + h - 22;
+        ui.text("Opacity " + cfg.lyricsOpacity + "%", x + 3, opacityY, Ui.DIM);
+        int opacity = ui.slider("lyrics.display.opacity", x + 94, opacityY + 2, Math.max(50, w - 102),
+                cfg.lyricsOpacity, 20, 100);
+        if (opacity != cfg.lyricsOpacity) { cfg.lyricsOpacity = opacity; NebulaConfig.save(); }
         int glowY = Math.min(y + h - 2, opacityY + 24);
         if (glowY < y + h - 2) {
             ui.text("Glow strength " + cfg.lyricsGlowStrength + "%", x + 3, glowY, Ui.DIM);
@@ -241,7 +245,7 @@ public final class LyricsPage {
     private static void lyricsToggle(Ui ui, dev.nebula.client.config.NebulaConfig cfg, String id,
                                       String label, boolean value, int x, int y, int step) {
         ui.text(label, x, y + 2, Ui.TEXT);
-        int toggleX = x + 105;
+        int toggleX = x + 82;
         boolean next = ui.toggle(id, toggleX, y + 2, value);
         if (next != value) {
             switch (id) {
