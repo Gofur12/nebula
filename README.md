@@ -97,7 +97,7 @@ Keybinds: each module has an unbound key (toggle for the Auto modules and Trigge
 
 ### Not done in this round (explicitly postponed)
 
-Cosmetic render layers (wings, cape, ears, hats, tattoo, glasses, eyes glow, AfterSwing), Custom Sky variants, Cyberspace, fall shockwave, Soundfy, Lyrich, kill effect and the HUD Editor "Now Playing" / "Lyrics" elements. The "kalcer" cap assumption (culture/streetwear cap) applies when the hats are built.
+Cosmetic render layers (wings, cape, ears, hats, tattoo, glasses, eyes glow, AfterSwing), Custom Sky variants, Cyberspace, fall shockwave, Soundfy, and kill effect. The "kalcer" cap assumption (culture/streetwear cap) applies when the hats are built.
 
 ### Test status
 
