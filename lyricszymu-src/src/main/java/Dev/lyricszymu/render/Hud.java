@@ -2,7 +2,6 @@ package Dev.lyricszymu.render;
 
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
-import Dev.lyricszymu.gui.DynamicNotchStreamScreen;
 import Dev.lyricszymu.gui.UiSounds;
 import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
@@ -18,7 +17,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 public final class Hud {
    public static float beat;
    public static float intensity;
-   public static float skyIntensity;
    public static float focusA = 1.0F;
    private static boolean wasActive = true;
    private static long backAt = -1L;
@@ -80,8 +78,6 @@ public final class Hud {
          boolean var8 = var3.isPlaybackReady();
          boolean var9 = var7.enabled && var8;
          intensity = Anim.approach(intensity, var9 ? 1.0F : 0.0F, var9 ? 2.2F : 1.2F);
-         boolean var10 = var7.enabled && (var8 || var7.skyAlways);
-         skyIntensity = Anim.approach(skyIntensity, var10 ? 1.0F : 0.0F, var10 ? 2.2F : 1.2F);
          Lyrics var11 = var3.lyrics();
          long var12 = var3.position();
          Lyrics.Line var0;
@@ -152,9 +148,6 @@ public final class Hud {
                }
             }
 
-            if (!var2) {
-               StreamHudRenderer.renderWorld3D(var0, (MultiBufferSource)var1);
-            }
          }
       }
    }
@@ -200,8 +193,7 @@ public final class Hud {
             frame();
             if (Anim.frameId() != lastTopLayerFrame) {
                lastTopLayerFrame = Anim.frameId();
-               if (!(var2.screen instanceof DynamicNotchStreamScreen)) {
-                  if (!(var2.screen instanceof ChatScreen) || !TopBar.isChatHookActive()) {
+               if (!(var2.screen instanceof ChatScreen) || !TopBar.isChatHookActive() {
                      LZConfig var3 = ConfigManager.get();
                      if (var3.enabled && (var3.showTopBar || var3.showTopbarIsland)) {
                         AutoPerf.begin();
@@ -212,7 +204,6 @@ public final class Hud {
                            AutoPerf.end();
                         }
                      }
-                  }
                }
             }
          }

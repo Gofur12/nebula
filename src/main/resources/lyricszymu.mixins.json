@@ -12,7 +12,6 @@
     "PackRepositoryMixin",
     "PostChainAccessor",
     "PostPassAccessor",
-    "CustomCrosshairCompatMixin",
     "ClientPacketListenerAccessor",
     "PingDebugMonitorMixin",
     "ChatScreenMixin",

@@ -2,13 +2,10 @@ package Dev.lyricszymu.gui;
 
 import Dev.lyricszymu.LyricsZymu;
 import Dev.lyricszymu.app.Core;
-import Dev.lyricszymu.app.hud.SkyThumbs;
-import Dev.lyricszymu.app.sky.SkyPreset;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.render.Themes;
-import Dev.lyricszymu.streambridge.ZymuKeyValidator;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -741,239 +738,7 @@ public final class Ui {
       }
    }
 
-   public static class CosmeticGrid extends Ui.Widget {
-      private final String[] ids;
-      private final IntSupplier get;
-      private final IntConsumer set;
-      private static final float CW = 66.0F;
-      private static final float CH = 80.0F;
-      private static final float GAP = 6.0F;
-      private int cols = 1;
-      private final float[] hov;
-      private IntUnaryOperator badge;
 
-      public CosmeticGrid(String[] var1, IntSupplier var2, IntConsumer var3) {
-         this.ids = var1;
-         this.get = var2;
-         this.set = var3;
-         this.hov = new float[var1.length];
-      }
-
-      public Ui.CosmeticGrid badge(IntUnaryOperator var1) {
-         this.badge = var1;
-         return this;
-      }
-
-      @Override
-      protected boolean interactive() {
-         return true;
-      }
-
-      @Override
-      protected float measure(float var1) {
-         this.cols = Math.max(1, (int)((var1 + 6.0F) / 72.0F));
-         int var2 = (this.ids.length + this.cols - 1) / this.cols;
-         return var2 * 86.0F + 4.0F;
-      }
-
-      private float cellW() {
-         return (this.w - 6.0F * (this.cols - 1)) / this.cols;
-      }
-
-      @Override
-      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
-         float var9 = this.cellW();
-         int var10 = this.get.getAsInt();
-
-         for (int var11 = 0; var11 < this.ids.length; var11++) {
-            float var13 = var2 + this.x + var11 % this.cols * (var9 + 6.0F);
-            float var14 = var3 + this.y + var11 / this.cols * 86.0F;
-            if (Ui.isVisible(var14, 80.0F)) {
-               boolean var15 = Ui.inside(var4, var6, var13, var14, var9, 80.0F);
-               boolean var16 = var11 == var10;
-               this.hov[var11] = Anim.approach(this.hov[var11], var15 ? 1.0F : 0.0F, 14.0F);
-               int var17 = Col.lerp(ThemeRenderer.getSurfaceBg(), ThemeRenderer.getSurfaceHoverBg(), this.hov[var11]);
-               float var18 = ThemeRenderer.radius(8.0F, 2.5F);
-               Gfx.round(var1, var13, var14, var9, 80.0F, var18, Col.alpha(var17, var8));
-               if (ThemeRenderer.isTerminal() && !var16) {
-                  Gfx.roundOutline(var1, var13, var14, var9, 80.0F, var18, 0.5F, Col.alpha(ThemeRenderer.getBorder(), var8));
-               }
-
-               if (var16) {
-                  Gfx.roundOutline(var1, var13, var14, var9, 80.0F, ThemeRenderer.radius(8.0F, 2.5F), 1.4F, Col.alpha(ThemeRenderer.getAccent(), var8));
-               }
-
-               float var19 = Math.min(var9 - 12.0F, 56.0F);
-               float var20 = var13 + (var9 - var19) / 2.0F;
-               float var21 = var14 + 5.0F - this.hov[var11] * 1.5F;
-               if ("none".equals(this.ids[var11])) {
-                  Icons.draw(var1, "close", var20 + var19 / 2.0F, var21 + var19 / 2.0F, var19 * 0.45F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
-               } else {
-                  Gfx.image(
-                     var1, LyricsZymu.id("textures/gui/cosmetics/" + this.ids[var11] + ".png"), 128, 128, var20, var21, var19, var19, Col.alpha(-1, var8)
-                  );
-               }
-
-               int var12 = this.badge != null && !var16 ? this.badge.applyAsInt(var11) : 0;
-               if (var12 > 0) {
-                  Gfx.circle(var1, var13 + var9 - 9.0F, var14 + 9.0F, 6.0F, Col.alpha(Col.darken(ThemeRenderer.getAccent(), 0.35F), var8));
-                  Gfx.textCentered(var1, String.valueOf(var12), Ui.FB, var13 + var9 - 9.0F, var14 + 5.6F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
-               }
-
-               String var23 = Gfx.ellipsize(Ui.tr("lyricszymu.cosmetic." + this.ids[var11]), Ui.FB, 6.6F, var9 - 8.0F);
-               Gfx.textCentered(
-                  var1,
-                  var23,
-                  Ui.FB,
-                  var13 + var9 / 2.0F,
-                  var14 + 80.0F - 14.0F,
-                  6.6F,
-                  Col.alpha(var16 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8)
-               );
-            }
-         }
-      }
-
-      @Override
-      public boolean click(double var1, double var3, float var5, float var6) {
-         float var7 = this.cellW();
-
-         for (int var8 = 0; var8 < this.ids.length; var8++) {
-            float var9 = var5 + this.x + var8 % this.cols * (var7 + 6.0F);
-            float var10 = var6 + this.y + var8 / this.cols * 86.0F;
-            if (Ui.inside(var1, var3, var9, var10, var7, 80.0F)) {
-               this.set.accept(var8);
-               Ui.save();
-               UiSounds.play(UiSounds.CLICK, 1.0F + var8 % 5 * 0.02F);
-               return true;
-            }
-         }
-
-         return false;
-      }
-   }
-
-   public static class CosmeticSlots extends Ui.Widget {
-      private final IntFunction<String> idOf;
-      private final IntSupplier sel;
-      private final IntConsumer pick;
-      private final IntConsumer clear;
-      private final float[] hov = new float[5];
-      private static final float GAP = 6.0F;
-      private static final float H = 50.0F;
-
-      public CosmeticSlots(IntFunction<String> var1, IntSupplier var2, IntConsumer var3, IntConsumer var4) {
-         this.idOf = var1;
-         this.sel = var2;
-         this.pick = var3;
-         this.clear = var4;
-      }
-
-      @Override
-      protected boolean interactive() {
-         return true;
-      }
-
-      @Override
-      protected float measure(float var1) {
-         return 54.0F;
-      }
-
-      private float cw() {
-         return (this.w - 24.0F) / 5.0F;
-      }
-
-      @Override
-      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
-         float var9 = this.cw();
-         int var10 = this.sel.getAsInt();
-
-         for (int var11 = 0; var11 < 5; var11++) {
-            float var12 = var2 + this.x + var11 * (var9 + 6.0F);
-            float var13 = var3 + this.y;
-            boolean var14 = Ui.inside(var4, var6, var12, var13, var9, 50.0F);
-            boolean var15 = var11 == var10;
-            this.hov[var11] = Anim.approach(this.hov[var11], var14 ? 1.0F : 0.0F, 14.0F);
-            float var16 = ThemeRenderer.radius(8.0F, 2.5F);
-            Gfx.round(
-               var1,
-               var12,
-               var13,
-               var9,
-               50.0F,
-               var16,
-               Col.alpha(
-                  Col.lerp(var15 ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceBg(), ThemeRenderer.getSurfaceHoverBg(), this.hov[var11]), var8
-               )
-            );
-            if (var15) {
-               Gfx.roundOutline(var1, var12, var13, var9, 50.0F, var16, 1.4F, Col.alpha(ThemeRenderer.getAccent(), var8));
-            } else if (ThemeRenderer.isTerminal()) {
-               Gfx.roundOutline(var1, var12, var13, var9, 50.0F, var16, 0.5F, Col.alpha(ThemeRenderer.getBorder(), var8));
-            }
-
-            String var17 = this.idOf.apply(var11);
-            Gfx.text(
-               var1,
-               String.valueOf(var11 + 1),
-               Ui.FB,
-               var12 + 5.0F,
-               var13 + 4.0F,
-               6.4F,
-               Col.alpha(var15 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextMuted(), var8)
-            );
-            float var18 = Math.min(var9 - 18.0F, 34.0F);
-            float var19 = var12 + (var9 - var18) / 2.0F;
-            float var20 = var13 + 7.0F;
-            if ("none".equals(var17)) {
-               Gfx.textCentered(
-                  var1,
-                  "+",
-                  Ui.FB,
-                  var12 + var9 / 2.0F,
-                  var13 + 25.0F - 7.0F,
-                  13.0F,
-                  Col.alpha(var15 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8)
-               );
-            } else {
-               Gfx.image(var1, LyricsZymu.id("textures/gui/cosmetics/" + var17 + ".png"), 128, 128, var19, var20, var18, var18, Col.alpha(-1, var8));
-               boolean var21 = Ui.inside(var4, var6, var12 + var9 - 13.0F, var13 + 2.0F, 11.0F, 11.0F);
-               Gfx.circle(
-                  var1,
-                  var12 + var9 - 7.5F,
-                  var13 + 7.5F,
-                  5.0F,
-                  Col.alpha(var21 ? -2076566 : -12962736, var8 * (0.4F + 0.6F * Math.max(this.hov[var11], var15 ? 1.0F : 0.0F)))
-               );
-               Icons.draw(
-                  var1, "close", var12 + var9 - 7.5F, var13 + 7.5F, 5.0F, Col.alpha(-1, var8 * (0.4F + 0.6F * Math.max(this.hov[var11], var15 ? 1.0F : 0.0F)))
-               );
-            }
-         }
-      }
-
-      @Override
-      public boolean click(double var1, double var3, float var5, float var6) {
-         float var7 = this.cw();
-
-         for (int var8 = 0; var8 < 5; var8++) {
-            float var9 = var5 + this.x + var8 * (var7 + 6.0F);
-            float var10 = var6 + this.y;
-            if (Ui.inside(var1, var3, var9, var10, var7, 50.0F)) {
-               if (!"none".equals(this.idOf.apply(var8)) && Ui.inside(var1, var3, var9 + var7 - 13.0F, var10 + 2.0F, 11.0F, 11.0F)) {
-                  this.clear.accept(var8);
-               }
-
-               this.pick.accept(var8);
-               Ui.save();
-               UiSounds.play(UiSounds.CLICK, 1.0F + var8 * 0.03F);
-               return true;
-            }
-         }
-
-         return false;
-      }
-   }
 
    public static class Custom extends Ui.Widget {
       private final Function<Float, Float> height;
@@ -1391,122 +1156,6 @@ public final class Ui {
       }
    }
 
-   public static class SkyGrid extends Ui.Widget {
-      private final SkyPreset[] skies;
-      private final Supplier<SkyPreset> get;
-      private final Consumer<SkyPreset> set;
-      private static final float MINW = 92.0F;
-      private static final float GAP = 6.0F;
-      private int cols = 1;
-      private final float[] hov;
-
-      public SkyGrid(SkyPreset[] var1, Supplier<SkyPreset> var2, Consumer<SkyPreset> var3) {
-         this.skies = var1;
-         this.get = var2;
-         this.set = var3;
-         this.hov = new float[var1.length];
-      }
-
-      @Override
-      protected boolean interactive() {
-         return true;
-      }
-
-      private float cellW() {
-         return (this.w - 6.0F * (this.cols - 1)) / this.cols;
-      }
-
-      private float picH() {
-         return this.cellW() * 0.5625F;
-      }
-
-      private float cellH() {
-         return this.picH() + 14.0F;
-      }
-
-      @Override
-      protected float measure(float var1) {
-         this.cols = Math.max(2, (int)((var1 + 6.0F) / 98.0F));
-         this.w = var1;
-         int var2 = (this.skies.length + this.cols - 1) / this.cols;
-         return var2 * (this.cellH() + 6.0F) + 2.0F;
-      }
-
-      @Override
-      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
-         float var9 = this.cellW();
-         float var10 = this.picH();
-         float var11 = this.cellH();
-         SkyPreset var12 = this.get.get();
-
-         for (int var13 = 0; var13 < this.skies.length; var13++) {
-            float var14 = var2 + this.x + var13 % this.cols * (var9 + 6.0F);
-            float var15 = var3 + this.y + var13 / this.cols * (var11 + 6.0F);
-            if (Ui.isVisible(var15, var11)) {
-               boolean var16 = Ui.inside(var4, var6, var14, var15, var9, var11);
-               boolean var17 = this.skies[var13] == var12;
-               this.hov[var13] = Anim.approach(this.hov[var13], var16 ? 1.0F : 0.0F, 14.0F);
-               float var18 = -this.hov[var13] * 1.2F;
-               if (var17) {
-                  Gfx.glow(var1, var14, var15 + var18, var9, var10, 6.0F, 4.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.45F));
-               }
-
-               Gfx.round(var1, var14, var15 + var18, var9, var10, ThemeRenderer.radius(6.0F, 2.5F), Col.alpha(ThemeRenderer.getSurfaceAltBg(), var8));
-               SkyPreset var19 = this.skies[var13];
-               float var21 = var15 + var18;
-               int var22 = Math.round(var14);
-               int var23 = Math.round(var21);
-               int var24 = Math.round(var9);
-               int var25 = Math.round(var10);
-               SkyThumbs.draw(var1, var19, var22, var23, var24, var25, var8);
-               Gfx.roundOutline(
-                  var1,
-                  var14,
-                  var15 + var18,
-                  var9,
-                  var10,
-                  ThemeRenderer.radius(6.0F, 2.5F),
-                  var17 ? 1.3F : 0.5F,
-                  Col.alpha(
-                     var17 ? ThemeRenderer.getAccent() : (!ThemeRenderer.isTerminal() && !ThemeRenderer.isGlassTheme() ? 587202559 : ThemeRenderer.getBorder()),
-                     var8
-                  )
-               );
-               String var26 = Gfx.ellipsize(Ui.tr("lyricszymu.sky." + var19.name().toLowerCase(Locale.ROOT)), Ui.FB, 6.6F, var9 - 4.0F);
-               Gfx.text(
-                  var1,
-                  var26,
-                  Ui.FB,
-                  var14 + 1.0F,
-                  var15 + var18 + var10 + 3.5F,
-                  6.6F,
-                  Col.alpha(
-                     var17 ? ThemeRenderer.getTextPrimary() : Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), this.hov[var13]), var8
-                  )
-               );
-            }
-         }
-      }
-
-      @Override
-      public boolean click(double var1, double var3, float var5, float var6) {
-         float var7 = this.cellW();
-         float var8 = this.cellH();
-
-         for (int var9 = 0; var9 < this.skies.length; var9++) {
-            float var10 = var5 + this.x + var9 % this.cols * (var7 + 6.0F);
-            float var11 = var6 + this.y + var9 / this.cols * (var8 + 6.0F);
-            if (Ui.inside(var1, var3, var10, var11, var7, var8)) {
-               this.set.accept(this.skies[var9]);
-               Ui.save();
-               UiSounds.play(UiSounds.CLICK, 1.0F + var9 % 5 * 0.02F);
-               return true;
-            }
-         }
-
-         return false;
-      }
-   }
 
    public static class Slider extends Ui.Row {
       private final double min;
@@ -2020,6 +1669,8 @@ public final class Ui {
       }
    }
 
+   private static String normalizeKeyInput(String value) { return value == null ? "" : value.trim().toUpperCase(java.util.Locale.ROOT); }
+
    public static class ZymuKeyRow extends Ui.Row {
       private final Supplier<String> get;
       private final Consumer<String> set;
@@ -2153,7 +1804,7 @@ public final class Ui {
             return true;
          } else if (Ui.inside(var1, var3, var17, var10, var15, var11)) {
             String var21 = Minecraft.getInstance().keyboardHandler != null ? Minecraft.getInstance().keyboardHandler.getClipboard() : "";
-            String var20 = ZymuKeyValidator.normalizeKeyInput(var21);
+            String var20 = normalizeKeyInput(var21);
             if (!var20.isEmpty()) {
                this.set.accept(var20);
                if (this.onChange != null) {
@@ -2220,7 +1871,7 @@ public final class Ui {
                      if (var5 == 86 && var4) {
                         String var6 = Minecraft.getInstance().keyboardHandler.getClipboard();
                         String var7 = (this.all ? "" : var2) + (var6 == null ? "" : var6);
-                        this.set.accept(ZymuKeyValidator.normalizeKeyInput(var7));
+                        this.set.accept(normalizeKeyInput(var7));
                         this.all = false;
                         var3 = true;
                      } else {
@@ -2278,7 +1929,7 @@ public final class Ui {
                }
 
                if (var3.length() < 48) {
-                  this.set.accept(ZymuKeyValidator.normalizeKeyInput(var3 + var2));
+                  this.set.accept(normalizeKeyInput(var3 + var2));
                   if (this.onChange != null) {
                      this.onChange.run();
                   }

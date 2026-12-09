@@ -5,7 +5,6 @@ import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.render.ExtraHud;
 import Dev.lyricszymu.render.Gfx;
-import Dev.lyricszymu.render.StreamHudRenderer;
 import Dev.lyricszymu.render.TopBar;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
@@ -45,7 +44,6 @@ public class HudEditorScreen extends Screen {
    private float openT;
    private float sliderT = -1.0F;
    private float opacityPillHover;
-   private static final String[] STREAM_LABELS = new String[]{"Chat Stream", "Alert Donasi", "Badge !sr"};
 
    public HudEditorScreen(Screen var1) {
       super(Component.translatable("lyricszymu.editor.title"));
@@ -150,31 +148,6 @@ public class HudEditorScreen extends Screen {
 
       int var14 = ThemeRenderer.getAccent();
 
-      for (int var15 = 0; var15 < 3; var15++) {
-         float[] var16 = StreamHudRenderer.BOX[var15];
-         if (var16[2] > 1.0F && var16[3] > 1.0F) {
-            boolean var17 = !this.inDock(var2, var3) && Ui.inside(var2, var3, var16[0], var16[1], var16[2], var16[3]);
-            Gfx.roundOutline(
-               var1,
-               var16[0] - 2.0F,
-               var16[1] - 2.0F,
-               var16[2] + 4.0F,
-               var16[3] + 4.0F,
-               ThemeRenderer.radius(6.0F, 2.0F),
-               var17 ? 1.0F : 0.7F,
-               Col.alpha(var17 ? var14 : ThemeRenderer.getBorder(), var5 * (var17 ? 0.95F : 0.6F))
-            );
-            Gfx.text(
-               var1,
-               STREAM_LABELS[var15],
-               Ui.FB,
-               var16[0] + 2.0F,
-               Math.max(2.0F, var16[1] - 9.0F),
-               6.0F,
-               Col.alpha(var17 ? var14 : ThemeRenderer.getTextMuted(), var5 * 0.92F)
-            );
-         }
-      }
 
       float var76 = 16.0F;
       float var77 = Gfx.textWidth("Tata letak lirik 2D  \u00b7  seret untuk memindahkan", Ui.FB, 7.0F) + 20.0F;
@@ -190,23 +163,6 @@ public class HudEditorScreen extends Screen {
          var18 + (var76 - 7.0F) * 0.5F - 0.2F,
          7.0F,
          Col.alpha(-2299905, var5)
-      );
-      String var19 = "Opasitas Stream: " + Math.round(var6.streamHudOpacity * 100.0F) + "%";
-      float var20 = Gfx.textWidth(var19, Ui.FB, 6.8F) + 18.0F;
-      float var21 = this.width - var20 - 8.0F;
-      float var22 = 22.0F;
-      boolean var23 = Ui.inside(var2, var3, var21, var22, var20, var76);
-      this.opacityPillHover = Anim.approach(this.opacityPillHover, var23 ? 1.0F : 0.0F, 14.0F);
-      Gfx.roundGradient(var1, var21, var22, var20, var76, 8.0F, Col.alpha(-334819042, var5), Col.alpha(-267512281, var5));
-      Gfx.roundOutline(var1, var21, var22, var20, var76, 8.0F, 0.75F, Col.alpha(Col.lerp(-868528012, var14, this.opacityPillHover), var5));
-      Gfx.textCentered(
-         var1,
-         var19,
-         Ui.FB,
-         var21 + var20 * 0.5F,
-         var22 + (var76 - 6.8F) * 0.5F - 0.2F,
-         6.8F,
-         Col.alpha(Col.lerp(-2299905, var14, this.opacityPillHover * 0.65F), var5)
       );
       float var24 = clamp(var6.screenLyricsX, 0.05F, 0.95F) * this.width;
       float var25 = clamp(var6.screenLyricsY, 0.05F, 0.95F) * this.height;

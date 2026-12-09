@@ -1,8 +1,6 @@
 package Dev.lyricszymu.app.config;
 
 import Dev.lyricszymu.app.hud.Gfx;
-import Dev.lyricszymu.app.sky.SkyPreset;
-import Dev.lyricszymu.app.sky.WorldSky;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -134,7 +132,6 @@ public class Config {
       int fonts = Gfx.FONT_IDS.length;
       this.uiFont = Math.max(0, Math.min(fonts, this.uiFont));
       this.lyricsFont = Math.max(0, Math.min(fonts - 1, this.lyricsFont));
-      this.sky = Math.max(-1, Math.min(SkyPreset.values().length - 1, this.sky));
       this.skyStrength = Math.max(0.1F, Math.min(1.0F, this.skyStrength));
       this.weatherAmount = Math.max(0.0F, Math.min(2.0F, this.weatherAmount));
       this.lyricsSize = Math.max(0.6F, Math.min(4.0F, this.lyricsSize));
@@ -150,7 +147,6 @@ public class Config {
       this.skyPattern = Math.max(0.2F, Math.min(1.5F, this.skyPattern));
       this.skyLively = Math.max(0.0F, Math.min(1.0F, this.skyLively));
       this.skyBreath = Math.max(0.0F, Math.min(2.0F, this.skyBreath));
-      this.skyPalette = Math.max(-1, Math.min(WorldSky.PALETTES.length - 1, this.skyPalette));
       this.lyricsOffsetMs = Math.max(-5000, Math.min(5000, this.lyricsOffsetMs));
       this.lyricsStyle = Math.floorMod(this.lyricsStyle, 2);
       if (this.spotifyClientId == null) {
@@ -177,17 +173,10 @@ public class Config {
          this.usedCodes = new HashMap<>();
       }
 
-      if (this.sky >= 20 && this.sky <= SkyPreset.THUNDER.ordinal()) {
-         this.sky = SkyPreset.INFERNO.ordinal();
-      }
-
       if (this.menuModeVer < 2) {
          this.menuMode = 0;
          this.menuModeVer = 2;
       }
 
-      if (this.sky >= 0) {
-         this.lastSky = this.sky;
-      }
    }
 }

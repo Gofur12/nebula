@@ -3,7 +3,6 @@ package Dev.lyricszymu.app.lyrics;
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.app.hud.Island;
-import Dev.lyricszymu.app.sky.SkyPreset;
 import Dev.lyricszymu.app.util.Fx;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.lyrics.Lyrics;

@@ -1,6 +1,5 @@
 package Dev.lyricszymu.render;
 
-import Dev.lyricszymu.app.cosmetic.PhoneMenu;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.HudEditorScreen;
@@ -101,7 +100,7 @@ public final class CornerLzBadge {
                   if (var6.screen instanceof PauseScreen) {
                      var6.setScreen(new LyricsZymuScreen());
                   } else {
-                     PhoneMenu.open(var6);
+                     var6.setScreen(new LyricsZymuScreen());
                   }
 
                   return true;
