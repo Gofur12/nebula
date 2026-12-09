@@ -2,6 +2,8 @@ package dev.nebula.client.music;
 
 import dev.nebula.client.music.art.MusicTextureCache;
 import dev.nebula.client.music.lyrics.LyricsDocument;
+import dev.nebula.client.music.lyrics.LyricsPlaybackSnapshot;
+import dev.nebula.client.music.lyrics.LyricsTimeline;
 import dev.nebula.client.music.lyrics.LyricsService;
 import dev.nebula.client.music.lyrics.LyricsStyleSettings;
 import dev.nebula.client.music.spotify.SpotifyApiClient;
@@ -62,6 +64,19 @@ public final class MusicHubController implements AutoCloseable {
     /** Shared monotonic playback timeline; YouTube queue selection alone never starts it. */
     public MusicPlaybackClock playbackClock() {
         return playbackClock;
+    }
+
+    /** Builds a renderer-ready lyric frame from the shared provider playback clock. */
+    public LyricsPlaybackSnapshot lyricsPlaybackSnapshot(long transitionDurationMs) {
+        MusicPlaybackClock.Snapshot playback = playbackClock.snapshot();
+        return LyricsPlaybackSnapshot.sample(snapshot.lyrics(), playback.positionMs(),
+                transitionDurationMs);
+    }
+
+    /** Builds the active/previous/next lyric timeline using the same shared playback sample. */
+    public LyricsTimeline lyricsTimeline() {
+        MusicPlaybackClock.Snapshot playback = playbackClock.snapshot();
+        return LyricsTimeline.at(snapshot.lyrics(), playback.positionMs());
     }
 
     public LyricsStyleSettings lyricsStyle() {
@@ -370,11 +385,10 @@ public final class MusicHubController implements AutoCloseable {
         String trackKey = track.id() == null || track.id().isBlank()
                 ? (track.title() + "|" + track.artist()).toLowerCase(java.util.Locale.ROOT)
                 : track.id();
+        if (trackKey.equals(lyricsTrackKey)) return;
+        lyricsTrackKey = trackKey;
         long generation = lyricsRequestGeneration.incrementAndGet();
-        if (!trackKey.equals(lyricsTrackKey)) {
-            lyricsTrackKey = trackKey;
-            publish(old -> old.withLyrics(null));
-        }
+        publish(old -> old.withLyrics(null));
         lyrics.fetch(track.title(), track.artist(), track.durationMs())
                 .whenComplete((document, failure) -> {
                     if (!closed && lyricsRequestGeneration.get() == generation
