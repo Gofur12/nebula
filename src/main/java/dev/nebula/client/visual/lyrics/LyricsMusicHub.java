@@ -76,7 +76,7 @@ public final class LyricsMusicHub {
                 JsonObject body = new JsonObject();
                 body.add("context", context);
                 body.addProperty("query", query);
-                // Keep the search unfiltered so YouTube Music renderer changes do not hide valid tracks.
+                body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
@@ -119,8 +119,11 @@ public final class LyricsMusicHub {
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            connection.setRequestProperty("Accept", "*/*");
+            connection.setRequestProperty("Origin", "https://music.youtube.com");
+            connection.setRequestProperty("Referer", "https://music.youtube.com/");
             connection.setRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
+                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(json.getBytes(StandardCharsets.UTF_8));
             }
