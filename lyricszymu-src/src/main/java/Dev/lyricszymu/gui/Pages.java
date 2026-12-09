@@ -129,12 +129,6 @@ final class Pages {
          case STYLE:
             style(var3, var1);
             break;
-         case SKY:
-            sky(var3, var1);
-            break;
-         case COSMETICS:
-            cosmetics(var3, var1);
-            break;
          case DISPLAY:
             display(var3, var1);
             break;
@@ -146,9 +140,6 @@ final class Pages {
             break;
          case EXTRA_HUD:
             extraHud(var3, var1);
-            break;
-         case STREAM:
-            stream(var3, var1);
             break;
          case ZYMU_KEY:
             zymuKey(var3, var1);
@@ -1666,7 +1657,6 @@ final class Pages {
             .add(new Ui.KeyBind("key.lyricszymu.menu", null, Keys.openMenu))
             .add(new Ui.KeyBind("key.lyricszymu.player", null, Keys.openPlayer))
             .add(new Ui.KeyBind("key.lyricszymu.onoff", "lyricszymu.opt.toggle_key.desc", Keys.toggle))
-            .add(new Ui.KeyBind("key.lyricszymu.stream_toggle", null, Keys.toggleStreamOverlay))
             .add(new Ui.Toggle("lyricszymu.opt.media_keys", "lyricszymu.opt.media_keys.desc", () -> c().mediaKeys, var0x -> c().mediaKeys = var0x))
             .add(new Ui.KeyBind("key.lyricszymu.play_pause", null, Keys.playPause))
             .add(new Ui.KeyBind("key.lyricszymu.next", null, Keys.next))
