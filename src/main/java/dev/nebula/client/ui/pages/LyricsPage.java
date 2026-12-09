@@ -13,6 +13,7 @@ import dev.nebula.client.visual.lyrics.LyricsDocument;
 import dev.nebula.client.visual.lyrics.LyricsFetchState;
 import dev.nebula.client.visual.lyrics.LyricLine;
 import dev.nebula.client.visual.lyrics.LyricWord;
+import dev.nebula.client.visual.lyrics.ZymuPlaylistStore;
 
 /**
  * LyricsZymu-style player hub ported into Nebula's existing page slot.
@@ -286,7 +287,17 @@ public final class LyricsPage {
             LyricsMusicHub.searchYoutube(query.toString());
         }
         ui.text(ui.fit(LyricsMusicHub.status(), w - 8), x + 2, rowY + 31, Ui.DIM);
-        int listY = rowY + 49;
+        ZymuPlaylistStore playlists = ZymuPlaylistStore.get();
+        ZymuPlaylistStore.Playlist selected = playlists.selectedPlaylist();
+        int playlistY = rowY + 49;
+        if (ui.button("lyrics.ytmusic.playlist.cycle", x + 2, playlistY, Math.min(154, w - 8), 21,
+                selected == null ? "Playlist: none" : "Playlist: " + ui.fit(selected.name, 76), false)) {
+            playlists.cycleSelected();
+        }
+        if (ui.button("lyrics.ytmusic.playlist.create", x + Math.max(160, w - 104), playlistY, 100, 21, "+ New Playlist", false)) {
+            playlists.create("Playlist " + (playlists.playlistCount() + 1));
+        }
+        int listY = playlistY + 28;
         int rowH = 32;
         int visible = Math.max(0, (y + h - listY) / rowH);
         var results = LyricsMusicHub.youtubeResults();
@@ -296,8 +307,11 @@ public final class LyricsPage {
             ui.card(x + 2, ry, w - 4, 28, 6, false);
             ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
             ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
-            if (ui.button("lyrics.ytmusic.play." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) AndroidYoutubePlayer.play(track);
-            if (ui.button("lyrics.ytmusic.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) AndroidYoutubePlayer.enqueue(track);
+            if (ui.button("lyrics.ytmusic.play." + i, x + w - 160, ry + 3, 48, 21, "Play", true)) AndroidYoutubePlayer.play(track);
+            if (ui.button("lyrics.ytmusic.queue." + i, x + w - 108, ry + 3, 48, 21, "+Queue", false)) AndroidYoutubePlayer.enqueue(track);
+            if (ui.button("lyrics.ytmusic.save." + i, x + w - 56, ry + 3, 48, 21, "+PL", false)) {
+                playlists.addToSelected(track);
+            }
         }
         if (results.isEmpty() && !LyricsMusicHub.searching()) {
             ui.text("Hasil pencarian akan muncul di sini.", x + 2, listY + 5, Ui.DIM);
@@ -364,5 +378,21 @@ public final class LyricsPage {
             if (ui.button("lyrics.queue.add." + i, x + w - 62, ry + 3, 54, 21, "+Queue", true)) SpotifyPlaybackBridge.enqueueTrack(track);
         }
         if (tracks.isEmpty()) ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, listY + 5, Ui.DIM);
+
+        ZymuPlaylistStore store = ZymuPlaylistStore.get();
+        ZymuPlaylistStore.Playlist local = store.selectedPlaylist();
+        int localY = y + h - 54;
+        if (local != null) {
+            ui.text(ui.fit("LOCAL PLAYLIST · " + local.name + " · " + local.tracks.size() + " lagu", w - 8),
+                    x + 2, localY, Ui.TEXT);
+            if (ui.button("lyrics.queue.local.cycle", x + 2, localY + 16, 96, 22, "Next Playlist", false)) {
+                store.cycleSelected();
+            }
+            if (ui.button("lyrics.queue.local.delete", x + 104, localY + 16, 96, 22, "Delete List", false)) {
+                store.delete(local.id);
+            }
+        } else {
+            ui.text("Belum ada playlist lokal. Simpan lagu dengan +PL di tab YT Music.", x + 2, localY, Ui.DIM);
+        }
     }
 }
