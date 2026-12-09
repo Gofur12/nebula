@@ -3,7 +3,6 @@ package Dev.lyricszymu.mixin;
 import Dev.lyricszymu.gui.ZymuMenuRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.AbstractSelectionList.Entry;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.NetworkServerEntry;
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
@@ -45,7 +44,7 @@ public abstract class ZymuEntryListMixin {
       cancellable = true,
       require = 0
    )
-   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, Entry<?> var2, int var3, CallbackInfo var4) {
+   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, Object var2, int var3, CallbackInfo var4) {
       AbstractSelectionList var5 = (AbstractSelectionList)this;
       if (ZymuMenuRenderer.shouldStyleList(var5)) {
          ZymuMenuRenderer.drawEntrySelection(var1, var5, var2);
@@ -58,7 +57,7 @@ public abstract class ZymuEntryListMixin {
       at = {@At("HEAD")},
       require = 0
    )
-   private void lyricszymu$prepareEntryRender(GuiGraphics var1, int var2, int var3, float var4, Entry<?> var5, CallbackInfo var6) {
+   private void lyricszymu$prepareEntryRender(GuiGraphics var1, int var2, int var3, float var4, Object var5, CallbackInfo var6) {
       AbstractSelectionList var7 = (AbstractSelectionList)this;
       if (ZymuMenuRenderer.shouldStyleList(var7)
          && !(var5 instanceof WorldListEntry)
