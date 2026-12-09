@@ -2,12 +2,16 @@ name: Remap and re-decompile with Mojang names (optional)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - combat-migration-next
 
 permissions:
   contents: write
 
 jobs:
   decompile:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message != 'Add decompiled sources'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
