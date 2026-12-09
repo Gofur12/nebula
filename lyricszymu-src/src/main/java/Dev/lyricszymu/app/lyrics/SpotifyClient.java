@@ -73,9 +73,6 @@ public final class SpotifyClient {
             lastKey = key;
             remember(t.title, t.artist);
             Config cf = Core.cfg();
-            if (cf.skyShuffle && cf.sky >= 0) {
-               SkyPreset.shuffle();
-            }
          }
       } else {
          now = NowPlaying.EMPTY;

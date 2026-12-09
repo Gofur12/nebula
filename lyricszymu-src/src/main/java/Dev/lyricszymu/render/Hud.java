@@ -193,7 +193,7 @@ public final class Hud {
             frame();
             if (Anim.frameId() != lastTopLayerFrame) {
                lastTopLayerFrame = Anim.frameId();
-               if (!(var2.screen instanceof ChatScreen) || !TopBar.isChatHookActive() {
+               if (!(var2.screen instanceof ChatScreen) || !TopBar.isChatHookActive()) {
                      LZConfig var3 = ConfigManager.get();
                      if (var3.enabled && (var3.showTopBar || var3.showTopbarIsland)) {
                         AutoPerf.begin();

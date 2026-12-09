@@ -319,20 +319,7 @@ public class HudEditorScreen extends Screen {
             return true;
          }
       } else {
-         String var8 = "Opasitas Stream: " + Math.round(var7.streamHudOpacity * 100.0F) + "%";
-         float var9 = Gfx.textWidth(var8, Ui.FB, 6.8F) + 18.0F;
-         float var10 = this.width - var9 - 8.0F;
-         if (Ui.inside(var3, var5, var10, 22.0F, var9, 16.0F)) {
-            float var20 = var7.streamHudOpacity + 0.1F;
-            if (var20 > 1.02F) {
-               var20 = 0.3F;
-            }
-
-            var7.streamHudOpacity = Math.max(0.25F, Math.min(1.0F, Math.round(var20 * 20.0F) / 20.0F));
-            ConfigManager.save();
-            UiSounds.play(UiSounds.SLIDER, 1.08F);
-            return true;
-         } else if (ExtraHud.press(var3, var5, var1.button())) {
+         if (ExtraHud.press(var3, var5, var1.button())) {
             return true;
          } else if (Ui.inside(var3, var5, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH)) {
             this.dragging = 1;
