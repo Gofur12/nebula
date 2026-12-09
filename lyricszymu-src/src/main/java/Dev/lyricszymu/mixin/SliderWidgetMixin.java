@@ -22,7 +22,7 @@ public abstract class SliderWidgetMixin {
       require = 0
    )
    private void lyricszymu$renderZymuSlider(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
-      AbstractWidget var6 = (AbstractWidget)this;
+      AbstractWidget var6 = (AbstractWidget)(Object)this;
       if (ZymuVanillaThemeRenderer.shouldStyleWidget(var6)) {
          if (ZymuVanillaThemeRenderer.renderSlider(var1, var6, this.field_22753)) {
             var5.cancel();
