@@ -1462,7 +1462,7 @@ public final class NativeMusicHub {
       } catch (Throwable var14) {
       }
 
-      ArrayList<NativeMusicHub.Candidate> var11 = new ArrayList<>();
+      ArrayList<NativeAudioPlayer.NativeTrack> var11 = new ArrayList<>();
 
       for (NativeAudioPlayer.NativeTrack var13 : var9) {
          if (isAllowedCatalogResult(var0.query, var13)) {
