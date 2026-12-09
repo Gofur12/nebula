@@ -9,23 +9,18 @@ import Dev.lyricszymu.app.util.AutoPerf;
 import Dev.lyricszymu.config.ConfigManager;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
-import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class Core {
    public static final Logger LOG = LoggerFactory.getLogger("LyricsZymu");
    private static Config config = new Config();
-   private static final Matrix4f PHONE_MAT = new Matrix4f();
 
    private Core() {
    }
@@ -57,13 +52,12 @@ public final class Core {
          if (var1 == null) {
             return;
          }
-
          var1.clamp();
          var1.uiFont = Gfx.FONT_IDS.length;
          config = var1;
          saveConfig();
       } catch (Throwable var2) {
-         LOG.warn("[LyricsZymu] Could not load the sky part of the profile", var2);
+         LOG.warn("[LyricsZymu] Could not load profile", var2);
       }
    }
 
@@ -85,19 +79,12 @@ public final class Core {
       config.clamp();
       config.uiFont = Gfx.FONT_IDS.length;
       saveConfig();
-      HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, var0 -> (var1, var2) -> {
-         if (!PhoneMenu.pointerShown()) {
-            var0.render(var1, var2);
-         }
-      });
       HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, GlassHotbar::wrap);
       ClientTickEvents.END_CLIENT_TICK.register(Core::tick);
-      ClientTickEvents.START_CLIENT_TICK.register(PhoneMenu::startTick);
    }
 
    private static void tick(Minecraft var0) {
-      if (!ConfigManager.get().enabled) {
-      } else {
+      if (ConfigManager.get().enabled) {
          SpotifyClient.tick();
          AutoPerf.tick(var0);
       }
