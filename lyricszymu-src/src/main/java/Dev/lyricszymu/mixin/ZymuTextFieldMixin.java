@@ -5,6 +5,7 @@ import Dev.lyricszymu.gui.theme.ZymuVanillaThemeRenderer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -14,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ZymuTextFieldMixin {
    @Shadow
    private boolean field_2095;
+
+   @Invoker("isEditable")
+   protected abstract boolean lyricszymu$invokeIsEditable();
    private boolean lyricszymu$savedDrawsBg;
    private boolean lyricszymu$overrodeBg;
 
@@ -30,7 +34,7 @@ public abstract class ZymuTextFieldMixin {
             this.lyricszymu$savedDrawsBg = true;
             this.lyricszymu$overrodeBg = true;
             this.field_2095 = false;
-            ZymuVanillaThemeRenderer.renderTextFieldBg(var1, var6.getX(), var6.getY(), var6.getWidth(), var6.getHeight(), var6.isFocused(), var6.isEditable());
+            ZymuVanillaThemeRenderer.renderTextFieldBg(var1, var6.getX(), var6.getY(), var6.getWidth(), var6.getHeight(), var6.isFocused(), this.lyricszymu$invokeIsEditable());
          }
       }
    }
