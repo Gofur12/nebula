@@ -1,5 +1,7 @@
 package dev.nebula.client.ui.pages;
 
+import dev.nebula.client.config.NebulaConfig;
+
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.visual.lyrics.LyricsMusicHub;
