@@ -172,8 +172,8 @@ public final class AndroidYoutubePlayer {
             previous = player;
             player = null;
             currentTrack = track;
-            title = track.title();
-            artist = track.artist();
+            title = safeLabel(track.title(), "Unknown track");
+            artist = safeLabel(track.artist(), "Unknown artist");
             available = false;
             status = "Resolving YouTube audio…";
             playing = false;
@@ -244,8 +244,8 @@ public final class AndroidYoutubePlayer {
                                     return null;
                                 }
                                 player = next;
-                                title = track.title();
-                                artist = track.artist();
+                                title = safeLabel(track.title(), "Unknown track");
+                                artist = safeLabel(track.artist(), "Unknown artist");
                                 playing = true;
                                 status = "Playing · YouTube Music";
                                 available = true;
@@ -419,6 +419,12 @@ public final class AndroidYoutubePlayer {
 
     private static boolean validVideoId(String videoId) {
         return videoId != null && videoId.trim().matches("[A-Za-z0-9_-]{11}");
+    }
+
+    private static String safeLabel(String value, String fallback) {
+        if (value == null || value.isBlank()) return fallback;
+        String clean = value.replaceAll("[\\\\p{Cntrl}]", " ").trim();
+        return clean.length() > 160 ? clean.substring(0, 160) : clean;
     }
 
     private static String safe(Throwable error) {
