@@ -1174,6 +1174,20 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static void openBrowser(String url) {
+        // Zalith/Android does not always route Minecraft's desktop URL opener to a browser.
+        // Try Android's VIEW intent first; HTTPS is routed to the user's default browser.
+        try {
+            Process process = new ProcessBuilder("am", "start", "-a", "android.intent.action.VIEW",
+                    "-c", "android.intent.category.BROWSABLE", "-d", url)
+                    .redirectErrorStream(true).start();
+            if (process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+                    && process.exitValue() == 0) {
+                status = "Browser dibuka · lanjutkan login Spotify";
+                return;
+            }
+        } catch (Throwable ignored) { }
+
+        // Desktop and launcher fallback.
         try {
             Class<?> utilClass = Class.forName("net.minecraft.util.Util");
             Object operatingSystem = null;
@@ -1187,12 +1201,20 @@ public final class SpotifyPlaybackBridge {
                 for (java.lang.reflect.Method method : operatingSystem.getClass().getMethods()) {
                     if (!method.getName().equals("open") || method.getParameterCount() != 1) continue;
                     Class<?> parameter = method.getParameterTypes()[0];
-                    if (parameter == String.class) { method.invoke(operatingSystem, url); return; }
-                    if (parameter == URI.class) { method.invoke(operatingSystem, URI.create(url)); return; }
+                    if (parameter == String.class) {
+                        method.invoke(operatingSystem, url);
+                        status = "Browser dibuka · lanjutkan login Spotify";
+                        return;
+                    }
+                    if (parameter == URI.class) {
+                        method.invoke(operatingSystem, URI.create(url));
+                        status = "Browser dibuka · lanjutkan login Spotify";
+                        return;
+                    }
                 }
             }
         } catch (Throwable ignored) { }
-        status = "Buka URL login Spotify: " + url;
+        status = "Browser tidak bisa dibuka otomatis. URL login: " + url;
     }
 
     private static Map<String, String> parseQuery(String target) {
