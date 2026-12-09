@@ -1174,47 +1174,75 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static void openBrowser(String url) {
-        // Zalith/Android does not always route Minecraft's desktop URL opener to a browser.
-        // Try Android's VIEW intent first; HTTPS is routed to the user's default browser.
+        if (url == null || url.isBlank()) {
+            status = "URL login Spotify kosong";
+            return;
+        }
+        URI target;
         try {
-            Process process = new ProcessBuilder("am", "start", "-a", "android.intent.action.VIEW",
-                    "-c", "android.intent.category.BROWSABLE", "-d", url)
+            target = URI.create(url);
+            if (!"https".equalsIgnoreCase(target.getScheme())
+                    || !"accounts.spotify.com".equalsIgnoreCase(target.getHost())) {
+                status = "URL login Spotify tidak valid";
+                return;
+            }
+        } catch (IllegalArgumentException invalid) {
+            status = "URL login Spotify tidak valid";
+            return;
+        }
+
+        // Use Minecraft's platform opener first. This is the supported cross-platform
+        // route and lets the active launcher handle Android as well as desktop systems.
+        for (String className : new String[]{"net.minecraft.Util", "net.minecraft.util.Util"}) {
+            try {
+                Class<?> utilClass = Class.forName(className);
+                Object platform = null;
+                for (java.lang.reflect.Method method : utilClass.getMethods()) {
+                    if ((method.getName().equals("getPlatform")
+                            || method.getName().equals("getOperatingSystem"))
+                            && method.getParameterCount() == 0) {
+                        platform = method.invoke(null);
+                        if (platform != null) break;
+                    }
+                }
+                if (platform == null) continue;
+                for (java.lang.reflect.Method method : platform.getClass().getMethods()) {
+                    if (!method.getName().equals("openUri") && !method.getName().equals("open")) continue;
+                    if (method.getParameterCount() != 1) continue;
+                    Class<?> parameter = method.getParameterTypes()[0];
+                    if (parameter == URI.class) method.invoke(platform, target);
+                    else if (parameter == String.class) method.invoke(platform, url);
+                    else continue;
+                    status = "Browser dibuka · lanjutkan login Spotify";
+                    return;
+                }
+            } catch (Throwable ignored) { }
+        }
+
+        // Standard desktop JVM fallback.
+        try {
+            if (java.awt.Desktop.isDesktopSupported()
+                    && java.awt.Desktop.getDesktop().isSupported(java.awt.Desktop.Action.BROWSE)) {
+                java.awt.Desktop.getDesktop().browse(target);
+                status = "Browser dibuka · lanjutkan login Spotify";
+                return;
+            }
+        } catch (Throwable ignored) { }
+
+        // Android/Zalith fallback when the platform opener is unavailable.
+        try {
+            Process process = new ProcessBuilder("am", "start", "-a",
+                    "android.intent.action.VIEW", "-c",
+                    "android.intent.category.BROWSABLE", "-d", url)
                     .redirectErrorStream(true).start();
-            if (process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            if (process.waitFor(8, java.util.concurrent.TimeUnit.SECONDS)
                     && process.exitValue() == 0) {
                 status = "Browser dibuka · lanjutkan login Spotify";
                 return;
             }
         } catch (Throwable ignored) { }
 
-        // Desktop and launcher fallback.
-        try {
-            Class<?> utilClass = Class.forName("net.minecraft.util.Util");
-            Object operatingSystem = null;
-            for (java.lang.reflect.Method method : utilClass.getDeclaredMethods()) {
-                if (method.getName().equals("getOperatingSystem") && method.getParameterCount() == 0) {
-                    operatingSystem = method.invoke(null);
-                    break;
-                }
-            }
-            if (operatingSystem != null) {
-                for (java.lang.reflect.Method method : operatingSystem.getClass().getMethods()) {
-                    if (!method.getName().equals("open") || method.getParameterCount() != 1) continue;
-                    Class<?> parameter = method.getParameterTypes()[0];
-                    if (parameter == String.class) {
-                        method.invoke(operatingSystem, url);
-                        status = "Browser dibuka · lanjutkan login Spotify";
-                        return;
-                    }
-                    if (parameter == URI.class) {
-                        method.invoke(operatingSystem, URI.create(url));
-                        status = "Browser dibuka · lanjutkan login Spotify";
-                        return;
-                    }
-                }
-            }
-        } catch (Throwable ignored) { }
-        status = "Browser tidak bisa dibuka otomatis. URL login: " + url;
+        status = "Tidak bisa membuka browser otomatis. Buka URL login Spotify secara manual: " + url;
     }
 
     private static Map<String, String> parseQuery(String target) {
