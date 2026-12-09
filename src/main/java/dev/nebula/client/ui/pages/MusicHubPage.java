@@ -231,21 +231,101 @@ public final class MusicHubPage {
 
     private static void styles(Ui ui, MusicHubController hub, int x, int y, int w, int h) {
         LyricsStyleSettings current = hub.lyricsStyle();
-        ui.text("Lyrics visual style", x + 6, y + 4, Ui.TEXT);
-        int cy = y + 25;
-        for (LyricsStyleSettings.Style style : LyricsStyleSettings.Style.values()) {
-            boolean selected = current.style() == style;
-            if (ui.button("music:style:" + style.name(), x + 4, cy, w - 12, 22,
-                    style.sourceName() + (selected ? "  ✓" : ""), selected)) {
-                hub.setLyricsStyle(new LyricsStyleSettings(style, current.font(), current.textSize(),
+        ui.text("Lyrics visual style", x + 6, y + 3, Ui.TEXT);
+        int cy = y + 22;
+        int gap = 4;
+        int colW = Math.max(40, (w - 18) / 2);
+        LyricsStyleSettings.Style[] styles = LyricsStyleSettings.Style.values();
+        for (int i = 0; i < styles.length; i++) {
+            LyricsStyleSettings.Style style = styles[i];
+            int col = i % 2;
+            int row = i / 2;
+            if (ui.button("music:style:" + style.name(), x + 4 + col * (colW + gap),
+                    cy + row * 24, colW, 21, style.sourceName(), current.style() == style)) {
+                current = new LyricsStyleSettings(style, current.font(), current.textSize(),
                         current.activeColor(), current.inactiveColor(), current.accentColor(),
                         current.opacity(), current.glow(), current.animated(), current.transitionSpeed(),
-                        current.position(), current.scale(), current.extraEffects()));
-                current = hub.lyricsStyle();
+                        current.position(), current.scale(), current.extraEffects());
+                hub.setLyricsStyle(current);
             }
-            cy += 26;
-            if (cy > y + h - 20) break;
         }
-        ui.text("Selected: " + current.style().sourceName(), x + 6, y + h - 16, Ui.DIM);
+        cy += 4 * 24 + 3;
+        ui.text("Text size: " + Math.round(current.textSize()), x + 6, cy, Ui.DIM);
+        cy += 13;
+        float size = ui.slider("music:style:size", x + 7, cy, w - 24,
+                Math.round(current.textSize()), 8, 48);
+        cy += 18;
+        ui.text("Opacity: " + Math.round(current.opacity() * 100) + "%", x + 6, cy, Ui.DIM);
+        cy += 13;
+        int opacity = ui.slider("music:style:opacity", x + 7, cy, w - 24,
+                Math.round(current.opacity() * 100), 10, 100);
+        cy += 18;
+        ui.text("Glow: " + Math.round(current.glow() * 100) + "%", x + 6, cy, Ui.DIM);
+        cy += 13;
+        int glow = ui.slider("music:style:glow", x + 7, cy, w - 24,
+                Math.round(current.glow() * 100), 0, 200);
+        cy += 18;
+        ui.text("Transition: " + String.format(java.util.Locale.ROOT, "%.1fx", current.transitionSpeed()),
+                x + 6, cy, Ui.DIM);
+        cy += 13;
+        int speed = ui.slider("music:style:speed", x + 7, cy, w - 24,
+                Math.round(current.transitionSpeed() * 10), 1, 40);
+        cy += 18;
+        ui.text("Scale: " + Math.round(current.scale() * 100) + "%", x + 6, cy, Ui.DIM);
+        cy += 13;
+        int scale = ui.slider("music:style:scale", x + 7, cy, w - 24,
+                Math.round(current.scale() * 100), 50, 200);
+        cy += 19;
+        int half = Math.max(42, (w - 22) / 2);
+        if (ui.button("music:style:position", x + 4, cy, half, 21,
+                "Position: " + current.position().name().replace('_', ' '), false)) {
+            LyricsStyleSettings.Position[] values = LyricsStyleSettings.Position.values();
+            current = copyStyle(current, current.style(), current.textSize(), current.opacity(),
+                    current.glow(), current.transitionSpeed(), current.scale(),
+                    values[(current.position().ordinal() + 1) % values.length],
+                    current.animated(), current.extraEffects(), current.activeColor(),
+                    current.inactiveColor(), current.accentColor());
+        }
+        if (ui.button("music:style:palette", x + 10 + half, cy, half, 21, "Color palette", false)) {
+            int[][] palettes = {
+                    {0xFFFFFFFF, 0xFFB8B8C8, 0xFFB56CFF},
+                    {0xFFFFE8A3, 0xFFB9A9D8, 0xFFFF77C8},
+                    {0xFFB8F7FF, 0xFF8499B8, 0xFF62D9FF},
+                    {0xFFFFB8B8, 0xFFC2A6B8, 0xFFFF6B86}
+            };
+            int currentPalette = 0;
+            for (int i = 0; i < palettes.length; i++)
+                if (current.activeColor() == palettes[i][0]) currentPalette = i;
+            int[] next = palettes[(currentPalette + 1) % palettes.length];
+            current = copyStyle(current, current.style(), current.textSize(), current.opacity(),
+                    current.glow(), current.transitionSpeed(), current.scale(), current.position(),
+                    current.animated(), current.extraEffects(), next[0], next[1], next[2]);
+        }
+        cy += 24;
+        if (ui.button("music:style:animated", x + 4, cy, half, 21,
+                "Animation: " + (current.animated() ? "ON" : "OFF"), current.animated()))
+            current = copyStyle(current, current.style(), current.textSize(), current.opacity(),
+                    current.glow(), current.transitionSpeed(), current.scale(), current.position(),
+                    !current.animated(), current.extraEffects(), current.activeColor(),
+                    current.inactiveColor(), current.accentColor());
+        if (ui.button("music:style:effects", x + 10 + half, cy, half, 21,
+                "Extra FX: " + (current.extraEffects() ? "ON" : "OFF"), current.extraEffects()))
+            current = copyStyle(current, current.style(), current.textSize(), current.opacity(),
+                    current.glow(), current.transitionSpeed(), current.scale(), current.position(),
+                    current.animated(), !current.extraEffects(), current.activeColor(),
+                    current.inactiveColor(), current.accentColor());
+        current = copyStyle(current, current.style(), size, opacity / 100f, glow / 100f,
+                speed / 10f, scale / 100f, current.position(), current.animated(),
+                current.extraEffects(), current.activeColor(), current.inactiveColor(), current.accentColor());
+        hub.setLyricsStyle(current);
+        ui.text("Active: " + current.style().sourceName(), x + 6, y + h - 15, Ui.DIM);
+    }
+
+    private static LyricsStyleSettings copyStyle(LyricsStyleSettings base,
+            LyricsStyleSettings.Style style, float size, float opacity, float glow,
+            float speed, float scale, LyricsStyleSettings.Position position,
+            boolean animated, boolean extraEffects, int active, int inactive, int accent) {
+        return new LyricsStyleSettings(style, base.font(), size, active, inactive, accent,
+                opacity, glow, animated, speed, position, scale, extraEffects);
     }
 }
