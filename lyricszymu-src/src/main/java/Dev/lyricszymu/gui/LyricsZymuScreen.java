@@ -393,6 +393,8 @@ public class LyricsZymuScreen extends Screen {
       LZConfig var1 = ConfigManager.get();
       if (var1 == null) {
          return LZConfig.UiFrameTheme.DEFAULT;
+      } else if (this.tab == LyricsZymuScreen.Tab.STREAM) {
+         return var1.streamFrame();
       } else {
          return this.tab != LyricsZymuScreen.Tab.EXTRA_HUD && this.tab != LyricsZymuScreen.Tab.EXTRA ? LZConfig.UiFrameTheme.DEFAULT : var1.extraHubFrame();
       }
@@ -960,10 +962,13 @@ public class LyricsZymuScreen extends Screen {
       PRESETS("presets", "themes"),
       LYRICS("lyrics", "lyrics"),
       STYLE("style", "style"),
+      SKY("sky", "sky"),
+      COSMETICS("cosmetics", "cosmetic"),
       DISPLAY("display", "display"),
       PERF("perf", "perf"),
       EXTRA("extra", "move"),
       EXTRA_HUD("extra_hud", "extra_hud"),
+      STREAM("stream", "stream"),
       ZYMU_KEY("zymu_key", "zymu_key"),
       KEYS("keys", "keys"),
       SAVED("saved", "saved");
