@@ -14,12 +14,6 @@ repositories {
     // Fabric artifacts are resolved through the Loom plugin repositories.
 }
 
-sourceSets {
-    main {
-        java.srcDir("lyricszymu-src/src/main/java")
-    }
-}
-
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     // Official Mojang mappings (1.21.11 is the last version that also has Yarn,
@@ -31,9 +25,6 @@ dependencies {
 }
 
 processResources {
-    from("lyricszymu-src/src/main/resources") {
-        exclude "fabric.mod.json"
-    }
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
         expand "version": inputs.properties.version
