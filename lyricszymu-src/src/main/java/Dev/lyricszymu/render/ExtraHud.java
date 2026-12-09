@@ -3,7 +3,6 @@ package Dev.lyricszymu.render;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.CoverArt;
-import Dev.lyricszymu.gui.DynamicNotchStreamScreen;
 import Dev.lyricszymu.gui.HudEditorScreen;
 import Dev.lyricszymu.gui.Icons;
 import Dev.lyricszymu.gui.Ui;
@@ -16,7 +15,6 @@ import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.AppVolume;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.Track;
-import Dev.lyricszymu.streambridge.StreamBridgeManager;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -41,9 +39,6 @@ public final class ExtraHud {
    public static final int KEYS = 0;
    public static final int CPS = 1;
    public static final int PLAYER = 2;
-   public static final int STREAM_CHAT = 3;
-   public static final int STREAM_ALERT = 4;
-   public static final int STREAM_REQUESTER = 5;
    public static final int EXTRA_HUD = 6;
    public static final int EXTRA_PLAYER_STATUS = 7;
    public static final int EXTRA_ARMOR = 8;
@@ -95,8 +90,6 @@ public final class ExtraHud {
    private static final float[] SEEK;
    private static final float[] VOL;
    private static final float[][] BTN;
-   private static final float[] BOX_STREAM_TOGGLE = new float[4];
-   private static final float[] BOX_STREAM_GEAR = new float[4];
    private static final Object[] NO_ARGS = new Object[0];
    private static final float KEYS_UNIT_W;
    private static int cachedCpsL = -1;
@@ -262,21 +255,11 @@ public final class ExtraHud {
       LZConfig var3 = ConfigManager.get();
       if (var3.enabled && var2.level != null && var2.player != null && !var2.options.hideGui && !Hud.hideForScreenshot) {
          boolean var4 = chatOpen();
-         boolean var5 = var4 && var3.streamQuickToggleButton && StreamBridgeManager.get().isActivated();
-         boolean var6 = var2.screen instanceof DynamicNotchStreamScreen var7 && var7.isChatStyleTabActive();
-         boolean var21 = var6
-            || StreamBridgeManager.get().isActivated()
-               && var3.streamBridgeEnabled
-               && (var3.streamChatHud || var3.streamAlertBanner || var3.streamRequesterBadge);
          boolean var22 = var3.extraHudEnabled && (var3.extraHudCoordsEnabled || var3.extraHudHeldItemEnabled);
          boolean var9 = var3.extraHudEnabled && var3.extraHudPlayerStatusEnabled;
          boolean var10 = var3.extraHudEnabled && var3.extraHudArmorEnabled;
          boolean var11 = var3.lzCornerBadge;
-         if (!var3.hudKeys && !var3.hudCps && !var3.hudPlayer && !var22 && !var9 && !var10 && !var21 && !var5 && !var11) {
-            BOX_STREAM_TOGGLE[2] = 0.0F;
-            BOX_STREAM_TOGGLE[3] = 0.0F;
-            BOX_STREAM_GEAR[2] = 0.0F;
-            BOX_STREAM_GEAR[3] = 0.0F;
+         if (!var3.hudKeys && !var3.hudCps && !var3.hudPlayer && !var22 && !var9 && !var10 && !var11) {
             BOX[3][2] = 0.0F;
             BOX[3][3] = 0.0F;
             BOX[4][2] = 0.0F;
@@ -335,13 +318,8 @@ public final class ExtraHud {
                   CornerLzBadge.BOX[3] = 0.0F;
                }
 
-               if (var21) {
-                  StreamHudRenderer.render2D(var0, var3, false, var4);
-               }
 
-               if (var5) {
-                  renderStreamQuickToggle(var0, var3, var12, var14);
-               } else {
+else {
                   BOX_STREAM_TOGGLE[2] = 0.0F;
                   BOX_STREAM_TOGGLE[3] = 0.0F;
                   BOX_STREAM_GEAR[2] = 0.0F;
@@ -376,44 +354,6 @@ public final class ExtraHud {
       }
    }
 
-   private static void renderStreamQuickToggle(GuiGraphics var0, LZConfig var1, double var2, double var4) {
-      UiTheme var6 = ThemeRenderer.getTheme();
-      boolean var7 = var1.streamBridgeEnabled;
-      String var8 = var7 ? "STREAM ON" : "STREAM OFF";
-      String var9 = font();
-      float var10 = 6.6F;
-      float var11 = 18.0F;
-      float var12 = 18.0F;
-      float var13 = 4.0F;
-      float var14 = Gfx.textWidth(var8, Ui.FB, var10) + 24.0F;
-      float var15 = var0.guiWidth();
-      float var16 = var0.guiHeight();
-      float var17 = var15 - var14 - var13 - var12 - 8.0F;
-      float var18 = var16 - var11 - 22.0F;
-      float var19 = rad(ThemeRenderer.radius(var11 * 0.5F, 3.0F));
-      BOX_STREAM_TOGGLE[0] = var17;
-      BOX_STREAM_TOGGLE[1] = var18;
-      BOX_STREAM_TOGGLE[2] = var14;
-      BOX_STREAM_TOGGLE[3] = var11;
-      boolean var20 = Gfx_inside(var2, var4, BOX_STREAM_TOGGLE);
-      if (!Gfx.isUltraPerf() && var7) {
-         Gfx.glow(var0, var17, var18, var14, var11, var19, 3.5F, Col.alpha(ThemeRenderer.getAccent(), 0.24F));
-      }
-
-      ThemeRenderer.drawPill(var0, var17, var18, var14, var11, var19, var7, var20, 0.96F);
-      int var21 = var7 ? -13315175 : -7035976;
-      Gfx.circle(var0, var17 + 8.5F, var18 + var11 * 0.5F, 2.3F, var21);
-      int var22 = var7 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary();
-      Gfx.text(var0, var8, Ui.FB, var17 + 14.0F, var18 + (var11 - var10) * 0.5F - 0.2F, var10, var22);
-      float var23 = var17 + var14 + var13;
-      BOX_STREAM_GEAR[0] = var23;
-      BOX_STREAM_GEAR[1] = var18;
-      BOX_STREAM_GEAR[2] = var12;
-      BOX_STREAM_GEAR[3] = var11;
-      boolean var24 = Gfx_inside(var2, var4, BOX_STREAM_GEAR);
-      ThemeRenderer.drawPill(var0, var23, var18, var12, var11, var19, false, var24, 0.96F);
-      Icons.draw(var0, "stream", var23 + var12 * 0.5F, var18 + var11 * 0.5F, 10.0F, var24 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary());
-   }
 
    public static void renderPreview(GuiGraphics var0, double var1, double var3) {
       LZConfig var5 = ConfigManager.get();
@@ -425,7 +365,6 @@ public final class ExtraHud {
       PlayerStatusArmorHud.renderPlayerStatus(var0, var5, true, BOX[4]);
       PlayerStatusArmorHud.renderArmorDurability(var0, var5, true, BOX[5]);
       CornerLzBadge.render(var0, var5, true, var1, var3);
-      StreamHudRenderer.render2D(var0, var5, true, true);
 
       for (int var6 = 6; var6 <= 9; var6++) {
          if (on(var5, var6)) {
@@ -445,9 +384,7 @@ public final class ExtraHud {
          case 0 -> var0.hudKeys;
          case 1 -> var0.hudCps;
          case 2 -> var0.hudPlayer;
-         case 3 -> var0.streamChatHud;
-         case 4 -> var0.streamAlertBanner;
-         case 5 -> var0.streamRequesterBadge;
+         case 3, 4, 5 -> false;
          case 6 -> var0.extraHudEnabled && (var0.extraHudCoordsEnabled || var0.extraHudHeldItemEnabled);
          case 7 -> var0.extraHudEnabled && var0.extraHudPlayerStatusEnabled;
          case 8 -> var0.extraHudEnabled && var0.extraHudArmorEnabled;
@@ -466,7 +403,7 @@ public final class ExtraHud {
       } else if (var0 == 9) {
          return CornerLzBadge.BOX;
       } else {
-         return var0 < 3 ? BOX[var0] : StreamHudRenderer.BOX[var0 - 3];
+         return var0 < 3 ? BOX[var0] : BOX[0];
       }
    }
 
@@ -879,25 +816,6 @@ public final class ExtraHud {
             }
          }
 
-         if (chatOpen() && var5.streamQuickToggleButton && StreamBridgeManager.get().isActivated()) {
-            if (BOX_STREAM_TOGGLE[2] > 1.0F && Gfx_inside(var0, var2, BOX_STREAM_TOGGLE)) {
-               var5.streamBridgeEnabled = !var5.streamBridgeEnabled;
-               ConfigManager.save();
-               if (!var5.streamBridgeEnabled) {
-                  StreamHudRenderer.clearAll();
-               }
-
-               UiSounds.play(var5.streamBridgeEnabled ? UiSounds.TOGGLE_ON : UiSounds.TOGGLE_OFF, 1.0F);
-               return true;
-            }
-
-            if (BOX_STREAM_GEAR[2] > 1.0F && Gfx_inside(var0, var2, BOX_STREAM_GEAR)) {
-               Minecraft var12 = Minecraft.getInstance();
-               var12.setScreen(new DynamicNotchStreamScreen());
-               UiSounds.play(UiSounds.CLICK, 1.08F);
-               return true;
-            }
-         }
 
          if (CornerLzBadge.handleClick(var0, var2, var4)) {
             return true;
@@ -905,7 +823,7 @@ public final class ExtraHud {
             boolean var11 = Minecraft.getInstance().screen instanceof HudEditorScreen;
 
             for (int var8 = 9; var8 >= 0; var8--) {
-               if (var8 < 3 || var8 > 5 || var5.streamBridgeEnabled || var11) {
+               if ((var8 < 3 || var8 > 5) && (on(var5, var8) || var11)) {
                   float[] var9 = boxAt(var8);
                   if (!(var9[2] <= 1.0F) && !(var9[3] <= 1.0F) && (on(var5, var8) || var11) && Gfx_inside(var0, var2, var9)) {
                      dragging = var8;
@@ -956,18 +874,6 @@ public final class ExtraHud {
                var14.playerX = var12;
                var14.playerY = var13;
                break;
-            case 3:
-               var14.streamChatX = var12;
-               var14.streamChatY = var13;
-               break;
-            case 4:
-               var14.streamAlertX = var12;
-               var14.streamAlertY = var13;
-               break;
-            case 5:
-               var14.streamRequesterX = var12;
-               var14.streamRequesterY = var13;
-               break;
             case 6:
             default:
                var14.extraHudX = var12;
@@ -1006,6 +912,7 @@ public final class ExtraHud {
       boolean var7 = Minecraft.getInstance().screen instanceof HudEditorScreen;
 
       for (int var8 = 8; var8 >= 0; var8--) {
+         if (var8 >= 3 && var8 <= 5) continue;
          float[] var9 = boxAt(var8);
          if (!(var9[2] <= 1.0F) && !(var9[3] <= 1.0F) && (on(var6, var8) || var7) && Gfx_inside(var0, var2, var9)) {
             float var10 = (float)var4 * 0.05F;
@@ -1018,15 +925,6 @@ public final class ExtraHud {
                   break;
                case 2:
                   var6.playerScale = Math.max(0.5F, Math.min(2.0F, var6.playerScale + var10));
-                  break;
-               case 3:
-                  var6.streamChatScale = Math.max(0.5F, Math.min(2.0F, var6.streamChatScale + var10));
-                  break;
-               case 4:
-                  var6.streamAlertScale = Math.max(0.5F, Math.min(2.0F, var6.streamAlertScale + var10));
-                  break;
-               case 5:
-                  var6.streamRequesterScale = Math.max(0.5F, Math.min(2.0F, var6.streamRequesterScale + var10));
                   break;
                default:
                   var6.extraHudScale = Math.max(0.5F, Math.min(2.0F, var6.extraHudScale + var10));
@@ -1061,16 +959,6 @@ public final class ExtraHud {
       var0.extraHudScale = var1.extraHudScale;
       var0.lzBadgeX = var1.lzBadgeX;
       var0.lzBadgeY = var1.lzBadgeY;
-      var0.streamChatX = var1.streamChatX;
-      var0.streamChatY = var1.streamChatY;
-      var0.streamChatScale = var1.streamChatScale;
-      var0.streamAlertX = var1.streamAlertX;
-      var0.streamAlertY = var1.streamAlertY;
-      var0.streamAlertScale = var1.streamAlertScale;
-      var0.streamRequesterX = var1.streamRequesterX;
-      var0.streamRequesterY = var1.streamRequesterY;
-      var0.streamRequesterScale = var1.streamRequesterScale;
-      var0.streamHudOpacity = var1.streamHudOpacity;
    }
 
    public static void init() {
