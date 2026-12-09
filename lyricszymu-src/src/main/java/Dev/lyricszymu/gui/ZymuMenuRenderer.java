@@ -462,7 +462,7 @@ public final class ZymuMenuRenderer {
                setWidgetBounds(var0, (int)var1.x() - 4, (int)var1.y() - 4, Math.max(20, var7), Math.max(20, var8));
 
                try {
-                  var0.mouseClicked(var1.x(), var1.y(), var1.button());
+                  var0.mouseClicked(var1, false);
                } finally {
                   setWidgetBounds(var0, var5, var6, var7, var8);
                   var0.visible = var3;
