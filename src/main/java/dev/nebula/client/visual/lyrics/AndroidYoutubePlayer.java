@@ -409,7 +409,7 @@ public final class AndroidYoutubePlayer {
         String source = track.source();
         int query = source.indexOf('?');
         if (query >= 0) source = source.substring(0, query);
-        int slash = Math.max(source.lastIndexOf('/'), source.lastIndexOf('\\\\'));
+        int slash = Math.max(source.lastIndexOf('/'), source.lastIndexOf('\\'));
         String name = slash >= 0 ? source.substring(slash + 1) : source;
         int dot = name.lastIndexOf('.');
         if (dot > 0) name = name.substring(0, dot);
