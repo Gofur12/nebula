@@ -58,7 +58,7 @@ public abstract class ZymuEntryListMixin {
       at = {@At("HEAD")},
       require = 0
    )
-   private void lyricszymu$prepareEntryRender(GuiGraphics var1, int var2, int var3, float var4, Object var5, CallbackInfo var6) {
+   private void lyricszymu$prepareEntryRender(GuiGraphics var1, int var2, int var3, float var4, @Coerce Object var5, CallbackInfo var6) {
       AbstractSelectionList var7 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var7)
          && !(var5 instanceof WorldListEntry)
