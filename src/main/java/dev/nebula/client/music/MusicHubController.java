@@ -36,6 +36,7 @@ public final class MusicHubController implements AutoCloseable {
     private final AtomicLong youtubeSearchGeneration = new AtomicLong();
     private final AtomicLong spotifySearchGeneration = new AtomicLong();
     private final AtomicLong lyricsRequestGeneration = new AtomicLong();
+    private final AtomicLong spotifyPlaybackGeneration = new AtomicLong();
     private volatile String lyricsTrackKey = "";
 
     private volatile Snapshot snapshot = Snapshot.empty();
@@ -311,6 +312,7 @@ public final class MusicHubController implements AutoCloseable {
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
+        spotifyPlaybackGeneration.incrementAndGet();
         playbackClock.clear();
         invalidateLyrics();
         publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
@@ -345,8 +347,11 @@ public final class MusicHubController implements AutoCloseable {
     refreshSpotifyPlayback() {
         if (!spotifySession.connected()) return CompletableFuture.completedFuture(
                 SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        long generation = spotifyPlaybackGeneration.incrementAndGet();
         return spotify.currentPlayback().thenApply(result -> {
-            if (!closed && result.success() && result.value() != null
+            // A slow earlier poll must never overwrite a newer playback sample.
+            if (closed || spotifyPlaybackGeneration.get() != generation) return result;
+            if (result.success() && result.value() != null
                     && result.value().track() != null) {
                 SpotifyApiClient.Track track = result.value().track();
                 playbackClock.update(MusicPlaybackClock.Provider.SPOTIFY, track.id(),
@@ -356,10 +361,10 @@ public final class MusicHubController implements AutoCloseable {
                 if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
                     MusicTextureCache.request(track.coverUrl());
                 }
-            } else if (!closed) {
-                playbackClock.clear();
-                invalidateLyrics();
-                publish(old -> old.withSpotifyPlayback(null, result.error()));
+            } else {
+                // Keep the last authoritative sample during transient failures. The monotonic
+                // clock continues interpolating instead of snapping lyrics/progress to zero.
+                publish(old -> old.withSpotifyPlayback(old.spotifyPlayback(), result.error()));
             }
             return result;
         });
@@ -384,7 +389,12 @@ public final class MusicHubController implements AutoCloseable {
                 return CompletableFuture.completedFuture(
                         SpotifyApiClient.ApiResult.<Boolean>failure(target.error()));
             }
-            return spotify.play(target.value().id(), track.uri());
+            return spotify.play(target.value().id(), track.uri()).thenCompose(result -> {
+                if (!result.success() || !Boolean.TRUE.equals(result.value())) {
+                    return CompletableFuture.completedFuture(result);
+                }
+                return refreshSpotifyPlayback().handle((sample, failure) -> result);
+            });
         });
     }
 
@@ -433,25 +443,35 @@ public final class MusicHubController implements AutoCloseable {
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPause(String deviceId) {
-        return spotifyCommand(() -> spotify.pause(deviceId));
+        return synchronizeAfterSpotifyCommand(() -> spotify.pause(deviceId));
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyNext(String deviceId) {
-        return spotifyCommand(() -> spotify.next(deviceId));
+        return synchronizeAfterSpotifyCommand(() -> spotify.next(deviceId));
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPrevious(String deviceId) {
-        return spotifyCommand(() -> spotify.previous(deviceId));
+        return synchronizeAfterSpotifyCommand(() -> spotify.previous(deviceId));
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifySeek(
             String deviceId, long positionMs) {
-        return spotifyCommand(() -> spotify.seek(deviceId, positionMs));
+        return synchronizeAfterSpotifyCommand(() -> spotify.seek(deviceId, positionMs));
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifySetVolume(
             String deviceId, int volumePercent) {
         return spotifyCommand(() -> spotify.setVolume(deviceId, volumePercent));
+    }
+
+    private CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> synchronizeAfterSpotifyCommand(
+            java.util.function.Supplier<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> action) {
+        return spotifyCommand(action).thenCompose(result -> {
+            if (!result.success() || !Boolean.TRUE.equals(result.value())) {
+                return CompletableFuture.completedFuture(result);
+            }
+            return refreshSpotifyPlayback().handle((sample, failure) -> result);
+        });
     }
 
     /**
@@ -546,6 +566,7 @@ public final class MusicHubController implements AutoCloseable {
             if (closed) return;
             closed = true;
         }
+        spotifyPlaybackGeneration.incrementAndGet();
         playbackClock.clear();
         youtubeSearch.close();
         spotify.close();
