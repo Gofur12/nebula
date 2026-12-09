@@ -125,11 +125,12 @@ public final class LyricsPage {
         }
 
         int active = document.activeIndex(position);
+        LyricLine activeLine = document.activeLine(position);
         var window = document.window(position, 2, 4);
         int rowH = 22;
         for (int i = 0; i < window.size(); i++) {
             LyricLine line = window.get(i);
-            boolean current = line.timeMs() == document.activeLine(position).timeMs();
+            boolean current = activeLine != null && line.timeMs() == activeLine.timeMs();
             int color = current ? Ui.TEXT : Ui.DIM;
             String prefix = current ? "› " : "  ";
             ui.text(ui.fit(prefix + line.text(), w - 16), x + 6, lyricY + i * rowH, color);
