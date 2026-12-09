@@ -42,6 +42,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class SpotifyPlaybackBridge {
     private static final String REDIRECT_URI = "http://127.0.0.1:8789/callback";
+    private static final String DEFAULT_CLIENT_ID = "5def25d4c7e74521837adf8753f6b71e";
     private static final String TOKEN_URL = "https://accounts.spotify.com/api/token";
     private static final String API = "https://api.spotify.com/v1";
     private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private playlist-read-collaborative user-read-recently-played";
@@ -52,7 +53,7 @@ public final class SpotifyPlaybackBridge {
     });
     private static final Path STORE = FabricLoader.getInstance().getConfigDir()
             .resolve("nebulaclient").resolve("spotify.json");
-    private static volatile String clientId = "";
+    private static volatile String clientId = DEFAULT_CLIENT_ID;
     private static volatile String refreshToken = "";
     private static volatile String accessToken = "";
     private static volatile long accessExpiresAt;
@@ -800,7 +801,8 @@ public final class SpotifyPlaybackBridge {
         try {
             if (!Files.exists(STORE)) return;
             JsonObject json = JsonParser.parseString(Files.readString(STORE)).getAsJsonObject();
-            clientId = value(json, "clientId");
+            String savedClientId = value(json, "clientId");
+            clientId = savedClientId.isBlank() ? DEFAULT_CLIENT_ID : savedClientId;
             refreshToken = value(json, "refreshToken");
         } catch (Exception error) {
             status = "Tidak bisa membaca spotify.json: " + safe(error);
