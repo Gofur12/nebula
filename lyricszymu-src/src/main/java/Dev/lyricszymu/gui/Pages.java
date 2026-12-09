@@ -412,7 +412,7 @@ final class Pages {
 
    private static void style(List<Ui.Widget> var0, LyricsZymuScreen var1) {
       var0.add(new Ui.Section("lyricszymu.section.font"));
-      List var2 = Fonts.lyricsAll();
+      List<Fonts.LyricFont> var2 = Fonts.lyricsAll();
       var0.add(
          new Ui.Card()
             .add(
@@ -467,7 +467,7 @@ final class Pages {
 
    private static void themeGrid(List<Ui.Widget> var0) {
       var0.add(new Ui.Section("lyricszymu.section.text_color"));
-      List var1 = Themes.ALL;
+      List<Themes.Theme> var1 = Themes.ALL;
       IntSupplier var2 = () -> {
          for (int var1x = 0; var1x < var1.size(); var1x++) {
             if (((Themes.Theme)var1.get(var1x)).id().equals(c().theme)) {
@@ -1018,7 +1018,7 @@ final class Pages {
                () -> Ui.tr("lyricszymu.button.open"),
                "music",
                false,
-               () -> Util.method_668().method_670("https://developer.spotify.com/dashboard")
+               () -> Util.getPlatform().openUri("https://developer.spotify.com/dashboard")
             )
          )
          .add(
