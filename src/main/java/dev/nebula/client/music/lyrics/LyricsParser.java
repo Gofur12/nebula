@@ -3,6 +3,11 @@ package dev.nebula.client.music.lyrics;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -170,6 +175,111 @@ public final class LyricsParser {
         String lower = text.toLowerCase(java.util.Locale.ROOT);
         if (text.matches(".*[\\u4e00-\\u9fff].*[:：].*")) return true;
         return lower.matches("\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*");
+    }
+
+    /**
+     * Parses the Musixmatch richsync payload used by LyricsZymu.
+     * Segment timestamps (ts/te) and word offsets (o) are seconds in the
+     * provider response; Nebula's timeline stores milliseconds.
+     */
+    public static LyricsDocument parseRichsync(String input, String source, long durationMs) {
+        if (input == null || input.isBlank()) {
+            return new LyricsDocument(List.of(), false, source, durationMs);
+        }
+
+        try {
+            JsonElement root = JsonParser.parseString(input);
+            if (!root.isJsonArray()) return new LyricsDocument(List.of(), false, source, durationMs);
+
+            ArrayList<LyricsLine> lines = new ArrayList<>();
+            JsonArray segments = root.getAsJsonArray();
+            for (JsonElement element : segments) {
+                if (!element.isJsonObject()) continue;
+                JsonObject segment = element.getAsJsonObject();
+                if (!segment.has("ts") || !segment.has("te") || !segment.has("l")
+                        || !segment.get("l").isJsonArray()) continue;
+
+                double segmentStartSeconds = segment.get("ts").getAsDouble();
+                double segmentEndSeconds = segment.get("te").getAsDouble();
+                if (!Double.isFinite(segmentStartSeconds) || !Double.isFinite(segmentEndSeconds)
+                        || segmentStartSeconds < 0.0 || segmentEndSeconds < segmentStartSeconds) continue;
+
+                long startMs = Math.max(0L, Math.round(segmentStartSeconds * 1000.0));
+                long endMs = Math.max(startMs, Math.round(segmentEndSeconds * 1000.0));
+                if (durationMs > 0L) {
+                    if (startMs >= durationMs) continue;
+                    endMs = Math.min(endMs, durationMs);
+                }
+
+                ArrayList<LyricsLine.WordTiming> words = new ArrayList<>();
+                StringBuilder lineText = new StringBuilder();
+                StringBuilder pendingWord = new StringBuilder();
+                long pendingWordStart = -1L;
+                JsonArray fragments = segment.getAsJsonArray("l");
+
+                for (JsonElement fragmentElement : fragments) {
+                    if (!fragmentElement.isJsonObject()) continue;
+                    JsonObject fragment = fragmentElement.getAsJsonObject();
+                    if (!fragment.has("c") || !fragment.has("o")) continue;
+
+                    String content = fragment.get("c").isJsonNull() ? "" : fragment.get("c").getAsString();
+                    double offsetSeconds = fragment.get("o").getAsDouble();
+                    if (!Double.isFinite(offsetSeconds)) continue;
+                    long fragmentStart = Math.max(startMs,
+                            Math.round((segmentStartSeconds + offsetSeconds) * 1000.0));
+
+                    if (content.isBlank()) {
+                        flushRichsyncWord(words, pendingWord, pendingWordStart, fragmentStart);
+                        pendingWordStart = -1L;
+                        continue;
+                    }
+
+                    if (pendingWord.length() == 0) pendingWordStart = fragmentStart;
+                    lineText.append(content);
+                    pendingWord.append(content.strip());
+                    if (content.endsWith(" ")) {
+                        flushRichsyncWord(words, pendingWord, pendingWordStart, fragmentStart);
+                        pendingWordStart = -1L;
+                    }
+                }
+                flushRichsyncWord(words, pendingWord, pendingWordStart, endMs);
+
+                String text = segment.has("x") && !segment.get("x").isJsonNull()
+                        ? segment.get("x").getAsString().trim() : lineText.toString().trim();
+                if (text.isEmpty()) {
+                    StringBuilder reconstructed = new StringBuilder();
+                    for (LyricsLine.WordTiming word : words) {
+                        if (reconstructed.length() > 0) reconstructed.append(' ');
+                        reconstructed.append(word.text());
+                    }
+                    text = reconstructed.toString();
+                }
+                if (text.isEmpty()) continue;
+
+                // Richsync word offsets are relative to the segment start.
+                // Clamp malformed/out-of-segment word timing without losing its text.
+                ArrayList<LyricsLine.WordTiming> normalizedWords = new ArrayList<>(words.size());
+                for (LyricsLine.WordTiming word : words) {
+                    long wordStart = Math.max(startMs, Math.min(endMs, word.startMs()));
+                    long wordEnd = Math.max(wordStart, Math.min(endMs, word.endMs()));
+                    normalizedWords.add(new LyricsLine.WordTiming(word.text(), wordStart, wordEnd));
+                }
+                lines.add(new LyricsLine(lines.size(), text, startMs, endMs, List.copyOf(normalizedWords)));
+            }
+            return new LyricsDocument(lines, !lines.isEmpty(), source == null ? "Musixmatch" : source, durationMs);
+        } catch (RuntimeException malformedPayload) {
+            return new LyricsDocument(List.of(), false, source == null ? "Musixmatch" : source, durationMs);
+        }
+    }
+
+    private static void flushRichsyncWord(List<LyricsLine.WordTiming> words, StringBuilder pending,
+                                          long startMs, long endMs) {
+        String value = pending.toString().trim();
+        if (!value.isEmpty() && startMs >= 0L) {
+            long safeEnd = Math.max(startMs + 60L, endMs);
+            words.add(new LyricsLine.WordTiming(value, startMs, safeEnd));
+        }
+        pending.setLength(0);
     }
 
     private static List<LyricsLine.WordTiming> parseWordTimings(String payload, long offsetMs) {
