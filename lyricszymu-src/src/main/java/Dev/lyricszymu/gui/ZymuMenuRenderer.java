@@ -2325,7 +2325,7 @@ public final class ZymuMenuRenderer {
    }
 
    public static void prepareAndDrawOptionEntry(
-      GuiGraphics var0, AbstractSelectionList<?> var1, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var2, int var3, int var4
+      GuiGraphics var0, AbstractSelectionList<?> var1, Object var2, int var3, int var4
    ) {
       if (var0 != null && var1 != null && var2 != null) {
          int var5 = var1.getX() + 5;
