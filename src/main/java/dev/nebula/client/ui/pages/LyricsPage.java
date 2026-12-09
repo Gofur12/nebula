@@ -28,6 +28,8 @@ public final class LyricsPage {
     private static boolean localPlaylistView;
     private static int youtubeGenreIndex;
     private static String youtubeDiscoveryQuery = "";
+    private static int spotifyGenreIndex;
+    private static String spotifyDiscoveryQuery = "";
     private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
 
@@ -392,10 +394,34 @@ public final class LyricsPage {
         StringBuilder query = ui.textField("lyrics.spotify.query", x + 2, rowY, Math.max(70, w - 88), 24, "Cari lagu / artis");
         if (ui.button("lyrics.spotify.search", x + w - 80, rowY, 78, 24, "Search", true)
                 && !query.toString().isBlank()) {
+            spotifyDiscoveryQuery = "";
             SpotifyPlaybackBridge.searchTracks(query.toString());
         }
+        String[] genreLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
+        int chipGap = 3;
+        int chipW = Math.max(34, (w - 8 - chipGap * 3) / 4);
+        int genreY = rowY + 29;
+        for (int i = 0; i < genreLabels.length; i++) {
+            int col = i % 4;
+            int line = i / 4;
+            int chipX = x + 2 + col * (chipW + chipGap);
+            int chipY = genreY + line * 21;
+            if (ui.button("lyrics.spotify.genre." + i, chipX, chipY, chipW, 19, genreLabels[i], spotifyGenreIndex == i)) {
+                spotifyGenreIndex = i;
+                String filter = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_CHIPS[i];
+                String currentQuery = query.toString().trim();
+                boolean isDiscovery = !spotifyDiscoveryQuery.isEmpty() && currentQuery.equalsIgnoreCase(spotifyDiscoveryQuery);
+                if (i > 0 && (currentQuery.isEmpty() || isDiscovery)) {
+                    spotifyDiscoveryQuery = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.discoveryQueryForGenre(filter);
+                    SpotifyPlaybackBridge.searchTracks(spotifyDiscoveryQuery);
+                } else if (i == 0 && isDiscovery) {
+                    spotifyDiscoveryQuery = "";
+                    SpotifyPlaybackBridge.searchTracks("");
+                }
+            }
+        }
         SpotifyPlaybackBridge.refreshPlaybackState();
-        int actionY = rowY + 31;
+        int actionY = genreY + 44;
         int actionW = Math.max(62, (w - 10) / 3);
         if (ui.button("lyrics.spotify.devices", x + 2, actionY, actionW, 22, "Devices", false)) SpotifyPlaybackBridge.refreshDevices();
         if (ui.button("lyrics.spotify.playlists", x + 6 + actionW, actionY, actionW, 22, "Playlists", false)) SpotifyPlaybackBridge.loadPlaylists();
