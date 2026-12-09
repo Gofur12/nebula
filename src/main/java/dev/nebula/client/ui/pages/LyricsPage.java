@@ -88,25 +88,44 @@ public final class LyricsPage {
             SpotifyPlaybackBridge.searchTracks(query.toString());
         }
         int actionY = rowY + 31;
-        if (ui.button("lyrics.spotify.devices", x + 2, actionY, 104, 22, "Refresh devices", false)) {
-            SpotifyPlaybackBridge.refreshDevices();
+        int actionW = Math.max(62, (w - 10) / 3);
+        if (ui.button("lyrics.spotify.devices", x + 2, actionY, actionW, 22, "Devices", false)) SpotifyPlaybackBridge.refreshDevices();
+        if (ui.button("lyrics.spotify.playlists", x + 6 + actionW, actionY, actionW, 22, "Playlists", false)) SpotifyPlaybackBridge.loadPlaylists();
+        if (ui.button("lyrics.spotify.recent", x + 10 + actionW * 2, actionY, actionW, 22, "Recently played", false)) SpotifyPlaybackBridge.loadRecentlyPlayed();
+        int deviceY = actionY + 27;
+        var devices = SpotifyPlaybackBridge.devices();
+        int deviceX = x + 2;
+        for (int i = 0; i < devices.size() && i < 3; i++) {
+            var device = devices.get(i);
+            int chipW = Math.max(58, (w - 8) / Math.min(3, devices.size()));
+            if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, chipW, 20, ui.fit(device.name(), chipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
+            deviceX += chipW + 3;
         }
-        if (ui.button("lyrics.spotify.playlists", x + 112, actionY, 96, 22, "Playlists", false)) {
-            SpotifyPlaybackBridge.loadPlaylists();
-        }
-        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, actionY + 27, Ui.DIM);
-        int listY = actionY + 47;
+        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, deviceY + 25, Ui.DIM);
+        int listY = deviceY + 43;
         int rowH = 31;
         int visible = Math.max(0, (y + h - listY) / rowH);
         var results = SpotifyPlaybackBridge.searchResults();
-        for (int i = 0; i < Math.min(results.size(), visible); i++) {
-            var track = results.get(i);
-            int ry = listY + i * rowH;
-            ui.card(x + 2, ry, w - 4, 27, 6, false);
-            ui.text(ui.fit(track.title(), w - 100), x + 9, ry + 4, Ui.TEXT);
-            ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 100), x + 9, ry + 16, Ui.DIM);
-            if (ui.button("lyrics.spotify.track." + i, x + w - 62, ry + 3, 54, 21, "Play", true)) {
-                SpotifyPlaybackBridge.playTrack(track);
+        if ("playlists".equals(SpotifyPlaybackBridge.collectionMode())) {
+            var playlists = SpotifyPlaybackBridge.playlists();
+            for (int i = 0; i < Math.min(playlists.size(), visible); i++) {
+                var playlist = playlists.get(i);
+                int ry = listY + i * rowH;
+                ui.card(x + 2, ry, w - 4, 27, 6, false);
+                ui.text(ui.fit(playlist.name() + " · " + playlist.trackCount() + " lagu", w - 90), x + 9, ry + 8, Ui.TEXT);
+                if (ui.button("lyrics.spotify.playlist." + i, x + w - 82, ry + 3, 74, 21, "Play", true)) SpotifyPlaybackBridge.playPlaylist(playlist);
+            }
+        } else {
+            if ("library".equals(SpotifyPlaybackBridge.collectionMode())) results = SpotifyPlaybackBridge.libraryTracks();
+            if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) results = SpotifyPlaybackBridge.playlistTracks();
+            for (int i = 0; i < Math.min(results.size(), visible); i++) {
+                var track = results.get(i);
+                int ry = listY + i * rowH;
+                ui.card(x + 2, ry, w - 4, 27, 6, false);
+                ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
+                ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
+                if (ui.button("lyrics.spotify.track." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) SpotifyPlaybackBridge.playTrack(track);
+                if (ui.button("lyrics.spotify.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) SpotifyPlaybackBridge.enqueueTrack(track);
             }
         }
     }
@@ -144,9 +163,26 @@ public final class LyricsPage {
     }
 
     private static void drawQueue(Ui ui, int x, int y, int w, int h) {
-        ui.text("QUEUE", x + 2, y + 2, Ui.TEXT);
-        ui.card(x + 2, y + 22, w - 4, Math.min(72, Math.max(42, h - 24)), 8, false);
-        ui.text("Antrean pemutaran", x + 12, y + 34, Ui.TEXT);
-        ui.text("Queue akan mengikuti daftar lagu dari player aktif.", x + 12, y + 53, Ui.DIM);
+        ui.text("QUEUE SPOTIFY", x + 2, y + 2, Ui.TEXT);
+        int rowY = y + 22;
+        if (!SpotifyPlaybackBridge.connected()) {
+            ui.text("Hubungkan Spotify untuk mengatur antrean.", x + 2, rowY, Ui.DIM);
+            return;
+        }
+        if (ui.button("lyrics.queue.refresh", x + 2, rowY, 112, 22, "Load recent", true)) SpotifyPlaybackBridge.loadRecentlyPlayed();
+        if (ui.button("lyrics.queue.saved", x + 120, rowY, 112, 22, "Liked Songs", false)) SpotifyPlaybackBridge.loadSavedTracks();
+        ui.text("Gunakan +Queue pada lagu untuk memasukkannya ke antrean Spotify.", x + 2, rowY + 29, Ui.DIM);
+        var tracks = SpotifyPlaybackBridge.libraryTracks();
+        int listY = rowY + 48;
+        int rowH = 31;
+        int visible = Math.max(0, (y + h - listY) / rowH);
+        for (int i = 0; i < Math.min(tracks.size(), visible); i++) {
+            var track = tracks.get(i);
+            int ry = listY + i * rowH;
+            ui.card(x + 2, ry, w - 4, 27, 6, false);
+            ui.text(ui.fit(track.title() + " · " + track.artist(), w - 72), x + 9, ry + 8, Ui.TEXT);
+            if (ui.button("lyrics.queue.add." + i, x + w - 62, ry + 3, 54, 21, "+Queue", true)) SpotifyPlaybackBridge.enqueueTrack(track);
+        }
+        if (tracks.isEmpty()) ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, listY + 5, Ui.DIM);
     }
 }
