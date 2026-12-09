@@ -79,6 +79,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile boolean hasCurrentTrack;
     private static volatile boolean shuffleEnabled;
     private static volatile int volumePercent = -1;
+    private static volatile int lastAudibleVolume = 50;
     private static volatile String repeatMode = "off";
     private static volatile long lastPlaybackRefreshRequestedAt;
     private static final AtomicLong COLLECTION_REQUEST = new AtomicLong();
@@ -339,6 +340,7 @@ public final class SpotifyPlaybackBridge {
     public static boolean hasCurrentTrack() { return hasCurrentTrack; }
     public static boolean shuffleEnabled() { return shuffleEnabled; }
     public static int volumePercent() { return volumePercent; }
+    public static boolean muted() { return volumePercent == 0; }
     public static String repeatMode() { return repeatMode; }
 
     public static void refreshPlaybackState() {
@@ -363,7 +365,10 @@ public final class SpotifyPlaybackBridge {
                 JsonObject reportedDevice = json.has("device") && json.get("device").isJsonObject() ? json.getAsJsonObject("device") : null;
                 if (reportedDevice != null && reportedDevice.has("volume_percent") && reportedDevice.get("volume_percent").isJsonPrimitive()) {
                     int reportedVolume = (int) number(reportedDevice, "volume_percent", -1L);
-                    if (reportedVolume >= 0 && reportedVolume <= 100) volumePercent = reportedVolume;
+                    if (reportedVolume >= 0 && reportedVolume <= 100) {
+                        volumePercent = reportedVolume;
+                        if (reportedVolume > 0) lastAudibleVolume = reportedVolume;
+                    }
                 } else {
                     volumePercent = -1;
                 }
@@ -740,11 +745,13 @@ public final class SpotifyPlaybackBridge {
         long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Mengatur volume Spotify…";
-        request("PUT", API + "/me/player/volume?volume_percent=" + target, null).whenComplete((ignored, error) -> {
+        String deviceQuery = selectedDeviceId.isBlank() ? "" : "&device_id=" + enc(selectedDeviceId);
+        request("PUT", API + "/me/player/volume?volume_percent=" + target + deviceQuery, null).whenComplete((ignored, error) -> {
             try {
                 if (session != ACCOUNT_SESSION.get()) return;
                 if (error == null) {
                     volumePercent = target;
+                    if (target > 0) lastAudibleVolume = target;
                     status = "Volume Spotify: " + target + "%";
                 } else {
                     status = "Gagal mengatur volume: " + playbackError(error);
@@ -753,6 +760,13 @@ public final class SpotifyPlaybackBridge {
                 if (session == ACCOUNT_SESSION.get()) busy = false;
             }
         });
+    }
+
+    /** Toggle mute while remembering the last non-zero volume, like LyricsZymu. */
+    public static void toggleMute() {
+        if (!connected()) { status = "Hubungkan Spotify terlebih dahulu"; return; }
+        int target = muted() ? Math.max(15, Math.min(100, lastAudibleVolume)) : 0;
+        setVolumePercent(target);
     }
 
     /** Fire a playback command from the Lyrics page and surface a readable result. */
