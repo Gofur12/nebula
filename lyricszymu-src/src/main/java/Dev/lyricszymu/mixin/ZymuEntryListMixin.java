@@ -21,7 +21,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$cancelListBackground(GuiGraphics var1, CallbackInfo var2) {
-      if (ZymuMenuRenderer.shouldStyleList((AbstractSelectionList<?>)this)) {
+      if (ZymuMenuRenderer.shouldStyleList((AbstractSelectionList<?>)(Object)this)) {
          var2.cancel();
       }
    }
@@ -45,7 +45,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, Object var2, int var3, CallbackInfo var4) {
-      AbstractSelectionList var5 = (AbstractSelectionList)this;
+      AbstractSelectionList var5 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var5)) {
          ZymuMenuRenderer.drawEntrySelection(var1, var5, var2);
          var4.cancel();
