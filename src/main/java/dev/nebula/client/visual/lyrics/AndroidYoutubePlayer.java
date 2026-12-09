@@ -72,6 +72,43 @@ public final class AndroidYoutubePlayer {
     public static synchronized List<String> queuePreview() {
         return QUEUE.stream().limit(3).map(LyricsMusicHub.CatalogTrack::title).toList();
     }
+    public static synchronized List<LyricsMusicHub.CatalogTrack> queueTracks() {
+        return List.copyOf(QUEUE);
+    }
+    public static synchronized void removeQueueIndex(int index) {
+        if (index < 0 || index >= QUEUE.size()) return;
+        List<LyricsMusicHub.CatalogTrack> tracks = new ArrayList<>(QUEUE);
+        tracks.remove(index);
+        QUEUE.clear();
+        QUEUE.addAll(tracks);
+        status = "Track dihapus dari antrean · " + QUEUE.size() + " tersisa";
+    }
+    public static void playQueueIndex(int index) {
+        LyricsMusicHub.CatalogTrack selected;
+        synchronized (AndroidYoutubePlayer.class) {
+            if (index < 0 || index >= QUEUE.size()) return;
+            List<LyricsMusicHub.CatalogTrack> tracks = new ArrayList<>(QUEUE);
+            selected = tracks.remove(index);
+            QUEUE.clear();
+            QUEUE.addAll(tracks);
+        }
+        play(selected);
+    }
+    public static void stopPlayback() {
+        Object current;
+        synchronized (AndroidYoutubePlayer.class) {
+            GENERATION.incrementAndGet();
+            current = player;
+            player = null;
+            currentTrack = null;
+            title = "";
+            artist = "";
+            playing = false;
+            available = false;
+            status = "Playback dihentikan · antrean dipertahankan";
+        }
+        release(current);
+    }
     public static boolean shuffleEnabled() { return shuffle; }
     public static synchronized void toggleShuffle() {
         shuffle = !shuffle;
