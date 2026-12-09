@@ -14,7 +14,6 @@ public enum Page {
     PERFORMANCE("Performance", "Performance presets and live monitor", Icons.BOLT, true),
     CYBERSPACE("Cyberspace", "Animated digital ground field", Icons.BOLT, true),
     IRIS_SHADERS("Iris Shaders", "Shader pack status and Iris controls", Icons.EYE, true),
-    LYRICS("Lyrics Hub", "Music player, Spotify, YouTube Music and live lyrics", Icons.EYE, true),
     HUD_EDITOR("HUD Editor", "Build and tune your in-game layout", Icons.LAYOUT, true),
     AUTOMATION("Auto", "Trigger Bot, Auto Farm and Auto Mining (Server Policy Gate)", Icons.CROSSHAIR, true),
     MACRO("Macro", "Hotbar macros (Server Policy Gate)", Icons.BOLT, true),
