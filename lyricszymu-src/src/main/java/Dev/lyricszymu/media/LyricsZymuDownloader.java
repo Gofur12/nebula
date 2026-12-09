@@ -91,7 +91,7 @@ public final class LyricsZymuDownloader {
                   Path var0x = resolveDownloadDir();
                   HashMap var1 = new HashMap();
                   if (var0x != null && Files.isDirectory(var0x)) {
-                     try (Stream var2 = Files.list(var0x)) {
+                     try (Stream<Path> var2 = Files.list(var0x)) {
                         var2.forEach(var1x -> {
                            Path var2x = var1x.getFileName();
                            if (var2x != null) {
