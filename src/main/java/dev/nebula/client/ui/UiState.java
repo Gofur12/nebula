@@ -6,6 +6,7 @@ import dev.nebula.client.font.NebulaFont;
 public final class UiState {
     public UiMode mode = UiMode.IN_GAME;
     public Page page = Page.MAIN_MENU;
+    public int musicHubTab = 0;
 
     // launcher carousel (portrait main menu)
     public int carouselIndex = 0;

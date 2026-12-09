@@ -4,7 +4,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /** Vector-style icons built from primitives so no texture assets are needed. */
 public enum Icons {
-    GLOBE, HOME, EYE, CROSSHAIR, WIND, PLAYER, BOLT, LAYOUT, SAVE, GEAR, INFO, KEY, CLOSE, BACK, GRID, SEARCH;
+    GLOBE, HOME, MUSIC, EYE, CROSSHAIR, WIND, PLAYER, BOLT, LAYOUT, SAVE, GEAR, INFO, KEY, CLOSE, BACK, GRID, SEARCH;
 
     /** @param s half size in logical pixels */
     public void draw(GuiGraphics g, int cx, int cy, int s, int c) {
@@ -14,6 +14,11 @@ public enum Icons {
                 Draw.line(g, cx, cy - s, cx, cy + s, c);
                 Draw.line(g, cx - s, cy, cx + s, cy, c);
                 Draw.ring(g, cx, cy, Math.max(1, s / 2), c);
+            }
+            case MUSIC -> {
+                Draw.ring(g, cx, cy, s * 7 / 10, c);
+                Draw.line(g, cx + s / 2, cy - s, cx + s / 2, cy + s / 3, c);
+                Draw.circle(g, cx - s / 3, cy + s / 2, Math.max(2, s / 3), c);
             }
             case HOME -> {
                 Draw.line(g, cx - s, cy, cx, cy - s, c);
