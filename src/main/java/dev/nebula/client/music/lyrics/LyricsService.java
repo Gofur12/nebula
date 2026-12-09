@@ -40,6 +40,8 @@ public final class LyricsService implements AutoCloseable {
             return size() > MAX_CACHE_ENTRIES;
         }
     };
+    /** Shares one provider request among simultaneous callers for the same recording. */
+    private final Map<String, CompletableFuture<LyricsDocument>> inFlight = new LinkedHashMap<>();
     private volatile boolean closed;
 
     public CompletableFuture<LyricsDocument> fetch(String title, String artist, long durationMs) {
@@ -48,23 +50,38 @@ public final class LyricsService implements AutoCloseable {
         if (safeTitle.isEmpty() || closed) {
             return CompletableFuture.completedFuture(empty());
         }
-        String key = normalize(safeTitle) + "|" + normalize(safeArtist);
+        // Duration is part of the identity: live/remix/album versions can share a title
+        // and artist while requiring a different lyric match.
+        long durationBucket = durationMs > 0L ? Math.round(durationMs / 5000.0) : 0L;
+        String key = normalize(safeTitle) + "|" + normalize(safeArtist) + "|" + durationBucket;
         synchronized (cache) {
+            if (closed) return CompletableFuture.completedFuture(empty());
             CacheEntry entry = cache.get(key);
             if (entry != null && entry.expiresAtMs > System.currentTimeMillis()) {
                 return CompletableFuture.completedFuture(entry.document);
             }
             if (entry != null) cache.remove(key);
+            CompletableFuture<LyricsDocument> pending = inFlight.get(key);
+            if (pending != null) return pending;
+
+            CompletableFuture<LyricsDocument> request = CompletableFuture.supplyAsync(() -> {
+                if (closed) return empty();
+                LyricsDocument document = request(safeTitle, safeArtist, durationMs);
+                long ttl = document.isEmpty() ? NEGATIVE_TTL_MS : POSITIVE_TTL_MS;
+                synchronized (cache) {
+                    if (!closed) cache.put(key, new CacheEntry(document,
+                            System.currentTimeMillis() + ttl));
+                }
+                return document;
+            }, workers);
+            inFlight.put(key, request);
+            request.whenComplete((document, failure) -> {
+                synchronized (cache) {
+                    inFlight.remove(key, request);
+                }
+            });
+            return request;
         }
-        return CompletableFuture.supplyAsync(() -> {
-            if (closed) return empty();
-            LyricsDocument document = request(safeTitle, safeArtist, durationMs);
-            long ttl = document.isEmpty() ? NEGATIVE_TTL_MS : POSITIVE_TTL_MS;
-            synchronized (cache) {
-                if (!closed) cache.put(key, new CacheEntry(document, System.currentTimeMillis() + ttl));
-            }
-            return document;
-        }, workers);
     }
 
     private volatile String musixmatchToken;
@@ -418,7 +435,10 @@ public final class LyricsService implements AutoCloseable {
     public void close() {
         closed = true;
         workers.shutdownNow();
-        clearCache();
+        synchronized (cache) {
+            cache.clear();
+            inFlight.clear();
+        }
     }
 
     private record CacheEntry(LyricsDocument document, long expiresAtMs) {}
