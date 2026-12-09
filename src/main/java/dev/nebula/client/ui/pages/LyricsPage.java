@@ -638,7 +638,8 @@ public final class LyricsPage {
         }
         int playbackY = listY;
         if (selected != null && (SpotifyPlaybackBridge.currentTrack() != null
-                || AndroidYoutubePlayer.available() && AndroidYoutubePlayer.currentTrack() != null)) {
+                || AndroidYoutubePlayer.available() && (AndroidYoutubePlayer.currentTrack() != null
+                || AndroidYoutubePlayer.currentLocalTrack() != null))) {
             if (ui.button("lyrics.ytmusic.playlist.save.now", x + 2, listY, Math.min(150, w - 4), 20,
                     "+ Save Now Playing", false)) playlists.addCurrentTrackToSelected();
             listY += 24;

@@ -32,6 +32,7 @@ public final class AndroidYoutubePlayer {
     // 0 = off, 1 = repeat one, 2 = repeat all.
     private static volatile int repeatMode;
     private static volatile LyricsMusicHub.CatalogTrack currentTrack;
+    private static volatile LocalTrack activeLocalTrack;
     private static volatile String retryAttemptedVideoId = "";
 
     private AndroidYoutubePlayer() { }
@@ -105,6 +106,7 @@ public final class AndroidYoutubePlayer {
             current = player;
             player = null;
             currentTrack = null;
+            activeLocalTrack = null;
             title = "";
             artist = "";
             playing = false;
@@ -213,6 +215,7 @@ public final class AndroidYoutubePlayer {
             previous = player;
             player = null;
             currentTrack = track;
+            activeLocalTrack = null;
             title = safeLabel(track.title(), "Unknown track");
             artist = safeLabel(track.artist(), "Unknown artist");
             available = false;
@@ -398,6 +401,22 @@ public final class AndroidYoutubePlayer {
     public static synchronized List<LocalTrack> localQueueTracks() { return List.copyOf(LOCAL_QUEUE); }
     public static synchronized int localQueueSize() { return LOCAL_QUEUE.size(); }
     public static synchronized int localQueueIndex() { return localQueueIndex; }
+    public static LocalTrack currentLocalTrack() { return activeLocalTrack; }
+    public static long currentLocalDurationMs() { return durationMs(); }
+    private static String localDisplayTitle(LocalTrack track) {
+        if (track == null) return "Local audio";
+        if (track.title() != null && !track.title().isBlank()) return track.title();
+        String source = track.source();
+        int query = source.indexOf('?');
+        if (query >= 0) source = source.substring(0, query);
+        int slash = Math.max(source.lastIndexOf('/'), source.lastIndexOf('\\\\'));
+        String name = slash >= 0 ? source.substring(slash + 1) : source;
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) name = name.substring(0, dot);
+        try { name = java.net.URLDecoder.decode(name, java.nio.charset.StandardCharsets.UTF_8); }
+        catch (Exception ignored) { }
+        return safeLabel(name, "Local audio");
+    }
     public static synchronized void removeLocalQueueIndex(int index) {
         if (index < 0 || index >= LOCAL_QUEUE.size()) return;
         boolean removingCurrent = index == localQueueIndex;
@@ -501,7 +520,8 @@ public final class AndroidYoutubePlayer {
             previous = player;
             player = null;
             currentTrack = null;
-            title = safeLabel(track.title(), "Local audio");
+            activeLocalTrack = track;
+            title = safeLabel(localDisplayTitle(track), "Local audio");
             artist = safeLabel(track.artist(), "Unknown artist");
             playing = false;
             available = false;
@@ -675,6 +695,7 @@ public final class AndroidYoutubePlayer {
             current = player;
             player = null;
             currentTrack = null;
+            activeLocalTrack = null;
             title = "";
             artist = "";
             playing = false;

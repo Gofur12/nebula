@@ -68,7 +68,9 @@ public final class ZymuPlaylistStore {
         if (spotify != null) return addSpotifyToSelected(spotify);
         LyricsMusicHub.CatalogTrack youtube = AndroidYoutubePlayer.currentTrack();
         if (youtube != null && AndroidYoutubePlayer.available()) return addToSelected(youtube);
-        persistenceStatus = "Tidak ada lagu Spotify atau YouTube Music yang sedang diputar";
+        AndroidYoutubePlayer.LocalTrack local = AndroidYoutubePlayer.currentLocalTrack();
+        if (local != null && AndroidYoutubePlayer.available()) return addLocalToSelected(local);
+        persistenceStatus = "Tidak ada lagu yang sedang diputar";
         return false;
     }
 
@@ -91,6 +93,43 @@ public final class ZymuPlaylistStore {
             selectedId = created.id;
         }
         return addSpotify(selectedId, track.title(), track.artist(), track.uri());
+    }
+
+    /** Save the active Android local audio source into the selected playlist. */
+    public synchronized boolean addLocalToSelected(AndroidYoutubePlayer.LocalTrack local) {
+        if (local == null || local.source() == null || local.source().isBlank()) {
+            statusNotice = "Sumber audio lokal tidak tersedia";
+            return false;
+        }
+        if (find(selectedId) == null) {
+            Playlist created = create("Favorites");
+            if (created == null) return false;
+            selectedId = created.id;
+        }
+        Playlist playlist = find(selectedId);
+        if (playlist == null) return false;
+        if (playlist.tracks.size() >= MAX_TRACKS_PER_PLAYLIST) {
+            persistenceStatus = "Playlist track limit reached (500)";
+            return false;
+        }
+        String source = cleanText(local.source(), "", 2048);
+        for (PlaylistTrack existing : playlist.tracks) {
+            if ("local".equals(existing.provider)
+                    && (source.equals(existing.localPath) || source.equals(existing.streamUrl))) {
+                statusNotice = "Lagu lokal sudah ada di " + playlist.name;
+                return false;
+            }
+        }
+        PlaylistTrack saved = new PlaylistTrack();
+        saved.title = cleanText(local.title(), "Local audio", 200);
+        saved.artist = cleanText(local.artist(), "Unknown artist", 120);
+        saved.provider = "local";
+        if (source.startsWith("http://") || source.startsWith("https://")) saved.streamUrl = source;
+        else saved.localPath = source;
+        playlist.tracks.add(saved);
+        statusNotice = "Audio lokal disimpan: " + saved.title;
+        save();
+        return true;
     }
 
     public synchronized boolean addSpotify(String playlistId, String title, String artist, String spotifyUri) {
