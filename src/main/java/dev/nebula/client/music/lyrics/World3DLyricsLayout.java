@@ -115,15 +115,15 @@ public final class World3DLyricsLayout {
         float verticalOffset = 0f;
         float scale = settings.scale() * (0.42f + 0.58f * entrance);
 
-        int count = tracked.characterCount;
+        int count = tracked.characters.size();
         float stagger = cascadeStaggerMs(count, speed);
         float fallDuration = cascadeFallMs(speed);
         long exitElapsed = tracked.exitAtMs < 0L ? 0L : Math.max(0L, position - tracked.exitAtMs);
         ArrayList<CharacterFrame> characters = new ArrayList<>(count);
-        String text = line.text();
         for (int i = 0; i < count; i++) {
+            CharacterSeed seed = tracked.characters.get(i);
             float reveal = easeOutBack(clamp01(
-                    (float) (position - tracked.createdAtMs) / popDuration));
+                    (float) (position - seed.revealAtMs) / popDuration));
             float characterOpacity = opacity * reveal;
             float characterY = 0f;
             float characterScale = 1f;
@@ -141,7 +141,7 @@ public final class World3DLyricsLayout {
                 }
             }
             characters.add(new CharacterFrame(
-                    text.substring(i, i + 1), i,
+                    seed.text, i,
                     clamp01(characterOpacity), characterY,
                     Math.max(0.1f, characterScale)));
         }
@@ -202,17 +202,73 @@ public final class World3DLyricsLayout {
     private static final class TrackedLine {
         private final LyricsLine line;
         private final long createdAtMs;
-        private final int characterCount;
+        private final List<CharacterSeed> characters;
         private long exitAtMs = -1L;
 
         private TrackedLine(LyricsLine line, long createdAtMs) {
             this.line = line;
             this.createdAtMs = createdAtMs;
-            this.characterCount = Math.max(1, line.text().length());
+            this.characters = buildCharacterSeeds(line);
+        }
+
+        private static List<CharacterSeed> buildCharacterSeeds(LyricsLine line) {
+            String text = line.text();
+            if (text.isEmpty()) return List.of(new CharacterSeed("", line.startMs()));
+
+            ArrayList<CharacterSeed> result = new ArrayList<>();
+            List<LyricsLine.WordTiming> words = line.words();
+            if (!words.isEmpty()) {
+                int cursor = 0;
+                for (LyricsLine.WordTiming word : words) {
+                    String token = word.text();
+                    int found = token.isEmpty() ? -1 : text.indexOf(token, cursor);
+                    if (found < 0) continue;
+                    while (cursor < found) {
+                        int cp = text.codePointAt(cursor);
+                        String glyph = new String(Character.toChars(cp));
+                        result.add(new CharacterSeed(glyph, line.startMs()));
+                        cursor += Character.charCount(cp);
+                    }
+                    int end = found + token.length();
+                    for (int offset = found; offset < end;) {
+                        int cp = text.codePointAt(offset);
+                        String glyph = new String(Character.toChars(cp));
+                        result.add(new CharacterSeed(glyph, word.startMs()));
+                        offset += Character.charCount(cp);
+                    }
+                    cursor = end;
+                }
+                while (cursor < text.length()) {
+                    int cp = text.codePointAt(cursor);
+                    result.add(new CharacterSeed(new String(Character.toChars(cp)), line.startMs()));
+                    cursor += Character.charCount(cp);
+                }
+                if (!result.isEmpty()) return List.copyOf(result);
+            }
+
+            // Source World3DLyrics spreads word entrances across 80% of the line,
+            // with a minimum 120 ms reveal window. Keep all code points in a word
+            // on the same reveal timestamp, matching its charRevealAt mapping.
+            String[] tokens = text.split("(?<=\\\\s)|(?=\\\\s)");
+            int tokenCount = Math.max(1, (int) java.util.Arrays.stream(tokens)
+                    .filter(token -> !token.isBlank()).count());
+            long span = Math.max(120L, (long) (Math.max(260L,
+                    line.endMs() - line.startMs()) * 0.8f));
+            int wordIndex = 0;
+            for (String token : tokens) {
+                long revealAt = line.startMs() + span * wordIndex / tokenCount;
+                if (!token.isBlank()) wordIndex++;
+                for (int offset = 0; offset < token.length();) {
+                    int cp = token.codePointAt(offset);
+                    result.add(new CharacterSeed(new String(Character.toChars(cp)), revealAt));
+                    offset += Character.charCount(cp);
+                }
+            }
+            return List.copyOf(result);
         }
     }
 
-    public record Frame(List<LineFrame> lines, boolean synchronizedLyrics) {
+    private record CharacterSeed(String text, long revealAtMs) {\n    }\n\n    public record Frame(List<LineFrame> lines, boolean synchronizedLyrics) {
         public Frame {
             lines = lines == null ? List.of() : List.copyOf(lines);
         }
