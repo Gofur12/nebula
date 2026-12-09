@@ -10,7 +10,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -76,7 +75,41 @@ public final class YouTubeMusicSearch implements AutoCloseable {
         }, worker);
     }
 
+    /**
+     * Loads the next page using the continuation token returned by {@link #search(String)}.
+     * The token is opaque and must be passed back unchanged by the caller.
+     */
+    public CompletableFuture<SearchResult> loadMore(String query, String continuationToken) {
+        String normalized = query == null ? "" : query.trim().replaceAll("\\s+", " ");
+        String token = continuationToken == null ? "" : continuationToken.trim();
+        if (normalized.isEmpty() || token.isEmpty() || closed) {
+            return CompletableFuture.completedFuture(new SearchResult(List.of(), "", "No more YouTube Music results."));
+        }
+
+        String key = normalized.toLowerCase(java.util.Locale.ROOT) + "\\npage:" + token;
+        synchronized (cache) {
+            CacheEntry hit = cache.get(key);
+            if (hit != null && hit.expiresAtMs > System.currentTimeMillis()) return CompletableFuture.completedFuture(hit.result);
+            if (hit != null) cache.remove(key);
+        }
+
+        return CompletableFuture.supplyAsync(() -> {
+            if (closed) return new SearchResult(List.of(), "", "Search service is closed.");
+            SearchResult result = request(normalized, token);
+            if (!closed && result.error().isEmpty()) {
+                synchronized (cache) {
+                    cache.put(key, new CacheEntry(result, System.currentTimeMillis() + CACHE_TTL_MS));
+                }
+            }
+            return result;
+        }, worker);
+    }
+
     private SearchResult request(String query) {
+        return request(query, "");
+    }
+
+    private SearchResult request(String query, String continuationToken) {
         HttpURLConnection connection = null;
         try {
             JsonObject client = new JsonObject();
@@ -86,9 +119,13 @@ public final class YouTubeMusicSearch implements AutoCloseable {
             context.add("client", client);
             JsonObject payload = new JsonObject();
             payload.add("context", context);
-            payload.addProperty("query", query);
-            // Music filter: songs, not albums, artists, or user-generated playlists.
-            payload.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
+            if (continuationToken == null || continuationToken.isEmpty()) {
+                payload.addProperty("query", query);
+                // Music filter: songs, not albums, artists, or user-generated playlists.
+                payload.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
+            } else {
+                payload.addProperty("continuation", continuationToken);
+            }
 
             connection = (HttpURLConnection) URI.create(SEARCH_ENDPOINT).toURL().openConnection();
             connection.setRequestMethod("POST");
