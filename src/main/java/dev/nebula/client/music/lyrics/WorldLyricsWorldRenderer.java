@@ -154,23 +154,73 @@ public final class WorldLyricsWorldRenderer {
         LyricsLine active = timeline.active();
         if (active == null) return;
         Vec3 cameraPos = camera.getPosition();
-        String line = active.text();
-        float scale = WORLD_TEXT_UNIT * settings.scale();
-        long key = (((long) line.hashCode()) << 32) ^ active.index();
+        List<LyricsLine.WordTiming> words = active.words();
+        String fullText = active.text();
+        float baseScale = WORLD_TEXT_UNIT * settings.scale();
+        float fullWidth = font.width(fullText) * baseScale;
+        long key = (((long) fullText.hashCode()) << 32) ^ active.index();
         WorldLyricsWallPlacement.Placement placement = WorldLyricsWallPlacement.resolve(
                 client.level, cameraPos, camera.getYRot(), camera.getXRot(),
-                font.width(line) * scale, 9.0f * scale, client.level.getGameTime(), key);
+                fullWidth, 9.0f * baseScale, client.level.getGameTime(), key);
+
         PoseStack pose = context.matrices();
         pose.pushPose();
         Vec3 anchor = placement.position();
         pose.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y, anchor.z - cameraPos.z);
         pose.mulPose(placement.facing());
-        pose.scale(-scale * placement.fit(), -scale * placement.fit(), scale * placement.fit());
-        int color = withAlpha(settings.activeColor(), settings.opacity());
-        font.drawInBatch(line, -font.width(line) / 2f, 0f, color,
-                settings.glow() > 0.05f, pose.last().pose(), buffers,
-                Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+        float fitScale = baseScale * placement.fit();
+        pose.scale(-fitScale, -fitScale, fitScale);
+
+        if (words.isEmpty()) {
+            int color = withAlpha(settings.activeColor(), settings.opacity());
+            font.drawInBatch(fullText, -font.width(fullText) / 2f, 0f, color,
+                    settings.glow() > 0.05f, pose.last().pose(), buffers,
+                    Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+        } else {
+            // LyricsZymu fits and animates each timed word independently. Keep the
+            // source word sequence and timestamp boundaries instead of flattening it
+            // into one static line; use MC font metrics as the native font adapter.
+            float[] widths = new float[words.size()];
+            float totalWidth = 0f;
+            int spaceWidth = font.width(" ");
+            for (int i = 0; i < words.size(); i++) {
+                widths[i] = font.width(words.get(i).text());
+                totalWidth += widths[i];
+                if (i + 1 < words.size()) totalWidth += spaceWidth;
+            }
+            float cursor = -totalWidth * 0.5f;
+            for (int i = 0; i < words.size(); i++) {
+                LyricsLine.WordTiming word = words.get(i);
+                float progress = timeline.wordProgress(i);
+                boolean wordActive = timeline.positionMs() >= word.startMs()
+                        && timeline.positionMs() <= word.endMs() + 80L;
+                float reveal = Math.max(0f, Math.min(1f,
+                        (timeline.positionMs() - word.startMs()) / (float)Math.max(1L, word.endMs() - word.startMs())));
+                float enter = easeOutWall(Math.max(0f, Math.min(1f,
+                        (timeline.positionMs() - word.startMs() + 110L) / 260f)));
+                float rise = (1f - enter) * 2.2f;
+                float pulse = wordActive ? 1f + 0.035f * (float)Math.sin(progress * Math.PI) : 1f;
+                int baseColor = wordActive ? settings.activeColor() : settings.inactiveColor();
+                float opacity = settings.opacity() * (0.62f + 0.38f * reveal) * enter;
+                int color = withAlpha(baseColor, opacity);
+                if (!word.text().isEmpty() && opacity > 0.01f) {
+                    pose.pushPose();
+                    pose.translate(cursor, rise, 0f);
+                    pose.scale(pulse, pulse, 1f);
+                    font.drawInBatch(word.text(), 0f, 0f, color,
+                            settings.glow() > 0.05f, pose.last().pose(), buffers,
+                            Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+                    pose.popPose();
+                }
+                cursor += widths[i] + spaceWidth;
+            }
+        }
         pose.popPose();
+    }
+
+    private static float easeOutWall(float value) {
+        float t = Math.max(0f, Math.min(1f, value));
+        return 1f - (float)Math.pow(1f - t, 3);
     }
 
     private static void renderAir(WorldRenderContext context, Minecraft client, Camera camera,
