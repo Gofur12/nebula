@@ -76,6 +76,8 @@ public final class SpotifyPlaybackBridge {
     private static volatile long currentProgressUpdatedAt;
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
+    private static volatile boolean shuffleEnabled;
+    private static volatile String repeatMode = "off";
     private static volatile long lastPlaybackRefreshRequestedAt;
     private static final AtomicLong COLLECTION_REQUEST = new AtomicLong();
     private static final AtomicLong ACCOUNT_SESSION = new AtomicLong();
@@ -332,6 +334,8 @@ public final class SpotifyPlaybackBridge {
     }
     public static boolean currentPlaying() { return currentPlaying; }
     public static boolean hasCurrentTrack() { return hasCurrentTrack; }
+    public static boolean shuffleEnabled() { return shuffleEnabled; }
+    public static String repeatMode() { return repeatMode; }
 
     public static void refreshPlaybackState() {
         if (!connected() || busy) return;
@@ -372,6 +376,9 @@ public final class SpotifyPlaybackBridge {
                 currentProgressMs = currentDurationMs > 0L
                         ? Math.min(progress, currentDurationMs) : progress;
                 currentPlaying = booleanValue(json, "is_playing", false);
+                shuffleEnabled = booleanValue(json, "shuffle_state", shuffleEnabled);
+                String repeat = value(json, "repeat_state");
+                if ("off".equals(repeat) || "context".equals(repeat) || "track".equals(repeat)) repeatMode = repeat;
                 currentProgressUpdatedAt = System.currentTimeMillis();
                 hasCurrentTrack = !currentTitle.isBlank();
                 status = hasCurrentTrack
@@ -705,6 +712,11 @@ public final class SpotifyPlaybackBridge {
             case "next" -> request("POST", API + "/me/player/next", null);
             case "previous" -> request("POST", API + "/me/player/previous", null);
             case "resume" -> request("PUT", API + "/me/player/play", null);
+            case "shuffle_on" -> request("PUT", API + "/me/player/shuffle?state=true", null);
+            case "shuffle_off" -> request("PUT", API + "/me/player/shuffle?state=false", null);
+            case "repeat_off" -> request("PUT", API + "/me/player/repeat?state=off", null);
+            case "repeat_context" -> request("PUT", API + "/me/player/repeat?state=context", null);
+            case "repeat_track" -> request("PUT", API + "/me/player/repeat?state=track", null);
             default -> CompletableFuture.failedFuture(new IllegalArgumentException("Spotify action tidak dikenal"));
         };
     }
@@ -712,7 +724,9 @@ public final class SpotifyPlaybackBridge {
     /** Fire a playback command from the Lyrics page and surface a readable result. */
     public static void controlPlayback(String action) {
         if (!("pause".equals(action) || "resume".equals(action)
-                || "next".equals(action) || "previous".equals(action))) {
+                || "next".equals(action) || "previous".equals(action)
+                || "shuffle_on".equals(action) || "shuffle_off".equals(action)
+                || "repeat_off".equals(action) || "repeat_context".equals(action) || "repeat_track".equals(action))) {
             status = "Perintah kontrol Spotify tidak dikenal";
             return;
         }
@@ -736,6 +750,11 @@ public final class SpotifyPlaybackBridge {
                         case "resume" -> "Spotify dilanjutkan";
                         case "next" -> "Spotify: next track";
                         case "previous" -> "Spotify: previous track";
+                        case "shuffle_on" -> "Spotify shuffle aktif";
+                        case "shuffle_off" -> "Spotify shuffle nonaktif";
+                        case "repeat_off" -> "Spotify repeat nonaktif";
+                        case "repeat_context" -> "Spotify repeat playlist";
+                        case "repeat_track" -> "Spotify repeat lagu";
                         default -> "Perintah Spotify selesai";
                     };
                 } else {
