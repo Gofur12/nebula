@@ -18,7 +18,7 @@ public abstract class ZymuLanServerEntryMixin {
    )
    private void lyricszymu$renderLanServerEntry(GuiGraphics var1, int var2, int var3, boolean var4, float var5, CallbackInfo var6) {
       if (ZymuMenuRenderer.isThreePaneActive()) {
-         ZymuMenuRenderer.renderLanServerEntry(var1, (NetworkServerEntry)this, var2, var3, var4);
+         ZymuMenuRenderer.renderLanServerEntry(var1, (NetworkServerEntry)(Object)this, var2, var3, var4);
          var6.cancel();
       }
    }
