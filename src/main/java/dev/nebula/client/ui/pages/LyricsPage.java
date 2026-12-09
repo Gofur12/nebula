@@ -32,6 +32,7 @@ public final class LyricsPage {
     private static String youtubeDiscoveryQuery = "";
     private static int spotifyGenreIndex;
     private static int spotifyPage;
+    private static int spotifyDevicePage;
     private static String spotifyDiscoveryQuery = "";
     private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
@@ -434,7 +435,7 @@ public final class LyricsPage {
         int actionGap = 3;
         int actionW = Math.max(42, (w - 8 - actionGap * 3) / 4);
         if (ui.button("lyrics.spotify.liked", x + 2, actionY, actionW, 22, "Liked", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadSavedTracks(); }
-        if (ui.button("lyrics.spotify.devices", x + 2 + actionW + actionGap, actionY, actionW, 22, "Devices", false)) { spotifyPage = 0; SpotifyPlaybackBridge.refreshDevices(); }
+        if (ui.button("lyrics.spotify.devices", x + 2 + actionW + actionGap, actionY, actionW, 22, "Devices", false)) { spotifyPage = 0; spotifyDevicePage = 0; SpotifyPlaybackBridge.refreshDevices(); }
         if (ui.button("lyrics.spotify.playlists", x + 2 + (actionW + actionGap) * 2, actionY, actionW, 22, "Playlists", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadPlaylists(); }
         if (ui.button("lyrics.spotify.recent", x + 2 + (actionW + actionGap) * 3, actionY, actionW, 22, "Recent", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadRecentlyPlayed(); }
         int deviceY = actionY + 27;
@@ -443,13 +444,36 @@ public final class LyricsPage {
         if (ui.button("lyrics.spotify.disconnect", deviceX, deviceY, 72, 20, "Disconnect", false)) {
             SpotifyPlaybackBridge.disconnect();
             spotifyPage = 0;
+            spotifyDevicePage = 0;
         }
         deviceX += 76;
-        for (int i = 0; i < devices.size() && i < 3; i++) {
-            var device = devices.get(i);
-            int deviceChipW = Math.max(52, (w - 84) / Math.min(3, devices.size()));
-            if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, deviceChipW, 20, ui.fit(device.name(), deviceChipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
+        // Show every Spotify device through a compact pager instead of hiding
+        // devices after the first three on multi-device Android setups.
+        int devicePages = Math.max(1, (devices.size() + 1) / 2);
+        spotifyDevicePage = Math.max(0, Math.min(spotifyDevicePage, devicePages - 1));
+        int pagerW = 20;
+        if (ui.button("lyrics.spotify.device.prev", deviceX, deviceY, pagerW, 20, "<", false)
+                && spotifyDevicePage > 0) spotifyDevicePage--;
+        deviceX += pagerW + 2;
+        int chipAreaW = Math.max(52, w - (deviceX - x) - pagerW - 6);
+        int visibleDevices = Math.min(2, Math.max(0, devices.size() - spotifyDevicePage * 2));
+        int deviceChipW = visibleDevices == 0 ? 0 : Math.max(48, (chipAreaW - 4) / visibleDevices);
+        for (int slot = 0; slot < visibleDevices; slot++) {
+            int index = spotifyDevicePage * 2 + slot;
+            var device = devices.get(index);
+            if (ui.button("lyrics.spotify.device." + index, deviceX, deviceY, deviceChipW, 20,
+                    ui.fit(device.name(), deviceChipW - 8),
+                    device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) {
+                SpotifyPlaybackBridge.selectDevice(device);
+            }
             deviceX += deviceChipW + 3;
+        }
+        if (ui.button("lyrics.spotify.device.next", x + w - 22, deviceY, pagerW, 20, ">", false)
+                && spotifyDevicePage + 1 < devicePages) spotifyDevicePage++;
+        if (devices.isEmpty()) {
+            ui.text("Tidak ada perangkat · tekan Devices untuk refresh", x + 82, deviceY + 24, Ui.DIM);
+        } else if (devicePages > 1) {
+            ui.text((spotifyDevicePage + 1) + "/" + devicePages + " perangkat", x + 82, deviceY + 23, Ui.DIM);
         }
         int nowY = deviceY + 25;
         ui.card(x + 2, nowY, w - 4, 39, 6, false);
