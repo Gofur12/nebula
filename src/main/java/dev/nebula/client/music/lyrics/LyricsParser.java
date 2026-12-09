@@ -211,7 +211,8 @@ public final class LyricsParser {
                     endMs = Math.min(endMs, durationMs);
                 }
 
-                ArrayList<LyricsLine.WordTiming> words = new ArrayList<>();
+                ArrayList<String> wordTexts = new ArrayList<>();
+                ArrayList<Long> wordStarts = new ArrayList<>();
                 StringBuilder lineText = new StringBuilder();
                 StringBuilder pendingWord = new StringBuilder();
                 long pendingWordStart = -1L;
@@ -229,7 +230,7 @@ public final class LyricsParser {
                             Math.round((segmentStartSeconds + offsetSeconds) * 1000.0));
 
                     if (content.isBlank()) {
-                        flushRichsyncWord(words, pendingWord, pendingWordStart, fragmentStart);
+                        flushRichsyncWord(wordTexts, wordStarts, pendingWord, pendingWordStart);
                         pendingWordStart = -1L;
                         continue;
                     }
@@ -238,11 +239,20 @@ public final class LyricsParser {
                     lineText.append(content);
                     pendingWord.append(content.strip());
                     if (content.endsWith(" ")) {
-                        flushRichsyncWord(words, pendingWord, pendingWordStart, fragmentStart);
+                        flushRichsyncWord(wordTexts, wordStarts, pendingWord, pendingWordStart);
                         pendingWordStart = -1L;
                     }
                 }
-                flushRichsyncWord(words, pendingWord, pendingWordStart, endMs);
+                flushRichsyncWord(wordTexts, wordStarts, pendingWord, pendingWordStart);
+                ArrayList<LyricsLine.WordTiming> words = new ArrayList<>(wordTexts.size());
+                for (int wordIndex = 0; wordIndex < wordTexts.size(); wordIndex++) {
+                    long wordStart = wordStarts.get(wordIndex);
+                    long nextWordStart = wordIndex + 1 < wordStarts.size()
+                            ? wordStarts.get(wordIndex + 1) : endMs;
+                    long wordEnd = Math.max(wordStart + 60L, nextWordStart);
+                    words.add(new LyricsLine.WordTiming(wordTexts.get(wordIndex), wordStart,
+                            Math.min(endMs, wordEnd)));
+                }
 
                 String text = segment.has("x") && !segment.get("x").isJsonNull()
                         ? segment.get("x").getAsString().trim() : lineText.toString().trim();
@@ -272,12 +282,12 @@ public final class LyricsParser {
         }
     }
 
-    private static void flushRichsyncWord(List<LyricsLine.WordTiming> words, StringBuilder pending,
-                                          long startMs, long endMs) {
+    private static void flushRichsyncWord(List<String> words, List<Long> starts,
+                                          StringBuilder pending, long startMs) {
         String value = pending.toString().trim();
         if (!value.isEmpty() && startMs >= 0L) {
-            long safeEnd = Math.max(startMs + 60L, endMs);
-            words.add(new LyricsLine.WordTiming(value, startMs, safeEnd));
+            words.add(value);
+            starts.add(startMs);
         }
         pending.setLength(0);
     }
