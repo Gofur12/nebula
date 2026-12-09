@@ -8,6 +8,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import org.joml.Quaternionf;
 
 import java.util.HashMap;
@@ -149,7 +151,7 @@ public final class WorldLyricsWorldRenderer {
                     lineKey, ignored -> World3DLyricsPlacement.compute(
                             client.player.getX(), client.player.getY(), client.player.getZ(),
                             client.player.getYRot(), 1f, settings.extraEffects(),
-                            Double.POSITIVE_INFINITY, line.line().index(), 0L));
+                            world3dRayClearance(client), line.line().index(), 0L));
             World3DLyricsPlacement.Billboard billboard = World3DLyricsPlacement.billboard(
                     placement, cameraPos.x, cameraPos.y, cameraPos.z, true);
             if (!placement.visible() || !billboard.visible()) continue;
@@ -179,6 +181,30 @@ public final class WorldLyricsWorldRenderer {
         WORLD_3D_PLACEMENTS.keySet().retainAll(visibleLineKeys);
     }
 
+
+    /**
+     * Match LyricsZymu's horizontal block-clearance ray before fixing a World3D
+     * line's anchor. The ray is evaluated only once per line, not every frame.
+     */
+    private static double world3dRayClearance(Minecraft client) {
+        Vec3 eye = client.player.getEyePosition();
+        double yaw = Math.toRadians(client.player.getYRot());
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        double maxDistance = 5.5;
+        Vec3 end = new Vec3(eye.x + forwardX * maxDistance, eye.y,
+                eye.z + forwardZ * maxDistance);
+        try {
+            var hit = client.level.clip(new ClipContext(eye, end,
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, client.player));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                return Math.sqrt(hit.getLocation().distanceToSqr(eye));
+            }
+        } catch (RuntimeException ignored) {
+            // A failed raycast must not hide lyrics; use the unobstructed fallback.
+        }
+        return maxDistance;
+    }
 
     private static void renderWall(WorldRenderContext context, Minecraft client, Camera camera,
                                    Font font, MultiBufferSource buffers, LyricsTimeline timeline,
