@@ -1744,7 +1744,7 @@ public final class ZymuTitleScreenRenderer {
          List var15 = Ui.wrap(var14, var3, var7, var6);
          float var16 = var7 * 1.28F;
 
-         for (String var18 : var15) {
+         for (String var18 : (List<String>)var15) {
             Gfx.text(var0, var18, var3, var4, var5, var7, Col.alpha(-1, var12));
             var5 += var16;
          }
@@ -3013,7 +3013,7 @@ public final class ZymuTitleScreenRenderer {
                return true;
             } else if (isPointInRect(var1, var3, L.dcHitX, L.dcY, L.dcW, L.dcH)) {
                UiSounds.play(UiSounds.CLICK, 1.1F);
-               Util.method_668().method_670("https://discord.gg/LyricsZymu");
+               Util.getPlatform().openUri(java.net.URI.create("https://discord.gg/LyricsZymu"));
                return true;
             } else {
                for (int var6 = 0; var6 < 4; var6++) {
@@ -3205,7 +3205,7 @@ public final class ZymuTitleScreenRenderer {
          } else {
             String var2 = safeTr("modmenu.title");
 
-            for (GuiEventListener var4 : var1) {
+            for (GuiEventListener var4 : (List<GuiEventListener>)var1) {
                if (var4 instanceof AbstractWidget var5) {
                   Component var6 = var5.getMessage();
                   String var7 = var6 == null ? "" : var6.getString();
