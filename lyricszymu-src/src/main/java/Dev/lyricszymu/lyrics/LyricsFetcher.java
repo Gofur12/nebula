@@ -408,10 +408,10 @@ public final class LyricsFetcher {
 
          LyricsFetcher.DurationCandidate var24 = null;
 
-         for (Future var16 : var23) {
+         for (Future<List<LyricsFetcher.DurationCandidate>> var16 : var23) {
             try {
                long var17 = Math.max(1L, var6 - System.currentTimeMillis());
-               List var19 = (List)var16.get(var17, TimeUnit.MILLISECONDS);
+               List<LyricsFetcher.DurationCandidate> var19 = var16.get(var17, TimeUnit.MILLISECONDS);
                if (var19 != null) {
                   for (LyricsFetcher.DurationCandidate var21 : var19) {
                      if (var21 != null
@@ -1051,7 +1051,7 @@ public final class LyricsFetcher {
 
       Lyrics var12 = null;
 
-      for (Future var8 : var5) {
+      for (Future<Lyrics> var8 : var5) {
          if (var12 != null) {
             var8.cancel(true);
          } else {
