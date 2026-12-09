@@ -325,7 +325,9 @@ public final class LyricsPage {
         y = ui.paragraph(playlistLabel, x + 2, y, w - 4, Ui.DIM) + 4;
         String playlistPersistence = playlistStore.persistenceStatus();
         if (playlistPersistence.startsWith("Playlist save failed:")
-                || playlistPersistence.startsWith("Playlist load failed:")) {
+                || playlistPersistence.startsWith("Playlist load failed:")
+                || playlistPersistence.startsWith("Playlist limit reached")
+                || playlistPersistence.startsWith("Playlist track limit reached")) {
             y = ui.paragraph(playlistPersistence, x + 2, y, w - 4, Ui.DIM) + 4;
         }
         int viewHalf = (w - 6) / 2;
