@@ -259,11 +259,71 @@ public final class MusicHubController implements AutoCloseable {
         });
     }
 
+    /**
+     * Starts a selected track only on a device Spotify currently reports as available.
+     * An explicit device ID is validated too; restricted or stale devices are never targeted.
+     */
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPlay(
             String deviceId, SpotifyApiClient.Track track) {
-        if (!spotifySession.connected() || track == null) return CompletableFuture.completedFuture(
-                SpotifyApiClient.ApiResult.failure("Connect Spotify and select a track first."));
-        return spotify.play(deviceId, track.uri());
+        if (closed || !spotifySession.connected() || track == null) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Connect Spotify and select a track first."));
+        }
+        if (track.uri() == null || !track.uri().startsWith("spotify:track:")) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("The selected item is not a playable Spotify track."));
+        }
+        return resolveSpotifyDevice(deviceId).thenCompose(target -> {
+            if (!target.success() || target.value() == null) {
+                return CompletableFuture.completedFuture(
+                        SpotifyApiClient.ApiResult.<Boolean>failure(target.error()));
+            }
+            return spotify.play(target.value().id(), track.uri());
+        });
+    }
+
+    /**
+     * Chooses the active device first, then the first available unrestricted device.
+     * When a device ID is supplied it must still exist and be unrestricted.
+     */
+    public CompletableFuture<SpotifyApiClient.ApiResult<SpotifyApiClient.Device>>
+    resolveSpotifyDevice(String requestedDeviceId) {
+        if (closed || !spotifySession.connected()) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        return spotify.devices().thenApply(result -> {
+            if (!result.success() || result.value() == null) {
+                return SpotifyApiClient.ApiResult.<SpotifyApiClient.Device>failure(
+                        result.error().isBlank() ? "Could not load Spotify Connect devices." : result.error());
+            }
+            List<SpotifyApiClient.Device> available = result.value().stream()
+                    .filter(device -> device.id() != null && !device.id().isBlank())
+                    .toList();
+            if (requestedDeviceId != null && !requestedDeviceId.isBlank()) {
+                for (SpotifyApiClient.Device device : available) {
+                    if (requestedDeviceId.equals(device.id())) {
+                        return device.restricted()
+                                ? SpotifyApiClient.ApiResult.<SpotifyApiClient.Device>failure(
+                                        "The selected Spotify device is restricted.")
+                                : SpotifyApiClient.ApiResult.success(device);
+                    }
+                }
+                return SpotifyApiClient.ApiResult.failure(
+                        "The selected Spotify device is no longer available. Refresh the device list.");
+            }
+            for (SpotifyApiClient.Device device : available) {
+                if (device.active() && !device.restricted()) {
+                    return SpotifyApiClient.ApiResult.success(device);
+                }
+            }
+            for (SpotifyApiClient.Device device : available) {
+                if (!device.restricted()) return SpotifyApiClient.ApiResult.success(device);
+            }
+            return SpotifyApiClient.ApiResult.failure(available.isEmpty()
+                    ? "No Spotify Connect device is available. Open Spotify on a device and try again."
+                    : "All available Spotify Connect devices are restricted.");
+        });
     }
 
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPause(String deviceId) {
@@ -294,25 +354,33 @@ public final class MusicHubController implements AutoCloseable {
     }
 
     public CompletableFuture<Integer> enqueueSpotifyPlaylist(String playlistId, String deviceId) {
-        if (!spotifySession.connected()) return CompletableFuture.failedFuture(
-                new IllegalStateException("Spotify is not connected."));
-        return MusicPlaylistBridge.restoreSpotifyPlaylist(playlists, playlistId).thenCompose(tracks -> {
-            if (tracks.isEmpty()) return CompletableFuture.completedFuture(0);
-            java.util.ArrayList<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> requests =
-                    new java.util.ArrayList<>(tracks.size());
-            for (SpotifyApiClient.Track track : tracks) {
-                requests.add(spotify.addToQueue(track.uri(), deviceId));
+        if (closed || !spotifySession.connected()) return CompletabletableFailed();
+        return resolveSpotifyDevice(deviceId).thenCompose(target -> {
+            if (!target.success() || target.value() == null) {
+                return CompletableFuture.failedFuture(new IllegalStateException(target.error()));
             }
-            return CompletableFuture.allOf(requests.toArray(CompletableFuture[]::new))
-                    .thenApply(ignored -> {
-                        int queued = 0;
-                        for (CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> request : requests) {
-                            SpotifyApiClient.ApiResult<Boolean> result = request.join();
-                            if (result.success() && Boolean.TRUE.equals(result.value())) queued++;
-                        }
-                        return queued;
-                    });
+            return MusicPlaylistBridge.restoreSpotifyPlaylist(playlists, playlistId).thenCompose(tracks -> {
+                if (tracks.isEmpty()) return CompletableFuture.completedFuture(0);
+                java.util.ArrayList<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> requests =
+                        new java.util.ArrayList<>(tracks.size());
+                for (SpotifyApiClient.Track track : tracks) {
+                    requests.add(spotify.addToQueue(track.uri(), target.value().id()));
+                }
+                return CompletableFuture.allOf(requests.toArray(CompletableFuture[]::new))
+                        .thenApply(ignored -> {
+                            int queued = 0;
+                            for (CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> request : requests) {
+                                SpotifyApiClient.ApiResult<Boolean> result = request.join();
+                                if (result.success() && Boolean.TRUE.equals(result.value())) queued++;
+                            }
+                            return queued;
+                        });
+            });
         });
+    }
+
+    private static CompletableFuture<Integer> CompletabletableFailed() {
+        return CompletableFuture.failedFuture(new IllegalStateException("Spotify is not connected."));
     }
 
     private CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyCommand(
