@@ -2,9 +2,6 @@ name: Remap LyricsZymu source to Mojang mappings
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - combat-migration-next
 
 permissions:
   contents: write
