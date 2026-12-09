@@ -832,15 +832,15 @@ public final class SpotifyPlaybackBridge {
         body.add("uris", uris);
         String endpoint = API + "/me/player/play";
         if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
-        return request("PUT", endpoint, body);
+        return requestWithDeviceFallback("PUT", endpoint, body);
     }
 
     public static CompletableFuture<JsonObject> control(String action) {
         return switch (action == null ? "" : action) {
-            case "pause" -> request("PUT", API + "/me/player/pause", null);
-            case "next" -> request("POST", API + "/me/player/next", null);
-            case "previous" -> request("POST", API + "/me/player/previous", null);
-            case "resume" -> request("PUT", API + "/me/player/play", null);
+            case "pause" -> requestWithDeviceFallback("PUT", API + "/me/player/pause", null);
+            case "next" -> requestWithDeviceFallback("POST", API + "/me/player/next", null);
+            case "previous" -> requestWithDeviceFallback("POST", API + "/me/player/previous", null);
+            case "resume" -> requestWithDeviceFallback("PUT", API + "/me/player/play", null);
             case "shuffle_on" -> requestWithDeviceFallback("PUT", API + "/me/player/shuffle?state=true", null);
             case "shuffle_off" -> requestWithDeviceFallback("PUT", API + "/me/player/shuffle?state=false", null);
             case "repeat_off" -> requestWithDeviceFallback("PUT", API + "/me/player/repeat?state=off", null);
@@ -986,7 +986,10 @@ public final class SpotifyPlaybackBridge {
                 if (chosen == null) return CompletableFuture.<JsonObject>failedFuture(error);
                 selectedDeviceId = value(chosen, "id");
                 status = "Perangkat otomatis dipilih: " + value(chosen, "name");
-                String retryUrl = url + (url.contains("?") ? "&" : "?") + "device_id=" + enc(selectedDeviceId);
+                String withoutOldDevice = url.replaceAll("([?&])device_id=[^&]*", "$1")
+                        .replace("?&", "?").replaceAll("[?&]$", "");
+                String retryUrl = withoutOldDevice + (withoutOldDevice.contains("?") ? "&" : "?")
+                        + "device_id=" + enc(selectedDeviceId);
                 return request(method, retryUrl, body);
             });
         }).thenCompose(future -> future);
