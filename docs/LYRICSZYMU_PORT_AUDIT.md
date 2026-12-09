@@ -1,81 +1,46 @@
-# LyricsZymu Feature Port — Source Audit
+# LyricsZymu → Nebula port audit
 
-Date: 2026-12-09  
-Target branch: `combat-migration-next`  
-Nebula base: `bf72885342e8a8e91ecf3fbb578c58bb672089b2`  
-Reference: user-provided `lyricszymu-source.zip` (862 ZIP entries)
+Audit target: `combat-migration-next`, source snapshot in `lyricszymu-src/`.
+Target runtime: Minecraft 1.21.11, Fabric, Java 21; Android/Zalith/Mobile GLUES is a first-class compatibility constraint.
 
-## Scope
+## Source inventory and dependency map
 
-Port only:
-- timestamped lyrics and synchronization;
-- YouTube Music discovery and playback;
-- Spotify authentication, catalog, and supported playback controls;
-- the seven requested lyric visual styles;
-- track, album, and playlist artwork / thumbnail caching;
-- one native Nebula Music Hub UI.
-
-Explicitly exclude Stream Bridge / live chat / TikTok Live / Saweria / stream requests, cosmetics, custom sky, unrelated HUD, and the original LyricsZymu standalone UI/client entrypoint.
-
-## Source map
-
-| Concern | Source files / entry points | Audit notes |
-|---|---|---|
-| Client lifecycle | `Dev/lyricszymu/LyricsZymuClient.java` | Registers its own client lifecycle, HUD, keybinds, layers, and unrelated systems. Do not port its initializer wholesale. |
-| YouTube Music search/catalog | `media/NativeMusicHub.java` | Contains a YTMUSIC channel, YouTube Music Innertube search, web-search fallback, paging, result merge/deduplication, metadata and video IDs. |
-| Audio playback | `media/NativeAudioPlayer.java` | Own audio pipeline; uses LWJGL OpenAL/STB Vorbis plus bundled JavaZoom MP3 and JAAD AAC/MP4 decoders. It also has direct-stream resolution and cache logic. This is a substantial subsystem, not a UI-only feature. |
-| Spotify OAuth / Web API | `media/SpotifyWeb.java`, `app/lyrics/SpotifyClient.java` | Contains OAuth state/PKCE and local callback server logic, token persistence/refresh, catalog, devices, player state, queue and playback calls. Playback remains constrained by Spotify account/device/API requirements. |
-| Lyrics model / fetch | `lyrics/Lyrics.java`, `lyrics/LyricsFetcher.java`, `media/MediaManager.java` | Timestamped LRC/YRC parsing, multiple provider paths, paired/cache entries and playback-position synchronization. |
-| Artwork | `gui/HubThumbCache.java`, `gui/CoverArt.java` | Async HTTP and Minecraft texture registration. `HubThumbCache` imports `java.awt.image.BufferedImage` and `javax.imageio.ImageIO`; these must not be carried into the Android path. |
-| Music UI | `gui/PlayerScreen.java`, `gui/SpotifyUi.java`, `gui/Pages.java` | Standalone LyricsZymu screen and tab implementation. Rebuild the feature surface using Nebula's existing UI primitives; do not transplant the whole screen. |
-| Requested styles | `render/KineticLyrics.java`, `WorldLyrics.java`, `World3DLyrics.java`, `AirLyrics.java`, `CollagePopLyrics.java`, `SparkleDriftLyrics.java`, `StickerPulseLyrics.java` | Seven separate renderers. They depend on LyricsZymu config/media/render helpers and intermediary-named Minecraft classes; adapt renderer logic and use Nebula config/render lifecycle. |
-| Configuration | `config/LZConfig.java`, `config/ConfigManager.java` | Independent config model; do not create a second config store. Move only settings required by the requested features into NebulaConfig. |
+| Area | Source entry points | Dependencies / coupling | Port decision |
+|---|---|---|---|
+| Media orchestration | `media/MediaManager.java`, `MediaBackend.java`, `Track.java` | ConfigManager, LyricsFetcher, backend selection and client lifecycle | Adapt model/orchestration contracts; do not bring the LyricsZymu app lifecycle across. |
+| YouTube Music | `media/NativeMusicHub.java` | Gson, HttpURLConnection plus Java 11 `java.net.http`, FabricLoader config, Minecraft browser opener, LyricsFetcher, NativeAudioPlayer | Reuse search/metadata parsing concepts. Replace Java HttpClient paths with Android-safe HTTP; separate catalog resolution from audio output. |
+| Audio decode/output | `media/NativeAudioPlayer.java` | JLayer, JAAD, LWJGL OpenAL/ALC, STBVorbis, MemoryUtil, filesystem temp files; direct StreamBridgeManager calls | Do not copy wholesale. Extract queue/clock/control semantics only after removing stream-bridge coupling. Validate OpenAL on Android/Mobile GLUES before selecting this output path. |
+| Spotify | `media/SpotifyWeb.java`, `app/lyrics/SpotifyClient.java` | OAuth PKCE, local ServerSocket callback, `java.net.http.HttpClient`, Minecraft external-browser API, token/config persistence | Preserve real OAuth/token semantics. Replace HttpClient for Android; keep callback/state validation and explicit account/device capability states. |
+| Lyrics fetch | `lyrics/LyricsFetcher.java`, `lyrics/Lyrics.java`, `media/TitleCleaner.java` | Gson and shared HTTP helper; LRCLIB plus alternate providers and rich timestamp formats | Port provider ordering, matching/scoring, rich timestamp parsing and no-lyrics behavior into Nebula service; retain bounded async/cache behavior. |
+| Lyrics visual styles | Seven requested classes under `render/` | Lyrics, MediaManager, LZConfig, Anim/Col, Minecraft render types, JOML, mixin accessors and shader/render state | Adapt each renderer separately to MC 1.21.11/Nebula render lifecycle; do not transplant old UI/config/event registrations. |
+| Artwork | `gui/HubThumbCache.java`, `gui/CoverArt.java` | HTTP clients, AWT BufferedImage/ImageIO, Minecraft NativeImage/texture manager | Keep asynchronous request/cache policy, replace AWT decoding with Minecraft-native image decode/texture upload on render thread. |
+| Playlist / queue | `media/PlaylistManager.java`, NativeAudioPlayer queue | Gson, FabricLoader config paths, audio-player-specific track type | Adapt persistence and queue data independently of the audio engine. |
+| UI | `gui/Pages.java`, `PlayerScreen.java`, `SpotifyUi.java`, `LyricsZymuScreen.java` | Full LyricsZymu UI framework, config and page registry | Do not port as a second UI. Bind functionality to the existing single Nebula Music Hub. |
 
 ## Compatibility findings
 
-1. The source targets Minecraft 1.21.11 and Java 21, but its Java code uses intermediary names such as `class_310`, not Nebula's official Mojang mappings. It cannot be copied into Nebula as-is.
-2. `NativeMusicHub` and `SpotifyWeb` import `java.net.http`. Runtime support must be verified for the target Android/Zalith runtime; prefer a transport abstraction and an Android-safe implementation if required.
-3. `HubThumbCache` uses AWT/ImageIO, which is unsuitable for the Android client path. Use Minecraft's supported image/NativeImage and texture upload APIs, with decoding off the render thread and texture registration on the client thread.
-4. The audio player uses LWJGL OpenAL/STB plus bundled codecs. The actual Android/Mobile GLUES audio device behavior must be tested; do not assume the desktop audio path works on Android.
-5. Spotify OAuth uses a local callback server in the source. Android external-browser return and callback binding need explicit testing; token storage must use Nebula's config/storage conventions without logging secrets.
-6. The reference mod's initializer also wires Stream Bridge, cosmetics, extra HUD and other unrelated features. None of that initializer should be copied.
-7. The source mod metadata declares license `ARR`; the ZIP also bundles JavaZoom and JAAD code. Keep the port scoped and audit redistribution/licensing before copying bundled third-party implementation files.
+1. Source README identifies Minecraft 1.21.11 / Java 21, but says decompiled Minecraft symbols are intermediary names (`class_...`, `method_...`). Run the `remap-to-mojang` workflow before renderer/API porting.
+2. `SpotifyWeb`, `NativeMusicHub`, and `HubThumbCache` import Java's `java.net.http` client. This is not a safe Android runtime assumption; port network calls to `HttpURLConnection` or Nebula's Android-compatible adapter instead of adding another HTTP dependency.
+3. `NativeAudioPlayer` depends on LWJGL OpenAL/ALC/STB and MemoryUtil, and imports/calls `StreamBridgeManager`. This is both a native-runtime risk for Android and a strict-exclusion violation if copied as-is. No Android playback compatibility claim is made until OpenAL is tested on Zalith/Mobile GLUES.
+4. `HubThumbCache` uses `java.awt.image.BufferedImage` and `javax.imageio.ImageIO`; replace these with Minecraft image/texture facilities. Network fetch/cache can remain asynchronous; texture registration belongs on the render thread.
+5. Renderer sources reference intermediary Minecraft classes and render internals. They cannot safely be pasted into Nebula without remapping, checking 1.21.11 signatures, and validating render-pass ownership.
+6. `MobileBridgeBackend` is a distinct bridge integration and is excluded; it must not be presented as native YouTube/Spotify playback.
 
-## Nebula integration points
+## Explicit exclusions
 
-- Existing single client initializer: `dev.nebula.client.NebulaClient`.
-- Existing single UI screen: `dev.nebula.client.ui.NebulaScreen`.
-- Navigation enum: `dev.nebula.client.ui.Page`.
-- Page dispatch: `dev.nebula.client.ui.pages.Pages`.
-- Shared controls/rendering: `Ui`, `UiState`, `Draw`, `Icons`.
-- Shared config: `dev.nebula.client.config.NebulaConfig`.
-- Lifecycle hooks should be registered once from NebulaClient; shutdown must stop workers/player and release textures/audio resources.
+Do not port Stream Bridge, Live Chat, TikTok/YouTube Live Chat, Saweria, stream requests, cosmetics, Custom Sky, unrelated HUD, or the standalone LyricsZymu application shell. Remove/avoid `StreamBridgeManager` dependency from adapted media/player code.
 
-## Proposed implementation sequence
+## Parallel work lanes
 
-1. Create isolated `dev.nebula.client.music` domain model, transport, worker lifecycle and configuration; no UI yet.
-2. Port lyrics model/parser/fetcher and synchronization behind the music domain API.
-3. Port YouTube Music search/catalog and pagination, then playback after Android audio-path validation.
-4. Port Spotify OAuth/catalog/device/player integration with secure token handling and explicit unsupported-state reporting.
-5. Port artwork loading/cache using Android-safe image decoding and client-thread texture upload.
-6. Adapt the seven requested visual styles one at a time onto Nebula's render lifecycle and config.
-7. Add one Music Hub page with Lyrics, YouTube Music, Spotify and Lyrics Style subviews using existing Nebula UI primitives.
-8. Build, inspect CI, and test on desktop plus Android/Zalith/Mobile GLUES. Do not mark runtime features complete based only on compilation.
+- **Lyrics:** compare `LyricsFetcher` providers and rich-sync behavior against Nebula's LyricsService; port missing provider/parser behavior without duplicating the timeline model.
+- **Music catalog:** adapt YouTube search/metadata and continuation parsing separately from audio output.
+- **Spotify:** port OAuth/token/API state using Android-compatible HTTP; no fake connected state or assumed playback capability.
+- **Artwork:** port cache policy, replace AWT decoding with NativeImage/render-thread texture upload.
+- **Renderer:** remap source first, then adapt the seven renderers individually against Nebula's render lifecycle.
+- **UI:** integrate after service contracts stabilize, using one Music Hub page and tabs.
 
-## Initial checklist
+## Current Nebula boundary
 
-- [x] Inspect ZIP inventory and identify requested source entry points.
-- [x] Inspect Nebula branch, initializer, navigation, page dispatcher, config and build setup.
-- [x] Identify platform-sensitive APIs and unrelated source subsystems.
-- [ ] Implement music domain/lifecycle.
-- [ ] Port lyrics data/fetch/sync.
-- [ ] Port YouTube Music search/playback.
-- [ ] Port Spotify auth/catalog/playback.
-- [ ] Port artwork cache.
-- [ ] Adapt seven lyric styles.
-- [ ] Integrate one native Music Hub page.
-- [ ] Build/CI and Android runtime verification.
+Nebula already contains an LRCLIB lyrics parser/service, playback timeline snapshot, style settings model, YouTube Music search/pagination and asynchronous remote image-byte cache. Those pieces do not mean audio playback, Spotify authentication, Minecraft texture display, or active visual renderers are complete.
 
-## Build environment note
-
-Nebula's `AGENTS.md` records that local Gradle compilation previously failed before Java compilation because the sandbox could not resolve Fabric Maven over the available network path. GitHub Actions is the reliable build gate unless that environment issue is resolved. Report this separately from source-code failures.
+This document is an audit artifact, not a claim that the source has been ported or Android playback validated.
