@@ -37,6 +37,7 @@ public final class AndroidYoutubePlayer {
     public static String status() { return status; }
     public static String title() { return title; }
     public static String artist() { return artist; }
+    public static LyricsMusicHub.CatalogTrack currentTrack() { return currentTrack; }
     public static boolean playing() { return playing; }
     public static boolean available() { return available; }
     public static long positionMs() { return readPlayerTime("getCurrentPosition"); }

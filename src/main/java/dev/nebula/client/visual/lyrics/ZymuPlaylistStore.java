@@ -58,6 +58,16 @@ public final class ZymuPlaylistStore {
 
     public synchronized int playlistCount() { return playlists.size(); }
 
+    /** Save whichever Nebula music provider is currently playing into the selected playlist. */
+    public synchronized boolean addCurrentTrackToSelected() {
+        SpotifyPlaybackBridge.SpotifyTrack spotify = SpotifyPlaybackBridge.currentTrack();
+        if (spotify != null) return addSpotifyToSelected(spotify);
+        LyricsMusicHub.CatalogTrack youtube = AndroidYoutubePlayer.currentTrack();
+        if (youtube != null && AndroidYoutubePlayer.available()) return addToSelected(youtube);
+        persistenceStatus = "Tidak ada lagu Spotify atau YouTube Music yang sedang diputar";
+        return false;
+    }
+
     public synchronized boolean addToSelected(LyricsMusicHub.CatalogTrack track) {
         if (track == null) return false;
         if (find(selectedId) == null) {

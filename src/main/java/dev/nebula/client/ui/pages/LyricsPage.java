@@ -608,6 +608,13 @@ public final class LyricsPage {
             listY += 24;
         }
         int playbackY = listY;
+        if (selected != null && (SpotifyPlaybackBridge.currentTrack() != null
+                || AndroidYoutubePlayer.available() && AndroidYoutubePlayer.currentTrack() != null)) {
+            if (ui.button("lyrics.ytmusic.playlist.save.now", x + 2, listY, Math.min(150, w - 4), 20,
+                    "+ Save Now Playing", false)) playlists.addCurrentTrackToSelected();
+            listY += 24;
+            playbackY = listY;
+        }
         if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
             ui.card(x + 2, playbackY, w - 4, 36, 6, false);
             ui.text(ui.fit(AndroidYoutubePlayer.title() + " · " + AndroidYoutubePlayer.artist(),
