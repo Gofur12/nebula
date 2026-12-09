@@ -2373,7 +2373,7 @@ public final class WorldSky {
          double var25 = (WorldSky.RND.nextBoolean() ? 1 : -1) * (5.0 + WorldSky.RND.nextDouble() * 8.0);
 
          for (int var27 = 0; var27 < var47.size(); var27++) {
-            List var28 = (List)var47.get(var27);
+            List<WorldSky.Chunk> var28 = (List<WorldSky.Chunk>)var47.get(var27);
             double var29 = -var45;
 
             for (WorldSky.Chunk var32 : var28) {
