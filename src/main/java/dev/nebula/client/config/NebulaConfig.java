@@ -80,6 +80,13 @@ public final class NebulaConfig {
     public int hudAccentColor = 0x9C8BFF;
     public int hudX = 12;
     public int hudY = 42;
+    // LyricsZymu Extra HUD controls integrated with Nebula's live status renderer.
+    public boolean lyricsExtraHudEnabled = true;
+    public boolean lyricsExtraHudCoords = true;
+    public boolean lyricsExtraHudHeldItem = true;
+    public boolean lyricsExtraHudPlayerStatus = true;
+    public boolean lyricsExtraHudXp = true;
+    public boolean lyricsExtraHudArmor = true;
     // ---- LyricsZymu-compatible visual style selection ----
     public String lyricsStyle = "SKY";
     public int lyricsAccentColor = 0xB69CFF;
