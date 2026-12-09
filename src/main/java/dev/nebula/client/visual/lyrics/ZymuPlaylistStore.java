@@ -253,6 +253,16 @@ public final class ZymuPlaylistStore {
         return true;
     }
 
+    /** Cycles a saved playlist through the same genre sequence as LyricsZymu. */
+    public synchronized boolean cyclePlaylistGenre(String playlistId) {
+        Playlist playlist = find(playlistId);
+        if (playlist == null) return false;
+        playlist.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.nextGenre(playlist.genre);
+        statusNotice = playlist.name + " · Genre: " + playlist.genre;
+        save();
+        return true;
+    }
+
     public synchronized boolean rename(String playlistId, String name) {
         Playlist playlist = find(playlistId);
         if (playlist == null || name == null || name.isBlank()) return false;
