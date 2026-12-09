@@ -10,6 +10,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
+import java.util.List;
+
 /**
  * World-space adapters for the LyricsZymu WorldLyrics, World3DLyrics and AirLyrics layouts.
  * All sampling and text submission happens on the world render thread.
@@ -196,10 +198,12 @@ public final class WorldLyricsWorldRenderer {
                         && timeline.positionMs() <= word.endMs() + 80L;
                 float reveal = Math.max(0f, Math.min(1f,
                         (timeline.positionMs() - word.startMs()) / (float)Math.max(1L, word.endMs() - word.startMs())));
-                float enter = easeOutWall(Math.max(0f, Math.min(1f,
-                        (timeline.positionMs() - word.startMs() + 110L) / 260f)));
-                float rise = (1f - enter) * 2.2f;
-                float pulse = wordActive ? 1f + 0.035f * (float)Math.sin(progress * Math.PI) : 1f;
+                float enter = settings.animated()
+                        ? easeOutWall(Math.max(0f, Math.min(1f,
+                        (timeline.positionMs() - word.startMs() + 110L) / 260f))) : 1f;
+                float rise = settings.animated() ? (1f - enter) * 2.2f : 0f;
+                float pulse = settings.animated() && wordActive
+                        ? 1f + 0.035f * (float)Math.sin(progress * Math.PI) : 1f;
                 int baseColor = wordActive ? settings.activeColor() : settings.inactiveColor();
                 float opacity = settings.opacity() * (0.62f + 0.38f * reveal) * enter;
                 int color = withAlpha(baseColor, opacity);
