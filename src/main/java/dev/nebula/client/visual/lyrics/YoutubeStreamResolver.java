@@ -31,6 +31,9 @@ public final class YoutubeStreamResolver {
             "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 14; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip";
     private static final String IOS_UA =
             "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
+    private static volatile String cachedVisitorData = "";
+    private static volatile long cachedVisitorDataAtMs;
+    private static final long VISITOR_CACHE_TTL_MS = 1_800_000L;
     private static final ExecutorService WORKER = Executors.newFixedThreadPool(2, task -> {
         Thread thread = new Thread(task, "Nebula-YouTubeResolver");
         thread.setDaemon(true);
@@ -48,16 +51,16 @@ public final class YoutubeStreamResolver {
     }
 
     public static StreamInfo resolve(String videoId) {
-        String visitorData = fetchVisitorData();
-        StreamInfo result = fetchPlayer(videoId, "ANDROID_VR", "1.62.27", ANDROID_UA, "28", visitorData);
-        if (result == null) {
-            result = fetchPlayer(videoId, "IOS", "20.10.4", IOS_UA, "5", visitorData);
-        }
-        if (result == null) throw new IllegalStateException("YouTube tidak menyediakan audio stream yang kompatibel");
-        if (!probe(result.url(), result.userAgent())) {
-            throw new IllegalStateException("Audio stream YouTube gagal diverifikasi");
-        }
-        return result;
+        String visitorData = getVisitorData();
+        // Match LyricsZymu's ANDROID_VR -> IOS fallback, but verify each candidate
+        // before accepting it so a stale/broken first-client URL cannot block fallback.
+        StreamInfo android = fetchPlayer(videoId, "ANDROID_VR", "1.62.27", ANDROID_UA, "28", visitorData);
+        if (android != null && probe(android.url(), android.userAgent())) return android;
+        StreamInfo ios = fetchPlayer(videoId, "IOS", "20.10.4", IOS_UA, "5", visitorData);
+        if (ios != null && probe(ios.url(), ios.userAgent())) return ios;
+        if (android == null && ios == null)
+            throw new IllegalStateException("YouTube tidak menyediakan audio stream yang kompatibel");
+        throw new IllegalStateException("Audio stream YouTube gagal diverifikasi pada Android VR dan iOS");
     }
 
     private static StreamInfo fetchPlayer(String videoId, String clientName, String clientVersion,
@@ -143,6 +146,19 @@ public final class YoutubeStreamResolver {
             if (score > bestScore) { bestScore = score; best = url; }
         }
         return best;
+    }
+
+    private static String getVisitorData() {
+        long now = System.currentTimeMillis();
+        String cached = cachedVisitorData;
+        if (!cached.isBlank() && now - cachedVisitorDataAtMs < VISITOR_CACHE_TTL_MS) return cached;
+        String fetched = fetchVisitorData();
+        if (!fetched.isBlank()) {
+            cachedVisitorData = fetched;
+            cachedVisitorDataAtMs = now;
+            return fetched;
+        }
+        return cached;
     }
 
     private static String fetchVisitorData() {
