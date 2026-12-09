@@ -713,7 +713,6 @@ public final class LyricsPage {
                         String source = first.localPath == null || first.localPath.isBlank()
                                 ? first.streamUrl : first.localPath;
                         AndroidYoutubePlayer.playLocal(source, first.title, first.artist);
-                        if (selected.tracks.size() > 1) playlists.setStatusNotice("Audio lokal: Play All memulai track pertama; antrean lokal menyusul pada batch berikutnya.");
                     }
                 }
                 listY += 24;
