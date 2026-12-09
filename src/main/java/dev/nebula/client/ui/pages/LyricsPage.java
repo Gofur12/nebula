@@ -693,7 +693,7 @@ public final class LyricsPage {
                             && ((track.localPath != null && !track.localPath.isBlank())
                             || (track.streamUrl != null && !track.streamUrl.isBlank())));
             if (spotifyOnly || youtubeOnly || localOnly) {
-                if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, "Play All", true)) {
+                if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, localOnly ? "Play First" : "Play All", true)) {
                     if (spotifyOnly) {
                         java.util.ArrayList<SpotifyPlaybackBridge.SpotifyTrack> queue = new java.util.ArrayList<>();
                         for (var savedTrack : selected.tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
