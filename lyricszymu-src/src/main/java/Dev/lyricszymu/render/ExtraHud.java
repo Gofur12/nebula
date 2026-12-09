@@ -330,7 +330,7 @@ else {
                   boolean var16 = ThemeRenderer.isGlassTheme();
 
                   for (int var17 = 0; var17 < 10; var17++) {
-                     if ((var17 < 3 || var17 > 5 || var3.streamBridgeEnabled) && var17 != 9 && on(var3, var17)) {
+                     if (var17 != 9 && on(var3, var17)) {
                         float[] var18 = boxAt(var17);
                         if (!(var18[2] <= 1.0F) && !(var18[3] <= 1.0F)) {
                            boolean var19 = Gfx_inside(var12, var14, var18);
