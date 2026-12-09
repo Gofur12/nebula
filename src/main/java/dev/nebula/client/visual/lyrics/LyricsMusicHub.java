@@ -43,6 +43,10 @@ public final class LyricsMusicHub {
         if (clean.length() > 160) clean = clean.substring(0, 160).trim();
         if (clean.isEmpty()) {
             youtubeResults = List.of();
+            continuationToken = "";
+            activeQuery = "";
+            hasMore = false;
+            loadingMore = false;
             if (searching) {
                 // A null pending query is an explicit clear request, distinct from no pending request.
                 pendingQuery = null;
