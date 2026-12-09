@@ -63,7 +63,7 @@ public final class SkyImage {
          Files.createDirectories(dir());
 
          List var1;
-         try (Stream var0 = Files.list(dir())) {
+         try (Stream<Path> var0 = Files.list(dir())) {
             var1 = var0.filter(var0x -> Files.isRegularFile(var0x)).map(var0x -> var0x.getFileName().toString()).filter(var0x -> {
                String var1x = var0x.toLowerCase(Locale.ROOT);
                return var1x.endsWith(".png") || var1x.endsWith(".jpg") || var1x.endsWith(".jpeg");
