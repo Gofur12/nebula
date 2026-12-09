@@ -59,6 +59,7 @@ public record LyricsStyleSettings(
     public enum Style {
         KINETIC("KineticLyrics"),
         WORLD("WorldLyrics"),
+        WALL("WallLyrics"),
         WORLD_3D("World3DLyrics"),
         AIR("AirLyrics"),
         COLLAGE_POP("CollagePopLyrics"),

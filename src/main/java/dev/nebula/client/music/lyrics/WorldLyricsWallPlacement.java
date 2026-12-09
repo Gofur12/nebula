@@ -1,0 +1,151 @@
+package dev.nebula.client.music.lyrics;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Quaternionf;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Bounded WALL placement adaptation of LyricsZymu wallPlace()/fitToSurface().
+ * Selects a nearby vertical block face, then validates the complete text plane
+ * against collision geometry. Sampling and raycasts are cached between ticks.
+ */
+final class WorldLyricsWallPlacement {
+    private static final long REFRESH_TICKS = 10L;
+    private static final int MAX_CACHE_ENTRIES = 64;
+    private static final Map<Long, Cached> CACHE = new HashMap<>();
+
+    private WorldLyricsWallPlacement() {}
+
+    static Placement resolve(Level level, Vec3 camera, float yaw, float pitch,
+                             float width, float height, long tick, long key) {
+        Cached cached = CACHE.get(key);
+        if (cached != null && tick - cached.tick < REFRESH_TICKS
+                && cached.camera.distanceToSqr(camera) < 0.25) return cached.placement;
+
+        Placement best = null;
+        float bestScore = -Float.MAX_VALUE;
+        // Source wallPlace uses ten view-directed raycasts. Keep the same bounded
+        // candidate count but bias the first ray toward the player's current view.
+        for (int i = 0; i < 10; i++) {
+            float candidateYaw = yaw + (i == 0 ? 0f : seeded(key, i) * 35f);
+            float candidatePitch = clamp(pitch * 0.5f + (i == 0 ? 0f : seeded(key, i + 17) * 12f), -30f, 25f);
+            Vec3 direction = direction(candidateYaw, candidatePitch);
+            BlockHitResult hit = level.clip(new ClipContext(camera,
+                    camera.add(direction.scale(16.0)), ClipContext.Block.OUTLINE,
+                    ClipContext.Fluid.NONE, null));
+            if (hit.getType() != HitResult.Type.BLOCK) continue;
+            Direction face = hit.getDirection();
+            if (face.getAxis() == Direction.Axis.Y) continue;
+            double distance = hit.getLocation().distanceTo(camera);
+            if (distance < 2.5 || distance > 16.0) continue;
+
+            Vec3 normal = new Vec3(face.getStepX(), face.getStepY(), face.getStepZ());
+            Vec3 tangent = new Vec3(-normal.z, 0.0, normal.x);
+            Vec3 base = hit.getLocation().add(normal.scale(0.045));
+            Quaternionf facing = new Quaternionf().rotationY((float) Math.atan2(normal.x, normal.z));
+            // Test a small source-inspired surface-fit offset set; keep the first
+            // valid fit closest to the ray hit rather than doing unbounded searching.
+            double[][] offsets = {{0,0},{0.5,0},{-0.5,0},{1,0},{-1,0},{0,0.5},{0,-0.5}};
+            for (double[] offset : offsets) {
+                Vec3 candidate = base.add(tangent.scale(offset[0])).add(0, offset[1], 0);
+                if (!fits(level, candidate, normal, tangent, width, height)) continue;
+                float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
+                        + Math.abs(candidatePitch - pitch) * 0.6f;
+                float score = 1000f - (float)Math.abs(distance - 6.0) * 20f - anglePenalty
+                        - (float)(Math.abs(offset[0]) * 18.0 + Math.abs(offset[1]) * 22.0);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = new Placement(candidate, facing, 1f, face);
+                }
+                break;
+            }
+        }
+
+        if (best == null) {
+            Vec3 fallback = camera.add(direction(yaw, clamp(pitch, -20f, 20f)).scale(6.0));
+            best = new Placement(fallback,
+                    new Quaternionf().rotationY((float)Math.toRadians(yaw)), 0.5f, null);
+        }
+        CACHE.put(key, new Cached(tick, camera, best));
+        if (CACHE.size() > MAX_CACHE_ENTRIES) {
+            Iterator<Long> it = CACHE.keySet().iterator();
+            while (CACHE.size() > MAX_CACHE_ENTRIES / 2 && it.hasNext()) {
+                it.next();
+                it.remove();
+            }
+        }
+        return best;
+    }
+
+    static void clear() { CACHE.clear(); }
+
+    private static boolean fits(Level level, Vec3 anchor, Vec3 normal, Vec3 tangent,
+                                float width, float height) {
+        // Five columns by three rows: enough to reject gaps and undersized faces
+        // without reproducing the source's potentially expensive dense scan.
+        for (int ix = 0; ix < 5; ix++) {
+            double x = ((ix / 4.0) - 0.5) * width;
+            for (int iy = 0; iy < 3; iy++) {
+                double y = ((iy / 2.0) - 0.5) * height;
+                Vec3 surface = anchor.add(tangent.scale(x)).add(0, y, 0);
+                if (!insideCollision(level, surface.subtract(normal.scale(0.30)))) return false;
+                if (!emptyCollision(level, surface.add(normal.scale(0.30)))) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean insideCollision(Level level, Vec3 point) {
+        BlockPos pos = BlockPos.containing(point);
+        VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        return !shape.isEmpty() && shape.toAabbs().stream().anyMatch(box ->
+                box.contains(point.x - pos.getX(), point.y - pos.getY(), point.z - pos.getZ()));
+    }
+
+    private static boolean emptyCollision(Level level, Vec3 point) {
+        BlockPos pos = BlockPos.containing(point);
+        VoxelShape shape = level.getBlockState(pos).getCollisionShape(level, pos);
+        if (shape.isEmpty()) return true;
+        return shape.toAabbs().stream().noneMatch(box ->
+                box.contains(point.x - pos.getX(), point.y - pos.getY(), point.z - pos.getZ()));
+    }
+
+    private static Vec3 direction(float yaw, float pitch) {
+        double y = Math.toRadians(yaw), p = Math.toRadians(pitch);
+        return new Vec3(-Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p));
+    }
+
+    private static float seeded(long seed, int salt) {
+        long value = seed ^ (salt * 0x9E3779B97F4A7C15L);
+        value ^= value >>> 30; value *= 0xBF58476D1CE4E5B9L;
+        value ^= value >>> 27; value *= 0x94D049BB133111EBL;
+        value ^= value >>> 31;
+        return ((value >>> 40) / (float)(1L << 24)) * 2f - 1f;
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static float wrap(float value) {
+        value %= 360f;
+        if (value >= 180f) value -= 360f;
+        if (value < -180f) value += 360f;
+        return value;
+    }
+
+    record Placement(Vec3 position, Quaternionf facing, float fit, Direction face) {}
+    private record Cached(long tick, Vec3 camera, Placement placement) {}
+}

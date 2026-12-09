@@ -33,6 +33,7 @@ public final class WorldLyricsWorldRenderer {
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
             WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
             return;
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
@@ -42,6 +43,7 @@ public final class WorldLyricsWorldRenderer {
         if (timeline == null || !timeline.hasLyrics()) {
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsWallPlacement.clear();
             return;
         }
         Camera camera = client.gameRenderer.getMainCamera();
@@ -53,6 +55,10 @@ public final class WorldLyricsWorldRenderer {
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
             renderAir(context, client, camera, client.font, context.consumers(), timeline, settings);
+        } else if (settings.style() == LyricsStyleSettings.Style.WALL) {
+            WORLD_3D_LAYOUT.clear();
+            WORLD_LAYOUT.clear();
+            renderWall(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WORLD) {
             WORLD_3D_LAYOUT.clear();
             renderWorld(context, client, camera, client.font, context.consumers(), timeline, settings);
@@ -139,6 +145,32 @@ public final class WorldLyricsWorldRenderer {
             }
             pose.popPose();
         }
+    }
+
+
+    private static void renderWall(WorldRenderContext context, Minecraft client, Camera camera,
+                                   Font font, MultiBufferSource buffers, LyricsTimeline timeline,
+                                   LyricsStyleSettings settings) {
+        LyricsTimeline.Line active = timeline.active();
+        if (active == null) return;
+        Vec3 cameraPos = camera.getPosition();
+        String line = active.text();
+        float scale = WORLD_TEXT_UNIT * settings.scale();
+        long key = (((long) line.hashCode()) << 32) ^ active.index();
+        WorldLyricsWallPlacement.Placement placement = WorldLyricsWallPlacement.resolve(
+                client.level, cameraPos, camera.getYRot(), camera.getXRot(),
+                font.width(line) * scale, 9.0f * scale, client.level.getGameTime(), key);
+        PoseStack pose = context.matrices();
+        pose.pushPose();
+        Vec3 anchor = placement.position();
+        pose.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y, anchor.z - cameraPos.z);
+        pose.mulPose(placement.facing());
+        pose.scale(-scale * placement.fit(), -scale * placement.fit(), scale * placement.fit());
+        int color = withAlpha(settings.activeColor(), settings.opacity());
+        font.drawInBatch(line, -font.width(line) / 2f, 0f, color,
+                settings.glow() > 0.05f, pose.last().pose(), buffers,
+                Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+        pose.popPose();
     }
 
     private static void renderAir(WorldRenderContext context, Minecraft client, Camera camera,
