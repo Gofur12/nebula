@@ -30,9 +30,6 @@ import Dev.lyricszymu.render.SparkleDriftLyrics;
 import Dev.lyricszymu.render.StickerPulseLyrics;
 import Dev.lyricszymu.render.Themes;
 import Dev.lyricszymu.render.WorldLyrics;
-import Dev.lyricszymu.streambridge.StreamSoundLibrary;
-import Dev.lyricszymu.streambridge.ZymuKeyValidator;
-import Dev.lyricszymu.streambridge.pipeline.StreamLiveMetrics;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import java.util.ArrayList;
@@ -138,9 +135,6 @@ final class Pages {
             break;
          case EXTRA_HUD:
             extraHud(var3, var1);
-            break;
-         case ZYMU_KEY:
-            zymuKey(var3, var1);
             break;
          case SAVED:
             saved(var3, var1);
@@ -1314,97 +1308,6 @@ final class Pages {
       var0.add(var2);
    }
 
-   private static void zymuKey(List<Ui.Widget> var0, LyricsZymuScreen var1) {
-      StreamBridgeManager var2 = StreamBridgeManager.get();
-      var0.add(new Ui.Section("lyricszymu.section.zymu_key"));
-      var0.add(
-         new Ui.Card()
-            .add(
-               new Ui.Status(
-                  () -> var2.isActivated()
-                     ? Ui.tr("lyricszymu.zymu_key.status.active") + " (\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022)"
-                     : Ui.tr("lyricszymu.zymu_key.status.locked"),
-                  () -> {
-                     if (!zymuKeyNotice.isEmpty()) {
-                        return zymuKeyNotice;
-                     } else if (var2.isActivated()) {
-                        String var1x = ZymuKeyValidator.normalizeTiktokUsername(c().streamTiktokUsername);
-                        return Ui.tr("lyricszymu.zymu_key.bound_to", var1x.isEmpty() ? "-" : var1x);
-                     } else {
-                        return Ui.tr("lyricszymu.zymu_key.status.locked_desc");
-                     }
-                  },
-                  () -> var2.isActivated() ? -11870592 : (zymuKeyNoticeErr ? -495247 : -11414)
-               )
-            )
-            .add(
-               new Ui.TextField(
-                     "lyricszymu.opt.zymu_tiktok_user",
-                     "lyricszymu.opt.zymu_tiktok_user.desc",
-                     "lyricszymu.hint.zymu_tiktok_user",
-                     () -> c().streamTiktokUsername != null ? c().streamTiktokUsername : "",
-                     var0x -> {
-                        String var1x = var0x == null ? "" : var0x.trim();
-                        c().streamTiktokUsername = var1x;
-                        if (!c().streamTiktokLocalMode) {
-                           c().streamTiktokTarget = var1x;
-                        }
-                     }
-                  )
-                  .onChange(() -> {
-                     StreamBridgeLicenseManager.recalculateActivation();
-                     if (!var2.isActivated()) {
-                        zymuKeyNotice = "";
-                        zymuKeyNoticeErr = false;
-                     }
-                  })
-            )
-            .add(
-               new Ui.ZymuKeyRow(
-                     "lyricszymu.opt.zymu_key_input",
-                     "lyricszymu.opt.zymu_key_input.desc",
-                     "lyricszymu.hint.zymu_key",
-                     () -> c().zymuKey != null ? c().zymuKey : "",
-                     var0x -> c().zymuKey = var0x == null ? "" : var0x
-                  )
-                  .onChange(() -> {
-                     StreamBridgeLicenseManager.recalculateActivation();
-                     zymuKeyNotice = "";
-                     zymuKeyNoticeErr = false;
-                  })
-                  .onClear(() -> {
-                     StreamBridgeLicenseManager.deactivate();
-                     var2.disconnectAll();
-                     zymuKeyNotice = Ui.tr("lyricszymu.zymu_key.cleared");
-                     zymuKeyNoticeErr = false;
-                     var1.rebuildSoon();
-                  })
-            )
-            .add(
-               new Ui.Button(
-                  "lyricszymu.opt.zymu_key_verify",
-                  "lyricszymu.opt.zymu_key_verify.desc",
-                  () -> Ui.tr("lyricszymu.button.verify_activate"),
-                  "zymu_key",
-                  true,
-                  () -> {
-                     StreamBridgeLicenseManager.LicenseResult var2x = var2.activateLicense(c().streamTiktokUsername, c().zymuKey);
-                     zymuKeyNotice = var2x.message;
-                     zymuKeyNoticeErr = !var2x.valid;
-                     if (var2x.valid) {
-                        ThemeRenderer.syncReGlassCache();
-                        syncReGlassDrafts();
-                     }
-
-                     UiSounds.play(var2x.valid ? UiSounds.TOGGLE_ON : UiSounds.TOGGLE_OFF, var2x.valid ? 1.15F : 0.9F);
-                     note(var2x.message);
-                     var1.rebuildSoon();
-                  }
-               )
-            )
-      );
-      var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.info.zymu_key")));
-   }
 
    private static void keys(List<Ui.Widget> var0) {
       var0.add(new Ui.Section("lyricszymu.section.keys"));
