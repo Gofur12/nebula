@@ -292,8 +292,9 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static SpotifyTrack parseTrack(JsonObject item) {
-        String uri = value(item, "uri"), title = value(item, "name");
+        String uri = value(item, "uri"), title = value(item, "name").trim();
         if (!uri.matches("spotify:track:[A-Za-z0-9]+") || title.isBlank()) return null;
+        if (title.length() > 160) title = title.substring(0, 160);
         String artists = artistNames(item);
         long duration = number(item, "duration_ms", 0L);
         return duration <= 0L || duration > 86_400_000L ? null : new SpotifyTrack(uri, title, artists, duration);
