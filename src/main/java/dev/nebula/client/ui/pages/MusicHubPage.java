@@ -186,27 +186,129 @@ public final class MusicHubPage {
             ui.text(ui.fit(s.spotifyPlaybackError(), w - 16), x + 7, cy, 0xFFFF8D9B);
             cy += 19;
         }
-        StringBuilder q = ui.textField("music:spotify:query", x + 4, cy, w - 86, 22, "Search Spotify tracks");
-        if (ui.button("music:spotify:search", x + w - 82, cy, 78, 22, "Search", false) && !q.toString().isBlank())
-            hub.searchSpotify(q.toString());
-        cy += 28;
+        int toggleW = Math.max(48, (w - 24) / 2);
+        if (ui.button("music:spotify:view:tracks", x + 4, cy, toggleW, 21, "Tracks", !st.spotifyShowPlaylists))
+            st.spotifyShowPlaylists = false;
+        if (ui.button("music:spotify:view:playlists", x + 10 + toggleW, cy, toggleW, 21, "Playlists", st.spotifyShowPlaylists)) {
+            st.spotifyShowPlaylists = true;
+            if (st.spotifyPlaylists.isEmpty() && !st.spotifyPlaylistsLoading) loadSpotifyPlaylists(hub, st);
+        }
+        cy += 25;
+        if (!st.spotifyShowPlaylists) {
+            StringBuilder q = ui.textField("music:spotify:query", x + 4, cy, w - 86, 22, "Search Spotify tracks");
+            if (ui.button("music:spotify:search", x + w - 82, cy, 78, 22, "Search", false) && !q.toString().isBlank())
+                hub.searchSpotify(q.toString());
+            cy += 28;
+        } else {
+            if (ui.button("music:spotify:refresh-playlists", x + 4, cy, w - 12, 21,
+                    st.spotifyPlaylistsLoading ? "Loading playlists…" : "Refresh playlists", false)
+                    && !st.spotifyPlaylistsLoading) loadSpotifyPlaylists(hub, st);
+            cy += 25;
+        }
         int sy = cy, sh = Math.max(24, h - (cy - y));
         cy = ui.beginScroll("scroll:music:spotify", x, sy, w, sh);
-        if (s.spotifyLoading()) { ui.text("Searching Spotify…", x + 7, cy + 3, Ui.DIM); cy += 20; }
-        if (!s.spotifyError().isBlank()) { ui.text(ui.fit(s.spotifyError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
-        for (SpotifyApiClient.Track t : s.spotifyResults()) {
-            ui.card(x + 3, cy, w - 10, 48, 7, false);
-            ui.musicArtwork(hub.spotifyArtwork(t), x + 8, cy + 4, 40);
-            ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
-            ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
-            ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
-            if (ui.button("music:spotify:play:" + t.id(), x + w - 66, cy + 13, 52, 22, "Play", true)) {
-                String deviceId = playback == null ? null : playback.deviceId();
-                spotifyAction(hub.spotifyPlay(deviceId, t), st, "Spotify playback");
+        if (!st.spotifyShowPlaylists) {
+            if (s.spotifyLoading()) { ui.text("Searching Spotify…", x + 7, cy + 3, Ui.DIM); cy += 20; }
+            if (!s.spotifyError().isBlank()) { ui.text(ui.fit(s.spotifyError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
+            for (SpotifyApiClient.Track t : s.spotifyResults()) {
+                ui.card(x + 3, cy, w - 10, 48, 7, false);
+                ui.musicArtwork(hub.spotifyArtwork(t), x + 8, cy + 4, 40);
+                ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
+                ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
+                ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
+                if (ui.button("music:spotify:play:" + t.id(), x + w - 66, cy + 13, 52, 22, "Play", true)) {
+                    String deviceId = playback == null ? null : playback.deviceId();
+                    spotifyAction(hub.spotifyPlay(deviceId, t), st, "Spotify playback");
+                }
+                cy += 52;
             }
-            cy += 52;
+        } else if (!st.spotifySelectedPlaylistId.isBlank()) {
+            if (ui.button("music:spotify:playlist:back", x + 4, cy, 64, 20, "← Back", false)) {
+                st.spotifySelectedPlaylistId = "";
+                st.spotifyPlaylistTracks = java.util.List.of();
+                st.spotifyPlaylistNext = "";
+            }
+            cy += 23;
+            if (!st.spotifyPlaylistTracksError.isBlank()) {
+                ui.text(ui.fit(st.spotifyPlaylistTracksError, w - 16), x + 7, cy + 3, 0xFFFF8D9B);
+                cy += 22;
+            }
+            if (st.spotifyPlaylistTracksLoading) { ui.text("Loading playlist tracks…", x + 7, cy + 3, Ui.DIM); cy += 20; }
+            for (SpotifyApiClient.Track t : st.spotifyPlaylistTracks) {
+                ui.card(x + 3, cy, w - 10, 48, 7, false);
+                ui.musicArtwork(hub.spotifyArtwork(t), x + 8, cy + 4, 40);
+                ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
+                ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
+                ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
+                if (ui.button("music:spotify:playlist:play:" + t.id(), x + w - 66, cy + 13, 52, 22, "Play", true)) {
+                    spotifyAction(hub.spotifyPlay(playback == null ? null : playback.deviceId(), t), st, "Spotify playback");
+                }
+                cy += 52;
+            }
+            if (!st.spotifyPlaylistNext.isBlank() && ui.button("music:spotify:playlist:more", x + 5, cy + 3, w - 16, 22, "Load more tracks", false))
+                loadSpotifyPlaylistTracks(hub, st, st.spotifySelectedPlaylistId, st.spotifyPlaylistNext, true);
+            if (!st.spotifyPlaylistNext.isBlank()) cy += 28;
+        } else {
+            if (!st.spotifyPlaylistsError.isBlank()) {
+                ui.text(ui.fit(st.spotifyPlaylistsError, w - 16), x + 7, cy + 3, 0xFFFF8D9B);
+                cy += 22;
+            }
+            if (st.spotifyPlaylistsLoading) { ui.text("Loading playlists…", x + 7, cy + 3, Ui.DIM); cy += 20; }
+            for (SpotifyApiClient.Playlist playlist : st.spotifyPlaylists) {
+                ui.card(x + 3, cy, w - 10, 48, 7, false);
+                ui.musicArtwork(hub.spotifyPlaylistArtwork(playlist), x + 8, cy + 4, 40);
+                ui.text(ui.fit(playlist.name(), w - 108), x + 55, cy + 7, Ui.TEXT);
+                ui.text(ui.fit(playlist.owner() + " · " + playlist.trackCount() + " tracks", w - 108), x + 55, cy + 25, Ui.DIM);
+                if (ui.button("music:spotify:playlist:open:" + playlist.id(), x + w - 54, cy + 13, 40, 22, "Open", true)) {
+                    st.spotifySelectedPlaylistId = playlist.id();
+                    st.spotifyPlaylistTracks = java.util.List.of();
+                    st.spotifyPlaylistNext = "";
+                    st.spotifyPlaylistTracksError = "";
+                    loadSpotifyPlaylistTracks(hub, st, playlist.id(), null, false);
+                }
+                cy += 52;
+            }
         }
         ui.endScroll("scroll:music:spotify", x, sy, w, sh, cy + 4);
+    }
+
+    private static void loadSpotifyPlaylists(MusicHubController hub, UiState state) {
+        state.spotifyPlaylistsLoading = true;
+        state.spotifyPlaylistsError = "";
+        hub.loadSpotifyPlaylists(50, null).whenComplete((result, failure) ->
+                Minecraft.getInstance().execute(() -> {
+                    state.spotifyPlaylistsLoading = false;
+                    if (failure != null || result == null || !result.success()) {
+                        state.spotifyPlaylistsError = failure != null ? failure.getMessage()
+                                : result == null ? "No response from Spotify." : result.error();
+                    } else {
+                        state.spotifyPlaylists = result.value() == null ? java.util.List.of() : result.value();
+                        state.spotifyPlaylistsError = state.spotifyPlaylists.isEmpty()
+                                ? "No playlists found for this Spotify account." : "";
+                    }
+                }));
+    }
+
+    private static void loadSpotifyPlaylistTracks(MusicHubController hub, UiState state,
+            String playlistId, String nextUrl, boolean append) {
+        if (state.spotifyPlaylistTracksLoading) return;
+        state.spotifyPlaylistTracksLoading = true;
+        state.spotifyPlaylistTracksError = "";
+        hub.loadSpotifyPlaylistItems(playlistId, 50, nextUrl).whenComplete((result, failure) ->
+                Minecraft.getInstance().execute(() -> {
+                    state.spotifyPlaylistTracksLoading = false;
+                    if (failure != null || result == null || !result.success() || result.value() == null) {
+                        state.spotifyPlaylistTracksError = failure != null ? failure.getMessage()
+                                : result == null ? "No response from Spotify."
+                                : result.error().isBlank() ? "Could not load playlist tracks." : result.error();
+                    } else {
+                        java.util.ArrayList<SpotifyApiClient.Track> tracks = new java.util.ArrayList<>();
+                        if (append) tracks.addAll(state.spotifyPlaylistTracks);
+                        tracks.addAll(result.value().tracks());
+                        state.spotifyPlaylistTracks = java.util.List.copyOf(tracks);
+                        state.spotifyPlaylistNext = result.value().nextUrl();
+                    }
+                }));
     }
 
     private static void spotifyAction(
