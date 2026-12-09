@@ -164,7 +164,7 @@ public final class LyricsMusicHub {
         LinkedHashSet<String> seen = new LinkedHashSet<>();
         for (JsonObject item : renderers) {
             String videoId = findString(item, "videoId");
-            if (videoId.isBlank() || !seen.add(videoId)) continue;
+            if (!videoId.matches("[A-Za-z0-9_-]{11}") || !seen.add(videoId)) continue;
             JsonArray columns = item.has("flexColumns") && item.get("flexColumns").isJsonArray()
                     ? item.getAsJsonArray("flexColumns") : null;
             if (columns == null || columns.isEmpty()) continue;
@@ -245,9 +245,19 @@ public final class LyricsMusicHub {
 
     private static String findThumbnail(JsonObject item) {
         String direct = findString(item, "url");
-        if (direct.startsWith("https://") && (direct.contains("ytimg") || direct.contains("googleusercontent"))) return direct;
+        try {
+            java.net.URI uri = java.net.URI.create(direct);
+            String host = uri.getHost();
+            if ("https".equalsIgnoreCase(uri.getScheme()) && host != null
+                    && (host.equalsIgnoreCase("ytimg.com") || host.toLowerCase(Locale.ROOT).endsWith(".ytimg.com")
+                    || host.equalsIgnoreCase("googleusercontent.com")
+                    || host.toLowerCase(Locale.ROOT).endsWith(".googleusercontent.com"))) {
+                return uri.toString();
+            }
+        } catch (IllegalArgumentException ignored) { }
         String id = findString(item, "videoId");
-        return id.isBlank() ? "" : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
+        return id.matches("[A-Za-z0-9_-]{11}")
+                ? "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" : "";
     }
 
     private static long parseDuration(String value) {
