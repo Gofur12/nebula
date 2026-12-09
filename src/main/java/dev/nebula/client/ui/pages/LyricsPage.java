@@ -435,9 +435,14 @@ public final class LyricsPage {
         int deviceY = actionY + 27;
         var devices = SpotifyPlaybackBridge.devices();
         int deviceX = x + 2;
+        if (ui.button("lyrics.spotify.disconnect", deviceX, deviceY, 72, 20, "Disconnect", false)) {
+            SpotifyPlaybackBridge.disconnect();
+            spotifyPage = 0;
+        }
+        deviceX += 76;
         for (int i = 0; i < devices.size() && i < 3; i++) {
             var device = devices.get(i);
-            int deviceChipW = Math.max(58, (w - 8) / Math.min(3, devices.size()));
+            int deviceChipW = Math.max(52, (w - 84) / Math.min(3, devices.size()));
             if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, deviceChipW, 20, ui.fit(device.name(), deviceChipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
             deviceX += deviceChipW + 3;
         }

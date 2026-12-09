@@ -587,6 +587,40 @@ public final class SpotifyPlaybackBridge {
     }
     public static boolean connected() { load(); return !refreshToken.isBlank(); }
 
+    /** Disconnect the current Spotify account while retaining its configured Client ID. */
+    public static synchronized void disconnect() {
+        load();
+        ACCOUNT_SESSION.incrementAndGet();
+        COLLECTION_REQUEST.incrementAndGet();
+        refreshToken = "";
+        accessToken = "";
+        accessExpiresAt = 0L;
+        busy = false;
+        authUrl = "";
+        pendingVerifier = "";
+        searchResults = List.of();
+        libraryTracks = List.of();
+        playlists = List.of();
+        selectedPlaylistName = "";
+        playlistTracks = List.of();
+        collectionMode = "search";
+        devices = List.of();
+        selectedDeviceId = "";
+        currentTitle = "";
+        currentArtist = "";
+        currentUri = "";
+        currentDurationMs = 0L;
+        currentProgressMs = 0L;
+        currentProgressUpdatedAt = 0L;
+        currentPlaying = false;
+        hasCurrentTrack = false;
+        shuffleEnabled = false;
+        volumePercent = -1;
+        repeatMode = "off";
+        status = "Spotify terputus · Client ID tetap tersimpan";
+        save();
+    }
+
     public static void login() {
         load();
         if (clientId.isBlank()) {
