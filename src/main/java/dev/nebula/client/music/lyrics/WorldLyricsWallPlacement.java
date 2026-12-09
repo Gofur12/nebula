@@ -78,6 +78,11 @@ final class WorldLyricsWallPlacement {
         }
 
         if (best == null) {
+            // LyricsZymu's second-stage fallback searches for a walkable horizontal
+            // surface above the view ray before falling back to a free-floating anchor.
+            best = resolveHorizontalFallback(level, camera, yaw, key, tick);
+        }
+        if (best == null) {
             Vec3 fallback = camera.add(direction(yaw, clamp(pitch, -20f, 20f)).scale(6.0));
             float crowd = crowdPenalty(fallback, key, tick);
             float fallbackFit = crowd > 420f ? 0.35f : 0.5f;
@@ -97,6 +102,48 @@ final class WorldLyricsWallPlacement {
 
     static void clear() { CACHE.clear(); }
 
+
+    /**
+     * Ports the source's eight-candidate horizontal fallback: probe above the
+     * forward view, raycast down to an UP face, then reject candidates whose
+     * camera-to-surface path is visibly obstructed.
+     */
+    private static Placement resolveHorizontalFallback(Level level, Vec3 camera,
+                                                       float yaw, long key, long tick) {
+        Placement best = null;
+        float bestScore = -Float.MAX_VALUE;
+        for (int i = 0; i < 8; i++) {
+            float candidateYaw = yaw + (i == 0 ? 0f : seeded(key, 230 + i * 2) * 25f);
+            double distance = 4.5 + unitSeed(key, 231 + i * 2) * 2.5;
+            Vec3 forward = direction(candidateYaw, 0f);
+            Vec3 above = camera.add(forward.x * distance, 1.0, forward.z * distance);
+            Vec3 down = above.add(0.0, -8.0, 0.0);
+            BlockHitResult floor = level.clip(new ClipContext(above, down,
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, null));
+            if (floor.getType() != HitResult.Type.BLOCK || floor.getDirection() != Direction.UP) continue;
+
+            Vec3 anchor = floor.getLocation().add(0.0, 0.04, 0.0);
+            BlockHitResult obstruction = level.clip(new ClipContext(camera, anchor,
+                    ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, null));
+            if (obstruction.getType() == HitResult.Type.BLOCK
+                    && obstruction.getLocation().distanceTo(anchor) <= 0.3) continue;
+
+            float score = (i == 0 ? 50f : 0f) - crowdPenalty(anchor, key, tick);
+            if (score <= bestScore) continue;
+            bestScore = score;
+            float towardCamera = (float)Math.toDegrees(Math.atan2(
+                    -(anchor.z - camera.z), anchor.x - camera.x));
+            Quaternionf facing = new Quaternionf().rotationYXZ(
+                    (float)Math.PI - (float)Math.toRadians(towardCamera),
+                    -(float)(Math.PI * 0.5), 0f);
+            best = new Placement(anchor, facing, 1f, Direction.UP);
+        }
+        return best;
+    }
+
+    private static double unitSeed(long seed, int salt) {
+        return (seeded(seed, salt) + 1.0) * 0.5;
+    }
 
     /** Source crowd(): penalize placements within 3.5 blocks of another cached lyric. */
     private static float crowdPenalty(Vec3 candidate, long currentKey, long tick) {
