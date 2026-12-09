@@ -70,12 +70,14 @@ public final class MusicHubPage {
         if (s.youtubeLoading()) { ui.text("Searching YouTube Music…", x + 7, cy + 4, Ui.DIM); cy += 20; }
         if (!s.youtubeError().isBlank()) { ui.text(ui.fit(s.youtubeError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
         for (YouTubeMusicSearch.Track t : s.youtubeResults()) {
-            ui.card(x + 3, cy, w - 10, 36, 7, false);
-            ui.text(ui.fit(t.title(), w - 100), x + 10, cy + 5, Ui.TEXT);
-            ui.text(ui.fit(t.artist(), w - 100), x + 10, cy + 20, Ui.DIM);
-            if (ui.button("music:youtube:add:" + t.videoId(), x + w - 78, cy + 7, 64, 22, "Queue", true))
+            ui.card(x + 3, cy, w - 10, 48, 7, false);
+            ui.musicArtwork(hub.youtubeArtwork(t), x + 8, cy + 4, 40);
+            ui.text(ui.fit(t.title(), w - 158), x + 55, cy + 7, Ui.TEXT);
+            ui.text(ui.fit(t.artist() + " · " + duration(t.durationMs()), w - 158),
+                    x + 55, cy + 25, Ui.DIM);
+            if (ui.button("music:youtube:add:" + t.videoId(), x + w - 78, cy + 13, 64, 22, "Queue", true))
                 hub.enqueueYouTube(t);
-            cy += 40;
+            cy += 52;
         }
         if (!s.youtubeContinuation().isBlank() && ui.button("music:youtube:more", x + 5, cy + 3, w - 16, 22, "Load more", false))
             hub.loadMoreYouTube();
@@ -106,12 +108,19 @@ public final class MusicHubPage {
         if (s.spotifyLoading()) { ui.text("Searching Spotify…", x + 7, cy + 3, Ui.DIM); cy += 20; }
         if (!s.spotifyError().isBlank()) { ui.text(ui.fit(s.spotifyError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
         for (SpotifyApiClient.Track t : s.spotifyResults()) {
-            ui.card(x + 3, cy, w - 10, 36, 7, false);
-            ui.text(ui.fit(t.title(), w - 20), x + 10, cy + 4, Ui.TEXT);
-            ui.text(ui.fit(t.artist() + " · " + t.album(), w - 20), x + 10, cy + 20, Ui.DIM);
-            cy += 40;
+            ui.card(x + 3, cy, w - 10, 48, 7, false);
+            ui.musicArtwork(hub.spotifyArtwork(t), x + 8, cy + 4, 40);
+            ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
+            ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
+            ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
+            cy += 52;
         }
         ui.endScroll("scroll:music:spotify", x, sy, w, sh, cy + 4);
+    }
+
+    private static String duration(long millis) {
+        long seconds = Math.max(0, millis / 1000);
+        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
     }
 
     private static void styles(Ui ui, MusicHubController hub, int x, int y, int w, int h) {

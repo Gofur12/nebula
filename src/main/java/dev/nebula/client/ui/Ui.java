@@ -3,6 +3,7 @@ package dev.nebula.client.ui;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.font.FontManager;
 import dev.nebula.client.sound.NebulaSounds;
+import dev.nebula.client.music.art.MusicArtworkRef;
 import dev.nebula.client.theme.Theme;
 import dev.nebula.client.theme.ThemeManager;
 import dev.nebula.client.ui.render.Draw;
@@ -10,6 +11,7 @@ import dev.nebula.client.ui.render.Icons;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -488,6 +490,25 @@ public final class Ui {
         Draw.outline(g, x, y, w, h, h / 2, accent ? accentA(0.6f) : Draw.argb(0xFFFFFF, 0.12f));
         text(s, x + 6, y + 3, accent ? 0xFFE9D5FF : DIM);
         return w;
+    }
+
+
+    /** Draws a non-blocking music cover image or a consistent Nebula placeholder. */
+    public void musicArtwork(MusicArtworkRef artwork, int x, int y, int size) {
+        if (size <= 0 || Draw.culled(y, size)) return;
+        if (artwork != null && !artwork.imageUrl().isBlank()) artwork = artwork.refresh();
+        if (artwork != null && artwork.loaded()) {
+            g.blit(RenderPipelines.GUI_TEXTURED, artwork.textureId(),
+                    x, y, 0f, 0f, size, size, size, size);
+            Draw.outline(g, x, y, size, size, 5, Draw.argb(theme.accent(), 0.38f));
+        } else {
+            Draw.roundGradient(g, x, y, size, size, 5,
+                    Draw.argb(theme.accent(), 0.28f), Draw.argb(theme.bgBottom(), 0.9f));
+            Draw.ring(g, x + size / 2, y + size / 2, Math.max(3, size / 5),
+                    Draw.argb(0xFFFFFF, 0.65f));
+            Draw.circle(g, x + size / 2, y + size / 2, Math.max(1, size / 18),
+                    Draw.argb(theme.accent2(), 0.9f));
+        }
     }
 
     // ------------------------------------------------------------------ scrolling
