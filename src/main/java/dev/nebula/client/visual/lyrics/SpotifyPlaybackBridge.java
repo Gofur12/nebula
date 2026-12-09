@@ -509,20 +509,21 @@ public final class SpotifyPlaybackBridge {
         JsonObject body = new JsonObject();
         JsonArray ids = new JsonArray(); ids.add(device.id());
         body.add("device_ids", ids);
-        body.addProperty("play", false);
+        // Match LyricsZymu's transfer behavior: activate the chosen device and
+        // resume Spotify playback on it instead of only changing the remote target.
+        body.addProperty("play", true);
         busy = true;
         request("PUT", API + "/me/player", body).whenComplete((ignored, error) -> {
             if (session != ACCOUNT_SESSION.get()) return;
             busy = false;
             if (error == null) {
                 selectedDeviceId = device.id();
-                status = "Perangkat aktif: " + device.name();
-                // Confirm Spotify's active-device state after the transfer rather than
-                // leaving the UI with the optimistic selection if the provider rejected it.
+                status = "Playback dipindahkan ke " + device.name();
+                // Re-read the provider's device list; playback polling will refresh
+                // Now Playing, shuffle and repeat from Spotify's confirmed state.
                 refreshDevices();
-                refreshPlaybackState();
             } else {
-                status = "Gagal memilih perangkat: " + playbackError(error);
+                status = "Gagal memindahkan playback: " + playbackError(error);
                 refreshDevices();
             }
         });
