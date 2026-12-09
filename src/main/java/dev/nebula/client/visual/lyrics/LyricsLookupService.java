@@ -240,10 +240,16 @@ public final class LyricsLookupService implements AutoCloseable {
         if (!exact.isBlank()) queries.add(exact);
         if (!cleaned.isBlank()) queries.add(cleaned);
 
+        // LyricsZymu also searches LRCLIB by track_name alone. Some catalog
+        // entries are indexed without a useful combined artist/title query.
+        List<String> searchUrls = new ArrayList<>();
+        for (String queryText : queries) searchUrls.add(API + "/search?q=" + encode(queryText));
+        if (!cleanedTitle.isBlank()) searchUrls.add(API + "/search?track_name=" + encode(cleanedTitle));
+
         JsonObject best = null;
         double bestScore = Double.MAX_VALUE;
-        for (String queryText : queries) {
-            HttpResponse<String> response = get(API + "/search?q=" + encode(queryText));
+        for (String searchUrl : searchUrls) {
+            HttpResponse<String> response = get(searchUrl);
             if (response.statusCode() != 200 || response.body() == null
                     || !response.body().trim().startsWith("[")) continue;
 
