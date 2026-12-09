@@ -490,7 +490,7 @@ final class AirLyrics {
          }
       }
 
-      fChunks = var2.toArray(new String[0]);
+      fChunks = (String[])var2.toArray(new String[0]);
       fChunkOf = var3;
    }
 
@@ -858,7 +858,7 @@ final class AirLyrics {
             double var27 = (AirLyrics.RND.nextBoolean() ? 1 : -1) * (5.0 + AirLyrics.RND.nextDouble() * 8.0);
 
             for (int var29 = 0; var29 < var18.size(); var29++) {
-               List var30 = (List)var18.get(var29);
+               List<AirLyrics.Chunk> var30 = (List<AirLyrics.Chunk>)var18.get(var29);
                double var31 = -var46;
 
                for (AirLyrics.Chunk var34 : var30) {
