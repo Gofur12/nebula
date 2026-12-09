@@ -1295,7 +1295,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       StringBuilder var15 = new StringBuilder(var6);
       boolean var17 = true;
 
-      for (Entry var19 : var4.entrySet()) {
+      for (Entry var19 : (Set<Entry>)(Set)var4.entrySet()) {
          var15.append((char)(var17 ? '?' : '&'));
          var17 = false;
          var15.append(urlEncodeQuery((String)var19.getKey())).append('=').append(urlEncodeQuery((String)var19.getValue()));
@@ -2709,10 +2709,10 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
             var4.unread(var5, 0, var6);
             boolean var23 = var6 >= 2 && (var5[0] & 255) == 31 && (var5[1] & 255) == 139;
-            Object var8 = !var2 && !var23 ? var4 : new GZIPInputStream(var4);
+            InputStream var8 = !var2 && !var23 ? var4 : new GZIPInputStream(var4);
 
             try (
-               Object var9 = var8;
+               InputStream var9 = var8;
                ByteArrayOutputStream var10 = new ByteArrayOutputStream(4096);
             ) {
                byte[] var11 = new byte[8192];
