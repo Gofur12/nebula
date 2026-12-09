@@ -3,6 +3,7 @@ package dev.nebula.client.ui.pages;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.visual.lyrics.LyricsMusicHub;
+import dev.nebula.client.visual.lyrics.AndroidYoutubePlayer;
 import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
 
 /**
@@ -146,8 +147,10 @@ public final class LyricsPage {
             var track = results.get(i);
             int ry = listY + i * rowH;
             ui.card(x + 2, ry, w - 4, 28, 6, false);
-            ui.text(ui.fit(track.title(), w - 18), x + 9, ry + 4, Ui.TEXT);
-            ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 18), x + 9, ry + 16, Ui.DIM);
+            ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
+            ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
+            if (ui.button("lyrics.ytmusic.play." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) AndroidYoutubePlayer.play(track);
+            if (ui.button("lyrics.ytmusic.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) AndroidYoutubePlayer.enqueue(track);
         }
         if (results.isEmpty() && !LyricsMusicHub.searching()) {
             ui.text("Hasil pencarian akan muncul di sini.", x + 2, listY + 5, Ui.DIM);
@@ -157,14 +160,28 @@ public final class LyricsPage {
     private static void drawPhone(Ui ui, int x, int y, int w, int h) {
         ui.text("MUSIK HP", x + 2, y + 2, Ui.TEXT);
         ui.card(x + 2, y + 22, w - 4, 76, 8, false);
-        ui.text("Pemutar musik perangkat", x + 12, y + 34, Ui.TEXT);
-        ui.text("Kontrol media Android akan ditampilkan di panel ini.", x + 12, y + 53, Ui.DIM);
-        ui.text("Status: menunggu koneksi media perangkat", x + 12, y + 72, Ui.DIM);
+        ui.text("Pemutar musik Android", x + 12, y + 34, Ui.TEXT);
+        ui.text(ui.fit(AndroidYoutubePlayer.title().isBlank() ? "Belum ada audio lokal / YouTube" : AndroidYoutubePlayer.title(), w - 24), x + 12, y + 53, Ui.DIM);
+        ui.text(ui.fit(AndroidYoutubePlayer.status(), w - 24), x + 12, y + 72, Ui.DIM);
+        int by = y + 108;
+        int bw = Math.max(58, (w - 14) / 3);
+        if (ui.button("lyrics.phone.prev", x + 2, by, bw, 23, "Previous", false)) AndroidYoutubePlayer.skipCurrent();
+        if (ui.button("lyrics.phone.play", x + 6 + bw, by, bw, 23, AndroidYoutubePlayer.playing() ? "Pause" : "Resume", true)) {
+            if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause(); else AndroidYoutubePlayer.resume();
+        }
+        if (ui.button("lyrics.phone.next", x + 10 + bw * 2, by, bw, 23, "Next", false)) AndroidYoutubePlayer.skipCurrent();
     }
 
     private static void drawQueue(Ui ui, int x, int y, int w, int h) {
-        ui.text("QUEUE SPOTIFY", x + 2, y + 2, Ui.TEXT);
-        int rowY = y + 22;
+        ui.text("QUEUE", x + 2, y + 2, Ui.TEXT);
+        int nativeY = y + 20;
+        ui.text("YouTube · " + AndroidYoutubePlayer.queueSize() + " lagu", x + 2, nativeY, Ui.TEXT);
+        if (ui.button("lyrics.queue.yt.shuffle", x + 2, nativeY + 17, 82, 21, AndroidYoutubePlayer.shuffleEnabled() ? "Shuffle ON" : "Shuffle", false)) AndroidYoutubePlayer.toggleShuffle();
+        if (ui.button("lyrics.queue.yt.repeat", x + 88, nativeY + 17, 82, 21, "Repeat " + AndroidYoutubePlayer.repeatMode(), false)) AndroidYoutubePlayer.cycleRepeatMode();
+        if (ui.button("lyrics.queue.yt.clear", x + 174, nativeY + 17, 58, 21, "Clear", false)) AndroidYoutubePlayer.clearQueue();
+        var preview = AndroidYoutubePlayer.queuePreview();
+        for (int i = 0; i < preview.size(); i++) ui.text(ui.fit((i + 1) + ". " + preview.get(i), w - 12), x + 4, nativeY + 44 + i * 15, Ui.DIM);
+        int rowY = nativeY + 94;
         if (!SpotifyPlaybackBridge.connected()) {
             ui.text("Hubungkan Spotify untuk mengatur antrean.", x + 2, rowY, Ui.DIM);
             return;
