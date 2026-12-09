@@ -2,6 +2,8 @@ package dev.nebula.client.music.lyrics;
 
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 
 /**
@@ -16,12 +18,14 @@ public final class WorldLyricsLayout {
     private static final long EXIT_MS = 650L;
 
     private final ArrayList<PlacedChunk> visible = new ArrayList<>(MAX_VISIBLE_CHUNKS);
+    private final Set<Long> shownWords = new HashSet<>();
     private int lastLine = Integer.MIN_VALUE;
     private long lastStart = -1L;
     private long lastPosition = -1L;
 
     public void clear() {
         visible.clear();
+        shownWords.clear();
         lastLine = Integer.MIN_VALUE;
         lastStart = -1L;
         lastPosition = -1L;
@@ -42,10 +46,10 @@ public final class WorldLyricsLayout {
             for (PlacedChunk old : visible) {
                 if (old.exitAt < 0L) old.exitAt = Math.min(now, line.startMs());
             }
-            addLine(line, now, yawDegrees, pitchDegrees);
             lastLine = line.index();
             lastStart = line.startMs();
         }
+        if (line != null) addLine(line, now, yawDegrees, pitchDegrees);
 
         // A source line can remain visible after its timestamp window ends. Retire it
         // after the final word plus the source's 650ms exit animation.
@@ -88,25 +92,30 @@ public final class WorldLyricsLayout {
     private void addLine(LyricsLine line, long now, float yaw, float pitch) {
         List<LyricsLine.WordTiming> words = line.words();
         if (words.isEmpty()) {
-            add(line.text(), line.startMs(), line.endMs(), 0, line.index(), yaw, pitch);
+            long key = ((long) line.index() << 32) ^ line.startMs();
+            if (shownWords.add(key)) add(line.text(), line.startMs(), line.endMs(), 0,
+                    line.index(), line.startMs(), yaw, pitch);
             return;
         }
-        int count = Math.min(words.size(), MAX_VISIBLE_CHUNKS);
-        for (int i = 0; i < count; i++) {
+        for (int i = 0; i < words.size(); i++) {
             LyricsLine.WordTiming word = words.get(i);
+            if (now < word.startMs() - 80L || now > word.endMs() + 1200L) continue;
+            long key = (((long) line.index()) << 32) ^ line.startMs() ^ (i * 613L);
+            if (!shownWords.add(key)) continue;
             String text = word.text().trim();
-            if (!text.isEmpty()) add(text, word.startMs(), word.endMs(), i, line.index(), yaw, pitch);
+            if (!text.isEmpty()) add(text, word.startMs(), word.endMs(), i,
+                    line.index(), line.startMs(), yaw, pitch);
         }
     }
 
     private void add(String text, long start, long end, int ordinal, int lineIndex,
-                     float yaw, float pitch) {
-        long seed = lineIndex * 7919L + ordinal * 613L;
+                     long lineStart, float yaw, float pitch) {
+        long seed = lineIndex * 7919L + lineStart * 104729L + ordinal * 613L;
         float spread = ((hash(seed) * 2f) - 1f) * 16f;
         float vertical = ((hash(seed + 17L) * 2f) - 1f) * 8f;
         float distance = 5.0f + hash(seed + 31L) * 1.8f;
         visible.add(new PlacedChunk(text, Math.max(0L, start), Math.max(start, end),
-                ordinal, yaw + spread, clamp(pitch * 0.35f + vertical - 5f, -28f, 18f),
+                lineIndex, ordinal, yaw + spread, clamp(pitch * 0.35f + vertical - 5f, -28f, 18f),
                 distance));
         while (visible.size() > MAX_VISIBLE_CHUNKS) visible.remove(0);
     }
@@ -131,12 +140,13 @@ public final class WorldLyricsLayout {
     private static final class PlacedChunk {
         final String text;
         final long startMs, endMs;
-        final int ordinal;
+        final int lineIndex, ordinal;
         final float yawOffset, pitchOffset, distance;
         long exitAt = -1L;
-        PlacedChunk(String text, long startMs, long endMs, int ordinal,
+        PlacedChunk(String text, long startMs, long endMs, int lineIndex, int ordinal,
                     float yawOffset, float pitchOffset, float distance) {
-            this.text = text; this.startMs = startMs; this.endMs = endMs; this.ordinal = ordinal;
+            this.text = text; this.startMs = startMs; this.endMs = endMs;
+            this.lineIndex = lineIndex; this.ordinal = ordinal;
             this.yawOffset = yawOffset; this.pitchOffset = pitchOffset; this.distance = distance;
         }
     }
