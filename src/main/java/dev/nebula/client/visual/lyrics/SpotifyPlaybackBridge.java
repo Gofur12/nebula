@@ -72,6 +72,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile String selectedDeviceId = "";
     private static volatile String currentTitle = "";
     private static volatile String currentArtist = "";
+    private static volatile String currentUri = "";
     private static volatile long currentDurationMs;
     private static volatile long currentProgressMs;
     private static volatile long currentProgressUpdatedAt;
@@ -109,6 +110,7 @@ public final class SpotifyPlaybackBridge {
             selectedDeviceId = "";
             currentTitle = "";
             currentArtist = "";
+            currentUri = "";
             volumePercent = -1;
             currentDurationMs = 0L;
             currentProgressMs = 0L;
@@ -328,6 +330,12 @@ public final class SpotifyPlaybackBridge {
     public static String selectedDeviceId() { return selectedDeviceId; }
     public static String currentTitle() { return currentTitle; }
     public static String currentArtist() { return currentArtist; }
+    public static String currentUri() { return currentUri; }
+    public static SpotifyTrack currentTrack() {
+        String uri = currentUri;
+        if (!hasCurrentTrack || !uri.matches("spotify:track:[A-Za-z0-9]{22}")) return null;
+        return new SpotifyTrack(uri, currentTitle, currentArtist, currentDurationMs);
+    }
     public static long currentDurationMs() { return currentDurationMs; }
     public static long currentProgressMs() {
         long progress = currentProgressMs;
@@ -376,6 +384,7 @@ public final class SpotifyPlaybackBridge {
                     hasCurrentTrack = false;
                     currentTitle = "";
                     currentArtist = "";
+                    currentUri = "";
                     currentDurationMs = 0L;
                     currentProgressMs = 0L;
                     currentProgressUpdatedAt = 0L;
@@ -386,6 +395,7 @@ public final class SpotifyPlaybackBridge {
                 JsonObject item = json.getAsJsonObject("item");
                 currentTitle = value(item, "name");
                 currentArtist = artistNames(item);
+                currentUri = value(item, "uri");
                 long duration = number(item, "duration_ms", 0L);
                 currentDurationMs = duration > 0L && duration <= 86_400_000L ? duration : 0L;
                 long progress = Math.max(0L, number(json, "progress_ms", 0L));

@@ -480,7 +480,11 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.muted() ? "Unmute" : "Mute", SpotifyPlaybackBridge.muted())) {
             SpotifyPlaybackBridge.toggleMute();
         }
-        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, volumeY + 22, Ui.DIM);
+        var currentSpotifyTrack = SpotifyPlaybackBridge.currentTrack();
+        ui.text(ui.fit(SpotifyPlaybackBridge.status(), currentSpotifyTrack == null ? w - 8 : w - 82), x + 2, volumeY + 22, Ui.DIM);
+        if (currentSpotifyTrack != null && ui.button("lyrics.spotify.now.save", x + w - 74, volumeY + 19, 72, 20, "+ Save", false)) {
+            ZymuPlaylistStore.get().addSpotifyToSelected(currentSpotifyTrack);
+        }
         int listY = nowY + 126;
         if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
             if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 20, "← Playlists", false)) {
