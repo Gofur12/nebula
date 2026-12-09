@@ -1,0 +1,161 @@
+package dev.nebula.client.music.art;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URI;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Bounded asynchronous byte cache for music thumbnails and cover art.
+ *
+ * This class deliberately stops before Minecraft texture registration: downloads and cache
+ * bookkeeping stay off the render thread, while a client-side texture adapter can consume the
+ * returned immutable image bytes on the appropriate game thread.
+ */
+public final class RemoteImageCache implements AutoCloseable {
+    private static final int MAX_ENTRIES = 64;
+    private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+    private static final long TTL_MS = TimeUnit.MINUTES.toMillis(15);
+
+    private final ExecutorService workers = Executors.newFixedThreadPool(2, task -> {
+        Thread thread = new Thread(task, "Nebula-Music-Art");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final Map<String, CacheEntry> cache = new LinkedHashMap<>(32, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
+            return size() > MAX_ENTRIES;
+        }
+    };
+    private final ConcurrentHashMap<String, CompletableFuture<ImageData>> inFlight = new ConcurrentHashMap<>();
+    private volatile boolean closed;
+
+    /**
+     * Loads an HTTPS image without blocking the caller. Concurrent requests for the same URL
+     * share one network operation. Empty results represent invalid URLs, HTTP errors, or failures.
+     */
+    public CompletableFuture<ImageData> load(String imageUrl) {
+        String url = imageUrl == null ? "" : imageUrl.trim();
+        if (closed || !isHttpsUrl(url)) return CompletableFuture.completedFuture(ImageData.empty());
+
+        synchronized (cache) {
+            CacheEntry cached = cache.get(url);
+            if (cached != null && cached.expiresAtMs > System.currentTimeMillis()) {
+                return CompletableFuture.completedFuture(cached.image);
+            }
+            if (cached != null) cache.remove(url);
+        }
+
+        return inFlight.computeIfAbsent(url, key -> CompletableFuture.supplyAsync(() -> {
+            try {
+                ImageData image = download(key);
+                if (!image.isEmpty() && !closed) {
+                    synchronized (cache) {
+                        cache.put(key, new CacheEntry(image, System.currentTimeMillis() + TTL_MS));
+                    }
+                }
+                return image;
+            } finally {
+                inFlight.remove(key);
+            }
+        }, workers));
+    }
+
+    private ImageData download(String url) {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
+            connection.setRequestMethod("GET");
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(7000);
+            connection.setInstanceFollowRedirects(true);
+            connection.setRequestProperty("Accept", "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8");
+            connection.setRequestProperty("User-Agent", "NebulaClient/1.0");
+            int status = connection.getResponseCode();
+            if (status < 200 || status >= 300) return ImageData.empty();
+
+            String contentType = connection.getContentType();
+            if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT).startsWith("image/")) {
+                return ImageData.empty();
+            }
+            int declaredLength = connection.getContentLength();
+            if (declaredLength > MAX_IMAGE_BYTES) return ImageData.empty();
+
+            try (InputStream input = connection.getInputStream();
+                 ByteArrayOutputStream output = new ByteArrayOutputStream(
+                         declaredLength > 0 ? declaredLength : 16 * 1024)) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                    if (output.size() > MAX_IMAGE_BYTES) return ImageData.empty();
+                }
+                byte[] bytes = output.toByteArray();
+                return bytes.length == 0 ? ImageData.empty() : new ImageData(bytes, contentType);
+            }
+        } catch (Exception ignored) {
+            return ImageData.empty();
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static boolean isHttpsUrl(String value) {
+        if (value.isEmpty()) return false;
+        try {
+            URI uri = URI.create(value);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null && !uri.getHost().isBlank();
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
+    }
+
+    public void clear() {
+        synchronized (cache) {
+            cache.clear();
+        }
+    }
+
+    public int cachedCount() {
+        synchronized (cache) {
+            return cache.size();
+        }
+    }
+
+    @Override
+    public void close() {
+        closed = true;
+        workers.shutdownNow();
+        inFlight.clear();
+        clear();
+    }
+
+    private record CacheEntry(ImageData image, long expiresAtMs) {}
+
+    /** Defensive byte-array wrapper; callers cannot mutate the cached payload. */
+    public static final class ImageData {
+        private static final ImageData EMPTY = new ImageData(new byte[0], "");
+        private final byte[] bytes;
+        private final String contentType;
+
+        private ImageData(byte[] bytes, String contentType) {
+            this.bytes = bytes == null ? new byte[0] : bytes.clone();
+            this.contentType = contentType == null ? "" : contentType;
+        }
+
+        private static ImageData empty() { return EMPTY; }
+        public byte[] bytes() { return bytes.clone(); }
+        public String contentType() { return contentType; }
+        public boolean isEmpty() { return bytes.length == 0; }
+        public int sizeBytes() { return bytes.length; }
+    }
+}
