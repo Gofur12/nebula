@@ -203,126 +203,10 @@ public final class ConfigManager {
       }
 
 
-      if (var0.streamTiktokLocalUrl == null || var0.streamTiktokLocalUrl.isBlank()) {
-         var0.streamTiktokLocalUrl = "ws://localhost:21213";
-      }
-
-      if (var0.streamTiktokSignKey == null) {
-         var0.streamTiktokSignKey = "";
-      }
-
-      if (var0.streamTiktokUsername == null) {
-         var0.streamTiktokUsername = "";
-      }
-
-      if (var0.streamTiktokTarget == null) {
-         var0.streamTiktokTarget = "";
-      }
-
-      if (var0.streamTiktokUsername.isEmpty() && !var0.streamTiktokTarget.isEmpty()) {
-         String var1 = var0.streamTiktokTarget.trim();
-         if (!var1.startsWith("ws://") && !var1.startsWith("wss://") && !var1.startsWith("http://")) {
-            var0.streamTiktokUsername = var1;
-         }
-      }
-
-      if (var0.streamSaweriaPort < 1024 || var0.streamSaweriaPort > 65535) {
-         var0.streamSaweriaPort = 21214;
-      }
-
-      if (var0.sociaBuzzOverlayUrl == null) {
-         var0.sociaBuzzOverlayUrl = "";
-      }
-
-      if (var0.streamBanwords == null) {
-         var0.streamBanwords = new ArrayList<>();
-      }
-
-      if (var0.streamBlockedUsers == null) {
-         var0.streamBlockedUsers = new ArrayList<>();
-      }
-
       if (var0.songOffsets == null) {
          var0.songOffsets = new HashMap<>();
       }
 
-else {
-         ArrayList var8 = new ArrayList(var0.requestBlacklist.size());
-
-         for (String var3 : var0.requestBlacklist) {
-            if (var3 != null) {
-               String var4 = var3.trim().replaceAll("\\s+", " ");
-               if (!var4.isEmpty()) {
-                  boolean var5 = false;
-
-                  for (String var7 : (List<String>)(List)var8) {
-                     if (var7.equalsIgnoreCase(var4)) {
-                        var5 = true;
-                        break;
-                     }
-                  }
-
-                  if (!var5) {
-                     var8.add(var4);
-                  }
-               }
-            }
-         }
-
-         var0.requestBlacklist = var8;
-      }
-
-      if (var0.zymuKey == null) {
-         var0.zymuKey = "";
-      } else {
-         var0.zymuKey = ZymuKeyValidator.normalizeKeyInput(var0.zymuKey);
-      }
-
-      var0.streamBridgeLicenseKey = "";
-      var0.streamBridgeLicenseHash = "";
-      var0.streamBridgeActivated = ZymuKeyValidator.validate(var0.streamTiktokUsername, var0.zymuKey);
-      if (var0.streamRequestMaxQueue < 1 || var0.streamRequestMaxQueue > 50) {
-         var0.streamRequestMaxQueue = 10;
-      }
-
-      if (var0.streamRequestMaxPerUser < 1 || var0.streamRequestMaxPerUser > 5) {
-         var0.streamRequestMaxPerUser = 2;
-      }
-
-      if (var0.streamRequestUserCooldownSec < 0) {
-         var0.streamRequestUserCooldownSec = 900;
-      }
-
-      if (var0.streamRequestGlobalCooldownSec < 0) {
-         var0.streamRequestGlobalCooldownSec = 15;
-      }
-
-      if (var0.streamRequestAccess == null) {
-         var0.streamRequestAccess = RequestAccessMode.ALL;
-      }
-
-      if (var0.streamRequestSourcePriority == null || var0.streamRequestSourcePriority.isBlank()) {
-         var0.streamRequestSourcePriority = "YTMUSIC";
-      }
-
-      if (var0.streamChatDurationSec < 15 || var0.streamChatDurationSec > 180) {
-         var0.streamChatDurationSec = 90;
-      }
-
-      if (var0.streamCustomNotifSound == null) {
-         var0.streamCustomNotifSound = "";
-      }
-
-      if (Float.isNaN(var0.streamNotifSoundVolume) || var0.streamNotifSoundVolume < 0.0F) {
-         var0.streamNotifSoundVolume = 0.85F;
-      } else if (var0.streamNotifSoundVolume > 1.0F) {
-         var0.streamNotifSoundVolume = 1.0F;
-      }
-
-      var0.streamHudOpacity = Math.max(0.25F, Math.min(1.0F, var0.streamHudOpacity <= 0.0F ? 0.92F : var0.streamHudOpacity));
-      var0.streamChatScale = Math.max(0.5F, Math.min(2.0F, var0.streamChatScale <= 0.0F ? 1.0F : var0.streamChatScale));
-      var0.streamAlertScale = Math.max(0.5F, Math.min(2.0F, var0.streamAlertScale <= 0.0F ? 1.0F : var0.streamAlertScale));
-      var0.streamRequesterScale = Math.max(0.5F, Math.min(2.0F, var0.streamRequesterScale <= 0.0F ? 1.0F : var0.streamRequesterScale));
       var0.extraHudScale = Math.max(0.5F, Math.min(2.0F, !Float.isNaN(var0.extraHudScale) && !(var0.extraHudScale <= 0.0F) ? var0.extraHudScale : 1.0F));
       if (var0.lzBadgeCorner == null) {
          var0.lzBadgeCorner = LZConfig.LzBadgeCorner.TOP_LEFT;
@@ -359,9 +243,7 @@ else {
                }
 
 
-               if ("candy".equals(var2.skyPreset)) {
-                  var2.skyPreset = "lilac";
-               }
+
 
                if (!var1.has("stars")) {
                   var2.stars = true;
