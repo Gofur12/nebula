@@ -5,6 +5,8 @@ import dev.nebula.client.ui.UiState;
 import dev.nebula.client.visual.lyrics.LyricsMusicHub;
 import dev.nebula.client.visual.lyrics.AndroidYoutubePlayer;
 import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
+import dev.nebula.client.visual.lyrics.LyricsMobileBridge;
+import dev.nebula.client.visual.lyrics.LyricsTrack;
 
 /**
  * LyricsZymu-style player hub ported into Nebula's existing page slot.
@@ -13,6 +15,20 @@ import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
  */
 public final class LyricsPage {
     private static int panelTab;
+    private static LyricsMobileBridge mobileBridge;
+
+    private static LyricsMobileBridge mobileBridge() {
+        if (mobileBridge == null) {
+            synchronized (LyricsPage.class) {
+                if (mobileBridge == null) {
+                    LyricsMobileBridge bridge = new LyricsMobileBridge();
+                    bridge.start();
+                    mobileBridge = bridge;
+                }
+            }
+        }
+        return mobileBridge;
+    }
     private static final String[] TABS = {"Lyrics", "Spotify", "YT Music", "Musik HP", "Queue"};
     private static final String[] TAB_IDS = {"lyrics", "spotify", "ytmusic", "phone", "queue"};
 
@@ -159,17 +175,33 @@ public final class LyricsPage {
 
     private static void drawPhone(Ui ui, int x, int y, int w, int h) {
         ui.text("MUSIK HP", x + 2, y + 2, Ui.TEXT);
-        ui.card(x + 2, y + 22, w - 4, 76, 8, false);
-        ui.text("Pemutar musik Android", x + 12, y + 34, Ui.TEXT);
-        ui.text(ui.fit(AndroidYoutubePlayer.title().isBlank() ? "Belum ada audio lokal / YouTube" : AndroidYoutubePlayer.title(), w - 24), x + 12, y + 53, Ui.DIM);
-        ui.text(ui.fit(AndroidYoutubePlayer.status(), w - 24), x + 12, y + 72, Ui.DIM);
-        int by = y + 108;
-        int bw = Math.max(58, (w - 14) / 3);
-        if (ui.button("lyrics.phone.prev", x + 2, by, bw, 23, "Previous", false)) AndroidYoutubePlayer.skipCurrent();
-        if (ui.button("lyrics.phone.play", x + 6 + bw, by, bw, 23, AndroidYoutubePlayer.playing() ? "Pause" : "Resume", true)) {
-            if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause(); else AndroidYoutubePlayer.resume();
+        LyricsMobileBridge bridge = mobileBridge();
+        LyricsTrack track = bridge.latest();
+        ui.card(x + 2, y + 22, w - 4, 82, 8, false);
+        ui.text("Android / aplikasi musik eksternal", x + 12, y + 33, Ui.TEXT);
+        ui.text(ui.fit(track == null ? "Menunggu data pemutar HP…" : track.title(), w - 24), x + 12, y + 51, Ui.TEXT);
+        ui.text(ui.fit(track == null ? "Bridge belum menerima lagu" : track.artist() + " · " + track.source(), w - 24), x + 12, y + 68, Ui.DIM);
+        ui.text(ui.fit(track == null ? "Atur sumber di config/nebulaclient/mobile_bridge.json" : (track.playing() ? "Playing" : "Paused"), w - 24), x + 12, y + 84, Ui.DIM);
+
+        int by = y + 112;
+        int bw = Math.max(54, (w - 14) / 3);
+        if (ui.button("lyrics.phone.prev", x + 2, by, bw, 23, "Previous", false)) bridge.previous();
+        if (ui.button("lyrics.phone.play", x + 6 + bw, by, bw, 23, "Play / Pause", true)) bridge.playPause();
+        if (ui.button("lyrics.phone.next", x + 10 + bw * 2, by, bw, 23, "Next", false)) bridge.next();
+        if (ui.button("lyrics.phone.repeat", x + 2, by + 29, Math.min(120, w - 4), 22, "Repeat " + bridge.repeatMode(), false)) {
+            bridge.cycleRepeatMode();
         }
-        if (ui.button("lyrics.phone.next", x + 10 + bw * 2, by, bw, 23, "Next", false)) AndroidYoutubePlayer.skipCurrent();
+
+        int historyY = by + 59;
+        ui.text("RECENTLY PLAYED", x + 2, historyY, Ui.TEXT);
+        var history = bridge.history();
+        int rowH = 17;
+        int visible = Math.max(0, (y + h - historyY - 18) / rowH);
+        for (int i = 0; i < Math.min(history.size(), visible); i++) {
+            var item = history.get(i);
+            ui.text(ui.fit((i + 1) + ". " + item.title() + " · " + item.artist(), w - 12),
+                    x + 4, historyY + 17 + i * rowH, Ui.DIM);
+        }
     }
 
     private static void drawQueue(Ui ui, int x, int y, int w, int h) {
