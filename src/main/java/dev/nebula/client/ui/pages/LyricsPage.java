@@ -886,16 +886,29 @@ public final class LyricsPage {
         if (ui.button("lyrics.queue.yt.stop", x + 236, nativeY + 17, 58, 21, "Stop", false)) AndroidYoutubePlayer.stopPlayback();
         var localQueuedTracks = AndroidYoutubePlayer.localQueueTracks();
         ui.text("AUDIO LOKAL · " + localQueuedTracks.size() + " lagu", x + 2, nativeY + 43, Ui.TEXT);
-        if (ui.button("lyrics.queue.local.previous", x + 2, nativeY + 59, 52, 18, "Previous", false)) AndroidYoutubePlayer.previousLocal();
-        if (ui.button("lyrics.queue.local.next", x + 58, nativeY + 59, 52, 18, "Next", false)) AndroidYoutubePlayer.nextLocal();
-        if (ui.button("lyrics.queue.local.clear", x + 114, nativeY + 59, 52, 18, "Clear", false)) AndroidYoutubePlayer.clearLocalQueue();
-        int localRowY = nativeY + 81;
+        if (ui.button("lyrics.queue.local.previous", x + 2, nativeY + 59, 48, 18, "Prev", false)) AndroidYoutubePlayer.previousLocal();
+        if (ui.button("lyrics.queue.local.toggle", x + 53, nativeY + 59, 48, 18,
+                AndroidYoutubePlayer.playing() ? "Pause" : "Play", true)) {
+            if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause();
+            else AndroidYoutubePlayer.resume();
+        }
+        if (ui.button("lyrics.queue.local.next", x + 104, nativeY + 59, 42, 18, "Next", false)) AndroidYoutubePlayer.nextLocal();
+        if (ui.button("lyrics.queue.local.stop", x + 149, nativeY + 59, 42, 18, "Stop", false)) AndroidYoutubePlayer.stopPlayback();
+        if (ui.button("lyrics.queue.local.clear", x + 194, nativeY + 59, 48, 18, "Clear", false)) AndroidYoutubePlayer.clearLocalQueue();
+        int localModeY = nativeY + 81;
+        if (ui.button("lyrics.queue.local.shuffle", x + 2, localModeY, 76, 18,
+                AndroidYoutubePlayer.shuffleEnabled() ? "Shuffle ON" : "Shuffle", false)) AndroidYoutubePlayer.toggleShuffle();
+        if (ui.button("lyrics.queue.local.repeat", x + 82, localModeY, 76, 18,
+                "Repeat " + AndroidYoutubePlayer.repeatMode(), false)) AndroidYoutubePlayer.cycleRepeatMode();
+        int localRowY = localModeY + 21;
         int localRows = Math.min(2, localQueuedTracks.size());
         for (int i = 0; i < localRows; i++) {
             var queued = localQueuedTracks.get(i);
             int ry = localRowY + i * 22;
             ui.card(x + 2, ry, w - 4, 20, 5, false);
-            ui.text(ui.fit("L" + (i + 1) + ". " + queued.title() + " · " + queued.artist(), w - 108), x + 8, ry + 6, Ui.TEXT);
+            boolean activeLocal = i == AndroidYoutubePlayer.localQueueIndex();
+            ui.text(ui.fit((activeLocal ? "▶ " : "") + "L" + (i + 1) + ". " + queued.title() + " · " + queued.artist(), w - 108),
+                    x + 8, ry + 6, activeLocal ? Ui.TEXT : Ui.DIM);
             if (ui.button("lyrics.queue.local.play." + i, x + w - 98, ry + 1, 44, 18, "Play", true)) AndroidYoutubePlayer.playLocalQueueIndex(i);
             if (ui.button("lyrics.queue.local.remove." + i, x + w - 50, ry + 1, 44, 18, "X", false)) AndroidYoutubePlayer.removeLocalQueueIndex(i);
         }

@@ -397,6 +397,7 @@ public final class AndroidYoutubePlayer {
 
     public static synchronized List<LocalTrack> localQueueTracks() { return List.copyOf(LOCAL_QUEUE); }
     public static synchronized int localQueueSize() { return LOCAL_QUEUE.size(); }
+    public static synchronized int localQueueIndex() { return localQueueIndex; }
     public static synchronized void removeLocalQueueIndex(int index) {
         if (index < 0 || index >= LOCAL_QUEUE.size()) return;
         boolean removingCurrent = index == localQueueIndex;
@@ -563,17 +564,14 @@ public final class AndroidYoutubePlayer {
                             playing = false;
                             status = "Finished · Audio lokal";
                             invoke(mediaPlayer, "release");
-                            if (repeatMode == 1 && localQueueIndex >= 0 && localQueueIndex < LOCAL_QUEUE.size()) {
-                                playLocalEntry(localQueueIndex);
-                            } else if (localQueueIndex >= 0 && !LOCAL_QUEUE.isEmpty()) {
-                                if (localQueueIndex + 1 < LOCAL_QUEUE.size()) {
-                                    playLocalEntry(localQueueIndex + 1);
-                                } else if (repeatMode == 2) {
-                                    playLocalEntry(0);
+                            if (repeatMode == 1) {
+                                if (localQueueIndex >= 0 && localQueueIndex < LOCAL_QUEUE.size()) {
+                                    playLocalEntry(localQueueIndex);
                                 } else {
-                                    localQueueIndex = -1;
-                                    status = "Finished · Antrean lokal selesai";
+                                    startLocalTrack(track);
                                 }
+                            } else {
+                                nextLocal();
                             }
                         }
                         return null;
