@@ -48,11 +48,13 @@ public final class WorldLyricsWorldRenderer {
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
             WorldLyricsWallPlacement.clear();
+            AIR_LAYOUT.clear();
             return;
         }
         Camera camera = client.gameRenderer.getMainCamera();
         if (camera == null || !camera.isInitialized()) return;
         if (settings.style() == LyricsStyleSettings.Style.WORLD_3D) {
+            AIR_LAYOUT.clear();
             WORLD_LAYOUT.clear();
             renderWorld3D(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.AIR) {
