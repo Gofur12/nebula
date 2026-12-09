@@ -2,7 +2,7 @@ package Dev.lyricszymu.mixin;
 
 import Dev.lyricszymu.render.LivePing;
 import net.minecraft.client.multiplayer.PingDebugMonitor;
-import net.minecraft.network.protocol.ping.ClientboundPongResponsePacket;
+import net.minecraft.network.protocol.ping.PingResultS2CPacket;
 import net.minecraft.util.Util;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ public abstract class PingDebugMonitorMixin {
       at = {@At("HEAD")},
       require = 0
    )
-   private void lyricszymu$pong(ClientboundPongResponsePacket packet, CallbackInfo ci) {
-      LivePing.record(Util.getMillis() - packet.time());
+   private void lyricszymu$pong(PingResultS2CPacket packet, CallbackInfo ci) {
+      LivePing.record(Util.getMillis() - packet.startTime());
    }
 }
