@@ -108,6 +108,7 @@ public final class SpotifyPlaybackBridge {
             selectedDeviceId = "";
             currentTitle = "";
             currentArtist = "";
+            volumePercent = -1;
             currentDurationMs = 0L;
             currentProgressMs = 0L;
             currentProgressUpdatedAt = 0L;
@@ -359,6 +360,13 @@ public final class SpotifyPlaybackBridge {
                     status = "Gagal menyinkronkan playback: " + playbackError(error);
                     return;
                 }
+                JsonObject reportedDevice = json.has("device") && json.get("device").isJsonObject() ? json.getAsJsonObject("device") : null;
+                if (reportedDevice != null && reportedDevice.has("volume_percent") && reportedDevice.get("volume_percent").isJsonPrimitive()) {
+                    int reportedVolume = (int) number(reportedDevice, "volume_percent", -1L);
+                    if (reportedVolume >= 0 && reportedVolume <= 100) volumePercent = reportedVolume;
+                } else {
+                    volumePercent = -1;
+                }
                 if (!json.has("item") || !json.get("item").isJsonObject()) {
                     hasCurrentTrack = false;
                     currentTitle = "";
@@ -380,11 +388,6 @@ public final class SpotifyPlaybackBridge {
                         ? Math.min(progress, currentDurationMs) : progress;
                 currentPlaying = booleanValue(json, "is_playing", false);
                 shuffleEnabled = booleanValue(json, "shuffle_state", shuffleEnabled);
-                JsonObject device = json.has("device") && json.get("device").isJsonObject() ? json.getAsJsonObject("device") : null;
-                if (device != null && device.has("volume_percent") && device.get("volume_percent").isJsonPrimitive()) {
-                    int reportedVolume = (int) number(device, "volume_percent", -1L);
-                    if (reportedVolume >= 0 && reportedVolume <= 100) volumePercent = reportedVolume;
-                }
                 String repeat = value(json, "repeat_state");
                 if ("off".equals(repeat) || "context".equals(repeat) || "track".equals(repeat)) repeatMode = repeat;
                 currentProgressUpdatedAt = System.currentTimeMillis();
