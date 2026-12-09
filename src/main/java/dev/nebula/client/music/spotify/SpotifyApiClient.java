@@ -242,19 +242,59 @@ public final class SpotifyApiClient implements AutoCloseable {
                     ? connection.getInputStream() : connection.getErrorStream();
             String response = stream == null ? "" : readLimited(stream);
             if (status < 200 || status >= 300) {
-                String message = "Spotify API returned HTTP " + status + ".";
+                String providerMessage = "";
                 try {
                     JsonObject error = JsonParser.parseString(response).getAsJsonObject();
                     JsonObject detail = object(error, "error");
-                    if (!string(detail, "message").isBlank()) message = string(detail, "message");
+                    providerMessage = string(detail, "message");
+                    if (providerMessage.isBlank()) providerMessage = string(error, "message");
                 } catch (RuntimeException ignored) { }
-                if (status == 403) message += " Playback may require Spotify Premium, an active device, or additional permissions.";
-                if (status == 401) message = "Spotify session expired or is invalid; refresh authentication.";
+                String message;
+                if (status == 401) {
+                    message = "Spotify authorization expired or was rejected. Reconnect Spotify and try again.";
+                } else if (status == 403) {
+                    message = "Spotify denied this action. Playback may require Premium, an active Connect device, or the required account permission.";
+                    if (!providerMessage.isBlank()) message += " Details: " + providerMessage;
+                } else if (status == 404) {
+                    message = "Spotify could not find the requested item or active playback device.";
+                    if (!providerMessage.isBlank()) message += " Details: " + providerMessage;
+                } else if (status == 429) {
+                    long retryAfter = parseRetryAfter(connection.getHeaderField("Retry-After"));
+                    message = retryAfter > 0
+                            ? "Spotify rate limit reached. Try again in about " + retryAfter + " seconds."
+                            : "Spotify rate limit reached. Wait briefly before trying again.";
+                } else if (status >= 500) {
+                    message = "Spotify service is temporarily unavailable (HTTP " + status + "). Try again later.";
+                } else {
+                    message = "Spotify API request failed (HTTP " + status + ").";
+                    if (!providerMessage.isBlank()) message += " " + providerMessage;
+                }
                 throw new ApiException(message);
             }
-            return response.isBlank() ? new JsonObject() : JsonParser.parseString(response).getAsJsonObject();
+            if (response.isBlank()) return new JsonObject();
+            try {
+                return JsonParser.parseString(response).getAsJsonObject();
+            } catch (RuntimeException malformed) {
+                throw new ApiException("Spotify returned an unreadable response. Please try again.");
+            }
         } finally {
             if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static long parseRetryAfter(String value) {
+        if (value == null || value.isBlank()) return 0L;
+        try {
+            return Math.max(0L, Math.min(3600L, Long.parseLong(value.trim())));
+        } catch (NumberFormatException ignored) {
+            try {
+                java.time.ZonedDateTime retryAt = java.time.ZonedDateTime.parse(
+                        value, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME);
+                return Math.max(0L, Math.min(3600L,
+                        java.time.Duration.between(java.time.Instant.now(), retryAt.toInstant()).getSeconds()));
+            } catch (RuntimeException invalidDate) {
+                return 0L;
+            }
         }
     }
 
@@ -275,7 +315,14 @@ public final class SpotifyApiClient implements AutoCloseable {
         return CompletableFuture.supplyAsync(() -> {
             try { return supplier.get(); }
             catch (Exception error) {
-                return ApiResult.failure(error.getMessage() == null ? "Spotify request failed." : error.getMessage());
+                if (error instanceof java.net.SocketTimeoutException) {
+                    return ApiResult.failure("Spotify request timed out. Check your connection and try again.");
+                }
+                if (error instanceof java.io.IOException) {
+                    return ApiResult.failure("Could not reach Spotify. Check your internet connection and try again.");
+                }
+                return ApiResult.failure(error.getMessage() == null
+                        ? "Spotify request failed unexpectedly." : error.getMessage());
             }
         }, worker);
     }
