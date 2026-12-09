@@ -7,6 +7,11 @@ import dev.nebula.client.visual.lyrics.AndroidYoutubePlayer;
 import dev.nebula.client.visual.lyrics.SpotifyPlaybackBridge;
 import dev.nebula.client.visual.lyrics.LyricsMobileBridge;
 import dev.nebula.client.visual.lyrics.LyricsTrack;
+import dev.nebula.client.visual.lyrics.LyricsLookupService;
+import dev.nebula.client.visual.lyrics.LyricsLookupResult;
+import dev.nebula.client.visual.lyrics.LyricsDocument;
+import dev.nebula.client.visual.lyrics.LyricsFetchState;
+import dev.nebula.client.visual.lyrics.LyricLine;
 
 /**
  * LyricsZymu-style player hub ported into Nebula's existing page slot.
@@ -16,6 +21,7 @@ import dev.nebula.client.visual.lyrics.LyricsTrack;
 public final class LyricsPage {
     private static int panelTab;
     private static LyricsMobileBridge mobileBridge;
+    private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
 
     private static LyricsMobileBridge mobileBridge() {
         if (mobileBridge == null) {
@@ -66,26 +72,104 @@ public final class LyricsPage {
     }
 
     private static void drawLyrics(Ui ui, int x, int y, int w, int h) {
-        ui.card(x, y, w, Math.min(94, h), 8, true);
-        boolean hasTrack = SpotifyPlaybackBridge.hasCurrentTrack();
-        String title = hasTrack ? SpotifyPlaybackBridge.currentTitle() : "Belum ada lagu diputar";
-        String artist = hasTrack ? SpotifyPlaybackBridge.currentArtist() : "Pilih lagu dari Spotify atau YouTube Music";
-        ui.text(ui.fit(title, w - 24), x + 12, y + 15, Ui.TEXT);
-        ui.text(ui.fit(artist, w - 24), x + 12, y + 34, Ui.DIM);
-        int by = y + 58;
-        int bw = Math.min(74, Math.max(48, (w - 30) / 3));
-        if (ui.button("lyrics.prev", x + 10, by, bw, 22, "Prev", false)) {
-            SpotifyPlaybackBridge.controlPlayback("previous");
+        LyricsTrack track = currentTrack();
+        if (track == null || track.isEmpty()) {
+            lyricsLookup.clear();
+            ui.card(x, y, w, Math.min(92, h), 8, true);
+            ui.text("Belum ada lagu diputar", x + 12, y + 16, Ui.TEXT);
+            ui.text("Putar lagu melalui Spotify, YouTube Music, atau tab Musik HP.", x + 12, y + 37, Ui.DIM);
+            ui.text("Lirik akan dicari otomatis saat metadata lagu tersedia.", x + 12, y + 55, Ui.DIM);
+            return;
         }
-        if (ui.button("lyrics.play", x + 16 + bw, by, bw, 22,
-                SpotifyPlaybackBridge.currentPlaying() ? "Pause" : "Play", true)) {
-            SpotifyPlaybackBridge.controlPlayback(SpotifyPlaybackBridge.currentPlaying() ? "pause" : "play");
+
+        lyricsLookup.request(track);
+        LyricsLookupResult result = lyricsLookup.latest();
+        LyricsDocument document = result.document();
+        long position = track.positionNowMs();
+        int headerH = Math.min(76, h);
+        ui.card(x, y, w, headerH, 8, true);
+        ui.text(ui.fit(track.title(), w - 24), x + 12, y + 12, Ui.TEXT);
+        ui.text(ui.fit(track.artist() + " · " + track.source(), w - 24), x + 12, y + 30, Ui.DIM);
+        String time = formatTime(position) + (track.durationMs() > 0 ? " / " + formatTime(track.durationMs()) : "");
+        ui.text(ui.fit(time + " · " + result.state().name().replace('_', ' '), w - 24), x + 12, y + 49, Ui.DIM);
+
+        int controlsY = y + headerH + 5;
+        int bw = Math.min(82, Math.max(54, (w - 18) / 3));
+        if (ui.button("lyrics.lookup.retry", x + 2, controlsY, bw, 21, "Refresh Lyrics", false)) {
+            lyricsLookup.retry(track);
         }
-        if (ui.button("lyrics.next", x + 22 + bw * 2, by, bw, 22, "Next", false)) {
-            SpotifyPlaybackBridge.controlPlayback("next");
+        if (ui.button("lyrics.lookup.prev", x + 8 + bw, controlsY, bw, 21, "Prev", false)) controlCurrent("previous");
+        if (ui.button("lyrics.lookup.next", x + 14 + bw * 2, controlsY, bw, 21, "Next", false)) controlCurrent("next");
+
+        int listY = controlsY + 30;
+        if (result.state() == LyricsFetchState.SEARCHING) {
+            ui.text("Mencari lirik tersinkronisasi…", x + 4, listY + 8, Ui.DIM);
+            return;
         }
-        int statusY = y + Math.min(112, h - 18);
-        if (statusY > by + 22) ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 4, statusY, Ui.DIM);
+        if (document.isEmpty()) {
+            String message = result.state() == LyricsFetchState.ERROR
+                    ? "Gagal mengambil lirik: " + result.message()
+                    : "Lirik belum ditemukan untuk lagu ini.";
+            ui.text(ui.fit(message, w - 8), x + 4, listY + 8, Ui.DIM);
+            return;
+        }
+
+        ui.text(document.source() + (document.wordSynchronized() ? " · Word Sync" :
+                document.synchronizedLyrics() ? " · Synced" : " · Plain Lyrics"), x + 4, listY, Ui.DIM);
+        int lyricY = listY + 20;
+        if (!document.synchronizedLyrics()) {
+            for (int i = 0; i < Math.min(document.lines().size(), Math.max(1, (y + h - lyricY) / 19)); i++) {
+                ui.text(ui.fit(document.lines().get(i).text(), w - 12), x + 6, lyricY + i * 19, Ui.TEXT);
+            }
+            return;
+        }
+
+        int active = document.activeIndex(position);
+        var window = document.window(position, 2, 4);
+        int rowH = 22;
+        for (int i = 0; i < window.size(); i++) {
+            LyricLine line = window.get(i);
+            boolean current = line.timeMs() == document.activeLine(position).timeMs();
+            int color = current ? Ui.TEXT : Ui.DIM;
+            String prefix = current ? "› " : "  ";
+            ui.text(ui.fit(prefix + line.text(), w - 16), x + 6, lyricY + i * rowH, color);
+        }
+        if (window.isEmpty() && active < 0) {
+            ui.text("Lirik tersinkronisasi siap; menunggu baris pertama…", x + 6, lyricY, Ui.DIM);
+        }
+    }
+
+    private static LyricsTrack currentTrack() {
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+            return new LyricsTrack(SpotifyPlaybackBridge.currentTitle(), SpotifyPlaybackBridge.currentArtist(),
+                    "", "Spotify", SpotifyPlaybackBridge.currentDurationMs(),
+                    SpotifyPlaybackBridge.currentProgressMs(), System.nanoTime(), SpotifyPlaybackBridge.currentPlaying());
+        }
+        if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
+            return new LyricsTrack(AndroidYoutubePlayer.title(), AndroidYoutubePlayer.artist(), "",
+                    "YouTube Music", AndroidYoutubePlayer.durationMs(), AndroidYoutubePlayer.positionMs(),
+                    System.nanoTime(), AndroidYoutubePlayer.playing());
+        }
+        LyricsTrack phoneTrack = mobileBridge().latest();
+        return phoneTrack == null || phoneTrack.isEmpty() ? null : phoneTrack;
+    }
+
+    private static void controlCurrent(String action) {
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
+            SpotifyPlaybackBridge.controlPlayback(action);
+        } else if ("next".equals(action)) {
+            AndroidYoutubePlayer.skipCurrent();
+        } else if ("previous".equals(action)) {
+            AndroidYoutubePlayer.retryCurrent();
+        } else {
+            LyricsMobileBridge bridge = mobileBridge();
+            if ("next".equals(action)) bridge.next(); else bridge.previous();
+        }
+    }
+
+    private static String formatTime(long millis) {
+        long seconds = Math.max(0L, millis / 1000L);
+        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
     }
 
     private static void drawSpotify(Ui ui, UiState state, int x, int y, int w, int h) {
