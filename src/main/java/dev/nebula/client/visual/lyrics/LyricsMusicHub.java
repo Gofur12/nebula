@@ -30,6 +30,10 @@ public final class LyricsMusicHub {
     private static volatile List<CatalogTrack> youtubeResults = List.of();
     private static volatile String status = "";
     private static volatile boolean searching;
+    private static volatile boolean loadingMore;
+    private static volatile boolean hasMore;
+    private static volatile String continuationToken = "";
+    private static volatile String activeQuery = "";
     private static String pendingQuery = "";
 
     private LyricsMusicHub() { }
@@ -50,6 +54,9 @@ public final class LyricsMusicHub {
             return;
         }
         youtubeResults = List.of();
+        continuationToken = "";
+        hasMore = false;
+        activeQuery = clean;
         if (searching) {
             // Keep only the newest request and hide results from the older in-flight query.
             pendingQuery = clean;
@@ -66,6 +73,7 @@ public final class LyricsMusicHub {
         String query = firstQuery;
         while (!query.isBlank()) {
             List<CatalogTrack> parsed = List.of();
+            String nextToken = "";
             String resultStatus;
             try {
                 JsonObject client = new JsonObject();
@@ -79,6 +87,7 @@ public final class LyricsMusicHub {
                 body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
+                nextToken = extractContinuationToken(response);
                 if (parsed.isEmpty()) {
                     JsonObject webClient = new JsonObject();
                     webClient.addProperty("clientName", "WEB");
@@ -94,6 +103,7 @@ public final class LyricsMusicHub {
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(webResponse));
+                    nextToken = extractContinuationToken(webResponse);
                 }
                 if (parsed.isEmpty()) {
                     JsonObject androidClient = new JsonObject();
@@ -110,6 +120,7 @@ public final class LyricsMusicHub {
                             "com.google.android.youtube/19.29.37 (Linux; U; Android 13) gzip",
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(androidResponse));
+                    nextToken = extractContinuationToken(androidResponse);
                 }
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
                         : parsed.size() + " results · YouTube catalog";
@@ -128,6 +139,9 @@ public final class LyricsMusicHub {
                 }
                 if (newestQuery.isBlank()) {
                     youtubeResults = parsed;
+                    continuationToken = nextToken;
+                    hasMore = !nextToken.isBlank() && parsed.size() < 100;
+                    activeQuery = query;
                     status = resultStatus;
                     searching = false;
                     return;
@@ -194,6 +208,109 @@ public final class LyricsMusicHub {
     public static List<CatalogTrack> youtubeResults() { return youtubeResults; }
     public static String status() { return status; }
     public static boolean searching() { return searching; }
+    public static boolean loadingMore() { return loadingMore; }
+    public static boolean hasMore() { return hasMore; }
+
+    /** Loads the next YouTube Music continuation batch, matching LyricsZymu's loadMore flow. */
+    public static synchronized void loadMoreYoutube() {
+        if (searching || loadingMore || !hasMore || continuationToken.isBlank()
+                || youtubeResults.size() >= 100) return;
+        loadingMore = true;
+        String token = continuationToken;
+        String query = activeQuery;
+        status = "Loading more YouTube Music results…";
+        WORKER.execute(() -> {
+            List<CatalogTrack> next = List.of();
+            String nextToken = "";
+            String failure = "";
+            try {
+                JsonObject client = new JsonObject();
+                client.addProperty("clientName", "WEB_REMIX");
+                client.addProperty("clientVersion", "1.20240101.01.00");
+                JsonObject context = new JsonObject();
+                context.add("client", client);
+                JsonObject body = new JsonObject();
+                body.add("context", context);
+                body.addProperty("continuation", token);
+                String response = postSearch(body.toString());
+                next = parseYoutubeMusic(response);
+                nextToken = extractContinuationToken(response);
+                if (next.isEmpty()) {
+                    JsonObject webClient = new JsonObject();
+                    webClient.addProperty("clientName", "WEB");
+                    webClient.addProperty("clientVersion", "2.20240501.01.00");
+                    JsonObject webContext = new JsonObject();
+                    webContext.add("client", webClient);
+                    JsonObject webBody = new JsonObject();
+                    webBody.add("context", webContext);
+                    webBody.addProperty("continuation", token);
+                    String webResponse = postSearch(webBody.toString(),
+                            "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                            "https://www.youtube.com");
+                    next = parseYoutubeWeb(webResponse);
+                    nextToken = extractContinuationToken(webResponse);
+                }
+            } catch (Exception error) {
+                failure = safeMessage(error);
+            }
+            synchronized (LyricsMusicHub.class) {
+                if (!activeQuery.equals(query)) {
+                    loadingMore = false;
+                    return;
+                }
+                LinkedHashSet<String> seen = new LinkedHashSet<>();
+                for (CatalogTrack item : youtubeResults) seen.add(item.videoId());
+                ArrayList<CatalogTrack> merged = new ArrayList<>(youtubeResults);
+                for (CatalogTrack item : next) {
+                    if (merged.size() >= 100) break;
+                    if (seen.add(item.videoId())) merged.add(item);
+                }
+                youtubeResults = Collections.unmodifiableList(merged);
+                continuationToken = nextToken;
+                hasMore = !nextToken.isBlank() && merged.size() < 100;
+                loadingMore = false;
+                if (!failure.isBlank()) status = "Load more failed: " + failure;
+                else if (merged.size() == 0) status = "No additional YouTube Music results";
+                else status = "Showing " + merged.size() + " results · YouTube catalog";
+            }
+        });
+    }
+
+    private static String extractContinuationToken(String json) {
+        if (json == null || json.isBlank()) return "";
+        try { return findContinuation(JsonParser.parseString(json), 0); }
+        catch (RuntimeException ignored) { return ""; }
+    }
+
+    private static String findContinuation(JsonElement element, int depth) {
+        if (element == null || depth > 56) return "";
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            JsonElement command = object.get("continuationCommand");
+            if (command != null && command.isJsonObject()) {
+                String token = findString(command, "token");
+                if (!token.isBlank()) return token;
+            }
+            for (String key : List.of("nextContinuationData", "reloadContinuationData")) {
+                JsonElement data = object.get(key);
+                if (data != null && data.isJsonObject()) {
+                    String token = findString(data, "continuation");
+                    if (!token.isBlank()) return token;
+                }
+            }
+            for (var entry : object.entrySet()) {
+                String found = findContinuation(entry.getValue(), depth + 1);
+                if (!found.isBlank()) return found;
+            }
+        } else if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) {
+                String found = findContinuation(child, depth + 1);
+                if (!found.isBlank()) return found;
+            }
+        }
+        return "";
+    }
 
     static List<CatalogTrack> parseYoutubeMusic(String json) {
         if (json == null || json.isBlank()) return List.of();
