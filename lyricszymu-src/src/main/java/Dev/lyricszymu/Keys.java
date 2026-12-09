@@ -3,12 +3,10 @@ package Dev.lyricszymu;
 import Dev.lyricszymu.app.cosmetic.PhoneMenu;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
-import Dev.lyricszymu.gui.DynamicNotchStreamScreen;
 import Dev.lyricszymu.gui.PlayerScreen;
 import Dev.lyricszymu.gui.UiSounds;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.Track;
-import Dev.lyricszymu.render.StreamHudRenderer;
 import Dev.lyricszymu.render.WorldLyrics;
 import com.mojang.blaze3d.platform.InputConstants.Type;
 import java.util.Locale;
@@ -44,7 +42,6 @@ public final class Keys {
       previous = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.lyricszymu.previous", Type.KEYSYM, 263, CATEGORY));
       lyricsEarlier = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.lyricszymu.earlier", Type.KEYSYM, 93, CATEGORY));
       lyricsLater = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.lyricszymu.later", Type.KEYSYM, 91, CATEGORY));
-      toggleStreamOverlay = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.lyricszymu.stream_toggle", Type.KEYSYM, 89, CATEGORY));
    }
 
    private static void moveOldKeys(Minecraft var0) {
@@ -137,38 +134,11 @@ public final class Keys {
          }
       }
 
-      if (toggleStreamOverlay != null) {
-         while (toggleStreamOverlay.consumeClick()) {
-            if (var0.level != null && var0.screen == null) {
-               var0.setScreen(new DynamicNotchStreamScreen());
-            } else {
-               LZConfig var2 = ConfigManager.get();
-               var2.streamBridgeEnabled = !var2.streamBridgeEnabled;
-               ConfigManager.save();
-               if (!var2.streamBridgeEnabled) {
-                  StreamHudRenderer.clearAll();
-               }
 
-               if (var0.gui != null) {
-                  var0.gui
-                     .setOverlayMessage(
-                        Component.literal("Stream HUD: ")
-                           .append(
-                              Component.translatable(var2.streamBridgeEnabled ? "lyricszymu.toast.stream_on" : "lyricszymu.toast.stream_off")
-                                 .withStyle(var2.streamBridgeEnabled ? ChatFormatting.GREEN : ChatFormatting.RED)
-                           ),
-                        false
-                     );
-               }
-
-               UiSounds.play(var2.streamBridgeEnabled ? UiSounds.TOGGLE_ON : UiSounds.TOGGLE_OFF, 1.0F);
-            }
-         }
-      }
    }
 
    public static KeyMapping[] all() {
-      return new KeyMapping[]{openMenu, openPlayer, toggle, playPause, next, previous, toggleStreamOverlay};
+      return new KeyMapping[]{openMenu, openPlayer, toggle, playPause, next, previous};
    }
 
    private static void nudge(Minecraft var0, int var1) {
