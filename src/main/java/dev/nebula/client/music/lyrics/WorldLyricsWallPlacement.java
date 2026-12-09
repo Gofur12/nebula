@@ -4,7 +4,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -65,8 +64,11 @@ final class WorldLyricsWallPlacement {
                 if (!fits(level, candidate, normal, tangent, width, height)) continue;
                 float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
                         + Math.abs(candidatePitch - pitch) * 0.6f;
+                float crowd = crowdPenalty(candidate, key);
+                float edge = edgePenalty(level, hit.getBlockPos(), normal, tangent);
                 float score = 1000f - (float)Math.abs(distance - 6.0) * 20f - anglePenalty
-                        - (float)(Math.abs(offset[0]) * 18.0 + Math.abs(offset[1]) * 22.0);
+                        - (float)(Math.abs(offset[0]) * 18.0 + Math.abs(offset[1]) * 22.0)
+                        - crowd - edge;
                 if (score > bestScore) {
                     bestScore = score;
                     best = new Placement(candidate, facing, 1f, face);
@@ -77,8 +79,10 @@ final class WorldLyricsWallPlacement {
 
         if (best == null) {
             Vec3 fallback = camera.add(direction(yaw, clamp(pitch, -20f, 20f)).scale(6.0));
+            float crowd = crowdPenalty(fallback, key);
+            float fallbackFit = crowd > 420f ? 0.35f : 0.5f;
             best = new Placement(fallback,
-                    new Quaternionf().rotationY((float)Math.toRadians(yaw)), 0.5f, null);
+                    new Quaternionf().rotationY((float)Math.toRadians(yaw)), fallbackFit, null);
         }
         CACHE.put(key, new Cached(tick, camera, yaw, pitch, best));
         if (CACHE.size() > MAX_CACHE_ENTRIES) {
@@ -92,6 +96,34 @@ final class WorldLyricsWallPlacement {
     }
 
     static void clear() { CACHE.clear(); }
+
+
+    /** Source crowd(): penalize placements within 3.5 blocks of another cached lyric. */
+    private static float crowdPenalty(Vec3 candidate, long currentKey) {
+        float penalty = 0f;
+        for (Map.Entry<Long, Cached> entry : CACHE.entrySet()) {
+            if (entry.getKey() == currentKey) continue;
+            double distance = candidate.distanceTo(entry.getValue().placement.position());
+            if (distance < 3.5) penalty += (float)(3.5 - distance) * 160f;
+        }
+        return penalty;
+    }
+
+    /** Source wallPlace lateral-clearance penalties, adapted to collision shapes. */
+    private static float edgePenalty(Level level, BlockPos hitPos, Vec3 normal, Vec3 tangent) {
+        float penalty = 0f;
+        for (int side = -2; side <= 2; side++) {
+            if (side == 0) continue;
+            Vec3 probe = Vec3.atCenterOf(hitPos).add(tangent.scale(side * 1.1))
+                    .subtract(normal.scale(0.5));
+            BlockPos behind = BlockPos.containing(probe);
+            BlockPos front = BlockPos.containing(probe.add(normal.scale(1.0)));
+            boolean supported = !level.getBlockState(behind).getCollisionShape(level, behind).isEmpty()
+                    && emptyCollision(level, Vec3.atCenterOf(front));
+            if (!supported) penalty += Math.abs(side) == 1 ? 260f : 120f;
+        }
+        return penalty;
+    }
 
     private static boolean fits(Level level, Vec3 anchor, Vec3 normal, Vec3 tangent,
                                 float width, float height) {
