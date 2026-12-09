@@ -392,6 +392,7 @@ public final class LyricsPage {
                 && !query.toString().isBlank()) {
             SpotifyPlaybackBridge.searchTracks(query.toString());
         }
+        SpotifyPlaybackBridge.refreshPlaybackState();
         int actionY = rowY + 31;
         int actionW = Math.max(62, (w - 10) / 3);
         if (ui.button("lyrics.spotify.devices", x + 2, actionY, actionW, 22, "Devices", false)) SpotifyPlaybackBridge.refreshDevices();
@@ -406,8 +407,21 @@ public final class LyricsPage {
             if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, chipW, 20, ui.fit(device.name(), chipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
             deviceX += chipW + 3;
         }
-        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, deviceY + 25, Ui.DIM);
-        int listY = deviceY + 43;
+        int nowY = deviceY + 25;
+        ui.card(x + 2, nowY, w - 4, 39, 6, false);
+        String nowTitle = SpotifyPlaybackBridge.hasCurrentTrack()
+                ? SpotifyPlaybackBridge.currentTitle() + " · " + SpotifyPlaybackBridge.currentArtist()
+                : "Belum ada playback aktif";
+        ui.text(ui.fit(nowTitle, Math.max(48, w - 126)), x + 9, nowY + 13, Ui.TEXT);
+        int transportX = x + w - 116;
+        if (ui.button("lyrics.spotify.previous", transportX, nowY + 8, 34, 22, "Prev", false)) SpotifyPlaybackBridge.controlPlayback("previous");
+        if (ui.button("lyrics.spotify.toggle", transportX + 37, nowY + 8, 42, 22,
+                SpotifyPlaybackBridge.currentPlaying() ? "Pause" : "Play", true)) {
+            SpotifyPlaybackBridge.controlPlayback(SpotifyPlaybackBridge.currentPlaying() ? "pause" : "resume");
+        }
+        if (ui.button("lyrics.spotify.next", transportX + 82, nowY + 8, 30, 22, "Next", false)) SpotifyPlaybackBridge.controlPlayback("next");
+        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, nowY + 43, Ui.DIM);
+        int listY = nowY + 60;
         int rowH = 31;
         int visible = Math.max(0, (y + h - listY) / rowH);
         var results = SpotifyPlaybackBridge.searchResults();
