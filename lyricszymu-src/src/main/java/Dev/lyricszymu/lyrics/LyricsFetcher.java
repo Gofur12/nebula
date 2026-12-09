@@ -243,8 +243,8 @@ public final class LyricsFetcher {
    public static Lyrics fetch(String var0, String var1, String var2, long var3, double var5) {
       long var9 = System.currentTimeMillis() + 15000L;
       List var11 = TitleCleaner.variants(var0, var1);
-      ArrayList var12 = new ArrayList();
-      ArrayList var13 = new ArrayList();
+      ArrayList<Callable<Lyrics>> var12 = new ArrayList<>();
+      ArrayList<Callable<Lyrics>> var13 = new ArrayList<>();
       String[] var14 = (String[])var11.get(0);
       String[] var15 = (String[])var11.get(var11.size() - 1);
       var12.add(() -> exact(var14, var3));
@@ -266,7 +266,7 @@ public final class LyricsFetcher {
       String var8 = var1 == null ? "" : var1;
       if (SPEED.matcher(var8).find()) {
          String[] var29 = new String[]{TitleCleaner.mainArtist(var0), TitleCleaner.clean(SPEED.matcher(var8).replaceAll(" "))};
-         ArrayList var30 = new ArrayList();
+         ArrayList<Callable<Lyrics>> var30 = new ArrayList<>();
          var30.add(() -> exact(var14, var3));
          var30.add(() -> stretched(var29, var3));
          return firstSynced(var30, var9);
@@ -352,7 +352,7 @@ public final class LyricsFetcher {
          String[] var9 = (String[])var8.get(0);
          String[] var10 = (String[])var8.get(var8.size() - 1);
          boolean var11 = REMIX.matcher(var2).find();
-         ArrayList var12 = new ArrayList();
+         ArrayList<Callable<List<LyricsFetcher.DurationCandidate>>> var12 = new ArrayList<>();
          if (var0 != null && var0.startsWith("ne-")) {
             var12.add(() -> {
                try {
@@ -387,7 +387,7 @@ public final class LyricsFetcher {
             var12.add(() -> collectLrclibSearchCandidates("track_name", var13[1], "artist_name", var13[0], var13, var4, var11));
          }
 
-         ArrayList var23 = new ArrayList(var12.size());
+         ArrayList<Future<List<LyricsFetcher.DurationCandidate>>> var23 = new ArrayList<>(var12.size());
 
          for (Callable var15 : var12) {
             var23.add(POOL.submit(() -> {
