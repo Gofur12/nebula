@@ -126,7 +126,7 @@ public final class ConfigManager {
          }
       }
 
-      for (Entry var12 : new ArrayList(var2.entrySet())) {
+      for (Entry var12 : (List<Entry>)(List)new ArrayList(var2.entrySet())) {
          if (isColor((String)var12.getKey())
             && ((JsonElement)var12.getValue()).isJsonPrimitive()
             && ((JsonElement)var12.getValue()).getAsJsonPrimitive().isString()) {
@@ -261,7 +261,7 @@ public final class ConfigManager {
                if (!var4.isEmpty()) {
                   boolean var5 = false;
 
-                  for (String var7 : var8) {
+                  for (String var7 : (List<String>)(List)var8) {
                      if (var7.equalsIgnoreCase(var4)) {
                         var5 = true;
                         break;
