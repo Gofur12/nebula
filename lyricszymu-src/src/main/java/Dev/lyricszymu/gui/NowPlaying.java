@@ -655,7 +655,8 @@ public final class NowPlaying {
                }
 
                if (Fonts.isRtl(var39.text)) {
-                  for (List var46 : var10) {
+                  for (Object var46x : var10) {
+                      List var46 = (List)var46x;
                      Collections.reverse(var46);
                   }
                }
