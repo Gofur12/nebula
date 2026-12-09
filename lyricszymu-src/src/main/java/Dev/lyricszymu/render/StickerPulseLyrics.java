@@ -5,18 +5,18 @@ import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.util.Anim;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -147,13 +147,13 @@ public final class StickerPulseLyrics {
                }
 
                if (exitingLine == null && activeLine == null && pendingLine != null) {
-                  class_310 var23 = class_310.method_1551();
-                  if (var23 != null && var23.field_1772 != null && var23.method_22683() != null) {
-                     int var17 = Math.max(1, var23.method_22683().method_4486());
-                     int var18 = Math.max(1, var23.method_22683().method_4502());
+                  Minecraft var23 = Minecraft.getInstance();
+                  if (var23 != null && var23.font != null && var23.getWindow() != null) {
+                     int var17 = Math.max(1, var23.getWindow().getGuiScaledWidth());
+                     int var18 = Math.max(1, var23.getWindow().getGuiScaledHeight());
                      boolean var19 = var3.stickerPulseDimension == LZConfig.KineticDimension.MODE_3D;
                      float var20 = var19 ? 220.0F : Math.max(120.0F, var17 * 0.6F);
-                     StickerPulseLyrics.StickerLine var21 = buildLine(pendingLine, lineParity++, var9, var20, var3.lyricsScale, var5, var23.field_1772);
+                     StickerPulseLyrics.StickerLine var21 = buildLine(pendingLine, lineParity++, var9, var20, var3.lyricsScale, var5, var23.font);
                      if (var21 != null) {
                         if (!var3.modernFollowCamera) {
                            captureLineWorldAnchor(var21, var3);
@@ -189,18 +189,18 @@ public final class StickerPulseLyrics {
    }
 
    private static void reapplyFont(String var0) {
-      class_310 var1 = class_310.method_1551();
+      Minecraft var1 = Minecraft.getInstance();
       LZConfig var2 = ConfigManager.get();
-      if (var1 != null && var1.field_1772 != null && var1.method_22683() != null && var2 != null) {
-         int var3 = Math.max(1, var1.method_22683().method_4486());
+      if (var1 != null && var1.font != null && var1.getWindow() != null && var2 != null) {
+         int var3 = Math.max(1, var1.getWindow().getGuiScaledWidth());
          boolean var4 = var2.stickerPulseDimension == LZConfig.KineticDimension.MODE_3D;
          float var5 = var4 ? 220.0F : Math.max(120.0F, var3 * 0.6F);
          if (activeLine != null) {
-            layoutLineWithFont(activeLine, var5, var2.lyricsScale, var0, var1.field_1772);
+            layoutLineWithFont(activeLine, var5, var2.lyricsScale, var0, var1.font);
          }
 
          if (exitingLine != null) {
-            layoutLineWithFont(exitingLine, var5, var2.lyricsScale, var0, var1.field_1772);
+            layoutLineWithFont(exitingLine, var5, var2.lyricsScale, var0, var1.font);
          }
       }
    }
@@ -233,11 +233,11 @@ public final class StickerPulseLyrics {
       }
    }
 
-   public static void render(class_332 var0) {
+   public static void render(GuiGraphics var0) {
       if (var0 != null) {
-         class_310 var1 = class_310.method_1551();
-         if (var1 != null && var1.field_1724 != null && var1.field_1687 != null && var1.field_1772 != null) {
-            if (var1.field_1690 == null || !var1.field_1690.field_1842) {
+         Minecraft var1 = Minecraft.getInstance();
+         if (var1 != null && var1.player != null && var1.level != null && var1.font != null) {
+            if (var1.options == null || !var1.options.hideGui) {
                LZConfig var2 = ConfigManager.get();
                if (var2 != null
                   && var2.enabled
@@ -251,13 +251,13 @@ public final class StickerPulseLyrics {
 
                   float var3 = visibilityFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
                   if (!(var3 < 0.02F)) {
-                     int var4 = var0.method_51421();
-                     int var5 = var0.method_51443();
+                     int var4 = var0.guiWidth();
+                     int var5 = var0.guiHeight();
                      if (var4 > 0 && var5 > 0) {
                         float var6 = var4 * clamp(var2.screenLyricsX, 0.05F, 0.95F);
                         float var7 = var5 * clamp(var2.screenLyricsY, 0.05F, 0.95F);
-                        class_327 var8 = var1.field_1772;
-                        Matrix3x2fStack var9 = var0.method_51448();
+                        Font var8 = var1.font;
+                        Matrix3x2fStack var9 = var0.pose();
                         boolean var10 = var2.glow && !var2.ultraPerf;
                         float var11 = resolveGlowStrength(var2);
                         int var12 = resolveCustomGlowRgb(var2);
@@ -276,7 +276,7 @@ public final class StickerPulseLyrics {
       }
    }
 
-   public static void renderWorld(class_4587 var0, class_4597 var1) {
+   public static void renderWorld(PoseStack var0, MultiBufferSource var1) {
       LZConfig var2 = ConfigManager.get();
       if (var2 != null
          && var2.enabled
@@ -284,8 +284,8 @@ public final class StickerPulseLyrics {
          && var2.lyricsStyle == LZConfig.LyricsStyle.STICKER_PULSE
          && var2.stickerPulseDimension == LZConfig.KineticDimension.MODE_3D
          && !Hud.hideForScreenshot) {
-         class_310 var3 = class_310.method_1551();
-         if (var3 != null && var3.field_1687 != null && var3.field_1724 != null && var3.field_1772 != null) {
+         Minecraft var3 = Minecraft.getInstance();
+         if (var3 != null && var3.level != null && var3.player != null && var3.font != null) {
             if (lastTickFrameId != Anim.frameId()) {
                tick();
             }
@@ -297,29 +297,29 @@ public final class StickerPulseLyrics {
             float var4 = visibilityFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
             if (!(var4 < 0.02F) && (exitingLine != null || activeLine != null)) {
                if (var1 == null) {
-                  var1 = var3.method_22940().method_23000();
+                  var1 = var3.renderBuffers().bufferSource();
                }
 
-               class_4184 var5 = var3.field_1773.method_19418();
-               class_243 var6 = var5.method_71156();
-               class_327 var7 = var3.field_1772;
+               Camera var5 = var3.gameRenderer.getMainCamera();
+               Vec3 var6 = var5.position();
+               Font var7 = var3.font;
                float var8 = (float)Math.sin(Anim.seconds() * 1.55) * 0.02F;
-               Matrix4f var9 = var0.method_23760().method_23761();
+               Matrix4f var9 = var0.last().pose();
                boolean var10 = var2.glow && !var2.ultraPerf;
                float var11 = resolveGlowStrength(var2);
                int var12 = resolveCustomGlowRgb(var2);
                if (exitingLine != null) {
                   applyLineMatrix3D(var9, var6, exitingLine, var2, var8);
-                  renderLine3D((class_4597)var1, var7, exitingLine, var4, var2.randomPosition, var10, var11, var12);
+                  renderLine3D((MultiBufferSource)var1, var7, exitingLine, var4, var2.randomPosition, var10, var11, var12);
                }
 
                if (activeLine != null) {
                   applyLineMatrix3D(var9, var6, activeLine, var2, var8);
-                  renderLine3D((class_4597)var1, var7, activeLine, var4, var2.randomPosition, var10, var11, var12);
+                  renderLine3D((MultiBufferSource)var1, var7, activeLine, var4, var2.randomPosition, var10, var11, var12);
                }
 
-               if (var1 instanceof class_4598) {
-                  ((class_4598)var1).method_22993();
+               if (var1 instanceof BufferSource) {
+                  ((BufferSource)var1).endBatch();
                }
             }
          }
@@ -355,7 +355,7 @@ public final class StickerPulseLyrics {
       }
    }
 
-   private static void applyLineMatrix3D(Matrix4f var0, class_243 var1, StickerPulseLyrics.StickerLine var2, LZConfig var3, float var4) {
+   private static void applyLineMatrix3D(Matrix4f var0, Vec3 var1, StickerPulseLyrics.StickerLine var2, LZConfig var3, float var4) {
       double var5;
       double var7;
       double var9;
@@ -366,9 +366,9 @@ public final class StickerPulseLyrics {
          var5 = worldAnchorX;
          var7 = worldAnchorY;
          var9 = worldAnchorZ;
-         double var13 = var1.field_1352 - var5;
-         double var15 = var1.field_1351 - var7;
-         double var17 = var1.field_1350 - var9;
+         double var13 = var1.x - var5;
+         double var15 = var1.y - var7;
+         double var17 = var1.z - var9;
          double var19 = Math.sqrt(var13 * var13 + var17 * var17);
          var11 = var19 < 1.0E-4 ? (float)Math.toRadians(Proj.yaw + 180.0F) : (float)Math.atan2(var13, var17);
          var12 = var19 < 1.0E-4 ? 0.0F : clamp((float)Math.atan2(-var15, var19), -0.78F, 0.78F);
@@ -380,8 +380,8 @@ public final class StickerPulseLyrics {
          var5 = var2.ax;
          var7 = var2.ay;
          var9 = var2.az;
-         double var21 = var1.field_1352 - var5;
-         double var22 = var1.field_1350 - var9;
+         double var21 = var1.x - var5;
+         double var22 = var1.z - var9;
          double var23 = Math.sin(var2.fixedYaw) * var21 + Math.cos(var2.fixedYaw) * var22;
          var11 = var23 < 0.0 ? var2.fixedYaw + (float) Math.PI : var2.fixedYaw;
          var12 = var23 < 0.0 ? -var2.fixedPitch : var2.fixedPitch;
@@ -389,7 +389,7 @@ public final class StickerPulseLyrics {
 
       BILLBOARD_Q.rotationYXZ(var11, var12, var4);
       LINE_MAT.set(var0);
-      LINE_MAT.translate((float)(var5 - var1.field_1352), (float)(var7 - var1.field_1351), (float)(var9 - var1.field_1350));
+      LINE_MAT.translate((float)(var5 - var1.x), (float)(var7 - var1.y), (float)(var9 - var1.z));
       LINE_MAT.rotate(BILLBOARD_Q);
    }
 
@@ -406,8 +406,8 @@ public final class StickerPulseLyrics {
    }
 
    private static void renderLine2D(
-      class_332 var0,
-      class_327 var1,
+      GuiGraphics var0,
+      Font var1,
       Matrix3x2fStack var2,
       StickerPulseLyrics.StickerLine var3,
       LZConfig var4,
@@ -495,22 +495,22 @@ public final class StickerPulseLyrics {
                         if (var41 >= 8) {
                            int var42 = var12 != 0 ? var12 : var23;
                            int var43 = var41 << 24 | var42;
-                           var0.method_51439(var1, var25.textComp, var39 - var22, var40 - var22, var43, false);
-                           var0.method_51439(var1, var25.textComp, var39 + var22, var40 - var22, var43, false);
-                           var0.method_51439(var1, var25.textComp, var39 - var22, var40 + var22, var43, false);
-                           var0.method_51439(var1, var25.textComp, var39 + var22, var40 + var22, var43, false);
+                           var0.drawString(var1, var25.textComp, var39 - var22, var40 - var22, var43, false);
+                           var0.drawString(var1, var25.textComp, var39 + var22, var40 - var22, var43, false);
+                           var0.drawString(var1, var25.textComp, var39 - var22, var40 + var22, var43, false);
+                           var0.drawString(var1, var25.textComp, var39 + var22, var40 + var22, var43, false);
                         }
                      }
 
                      for (int var47 = -2; var47 <= 2; var47++) {
                         for (int var48 = -2; var48 <= 2; var48++) {
                            if ((var47 != 0 || var48 != 0) && (Math.abs(var47) != 2 || Math.abs(var48) != 2)) {
-                              var0.method_51439(var1, var25.textComp, var39 + var47 * var46, var40 + var48 * var46, var38, false);
+                              var0.drawString(var1, var25.textComp, var39 + var47 * var46, var40 + var48 * var46, var38, false);
                            }
                         }
                      }
 
-                     var0.method_51439(var1, var25.textComp, var39, var40, var37, false);
+                     var0.drawString(var1, var25.textComp, var39, var40, var37, false);
                      var2.popMatrix();
                   }
                }
@@ -520,7 +520,7 @@ public final class StickerPulseLyrics {
    }
 
    private static void renderLine3D(
-      class_4597 var0, class_327 var1, StickerPulseLyrics.StickerLine var2, float var3, boolean var4, boolean var5, float var6, int var7
+      MultiBufferSource var0, Font var1, StickerPulseLyrics.StickerLine var2, float var3, boolean var4, boolean var5, float var6, int var7
    ) {
       float var8 = var2.exiting ? clamp(var2.exitAge / 0.16F, 0.0F, 1.0F) : 0.0F;
       if (!var2.exiting || !(var8 >= 1.0F)) {
@@ -568,10 +568,10 @@ public final class StickerPulseLyrics {
                            int var37 = var7 != 0 ? var7 : var17;
                            int var38 = var36 << 24 | var37;
                            DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.2F);
-                           var1.method_27522(var19.textComp, var30 - var16, var31 - var16, var38, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var19.textComp, var30 + var16, var31 - var16, var38, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var19.textComp, var30 - var16, var31 + var16, var38, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var19.textComp, var30 + var16, var31 + var16, var38, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
+                           var1.drawInBatch(var19.textComp, var30 - var16, var31 - var16, var38, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var19.textComp, var30 + var16, var31 - var16, var38, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var19.textComp, var30 - var16, var31 + var16, var38, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var19.textComp, var30 + var16, var31 + var16, var38, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                         }
                      }
 
@@ -580,24 +580,15 @@ public final class StickerPulseLyrics {
                      for (int var39 = -2; var39 <= 2; var39++) {
                         for (int var40 = -2; var40 <= 2; var40++) {
                            if ((var39 != 0 || var40 != 0) && (Math.abs(var39) != 2 || Math.abs(var40) != 2)) {
-                              var1.method_27522(
-                                 var19.textComp,
-                                 var30 + var39 * var15,
-                                 var31 + var40 * var15,
-                                 var35,
-                                 false,
-                                 DRAW_MAT,
-                                 var0,
-                                 class_6415.field_33993,
-                                 0,
-                                 15728880
+                              var1.drawInBatch(
+                                 var19.textComp, var30 + var39 * var15, var31 + var40 * var15, var35, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880
                               );
                            }
                         }
                      }
 
                      DRAW_MAT.set(WORD_MAT);
-                     var1.method_27522(var19.textComp, var30, var31, var34, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
+                     var1.drawInBatch(var19.textComp, var30, var31, var34, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                   }
                }
             }
@@ -637,77 +628,77 @@ public final class StickerPulseLyrics {
       }
    }
 
-   private static StickerPulseLyrics.StickerLine buildLine(Lyrics.Line var0, int var1, long var2, float var4, float var5, String var6, class_327 var7) {
+   private static StickerPulseLyrics.StickerLine buildLine(Lyrics.Line var0, int var1, long var2, float var4, float var5, String var6, Font var7) {
       if (var0 == null) {
          return null;
-      }
+      } else {
+         List var8 = var0.words;
+         int var9 = var8 != null ? var8.size() : 0;
+         String[] var10 = null;
+         if (var9 == 0) {
+            String var11 = var0.text != null ? var0.text.trim() : "";
+            if (var11.isEmpty()) {
+               return null;
+            }
 
-      List var8 = var0.words;
-      int var9 = var8 != null ? var8.size() : 0;
-      String[] var10 = null;
-      if (var9 == 0) {
-         String var11 = var0.text != null ? var0.text.trim() : "";
-         if (var11.isEmpty()) {
+            var10 = var11.split("\\s+");
+            var9 = var10.length;
+         }
+
+         if (var9 <= 0) {
             return null;
-         }
-
-         var10 = var11.split("\\s+");
-         var9 = var10.length;
-      }
-
-      if (var9 <= 0) {
-         return null;
-      }
-
-      StickerPulseLyrics.StickerWord[] var20 = new StickerPulseLyrics.StickerWord[var9];
-      long var12 = var0.start - 40L;
-
-      for (int var14 = 0; var14 < var9; var14++) {
-         String var15;
-         long var16;
-         if (var8 != null && !var8.isEmpty()) {
-            Lyrics.Word var23 = (Lyrics.Word)var8.get(var14);
-            var15 = var23.text != null ? var23.text : "";
-            var16 = var23.start;
          } else {
-            var15 = var10[var14];
-            long var18 = Math.max(300L, var0.end - var0.start);
-            var16 = var0.start + var18 * var14 / Math.max(1, var9);
-         }
+            StickerPulseLyrics.StickerWord[] var20 = new StickerPulseLyrics.StickerWord[var9];
+            long var12 = var0.start - 40L;
 
-         if (var16 <= var12) {
-            var16 = var12 + 45L;
-         }
+            for (int var14 = 0; var14 < var9; var14++) {
+               String var15;
+               long var16;
+               if (var8 != null && !var8.isEmpty()) {
+                  Lyrics.Word var23 = (Lyrics.Word)var8.get(var14);
+                  var15 = var23.text != null ? var23.text : "";
+                  var16 = var23.start;
+               } else {
+                  var15 = var10[var14];
+                  long var18 = Math.max(300L, var0.end - var0.start);
+                  var16 = var0.start + var18 * var14 / Math.max(1, var9);
+               }
 
-         var12 = var16;
-         String var24 = Lyrics.show(var15);
-         if (var24 == null) {
-            var24 = "";
-         }
+               if (var16 <= var12) {
+                  var16 = var12 + 45L;
+               }
 
-         StickerPulseLyrics.StickerWord var19 = new StickerPulseLyrics.StickerWord();
-         var19.rawText = var15;
-         var19.text = var24;
-         var19.revealMs = var16;
-         var19.revealed = var2 >= var16;
-         var19.revealAge = var19.revealed ? Math.min(0.22F, Math.max(0.0F, (float)(var2 - var16) / 1000.0F)) : 0.0F;
-         var19.inverted = (var1 + var14 & 1) == 1;
-         var20[var14] = var19;
+               var12 = var16;
+               String var24 = Lyrics.show(var15);
+               if (var24 == null) {
+                  var24 = "";
+               }
+
+               StickerPulseLyrics.StickerWord var19 = new StickerPulseLyrics.StickerWord();
+               var19.rawText = var15;
+               var19.text = var24;
+               var19.revealMs = var16;
+               var19.revealed = var2 >= var16;
+               var19.revealAge = var19.revealed ? Math.min(0.22F, Math.max(0.0F, (float)(var2 - var16) / 1000.0F)) : 0.0F;
+               var19.inverted = (var1 + var14 & 1) == 1;
+               var20[var14] = var19;
+            }
+
+            long var21 = var0.index * 7919L + lastSongSeq * 104729L + var1 * 31L;
+            StickerPulseLyrics.StickerLine var22 = new StickerPulseLyrics.StickerLine();
+            var22.lineIndex = var0.index;
+            var22.lineEndMs = var0.end;
+            var22.words = var20;
+            var22.randSide = (var1 & 1) == 0 ? -1.0F : 1.0F;
+            var22.randHashX = Anim.hash01(var21 ^ 5871781006564002453L);
+            var22.randHashY = Anim.hash01(var21 ^ -7723592293110705685L);
+            layoutLineWithFont(var22, var4, var5, var6, var7);
+            return var22;
+         }
       }
-
-      long var21 = var0.index * 7919L + lastSongSeq * 104729L + var1 * 31L;
-      StickerPulseLyrics.StickerLine var22 = new StickerPulseLyrics.StickerLine();
-      var22.lineIndex = var0.index;
-      var22.lineEndMs = var0.end;
-      var22.words = var20;
-      var22.randSide = (var1 & 1) == 0 ? -1.0F : 1.0F;
-      var22.randHashX = Anim.hash01(var21 ^ 5871781006564002453L);
-      var22.randHashY = Anim.hash01(var21 ^ -7723592293110705685L);
-      layoutLineWithFont(var22, var4, var5, var6, var7);
-      return var22;
    }
 
-   private static void layoutLineWithFont(StickerPulseLyrics.StickerLine var0, float var1, float var2, String var3, class_327 var4) {
+   private static void layoutLineWithFont(StickerPulseLyrics.StickerLine var0, float var1, float var2, String var3, Font var4) {
       if (var0 != null && var0.words != null && var0.words.length != 0 && var4 != null) {
          float var5 = clamp(var2, 0.65F, 1.85F) * 1.32F;
          float var6 = Math.max(1.0F, Fonts.height(var3));
@@ -803,10 +794,10 @@ public final class StickerPulseLyrics {
    private static float resolveGlowStrength(LZConfig var0) {
       if (var0 == null) {
          return 0.7F;
+      } else {
+         float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
+         return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
       }
-
-      float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
-      return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
    }
 
    private static int resolveCustomGlowRgb(LZConfig var0) {
@@ -850,7 +841,7 @@ public final class StickerPulseLyrics {
    private static final class StickerWord {
       String rawText;
       String text;
-      class_5250 textComp;
+      MutableComponent textComp;
       float normWidth;
       float rawEmW;
       float yShift;

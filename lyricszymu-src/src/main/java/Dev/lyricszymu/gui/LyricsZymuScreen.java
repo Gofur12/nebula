@@ -14,14 +14,14 @@ import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
-public class LyricsZymuScreen extends class_437 {
+public class LyricsZymuScreen extends Screen {
    private static final int SLATE_SCREEN_TOP = -183495392;
    private static final int SLATE_SCREEN_BOT = -183890667;
    private static final float MORPH_OPEN_MS = 240.0F;
@@ -63,7 +63,7 @@ public class LyricsZymuScreen extends class_437 {
    private float contentY;
    private float contentW;
    private float contentHgt;
-   private final class_437 parent;
+   private final Screen parent;
    private float fit = 1.0F;
    private double lastMx;
    private double lastMy;
@@ -81,8 +81,8 @@ public class LyricsZymuScreen extends class_437 {
       this(null);
    }
 
-   public LyricsZymuScreen(class_437 var1) {
-      super(class_2561.method_43470("Lyrics Zymu"));
+   public LyricsZymuScreen(Screen var1) {
+      super(Component.literal("Lyrics Zymu"));
       this.parent = var1;
    }
 
@@ -90,12 +90,12 @@ public class LyricsZymuScreen extends class_437 {
       this.rebuild = true;
    }
 
-   public void method_25426() {
+   public void init() {
       UiSounds.play(UiSounds.OPEN, 1.0F);
       this.rebuild = true;
    }
 
-   public boolean method_25421() {
+   public boolean isPauseScreen() {
       return false;
    }
 
@@ -115,13 +115,13 @@ public class LyricsZymuScreen extends class_437 {
    }
 
    private void computeFit() {
-      float var1 = Math.min(this.field_22789 / 820.0F, this.field_22790 / 436.0F);
+      float var1 = Math.min(this.width / 820.0F, this.height / 436.0F);
       this.fit = Math.max(0.7F, Math.min(1.48F, var1 * 0.96F));
    }
 
    private void layout() {
-      float var1 = this.field_22789 / this.fit;
-      float var2 = this.field_22790 / this.fit;
+      float var1 = this.width / this.fit;
+      float var2 = this.height / this.fit;
       this.heroVisible = var1 >= 630.0F;
       this.hw = this.heroVisible ? Math.min(160.0F, var1 * 0.22F) : 0.0F;
       float var3 = this.heroVisible ? 12.0F : 0.0F;
@@ -171,46 +171,46 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   public void method_25420(class_332 var1, int var2, int var3, float var4) {
-      if (this.parent != null || this.field_22787 == null || this.field_22787.field_1687 == null) {
-         super.method_25420(var1, var2, var3, var4);
+   public void renderBackground(GuiGraphics var1, int var2, int var3, float var4) {
+      if (this.parent != null || this.minecraft == null || this.minecraft.level == null) {
+         super.renderBackground(var1, var2, var3, var4);
       }
    }
 
-   private void renderBackdrop(class_332 var1, float var2, boolean var3) {
+   private void renderBackdrop(GuiGraphics var1, float var2, boolean var3) {
       boolean var4 = ZymuTitleScreenRenderer.isAmbientMusicActive();
-      boolean var5 = this.field_22787 != null && this.field_22787.field_1687 != null;
+      boolean var5 = this.minecraft != null && this.minecraft.level != null;
       if (var4) {
          float var6 = var5 ? var2 * 0.72F : var2;
-         AmbientMusicBackground.render(var1, this.field_22789, this.field_22790, var6);
+         AmbientMusicBackground.render(var1, this.width, this.height, var6);
       } else if (var3) {
          Gfx.rect(
             var1,
             0.0F,
             0.0F,
-            this.field_22789,
-            this.field_22790,
+            this.width,
+            this.height,
             Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : (ThemeRenderer.isFrostedCyan() ? -1878520552 : -1442379506), var2 * (var5 ? 0.85F : 1.0F))
          );
       } else if (ThemeRenderer.isFrostedCyan()) {
-         Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1342573076, var2), Col.alpha(1879707936, var2));
+         Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(1342573076, var2), Col.alpha(1879707936, var2));
       } else if (ThemeRenderer.isGlassTheme()) {
          int var9 = 0xFF000000 | ThemeRenderer.getReGlassTintRgb();
          float var7 = var5 ? 0.24F : 0.28F;
          float var8 = var5 ? 0.36F : 0.42F;
-         Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(var9, var2 * var7), Col.alpha(Col.darken(var9, 0.35F), var2 * var8));
+         Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(var9, var2 * var7), Col.alpha(Col.darken(var9, 0.35F), var2 * var8));
          if (ThemeRenderer.isFoxGlass()) {
-            FoxCollabArt.renderSnowParticles(var1, this.field_22789, this.field_22790, var2);
-            FoxCollabArt.drawFoxCornerTail(var1, this.field_22789, this.field_22790, var2);
+            FoxCollabArt.renderSnowParticles(var1, this.width, this.height, var2);
+            FoxCollabArt.drawFoxCornerTail(var1, this.width, this.height, var2);
          }
       } else if (ThemeRenderer.isTerminal()) {
-         Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-570292732, var2), Col.alpha(-335278840, var2));
+         Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(-570292732, var2), Col.alpha(-335278840, var2));
       } else {
-         Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-1442379506, var2), Col.alpha(-670363881, var2));
+         Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(-1442379506, var2), Col.alpha(-670363881, var2));
       }
    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
+   public void render(GuiGraphics var1, int var2, int var3, float var4) {
       Anim.frame();
       String var5 = Ui.F;
       Ui.syncFont();
@@ -235,7 +235,7 @@ public class LyricsZymuScreen extends class_437 {
       }
 
       boolean var9 = Gfx.isUltraPerf();
-      boolean var10 = this.field_22787 != null && this.field_22787.field_1687 != null;
+      boolean var10 = this.minecraft != null && this.minecraft.level != null;
       boolean var11 = this.parent == null && var10 && ConfigManager.get().zymuHubMorphAnim && !var9;
       if (var11) {
          this.renderWithMorph(var1, var2, var3, var7);
@@ -254,13 +254,13 @@ public class LyricsZymuScreen extends class_437 {
             this.renderBackdrop(var1, var14, var9);
             float var18 = (1.0F - var16) * 42.0F + var17 * 30.0F;
             float var19 = (0.9F + 0.1F * var16) * (1.0F - 0.06F * var17);
-            var1.method_51448().pushMatrix();
-            var1.method_51448().scale(this.fit, this.fit);
-            float var20 = this.field_22789 / this.fit / 2.0F;
-            float var21 = this.field_22790 / this.fit / 2.0F;
-            var1.method_51448().translate(var20, var21 + var18);
-            var1.method_51448().scale(var19, var19);
-            var1.method_51448().translate(-var20, -var21);
+            var1.pose().pushMatrix();
+            var1.pose().scale(this.fit, this.fit);
+            float var20 = this.width / this.fit / 2.0F;
+            float var21 = this.height / this.fit / 2.0F;
+            var1.pose().translate(var20, var21 + var18);
+            var1.pose().scale(var19, var19);
+            var1.pose().translate(-var20, -var21);
             double var22 = var2 / this.fit;
             double var24 = var3 / this.fit;
             double var26 = (var22 - var20) / var19 + var20;
@@ -271,24 +271,24 @@ public class LyricsZymuScreen extends class_437 {
             float var31 = Math.min(1.0F, var16 * 1.5F) * var12;
             if (this.heroVisible) {
                float var32 = 0.95F + 0.05F * var15;
-               var1.method_51448().pushMatrix();
-               var1.method_51448().translate(this.hx + this.hw / 2.0F - (1.0F - var15) * 20.0F, this.hy + this.hh / 2.0F);
-               var1.method_51448().scale(var32, var32);
-               var1.method_51448().translate(-(this.hx + this.hw / 2.0F), -(this.hy + this.hh / 2.0F));
+               var1.pose().pushMatrix();
+               var1.pose().translate(this.hx + this.hw / 2.0F - (1.0F - var15) * 20.0F, this.hy + this.hh / 2.0F);
+               var1.pose().scale(var32, var32);
+               var1.pose().translate(-(this.hx + this.hw / 2.0F), -(this.hy + this.hh / 2.0F));
                NowPlaying.renderHero(var1, this.hx, this.hy, this.hw, this.hh, var26, var28, var30);
-               var1.method_51448().popMatrix();
+               var1.pose().popMatrix();
             }
 
-            var1.method_51448().pushMatrix();
+            var1.pose().pushMatrix();
             this.renderHubPanel(var1, var26, var28, var31, var7, false);
-            var1.method_51448().popMatrix();
-            var1.method_51448().popMatrix();
+            var1.pose().popMatrix();
+            var1.pose().popMatrix();
          }
       }
    }
 
-   private void renderWithMorph(class_332 var1, int var2, int var3, long var4) {
-      CornerLzBadge.getMorphAnchor(this.field_22789, this.field_22790, this.morphAnchor);
+   private void renderWithMorph(GuiGraphics var1, int var2, int var3, long var4) {
+      CornerLzBadge.getMorphAnchor(this.width, this.height, this.morphAnchor);
       float var6;
       if (this.closing) {
          float var7 = (float)(var4 - this.closedAt) / 220.0F;
@@ -311,14 +311,14 @@ public class LyricsZymuScreen extends class_437 {
       this.lastMx = var33;
       this.lastMy = var9;
       if (var6 >= 0.998F) {
-         var1.method_51448().pushMatrix();
-         var1.method_51448().scale(this.fit, this.fit);
+         var1.pose().pushMatrix();
+         var1.pose().scale(this.fit, this.fit);
          if (this.heroVisible) {
             NowPlaying.renderHero(var1, this.hx, this.hy, this.hw, this.hh, var33, var9, 1.0F);
          }
 
          this.renderHubPanel(var1, var33, var9, 1.0F, var4, false);
-         var1.method_51448().popMatrix();
+         var1.pose().popMatrix();
       } else {
          float var11 = this.px * this.fit;
          float var12 = this.py * this.fit;
@@ -333,11 +333,11 @@ public class LyricsZymuScreen extends class_437 {
          float var21 = lerp(this.morphAnchor[4], var16, var6);
          if (this.heroVisible && var6 > 0.55F) {
             float var22 = Anim.easeOutCubic(Math.min(1.0F, (var6 - 0.55F) / 0.45F));
-            var1.method_51448().pushMatrix();
-            var1.method_51448().scale(this.fit, this.fit);
-            var1.method_51448().translate((1.0F - var22) * 16.0F, 0.0F);
+            var1.pose().pushMatrix();
+            var1.pose().scale(this.fit, this.fit);
+            var1.pose().translate((1.0F - var22) * 16.0F, 0.0F);
             NowPlaying.renderHero(var1, this.hx, this.hy, this.hw, this.hh, var33, var9, var22);
-            var1.method_51448().popMatrix();
+            var1.pose().popMatrix();
          }
 
          float var34 = Math.min(1.0F, 0.72F + 0.28F * var6);
@@ -366,15 +366,15 @@ public class LyricsZymuScreen extends class_437 {
             int var27 = (int)Math.ceil(var17 + var19 - 1.0F);
             int var28 = (int)Math.ceil(var18 + var20 - 1.0F);
             if (var27 > var25 && var28 > var26) {
-               var1.method_44379(var25, var26, var27, var28);
+               var1.enableScissor(var25, var26, var27, var28);
 
                try {
-                  var1.method_51448().pushMatrix();
-                  var1.method_51448().scale(this.fit, this.fit);
+                  var1.pose().pushMatrix();
+                  var1.pose().scale(this.fit, this.fit);
                   this.renderHubPanel(var1, var33, var9, var24, var4, true);
-                  var1.method_51448().popMatrix();
+                  var1.pose().popMatrix();
                } finally {
-                  var1.method_44380();
+                  var1.disableScissor();
                }
             }
          }
@@ -382,10 +382,10 @@ public class LyricsZymuScreen extends class_437 {
    }
 
    private void finishClose() {
-      if (this.parent != null && this.field_22787 != null) {
-         this.field_22787.method_1507(this.parent);
+      if (this.parent != null && this.minecraft != null) {
+         this.minecraft.setScreen(this.parent);
       } else {
-         super.method_25419();
+         super.onClose();
       }
    }
 
@@ -400,7 +400,7 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   private void renderHubPanel(class_332 var1, double var2, double var4, float var6, long var7, boolean var9) {
+   private void renderHubPanel(GuiGraphics var1, double var2, double var4, float var6, long var7, boolean var9) {
       boolean var10 = Gfx.isUltraPerf();
       UiTheme var11 = ThemeRenderer.getTheme();
       int var12 = ThemeRenderer.getAccent();
@@ -568,11 +568,11 @@ public class LyricsZymuScreen extends class_437 {
          }
       }
 
-      var1.method_51448().pushMatrix();
-      var1.method_51448().translate(var57, var59);
-      var1.method_51448().rotate(this.closeHover * (float) Math.PI / 2.0F);
+      var1.pose().pushMatrix();
+      var1.pose().translate(var57, var59);
+      var1.pose().rotate(this.closeHover * (float) Math.PI / 2.0F);
       Icons.draw(var1, "close", 0.0F, 0.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var6));
-      var1.method_51448().popMatrix();
+      var1.pose().popMatrix();
       this.drawModeSwitch(var1, var2, var4, var6);
       this.drawThemeSwitch(var1, var2, var4, var6);
       float var64 = var6 * Anim.easeOutCubic(this.tabT);
@@ -596,7 +596,7 @@ public class LyricsZymuScreen extends class_437 {
       float var43 = Math.max(0.0F, this.contentH - this.contentHgt);
       this.scrollTarget = Math.max(0.0F, Math.min(var43, this.scrollTarget));
       this.scroll = Anim.approach(this.scroll, this.scrollTarget, 16.0F);
-      var1.method_44379(
+      var1.enableScissor(
          (int)this.contentX - 10, (int)this.contentY, (int)Math.ceil(this.contentX + this.contentW + 10.0F), (int)Math.ceil(this.contentY + this.contentHgt)
       );
       Ui.setClipBounds(this.contentY, this.contentY + this.contentHgt);
@@ -613,7 +613,7 @@ public class LyricsZymuScreen extends class_437 {
          }
       } finally {
          Ui.clearClipBounds();
-         var1.method_44380();
+         var1.disableScissor();
       }
 
       if (!var15 && !var17) {
@@ -685,7 +685,7 @@ public class LyricsZymuScreen extends class_437 {
       return this.cachedModeLabels;
    }
 
-   private void drawModeSwitch(class_332 var1, double var2, double var4, float var6) {
+   private void drawModeSwitch(GuiGraphics var1, double var2, double var4, float var6) {
       float[] var10 = this.modeBox();
       int var11 = Core.cfg().menuMode == 1 ? 1 : 0;
       boolean var12 = ThemeRenderer.isGlassTheme();
@@ -750,7 +750,7 @@ public class LyricsZymuScreen extends class_437 {
       return this.themeBoxCache;
    }
 
-   private void drawThemeSwitch(class_332 var1, double var2, double var4, float var6) {
+   private void drawThemeSwitch(GuiGraphics var1, double var2, double var4, float var6) {
       float[] var7 = this.themeBox();
       boolean var8 = Ui.inside(var2, var4, var7[0], var7[1], var7[2], var7[3]);
       this.themeHover = Anim.approach(this.themeHover, var8 ? 1.0F : 0.0F, 14.0F);
@@ -761,28 +761,28 @@ public class LyricsZymuScreen extends class_437 {
       float[] var6 = this.themeBox();
       if (!Ui.inside(var1, var3, var6[0], var6[1], var6[2], var6[3])) {
          return false;
+      } else {
+         ConfigManager.get().uiTheme = ThemeRenderer.getTheme().next();
+         ThemeRenderer.syncReGlassCache();
+         ConfigManager.save();
+         UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+         this.rebuild = true;
+         return true;
       }
-
-      ConfigManager.get().uiTheme = ThemeRenderer.getTheme().next();
-      ThemeRenderer.syncReGlassCache();
-      ConfigManager.save();
-      UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-      this.rebuild = true;
-      return true;
    }
 
    private boolean clickModeSwitch(double var1, double var3) {
       float[] var6 = this.modeBox();
       if (!Ui.inside(var1, var3, var6[0], var6[1], var6[2], var6[3])) {
          return false;
+      } else {
+         int var5;
+         Core.cfg().menuMode = var5 = var1 < var6[0] + var6[4] ? 0 : 1;
+         Core.saveConfig();
+         UiSounds.play(UiSounds.CLICK);
+         this.rebuild = true;
+         return true;
       }
-
-      int var5;
-      Core.cfg().menuMode = var5 = var1 < var6[0] + var6[4] ? 0 : 1;
-      Core.saveConfig();
-      UiSounds.play(UiSounds.CLICK);
-      this.rebuild = true;
-      return true;
    }
 
    private float ox() {
@@ -793,86 +793,78 @@ public class LyricsZymuScreen extends class_437 {
       return this.contentY - this.scroll;
    }
 
-   public boolean method_25402(class_11909 var1, boolean var2) {
+   public boolean mouseClicked(MouseButtonEvent var1, boolean var2) {
       if (this.closing) {
          return true;
-      }
-
-      double var3 = this.lastMx;
-      double var5 = this.lastMy;
-      if (var1.method_74245() != 0) {
-         return super.method_25402(var1, var2);
-      }
-
-      if (Ui.inside(var3, var5, this.px + this.pw - 26.5F, this.py + 9.0F, 18.0F, 18.0F)) {
-         this.method_25419();
-         return true;
-      }
-
-      if (this.clickThemeSwitch(var3, var5) || this.clickModeSwitch(var3, var5)) {
-         return true;
-      }
-
-      if (this.heroVisible && Ui.inside(var3, var5, this.hx, this.hy, this.hw, this.hh)) {
-         if (!NowPlaying.pressBar(var3, var5)) {
-            NowPlaying.click(var3, var5);
-         }
-
-         return true;
       } else {
-         LyricsZymuScreen.Tab[] var7 = TABS;
-         float var8 = this.py + 27.0F;
-         float var9 = this.py + this.ph - 17.0F;
-         float var10 = Math.min(24.0F, (var9 - var8) / var7.length);
-         float var11 = var8 + Math.max(0.0F, (var9 - var8 - var10 * var7.length) * 0.5F);
-         float var12 = this.px + 6.0F;
-         float var13 = this.railW - 10.0F;
-
-         for (int var14 = 0; var14 < var7.length; var14++) {
-            if (Ui.inside(var3, var5, var12, var11 + var14 * var10, var13, var10)) {
-               this.switchTab(var7[var14]);
-               return true;
-            }
-         }
-
-         if (this.barMax > 0.0F && Ui.inside(var3, var5, this.barX - 6.0F, this.barY, 12.0F, this.barH)) {
-            this.barGrab = (float)(var5 - this.barY);
-            this.barDrag = true;
+         double var3 = this.lastMx;
+         double var5 = this.lastMy;
+         if (var1.button() != 0) {
+            return super.mouseClicked(var1, var2);
+         } else if (Ui.inside(var3, var5, this.px + this.pw - 26.5F, this.py + 9.0F, 18.0F, 18.0F)) {
+            this.onClose();
             return true;
-         }
+         } else if (this.clickThemeSwitch(var3, var5) || this.clickModeSwitch(var3, var5)) {
+            return true;
+         } else if (this.heroVisible && Ui.inside(var3, var5, this.hx, this.hy, this.hw, this.hh)) {
+            if (!NowPlaying.pressBar(var3, var5)) {
+               NowPlaying.click(var3, var5);
+            }
 
-         if (Ui.inside(var3, var5, this.contentX - 10.0F, this.contentY, this.contentW + 20.0F, this.contentHgt)) {
-            for (Ui.Widget var15 : this.widgets) {
-               if (var15.click(var3, var5, this.ox(), this.oy())) {
-                  this.dragging = var15;
+            return true;
+         } else {
+            LyricsZymuScreen.Tab[] var7 = TABS;
+            float var8 = this.py + 27.0F;
+            float var9 = this.py + this.ph - 17.0F;
+            float var10 = Math.min(24.0F, (var9 - var8) / var7.length);
+            float var11 = var8 + Math.max(0.0F, (var9 - var8 - var10 * var7.length) * 0.5F);
+            float var12 = this.px + 6.0F;
+            float var13 = this.railW - 10.0F;
+
+            for (int var14 = 0; var14 < var7.length; var14++) {
+               if (Ui.inside(var3, var5, var12, var11 + var14 * var10, var13, var10)) {
+                  this.switchTab(var7[var14]);
                   return true;
                }
             }
-         }
 
-         return super.method_25402(var1, var2);
+            if (this.barMax > 0.0F && Ui.inside(var3, var5, this.barX - 6.0F, this.barY, 12.0F, this.barH)) {
+               this.barGrab = (float)(var5 - this.barY);
+               this.barDrag = true;
+               return true;
+            } else {
+               if (Ui.inside(var3, var5, this.contentX - 10.0F, this.contentY, this.contentW + 20.0F, this.contentHgt)) {
+                  for (Ui.Widget var15 : this.widgets) {
+                     if (var15.click(var3, var5, this.ox(), this.oy())) {
+                        this.dragging = var15;
+                        return true;
+                     }
+                  }
+               }
+
+               return super.mouseClicked(var1, var2);
+            }
+         }
       }
    }
 
-   public boolean method_25403(class_11909 var1, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
       if (this.barDrag) {
          this.dragBar(this.lastMy);
          return true;
-      }
-
-      if (NowPlaying.dragging()) {
+      } else if (NowPlaying.dragging()) {
          NowPlaying.dragBar(this.lastMx);
          return true;
-      }
+      } else {
+         if (this.dragging != null) {
+            this.dragging.drag(this.lastMx, this.lastMy, this.ox(), this.oy());
+         }
 
-      if (this.dragging != null) {
-         this.dragging.drag(this.lastMx, this.lastMy, this.ox(), this.oy());
+         return true;
       }
-
-      return true;
    }
 
-   public void method_16014(double var1, double var3) {
+   public void mouseMoved(double var1, double var3) {
       if (this.barDrag) {
          this.dragBar(this.lastMy);
       } else {
@@ -886,7 +878,7 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   public boolean method_25406(class_11909 var1) {
+   public boolean mouseReleased(MouseButtonEvent var1) {
       this.barDrag = false;
       NowPlaying.releaseBar();
       if (this.dragging != null) {
@@ -905,7 +897,7 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   public boolean method_25401(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
       this.scrollTarget -= (float)var7 * 28.0F;
       return true;
    }
@@ -920,44 +912,40 @@ public class LyricsZymuScreen extends class_437 {
       return false;
    }
 
-   public boolean method_25404(class_11908 var1) {
+   public boolean keyPressed(KeyEvent var1) {
       for (Ui.Widget var3 : this.widgets) {
          if (var3.capturesKeys() && var3.key(var1)) {
             return true;
          }
       }
 
-      if (!this.anyCapturing() && Keys.openMenu != null && Keys.openMenu.method_1417(var1)) {
-         this.method_25419();
+      if (!this.anyCapturing() && Keys.openMenu != null && Keys.openMenu.matches(var1)) {
+         this.onClose();
+         return true;
+      } else if (var1.key() == 256) {
+         this.onClose();
+         return true;
+      } else if (var1.key() != 264 && var1.key() != 265) {
+         return super.keyPressed(var1);
+      } else {
+         int var4 = var1.key() == 264 ? 1 : -1;
+         LyricsZymuScreen.Tab[] var5 = TABS;
+         this.switchTab(var5[(this.tab.ordinal() + var4 + var5.length) % var5.length]);
          return true;
       }
-
-      if (var1.comp_4795() == 256) {
-         this.method_25419();
-         return true;
-      }
-
-      if (var1.comp_4795() != 264 && var1.comp_4795() != 265) {
-         return super.method_25404(var1);
-      }
-
-      int var4 = var1.comp_4795() == 264 ? 1 : -1;
-      LyricsZymuScreen.Tab[] var5 = TABS;
-      this.switchTab(var5[(this.tab.ordinal() + var4 + var5.length) % var5.length]);
-      return true;
    }
 
-   public boolean method_25400(class_11905 var1) {
+   public boolean charTyped(CharacterEvent var1) {
       for (Ui.Widget var3 : this.widgets) {
          if (var3.chr(var1)) {
             return true;
          }
       }
 
-      return super.method_25400(var1);
+      return super.charTyped(var1);
    }
 
-   public void method_25419() {
+   public void onClose() {
       if (!this.closing) {
          this.closing = true;
          ConfigManager.save();
@@ -965,11 +953,11 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   public boolean method_25422() {
+   public boolean shouldCloseOnEsc() {
       return false;
    }
 
-   public enum Tab {
+   public static enum Tab {
       NOW("now", "music"),
       PRESETS("presets", "themes"),
       LYRICS("lyrics", "lyrics"),
@@ -990,7 +978,7 @@ public class LyricsZymuScreen extends class_437 {
       private String cachedTitle;
       private String cachedSubtitle;
 
-      Tab(String nullxx, String nullxxx) {
+      private Tab(String nullxx, String nullxxx) {
          this.id = nullxx;
          this.icon = nullxxx;
       }

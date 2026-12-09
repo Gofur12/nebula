@@ -11,6 +11,8 @@ import Dev.lyricszymu.render.Themes;
 import Dev.lyricszymu.streambridge.ZymuKeyValidator;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.InputConstants.Key;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -25,14 +27,12 @@ import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
-import net.minecraft.class_1074;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_304;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_3675;
-import net.minecraft.class_3675.class_306;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.resources.language.I18n;
 
 public final class Ui {
    public static final int BG = -233893609;
@@ -71,7 +71,7 @@ public final class Ui {
    }
 
    public static String tr(String var0, Object... var1) {
-      return class_1074.method_4662(var0, var1);
+      return I18n.get(var0, var1);
    }
 
    public static boolean inside(double var0, double var2, float var4, float var5, float var6, float var7) {
@@ -124,7 +124,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          float var9 = this.bw();
          float var10 = 15.0F;
@@ -139,12 +139,12 @@ public final class Ui {
       public boolean click(double var1, double var3, float var5, float var6) {
          if (!this.hit(var1, var3, var5, var6)) {
             return false;
+         } else {
+            UiSounds.play(UiSounds.CLICK, 1.1F);
+            this.ripple(var1, var3);
+            this.action.run();
+            return true;
          }
-
-         UiSounds.play(UiSounds.CLICK, 1.1F);
-         this.ripple(var1, var3);
-         this.action.run();
-         return true;
       }
    }
 
@@ -177,7 +177,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          ThemeRenderer.drawCard(var1, var2 + this.x, var3 + this.y, this.w, this.h, ThemeRenderer.isTerminal() ? 3.0F : 9.0F, false, var8);
 
          for (int var9 = 0; var9 < this.rows.size(); var9++) {
@@ -217,7 +217,7 @@ public final class Ui {
       }
 
       @Override
-      public boolean key(class_11908 var1) {
+      public boolean key(KeyEvent var1) {
          for (Ui.Widget var3 : this.rows) {
             if (var3.key(var1)) {
                return true;
@@ -228,7 +228,7 @@ public final class Ui {
       }
 
       @Override
-      public boolean chr(class_11905 var1) {
+      public boolean chr(CharacterEvent var1) {
          for (Ui.Widget var3 : this.rows) {
             if (var3.chr(var1)) {
                return true;
@@ -331,7 +331,7 @@ public final class Ui {
       }
 
       @Override
-      protected void drawLabel(class_332 var1, float var2, float var3, float var4, float var5) {
+      protected void drawLabel(GuiGraphics var1, float var2, float var3, float var4, float var5) {
          float var6 = var3 + this.y + 5.0F;
          Gfx.text(
             var1,
@@ -356,7 +356,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          this.drawLabel(var1, var2, var3, var8, this.w);
          if (this.cx == null) {
@@ -421,11 +421,11 @@ public final class Ui {
                );
             }
 
-            var1.method_51448().pushMatrix();
-            var1.method_51448().translate(var23 + 8.0F, var22 + 8.0F);
-            var1.method_51448().rotate(-this.spin * 6.28F);
+            var1.pose().pushMatrix();
+            var1.pose().translate(var23 + 8.0F, var22 + 8.0F);
+            var1.pose().rotate(-this.spin * 6.28F);
             Icons.draw(var1, "refresh", 0.0F, 0.0F, 8.0F, Col.alpha(var24 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8));
-            var1.method_51448().popMatrix();
+            var1.pose().popMatrix();
          }
       }
 
@@ -439,21 +439,21 @@ public final class Ui {
                UiSounds.play(UiSounds.CLICK, 0.9F);
                this.ripple(var1, var3);
                return true;
-            }
+            } else {
+               float var7 = var6 + this.y + this.head();
 
-            float var7 = var6 + this.y + this.head();
-
-            for (int var8 = 0; var8 < this.options.length; var8++) {
-               if (Ui.inside(var1, var3, var5 + this.x + this.cx[var8], var7 + this.cy[var8], this.cw[var8], 15.0F)) {
-                  this.set.accept(var8);
-                  Ui.save();
-                  UiSounds.play(UiSounds.CLICK, 1.0F);
-                  this.ripple(var1, var3);
-                  return true;
+               for (int var8 = 0; var8 < this.options.length; var8++) {
+                  if (Ui.inside(var1, var3, var5 + this.x + this.cx[var8], var7 + this.cy[var8], this.cw[var8], 15.0F)) {
+                     this.set.accept(var8);
+                     Ui.save();
+                     UiSounds.play(UiSounds.CLICK, 1.0F);
+                     this.ripple(var1, var3);
+                     return true;
+                  }
                }
-            }
 
-            return true;
+               return true;
+            }
          } else {
             return false;
          }
@@ -514,7 +514,7 @@ public final class Ui {
       }
 
       @Override
-      protected void drawLabel(class_332 var1, float var2, float var3, float var4, float var5) {
+      protected void drawLabel(GuiGraphics var1, float var2, float var3, float var4, float var5) {
          if (!this.stacked) {
             super.drawLabel(var1, var2, var3, var4, var5);
          } else {
@@ -543,7 +543,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          int var11 = this.options.length;
          float var12 = 3.0F;
@@ -683,7 +683,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          float var9 = this.dotsW();
          this.drawLabel(var1, var2, var3, var8, this.w - var9 - 10.0F);
@@ -721,23 +721,23 @@ public final class Ui {
       public boolean click(double var1, double var3, float var5, float var6) {
          if (!this.hit(var1, var3, var5, var6)) {
             return false;
-         }
+         } else {
+            float var7 = var5 + this.x + this.w - this.dotsW();
+            float var8 = var6 + this.y + this.h / 2.0F;
 
-         float var7 = var5 + this.x + this.w - this.dotsW();
-         float var8 = var6 + this.y + this.h / 2.0F;
-
-         for (int var9 = 1 - this.first; var9 <= this.pal.length; var9++) {
-            float var10 = var7 + (var9 - 1 + this.first) * 12.5F + 6.0F;
-            if (Ui.inside(var1, var3, var10 - 6.25F, var8 - 8.0F, 12.5F, 16.0F)) {
-               this.set.accept(var9 == 0 ? 0 : this.pal[var9 - 1]);
-               Ui.save();
-               UiSounds.play(UiSounds.CLICK, 0.9F + var9 * 0.03F);
-               this.pop[var9] = 1.6F;
-               return true;
+            for (int var9 = 1 - this.first; var9 <= this.pal.length; var9++) {
+               float var10 = var7 + (var9 - 1 + this.first) * 12.5F + 6.0F;
+               if (Ui.inside(var1, var3, var10 - 6.25F, var8 - 8.0F, 12.5F, 16.0F)) {
+                  this.set.accept(var9 == 0 ? 0 : this.pal[var9 - 1]);
+                  Ui.save();
+                  UiSounds.play(UiSounds.CLICK, 0.9F + var9 * 0.03F);
+                  this.pop[var9] = 1.6F;
+                  return true;
+               }
             }
-         }
 
-         return true;
+            return true;
+         }
       }
    }
 
@@ -781,7 +781,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          float var9 = this.cellW();
          int var10 = this.get.getAsInt();
 
@@ -884,7 +884,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          float var9 = this.cw();
          int var10 = this.sel.getAsInt();
 
@@ -992,7 +992,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.painter.paint(var1, var2 + this.x, var3 + this.y, this.w, this.h, var4, var6, var8);
       }
 
@@ -1006,7 +1006,7 @@ public final class Ui {
       }
 
       public interface Painter {
-         void paint(class_332 var1, float var2, float var3, float var4, float var5, double var6, double var8, float var10);
+         void paint(GuiGraphics var1, float var2, float var3, float var4, float var5, double var6, double var8, float var10);
       }
    }
 
@@ -1025,7 +1025,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          for (int var9 = 0; var9 < this.lines.size(); var9++) {
             Gfx.text(
                var1, this.lines.get(var9), Ui.F, var2 + this.x + 2.0F, var3 + this.y + 3.0F + var9 * 10.5F, 7.2F, Col.alpha(ThemeRenderer.getTextMuted(), var8)
@@ -1035,19 +1035,19 @@ public final class Ui {
    }
 
    public static class KeyBind extends Ui.Row {
-      private final class_304 mapping;
+      private final KeyMapping mapping;
       private boolean listening;
 
-      public KeyBind(String var1, String var2, class_304 var3) {
+      public KeyBind(String var1, String var2, KeyMapping var3) {
          super(var1, var2);
          this.mapping = var3;
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
-         String var9 = this.listening ? Ui.tr("lyricszymu.menu.press_key") : this.mapping.method_16007().getString();
-         if (this.mapping.method_1415() && !this.listening) {
+         String var9 = this.listening ? Ui.tr("lyricszymu.menu.press_key") : this.mapping.getTranslatedKeyMessage().getString();
+         if (this.mapping.isUnbound() && !this.listening) {
             var9 = Ui.tr("lyricszymu.menu.unbound");
          }
 
@@ -1055,7 +1055,7 @@ public final class Ui {
          float var12 = 15.0F;
          float var13 = var2 + this.x + this.w - var11 - 2.0F;
          float var14 = var3 + this.y + (this.h - var12) / 2.0F;
-         boolean var15 = !this.mapping.method_1427();
+         boolean var15 = !this.mapping.isDefault();
          float var16 = var13 - 18.0F;
          float var17 = var3 + this.y + this.h / 2.0F;
          this.drawLabel(var1, var2, var3, var8, this.w - var11 - (var15 ? 30 : 12));
@@ -1080,7 +1080,7 @@ public final class Ui {
             var13 + var11 / 2.0F,
             var14 + (var12 - 7.6F) / 2.0F - 0.3F,
             7.6F,
-            Col.alpha(this.mapping.method_1415() && !this.listening ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8)
+            Col.alpha(this.mapping.isUnbound() && !this.listening ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8)
          );
          if (var15) {
             boolean var21 = Ui.inside(var4, var6, var16 - 7.0F, var17 - 7.0F, 14.0F, 14.0F);
@@ -1102,8 +1102,8 @@ public final class Ui {
       }
 
       private float keyBoxX(float var1) {
-         String var2 = this.listening ? Ui.tr("lyricszymu.menu.press_key") : this.mapping.method_16007().getString();
-         if (this.mapping.method_1415() && !this.listening) {
+         String var2 = this.listening ? Ui.tr("lyricszymu.menu.press_key") : this.mapping.getTranslatedKeyMessage().getString();
+         if (this.mapping.isUnbound() && !this.listening) {
             var2 = Ui.tr("lyricszymu.menu.unbound");
          }
 
@@ -1116,12 +1116,12 @@ public final class Ui {
          if (!this.hit(var1, var3, var5, var6)) {
             this.listening = false;
             return false;
-         } else if (!this.mapping.method_1427()
+         } else if (!this.mapping.isDefault()
             && !this.listening
             && Ui.inside(var1, var3, this.keyBoxX(var5) - 18.0F - 7.0F, var6 + this.y + this.h / 2.0F - 7.0F, 14.0F, 14.0F)) {
-            this.mapping.method_1422(this.mapping.method_1429());
-            class_304.method_1426();
-            class_310.method_1551().field_1690.method_1640();
+            this.mapping.setKey(this.mapping.getDefaultKey());
+            KeyMapping.resetMapping();
+            Minecraft.getInstance().options.save();
             UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
             return true;
          } else {
@@ -1138,20 +1138,20 @@ public final class Ui {
       }
 
       @Override
-      public boolean key(class_11908 var1) {
+      public boolean key(KeyEvent var1) {
          if (!this.listening) {
             return false;
+         } else {
+            Minecraft var2 = Minecraft.getInstance();
+            boolean var3 = var1.key() == 256 || var1.key() == 259;
+            Key var4 = var3 ? InputConstants.UNKNOWN : InputConstants.getKey(var1);
+            this.mapping.setKey(var4);
+            KeyMapping.resetMapping();
+            var2.options.save();
+            this.listening = false;
+            UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+            return true;
          }
-
-         class_310 var2 = class_310.method_1551();
-         boolean var3 = var1.comp_4795() == 256 || var1.comp_4795() == 259;
-         class_306 var4 = var3 ? class_3675.field_16237 : class_3675.method_15985(var1);
-         this.mapping.method_1422(var4);
-         class_304.method_1426();
-         var2.field_1690.method_1640();
-         this.listening = false;
-         UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-         return true;
       }
    }
 
@@ -1183,7 +1183,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          String var11 = this.value.get();
          String var12 = this.valueFont != null && this.valueFont.get() != null ? this.valueFont.get() : Ui.FB;
@@ -1207,11 +1207,11 @@ public final class Ui {
                );
             }
 
-            var1.method_51448().pushMatrix();
-            var1.method_51448().translate(this.rx + 8.0F, var16 + 8.0F);
-            var1.method_51448().rotate(-this.spin * 6.28F);
+            var1.pose().pushMatrix();
+            var1.pose().translate(this.rx + 8.0F, var16 + 8.0F);
+            var1.pose().rotate(-this.spin * 6.28F);
             Icons.draw(var1, "refresh", 0.0F, 0.0F, 8.0F, Col.alpha(var10 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8));
-            var1.method_51448().popMatrix();
+            var1.pose().popMatrix();
          }
 
          this.drawLabel(var1, var2, var3, var8, this.w - this.bw - 12.0F - var17);
@@ -1251,32 +1251,28 @@ public final class Ui {
       public boolean click(double var1, double var3, float var5, float var6) {
          if (!this.hit(var1, var3, var5, var6)) {
             return false;
-         }
-
-         if (this.reset != null && var1 >= this.rx && var1 < this.rx + 16.0F) {
+         } else if (this.reset != null && var1 >= this.rx && var1 < this.rx + 16.0F) {
             this.reset.run();
             this.spin = 1.0F;
             Ui.save();
             UiSounds.play(UiSounds.CLICK, 0.9F);
             this.ripple(var1, var3);
             return true;
-         }
-
-         if (var1 < this.bx) {
+         } else if (var1 < this.bx) {
             return false;
-         }
-
-         if (var1 < this.bx + this.bw / 2.0F) {
-            this.prev.run();
          } else {
-            this.next.run();
-         }
+            if (var1 < this.bx + this.bw / 2.0F) {
+               this.prev.run();
+            } else {
+               this.next.run();
+            }
 
-         this.flash = 1.0F;
-         Ui.save();
-         UiSounds.play(UiSounds.CLICK, var1 < this.bx + this.bw / 2.0F ? 0.95F : 1.1F);
-         this.ripple(var1, var3);
-         return true;
+            this.flash = 1.0F;
+            Ui.save();
+            UiSounds.play(UiSounds.CLICK, var1 < this.bx + this.bw / 2.0F ? 0.95F : 1.1F);
+            this.ripple(var1, var3);
+            return true;
+         }
       }
    }
 
@@ -1316,16 +1312,16 @@ public final class Ui {
       protected String trDesc() {
          if (this.desc == null) {
             return null;
-         }
+         } else {
+            if (this.cachedDescStr == null) {
+               this.cachedDescStr = Ui.tr(this.desc);
+            }
 
-         if (this.cachedDescStr == null) {
-            this.cachedDescStr = Ui.tr(this.desc);
+            return this.cachedDescStr;
          }
-
-         return this.cachedDescStr;
       }
 
-      protected void drawLabel(class_332 var1, float var2, float var3, float var4, float var5) {
+      protected void drawLabel(GuiGraphics var1, float var2, float var3, float var4, float var5) {
          float var6 = var3 + this.y + (this.desc != null ? 6.0F : 7.5F);
          Gfx.text(
             var1, Gfx.ellipsize(this.trLabel(), Ui.FB, 8.4F, var5), Ui.FB, var2 + this.x + 2.0F, var6, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var4)
@@ -1336,7 +1332,7 @@ public final class Ui {
          }
       }
 
-      protected void drawHover(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      protected void drawHover(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          boolean var11 = Ui.inside(var4, var6, var2 + this.x - 6.0F, var3 + this.y, this.w + 12.0F, this.h);
          this.updateHover(var11);
          if (this.hover > 0.01F) {
@@ -1386,7 +1382,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          if (this.cachedTitle == null) {
             this.cachedTitle = Ui.tr(this.key).toUpperCase(Locale.ROOT);
          }
@@ -1437,7 +1433,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          float var9 = this.cellW();
          float var10 = this.picH();
          float var11 = this.cellH();
@@ -1457,9 +1453,8 @@ public final class Ui {
 
                Gfx.round(var1, var14, var15 + var18, var9, var10, ThemeRenderer.radius(6.0F, 2.5F), Col.alpha(ThemeRenderer.getSurfaceAltBg(), var8));
                SkyPreset var19 = this.skies[var13];
-               float var20 = var14;
                float var21 = var15 + var18;
-               int var22 = Math.round(var20);
+               int var22 = Math.round(var14);
                int var23 = Math.round(var21);
                int var24 = Math.round(var9);
                int var25 = Math.round(var10);
@@ -1555,7 +1550,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          double var9 = this.get.getAsDouble();
          float var11 = (float)((var9 - this.min) / (this.max - this.min));
@@ -1622,12 +1617,12 @@ public final class Ui {
       public boolean click(double var1, double var3, float var5, float var6) {
          if (!Ui.inside(var1, var3, var5 + this.x - 4.0F, var6 + this.y + 12.0F, this.w + 8.0F, 20.0F)) {
             return false;
+         } else {
+            this.dragging = true;
+            this.lastStepValue = this.get.getAsDouble();
+            this.apply(var1, var5);
+            return true;
          }
-
-         this.dragging = true;
-         this.lastStepValue = this.get.getAsDouble();
-         this.apply(var1, var5);
-         return true;
       }
 
       @Override
@@ -1659,7 +1654,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
       }
    }
 
@@ -1686,7 +1681,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          Gfx.text(
             var1,
             Gfx.ellipsize(this.text.get(), Ui.FB, 8.6F, this.w - 30.0F),
@@ -1743,7 +1738,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          Gfx.text(var1, Ui.tr(this.label), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 4.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          if (this.desc != null) {
@@ -1784,7 +1779,7 @@ public final class Ui {
          String var16 = var15 ? Ui.tr(this.placeholder) : var14;
          float var17 = Gfx.textWidth(var16, Ui.F, 7.4F);
          float var18 = Math.max(0.0F, var17 - (var11 - 12.0F));
-         var1.method_44379((int)var9 + 1, (int)var10, (int)(var9 + var11 - 1.0F), (int)(var10 + var12));
+         var1.enableScissor((int)var9 + 1, (int)var10, (int)(var9 + var11 - 1.0F), (int)(var10 + var12));
          if (this.focused && this.all && !var15) {
             Gfx.round(var1, var9 + 5.0F - var18, var10 + 2.5F, var17 + 2.0F, var12 - 5.0F, 2.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.55F));
          }
@@ -1797,7 +1792,7 @@ public final class Ui {
             Gfx.rect(var1, var19, var10 + 3.5F, 0.8F, 8.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          }
 
-         var1.method_44380();
+         var1.disableScissor();
       }
 
       @Override
@@ -1818,90 +1813,90 @@ public final class Ui {
       }
 
       @Override
-      public boolean key(class_11908 var1) {
+      public boolean key(KeyEvent var1) {
          if (!this.focused) {
             return false;
-         }
-
-         String var3 = this.get.get();
-         boolean var4 = false;
-         boolean var2 = (var1.comp_4797() & 10) != 0;
-         if (var2 && var1.comp_4795() == 65) {
-            this.all = true;
-            return true;
-         }
-
-         if (!var2 || var1.comp_4795() != 67 && var1.comp_4795() != 88) {
-            if (var1.comp_4795() != 259 && var1.comp_4795() != 261) {
-               if (var1.comp_4795() == 86 && var2) {
-                  String var6 = class_310.method_1551().field_1774.method_1460();
-                  this.set.accept(((this.all ? "" : var3) + (var6 == null ? "" : var6.trim())).replaceAll("[\\r\\n]", ""));
-                  this.all = false;
-                  var4 = true;
-               } else {
-                  if (var1.comp_4795() == 263 || var1.comp_4795() == 262 || var1.comp_4795() == 269 || var1.comp_4795() == 268) {
-                     this.all = false;
-                     return true;
-                  }
-
-                  if (var1.comp_4795() != 257 && var1.comp_4795() != 256 && var1.comp_4795() != 258) {
-                     return var1.comp_4795() != 256;
-                  }
-
-                  this.focused = false;
-               }
-            } else {
-               if (this.all || var2) {
-                  this.set.accept("");
-                  var4 = true;
-               } else if (!var3.isEmpty()) {
-                  this.set.accept(var3.substring(0, var3.length() - 1));
-                  var4 = true;
-               }
-
-               this.all = false;
-            }
          } else {
-            class_310.method_1551().field_1774.method_1455(var3);
-            if (var1.comp_4795() == 88) {
-               this.set.accept("");
-               this.all = false;
-               var4 = true;
+            String var3 = this.get.get();
+            boolean var4 = false;
+            boolean var2 = (var1.modifiers() & 10) != 0;
+            if (var2 && var1.key() == 65) {
+               this.all = true;
+               return true;
+            } else {
+               if (!var2 || var1.key() != 67 && var1.key() != 88) {
+                  if (var1.key() != 259 && var1.key() != 261) {
+                     if (var1.key() == 86 && var2) {
+                        String var6 = Minecraft.getInstance().keyboardHandler.getClipboard();
+                        this.set.accept(((this.all ? "" : var3) + (var6 == null ? "" : var6.trim())).replaceAll("[\\r\\n]", ""));
+                        this.all = false;
+                        var4 = true;
+                     } else {
+                        if (var1.key() == 263 || var1.key() == 262 || var1.key() == 269 || var1.key() == 268) {
+                           this.all = false;
+                           return true;
+                        }
+
+                        if (var1.key() != 257 && var1.key() != 256 && var1.key() != 258) {
+                           return var1.key() != 256;
+                        }
+
+                        this.focused = false;
+                     }
+                  } else {
+                     if (this.all || var2) {
+                        this.set.accept("");
+                        var4 = true;
+                     } else if (!var3.isEmpty()) {
+                        this.set.accept(var3.substring(0, var3.length() - 1));
+                        var4 = true;
+                     }
+
+                     this.all = false;
+                  }
+               } else {
+                  Minecraft.getInstance().keyboardHandler.setClipboard(var3);
+                  if (var1.key() == 88) {
+                     this.set.accept("");
+                     this.all = false;
+                     var4 = true;
+                  }
+               }
+
+               if (var4 && this.onChange != null) {
+                  this.onChange.run();
+               }
+
+               Ui.save();
+               return true;
             }
          }
-
-         if (var4 && this.onChange != null) {
-            this.onChange.run();
-         }
-
-         Ui.save();
-         return true;
       }
 
       @Override
-      public boolean chr(class_11905 var1) {
+      public boolean chr(CharacterEvent var1) {
          if (!this.focused) {
             return false;
-         }
-
-         String var2 = var1.method_74226();
-         if (!var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
-            if (this.all) {
-               this.set.accept("");
-               this.all = false;
-            }
-
-            if (this.get.get().length() < 120) {
-               this.set.accept(this.get.get() + var2);
-               if (this.onChange != null) {
-                  this.onChange.run();
-               }
-            }
-
-            Ui.save();
-            return true;
          } else {
-            return true;
+            String var2 = var1.codepointAsString();
+            if (!var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
+               if (this.all) {
+                  this.set.accept("");
+                  this.all = false;
+               }
+
+               if (this.get.get().length() < 120) {
+                  this.set.accept(this.get.get() + var2);
+                  if (this.onChange != null) {
+                     this.onChange.run();
+                  }
+               }
+
+               Ui.save();
+               return true;
+            } else {
+               return true;
+            }
          }
       }
    }
@@ -1918,7 +1913,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          boolean var9 = this.get.getAsBoolean();
          if (this.knob < 0.0F) {
@@ -1958,14 +1953,14 @@ public final class Ui {
       public boolean click(double var1, double var3, float var5, float var6) {
          if (!this.hit(var1, var3, var5, var6)) {
             return false;
+         } else {
+            boolean var7 = !this.get.getAsBoolean();
+            this.set.accept(var7);
+            Ui.save();
+            UiSounds.play(var7 ? UiSounds.TOGGLE_ON : UiSounds.TOGGLE_OFF, 1.0F);
+            this.ripple(var1, var3);
+            return true;
          }
-
-         boolean var7 = !this.get.getAsBoolean();
-         this.set.accept(var7);
-         Ui.save();
-         UiSounds.play(var7 ? UiSounds.TOGGLE_ON : UiSounds.TOGGLE_OFF, 1.0F);
-         this.ripple(var1, var3);
-         return true;
       }
    }
 
@@ -1987,7 +1982,7 @@ public final class Ui {
 
       protected abstract float measure(float var1);
 
-      public abstract void render(class_332 var1, float var2, float var3, double var4, double var6, float var8);
+      public abstract void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8);
 
       protected boolean interactive() {
          return false;
@@ -2012,11 +2007,11 @@ public final class Ui {
       public void release() {
       }
 
-      public boolean key(class_11908 var1) {
+      public boolean key(KeyEvent var1) {
          return false;
       }
 
-      public boolean chr(class_11905 var1) {
+      public boolean chr(CharacterEvent var1) {
          return false;
       }
 
@@ -2058,7 +2053,7 @@ public final class Ui {
       }
 
       @Override
-      public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+      public void render(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          Gfx.text(var1, Ui.tr(this.label), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 4.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          if (this.desc != null) {
@@ -2103,7 +2098,7 @@ public final class Ui {
          String var16 = var15 ? Ui.tr(this.placeholder) : (this.revealed ? var14 : "\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022");
          float var17 = Gfx.textWidth(var16, Ui.F, 7.4F);
          float var18 = Math.max(0.0F, var17 - (var11 - 12.0F));
-         var1.method_44379((int)var9 + 1, (int)var10, (int)(var9 + var11 - 1.0F), (int)(var10 + var12));
+         var1.enableScissor((int)var9 + 1, (int)var10, (int)(var9 + var11 - 1.0F), (int)(var10 + var12));
          if (this.focused && this.all && !var15) {
             Gfx.round(var1, var9 + 5.0F - var18, var10 + 2.5F, var17 + 2.0F, var12 - 5.0F, 2.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.55F));
          }
@@ -2116,7 +2111,7 @@ public final class Ui {
             Gfx.rect(var1, var19, var10 + 3.5F, 0.8F, 8.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          }
 
-         var1.method_44380();
+         var1.disableScissor();
          float var34 = var10 + 18.5F;
          float var20 = 15.0F;
          float var21 = 5.0F;
@@ -2156,10 +2151,8 @@ public final class Ui {
             UiSounds.play(UiSounds.CLICK, 1.15F);
             this.ripple(var1, var3);
             return true;
-         }
-
-         if (Ui.inside(var1, var3, var17, var10, var15, var11)) {
-            String var21 = class_310.method_1551().field_1774 != null ? class_310.method_1551().field_1774.method_1460() : "";
+         } else if (Ui.inside(var1, var3, var17, var10, var15, var11)) {
+            String var21 = Minecraft.getInstance().keyboardHandler != null ? Minecraft.getInstance().keyboardHandler.getClipboard() : "";
             String var20 = ZymuKeyValidator.normalizeKeyInput(var21);
             if (!var20.isEmpty()) {
                this.set.accept(var20);
@@ -2206,96 +2199,96 @@ public final class Ui {
       }
 
       @Override
-      public boolean key(class_11908 var1) {
+      public boolean key(KeyEvent var1) {
          if (!this.focused) {
             return false;
-         }
+         } else {
+            String var2 = this.get.get();
+            if (var2 == null) {
+               var2 = "";
+            }
 
-         String var2 = this.get.get();
-         if (var2 == null) {
-            var2 = "";
-         }
+            boolean var3 = false;
+            boolean var4 = (var1.modifiers() & 10) != 0;
+            int var5 = var1.key();
+            if (var4 && var5 == 65) {
+               this.all = true;
+               return true;
+            } else {
+               if (!var4 || var5 != 67 && var5 != 88) {
+                  if (var5 != 259 && var5 != 261) {
+                     if (var5 == 86 && var4) {
+                        String var6 = Minecraft.getInstance().keyboardHandler.getClipboard();
+                        String var7 = (this.all ? "" : var2) + (var6 == null ? "" : var6);
+                        this.set.accept(ZymuKeyValidator.normalizeKeyInput(var7));
+                        this.all = false;
+                        var3 = true;
+                     } else {
+                        if (var5 != 257 && var5 != 256 && var5 != 258) {
+                           return var5 != 256;
+                        }
 
-         boolean var3 = false;
-         boolean var4 = (var1.comp_4797() & 10) != 0;
-         int var5 = var1.comp_4795();
-         if (var4 && var5 == 65) {
-            this.all = true;
-            return true;
-         }
+                        this.focused = false;
+                     }
+                  } else {
+                     if (this.all || var4) {
+                        this.set.accept("");
+                        var3 = true;
+                     } else if (!var2.isEmpty()) {
+                        this.set.accept(var2.substring(0, var2.length() - 1));
+                        var3 = true;
+                     }
 
-         if (!var4 || var5 != 67 && var5 != 88) {
-            if (var5 != 259 && var5 != 261) {
-               if (var5 == 86 && var4) {
-                  String var6 = class_310.method_1551().field_1774.method_1460();
-                  String var7 = (this.all ? "" : var2) + (var6 == null ? "" : var6);
-                  this.set.accept(ZymuKeyValidator.normalizeKeyInput(var7));
-                  this.all = false;
-                  var3 = true;
+                     this.all = false;
+                  }
                } else {
-                  if (var5 != 257 && var5 != 256 && var5 != 258) {
-                     return var5 != 256;
+                  if (!this.revealed) {
+                     return true;
                   }
 
-                  this.focused = false;
-               }
-            } else {
-               if (this.all || var4) {
-                  this.set.accept("");
-                  var3 = true;
-               } else if (!var2.isEmpty()) {
-                  this.set.accept(var2.substring(0, var2.length() - 1));
-                  var3 = true;
+                  Minecraft.getInstance().keyboardHandler.setClipboard(var2);
+                  if (var5 == 88) {
+                     this.set.accept("");
+                     this.all = false;
+                     var3 = true;
+                  }
                }
 
-               this.all = false;
-            }
-         } else {
-            if (!this.revealed) {
+               if (var3 && this.onChange != null) {
+                  this.onChange.run();
+               }
+
+               Ui.save();
                return true;
             }
-
-            class_310.method_1551().field_1774.method_1455(var2);
-            if (var5 == 88) {
-               this.set.accept("");
-               this.all = false;
-               var3 = true;
-            }
          }
-
-         if (var3 && this.onChange != null) {
-            this.onChange.run();
-         }
-
-         Ui.save();
-         return true;
       }
 
       @Override
-      public boolean chr(class_11905 var1) {
+      public boolean chr(CharacterEvent var1) {
          if (!this.focused) {
             return false;
-         }
-
-         String var2 = var1.method_74226();
-         if (!var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
-            String var3 = this.get.get();
-            if (var3 == null || this.all) {
-               var3 = "";
-               this.all = false;
-            }
-
-            if (var3.length() < 48) {
-               this.set.accept(ZymuKeyValidator.normalizeKeyInput(var3 + var2));
-               if (this.onChange != null) {
-                  this.onChange.run();
-               }
-            }
-
-            Ui.save();
-            return true;
          } else {
-            return true;
+            String var2 = var1.codepointAsString();
+            if (!var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
+               String var3 = this.get.get();
+               if (var3 == null || this.all) {
+                  var3 = "";
+                  this.all = false;
+               }
+
+               if (var3.length() < 48) {
+                  this.set.accept(ZymuKeyValidator.normalizeKeyInput(var3 + var2));
+                  if (this.onChange != null) {
+                     this.onChange.run();
+                  }
+               }
+
+               Ui.save();
+               return true;
+            } else {
+               return true;
+            }
          }
       }
    }

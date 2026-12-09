@@ -25,15 +25,15 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_437;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
-public class PlayerScreen extends class_437 {
+public class PlayerScreen extends Screen {
    private static final int PAGE_SIZE = 5;
    private static final float LYRICS_SYNC_BAR_H = 20.0F;
    private static final String[] YTM_SUB_LABELS = new String[]{"Top Hits YT Music", "Buka App YT Music"};
@@ -41,7 +41,7 @@ public class PlayerScreen extends class_437 {
    private static final String[] SP_SUB_ANON = new String[]{"Top Chart / Populer", "Buka App Spotify"};
    private static final String[] SP_ACC_KEYS = new String[]{"back", "liked", "playlists", "recent", "devices"};
    private static final String[] SP_ACC_LABELS = new String[]{"< Katalog", "Liked", "Playlists", "Recent", "Devices"};
-   private final class_437 parent;
+   private final Screen parent;
    private final boolean blur;
    private final float[] btnHover = new float[5];
    private final float[] btnPress = new float[5];
@@ -143,12 +143,12 @@ public class PlayerScreen extends class_437 {
       this(null, false, 0);
    }
 
-   public PlayerScreen(class_437 var1, boolean var2) {
+   public PlayerScreen(Screen var1, boolean var2) {
       this(var1, var2, 0);
    }
 
-   public PlayerScreen(class_437 var1, boolean var2, int var3) {
-      super(class_2561.method_43471("lyricszymu.player.title"));
+   public PlayerScreen(Screen var1, boolean var2, int var3) {
+      super(Component.translatable("lyricszymu.player.title"));
       this.parent = var1;
       this.blur = var2;
       this.panelTab = Math.max(0, Math.min(4, var3));
@@ -163,11 +163,11 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   public static void openTab(class_437 var0, int var1) {
-      class_310.method_1551().method_1507(new PlayerScreen(var0, false, var1));
+   public static void openTab(Screen var0, int var1) {
+      Minecraft.getInstance().setScreen(new PlayerScreen(var0, false, var1));
    }
 
-   public void method_25426() {
+   public void init() {
       UiSounds.play(UiSounds.OPEN, 0.9F);
       this.cachedHintStr = Ui.tr("lyricszymu.player.hint");
       this.cachedNothingTitle = Ui.tr("lyricszymu.hero.nothing_title");
@@ -178,13 +178,13 @@ public class PlayerScreen extends class_437 {
       this.cachedLyricsNotFound = Ui.tr("lyricszymu.lyrics.not_found");
    }
 
-   public boolean method_25421() {
+   public boolean isPauseScreen() {
       return false;
    }
 
-   public void method_25420(class_332 var1, int var2, int var3, float var4) {
+   public void renderBackground(GuiGraphics var1, int var2, int var3, float var4) {
       if (this.blur && !Gfx.isUltraPerf()) {
-         this.method_57734(var1);
+         this.renderBlurredBackground(var1);
       }
    }
 
@@ -200,7 +200,7 @@ public class PlayerScreen extends class_437 {
       return this.vY + (this.showTailVisualizer() ? 23.0F : 10.0F);
    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
+   public void render(GuiGraphics var1, int var2, int var3, float var4) {
       Anim.frame();
       this.openT = Anim.approach(this.openT, this.closing ? 0.0F : 1.0F, this.closing ? 16.0F : 9.0F);
       if (this.closing && this.openT < 0.02F) {
@@ -214,40 +214,34 @@ public class PlayerScreen extends class_437 {
          Lyrics var10 = var8.lyrics();
          long var11 = var8.positionRaw();
          if (var6) {
-            Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -267778032, var5));
+            Gfx.rect(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -267778032, var5));
          } else if (ThemeRenderer.isFoxGlass()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1376325918, var5), Col.alpha(1678183704, var5));
-            FoxCollabArt.renderSnowParticles(var1, this.field_22789, this.field_22790, var5);
-            FoxCollabArt.drawFoxCornerTail(var1, this.field_22789, this.field_22790, var5);
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(1376325918, var5), Col.alpha(1678183704, var5));
+            FoxCollabArt.renderSnowParticles(var1, this.width, this.height, var5);
+            FoxCollabArt.drawFoxCornerTail(var1, this.width, this.height, var5);
          } else if (ThemeRenderer.isGlassTheme()) {
             int var13 = 0xFF000000 | ThemeRenderer.getReGlassTintRgb();
             Gfx.gradientV(
                var1,
                0.0F,
                0.0F,
-               this.field_22789,
-               this.field_22790,
+               this.width,
+               this.height,
                Col.alpha(Col.withAlpha(Col.darken(var13, 0.35F), 130), var5),
                Col.alpha(Col.withAlpha(Col.darken(var13, 0.55F), 158), var5)
             );
          } else if (ThemeRenderer.isTerminal()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-570292732, var5), Col.alpha(-335278840, var5));
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(-570292732, var5), Col.alpha(-335278840, var5));
          } else {
             Gfx.gradientV(
-               var1,
-               0.0F,
-               0.0F,
-               this.field_22789,
-               this.field_22790,
-               Col.alpha(Col.withAlpha(Col.darken(var7.skyTop(), 0.3F), 224), var5),
-               Col.alpha(-267778032, var5)
+               var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(Col.withAlpha(Col.darken(var7.skyTop(), 0.3F), 224), var5), Col.alpha(-267778032, var5)
             );
          }
 
-         this.pw = Math.min(680, this.field_22789 - 30);
-         this.ph = Math.min(380, this.field_22790 - 30);
-         this.px = (this.field_22789 - this.pw) / 2.0F;
-         this.py = (this.field_22790 - this.ph) / 2.0F + (1.0F - var5) * 12.0F;
+         this.pw = Math.min(680, this.width - 30);
+         this.ph = Math.min(380, this.height - 30);
+         this.px = (this.width - this.pw) / 2.0F;
+         this.py = (this.height - this.ph) / 2.0F + (1.0F - var5) * 12.0F;
          ThemeRenderer.drawPanel(var1, this.px, this.py, this.pw, this.ph, ThemeRenderer.radius(16.0F, 3.5F), var5);
          if (ThemeRenderer.isFoxGlass()) {
             FoxCollabArt.drawFoxPanelEars(var1, this.px, this.py, this.pw, var5);
@@ -270,12 +264,12 @@ public class PlayerScreen extends class_437 {
          this.drawPanelTabs(var1, var2, var3, var5);
          float var15 = this.ly + var14;
          float var16 = this.lh - var14;
-         var1.method_44379((int)this.lx, (int)var15, (int)Math.ceil(this.lx + this.lw), (int)Math.ceil(this.ly + this.lh));
+         var1.enableScissor((int)this.lx, (int)var15, (int)Math.ceil(this.lx + this.lw), (int)Math.ceil(this.ly + this.lh));
          if (this.panelTab == 0) {
             this.drawLyricsSyncBar(var1, var8, var9, var15, var2, var3, var5);
             float var17 = var15 + 20.0F;
             float var18 = Math.max(24.0F, var16 - 20.0F);
-            var1.method_44379((int)this.lx, (int)var17, (int)Math.ceil(this.lx + this.lw), (int)Math.ceil(this.ly + this.lh));
+            var1.enableScissor((int)this.lx, (int)var17, (int)Math.ceil(this.lx + this.lw), (int)Math.ceil(this.ly + this.lh));
 
             try {
                if (var10 != null && !var10.lines.isEmpty()) {
@@ -297,7 +291,7 @@ public class PlayerScreen extends class_437 {
                   );
                }
             } finally {
-               var1.method_44380();
+               var1.disableScissor();
             }
          } else if (this.panelTab == 1 && this.spotifyAccountSubmode) {
             this.drawSpotifyWebSubPanel(var1, var15, var16, var2, var3, var5);
@@ -307,7 +301,7 @@ public class PlayerScreen extends class_437 {
             this.drawNativeHubPanel(var1, var15, var16, var2, var3, var5, this.channelForTab());
          }
 
-         var1.method_44380();
+         var1.disableScissor();
          if (this.panelTab == 0 && !var6 && !ThemeRenderer.isGlassTheme()) {
             Gfx.gradientV(var1, this.lx, var15 + 20.0F, this.lw, 12.0F, Col.alpha(1610612736, var5), 0);
             Gfx.gradientV(var1, this.lx, this.ly + this.lh - 12.0F, this.lw, 12.0F, 0, Col.alpha(1610612736, var5));
@@ -329,7 +323,7 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   private void drawLeftPanelTabs(class_332 var1, float var2, double var3, double var5, float var7) {
+   private void drawLeftPanelTabs(GuiGraphics var1, float var2, double var3, double var5, float var7) {
       int var8 = PlaylistManager.get().playlists().size();
       if (var8 != this.cachedPlCount) {
          this.cachedPlCount = var8;
@@ -354,41 +348,40 @@ public class PlayerScreen extends class_437 {
    }
 
    private void drawLeftPlayer(
-      class_332 var1, float var2, MediaManager var3, Track var4, long var5, double var7, double var9, float var11, boolean var12, Themes.Theme var13
+      GuiGraphics var1, float var2, MediaManager var3, Track var4, long var5, double var7, double var9, float var11, boolean var12, Themes.Theme var13
    ) {
       float var25 = this.py + 31.0F;
       float var26 = Math.max(48.0F, Math.min(var2 - 50.0F, this.ph - 236.0F));
       float var27 = this.px + (var2 - var26) / 2.0F + 4.0F;
-      float var28 = var25;
       float var29 = this.px + var2 / 2.0F + 4.0F;
       if (!var12) {
-         Gfx.glow(var1, var27, var28, var26, var26, 14.0F, 8.0F, Col.alpha(var13.a(), var11 * (0.25F + 0.25F * Hud.beat)));
+         Gfx.glow(var1, var27, var25, var26, var26, 14.0F, 8.0F, Col.alpha(var13.a(), var11 * (0.25F + 0.25F * Hud.beat)));
       }
 
       if (CoverArt.ready()) {
-         CoverArt.draw(var1, var27, var28, var26, var11);
-         Gfx.roundOutline(var1, var27, var28, var26, var26, 6.0F, 0.6F, Col.alpha(822083583, var11));
+         CoverArt.draw(var1, var27, var25, var26, var11);
+         Gfx.roundOutline(var1, var27, var25, var26, var26, 6.0F, 0.6F, Col.alpha(822083583, var11));
       } else if (ThemeRenderer.isFoxGlass()) {
-         FoxCollabArt.drawSleepingFoxCover(var1, var27, var28, var26, 12.0F, var11, var4 != null && var4.playing);
+         FoxCollabArt.drawSleepingFoxCover(var1, var27, var25, var26, 12.0F, var11, var4 != null && var4.playing);
       } else {
          if (var12) {
-            Gfx.round(var1, var27, var28, var26, var26, 12.0F, Col.alpha(var13.skyTop(), var11));
+            Gfx.round(var1, var27, var25, var26, var26, 12.0F, Col.alpha(var13.skyTop(), var11));
          } else {
-            Gfx.roundGradient(var1, var27, var28, var26, var26, 14.0F, Col.alpha(var13.skyTop(), var11), Col.alpha(var13.skyBottom(), var11));
+            Gfx.roundGradient(var1, var27, var25, var26, var26, 14.0F, Col.alpha(var13.skyTop(), var11), Col.alpha(var13.skyBottom(), var11));
          }
 
          float var30 = var26 * 0.33F;
          double var31 = Anim.seconds() * (var4 != null && var4.playing ? 1.4 : 0.0);
-         Gfx.circle(var1, var27 + var26 / 2.0F, var28 + var26 / 2.0F, var30, Col.alpha(ThemeRenderer.getSurfaceBg(), var11));
-         Gfx.circle(var1, var27 + var26 / 2.0F, var28 + var26 / 2.0F, var30 * 0.72F, Col.alpha(ThemeRenderer.getSurfaceAltBg(), var11));
+         Gfx.circle(var1, var27 + var26 / 2.0F, var25 + var26 / 2.0F, var30, Col.alpha(ThemeRenderer.getSurfaceBg(), var11));
+         Gfx.circle(var1, var27 + var26 / 2.0F, var25 + var26 / 2.0F, var30 * 0.72F, Col.alpha(ThemeRenderer.getSurfaceAltBg(), var11));
          Gfx.circle(
             var1,
             var27 + var26 / 2.0F + (float)Math.cos(var31) * var30 * 0.5F,
-            var28 + var26 / 2.0F + (float)Math.sin(var31) * var30 * 0.5F,
+            var25 + var26 / 2.0F + (float)Math.sin(var31) * var30 * 0.5F,
             var30 * 0.08F,
             Col.alpha(-2130706433, var11)
          );
-         Gfx.circle(var1, var27 + var26 / 2.0F, var28 + var26 / 2.0F, var30 * 0.25F, Col.alpha(var13.a(), var11));
+         Gfx.circle(var1, var27 + var26 / 2.0F, var25 + var26 / 2.0F, var30 * 0.25F, Col.alpha(var13.a(), var11));
       }
 
       boolean var76 = var3.isBuffering();
@@ -398,7 +391,6 @@ public class PlayerScreen extends class_437 {
       boolean var34 = "YT Music".equals(var32);
       boolean var24 = "Browser".equals(var32) || "YouTube".equals(var32);
       int var36 = var33 ? -14756000 : (var34 ? -65485 : (var24 ? -45499 : ThemeRenderer.getAccent()));
-      int var23 = var36;
       if (NativeAudioPlayer.get().isActive() || var76 || var4 != null) {
          NativeAudioPlayer.NativeTrack var22 = NativeAudioPlayer.get().activeTrack();
          String var21;
@@ -411,22 +403,22 @@ public class PlayerScreen extends class_437 {
             var37 = ThemeRenderer.getAccent();
          } else {
             var21 = (var24 ? "YouTube" : var32) + (var77 ? " \u2022 Live" : " \u2022 Paused");
-            var37 = var23;
+            var37 = var36;
          }
 
          boolean var38 = var33 || var34 || var24;
          float var39 = var38 ? 14.0F : 0.0F;
          float var40 = Math.min(var26 - 8.0F, Gfx.textWidth(var21, Ui.FB, 5.4F) + 10.0F + var39);
-         Gfx.round(var1, var27 + 4.0F, var28 + 4.0F, var40, 13.0F, 6.0F, Col.alpha(-938535126, var11));
+         Gfx.round(var1, var27 + 4.0F, var25 + 4.0F, var40, 13.0F, 6.0F, Col.alpha(-938535126, var11));
          if (var76) {
-            Gfx.roundOutline(var1, var27 + 4.0F, var28 + 4.0F, var40, 13.0F, 6.0F, 0.5F, Col.alpha(-10496, var11 * 0.6F));
+            Gfx.roundOutline(var1, var27 + 4.0F, var25 + 4.0F, var40, 13.0F, 6.0F, 0.5F, Col.alpha(-10496, var11 * 0.6F));
          }
 
          if (var38) {
             float var20 = var27 + 11.5F;
-            float var19 = var28 + 10.5F;
+            float var19 = var25 + 10.5F;
             if (var76) {
-               TopBar.drawConnectingRing(var1, var20, var19, 5.2F, var23, var11);
+               TopBar.drawConnectingRing(var1, var20, var19, 5.2F, var36, var11);
             }
 
             Gfx.image(
@@ -447,7 +439,7 @@ public class PlayerScreen extends class_437 {
             Gfx.ellipsize(var21, Ui.FB, 5.4F, var40 - var39 - 6.0F),
             Ui.FB,
             var27 + 4.0F + (var38 ? 17.5F : 5.0F),
-            var28 + 7.5F,
+            var25 + 7.5F,
             5.4F,
             Col.alpha(var37, var11)
          );
@@ -460,17 +452,17 @@ public class PlayerScreen extends class_437 {
          float var84 = Math.min(var26 - 8.0F, Math.max(22.0F, Gfx.textWidth(var80, Ui.FB, 5.0F) + 9.0F));
          float var41 = 11.5F;
          float var42 = var27 + var26 - var84 - 4.0F;
-         float var43 = var28 + var26 - var41 - 4.0F;
+         float var43 = var25 + var26 - var41 - 4.0F;
          boolean var44 = Ui.inside(var7, var9, var42, var43, var84, var41);
          ThemeRenderer.drawGlassActionPill(var1, var42, var43, var84, var41, 5.0F, true, var44, false, var82, var11);
          Gfx.textCentered(var1, var80, Ui.FB, var42 + var84 / 2.0F, var43 + 3.1F, 5.0F, Col.alpha(-1, var11));
       }
 
       if (this.pickPlaylistOpen) {
-         this.drawPlaylistPickerOverlay(var1, this.px + 10.0F, var28, var2 - 12.0F, var26 + 24.0F, var7, var9, var11);
+         this.drawPlaylistPickerOverlay(var1, this.px + 10.0F, var25, var2 - 12.0F, var26 + 24.0F, var7, var9, var11);
       }
 
-      float var79 = var28 + var26 + 7.0F;
+      float var79 = var25 + var26 + 7.0F;
       String var81 = var4 == null ? (this.cachedNothingTitle != null ? this.cachedNothingTitle : "Tidak ada musik") : var4.title;
       String var75 = var4 == null ? (this.cachedNothingSub != null ? this.cachedNothingSub : "") : var4.artist;
       Gfx.textCentered(var1, Gfx.ellipsize(var81, Ui.FB, 11.2F, var2 - 18.0F), Ui.FB, var29, var79, 11.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var11));
@@ -749,7 +741,7 @@ public class PlayerScreen extends class_437 {
       );
    }
 
-   private void drawPlaylistPickerOverlay(class_332 var1, float var2, float var3, float var4, float var5, double var6, double var8, float var10) {
+   private void drawPlaylistPickerOverlay(GuiGraphics var1, float var2, float var3, float var4, float var5, double var6, double var8, float var10) {
       Gfx.round(
          var1, var2, var3, var4, var5, 8.0F, Col.alpha(ThemeRenderer.isGlassTheme() ? ThemeRenderer.getPanelBg() : -15593447, Math.min(1.0F, var10 * 0.96F))
       );
@@ -761,7 +753,7 @@ public class PlayerScreen extends class_437 {
       List var13 = PlaylistManager.get().playlists();
       float var14 = var3 + 20.0F;
       float var15 = Math.max(24.0F, var5 - 42.0F);
-      var1.method_44379((int)var2 + 4, (int)var14, (int)Math.ceil(var2 + var4 - 4.0F), (int)Math.ceil(var14 + var15));
+      var1.enableScissor((int)var2 + 4, (int)var14, (int)Math.ceil(var2 + var4 - 4.0F), (int)Math.ceil(var14 + var15));
       if (var13.isEmpty()) {
          Gfx.textCentered(
             var1, "Belum ada playlist", Ui.F, var2 + var4 / 2.0F, var14 + var15 / 2.0F - 3.0F, 6.0F, Col.alpha(ThemeRenderer.getTextMuted(), var10)
@@ -799,7 +791,7 @@ public class PlayerScreen extends class_437 {
          }
       }
 
-      var1.method_44380();
+      var1.disableScissor();
       float var21 = var3 + var5 - 18.0F;
       boolean var22 = Ui.inside(var6, var8, var2 + 5.0F, var21, var4 - 10.0F, 14.0F);
       Gfx.round(
@@ -814,14 +806,14 @@ public class PlayerScreen extends class_437 {
       Gfx.textCentered(var1, "+ Buat Baru & Simpan", Ui.FB, var2 + var4 / 2.0F, var21 + 3.8F, 5.8F, Col.alpha(ThemeRenderer.getOnAccentText(), var10));
    }
 
-   private void drawLeftPlaylists(class_332 var1, float var2, MediaManager var3, Track var4, double var5, double var7, float var9, Themes.Theme var10) {
+   private void drawLeftPlaylists(GuiGraphics var1, float var2, MediaManager var3, Track var4, double var5, double var7, float var9, Themes.Theme var10) {
       float var20 = this.px + 10.0F;
       float var21 = this.py + 31.0F;
       float var22 = var2 - 12.0F;
       float var23 = this.ph - 49.0F;
       int var24 = ThemeRenderer.getAccent();
       PlaylistManager var25 = PlaylistManager.get();
-      var1.method_44379((int)var20 - 2, (int)var21 - 1, (int)Math.ceil(var20 + var22 + 2.0F), (int)Math.ceil(var21 + var23 + 1.0F));
+      var1.enableScissor((int)var20 - 2, (int)var21 - 1, (int)Math.ceil(var20 + var22 + 2.0F), (int)Math.ceil(var21 + var23 + 1.0F));
       float var26 = 38.0F;
       float var27 = var22 - var26 - 4.0F;
       Gfx.round(var1, var20, var21, var27, 16.0F, 5.5F, Col.alpha(ThemeRenderer.getInputBg(), var9));
@@ -852,7 +844,7 @@ public class PlayerScreen extends class_437 {
       float var35 = var21 + 33.0F;
       float var36 = 42.0F;
       Gfx.round(var1, var20, var35, var22, var36, 7.0F, Col.alpha(ThemeRenderer.getSubPanelBg(), var9));
-      var1.method_44379((int)var20 + 2, (int)var35 + 2, (int)Math.ceil(var20 + var22 - 2.0F), (int)Math.ceil(var35 + var36 - 2.0F));
+      var1.enableScissor((int)var20 + 2, (int)var35 + 2, (int)Math.ceil(var20 + var22 - 2.0F), (int)Math.ceil(var35 + var36 - 2.0F));
       if (var33.isEmpty()) {
          String var37 = var32.isEmpty() ? "Kosong \u2014 ketik nama & + Buat" : "Tidak ada playlist genre " + TitleCleaner.shortGenreLabel(var30);
          Gfx.textCentered(var1, var37, Ui.F, var20 + var22 / 2.0F, var35 + 17.0F, 5.6F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
@@ -913,7 +905,7 @@ public class PlayerScreen extends class_437 {
          }
       }
 
-      var1.method_44380();
+      var1.disableScissor();
       float var71 = var35 + var36 + 3.0F;
       float var70 = 15.5F;
       float var73 = var22 * 0.44F;
@@ -969,7 +961,7 @@ public class PlayerScreen extends class_437 {
       float var82 = var21 + var23 - 25.0F;
       float var84 = Math.max(30.0F, var82 - var80 - 3.0F);
       Gfx.round(var1, var20, var80, var22, var84, 7.0F, Col.alpha(ThemeRenderer.getSubPanelBg(), var9));
-      var1.method_44379((int)var20 + 2, (int)var80 + 2, (int)Math.ceil(var20 + var22 - 2.0F), (int)Math.ceil(var80 + var84 - 2.0F));
+      var1.enableScissor((int)var20 + 2, (int)var80 + 2, (int)Math.ceil(var20 + var22 - 2.0F), (int)Math.ceil(var80 + var84 - 2.0F));
       List var86 = var34 != null ? this.filteredPlaylistTrackIndices(var34) : List.of();
       if (var34 == null || var34.tracks.isEmpty()) {
          Gfx.textCentered(
@@ -1054,7 +1046,7 @@ public class PlayerScreen extends class_437 {
          }
       }
 
-      var1.method_44380();
+      var1.disableScissor();
       float var65 = (var22 - 9.0F) / 4.0F;
       boolean var89 = NativeAudioPlayer.get().isPlaying() || var4 != null && var4.playing;
 
@@ -1102,7 +1094,7 @@ public class PlayerScreen extends class_437 {
 
       int var95 = var92.startsWith("Gagal") ? -41364 : var24;
       Gfx.text(var1, Gfx.ellipsize(var92, Ui.F, 5.4F, var22), Ui.F, var20 + 1.0F, var21 + var23 - 8.5F, 5.4F, Col.alpha(var95, var9));
-      var1.method_44380();
+      var1.disableScissor();
    }
 
    private NativeMusicHub.Channel channelForTab() {
@@ -1113,7 +1105,7 @@ public class PlayerScreen extends class_437 {
       };
    }
 
-   private void drawPanelTabs(class_332 var1, double var2, double var4, float var6) {
+   private void drawPanelTabs(GuiGraphics var1, double var2, double var4, float var6) {
       boolean var9 = ThemeRenderer.isGlassTheme();
       int var10 = ThemeRenderer.getAccent();
       float var11 = 8.0F;
@@ -1202,7 +1194,7 @@ public class PlayerScreen extends class_437 {
    }
 
    private void drawGenreFilterStrip(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, float var7, int var8, double var9, double var11, float var13
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, float var7, int var8, double var9, double var11, float var13
    ) {
       String[] var14 = TitleCleaner.GENRE_FILTER_CHIPS;
       String[] var15 = TitleCleaner.GENRE_FILTER_SHORT_LABELS;
@@ -1231,17 +1223,17 @@ public class PlayerScreen extends class_437 {
    private int hitGenreStrip(double var1, double var3, float var5, float var6, float var7, float var8, float var9) {
       if (!Ui.inside(var1, var3, var5, var6, var7, var8)) {
          return -1;
-      }
+      } else {
+         float[][] var10 = this.genreChipBounds(var5, var7, var9);
 
-      float[][] var10 = this.genreChipBounds(var5, var7, var9);
-
-      for (int var11 = 0; var11 < var10.length; var11++) {
-         if (Ui.inside(var1, var3, var10[var11][0], var6, var10[var11][1], var8)) {
-            return var11;
+         for (int var11 = 0; var11 < var10.length; var11++) {
+            if (Ui.inside(var1, var3, var10[var11][0], var6, var10[var11][1], var8)) {
+               return var11;
+            }
          }
-      }
 
-      return -1;
+         return -1;
+      }
    }
 
    private List<NativeAudioPlayer.NativeTrack> filteredHubTracks(NativeMusicHub.Channel var1) {
@@ -1256,12 +1248,12 @@ public class PlayerScreen extends class_437 {
             }
          }
 
-         return var4.isEmpty()
+         return (List<NativeAudioPlayer.NativeTrack>)(var4.isEmpty()
                && var1 != NativeMusicHub.Channel.LOCAL
                && !this.hubDiscoveryQuery.isEmpty()
                && this.hubDiscoveryQuery.equalsIgnoreCase(NativeMusicHub.lastQuery(var1))
             ? var2
-            : var4;
+            : var4);
       } else {
          return var2;
       }
@@ -1356,24 +1348,24 @@ public class PlayerScreen extends class_437 {
       List var3 = this.filteredHubTracks(var1);
       if (var3.isEmpty()) {
          return 0.0F;
+      } else {
+         float var4 = 29.0F;
+         boolean var5 = var1 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && (NativeMusicHub.hasMore(var1) || NativeMusicHub.loadingMore(var1));
+         float var6 = var5 ? 24.0F : 0.0F;
+         float var7 = var3.size() * var4 - 3.0F + var6;
+         return Math.max(0.0F, var7 - var2);
       }
-
-      float var4 = 29.0F;
-      boolean var5 = var1 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && (NativeMusicHub.hasMore(var1) || NativeMusicHub.loadingMore(var1));
-      float var6 = var5 ? 24.0F : 0.0F;
-      float var7 = var3.size() * var4 - 3.0F + var6;
-      return Math.max(0.0F, var7 - var2);
    }
 
    private float getQueueMaxScroll(float var1) {
       List var2 = NativeAudioPlayer.get().queue();
       if (var2.isEmpty()) {
          return 0.0F;
+      } else {
+         float var3 = 29.0F;
+         float var4 = var2.size() * var3 - 3.0F;
+         return Math.max(0.0F, var4 - var1);
       }
-
-      float var3 = 29.0F;
-      float var4 = var2.size() * var3 - 3.0F;
-      return Math.max(0.0F, var4 - var1);
    }
 
    private float getSpotifySubMaxScroll(float var1) {
@@ -1386,7 +1378,7 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   private void drawRightScrollbar(class_332 var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8, float var9) {
+   private void drawRightScrollbar(GuiGraphics var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8, float var9) {
       if (!(var7 <= 1.0F) && !(var5 <= 16.0F)) {
          float var10 = var2 + var4 - 2.5F;
          float var11 = var5 + var7;
@@ -1402,7 +1394,7 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   private void drawNativeHubPanel(class_332 var1, float var2, float var3, double var4, double var6, float var8, NativeMusicHub.Channel var9) {
+   private void drawNativeHubPanel(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8, NativeMusicHub.Channel var9) {
       boolean var12 = ThemeRenderer.isGlassTheme();
       int var13 = var9 == NativeMusicHub.Channel.SPOTIFY ? -14829228 : (var9 == NativeMusicHub.Channel.YTMUSIC ? -1754827 : ThemeRenderer.getAccent());
       float var14 = this.lx + 10.0F;
@@ -1618,7 +1610,7 @@ public class PlayerScreen extends class_437 {
          int var50 = Math.max(0, (int)Math.floor(this.hubScroll / var33) - 1);
          int var51 = Math.min(var103.size() - 1, (int)Math.ceil((this.hubScroll + var98) / var33) + 1);
          boolean var52 = var4 >= var14 && var4 <= var14 + var44 && var6 >= var16 && var6 <= var96 && !this.hubDragMoved;
-         var1.method_44379((int)var14, (int)var16, (int)(var14 + var15), (int)var96);
+         var1.enableScissor((int)var14, (int)var16, (int)(var14 + var15), (int)var96);
 
          try {
             for (int var54 = var50; var54 <= var51; var54++) {
@@ -1802,7 +1794,7 @@ public class PlayerScreen extends class_437 {
                }
             }
          } finally {
-            var1.method_44380();
+            var1.disableScissor();
          }
 
          this.drawRightScrollbar(var1, var14, var16, var15, var98, this.hubScroll, var35, var13, var8);
@@ -1842,7 +1834,7 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   private void drawQueuePanel(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+   private void drawQueuePanel(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
       boolean var9 = ThemeRenderer.isGlassTheme();
       int var10 = ThemeRenderer.getAccent();
       float var11 = this.lx + 10.0F;
@@ -1899,7 +1891,7 @@ public class PlayerScreen extends class_437 {
          int var29 = Math.max(0, (int)Math.floor(this.queueScroll / var23) - 1);
          int var30 = Math.min(var20.size() - 1, (int)Math.ceil((this.queueScroll + var19) / var23) + 1);
          boolean var31 = var4 >= var11 && var4 <= var11 + var26 && var6 >= var41 && var6 <= var18 && !this.hubDragMoved;
-         var1.method_44379((int)var11, (int)var41, (int)(var11 + var12), (int)var18);
+         var1.enableScissor((int)var11, (int)var41, (int)(var11 + var12), (int)var18);
 
          try {
             for (int var32 = var29; var32 <= var30; var32++) {
@@ -1941,7 +1933,7 @@ public class PlayerScreen extends class_437 {
                }
             }
          } finally {
-            var1.method_44380();
+            var1.disableScissor();
          }
 
          this.drawRightScrollbar(var1, var11, var41, var12, var19, this.queueScroll, var24, var10, var8);
@@ -1959,7 +1951,7 @@ public class PlayerScreen extends class_437 {
       );
    }
 
-   private void drawSpotifyWebSubPanel(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
+   private void drawSpotifyWebSubPanel(GuiGraphics var1, float var2, float var3, double var4, double var6, float var8) {
       boolean var10 = ThemeRenderer.isGlassTheme();
       int var11 = -14829228;
       float var12 = this.lx + 10.0F;
@@ -2002,7 +1994,7 @@ public class PlayerScreen extends class_437 {
          float var22 = var13 - var21;
          float var23 = 24.0F;
          boolean var24 = var4 >= var12 && var4 <= var12 + var22 && var6 >= var14 && var6 <= var53 && !this.hubDragMoved;
-         var1.method_44379((int)var12, (int)var14, (int)(var12 + var13), (int)var53);
+         var1.enableScissor((int)var12, (int)var14, (int)(var12 + var13), (int)var53);
 
          try {
             for (int var25 = 0; var25 < var54.size(); var25++) {
@@ -2024,7 +2016,7 @@ public class PlayerScreen extends class_437 {
                }
             }
          } finally {
-            var1.method_44380();
+            var1.disableScissor();
          }
 
          this.drawRightScrollbar(var1, var12, var14, var13, var50, this.spotifySubScroll, var57, var11, var8);
@@ -2039,7 +2031,7 @@ public class PlayerScreen extends class_437 {
          int var63 = Math.max(0, (int)Math.floor(this.spotifySubScroll / var62) - 1);
          int var64 = Math.min(var55.size() - 1, (int)Math.ceil((this.spotifySubScroll + var50) / var62) + 1);
          boolean var65 = var4 >= var12 && var4 <= var12 + var60 && var6 >= var14 && var6 <= var53 && !this.hubDragMoved;
-         var1.method_44379((int)var12, (int)var14, (int)(var12 + var13), (int)var53);
+         var1.enableScissor((int)var12, (int)var14, (int)(var12 + var13), (int)var53);
 
          try {
             if (var55.isEmpty() && this.spotifySubGenreIdx > 0) {
@@ -2106,7 +2098,7 @@ public class PlayerScreen extends class_437 {
                }
             }
          } finally {
-            var1.method_44380();
+            var1.disableScissor();
          }
 
          this.drawRightScrollbar(var1, var12, var14, var13, var50, this.spotifySubScroll, var58, var11, var8);
@@ -2125,7 +2117,7 @@ public class PlayerScreen extends class_437 {
    }
 
    private void drawLyrics(
-      class_332 var1, Lyrics var2, long var3, double var5, double var7, float var9, Themes.Theme var10, float var11, float var12, boolean var13
+      GuiGraphics var1, Lyrics var2, long var3, double var5, double var7, float var9, Themes.Theme var10, float var11, float var12, boolean var13
    ) {
       float var17 = 11.0F;
       float var18 = 7.0F;
@@ -2246,7 +2238,7 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   private void drawLyricsSyncBar(class_332 var1, MediaManager var2, Track var3, float var4, double var5, double var7, float var9) {
+   private void drawLyricsSyncBar(GuiGraphics var1, MediaManager var2, Track var3, float var4, double var5, double var7, float var9) {
       int var10 = ThemeRenderer.getAccent();
       float var11 = this.lx + 8.0F;
       float var12 = this.lw - 16.0F;
@@ -2312,9 +2304,7 @@ public class PlayerScreen extends class_437 {
       float var7 = this.ly + 26.0F;
       if (!Ui.inside(var1, var3, this.lx, var7, this.lw, 20.0F)) {
          return false;
-      }
-
-      if (var6 != null && !var6.isEmpty()) {
+      } else if (var6 != null && !var6.isEmpty()) {
          float var8 = this.lx + 8.0F;
          float var9 = this.lw - 16.0F;
          float var10 = 13.5F;
@@ -2347,7 +2337,7 @@ public class PlayerScreen extends class_437 {
    }
 
    private void button(
-      class_332 var1, int var2, float var3, float var4, float var5, String var6, boolean var7, double var8, double var10, float var12, boolean var13
+      GuiGraphics var1, int var2, float var3, float var4, float var5, String var6, boolean var7, double var8, double var10, float var12, boolean var13
    ) {
       boolean var14 = Ui.inside(var8, var10, var3 - var5, var4 - var5, var5 * 2.0F, var5 * 2.0F);
       if (var14 && this.btnHover[var2] < 0.05F) {
@@ -2390,13 +2380,13 @@ public class PlayerScreen extends class_437 {
       NativeMusicHub.search(this.channelForTab(), this.searchText, null);
    }
 
-   public boolean method_25402(class_11909 var1, boolean var2) {
-      double var14 = var1.comp_4798();
+   public boolean mouseClicked(MouseButtonEvent var1, boolean var2) {
+      double var14 = var1.x();
       float var10;
       double var12;
       if (Ui.inside(
          var14,
-         var12 = var1.comp_4799(),
+         var12 = var1.y(),
          this.px + this.pw - (var10 = Gfx.textWidth(ThemeRenderer.getTheme().displayName, Ui.FB, 6.0F) + 23.0F) - 14.0F,
          this.py + this.ph - 14.0F,
          var10,
@@ -2407,290 +2397,290 @@ public class PlayerScreen extends class_437 {
          ConfigManager.save();
          UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
          return true;
-      }
-
-      MediaManager var16 = MediaManager.get();
-      Track var17 = var16.track();
-      if (this.editing && !Ui.inside(var14, var12, this.tbX, this.tbY, this.tbW, this.tbH)) {
-         this.editing = false;
-      }
-
-      this.searchFocused = false;
-      this.plNameFocused = false;
-      float var18 = 8.0F;
-      float var19 = this.ly + 6.0F;
-      float var20 = 16.0F;
-      float var21 = 50.0F;
-      float var22 = this.lw - var18 * 2.0F - var21 - 6.0F;
-      float var23 = Math.min(64.0F, (var22 - 12.0F) / 5.0F);
-
-      for (int var24 = 0; var24 < 5; var24++) {
-         float var8 = this.lx + var18 + var24 * (var23 + 3.0F);
-         if (Ui.inside(var14, var12, var8, var19, var23, var20)) {
-            this.panelTab = var24;
-            this.listPage = 0;
-            this.hubScroll = 0.0F;
-            this.queueScroll = 0.0F;
-            this.spotifySubScroll = 0.0F;
-            this.spotifyAccountSubmode = false;
-            UiSounds.play(UiSounds.TAB, 1.05F + var24 * 0.03F);
-            if (var24 == 1) {
-               this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.SPOTIFY);
-               NativeMusicHub.ensureInitial(NativeMusicHub.Channel.SPOTIFY, null);
-               LyricsZymuDownloader.warmIndexAsync();
-            } else if (var24 == 2) {
-               this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.YTMUSIC);
-               NativeMusicHub.ensureInitial(NativeMusicHub.Channel.YTMUSIC, null);
-               LyricsZymuDownloader.warmIndexAsync();
-            } else if (var24 == 3) {
-               this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.LOCAL);
-               NativeMusicHub.ensureInitial(NativeMusicHub.Channel.LOCAL, null);
-            }
-
-            return true;
+      } else {
+         MediaManager var16 = MediaManager.get();
+         Track var17 = var16.track();
+         if (this.editing && !Ui.inside(var14, var12, this.tbX, this.tbY, this.tbW, this.tbH)) {
+            this.editing = false;
          }
-      }
 
-      float var47 = this.lx + this.lw - var21 - var18;
-      if (Ui.inside(var14, var12, var47, var19, var21, var20)) {
-         UiSounds.play(UiSounds.CLICK, 1.05F);
-         if (NativeAudioPlayer.get().isActive()) {
-            NativeAudioPlayer.get().stop();
-         } else {
-            NativeAudioPlayer.NativeTrack var48 = NativeAudioPlayer.get().activeTrack();
-            if (var48 != null) {
-               NativeMusicHub.openInExternalApp(var48);
+         this.searchFocused = false;
+         this.plNameFocused = false;
+         float var18 = 8.0F;
+         float var19 = this.ly + 6.0F;
+         float var20 = 16.0F;
+         float var21 = 50.0F;
+         float var22 = this.lw - var18 * 2.0F - var21 - 6.0F;
+         float var23 = Math.min(64.0F, (var22 - 12.0F) / 5.0F);
+
+         for (int var24 = 0; var24 < 5; var24++) {
+            float var8 = this.lx + var18 + var24 * (var23 + 3.0F);
+            if (Ui.inside(var14, var12, var8, var19, var23, var20)) {
+               this.panelTab = var24;
+               this.listPage = 0;
+               this.hubScroll = 0.0F;
+               this.queueScroll = 0.0F;
+               this.spotifySubScroll = 0.0F;
+               this.spotifyAccountSubmode = false;
+               UiSounds.play(UiSounds.TAB, 1.05F + var24 * 0.03F);
+               if (var24 == 1) {
+                  this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.SPOTIFY);
+                  NativeMusicHub.ensureInitial(NativeMusicHub.Channel.SPOTIFY, null);
+                  LyricsZymuDownloader.warmIndexAsync();
+               } else if (var24 == 2) {
+                  this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.YTMUSIC);
+                  NativeMusicHub.ensureInitial(NativeMusicHub.Channel.YTMUSIC, null);
+                  LyricsZymuDownloader.warmIndexAsync();
+               } else if (var24 == 3) {
+                  this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.LOCAL);
+                  NativeMusicHub.ensureInitial(NativeMusicHub.Channel.LOCAL, null);
+               }
+
+               return true;
+            }
+         }
+
+         float var47 = this.lx + this.lw - var21 - var18;
+         if (Ui.inside(var14, var12, var47, var19, var21, var20)) {
+            UiSounds.play(UiSounds.CLICK, 1.05F);
+            if (NativeAudioPlayer.get().isActive()) {
+               NativeAudioPlayer.get().stop();
             } else {
-               SpotifyWeb.wakeSpotifyApp();
-            }
-         }
-
-         return true;
-      } else if (this.panelTab <= 0 || !Ui.inside(var14, var12, this.lx, this.ly + 26.0F, this.lw, this.lh - 26.0F)) {
-         float var46 = this.leftW();
-         float var25 = this.px + 10.0F;
-         float var26 = this.py + 12.0F;
-         float var27 = var46 - 12.0F;
-         float var28 = (var27 - 4.0F) / 2.0F;
-
-         for (int var7 = 0; var7 < 2; var7++) {
-            float var6 = var25 + var7 * (var28 + 4.0F);
-            if (Ui.inside(var14, var12, var6, var26, var28, 15.0F)) {
-               if (this.leftTab != var7) {
-                  this.leftTab = var7;
-                  this.pickPlaylistOpen = false;
-                  UiSounds.play(UiSounds.TAB, 1.05F + var7 * 0.05F);
-               }
-
-               return true;
-            }
-         }
-
-         if (this.leftTab == 1 && Ui.inside(var14, var12, var25 - 2.0F, this.py + 30.0F, var27 + 4.0F, this.ph - 47.0F)) {
-            return this.handleLeftPlaylistClick(var14, var12, var46);
-         }
-
-         if (this.leftTab == 0
-            && this.pickPlaylistOpen
-            && this.handlePlaylistPickerClick(var14, var12, var25, this.py + 31.0F, var27, Math.max(48.0F, Math.min(var46 - 50.0F, this.ph - 236.0F)) + 24.0F)) {
-            return true;
-         }
-
-         if (this.leftTab == 0 && var17 != null && !this.pickPlaylistOpen) {
-            float var29 = Math.max(48.0F, Math.min(var46 - 50.0F, this.ph - 236.0F));
-            float var30 = this.px + (var46 - var29) / 2.0F + 4.0F;
-            float var31 = this.py + 31.0F;
-            String var32 = TitleCleaner.normalizeGenreOrDefault(var17.genre);
-            String var33 = TitleCleaner.shortGenreLabel(var32);
-            float var34 = Math.min(var29 - 8.0F, Math.max(22.0F, Gfx.textWidth(var33, Ui.FB, 5.0F) + 9.0F));
-            float var35 = 11.5F;
-            float var36 = var30 + var29 - var34 - 4.0F;
-            float var37 = var31 + var29 - var35 - 4.0F;
-            if (Ui.inside(var14, var12, var36, var37, var34, var35)) {
-               String var38 = TitleCleaner.nextGenre(var32);
-               NativeAudioPlayer.NativeTrack var39 = NativeAudioPlayer.get().activeTrack();
-               if (var39 != null && NativeAudioPlayer.get().isActive()) {
-                  var39.setGenre(var38);
-               }
-
-               MediaManager.get().setTrackGenre(var38);
-               PlaylistManager.get().setStatusNotice("Genre lagu aktif: " + var38);
-               UiSounds.play(UiSounds.CLICK, 1.12F);
-               return true;
-            }
-         }
-
-         if (this.leftTab == 0) {
-            float var42 = this.px + 14.0F;
-            float var4 = this.playlistRowY();
-            float var49 = var46 - 20.0F;
-            float var3 = Math.min(48.0F, var49 * 0.3F);
-            float var53 = var49 - var3 - 4.0F;
-            if (Ui.inside(var14, var12, var42, var4, var53, 14.5F)) {
-               this.pickPlaylistOpen = !this.pickPlaylistOpen;
-               UiSounds.play(UiSounds.CLICK, 1.15F);
-               return true;
-            }
-
-            if (Ui.inside(var14, var12, var42 + var53 + 4.0F, var4, var3, 14.5F)) {
-               PlaylistManager.get().addCurrentTrack(PlaylistManager.get().selectedPlaylistId());
-               this.pickPlaylistOpen = false;
-               UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-               return true;
-            }
-         }
-
-         if (this.leftTab == 0) {
-            if (var17 != null && var17.durationMs > 0L && Ui.inside(var14, var12, this.barX - 4.0F, this.barY - 7.0F, this.barW + 8.0F, 14.0F)) {
-               this.seeking = true;
-               this.seekFrac = (float)Math.max(0.0, Math.min(1.0, (var14 - this.barX) / this.barW));
-               UiSounds.play(UiSounds.CLICK, 1.2F);
-               return true;
-            }
-
-            if (var17 != null && Ui.inside(var14, var12, this.tbX, this.tbY, this.tbW, this.tbH)) {
-               this.editing = true;
-               this.timeText = "";
-               UiSounds.play(UiSounds.CLICK, 1.2F);
-               return true;
-            }
-
-            for (int var45 = 0; var45 < 2; var45++) {
-               if (var17 != null && Ui.inside(var14, var12, var45 == 0 ? this.mX : this.pX, this.tbY, this.jW, this.tbH)) {
-                  long var50 = Math.max(0L, var16.positionRaw() + (var45 == 0 ? -10000 : 10000));
-                  if (var17.durationMs > 0L) {
-                     var50 = Math.min(var50, var17.durationMs - 500L);
-                  }
-
-                  this.jump(var50);
-                  UiSounds.play(UiSounds.CLICK, var45 == 0 ? 1.05F : 1.2F);
-                  return true;
-               }
-            }
-
-            if (Ui.inside(var14, var12, this.iconX - 7.0F, this.vY - 7.0F, 14.0F, 14.0F)) {
-               AppVolume.toggleMute();
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-               return true;
-            }
-
-            if (this.volShown >= 0.0F && Ui.inside(var14, var12, this.vX - 4.0F, this.vY - 7.0F, this.vW + 34.0F, 14.0F)) {
-               this.volDrag = true;
-               this.volShown = (float)Math.max(0.0, Math.min(1.0, (var14 - this.vX) / this.vW));
-               AppVolume.set(this.volShown);
-               UiSounds.play(UiSounds.SLIDER, 1.0F);
-               return true;
-            }
-
-            float var43 = this.ctlMid;
-            float var41 = this.ctlY;
-            if (Ui.inside(var14, var12, var43 - 72.0F - 10.0F, var41 - 10.0F, 20.0F, 20.0F)) {
-               this.btnPress[4] = 1.0F;
-               UiSounds.play(UiSounds.CLICK, 1.15F);
-               if (NativeAudioPlayer.get().isActive()) {
-                  NativeAudioPlayer.get().toggleShuffle();
+               NativeAudioPlayer.NativeTrack var48 = NativeAudioPlayer.get().activeTrack();
+               if (var48 != null) {
+                  NativeMusicHub.openInExternalApp(var48);
                } else {
-                  SpotifyWeb.toggleShuffle(null);
+                  SpotifyWeb.wakeSpotifyApp();
                }
-
-               return true;
             }
 
-            if (Ui.inside(var14, var12, var43 + 72.0F - 10.0F, var41 - 10.0F, 20.0F, 20.0F)) {
-               this.btnPress[3] = 1.0F;
-               UiSounds.play(UiSounds.CLICK, 1.15F);
-               var16.cycleRepeat();
-               return true;
-            }
+            return true;
+         } else if (this.panelTab <= 0 || !Ui.inside(var14, var12, this.lx, this.ly + 26.0F, this.lw, this.lh - 26.0F)) {
+            float var46 = this.leftW();
+            float var25 = this.px + 10.0F;
+            float var26 = this.py + 12.0F;
+            float var27 = var46 - 12.0F;
+            float var28 = (var27 - 4.0F) / 2.0F;
 
-            this.transportCoords[0][0] = var43 - 40.0F;
-            this.transportCoords[1][0] = var43;
-            this.transportCoords[2][0] = var43 + 40.0F;
-
-            for (int var51 = 0; var51 < 3; var51++) {
-               double var54 = var14 - this.transportCoords[var51][0];
-               double var56 = var12 - var41;
-               float var57 = this.transportCoords[var51][1] + 2.0F;
-               if (!(var54 * var54 + var56 * var56 > var57 * var57)) {
-                  this.btnPress[var51] = 1.0F;
-                  UiSounds.play(UiSounds.CLICK, var51 == 1 ? 1.0F : 1.15F);
-                  if (var51 == 0) {
-                     var16.previous();
-                  } else if (var51 == 1) {
-                     var16.playPause();
-                  } else {
-                     var16.next();
+            for (int var7 = 0; var7 < 2; var7++) {
+               float var6 = var25 + var7 * (var28 + 4.0F);
+               if (Ui.inside(var14, var12, var6, var26, var28, 15.0F)) {
+                  if (this.leftTab != var7) {
+                     this.leftTab = var7;
+                     this.pickPlaylistOpen = false;
+                     UiSounds.play(UiSounds.TAB, 1.05F + var7 * 0.05F);
                   }
 
                   return true;
                }
             }
-         }
 
-         if (this.panelTab == 0) {
-            if (this.handleLyricsSyncBarClick(var14, var12, var16, var17)) {
+            if (this.leftTab == 1 && Ui.inside(var14, var12, var25 - 2.0F, this.py + 30.0F, var27 + 4.0F, this.ph - 47.0F)) {
+               return this.handleLeftPlaylistClick(var14, var12, var46);
+            } else if (this.leftTab == 0
+               && this.pickPlaylistOpen
+               && this.handlePlaylistPickerClick(
+                  var14, var12, var25, this.py + 31.0F, var27, Math.max(48.0F, Math.min(var46 - 50.0F, this.ph - 236.0F)) + 24.0F
+               )) {
                return true;
-            }
+            } else {
+               if (this.leftTab == 0 && var17 != null && !this.pickPlaylistOpen) {
+                  float var29 = Math.max(48.0F, Math.min(var46 - 50.0F, this.ph - 236.0F));
+                  float var30 = this.px + (var46 - var29) / 2.0F + 4.0F;
+                  float var31 = this.py + 31.0F;
+                  String var32 = TitleCleaner.normalizeGenreOrDefault(var17.genre);
+                  String var33 = TitleCleaner.shortGenreLabel(var32);
+                  float var34 = Math.min(var29 - 8.0F, Math.max(22.0F, Gfx.textWidth(var33, Ui.FB, 5.0F) + 9.0F));
+                  float var35 = 11.5F;
+                  float var36 = var30 + var29 - var34 - 4.0F;
+                  float var37 = var31 + var29 - var35 - 4.0F;
+                  if (Ui.inside(var14, var12, var36, var37, var34, var35)) {
+                     String var38 = TitleCleaner.nextGenre(var32);
+                     NativeAudioPlayer.NativeTrack var39 = NativeAudioPlayer.get().activeTrack();
+                     if (var39 != null && NativeAudioPlayer.get().isActive()) {
+                        var39.setGenre(var38);
+                     }
 
-            Lyrics var52 = var16.lyrics();
-            float var44 = this.ly + 26.0F + 20.0F;
-            if (var52 != null && Ui.inside(var14, var12, this.lx, var44, this.lw, this.lh - 26.0F - 20.0F) && this.lineY.length == var52.lines.size() + 1) {
-               for (int var55 = 0; var55 < var52.lines.size(); var55++) {
-                  float var40 = var44 + 12.0F + this.lineY[var55] - this.scroll;
-                  if (!(var12 < var40 - 2.0F) && !(var12 >= var40 + this.lineY[var55 + 1] - this.lineY[var55])) {
-                     var16.seek(Math.max(0L, var52.lines.get(var55).start));
-                     this.lastUserScroll = -10.0;
-                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                     MediaManager.get().setTrackGenre(var38);
+                     PlaylistManager.get().setStatusNotice("Genre lagu aktif: " + var38);
+                     UiSounds.play(UiSounds.CLICK, 1.12F);
                      return true;
                   }
                }
-            }
-         }
 
-         return super.method_25402(var1, var2);
-      } else if (this.panelTab == 1 && this.spotifyAccountSubmode) {
-         return this.handleSpotifySubPanelClick(var14, var12);
-      } else {
-         return this.panelTab == 4 ? this.handleQueuePanelClick(var14, var12) : this.handleHubPanelClick(var14, var12, this.channelForTab());
+               if (this.leftTab == 0) {
+                  float var42 = this.px + 14.0F;
+                  float var4 = this.playlistRowY();
+                  float var49 = var46 - 20.0F;
+                  float var3 = Math.min(48.0F, var49 * 0.3F);
+                  float var53 = var49 - var3 - 4.0F;
+                  if (Ui.inside(var14, var12, var42, var4, var53, 14.5F)) {
+                     this.pickPlaylistOpen = !this.pickPlaylistOpen;
+                     UiSounds.play(UiSounds.CLICK, 1.15F);
+                     return true;
+                  }
+
+                  if (Ui.inside(var14, var12, var42 + var53 + 4.0F, var4, var3, 14.5F)) {
+                     PlaylistManager.get().addCurrentTrack(PlaylistManager.get().selectedPlaylistId());
+                     this.pickPlaylistOpen = false;
+                     UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                     return true;
+                  }
+               }
+
+               if (this.leftTab == 0) {
+                  if (var17 != null && var17.durationMs > 0L && Ui.inside(var14, var12, this.barX - 4.0F, this.barY - 7.0F, this.barW + 8.0F, 14.0F)) {
+                     this.seeking = true;
+                     this.seekFrac = (float)Math.max(0.0, Math.min(1.0, (var14 - this.barX) / this.barW));
+                     UiSounds.play(UiSounds.CLICK, 1.2F);
+                     return true;
+                  }
+
+                  if (var17 != null && Ui.inside(var14, var12, this.tbX, this.tbY, this.tbW, this.tbH)) {
+                     this.editing = true;
+                     this.timeText = "";
+                     UiSounds.play(UiSounds.CLICK, 1.2F);
+                     return true;
+                  }
+
+                  for (int var45 = 0; var45 < 2; var45++) {
+                     if (var17 != null && Ui.inside(var14, var12, var45 == 0 ? this.mX : this.pX, this.tbY, this.jW, this.tbH)) {
+                        long var50 = Math.max(0L, var16.positionRaw() + (var45 == 0 ? -10000 : 10000));
+                        if (var17.durationMs > 0L) {
+                           var50 = Math.min(var50, var17.durationMs - 500L);
+                        }
+
+                        this.jump(var50);
+                        UiSounds.play(UiSounds.CLICK, var45 == 0 ? 1.05F : 1.2F);
+                        return true;
+                     }
+                  }
+
+                  if (Ui.inside(var14, var12, this.iconX - 7.0F, this.vY - 7.0F, 14.0F, 14.0F)) {
+                     AppVolume.toggleMute();
+                     UiSounds.play(UiSounds.CLICK, 1.1F);
+                     return true;
+                  }
+
+                  if (this.volShown >= 0.0F && Ui.inside(var14, var12, this.vX - 4.0F, this.vY - 7.0F, this.vW + 34.0F, 14.0F)) {
+                     this.volDrag = true;
+                     this.volShown = (float)Math.max(0.0, Math.min(1.0, (var14 - this.vX) / this.vW));
+                     AppVolume.set(this.volShown);
+                     UiSounds.play(UiSounds.SLIDER, 1.0F);
+                     return true;
+                  }
+
+                  float var43 = this.ctlMid;
+                  float var41 = this.ctlY;
+                  if (Ui.inside(var14, var12, var43 - 72.0F - 10.0F, var41 - 10.0F, 20.0F, 20.0F)) {
+                     this.btnPress[4] = 1.0F;
+                     UiSounds.play(UiSounds.CLICK, 1.15F);
+                     if (NativeAudioPlayer.get().isActive()) {
+                        NativeAudioPlayer.get().toggleShuffle();
+                     } else {
+                        SpotifyWeb.toggleShuffle(null);
+                     }
+
+                     return true;
+                  }
+
+                  if (Ui.inside(var14, var12, var43 + 72.0F - 10.0F, var41 - 10.0F, 20.0F, 20.0F)) {
+                     this.btnPress[3] = 1.0F;
+                     UiSounds.play(UiSounds.CLICK, 1.15F);
+                     var16.cycleRepeat();
+                     return true;
+                  }
+
+                  this.transportCoords[0][0] = var43 - 40.0F;
+                  this.transportCoords[1][0] = var43;
+                  this.transportCoords[2][0] = var43 + 40.0F;
+
+                  for (int var51 = 0; var51 < 3; var51++) {
+                     double var54 = var14 - this.transportCoords[var51][0];
+                     double var56 = var12 - var41;
+                     float var57 = this.transportCoords[var51][1] + 2.0F;
+                     if (!(var54 * var54 + var56 * var56 > var57 * var57)) {
+                        this.btnPress[var51] = 1.0F;
+                        UiSounds.play(UiSounds.CLICK, var51 == 1 ? 1.0F : 1.15F);
+                        if (var51 == 0) {
+                           var16.previous();
+                        } else if (var51 == 1) {
+                           var16.playPause();
+                        } else {
+                           var16.next();
+                        }
+
+                        return true;
+                     }
+                  }
+               }
+
+               if (this.panelTab == 0) {
+                  if (this.handleLyricsSyncBarClick(var14, var12, var16, var17)) {
+                     return true;
+                  }
+
+                  Lyrics var52 = var16.lyrics();
+                  float var44 = this.ly + 26.0F + 20.0F;
+                  if (var52 != null && Ui.inside(var14, var12, this.lx, var44, this.lw, this.lh - 26.0F - 20.0F) && this.lineY.length == var52.lines.size() + 1
+                     )
+                   {
+                     for (int var55 = 0; var55 < var52.lines.size(); var55++) {
+                        float var40 = var44 + 12.0F + this.lineY[var55] - this.scroll;
+                        if (!(var12 < var40 - 2.0F) && !(var12 >= var40 + this.lineY[var55 + 1] - this.lineY[var55])) {
+                           var16.seek(Math.max(0L, var52.lines.get(var55).start));
+                           this.lastUserScroll = -10.0;
+                           UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                           return true;
+                        }
+                     }
+                  }
+               }
+
+               return super.mouseClicked(var1, var2);
+            }
+         } else if (this.panelTab == 1 && this.spotifyAccountSubmode) {
+            return this.handleSpotifySubPanelClick(var14, var12);
+         } else {
+            return this.panelTab == 4 ? this.handleQueuePanelClick(var14, var12) : this.handleHubPanelClick(var14, var12, this.channelForTab());
+         }
       }
    }
 
    private boolean handlePlaylistPickerClick(double var1, double var3, float var5, float var6, float var7, float var8) {
       if (!Ui.inside(var1, var3, var5, var6, var7, var8)) {
          return false;
-      }
-
-      if (Ui.inside(var1, var3, var5 + var7 - 18.0F, var6 + 3.0F, 15.0F, 13.0F)) {
+      } else if (Ui.inside(var1, var3, var5 + var7 - 18.0F, var6 + 3.0F, 15.0F, 13.0F)) {
          this.pickPlaylistOpen = false;
          UiSounds.play(UiSounds.CLICK, 0.95F);
          return true;
-      }
-
-      float var9 = var6 + var8 - 18.0F;
-      if (Ui.inside(var1, var3, var5 + 5.0F, var9, var7 - 10.0F, 14.0F)) {
-         PlaylistManager.Playlist var16 = PlaylistManager.get().createPlaylist("");
-         PlaylistManager.get().addCurrentTrack(var16.id);
-         this.pickPlaylistOpen = false;
-         UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-         return true;
-      }
-
-      List var10 = PlaylistManager.get().playlists();
-      float var11 = var6 + 20.0F;
-      float var12 = Math.max(24.0F, var8 - 42.0F);
-      float var13 = 16.0F;
-
-      for (int var14 = 0; var14 < var10.size(); var14++) {
-         float var15 = var11 + var14 * (var13 + 2.0F) - this.plPickScroll;
-         if (!(var15 + var13 < var11) && !(var15 > var11 + var12) && Ui.inside(var1, var3, var5 + 5.0F, var15, var7 - 10.0F, var13)) {
-            PlaylistManager.get().addCurrentTrack(((PlaylistManager.Playlist)var10.get(var14)).id);
+      } else {
+         float var9 = var6 + var8 - 18.0F;
+         if (Ui.inside(var1, var3, var5 + 5.0F, var9, var7 - 10.0F, 14.0F)) {
+            PlaylistManager.Playlist var16 = PlaylistManager.get().createPlaylist("");
+            PlaylistManager.get().addCurrentTrack(var16.id);
             this.pickPlaylistOpen = false;
             UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
             return true;
+         } else {
+            List var10 = PlaylistManager.get().playlists();
+            float var11 = var6 + 20.0F;
+            float var12 = Math.max(24.0F, var8 - 42.0F);
+            float var13 = 16.0F;
+
+            for (int var14 = 0; var14 < var10.size(); var14++) {
+               float var15 = var11 + var14 * (var13 + 2.0F) - this.plPickScroll;
+               if (!(var15 + var13 < var11) && !(var15 > var11 + var12) && Ui.inside(var1, var3, var5 + 5.0F, var15, var7 - 10.0F, var13)) {
+                  PlaylistManager.get().addCurrentTrack(((PlaylistManager.Playlist)var10.get(var14)).id);
+                  this.pickPlaylistOpen = false;
+                  UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                  return true;
+               }
+            }
+
+            return true;
          }
       }
-
-      return true;
    }
 
    private boolean handleLeftPlaylistClick(double var1, double var3, float var5) {
@@ -2705,130 +2695,53 @@ public class PlayerScreen extends class_437 {
          this.plNameFocused = true;
          UiSounds.play(UiSounds.CLICK, 1.15F);
          return true;
-      }
-
-      if (Ui.inside(var1, var3, var6 + var12 + 4.0F, var7, var11, 16.0F)) {
+      } else if (Ui.inside(var1, var3, var6 + var12 + 4.0F, var7, var11, 16.0F)) {
          var10.createPlaylist(this.plNewName);
          this.plNewName = "";
          this.plNameFocused = false;
          this.plTrackScroll = 0.0F;
          UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
          return true;
-      }
-
-      float var13 = var7 + 18.0F;
-      int var14 = this.hitGenreStrip(var1, var3, var6, var13, var8, 13.0F, 4.7F);
-      if (var14 >= 0) {
-         this.plGenreIdx = var14;
-         this.plListScroll = 0.0F;
-         this.plTrackScroll = 0.0F;
-         UiSounds.play(UiSounds.TAB, 1.08F);
-         return true;
-      }
-
-      List var15 = this.filteredPlaylists(var10.playlists());
-      float var16 = var7 + 33.0F;
-      float var17 = 42.0F;
-      if (Ui.inside(var1, var3, var6, var16, var8, var17)) {
-         float var37 = 15.5F;
-
-         for (int var38 = 0; var38 < var15.size(); var38++) {
-            float var39 = var16 + 3.0F + var38 * (var37 + 2.0F) - this.plListScroll;
-            if (!(var39 + var37 < var16) && !(var39 > var16 + var17)) {
-               float var40 = 14.0F;
-               float var41 = var8 - var40 - 8.0F;
-               float var42 = 26.0F;
-               float var43 = var6 + var41 - var42 - 2.0F;
-               if (Ui.inside(var1, var3, var6 + 5.0F + var41, var39, var40, var37)) {
-                  var10.deletePlaylist(((PlaylistManager.Playlist)var15.get(var38)).id);
-                  this.plTrackScroll = 0.0F;
-                  UiSounds.play(UiSounds.CLICK, 0.9F);
-                  return true;
-               }
-
-               if (Ui.inside(var1, var3, var43, var39 + 1.0F, var42, var37 - 2.0F)) {
-                  var10.cyclePlaylistGenre(((PlaylistManager.Playlist)var15.get(var38)).id);
-                  UiSounds.play(UiSounds.CLICK, 1.12F);
-                  return true;
-               }
-
-               if (Ui.inside(var1, var3, var6 + 3.0F, var39, var41, var37)) {
-                  var10.selectPlaylist(((PlaylistManager.Playlist)var15.get(var38)).id);
-                  this.plTrackScroll = 0.0F;
-                  UiSounds.play(UiSounds.TAB, 1.1F);
-                  return true;
-               }
-            }
-         }
-
-         return true;
       } else {
-         float var18 = var16 + var17 + 3.0F;
-         float var19 = 15.5F;
-         float var20 = var8 * 0.44F;
-         float var21 = 28.0F;
-         float var22 = var8 - var20 - var21 - 6.0F;
-         PlaylistManager.Playlist var23 = var10.selectedPlaylist();
-         if (Ui.inside(var1, var3, var6, var18, var20, var19)) {
-            if (var23 != null) {
-               var10.playPlaylist(var23.id, 0);
-               UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-            }
-
-            return true;
-         } else if (Ui.inside(var1, var3, var6 + var20 + 3.0F, var18, var21, var19)) {
-            if (NativeAudioPlayer.get().isActive()) {
-               NativeAudioPlayer.get().toggleShuffle();
-            } else {
-               SpotifyWeb.toggleShuffle(null);
-            }
-
-            UiSounds.play(UiSounds.CLICK, 1.15F);
+         float var13 = var7 + 18.0F;
+         int var14 = this.hitGenreStrip(var1, var3, var6, var13, var8, 13.0F, 4.7F);
+         if (var14 >= 0) {
+            this.plGenreIdx = var14;
+            this.plListScroll = 0.0F;
+            this.plTrackScroll = 0.0F;
+            UiSounds.play(UiSounds.TAB, 1.08F);
             return true;
          } else {
-            if (Ui.inside(var1, var3, var6 + var20 + var21 + 6.0F, var18, var22, var19)) {
-               MediaManager.get().cycleRepeat();
-               UiSounds.play(UiSounds.CLICK, 1.15F);
-               return true;
-            }
+            List var15 = this.filteredPlaylists(var10.playlists());
+            float var16 = var7 + 33.0F;
+            float var17 = 42.0F;
+            if (Ui.inside(var1, var3, var6, var16, var8, var17)) {
+               float var37 = 15.5F;
 
-            float var24 = var18 + var19 + 4.0F;
-            if (var23 != null && Ui.inside(var1, var3, var6 + var8 - 30.0F, var24 - 2.0F, 30.0F, 11.0F)) {
-               var10.cyclePlaylistGenre(var23.id);
-               UiSounds.play(UiSounds.CLICK, 1.12F);
-               return true;
-            }
-
-            float var25 = var24 + 10.5F;
-            float var26 = var7 + var9 - 25.0F;
-            float var27 = Math.max(30.0F, var26 - var25 - 3.0F);
-            List var28 = var23 != null ? this.filteredPlaylistTrackIndices(var23) : List.of();
-            if (var23 != null && Ui.inside(var1, var3, var6, var25, var8, var27)) {
-               float var44 = 21.0F;
-
-               for (int var45 = 0; var45 < var28.size(); var45++) {
-                  int var46 = (Integer)var28.get(var45);
-                  float var32 = var25 + 3.0F + var45 * (var44 + 2.0F) - this.plTrackScroll;
-                  if (!(var32 + var44 < var25) && !(var32 > var25 + var27)) {
-                     float var33 = 14.0F;
-                     float var34 = var8 - var33 - 8.0F;
-                     float var35 = 25.0F;
-                     float var36 = var6 + 3.0F + var34 - var35 - 2.0F;
-                     if (Ui.inside(var1, var3, var6 + 5.0F + var34, var32, var33, var44)) {
-                        var10.removeTrack(var23.id, var46);
-                        UiSounds.play(UiSounds.CLICK, 0.95F);
+               for (int var38 = 0; var38 < var15.size(); var38++) {
+                  float var39 = var16 + 3.0F + var38 * (var37 + 2.0F) - this.plListScroll;
+                  if (!(var39 + var37 < var16) && !(var39 > var16 + var17)) {
+                     float var40 = 14.0F;
+                     float var41 = var8 - var40 - 8.0F;
+                     float var42 = 26.0F;
+                     float var43 = var6 + var41 - var42 - 2.0F;
+                     if (Ui.inside(var1, var3, var6 + 5.0F + var41, var39, var40, var37)) {
+                        var10.deletePlaylist(((PlaylistManager.Playlist)var15.get(var38)).id);
+                        this.plTrackScroll = 0.0F;
+                        UiSounds.play(UiSounds.CLICK, 0.9F);
                         return true;
                      }
 
-                     if (Ui.inside(var1, var3, var36, var32 + 2.0F, var35, var44 - 4.0F)) {
-                        var10.cycleTrackGenre(var23.id, var46);
+                     if (Ui.inside(var1, var3, var43, var39 + 1.0F, var42, var37 - 2.0F)) {
+                        var10.cyclePlaylistGenre(((PlaylistManager.Playlist)var15.get(var38)).id);
                         UiSounds.play(UiSounds.CLICK, 1.12F);
                         return true;
                      }
 
-                     if (Ui.inside(var1, var3, var6 + 3.0F, var32, var34, var44)) {
-                        var10.playPlaylist(var23.id, var46);
-                        UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                     if (Ui.inside(var1, var3, var6 + 3.0F, var39, var41, var37)) {
+                        var10.selectPlaylist(((PlaylistManager.Playlist)var15.get(var38)).id);
+                        this.plTrackScroll = 0.0F;
+                        UiSounds.play(UiSounds.TAB, 1.1F);
                         return true;
                      }
                   }
@@ -2836,30 +2749,103 @@ public class PlayerScreen extends class_437 {
 
                return true;
             } else {
-               float var29 = (var8 - 9.0F) / 4.0F;
+               float var18 = var16 + var17 + 3.0F;
+               float var19 = 15.5F;
+               float var20 = var8 * 0.44F;
+               float var21 = 28.0F;
+               float var22 = var8 - var20 - var21 - 6.0F;
+               PlaylistManager.Playlist var23 = var10.selectedPlaylist();
+               if (Ui.inside(var1, var3, var6, var18, var20, var19)) {
+                  if (var23 != null) {
+                     var10.playPlaylist(var23.id, 0);
+                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                  }
 
-               for (int var30 = 0; var30 < 4; var30++) {
-                  float var31 = var6 + var30 * (var29 + 3.0F);
-                  if (Ui.inside(var1, var3, var31, var26, var29, 13.5F)) {
-                     if (var30 == 0) {
-                        MediaManager.get().previous();
-                        UiSounds.play(UiSounds.CLICK, 1.05F);
-                     } else if (var30 == 1) {
-                        MediaManager.get().playPause();
-                        UiSounds.play(UiSounds.CLICK, 1.0F);
-                     } else if (var30 == 2) {
-                        MediaManager.get().next();
-                        UiSounds.play(UiSounds.CLICK, 1.15F);
-                     } else {
-                        var10.addCurrentTrack(var23 != null ? var23.id : null);
-                        UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-                     }
+                  return true;
+               } else if (Ui.inside(var1, var3, var6 + var20 + 3.0F, var18, var21, var19)) {
+                  if (NativeAudioPlayer.get().isActive()) {
+                     NativeAudioPlayer.get().toggleShuffle();
+                  } else {
+                     SpotifyWeb.toggleShuffle(null);
+                  }
 
+                  UiSounds.play(UiSounds.CLICK, 1.15F);
+                  return true;
+               } else if (Ui.inside(var1, var3, var6 + var20 + var21 + 6.0F, var18, var22, var19)) {
+                  MediaManager.get().cycleRepeat();
+                  UiSounds.play(UiSounds.CLICK, 1.15F);
+                  return true;
+               } else {
+                  float var24 = var18 + var19 + 4.0F;
+                  if (var23 != null && Ui.inside(var1, var3, var6 + var8 - 30.0F, var24 - 2.0F, 30.0F, 11.0F)) {
+                     var10.cyclePlaylistGenre(var23.id);
+                     UiSounds.play(UiSounds.CLICK, 1.12F);
                      return true;
+                  } else {
+                     float var25 = var24 + 10.5F;
+                     float var26 = var7 + var9 - 25.0F;
+                     float var27 = Math.max(30.0F, var26 - var25 - 3.0F);
+                     List var28 = var23 != null ? this.filteredPlaylistTrackIndices(var23) : List.of();
+                     if (var23 != null && Ui.inside(var1, var3, var6, var25, var8, var27)) {
+                        float var44 = 21.0F;
+
+                        for (int var45 = 0; var45 < var28.size(); var45++) {
+                           int var46 = (Integer)var28.get(var45);
+                           float var32 = var25 + 3.0F + var45 * (var44 + 2.0F) - this.plTrackScroll;
+                           if (!(var32 + var44 < var25) && !(var32 > var25 + var27)) {
+                              float var33 = 14.0F;
+                              float var34 = var8 - var33 - 8.0F;
+                              float var35 = 25.0F;
+                              float var36 = var6 + 3.0F + var34 - var35 - 2.0F;
+                              if (Ui.inside(var1, var3, var6 + 5.0F + var34, var32, var33, var44)) {
+                                 var10.removeTrack(var23.id, var46);
+                                 UiSounds.play(UiSounds.CLICK, 0.95F);
+                                 return true;
+                              }
+
+                              if (Ui.inside(var1, var3, var36, var32 + 2.0F, var35, var44 - 4.0F)) {
+                                 var10.cycleTrackGenre(var23.id, var46);
+                                 UiSounds.play(UiSounds.CLICK, 1.12F);
+                                 return true;
+                              }
+
+                              if (Ui.inside(var1, var3, var6 + 3.0F, var32, var34, var44)) {
+                                 var10.playPlaylist(var23.id, var46);
+                                 UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                                 return true;
+                              }
+                           }
+                        }
+
+                        return true;
+                     } else {
+                        float var29 = (var8 - 9.0F) / 4.0F;
+
+                        for (int var30 = 0; var30 < 4; var30++) {
+                           float var31 = var6 + var30 * (var29 + 3.0F);
+                           if (Ui.inside(var1, var3, var31, var26, var29, 13.5F)) {
+                              if (var30 == 0) {
+                                 MediaManager.get().previous();
+                                 UiSounds.play(UiSounds.CLICK, 1.05F);
+                              } else if (var30 == 1) {
+                                 MediaManager.get().playPause();
+                                 UiSounds.play(UiSounds.CLICK, 1.0F);
+                              } else if (var30 == 2) {
+                                 MediaManager.get().next();
+                                 UiSounds.play(UiSounds.CLICK, 1.15F);
+                              } else {
+                                 var10.addCurrentTrack(var23 != null ? var23.id : null);
+                                 UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                              }
+
+                              return true;
+                           }
+                        }
+
+                        return true;
+                     }
                   }
                }
-
-               return true;
             }
          }
       }
@@ -2877,17 +2863,13 @@ public class PlayerScreen extends class_437 {
          this.searchFocused = true;
          UiSounds.play(UiSounds.CLICK, 1.15F);
          return true;
-      }
-
-      if (Ui.inside(var1, var3, var7 + var12 + 4.0F, var8, var10, var13)) {
+      } else if (Ui.inside(var1, var3, var7 + var12 + 4.0F, var8, var10, var13)) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
          this.triggerHubSearch();
          return true;
-      }
-
-      if (Ui.inside(var1, var3, var7 + var12 + var10 + 8.0F, var8, var11, var13)) {
+      } else if (Ui.inside(var1, var3, var7 + var12 + var10 + 8.0F, var8, var11, var13)) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
-         String var23 = class_310.method_1551().field_1774.method_1460();
+         String var23 = Minecraft.getInstance().keyboardHandler.getClipboard();
          if (var23 != null && !var23.trim().isEmpty()) {
             this.searchText = var23.trim().replaceAll("[\\r\\n]", "");
             this.triggerHubSearch();
@@ -2998,76 +2980,76 @@ public class PlayerScreen extends class_437 {
          List var11 = this.filteredHubTracks(var5);
          if (var11.isEmpty()) {
             return true;
-         }
-
-         float var12 = Math.max(24.0F, var10 - var9);
-         float var13 = this.getHubMaxScroll(var5, var12);
-         float var14 = var13 > 1.0F ? 5.0F : 0.0F;
-         float var15 = var8 - var14;
-         float var16 = 26.0F;
-         float var17 = 29.0F;
-         boolean var18 = var5 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && NativeMusicHub.hasMore(var5);
-         boolean var19 = var5 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && NativeMusicHub.loadingMore(var5);
-         if (var18 && !var19 && Ui.inside(var1, var3, var7, var9 + var11.size() * var17 - this.hubScroll, var15, 21.0F)) {
-            UiSounds.play(UiSounds.CLICK, 1.1F);
-            NativeMusicHub.loadMore(var5, null);
-            return true;
-         }
-
-         int var21 = (int)Math.floor((var3 - var9 + this.hubScroll) / var17);
-         if (var21 >= 0 && var21 < var11.size()) {
-            float var22 = var9 + var21 * var17 - this.hubScroll;
-            if (!(var3 < var22) && !(var3 > var22 + var16)) {
-               NativeAudioPlayer.NativeTrack var23 = (NativeAudioPlayer.NativeTrack)var11.get(var21);
-               boolean var24 = var5 != NativeMusicHub.Channel.LOCAL;
-               float var25 = 22.0F;
-               float var26 = var24 ? 20.0F : 0.0F;
-               float var27 = 21.0F;
-               float var28 = 20.0F;
-               float var29 = var15 - var25 - var28 - var27 - (var24 ? var26 + 12.0F : 9.0F);
-               float var30 = var7 + var29 + 3.0F;
-               float var31 = var30 + var28 + 3.0F;
-               float var32 = var31 + var27 + 3.0F;
-               float var33 = var24 ? var32 + var26 + 3.0F : var31 + var27 + 3.0F;
-               if (Ui.inside(var1, var3, var33, var22, var25, var16)) {
-                  UiSounds.play(UiSounds.CLICK, 1.1F);
-                  NativeMusicHub.openInExternalApp(var23);
-                  return true;
-               } else if (var24 && Ui.inside(var1, var3, var32, var22, var26, var16)) {
-                  UiSounds.play(UiSounds.CLICK, 1.15F);
-                  LyricsZymuDownloader.download(var23);
-                  return true;
-               } else if (Ui.inside(var1, var3, var31, var22, var27, var16)) {
-                  UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-                  PlaylistManager.get().addTrack(PlaylistManager.get().selectedPlaylistId(), var23);
-                  return true;
-               } else if (Ui.inside(var1, var3, var30, var22, var28, var16)) {
-                  UiSounds.play(UiSounds.CLICK, 1.15F);
-                  NativeAudioPlayer.get().enqueue(var23);
-                  this.lastQCheckMs = 0L;
-                  return true;
-               } else {
-                  float var35 = 28.0F;
-                  float var36 = var7 + var29 - var35 - 4.0F;
-                  if (Ui.inside(var1, var3, var36 - 2.0F, var22, var35 + 4.0F, var16)) {
-                     String var37 = TitleCleaner.nextGenre(var23.genre);
-                     var23.setGenre(var37);
-                     PlaylistManager.get().setStatusNotice(var23.title + " \u00b7 Genre: " + var37);
-                     UiSounds.play(UiSounds.CLICK, 1.12F);
-                     return true;
-                  } else if (Ui.inside(var1, var3, var7, var22, var29, var16)) {
-                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-                     NativeMusicHub.play(var23, var5);
-                     return true;
+         } else {
+            float var12 = Math.max(24.0F, var10 - var9);
+            float var13 = this.getHubMaxScroll(var5, var12);
+            float var14 = var13 > 1.0F ? 5.0F : 0.0F;
+            float var15 = var8 - var14;
+            float var16 = 26.0F;
+            float var17 = 29.0F;
+            boolean var18 = var5 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && NativeMusicHub.hasMore(var5);
+            boolean var19 = var5 != NativeMusicHub.Channel.LOCAL && this.hubGenreIdx == 0 && NativeMusicHub.loadingMore(var5);
+            if (var18 && !var19 && Ui.inside(var1, var3, var7, var9 + var11.size() * var17 - this.hubScroll, var15, 21.0F)) {
+               UiSounds.play(UiSounds.CLICK, 1.1F);
+               NativeMusicHub.loadMore(var5, null);
+               return true;
+            } else {
+               int var21 = (int)Math.floor((var3 - var9 + this.hubScroll) / var17);
+               if (var21 >= 0 && var21 < var11.size()) {
+                  float var22 = var9 + var21 * var17 - this.hubScroll;
+                  if (!(var3 < var22) && !(var3 > var22 + var16)) {
+                     NativeAudioPlayer.NativeTrack var23 = (NativeAudioPlayer.NativeTrack)var11.get(var21);
+                     boolean var24 = var5 != NativeMusicHub.Channel.LOCAL;
+                     float var25 = 22.0F;
+                     float var26 = var24 ? 20.0F : 0.0F;
+                     float var27 = 21.0F;
+                     float var28 = 20.0F;
+                     float var29 = var15 - var25 - var28 - var27 - (var24 ? var26 + 12.0F : 9.0F);
+                     float var30 = var7 + var29 + 3.0F;
+                     float var31 = var30 + var28 + 3.0F;
+                     float var32 = var31 + var27 + 3.0F;
+                     float var33 = var24 ? var32 + var26 + 3.0F : var31 + var27 + 3.0F;
+                     if (Ui.inside(var1, var3, var33, var22, var25, var16)) {
+                        UiSounds.play(UiSounds.CLICK, 1.1F);
+                        NativeMusicHub.openInExternalApp(var23);
+                        return true;
+                     } else if (var24 && Ui.inside(var1, var3, var32, var22, var26, var16)) {
+                        UiSounds.play(UiSounds.CLICK, 1.15F);
+                        LyricsZymuDownloader.download(var23);
+                        return true;
+                     } else if (Ui.inside(var1, var3, var31, var22, var27, var16)) {
+                        UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+                        PlaylistManager.get().addTrack(PlaylistManager.get().selectedPlaylistId(), var23);
+                        return true;
+                     } else if (Ui.inside(var1, var3, var30, var22, var28, var16)) {
+                        UiSounds.play(UiSounds.CLICK, 1.15F);
+                        NativeAudioPlayer.get().enqueue(var23);
+                        this.lastQCheckMs = 0L;
+                        return true;
+                     } else {
+                        float var35 = 28.0F;
+                        float var36 = var7 + var29 - var35 - 4.0F;
+                        if (Ui.inside(var1, var3, var36 - 2.0F, var22, var35 + 4.0F, var16)) {
+                           String var37 = TitleCleaner.nextGenre(var23.genre);
+                           var23.setGenre(var37);
+                           PlaylistManager.get().setStatusNotice(var23.title + " \u00b7 Genre: " + var37);
+                           UiSounds.play(UiSounds.CLICK, 1.12F);
+                           return true;
+                        } else if (Ui.inside(var1, var3, var7, var22, var29, var16)) {
+                           UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                           NativeMusicHub.play(var23, var5);
+                           return true;
+                        } else {
+                           return true;
+                        }
+                     }
                   } else {
                      return true;
                   }
+               } else {
+                  return true;
                }
-            } else {
-               return true;
             }
-         } else {
-            return true;
          }
       } else {
          return false;
@@ -3227,42 +3209,42 @@ public class PlayerScreen extends class_437 {
             List var13 = this.filteredSpotifySubItems();
             if (var13.isEmpty()) {
                return true;
-            }
-
-            int var14 = (int)Math.floor((var3 - var7 + this.spotifySubScroll) / 28.0);
-            if (var14 >= 0 && var14 < var13.size()) {
-               SpotifyWeb.Item var15 = (SpotifyWeb.Item)var13.get(var14);
-               float var16 = var7 + var14 * 28.0F - this.spotifySubScroll;
-               float var17 = 25.0F;
-               if (!(var3 < var16) && !(var3 > var16 + var17)) {
-                  float var18 = var15.isContext() ? 0.0F : 24.0F;
-                  float var19 = var11 - (var18 > 0.0F ? var18 + 3.0F : 0.0F);
-                  if (var18 > 0.0F && Ui.inside(var1, var3, var5 + var11 - var18, var16, var18, var17)) {
-                     UiSounds.play(UiSounds.CLICK, 1.15F);
-                     SpotifyWeb.queueItem(var15, null);
-                     return true;
-                  } else {
-                     float var20 = 28.0F;
-                     float var21 = var5 + var19 - var20 - 5.0F;
-                     if (Ui.inside(var1, var3, var21 - 2.0F, var16, var20 + 5.0F, var17)) {
-                        String var22 = TitleCleaner.nextGenre(var15.genre);
-                        var15.setGenre(var22);
-                        PlaylistManager.get().setStatusNotice(var15.title + " \u00b7 Genre: " + var22);
-                        UiSounds.play(UiSounds.CLICK, 1.12F);
-                        return true;
-                     } else if (Ui.inside(var1, var3, var5, var16, var19, var17)) {
-                        UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-                        SpotifyWeb.playItem(var15, null);
+            } else {
+               int var14 = (int)Math.floor((var3 - var7 + this.spotifySubScroll) / 28.0);
+               if (var14 >= 0 && var14 < var13.size()) {
+                  SpotifyWeb.Item var15 = (SpotifyWeb.Item)var13.get(var14);
+                  float var16 = var7 + var14 * 28.0F - this.spotifySubScroll;
+                  float var17 = 25.0F;
+                  if (!(var3 < var16) && !(var3 > var16 + var17)) {
+                     float var18 = var15.isContext() ? 0.0F : 24.0F;
+                     float var19 = var11 - (var18 > 0.0F ? var18 + 3.0F : 0.0F);
+                     if (var18 > 0.0F && Ui.inside(var1, var3, var5 + var11 - var18, var16, var18, var17)) {
+                        UiSounds.play(UiSounds.CLICK, 1.15F);
+                        SpotifyWeb.queueItem(var15, null);
                         return true;
                      } else {
-                        return true;
+                        float var20 = 28.0F;
+                        float var21 = var5 + var19 - var20 - 5.0F;
+                        if (Ui.inside(var1, var3, var21 - 2.0F, var16, var20 + 5.0F, var17)) {
+                           String var22 = TitleCleaner.nextGenre(var15.genre);
+                           var15.setGenre(var22);
+                           PlaylistManager.get().setStatusNotice(var15.title + " \u00b7 Genre: " + var22);
+                           UiSounds.play(UiSounds.CLICK, 1.12F);
+                           return true;
+                        } else if (Ui.inside(var1, var3, var5, var16, var19, var17)) {
+                           UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                           SpotifyWeb.playItem(var15, null);
+                           return true;
+                        } else {
+                           return true;
+                        }
                      }
+                  } else {
+                     return true;
                   }
                } else {
                   return true;
                }
-            } else {
-               return true;
             }
          }
       } else {
@@ -3286,43 +3268,41 @@ public class PlayerScreen extends class_437 {
    private static long parseTime(String var0) {
       if ((var0 = var0.trim().replace('.', ':').replace(' ', ':')).isEmpty()) {
          return -1L;
-      }
+      } else {
+         try {
+            String[] var1 = var0.split(":");
+            long var2 = 0L;
 
-      try {
-         String[] var1 = var0.split(":");
-         long var2 = 0L;
+            for (String var7 : var1) {
+               var2 = var2 * 60L + (var7.isEmpty() ? 0L : Long.parseLong(var7));
+            }
 
-         for (String var7 : var1) {
-            var2 = var2 * 60L + (var7.isEmpty() ? 0L : Long.parseLong(var7));
+            return var2 * 1000L;
+         } catch (NumberFormatException var8) {
+            return -1L;
          }
-
-         return var2 * 1000L;
-      } catch (NumberFormatException var8) {
-         return -1L;
       }
    }
 
-   public boolean method_25400(class_11905 var1) {
+   public boolean charTyped(CharacterEvent var1) {
       if (this.plNameFocused) {
-         String var4 = var1.method_74226();
+         String var4 = var1.codepointAsString();
          if (!var4.isEmpty() && !Character.isISOControl(var4.charAt(0)) && this.plNewName.length() < 40) {
             this.plNewName = this.plNewName + var4;
          }
 
          return true;
       } else if (this.searchFocused) {
-         String var3 = var1.method_74226();
+         String var3 = var1.codepointAsString();
          if (!var3.isEmpty() && !Character.isISOControl(var3.charAt(0)) && this.searchText.length() < 80) {
             this.searchText = this.searchText + var3;
          }
 
          return true;
+      } else if (!this.editing) {
+         return super.charTyped(var1);
       } else {
-         if (!this.editing) {
-            return super.method_25400(var1);
-         }
-
-         String var2 = var1.method_74226();
+         String var2 = var1.codepointAsString();
          if (var2.length() == 1 && (Character.isDigit(var2.charAt(0)) || var2.charAt(0) == ':' || var2.charAt(0) == '.') && this.timeText.length() < 8) {
             this.timeText = this.timeText + var2;
             UiSounds.play(UiSounds.SLIDER, 1.3F);
@@ -3336,19 +3316,17 @@ public class PlayerScreen extends class_437 {
       float var2 = this.rightListBottom();
       if (var1 == 100) {
          return this.getSpotifySubMaxScroll(Math.max(24.0F, var2 - this.spotifySubListTop()));
-      }
-
-      if (var1 == 4) {
+      } else if (var1 == 4) {
          return this.getQueueMaxScroll(Math.max(24.0F, var2 - this.queueListTop()));
+      } else {
+         NativeMusicHub.Channel var3 = var1 == 1 ? NativeMusicHub.Channel.SPOTIFY : (var1 == 2 ? NativeMusicHub.Channel.YTMUSIC : NativeMusicHub.Channel.LOCAL);
+         return this.getHubMaxScroll(var3, Math.max(24.0F, var2 - this.hubListTop()));
       }
-
-      NativeMusicHub.Channel var3 = var1 == 1 ? NativeMusicHub.Channel.SPOTIFY : (var1 == 2 ? NativeMusicHub.Channel.YTMUSIC : NativeMusicHub.Channel.LOCAL);
-      return this.getHubMaxScroll(var3, Math.max(24.0F, var2 - this.hubListTop()));
    }
 
-   public boolean method_25403(class_11909 var1, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
       if (this.volDrag) {
-         float var11 = (float)Math.max(0.0, Math.min(1.0, (var1.comp_4798() - this.vX) / this.vW));
+         float var11 = (float)Math.max(0.0, Math.min(1.0, (var1.x() - this.vX) / this.vW));
          if (Math.abs(var11 - this.volShown) > 0.01F) {
             this.volShown = var11;
             AppVolume.set(var11);
@@ -3357,7 +3335,7 @@ public class PlayerScreen extends class_437 {
 
          return true;
       } else if (this.seeking) {
-         float var10 = (float)Math.max(0.0, Math.min(1.0, (var1.comp_4798() - this.barX) / this.barW));
+         float var10 = (float)Math.max(0.0, Math.min(1.0, (var1.x() - this.barX) / this.barW));
          if (Math.abs(var10 - this.seekFrac) > 0.004F) {
             UiSounds.play(UiSounds.SLIDER, 0.9F + var10 * 0.4F);
          }
@@ -3365,14 +3343,14 @@ public class PlayerScreen extends class_437 {
          this.seekFrac = var10;
          return true;
       } else if (this.hubDragActive) {
-         double var6 = Math.hypot(var1.comp_4798() - this.hubDragStartX, var1.comp_4799() - this.hubDragStartY);
+         double var6 = Math.hypot(var1.x() - this.hubDragStartX, var1.y() - this.hubDragStartY);
          if (var6 > 4.0) {
             this.hubDragMoved = true;
          }
 
          if (this.hubDragMoved) {
             float var8 = this.maxRightScrollForPanel(this.hubDragPanel);
-            float var9 = Math.max(0.0F, Math.min(var8, this.hubDragLastScroll - (float)(var1.comp_4799() - this.hubDragStartY)));
+            float var9 = Math.max(0.0F, Math.min(var8, this.hubDragLastScroll - (float)(var1.y() - this.hubDragStartY)));
             if (this.hubDragPanel == 100) {
                this.spotifySubScroll = var9;
             } else if (this.hubDragPanel == 4) {
@@ -3384,17 +3362,15 @@ public class PlayerScreen extends class_437 {
 
          return true;
       } else {
-         return super.method_25403(var1, var2, var4);
+         return super.mouseDragged(var1, var2, var4);
       }
    }
 
-   public boolean method_25406(class_11909 var1) {
+   public boolean mouseReleased(MouseButtonEvent var1) {
       if (this.volDrag) {
          this.volDrag = false;
          return true;
-      }
-
-      if (this.seeking) {
+      } else if (this.seeking) {
          this.seeking = false;
          Track var8 = MediaManager.get().track();
          if (var8 != null && var8.durationMs > 0L) {
@@ -3411,8 +3387,8 @@ public class PlayerScreen extends class_437 {
          this.hubDragMoved = false;
          this.hubDragPanel = -1;
          if (!var2) {
-            double var4 = var1.comp_4798();
-            double var6 = var1.comp_4799();
+            double var4 = var1.x();
+            double var6 = var1.y();
             if (var3 == 100) {
                return this.handleSpotifySubListTap(var4, var6);
             } else {
@@ -3422,17 +3398,15 @@ public class PlayerScreen extends class_437 {
             return true;
          }
       } else {
-         return super.method_25406(var1);
+         return super.mouseReleased(var1);
       }
    }
 
-   public boolean method_25401(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
       if (this.leftTab == 0 && this.pickPlaylistOpen && var1 < this.lx) {
          this.plPickScroll = Math.max(0.0F, this.plPickScroll - (float)var7 * 18.0F);
          return true;
-      }
-
-      if (this.leftTab == 1 && var1 < this.lx) {
+      } else if (this.leftTab == 1 && var1 < this.lx) {
          float var12 = this.py + 64.0F;
          if (var3 >= var12 && var3 <= var12 + 42.0F) {
             this.plListScroll = Math.max(0.0F, this.plListScroll - (float)var7 * 18.0F);
@@ -3464,10 +3438,10 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   public boolean method_25404(class_11908 var1) {
+   public boolean keyPressed(KeyEvent var1) {
       if (this.plNameFocused) {
-         boolean var8 = (var1.comp_4797() & 10) != 0;
-         int var11 = var1.comp_4795();
+         boolean var8 = (var1.modifiers() & 10) != 0;
+         int var11 = var1.key();
          if (var11 == 257 || var11 == 335) {
             PlaylistManager.get().createPlaylist(this.plNewName);
             this.plNewName = "";
@@ -3475,10 +3449,8 @@ public class PlayerScreen extends class_437 {
             this.plTrackScroll = 0.0F;
             UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
             return true;
-         }
-
-         if (var8 && var11 == 86) {
-            String var12 = class_310.method_1551().field_1774.method_1460();
+         } else if (var8 && var11 == 86) {
+            String var12 = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (var12 != null) {
                this.plNewName = (this.plNewName + var12.trim()).replaceAll("[\\r\\n]", "");
                if (this.plNewName.length() > 40) {
@@ -3502,16 +3474,14 @@ public class PlayerScreen extends class_437 {
             return true;
          }
       } else if (this.searchFocused) {
-         boolean var7 = (var1.comp_4797() & 10) != 0;
-         int var10 = var1.comp_4795();
+         boolean var7 = (var1.modifiers() & 10) != 0;
+         int var10 = var1.key();
          if (var10 == 257 || var10 == 335) {
             this.searchFocused = false;
             this.triggerHubSearch();
             return true;
-         }
-
-         if (var7 && var10 == 86) {
-            String var4 = class_310.method_1551().field_1774.method_1460();
+         } else if (var7 && var10 == 86) {
+            String var4 = Minecraft.getInstance().keyboardHandler.getClipboard();
             if (var4 != null) {
                this.searchText = (this.searchText + var4.trim()).replaceAll("[\\r\\n]", "");
             }
@@ -3532,7 +3502,7 @@ public class PlayerScreen extends class_437 {
             return true;
          }
       } else if (this.editing) {
-         int var6 = var1.comp_4795();
+         int var6 = var1.key();
          if (var6 == 257 || var6 == 335) {
             long var9 = parseTime(this.timeText);
             Track var5 = MediaManager.get().track();
@@ -3556,9 +3526,9 @@ public class PlayerScreen extends class_437 {
 
          return true;
       } else {
-         int var2 = var1.comp_4795();
+         int var2 = var1.key();
          if (var2 != 265 && var2 != 264) {
-            if (var2 != 256 && (Keys.openPlayer == null || !Keys.openPlayer.method_1417(var1))) {
+            if (var2 != 256 && (Keys.openPlayer == null || !Keys.openPlayer.matches(var1))) {
                if (var2 == 32) {
                   MediaManager.get().playPause();
                   UiSounds.play(UiSounds.CLICK);
@@ -3570,10 +3540,10 @@ public class PlayerScreen extends class_437 {
                   MediaManager.get().previous();
                   return true;
                } else {
-                  return super.method_25404(var1);
+                  return super.keyPressed(var1);
                }
             } else {
-               this.method_25419();
+               this.onClose();
                return true;
             }
          } else {
@@ -3588,25 +3558,25 @@ public class PlayerScreen extends class_437 {
       }
    }
 
-   public void method_25419() {
+   public void onClose() {
       if (!this.closing) {
          this.closing = true;
          UiSounds.play(UiSounds.CLOSE, 0.95F);
       }
    }
 
-   public void method_25432() {
+   public void removed() {
       HubThumbCache.clear();
-      super.method_25432();
+      super.removed();
    }
 
    private void finish() {
-      if (this.field_22787 != null) {
-         this.field_22787.method_1507(this.parent);
+      if (this.minecraft != null) {
+         this.minecraft.setScreen(this.parent);
       }
    }
 
-   public boolean method_25422() {
+   public boolean shouldCloseOnEsc() {
       return false;
    }
 }

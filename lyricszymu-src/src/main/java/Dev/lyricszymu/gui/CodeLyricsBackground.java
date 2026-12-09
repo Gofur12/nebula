@@ -13,7 +13,7 @@ import Dev.lyricszymu.util.Col;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
 
 public final class CodeLyricsBackground {
    private static final int BG_DARK = -16052974;
@@ -95,30 +95,30 @@ public final class CodeLyricsBackground {
       return Gfx.isUltraPerf() || var0 != null && (var0.fpsBoost || var0.quality == 0);
    }
 
-   public static void render(class_332 var0, int var1, int var2, float var3, UiTheme var4) {
+   public static void render(GuiGraphics var0, int var1, int var2, float var3, UiTheme var4) {
       float var5 = Math.min(182.0F, Math.max(134.0F, var1 * 0.28F));
       float var6 = 12.0F + var5;
       float var7 = var1 - 120.0F;
       render(var0, var1, var2, var3, var4, var6, var7, var2 - 90.0F);
    }
 
-   public static void render(class_332 var0, int var1, int var2, float var3, UiTheme var4, float var5, float var6, float var7) {
+   public static void render(GuiGraphics var0, int var1, int var2, float var3, UiTheme var4, float var5, float var6, float var7) {
       if (var0 != null && var1 > 0 && var2 > 0 && !(var3 <= 0.01F)) {
          boolean var8 = isPerformanceMode();
          int var9 = Col.alpha(-16052974, var3);
          int var10 = Col.alpha(-15855335, var3);
-         var0.method_25296(0, 0, var1, var2, var9, var10);
+         var0.fillGradient(0, 0, var1, var2, var9, var10);
          if (!var8) {
             float var11 = var1 * 0.64F;
             float var12 = var2 + 16.0F;
             Gfx.blob(var0, var11, var12, var1 * 0.5F, Col.alpha(-1732804, var3 * 0.22F));
             Gfx.blob(var0, var11 - var1 * 0.16F, var12 + 6.0F, var1 * 0.36F, Col.alpha(-3392709, var3 * 0.18F));
             int var13 = Math.max(28, var2 / 4);
-            var0.method_25296(0, var2 - var13, var1, var2, Col.alpha(-3392709, 0.0F), Col.alpha(-1732804, var3 * 0.1F));
+            var0.fillGradient(0, var2 - var13, var1, var2, Col.alpha(-3392709, 0.0F), Col.alpha(-1732804, var3 * 0.1F));
             drawEmbers(var0, var1, var2, var3);
          } else {
             int var88 = Math.max(24, var2 / 5);
-            var0.method_25296(0, var2 - var88, var1, var2, Col.alpha(-3392709, 0.0F), Col.alpha(-1732804, var3 * 0.11F));
+            var0.fillGradient(0, var2 - var88, var1, var2, Col.alpha(-3392709, 0.0F), Col.alpha(-1732804, var3 * 0.11F));
          }
 
          MediaManager var89 = MediaManager.get();
@@ -214,10 +214,10 @@ public final class CodeLyricsBackground {
          float var100 = var93 + (var32 - var93) * 0.5F;
          float var101 = var28 + var30 * 0.5F;
          if (!var8) {
-            var0.method_51448().pushMatrix();
-            var0.method_51448().translate(var100, var101);
-            var0.method_51448().rotate(TILT_RADIANS);
-            var0.method_51448().translate(-var100, -var101);
+            var0.pose().pushMatrix();
+            var0.pose().translate(var100, var101);
+            var0.pose().rotate(TILT_RADIANS);
+            var0.pose().translate(-var100, -var101);
          }
 
          try {
@@ -227,7 +227,7 @@ public final class CodeLyricsBackground {
             int var51 = Math.min(var1, (int)Math.ceil(var32 - 2.0F));
             int var52 = Math.min(var2, (int)Math.ceil(var29 + 2.0F));
             if (var51 > var102 && var52 > var50 && var91 > 0) {
-               var0.method_44379(var102, var50, var51, var52);
+               var0.enableScissor(var102, var50, var51, var52);
 
                try {
                   float var53 = var46;
@@ -256,7 +256,7 @@ public final class CodeLyricsBackground {
                            int var66 = Math.max(var102, (int)Math.floor(var34 - 2.0F));
                            int var67 = Math.min(var51, (int)Math.ceil(var34 + var35));
                            if (var67 > var66) {
-                              var0.method_44379(var66, var50, var67, var52);
+                              var0.enableScissor(var66, var50, var67, var52);
 
                               try {
                                  float var68 = var61 ? camX : 0.0F;
@@ -277,7 +277,7 @@ public final class CodeLyricsBackground {
                                     drawTypedTokens(var0, var60, var60.fullText.length(), var69, var70, var64, false);
                                  }
                               } finally {
-                                 var0.method_44380();
+                                 var0.disableScissor();
                               }
                            }
                         }
@@ -293,12 +293,12 @@ public final class CodeLyricsBackground {
                      }
                   }
                } finally {
-                  var0.method_44380();
+                  var0.disableScissor();
                }
             }
          } finally {
             if (!var8) {
-               var0.method_51448().popMatrix();
+               var0.pose().popMatrix();
             }
          }
 
@@ -311,7 +311,7 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawEditorTabBar(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, UiTheme var7) {
+   private static void drawEditorTabBar(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, UiTheme var7) {
       Gfx.rect(var0, var1, var2, var3, var4, Col.alpha(-15592162, var6 * 0.94F));
       Gfx.rect(var0, var1, var2 + var4 - 0.7F, var3, 0.7F, Col.alpha(-14735561, var6 * 0.9F));
       float var8 = Math.max(var1 + 80.0F, var5 - 8.0F);
@@ -339,7 +339,7 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawBreadcrumbBar(class_332 var0, float var1, float var2, float var3, float var4, float var5) {
+   private static void drawBreadcrumbBar(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5) {
       Gfx.rect(var0, var1, var2, var3, var4, Col.alpha(-15855335, var5 * 0.92F));
       Gfx.rect(var0, var1, var2 + var4 - 0.6F, var3, 0.6F, Col.alpha(-15196112, var5 * 0.85F));
       float var6 = var1 + 8.0F;
@@ -369,15 +369,15 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawOpeningBlock(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7) {
+   private static void drawOpeningBlock(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7) {
       float var8 = var3;
-      Gfx.text(var0, "01", CODE_FONT, var1 + 6.0F, var8 + 1.0F, 6.8F, Col.alpha(-11378827, var7 * 0.65F));
+      Gfx.text(var0, "01", CODE_FONT, var1 + 6.0F, var3 + 1.0F, 6.8F, Col.alpha(-11378827, var7 * 0.65F));
       float var9 = var2;
       int var10 = Math.max(0, (int)Math.floor(var2 - 2.0F));
       int var11 = Math.max(var10 + 4, (int)Math.ceil(var2 + var4));
       int var12 = Math.max(0, (int)Math.floor(var3 - 4.0F));
       int var13 = Math.max(var12 + 8, (int)Math.ceil(var3 + var5 * 3.2F));
-      var0.method_44379(var10, var12, var11, var13);
+      var0.enableScissor(var10, var12, var11, var13);
 
       try {
          var9 += drawSeg(var0, "import", CODE_FONT, var9, var8, var6, Col.alpha(-41843, var7 * 0.88F));
@@ -395,24 +395,23 @@ public final class CodeLyricsBackground {
          Gfx.text(var0, var15, CODE_FONT, var2, var14, var6, Col.alpha(-8550245, var7 * 0.82F));
          float var16 = var3 + var5 * 2.0F;
          Gfx.text(var0, "03", CODE_FONT, var1 + 6.0F, var16 + 1.0F, 6.8F, Col.alpha(-11378827, var7 * 0.72F));
-         float var17 = var2;
-         var17 += drawSeg(var0, "async function ", CODE_FONT_BOLD, var17, var16, var6, Col.alpha(-41843, var7 * 0.94F));
+         float var17 = var2 + drawSeg(var0, "async function ", CODE_FONT_BOLD, var2, var16, var6, Col.alpha(-41843, var7 * 0.94F));
          float var18 = Math.max(32.0F, var2 + var4 - var17 - 18.0F);
          String var19 = Gfx.ellipsize(cachedFuncName, CODE_FONT_BOLD, var6, var18);
          var17 += drawSeg(var0, var19, CODE_FONT_BOLD, var17, var16, var6, Col.alpha(-1720197, var7 * 0.96F));
          drawSeg(var0, "() {", CODE_FONT, var17, var16, var6, Col.alpha(-5524801, var7 * 0.88F));
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
-   private static float drawSeg(class_332 var0, String var1, String var2, float var3, float var4, float var5, int var6) {
+   private static float drawSeg(GuiGraphics var0, String var1, String var2, float var3, float var4, float var5, int var6) {
       Gfx.text(var0, var1, var2, var3, var4, var5, var6);
       return Gfx.textWidth(var1, var2, var5);
    }
 
    private static void drawCodeMinimap(
-      class_332 var0, float var1, float var2, float var3, float var4, CodeLyricsBackground.CodeLine[] var5, int var6, float var7, UiTheme var8
+      GuiGraphics var0, float var1, float var2, float var3, float var4, CodeLyricsBackground.CodeLine[] var5, int var6, float var7, UiTheme var8
    ) {
       if (!(var4 < 20.0F) && !(var3 < 10.0F)) {
          Gfx.round(var0, var1, var2, var3, var4, 3.0F, Col.alpha(-16184302, var7 * 0.78F));
@@ -453,7 +452,7 @@ public final class CodeLyricsBackground {
    }
 
    private static void drawMiniTerminalPanel(
-      class_332 var0, float var1, float var2, float var3, float var4, long var5, long var7, int var9, int var10, Track var11, float var12, UiTheme var13
+      GuiGraphics var0, float var1, float var2, float var3, float var4, long var5, long var7, int var9, int var10, Track var11, float var12, UiTheme var13
    ) {
       Gfx.round(var0, var1, var2, var3, var4, 4.0F, Col.alpha(-15986664, var12 * 0.88F));
       Gfx.roundOutline(var0, var1, var2, var3, var4, 4.0F, 0.7F, Col.alpha(-14735561, var12 * 0.9F));
@@ -483,12 +482,11 @@ public final class CodeLyricsBackground {
       int var24 = Math.max(0, (int)Math.floor(var2 + 1.0F));
       int var25 = Math.max(var23 + 4, (int)Math.ceil(var1 + var3 - 3.0F));
       int var26 = Math.max(var24 + 4, (int)Math.ceil(var2 + var4 - 1.0F));
-      var0.method_44379(var23, var24, var25, var26);
+      var0.enableScissor(var23, var24, var25, var26);
 
       try {
          float var27 = var2 + 4.5F;
-         float var28 = var21;
-         var28 += drawSeg(var0, "> [ZYMU-CLI] ", CODE_FONT_BOLD, var28, var27, var45, Col.alpha(-10375185, var12 * 0.94F));
+         float var28 = var21 + drawSeg(var0, "> [ZYMU-CLI] ", CODE_FONT_BOLD, var21, var27, var45, Col.alpha(-10375185, var12 * 0.94F));
          String var29 = "Streaming audio buffer... ";
          float var30 = Math.max(20.0F, var21 + var22 - var28 - Gfx.textWidth(cachedTimeBracket, CODE_FONT, var45) - 4.0F);
          String var31 = Gfx.ellipsize(var29, CODE_FONT, var45, var30);
@@ -506,15 +504,14 @@ public final class CodeLyricsBackground {
          String var38 = var11 != null && var11.sourceApp != null && !var11.sourceApp.isEmpty() ? var11.sourceApp : "NativeAudio";
          String var39 = var11 != null && var11.title != null && !var11.title.isEmpty() ? var11.title : "Midnight Glow (Standby)";
          String var40 = Gfx.ellipsize("Source: " + var38 + " | Track: " + var39 + " | Sync: Realtime", CODE_FONT, var45, Math.max(30.0F, var22 - 44.0F));
-         float var41 = var21;
-         var41 += drawSeg(var0, "[LRCLIB] ", CODE_FONT_BOLD, var41, var37, var45, Col.alpha(-41843, var12 * 0.88F));
+         float var41 = var21 + drawSeg(var0, "[LRCLIB] ", CODE_FONT_BOLD, var21, var37, var45, Col.alpha(-41843, var12 * 0.88F));
          Gfx.text(var0, var40, CODE_FONT, var41, var37, var45, Col.alpha(-7563349, var12 * 0.88F));
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
-   private static void drawIdeStatusBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, int var6, float var7, UiTheme var8) {
+   private static void drawIdeStatusBar(GuiGraphics var0, float var1, float var2, float var3, float var4, int var5, int var6, float var7, UiTheme var8) {
       Gfx.round(var0, var1, var2, var3, var4, 3.0F, Col.alpha(-15460058, var7 * 0.96F));
       Gfx.rect(var0, var1, var2, var3, 0.7F, Col.alpha(-14735561, var7 * 0.9F));
       if (var5 != cachedLn || var6 != cachedCol) {
@@ -552,7 +549,7 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawTypedTokens(class_332 var0, CodeLyricsBackground.CodeLine var1, int var2, float var3, float var4, float var5, boolean var6) {
+   private static void drawTypedTokens(GuiGraphics var0, CodeLyricsBackground.CodeLine var1, int var2, float var3, float var4, float var5, boolean var6) {
       if (var2 > 0) {
          CodeLyricsBackground.Token[] var7 = var1.tokens;
 
@@ -573,15 +570,15 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawMirrorReflection(class_332 var0, CodeLyricsBackground.CodeLine var1, int var2, float var3, float var4, float var5) {
-      var0.method_51448().pushMatrix();
-      var0.method_51448().translate(0.0F, var4);
-      var0.method_51448().scale(1.0F, -0.45F);
+   private static void drawMirrorReflection(GuiGraphics var0, CodeLyricsBackground.CodeLine var1, int var2, float var3, float var4, float var5) {
+      var0.pose().pushMatrix();
+      var0.pose().translate(0.0F, var4);
+      var0.pose().scale(1.0F, -0.45F);
       drawTypedTokens(var0, var1, var2, var3, -16.56F, var5, true);
-      var0.method_51448().popMatrix();
+      var0.pose().popMatrix();
    }
 
-   private static void drawCommentPill(class_332 var0, float var1, float var2, float var3, String var4, float var5, UiTheme var6) {
+   private static void drawCommentPill(GuiGraphics var0, float var1, float var2, float var3, String var4, float var5, UiTheme var6) {
       String var7 = var4 != null && !var4.isEmpty() ? var4 : "\u266a";
       String var8 = "// ";
       float var9 = Gfx.textWidth(var8, CODE_FONT, 10.8F);
@@ -599,7 +596,7 @@ public final class CodeLyricsBackground {
       Gfx.text(var0, var12, CODE_FONT, var1 + var10 + var9, var17, 10.8F, Col.alpha(-1971979, var5 * 0.96F));
    }
 
-   private static void drawEmbers(class_332 var0, int var1, int var2, float var3) {
+   private static void drawEmbers(GuiGraphics var0, int var1, int var2, float var3) {
       float var4 = Anim.dt();
       double var5 = Anim.seconds();
 
@@ -628,14 +625,14 @@ public final class CodeLyricsBackground {
       }
    }
 
-   private static void drawVignette(class_332 var0, int var1, int var2, float var3) {
+   private static void drawVignette(GuiGraphics var0, int var1, int var2, float var3) {
       int var4 = Math.max(16, var2 / 8);
       int var5 = Math.max(20, var2 / 7);
       int var6 = Col.alpha(-16447733, 0.0F);
       int var7 = Col.alpha(-16447733, var3 * 0.56F);
       int var8 = Col.alpha(-16447733, var3 * 0.5F);
-      var0.method_25296(0, 0, var1, var4, var7, var6);
-      var0.method_25296(0, var2 - var5, var1, var2, var6, var8);
+      var0.fillGradient(0, 0, var1, var4, var7, var6);
+      var0.fillGradient(0, var2 - var5, var1, var2, var6, var8);
       int var9 = Math.max(18, var1 / 9);
       Gfx.gradientH(var0, 0.0F, 0.0F, var9, var2, Col.alpha(-16447733, var3 * 0.6F), var6);
       Gfx.gradientH(var0, var1 - var9, 0.0F, var9, var2, var6, Col.alpha(-16447733, var3 * 0.46F));
@@ -644,23 +641,21 @@ public final class CodeLyricsBackground {
    private static float measureTypedWidth(CodeLyricsBackground.CodeLine var0, int var1) {
       if (var1 <= 0) {
          return 0.0F;
-      }
+      } else if (var1 >= var0.fullText.length()) {
+         return var0.totalWidth;
+      } else {
+         CodeLyricsBackground.Token[] var2 = var0.tokens;
 
-      if (var1 >= var0.fullText.length()) {
+         for (int var3 = 0; var3 < var2.length; var3++) {
+            CodeLyricsBackground.Token var4 = var2[var3];
+            if (var1 <= var4.endChar) {
+               int var5 = Math.max(0, var1 - var4.startChar);
+               return var4.xOffset + var4.prefixWidths[var5];
+            }
+         }
+
          return var0.totalWidth;
       }
-
-      CodeLyricsBackground.Token[] var2 = var0.tokens;
-
-      for (int var3 = 0; var3 < var2.length; var3++) {
-         CodeLyricsBackground.Token var4 = var2[var3];
-         if (var1 <= var4.endChar) {
-            int var5 = Math.max(0, var1 - var4.startChar);
-            return var4.xOffset + var4.prefixWidths[var5];
-         }
-      }
-
-      return var0.totalWidth;
    }
 
    private static void ensureTokenized(MediaManager var0) {
@@ -899,21 +894,21 @@ public final class CodeLyricsBackground {
       extractAsciiWords(var1, var2);
       if (var2.isEmpty()) {
          return "midnight_glow";
-      }
+      } else {
+         StringBuilder var3 = new StringBuilder(28);
+         int var4 = Math.min(var2.size(), 4);
 
-      StringBuilder var3 = new StringBuilder(28);
-      int var4 = Math.min(var2.size(), 4);
+         for (int var5 = 0; var5 < var4; var5++) {
+            if (var3.length() > 0) {
+               var3.append('_');
+            }
 
-      for (int var5 = 0; var5 < var4; var5++) {
-         if (var3.length() > 0) {
-            var3.append('_');
+            var3.append(((String)var2.get(var5)).toLowerCase(Locale.ROOT));
          }
 
-         var3.append(((String)var2.get(var5)).toLowerCase(Locale.ROOT));
+         String var6 = var3.toString();
+         return var6.length() > 24 ? var6.substring(0, 24) : var6;
       }
-
-      String var6 = var3.toString();
-      return var6.length() > 24 ? var6.substring(0, 24) : var6;
    }
 
    private static String toCamelCaseIdentifier(String var0, String var1) {
@@ -927,14 +922,14 @@ public final class CodeLyricsBackground {
          extractAsciiWords(var2, var3);
          if (var3.isEmpty()) {
             return var1;
-         }
+         } else {
+            String var4 = joinCamel(var3, 0, Math.min(var3.size(), 5));
+            if (var4.length() > 28) {
+               var4 = var4.substring(0, 28);
+            }
 
-         String var4 = joinCamel(var3, 0, Math.min(var3.size(), 5));
-         if (var4.length() > 28) {
-            var4 = var4.substring(0, 28);
+            return var4;
          }
-
-         return var4;
       } else {
          return var1;
       }
@@ -987,24 +982,24 @@ public final class CodeLyricsBackground {
    private static String sanitizeStringLiteral(String var0) {
       if (var0 == null) {
          return "";
-      }
+      } else {
+         StringBuilder var1 = new StringBuilder(var0.length());
 
-      StringBuilder var1 = new StringBuilder(var0.length());
-
-      for (int var2 = 0; var2 < var0.length(); var2++) {
-         char var3 = var0.charAt(var2);
-         if (var3 != '"' && var3 != '\\' && !Character.isISOControl(var3)) {
-            var1.append(var3);
+         for (int var2 = 0; var2 < var0.length(); var2++) {
+            char var3 = var0.charAt(var2);
+            if (var3 != '"' && var3 != '\\' && !Character.isISOControl(var3)) {
+               var1.append(var3);
+            }
          }
-      }
 
-      String var4 = var1.toString().trim();
-      if (var4.length() > 48) {
-         int var5 = var4.lastIndexOf(32, 45);
-         var4 = (var5 > 18 ? var4.substring(0, var5) : var4.substring(0, 45)).trim() + "...";
-      }
+         String var4 = var1.toString().trim();
+         if (var4.length() > 48) {
+            int var5 = var4.lastIndexOf(32, 45);
+            var4 = (var5 > 18 ? var4.substring(0, var5) : var4.substring(0, 45)).trim() + "...";
+         }
 
-      return var4;
+         return var4;
+      }
    }
 
    static {

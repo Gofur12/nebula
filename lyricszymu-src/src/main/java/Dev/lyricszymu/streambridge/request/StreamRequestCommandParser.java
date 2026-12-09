@@ -13,23 +13,23 @@ public final class StreamRequestCommandParser {
    public static StreamRequestCommandParser.ParsedCommand parse(IncomingChatMessage var0) {
       if (var0 == null) {
          return null;
-      }
-
-      String var1 = var0.filteredMessage != null && !var0.filteredMessage.isEmpty() ? var0.filteredMessage : var0.rawMessage;
-      if (var1 != null && !var1.isBlank()) {
-         String var2 = var1.trim();
-         boolean var3 = var0.platform == StreamPlatform.SAWERIA || var0.platform == StreamPlatform.SOCIABUZZ;
-         if (var3 && var2.startsWith("[")) {
-            int var4 = var2.indexOf("] ");
-            if (var4 > 0 && var4 + 2 < var2.length()) {
-               var2 = var2.substring(var4 + 2).trim();
-            }
-         }
-
-         StreamRequestCommandParser.ParsedCommand var5 = parseText(var2);
-         return var5 != null ? var5 : parseEmbeddedCommand(var2, var3);
       } else {
-         return null;
+         String var1 = var0.filteredMessage != null && !var0.filteredMessage.isEmpty() ? var0.filteredMessage : var0.rawMessage;
+         if (var1 != null && !var1.isBlank()) {
+            String var2 = var1.trim();
+            boolean var3 = var0.platform == StreamPlatform.SAWERIA || var0.platform == StreamPlatform.SOCIABUZZ;
+            if (var3 && var2.startsWith("[")) {
+               int var4 = var2.indexOf("] ");
+               if (var4 > 0 && var4 + 2 < var2.length()) {
+                  var2 = var2.substring(var4 + 2).trim();
+               }
+            }
+
+            StreamRequestCommandParser.ParsedCommand var5 = parseText(var2);
+            return var5 != null ? var5 : parseEmbeddedCommand(var2, var3);
+         } else {
+            return null;
+         }
       }
    }
 
@@ -73,19 +73,19 @@ public final class StreamRequestCommandParser {
             int var16 = var5 + var6.length();
             if (var16 >= var2.length()) {
                return null;
-            }
+            } else {
+               String var17 = var2.substring(var16).replaceAll("\\s+", " ").trim();
+               String var18 = var17.replace("*", "").trim();
+               if (var18.isEmpty()) {
+                  return null;
+               } else {
+                  if (var17.length() > 120) {
+                     var17 = var17.substring(0, 120).trim();
+                  }
 
-            String var17 = var2.substring(var16).replaceAll("\\s+", " ").trim();
-            String var18 = var17.replace("*", "").trim();
-            if (var18.isEmpty()) {
-               return null;
+                  return new StreamRequestCommandParser.ParsedCommand(var6, var17);
+               }
             }
-
-            if (var17.length() > 120) {
-               var17 = var17.substring(0, 120).trim();
-            }
-
-            return new StreamRequestCommandParser.ParsedCommand(var6, var17);
          } else {
             return null;
          }
@@ -97,49 +97,49 @@ public final class StreamRequestCommandParser {
    public static StreamRequestCommandParser.ParsedCommand parseText(String var0) {
       if (var0 == null) {
          return null;
-      }
-
-      String var1 = var0.trim();
-      if (var1.isEmpty()) {
-         return null;
-      }
-
-      String var2 = var1.toLowerCase(Locale.ROOT);
-      String var3;
-      byte var4;
-      if (var2.startsWith("!sr") && var2.length() > 3 && Character.isWhitespace(var2.charAt(3))) {
-         var3 = "!sr";
-         var4 = 3;
-      } else if (var2.startsWith("!request") && var2.length() > 8 && Character.isWhitespace(var2.charAt(8))) {
-         var3 = "!request";
-         var4 = 8;
-      } else if (var2.startsWith("sr") && var2.length() > 2 && Character.isWhitespace(var2.charAt(2))) {
-         var3 = "sr";
-         var4 = 2;
       } else {
-         if (!var2.startsWith("req") || var2.length() <= 3 || !Character.isWhitespace(var2.charAt(3))) {
+         String var1 = var0.trim();
+         if (var1.isEmpty()) {
             return null;
+         } else {
+            String var2 = var1.toLowerCase(Locale.ROOT);
+            String var3;
+            byte var4;
+            if (var2.startsWith("!sr") && var2.length() > 3 && Character.isWhitespace(var2.charAt(3))) {
+               var3 = "!sr";
+               var4 = 3;
+            } else if (var2.startsWith("!request") && var2.length() > 8 && Character.isWhitespace(var2.charAt(8))) {
+               var3 = "!request";
+               var4 = 8;
+            } else if (var2.startsWith("sr") && var2.length() > 2 && Character.isWhitespace(var2.charAt(2))) {
+               var3 = "sr";
+               var4 = 2;
+            } else {
+               if (!var2.startsWith("req") || var2.length() <= 3 || !Character.isWhitespace(var2.charAt(3))) {
+                  return null;
+               }
+
+               var3 = "req";
+               var4 = 3;
+            }
+
+            if (var4 >= var1.length()) {
+               return null;
+            } else {
+               String var5 = var1.substring(var4).replaceAll("\\s+", " ").trim();
+               String var6 = var5.replace("*", "").trim();
+               if (var6.isEmpty()) {
+                  return null;
+               } else {
+                  if (var5.length() > 120) {
+                     var5 = var5.substring(0, 120).trim();
+                  }
+
+                  return new StreamRequestCommandParser.ParsedCommand(var3, var5);
+               }
+            }
          }
-
-         var3 = "req";
-         var4 = 3;
       }
-
-      if (var4 >= var1.length()) {
-         return null;
-      }
-
-      String var5 = var1.substring(var4).replaceAll("\\s+", " ").trim();
-      String var6 = var5.replace("*", "").trim();
-      if (var6.isEmpty()) {
-         return null;
-      }
-
-      if (var5.length() > 120) {
-         var5 = var5.substring(0, 120).trim();
-      }
-
-      return new StreamRequestCommandParser.ParsedCommand(var3, var5);
    }
 
    public static final class ParsedCommand {

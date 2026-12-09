@@ -5,8 +5,8 @@ import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.gui.theme.UiTheme;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_2960;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
 
 public final class HotbarStyle {
    private static float selX = Float.NaN;
@@ -14,7 +14,7 @@ public final class HotbarStyle {
    private HotbarStyle() {
    }
 
-   private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6) {
+   private static void drawBar(GuiGraphics var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6) {
       if (var5 != 0) {
          int var8 = -671088640 | var5 & 16777215;
          Gfx.round(var0, var1, var2, var3, var4, 5.5F, var8);
@@ -62,10 +62,10 @@ public final class HotbarStyle {
       }
    }
 
-   public static boolean draw(class_332 var0, class_2960 var1, int var2, int var3, int var4, int var5) {
+   public static boolean draw(GuiGraphics var0, Identifier var1, int var2, int var3, int var4, int var5) {
       LZConfig var6 = ConfigManager.get();
-      if (var6.enabled && var6.customHotbar && "minecraft".equals(var1.method_12836())) {
-         String var7 = var1.method_12832();
+      if (var6.enabled && var6.customHotbar && "minecraft".equals(var1.getNamespace())) {
+         String var7 = var1.getPath();
          UiTheme var8 = ThemeRenderer.getTheme();
          int var9 = var6.hotbarColor;
          int var10 = var9 != 0 ? var9 | 0xFF000000 : ThemeRenderer.getAccent() | 0xFF000000;

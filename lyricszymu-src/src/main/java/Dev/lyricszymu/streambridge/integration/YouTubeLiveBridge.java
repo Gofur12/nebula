@@ -221,7 +221,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
                            "[LyricsZymu-Bridge] [YouTube] Missing InnerTube credentials for {} (apiKey={}, cont={})",
                            new Object[]{var4, var7 != null && !var7.isEmpty(), var9 != null && !var9.isEmpty()}
                         );
-                     sleepQuiet(Math.min(12000L, var1));
+                     sleepQuiet(Math.min(12000L, (long)var1));
                      var1 = Math.min(20000, var1 * 2);
                   }
                }
@@ -260,76 +260,74 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
       String var3 = extractVideoIdFromUrlOrToken(var2);
       if (var3 != null) {
          return YouTubeLiveBridge.ResolveResult.ok(var3);
-      }
-
-      String var4;
-      if (var2.startsWith("@")) {
-         String var5 = stripQueryAndTrailingSlash(var2);
-         if (var5.endsWith("/live")) {
-            var4 = "https://www.youtube.com/" + var5;
-         } else {
-            var4 = "https://www.youtube.com/" + var5 + "/live";
-         }
-      } else if (!var2.startsWith("http://") && !var2.startsWith("https://")) {
-         String var14 = stripQueryAndTrailingSlash(var2);
-         if (var14.endsWith("/live")) {
-            var14 = var14.substring(0, var14.length() - 5);
-         }
-
-         var4 = "https://www.youtube.com/@" + var14 + "/live";
       } else {
-         String var13 = stripQueryAndTrailingSlash(var2);
-         var4 = var13.endsWith("/live") ? var13 : var13 + "/live";
-      }
+         String var4;
+         if (var2.startsWith("@")) {
+            String var5 = stripQueryAndTrailingSlash(var2);
+            if (var5.endsWith("/live")) {
+               var4 = "https://www.youtube.com/" + var5;
+            } else {
+               var4 = "https://www.youtube.com/" + var5 + "/live";
+            }
+         } else if (!var2.startsWith("http://") && !var2.startsWith("https://")) {
+            String var14 = stripQueryAndTrailingSlash(var2);
+            if (var14.endsWith("/live")) {
+               var14 = var14.substring(0, var14.length() - 5);
+            }
 
-      YouTubeLiveBridge.HttpResult var15 = this.httpGetDetailed(var4);
-      if (var15.statusCode >= 400) {
-         return YouTubeLiveBridge.ResolveResult.err("HTTP " + var15.statusCode + " saat resolve " + var4);
-      }
+            var4 = "https://www.youtube.com/@" + var14 + "/live";
+         } else {
+            String var13 = stripQueryAndTrailingSlash(var2);
+            var4 = var13.endsWith("/live") ? var13 : var13 + "/live";
+         }
 
-      String var6 = extractVideoIdFromUrlOrToken(var15.finalUri);
-      if (var6 != null) {
-         return YouTubeLiveBridge.ResolveResult.ok(var6);
-      }
+         YouTubeLiveBridge.HttpResult var15 = this.httpGetDetailed(var4);
+         if (var15.statusCode >= 400) {
+            return YouTubeLiveBridge.ResolveResult.err("HTTP " + var15.statusCode + " saat resolve " + var4);
+         } else {
+            String var6 = extractVideoIdFromUrlOrToken(var15.finalUri);
+            if (var6 != null) {
+               return YouTubeLiveBridge.ResolveResult.ok(var6);
+            } else {
+               String var7 = var15.body;
+               String var8 = extractFirstGroup(P_CANONICAL_VID, var7);
+               if (var8 != null) {
+                  return YouTubeLiveBridge.ResolveResult.ok(var8);
+               } else {
+                  String var9 = extractFirstGroup(P_JSON_VIDEO_ID, var7);
+                  if (var9 != null) {
+                     return YouTubeLiveBridge.ResolveResult.ok(var9);
+                  } else {
+                     if (var4.endsWith("/live")) {
+                        String var10 = var4.substring(0, var4.length() - 5) + "/streams";
+                        YouTubeLiveBridge.HttpResult var11 = this.httpGetDetailed(var10);
+                        if (var11.statusCode < 400) {
+                           String var12 = extractFirstGroup(P_JSON_VIDEO_ID, var11.body);
+                           if (var12 != null && (var11.body.contains("\"style\":\"LIVE\"") || var11.body.contains("watching"))) {
+                              return YouTubeLiveBridge.ResolveResult.ok(var12);
+                           }
+                        }
+                     }
 
-      String var7 = var15.body;
-      String var8 = extractFirstGroup(P_CANONICAL_VID, var7);
-      if (var8 != null) {
-         return YouTubeLiveBridge.ResolveResult.ok(var8);
-      }
-
-      String var9 = extractFirstGroup(P_JSON_VIDEO_ID, var7);
-      if (var9 != null) {
-         return YouTubeLiveBridge.ResolveResult.ok(var9);
-      }
-
-      if (var4.endsWith("/live")) {
-         String var10 = var4.substring(0, var4.length() - 5) + "/streams";
-         YouTubeLiveBridge.HttpResult var11 = this.httpGetDetailed(var10);
-         if (var11.statusCode < 400) {
-            String var12 = extractFirstGroup(P_JSON_VIDEO_ID, var11.body);
-            if (var12 != null && (var11.body.contains("\"style\":\"LIVE\"") || var11.body.contains("watching"))) {
-               return YouTubeLiveBridge.ResolveResult.ok(var12);
+                     return !var7.contains("\"isLive\":false") && !var7.contains("\"isLiveNow\":false")
+                        ? YouTubeLiveBridge.ResolveResult.err("Live stream tidak ditemukan untuk target tersebut")
+                        : YouTubeLiveBridge.ResolveResult.err("Channel tidak sedang live");
+                  }
+               }
             }
          }
       }
-
-      return !var7.contains("\"isLive\":false") && !var7.contains("\"isLiveNow\":false")
-         ? YouTubeLiveBridge.ResolveResult.err("Live stream tidak ditemukan untuk target tersebut")
-         : YouTubeLiveBridge.ResolveResult.err("Channel tidak sedang live");
    }
 
    private static String extractVideoIdFromUrlOrToken(String var0) {
       if (var0 == null || var0.isEmpty()) {
          return null;
-      }
-
-      if (P_VIDEO_ID_DIRECT.matcher(var0).matches()) {
+      } else if (P_VIDEO_ID_DIRECT.matcher(var0).matches()) {
          return var0;
+      } else {
+         String var1 = extractFirstGroup(P_WATCH_PARAM, var0);
+         return var1 != null ? var1 : extractFirstGroup(P_SHORT_OR_LIVE, var0);
       }
-
-      String var1 = extractFirstGroup(P_WATCH_PARAM, var0);
-      return var1 != null ? var1 : extractFirstGroup(P_SHORT_OR_LIVE, var0);
    }
 
    private static String stripQueryAndTrailingSlash(String var0) {
@@ -487,40 +485,40 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
       JsonObject var2 = getObj(getObj(var1, "continuationContents"), "liveChatContinuation");
       if (var2 == null) {
          return 2500L;
-      }
-
-      JsonArray var3 = var2.has("actions") && var2.get("actions").isJsonArray() ? var2.getAsJsonArray("actions") : null;
-      if (var3 != null) {
-         for (JsonElement var5 : var3) {
-            if (var5.isJsonObject()) {
-               JsonObject var6 = var5.getAsJsonObject();
-               JsonObject var7 = getObj(var6, "addChatItemAction");
-               if (var7 != null && var7.has("item") && var7.get("item").isJsonObject()) {
-                  this.dispatchChatRenderer(var7.getAsJsonObject("item"));
+      } else {
+         JsonArray var3 = var2.has("actions") && var2.get("actions").isJsonArray() ? var2.getAsJsonArray("actions") : null;
+         if (var3 != null) {
+            for (JsonElement var5 : var3) {
+               if (var5.isJsonObject()) {
+                  JsonObject var6 = var5.getAsJsonObject();
+                  JsonObject var7 = getObj(var6, "addChatItemAction");
+                  if (var7 != null && var7.has("item") && var7.get("item").isJsonObject()) {
+                     this.dispatchChatRenderer(var7.getAsJsonObject("item"));
+                  }
                }
             }
          }
-      }
 
-      JsonArray var10 = var2.has("continuations") && var2.get("continuations").isJsonArray() ? var2.getAsJsonArray("continuations") : null;
-      if (var10 != null) {
-         for (JsonElement var12 : var10) {
-            if (var12.isJsonObject()) {
-               JsonObject var13 = var12.getAsJsonObject();
-               JsonObject var8 = getObj(var13, "timedContinuationData");
-               if (var8 != null && var8.has("timeoutMs")) {
-                  return var8.get("timeoutMs").getAsLong();
-               }
+         JsonArray var10 = var2.has("continuations") && var2.get("continuations").isJsonArray() ? var2.getAsJsonArray("continuations") : null;
+         if (var10 != null) {
+            for (JsonElement var12 : var10) {
+               if (var12.isJsonObject()) {
+                  JsonObject var13 = var12.getAsJsonObject();
+                  JsonObject var8 = getObj(var13, "timedContinuationData");
+                  if (var8 != null && var8.has("timeoutMs")) {
+                     return var8.get("timeoutMs").getAsLong();
+                  }
 
-               JsonObject var9 = getObj(var13, "invalidationContinuationData");
-               if (var9 != null && var9.has("timeoutMs")) {
-                  return var9.get("timeoutMs").getAsLong();
+                  JsonObject var9 = getObj(var13, "invalidationContinuationData");
+                  if (var9 != null && var9.has("timeoutMs")) {
+                     return var9.get("timeoutMs").getAsLong();
+                  }
                }
             }
          }
-      }
 
-      return 2200L;
+         return 2200L;
+      }
    }
 
    private String extractNextContinuation(JsonObject var1) {
@@ -709,43 +707,37 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
    private static String extractRunsOrSimpleText(JsonElement var0) {
       if (var0 == null || var0.isJsonNull()) {
          return "";
-      }
-
-      if (var0.isJsonPrimitive()) {
+      } else if (var0.isJsonPrimitive()) {
          return var0.getAsString();
-      }
-
-      if (!var0.isJsonObject()) {
+      } else if (!var0.isJsonObject()) {
          return "";
-      }
+      } else {
+         JsonObject var1 = var0.getAsJsonObject();
+         if (var1.has("simpleText")) {
+            return var1.get("simpleText").getAsString();
+         } else if (var1.has("runs") && var1.get("runs").isJsonArray()) {
+            StringBuilder var2 = new StringBuilder();
 
-      JsonObject var1 = var0.getAsJsonObject();
-      if (var1.has("simpleText")) {
-         return var1.get("simpleText").getAsString();
-      }
-
-      if (var1.has("runs") && var1.get("runs").isJsonArray()) {
-         StringBuilder var2 = new StringBuilder();
-
-         for (JsonElement var4 : var1.getAsJsonArray("runs")) {
-            if (var4.isJsonObject()) {
-               JsonObject var5 = var4.getAsJsonObject();
-               if (var5.has("text")) {
-                  var2.append(var5.get("text").getAsString());
-               } else if (var5.has("emoji") && var5.get("emoji").isJsonObject()) {
-                  JsonObject var6 = var5.getAsJsonObject("emoji");
-                  if (var6.has("shortcuts") && var6.get("shortcuts").isJsonArray() && var6.getAsJsonArray("shortcuts").size() > 0) {
-                     var2.append(var6.getAsJsonArray("shortcuts").get(0).getAsString());
-                  } else if (var6.has("emojiId")) {
-                     var2.append(var6.get("emojiId").getAsString());
+            for (JsonElement var4 : var1.getAsJsonArray("runs")) {
+               if (var4.isJsonObject()) {
+                  JsonObject var5 = var4.getAsJsonObject();
+                  if (var5.has("text")) {
+                     var2.append(var5.get("text").getAsString());
+                  } else if (var5.has("emoji") && var5.get("emoji").isJsonObject()) {
+                     JsonObject var6 = var5.getAsJsonObject("emoji");
+                     if (var6.has("shortcuts") && var6.get("shortcuts").isJsonArray() && var6.getAsJsonArray("shortcuts").size() > 0) {
+                        var2.append(var6.getAsJsonArray("shortcuts").get(0).getAsString());
+                     } else if (var6.has("emojiId")) {
+                        var2.append(var6.get("emojiId").getAsString());
+                     }
                   }
                }
             }
-         }
 
-         return var2.toString().trim();
-      } else {
-         return "";
+            return var2.toString().trim();
+         } else {
+            return "";
+         }
       }
    }
 
@@ -805,12 +797,12 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
          String var1 = var0.replaceAll("[^0-9]", "");
          if (var1.isEmpty()) {
             return 0L;
-         }
-
-         try {
-            return Long.parseLong(var1);
-         } catch (NumberFormatException var3) {
-            return 0L;
+         } else {
+            try {
+               return Long.parseLong(var1);
+            } catch (NumberFormatException var3) {
+               return 0L;
+            }
          }
       } else {
          return 0L;
@@ -843,18 +835,18 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
          String var1 = var0.replaceAll("[^0-9.,]", "");
          if (var1.isEmpty()) {
             return 0.0;
-         }
-
-         if (var1.indexOf(46) >= 0 && var1.indexOf(44) < 0 && var1.length() - var1.lastIndexOf(46) == 4) {
-            var1 = var1.replace(".", "");
          } else {
-            var1 = var1.replace(",", "");
-         }
+            if (var1.indexOf(46) >= 0 && var1.indexOf(44) < 0 && var1.length() - var1.lastIndexOf(46) == 4) {
+               var1 = var1.replace(".", "");
+            } else {
+               var1 = var1.replace(",", "");
+            }
 
-         try {
-            return Double.parseDouble(var1);
-         } catch (NumberFormatException var3) {
-            return 0.0;
+            try {
+               return Double.parseDouble(var1);
+            } catch (NumberFormatException var3) {
+               return 0.0;
+            }
          }
       } else {
          return 0.0;

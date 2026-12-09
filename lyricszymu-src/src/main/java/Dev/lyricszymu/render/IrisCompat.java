@@ -19,24 +19,24 @@ public final class IrisCompat {
          long now = System.currentTimeMillis();
          if (now < nextCheck) {
             return cached;
-         }
+         } else {
+            nextCheck = now + 1000L;
 
-         nextCheck = now + 1000L;
+            try {
+               if (inUse == null) {
+                  Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                  api = c.getMethod("getInstance").invoke(null);
+                  inUse = c.getMethod("isShaderPackInUse");
+               }
 
-         try {
-            if (inUse == null) {
-               Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-               api = c.getMethod("getInstance").invoke(null);
-               inUse = c.getMethod("isShaderPackInUse");
+               cached = (Boolean)inUse.invoke(api);
+            } catch (Throwable var3) {
+               broken = true;
+               cached = false;
             }
 
-            cached = (Boolean)inUse.invoke(api);
-         } catch (Throwable t) {
-            broken = true;
-            cached = false;
+            return cached;
          }
-
-         return cached;
       } else {
          return false;
       }

@@ -9,12 +9,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.minecraft.class_2561;
-import net.minecraft.class_2583;
-import net.minecraft.class_2960;
-import net.minecraft.class_327;
-import net.minecraft.class_5250;
-import net.minecraft.class_11719.class_11721;
+import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FontDescription.Resource;
+import net.minecraft.resources.Identifier;
 
 public final class Fonts {
    public static final float SIZE = 16.0F;
@@ -49,8 +49,8 @@ public final class Fonts {
    public static final String UI_REGULAR = "outfit";
    public static final String UI_BOLD = "outfit_bold";
    private static final int MAX_CACHE = 512;
-   private static final Map<String, class_2583> STYLE_CACHE = new HashMap<>(32);
-   private static final Map<String, Map<String, class_5250>> TEXT_CACHE = new HashMap<>(16);
+   private static final Map<String, Style> STYLE_CACHE = new HashMap<>(32);
+   private static final Map<String, Map<String, MutableComponent>> TEXT_CACHE = new HashMap<>(16);
    private static volatile List<Fonts.LyricFont> ALL_LYRICS_CACHE = null;
    private static volatile int ALL_LYRICS_CUSTOM_COUNT = -1;
    private static final Map<String, Map<String, Float>> WIDTH_CACHE = new HashMap<>(16);
@@ -113,15 +113,15 @@ public final class Fonts {
       List var2 = ALL_LYRICS_CACHE;
       if (var2 != null && ALL_LYRICS_CUSTOM_COUNT == var1) {
          return var2;
+      } else {
+         ArrayList var3 = new ArrayList(LYRICS.size() + var1);
+         var3.addAll(LYRICS);
+         var3.addAll(var0);
+         List var4 = Collections.unmodifiableList(var3);
+         ALL_LYRICS_CACHE = var4;
+         ALL_LYRICS_CUSTOM_COUNT = var1;
+         return var4;
       }
-
-      ArrayList var3 = new ArrayList(LYRICS.size() + var1);
-      var3.addAll(LYRICS);
-      var3.addAll(var0);
-      List var4 = Collections.unmodifiableList(var3);
-      ALL_LYRICS_CACHE = var4;
-      ALL_LYRICS_CUSTOM_COUNT = var1;
-      return var4;
    }
 
    private Fonts() {
@@ -137,21 +137,21 @@ public final class Fonts {
       return LYRICS.get(0);
    }
 
-   public static class_2583 style(String var0) {
+   public static Style style(String var0) {
       if (var0 != null && !var0.equals("minecraft")) {
          synchronized (STYLE_CACHE) {
-            class_2583 var2 = STYLE_CACHE.get(var0);
+            Style var2 = STYLE_CACHE.get(var0);
             if (var2 != null) {
                return var2;
+            } else {
+               Identifier var3 = LyricsZymu.id(var0);
+               Style var4 = Style.EMPTY.withFont(new Resource(var3));
+               STYLE_CACHE.put(var0, var4);
+               return var4;
             }
-
-            class_2960 var3 = LyricsZymu.id(var0);
-            class_2583 var4 = class_2583.field_24360.method_27704(new class_11721(var3));
-            STYLE_CACHE.put(var0, var4);
-            return var4;
          }
       } else {
-         return class_2583.field_24360;
+         return Style.EMPTY;
       }
    }
 
@@ -164,12 +164,12 @@ public final class Fonts {
       };
    }
 
-   public static class_5250 text(String var0, String var1) {
+   public static MutableComponent text(String var0, String var1) {
       String var2 = var1 == null ? "null" : var1;
       synchronized (TEXT_CACHE) {
          Map var4 = TEXT_CACHE.get(var2);
          if (var4 != null) {
-            class_5250 var5 = (class_5250)var4.get(var0);
+            MutableComponent var5 = (MutableComponent)var4.get(var0);
             if (var5 != null) {
                return var5;
             }
@@ -178,13 +178,13 @@ public final class Fonts {
             TEXT_CACHE.put(var2, var4);
          }
 
-         class_5250 var8 = class_2561.method_43470(var0).method_27696(style(var1));
+         MutableComponent var8 = Component.literal(var0).withStyle(style(var1));
          var4.put(var0, var8);
          return var8;
       }
    }
 
-   public static float unitWidth(String var0, String var1, class_327 var2) {
+   public static float unitWidth(String var0, String var1, Font var2) {
       if (var0 != null && !var0.isEmpty()) {
          String var3 = var1 == null ? "null" : var1;
          synchronized (WIDTH_CACHE) {
@@ -197,7 +197,7 @@ public final class Fonts {
             }
          }
 
-         float var11 = var2.method_27527().method_27488(text(var0, var1)) / height(var1);
+         float var11 = var2.getSplitter().stringWidth(text(var0, var1)) / height(var1);
          synchronized (WIDTH_CACHE) {
             Map var13 = WIDTH_CACHE.get(var3);
             if (var13 == null) {
@@ -233,16 +233,16 @@ public final class Fonts {
    public static boolean isRtl(String var0) {
       if (var0 == null) {
          return false;
-      }
-
-      for (int var1 = 0; var1 < var0.length(); var1++) {
-         char var2 = var0.charAt(var1);
-         if (var2 >= 1424 && var2 <= 2303 || var2 >= '\ufb1d' && var2 <= '\ufdff' || var2 >= '\ufe70' && var2 <= '\ufeff') {
-            return true;
+      } else {
+         for (int var1 = 0; var1 < var0.length(); var1++) {
+            char var2 = var0.charAt(var1);
+            if (var2 >= 1424 && var2 <= 2303 || var2 >= '\ufb1d' && var2 <= '\ufdff' || var2 >= '\ufe70' && var2 <= '\ufeff') {
+               return true;
+            }
          }
-      }
 
-      return false;
+         return false;
+      }
    }
 
    public static float yShift(String var0) {
@@ -254,14 +254,14 @@ public final class Fonts {
          float[] var2 = CAPX.get(var0);
          if (var2 != null) {
             return var1 ? 0.0625F + var2[0] / 2.0F : 0.0625F + (var2[0] + var2[1]) / 4.0F;
-         }
+         } else {
+            Float var3 = SHIFT.get(var0);
+            if (var3 == null) {
+               var3 = CustomFonts.shift(var0);
+            }
 
-         Float var3 = SHIFT.get(var0);
-         if (var3 == null) {
-            var3 = CustomFonts.shift(var0);
+            return var3 == null ? 0.35F : var3;
          }
-
-         return var3 == null ? 0.35F : var3;
       } else {
          return 0.0F;
       }

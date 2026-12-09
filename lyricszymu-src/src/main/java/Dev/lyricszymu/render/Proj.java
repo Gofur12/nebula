@@ -1,8 +1,8 @@
 package Dev.lyricszymu.render;
 
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_4184;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3fc;
 
 public final class Proj {
@@ -30,19 +30,19 @@ public final class Proj {
    }
 
    public static void update(float guiWidth, float guiHeight) {
-      class_310 mc = class_310.method_1551();
-      class_4184 cam = mc.field_1773.method_19418();
-      class_243 p = cam.method_71156();
-      cx = p.field_1352;
-      cy = p.field_1351;
-      cz = p.field_1350;
-      yaw = cam.method_19330();
-      pitch = cam.method_19329();
+      Minecraft mc = Minecraft.getInstance();
+      Camera cam = mc.gameRenderer.getMainCamera();
+      Vec3 p = cam.position();
+      cx = p.x;
+      cy = p.y;
+      cz = p.z;
+      yaw = cam.yRot();
+      pitch = cam.xRot();
       width = guiWidth;
       height = guiHeight;
-      Vector3fc f = cam.method_19335();
-      Vector3fc u = cam.method_19336();
-      Vector3fc l = cam.method_35689();
+      Vector3fc f = cam.forwardVector();
+      Vector3fc u = cam.upVector();
+      Vector3fc l = cam.leftVector();
       fx = f.x();
       fy = f.y();
       fz = f.z();
@@ -54,11 +54,11 @@ public final class Proj {
       rz = -l.z();
       float fov = fovFromRenderer;
       if (Float.isNaN(fov) || fov < 1.0F || fov > 179.0F) {
-         fov = ((Integer)mc.field_1690.method_41808().method_41753()).intValue();
+         fov = ((Integer)mc.options.fov().get()).intValue();
       }
 
       focal = guiHeight / 2.0 / Math.tan(Math.toRadians(fov) / 2.0);
-      focalBase = guiHeight / 2.0 / Math.tan(Math.toRadians(((Integer)mc.field_1690.method_41808().method_41753()).intValue()) / 2.0);
+      focalBase = guiHeight / 2.0 / Math.tan(Math.toRadians(((Integer)mc.options.fov().get()).intValue()) / 2.0);
    }
 
    public static double focal() {
@@ -79,16 +79,16 @@ public final class Proj {
       double z = dx * fx + dy * fy + dz * fz;
       if (z < 0.05) {
          return false;
+      } else {
+         double x = dx * rx + dy * ry + dz * rz;
+         double y = dx * ux + dy * uy + dz * uz;
+         double k = focal / z;
+         out[0] = width / 2.0 + x * k;
+         out[1] = height / 2.0 - y * k;
+         out[2] = z;
+         out[3] = k;
+         return true;
       }
-
-      double x = dx * rx + dy * ry + dz * rz;
-      double y = dx * ux + dy * uy + dz * uz;
-      double k = focal / z;
-      out[0] = width / 2.0 + x * k;
-      out[1] = height / 2.0 - y * k;
-      out[2] = z;
-      out[3] = k;
-      return true;
    }
 
    public static void unproject(float gx, float gy, float depth, float[] out) {

@@ -19,7 +19,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
 
 public final class CosmeticSync {
    private static final String TOPIC = "https://ntfy.sh/lyricszymu-cosmetics-v1-7f3a9c";
@@ -55,13 +55,13 @@ public final class CosmeticSync {
       return others.getOrDefault(var0, "none");
    }
 
-   public static void tick(class_310 var0) {
+   public static void tick(Minecraft var0) {
       LZConfig var1 = ConfigManager.get();
-      if (var0.field_1724 != null && var0.field_1687 != null && var1.enabled) {
+      if (var0.player != null && var0.level != null && var1.enabled) {
          long var2 = System.currentTimeMillis();
          if (var2 - checkAt >= 2000L) {
             checkAt = var2;
-            UUID var4 = var0.method_1548().method_44717();
+            UUID var4 = var0.getUser().getProfileId();
             startLive(var4);
             StringBuilder var5 = new StringBuilder();
 
@@ -86,16 +86,15 @@ public final class CosmeticSync {
                if (var2 - pendingAt >= 250L && !sending) {
                   sending = true;
                   sentAt = var2;
-                  String var10 = var9;
                   String var8 = var4.toString().replace("-", "");
                   SEND.execute(
                      () -> {
                         try {
                            Http.Response var2x = Http.send(
-                              "POST", "https://ntfy.sh/lyricszymu-cosmetics-v1-7f3a9c", Map.of("Content-Type", "text/plain"), "lz1 " + var8 + " " + var10
+                              "POST", "https://ntfy.sh/lyricszymu-cosmetics-v1-7f3a9c", Map.of("Content-Type", "text/plain"), "lz1 " + var8 + " " + var9
                            );
                            if (var2x.code() == 200) {
-                              sent = var10;
+                              sent = var9;
                            }
                         } catch (Throwable var6) {
                            LyricsZymu.LOG.info("[LyricsZymu] Could not share the cosmetic: {}", var6.toString());

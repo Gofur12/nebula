@@ -1,13 +1,13 @@
 package Dev.lyricszymu.mixin;
 
 import java.util.List;
-import net.minecraft.class_279;
-import net.minecraft.class_283;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.PostPass;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(class_279.class)
+@Mixin({PostChain.class})
 public interface PostChainAccessor {
    @Accessor("field_1497")
-   List<class_283> lyricszymu$passes();
+   List<PostPass> lyricszymu$passes();
 }

@@ -188,10 +188,10 @@ public final class SkyPainter {
 
       if (!any) {
          return null;
+      } else {
+         fadeBelowHorizon(b);
+         return b.toEmissive();
       }
-
-      fadeBelowHorizon(b);
-      return b.toEmissive();
    }
 
    private static void stars(SkyPainter.Buf b, Random rnd, float density) {
@@ -492,18 +492,18 @@ public final class SkyPainter {
       SkyPainter.Low fn = new SkyPainter.Low(b, 2, (dx, dyx, dz) -> {
          if (dyx < -0.03F) {
             return 0.0F;
+         } else {
+            float k = 1.8F / (dyx + 0.1F);
+            return SkyPainter.Noise.fbm(dx * k * 0.42F, dz * k * 0.42F, 0.7F, 6);
          }
-
-         float k = 1.8F / (dyx + 0.1F);
-         return SkyPainter.Noise.fbm(dx * k * 0.42F, dz * k * 0.42F, 0.7F, 6);
       });
       SkyPainter.Low fl = new SkyPainter.Low(b, 3, (dx, dyx, dz) -> {
          if (dyx < -0.03F) {
             return 0.0F;
+         } else {
+            float k = 1.8F / (dyx + 0.1F);
+            return SkyPainter.Noise.fbm(dx * k * 0.42F + 0.18F, dz * k * 0.42F + 0.18F, 0.7F, 4);
          }
-
-         float k = 1.8F / (dyx + 0.1F);
-         return SkyPainter.Noise.fbm(dx * k * 0.42F + 0.18F, dz * k * 0.42F + 0.18F, 0.7F, 4);
       });
 
       for (int y = 0; y < b.h; y++) {

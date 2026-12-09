@@ -134,7 +134,7 @@ public enum UiTheme {
    public final boolean supportsRipple;
    public final boolean isFlat;
 
-   UiTheme(
+   private UiTheme(
       String nullxx,
       String nullxxx,
       String nullxxxx,

@@ -13,17 +13,17 @@ import Dev.lyricszymu.app.util.AutoPerf;
 import Dev.lyricszymu.config.ConfigManager;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.minecraft.class_1269;
-import net.minecraft.class_1937;
-import net.minecraft.class_2874;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.dimension.DimensionType;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,19 +40,15 @@ public final class Core {
       return config;
    }
 
-   public static boolean skyWorld(class_1937 var0) {
+   public static boolean skyWorld(Level var0) {
       if (var0 == null) {
          return false;
-      }
-
-      if (var0.method_27983() == class_1937.field_25179) {
+      } else if (var0.dimension() == Level.OVERWORLD) {
          return true;
-      }
-
-      if (var0.method_27983() != class_1937.field_25180 && var0.method_27983() != class_1937.field_25181) {
+      } else if (var0.dimension() != Level.NETHER && var0.dimension() != Level.END) {
          try {
-            class_2874 var1 = var0.method_8597();
-            return var1.comp_642() && !var1.comp_643();
+            DimensionType var1 = var0.dimensionType();
+            return var1.hasSkyLight() && !var1.hasCeiling();
          } catch (Throwable var2) {
             return true;
          }
@@ -96,7 +92,7 @@ public final class Core {
       config.clamp();
       config.uiFont = Gfx.FONT_IDS.length;
       saveConfig();
-      HudElementRegistry.addFirst(class_2960.method_60655("lyricszymu", "sky_flash"), SkyRenderer::render);
+      HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("lyricszymu", "sky_flash"), SkyRenderer::render);
       HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, var0 -> (var1, var2) -> {
          if (!PhoneMenu.pointerShown()) {
             var0.render(var1, var2);
@@ -105,29 +101,29 @@ public final class Core {
       HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, GlassHotbar::wrap);
       AttackEntityCallback.EVENT.register((AttackEntityCallback)(var0, var1, var2, var3, var4) -> {
          DeathFx.onAttack(var3);
-         return class_1269.field_5811;
+         return InteractionResult.PASS;
       });
       ClientTickEvents.END_CLIENT_TICK.register(Core::tick);
       ClientTickEvents.START_CLIENT_TICK.register(PhoneMenu::startTick);
    }
 
-   public static void renderWorldPhoneMenu(class_4587 var0) {
-      class_310 var1 = class_310.method_1551();
-      if (var1.field_1724 != null && var0 != null) {
-         class_4598 var2 = var1.method_22940().method_23000();
-         float var3 = var1.method_61966().method_60637(false);
+   public static void renderWorldPhoneMenu(PoseStack var0) {
+      Minecraft var1 = Minecraft.getInstance();
+      if (var1.player != null && var0 != null) {
+         BufferSource var2 = var1.renderBuffers().bufferSource();
+         float var3 = var1.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
          try {
-            PhoneMenu.render(var1, var2, PHONE_MAT.set(var0.method_23760().method_23761()), var3);
+            PhoneMenu.render(var1, var2, PHONE_MAT.set(var0.last().pose()), var3);
          } catch (Throwable var5) {
             LOG.debug("world menu draw failed", var5);
          }
 
-         var2.method_22993();
+         var2.endBatch();
       }
    }
 
-   private static void tick(class_310 var0) {
+   private static void tick(Minecraft var0) {
       if (!ConfigManager.get().enabled) {
          PhoneMenu.tick(var0);
          DeathFx.tick(var0);

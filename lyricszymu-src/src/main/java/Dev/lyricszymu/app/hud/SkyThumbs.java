@@ -6,6 +6,7 @@ import Dev.lyricszymu.app.sky.LiveSky;
 import Dev.lyricszymu.app.sky.SkyPainter;
 import Dev.lyricszymu.app.sky.SkyPreset;
 import Dev.lyricszymu.app.sky.SkyTextures;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
@@ -19,12 +20,11 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.imageio.ImageIO;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_10799;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 public final class SkyThumbs {
    public static final int TW = 288;
@@ -68,31 +68,31 @@ public final class SkyThumbs {
       };
    }
 
-   public static boolean draw(class_332 g, SkyPreset p, int x, int y, int w, int h, float alpha) {
+   public static boolean draw(GuiGraphics g, SkyPreset p, int x, int y, int w, int h, float alpha) {
       if (p.painted()) {
-         class_2960 img = class_2960.method_60655("lyricszymu", "textures/gui/skythumbs/" + p.name().toLowerCase(Locale.ROOT) + ".png");
-         g.method_25291(class_10799.field_56883, img, x, y, 0.0F, 0.0F, w, h, w, h, Gfx.argb(16777215, alpha));
+         Identifier img = Identifier.fromNamespaceAndPath("lyricszymu", "textures/gui/skythumbs/" + p.name().toLowerCase(Locale.ROOT) + ".png");
+         g.blit(RenderPipelines.GUI_TEXTURED, img, x, y, 0.0F, 0.0F, w, h, w, h, Gfx.argb(16777215, alpha));
          return true;
-      }
+      } else {
+         upload();
+         SkyPainter.Spec s = SkyTextures.spec(p);
+         String key = SkyTextures.key(s);
+         String shown = SHOWN.get(p.name());
+         if (!key.equals(shown)) {
+            request(p, s, key);
+         }
 
-      upload();
-      SkyPainter.Spec s = SkyTextures.spec(p);
-      String key = SkyTextures.key(s);
-      String shown = SHOWN.get(p.name());
-      if (!key.equals(shown)) {
-         request(p, s, key);
+         if (shown == null) {
+            return false;
+         } else {
+            Identifier id = id(p);
+            g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0.0F, 0.0F, w, h, w, h, Gfx.argb(16777215, alpha));
+            return true;
+         }
       }
-
-      if (shown == null) {
-         return false;
-      }
-
-      class_2960 id = id(p);
-      g.method_25291(class_10799.field_56883, id, x, y, 0.0F, 0.0F, w, h, w, h, Gfx.argb(16777215, alpha));
-      return true;
    }
 
-   public static class_2960 texture(SkyPreset p) {
+   public static Identifier texture(SkyPreset p) {
       upload();
       SkyPainter.Spec s = SkyTextures.spec(p);
       String key = SkyTextures.key(s);
@@ -112,8 +112,8 @@ public final class SkyThumbs {
       }
    }
 
-   private static class_2960 id(SkyPreset p) {
-      return class_2960.method_60655("lyricszymu", "thumb/" + p.name().toLowerCase(Locale.ROOT));
+   private static Identifier id(SkyPreset p) {
+      return Identifier.fromNamespaceAndPath("lyricszymu", "thumb/" + p.name().toLowerCase(Locale.ROOT));
    }
 
    private static void request(SkyPreset p, SkyPainter.Spec s, String key) {
@@ -122,7 +122,7 @@ public final class SkyThumbs {
             try {
                Path file = cacheFile(key);
                if (file != null && Files.isRegularFile(file)) {
-                  DONE.add(new SkyThumbs.Done(p.name(), key, class_1011.method_49277(Files.readAllBytes(file))));
+                  DONE.add(new SkyThumbs.Done(p.name(), key, NativeImage.read(Files.readAllBytes(file))));
                   return;
                }
 
@@ -141,9 +141,9 @@ public final class SkyThumbs {
                   }
                }
 
-               DONE.add(new SkyThumbs.Done(p.name(), key, class_1011.method_49277(png)));
-            } catch (Throwable var11) {
-               Core.LOG.debug("Himmel-Vorschau fehlgeschlagen", var11);
+               DONE.add(new SkyThumbs.Done(p.name(), key, NativeImage.read(png)));
+            } catch (Throwable var111) {
+               Core.LOG.debug("Himmel-Vorschau fehlgeschlagen", var111);
             }
          });
       }
@@ -158,9 +158,9 @@ public final class SkyThumbs {
 
             try {
                SkyPreset p = SkyPreset.valueOf(d.name());
-               class_310.method_1551().method_1531().method_4616(id(p), new class_1043(() -> "lyricszymu_thumb_" + d.name(), d.img()));
+               Minecraft.getInstance().getTextureManager().register(id(p), new DynamicTexture(() -> "lyricszymu_thumb_" + d.name(), d.img()));
                SHOWN.put(d.name(), d.key());
-            } catch (Throwable var4) {
+            } catch (Throwable var41) {
                d.img().close();
             }
 
@@ -169,6 +169,6 @@ public final class SkyThumbs {
       }
    }
 
-   private record Done(String name, String key, class_1011 img) {
+   private record Done(String name, String key, NativeImage img) {
    }
 }

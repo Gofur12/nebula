@@ -131,16 +131,16 @@ public final class ConfigManager {
             && ((JsonElement)var12.getValue()).isJsonPrimitive()
             && ((JsonElement)var12.getValue()).getAsJsonPrimitive().isString()) {
             String var9 = ((JsonElement)var12.getValue()).getAsString().trim();
-            byte var13 = 0;
+            int var13 = 0;
             if (var9.startsWith("#")) {
                try {
                   long var14 = Long.parseLong(var9.substring(1), 16);
-                  var13 = (byte)(var9.length() <= 7 ? (int)(4278190080L | var14) : (int)var14);
+                  var13 = var9.length() <= 7 ? (int)(4278190080L | var14) : (int)var14;
                } catch (NumberFormatException var8) {
                }
             }
 
-            var2.addProperty((String)var12.getKey(), Integer.valueOf(var13));
+            var2.addProperty((String)var12.getKey(), var13);
          }
       }
 
@@ -663,28 +663,28 @@ public final class ConfigManager {
    public static String importCode(String var0) {
       if (var0 == null) {
          return null;
-      }
+      } else {
+         var0 = var0.trim();
 
-      var0 = var0.trim();
+         try {
+            String var1;
+            if (var0.startsWith("LZ1:")) {
+               var1 = new String(inflate(Base64.getDecoder().decode(var0.substring(4).replaceAll("\\s", ""))), StandardCharsets.UTF_8);
+            } else {
+               if (!var0.startsWith("{")) {
+                  return null;
+               }
 
-      try {
-         String var1;
-         if (var0.startsWith("LZ1:")) {
-            var1 = new String(inflate(Base64.getDecoder().decode(var0.substring(4).replaceAll("\\s", ""))), StandardCharsets.UTF_8);
-         } else {
-            if (!var0.startsWith("{")) {
-               return null;
+               var1 = var0;
             }
 
-            var1 = var0;
+            JsonObject var2 = flatten(JsonParser.parseString(var1).getAsJsonObject());
+            var2.remove("profiles");
+            GSON.fromJson(var2, LZConfig.class);
+            return new Gson().toJson(var2);
+         } catch (Exception var3) {
+            return null;
          }
-
-         JsonObject var2 = flatten(JsonParser.parseString(var1).getAsJsonObject());
-         var2.remove("profiles");
-         GSON.fromJson(var2, LZConfig.class);
-         return new Gson().toJson(var2);
-      } catch (Exception var3) {
-         return null;
       }
    }
 

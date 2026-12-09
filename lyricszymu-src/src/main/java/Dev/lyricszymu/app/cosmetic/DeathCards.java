@@ -2,6 +2,8 @@ package Dev.lyricszymu.app.cosmetic;
 
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.sky.SkyTextures;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Font;
@@ -13,14 +15,12 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.Random;
 import javax.imageio.ImageIO;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_12249;
-import net.minecraft.class_243;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 final class DeathCards {
@@ -46,7 +46,7 @@ final class DeathCards {
    private static final float CW = 0.21F;
    private static final float CH = 0.29F;
    private static final float CT = 0.006F;
-   static final class_2960 CARDS;
+   static final Identifier CARDS;
    private static final int AW = 512;
    private static final int AH = 256;
    private static final int TW = 80;
@@ -232,14 +232,12 @@ final class DeathCards {
       }
    }
 
-   static void draw(class_310 mc, class_4597 buffers, Matrix4f base, class_243 cam, DeathFx.Fx f, float t) {
+   static void draw(Minecraft mc, MultiBufferSource buffers, Matrix4f base, Vec3 cam, DeathFx.Fx f, float t) {
       if (f.extra instanceof DeathCards.State s && Accessories.whiteTex() && cardsTex()) {
-         Matrix4f m = new Matrix4f(base)
-            .translate((float)(f.ox - cam.field_1352), (float)(f.oy - cam.field_1351), (float)(f.oz - cam.field_1350))
-            .rotateY(-f.yaw);
+         Matrix4f m = new Matrix4f(base).translate((float)(f.ox - cam.x), (float)(f.oy - cam.y), (float)(f.oz - cam.z)).rotateY(-f.yaw);
          int light = DeathFx.light(mc, f.ox, f.oy + 1.0, f.oz);
-         boolean firstPerson = f.self && mc.field_1690.method_31044().method_31034();
-         class_4588 g = buffers.method_73477(class_12249.method_76023());
+         boolean firstPerson = f.self && mc.options.getCameraType().isFirstPerson();
+         VertexConsumer g = buffers.getBuffer(RenderTypes.debugQuads());
 
          for (int i = 0; i < 8; i++) {
             if (!(t < appear(i) + 0.05F) && !(t > 2.75F)) {
@@ -296,7 +294,7 @@ final class DeathCards {
             ringFlat(g, m, 0.0F, 1.1F, 0.0F, 0.2F + DeathFx.eo(as) * 1.6F, 0.3F + DeathFx.eo(as) * 1.75F, 16724048, 0.85F * (1.0F - as));
          }
 
-         class_4588 w = buffers.method_73477(class_12249.method_75994(Accessories.WHITE));
+         VertexConsumer w = buffers.getBuffer(RenderTypes.entityCutoutNoCull(Accessories.WHITE));
          if (t >= 2.05F && !firstPerson) {
             for (int j = 0; j < SLICES.length; j++) {
                Matrix4f pm = pieceMatrix(m, s, j, t);
@@ -391,7 +389,7 @@ final class DeathCards {
             }
          }
 
-         class_4588 cv = buffers.method_73477(class_12249.method_75994(CARDS));
+         VertexConsumer cv = buffers.getBuffer(RenderTypes.entityCutoutNoCull(CARDS));
 
          for (int ixxx = 0; ixxx < 8; ixxx++) {
             if (card(ixxx, t, C) && !(C[5] <= 0.01F)) {
@@ -401,7 +399,7 @@ final class DeathCards {
          }
 
          if (!firstPerson && f.skin != null) {
-            class_4588 sk = buffers.method_73477(class_12249.method_75994(f.skin));
+            VertexConsumer sk = buffers.getBuffer(RenderTypes.entityCutoutNoCull(f.skin));
             int bl = DeathFx.light(mc, f.ox, f.oy + 1.2, f.oz);
             if (t < 2.05F) {
                float e = (float)(0.8 * Math.exp(-t * 10.0F));
@@ -443,7 +441,7 @@ final class DeathCards {
          }
 
          if (SkyTextures.spritesReady()) {
-            class_4588 sp = buffers.method_73477(class_12249.method_76022(SkyTextures.SPRITES));
+            VertexConsumer sp = buffers.getBuffer(RenderTypes.text(SkyTextures.SPRITES));
             float rx = DeathFx.AX[0];
             float ry = DeathFx.AX[1];
             float rz = DeathFx.AX[2];
@@ -565,22 +563,22 @@ final class DeathCards {
       float sc = 1.0F - DeathFx.sm(3.0F, 3.5F, t);
       if (sc <= 0.01F) {
          return null;
+      } else {
+         float[] p = s.pieces[j];
+         piecePos(s, j, t, B);
+         float a = t - 2.05F;
+         float y0 = restY(j);
+         float land = (p[1] + (float)Math.sqrt(p[1] * p[1] + 18.0F * Math.max(0.0F, y0 - 0.14F))) / 9.0F;
+         float ang = p[6] * Math.min(a, land) + p[6] * 0.15F * (a > land ? 1.0F - (float)Math.exp(-(a - land) * 5.0F) : 0.0F);
+         return new Matrix4f(m).translate(B[0], B[1], B[2]).rotate(ang, p[3], p[4], p[5]).scale(sc).translate(0.0F, -y0, 0.0F);
       }
-
-      float[] p = s.pieces[j];
-      piecePos(s, j, t, B);
-      float a = t - 2.05F;
-      float y0 = restY(j);
-      float land = (p[1] + (float)Math.sqrt(p[1] * p[1] + 18.0F * Math.max(0.0F, y0 - 0.14F))) / 9.0F;
-      float ang = p[6] * Math.min(a, land) + p[6] * 0.15F * (a > land ? 1.0F - (float)Math.exp(-(a - land) * 5.0F) : 0.0F);
-      return new Matrix4f(m).translate(B[0], B[1], B[2]).rotate(ang, p[3], p[4], p[5]).scale(sc).translate(0.0F, -y0, 0.0F);
    }
 
-   private static void slice(class_4588 vc, Matrix4f m, float[] p, int lo, int hi, int col, int light) {
+   private static void slice(VertexConsumer vc, Matrix4f m, float[] p, int lo, int hi, int col, int light) {
       float p0 = p[1];
       float p1 = p[1] + p[3];
-      float a = Math.max(lo, p0);
-      float b = Math.min(hi, p1);
+      float a = Math.max((float)lo, p0);
+      float b = Math.min((float)hi, p1);
       if (!(a >= b)) {
          Matrix4f pm = new Matrix4f(m).translate(p[0] * 0.05859375F, (p0 + p[3] / 2.0F) * 0.05859375F, 0.0F);
          box(vc, pm, p[2], p[3], p[4], 0.0F, (int)p[5], (int)p[6], a - p0, b - p0, col, light);
@@ -588,11 +586,11 @@ final class DeathCards {
       }
    }
 
-   private static void caps(class_4588 w, Matrix4f m, float[] p, int lo, int hi, int col) {
+   private static void caps(VertexConsumer w, Matrix4f m, float[] p, int lo, int hi, int col) {
       float p0 = p[1];
       float p1 = p[1] + p[3];
-      float a = Math.max(lo, p0);
-      float b = Math.min(hi, p1);
+      float a = Math.max((float)lo, p0);
+      float b = Math.min((float)hi, p1);
       if (!(a >= b)) {
          float hx = p[2] / 2.0F * 0.05859375F * 0.97F;
          float hz = p[4] / 2.0F * 0.05859375F * 0.97F;
@@ -609,7 +607,7 @@ final class DeathCards {
       }
    }
 
-   private static void box(class_4588 vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, float y0, float y1, int col, int light) {
+   private static void box(VertexConsumer vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, float y0, float y1, int col, int light) {
       float hx = (w / 2.0F + infl) * 0.05859375F;
       float hz = (d / 2.0F + infl) * 0.05859375F;
       float yb = (y0 - h / 2.0F) * 0.05859375F - (y0 <= 0.0F ? infl * 0.05859375F : 0.0F);
@@ -678,7 +676,7 @@ final class DeathCards {
       }
    }
 
-   private static void cardQuad(class_4588 vc, Matrix4f m, int tile) {
+   private static void cardQuad(VertexConsumer vc, Matrix4f m, int tile) {
       float[] f = uv(tile);
       float[] b = uv(0);
       DeathFx.face(
@@ -733,7 +731,7 @@ final class DeathCards {
       );
    }
 
-   private static void chip(class_4588 w, Matrix4f m, int col, int light) {
+   private static void chip(VertexConsumer w, Matrix4f m, int col, int light) {
       float r = 0.075F;
       float h = 0.014F;
       int rim = DeathFx.mix(col & 16777215, 16777215, 0.55F);
@@ -755,7 +753,7 @@ final class DeathCards {
    }
 
    private static void ribbon(
-      class_4588 g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float wa, float wb, int rgb, float aa, float ab
+      VertexConsumer g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float wa, float wb, int rgb, float aa, float ab
    ) {
       float dx = bx - ax;
       float dz = bz - az;
@@ -794,7 +792,7 @@ final class DeathCards {
       }
    }
 
-   private static void cross(class_4588 g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float w, int rgb, float a) {
+   private static void cross(VertexConsumer g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float w, int rgb, float a) {
       ribbon(g, m, ax, ay, az, bx, by, bz, w, w, rgb, a, a);
       float dx = bx - ax;
       float dz = bz - az;
@@ -817,7 +815,7 @@ final class DeathCards {
       }
    }
 
-   private static void ringFlat(class_4588 g, Matrix4f m, float cx, float y, float cz, float r0, float r1, int rgb, float a) {
+   private static void ringFlat(VertexConsumer g, Matrix4f m, float cx, float y, float cz, float r0, float r1, int rgb, float a) {
       DeathFx.disc(g, m, cx, y, cz, r0, r1, rgb, 0.0F, rgb, a, 40);
       DeathFx.disc(g, m, cx, y, cz, r1, r1 * 1.05F, rgb, a, rgb, 0.0F, 40);
    }
@@ -833,43 +831,41 @@ final class DeathCards {
    private static boolean cardsTex() {
       if (cardsReady) {
          return true;
-      }
-
-      if (cardsFailed) {
+      } else if (cardsFailed) {
          return false;
-      }
+      } else {
+         try {
+            BufferedImage img = new BufferedImage(512, 256, 2);
+            Graphics2D g = img.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            String[] rank = new String[]{"", "A", "K", "Q", "J", "10", "7"};
+            int[] suit = new int[]{0, 0, 1, 2, 3, 1, 0};
 
-      try {
-         BufferedImage img = new BufferedImage(512, 256, 2);
-         Graphics2D g = img.createGraphics();
-         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-         String[] rank = new String[]{"", "A", "K", "Q", "J", "10", "7"};
-         int[] suit = new int[]{0, 0, 1, 2, 3, 1, 0};
-
-         for (int tile = 0; tile < 7; tile++) {
-            int col = tile % 6;
-            int row = tile / 6;
-            int x = 2 + col * 84;
-            int y = 4 + row * 124;
-            if (tile == 0) {
-               back(g, x, y);
-            } else {
-               front(g, x, y, rank[tile], suit[tile]);
+            for (int tile = 0; tile < 7; tile++) {
+               int col = tile % 6;
+               int row = tile / 6;
+               int x = 2 + col * 84;
+               int y = 4 + row * 124;
+               if (tile == 0) {
+                  back(g, x, y);
+               } else {
+                  front(g, x, y, rank[tile], suit[tile]);
+               }
             }
+
+            g.dispose();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            ImageIO.write(img, "png", out);
+            Minecraft.getInstance().getTextureManager().register(CARDS, new DynamicTexture(() -> "lyricszymu_cards", NativeImage.read(out.toByteArray())));
+            cardsReady = true;
+         } catch (Throwable var91) {
+            Core.LOG.warn("Karten-Bild konnte nicht gemalt werden", var91);
+            cardsFailed = true;
          }
 
-         g.dispose();
-         ByteArrayOutputStream out = new ByteArrayOutputStream();
-         ImageIO.write(img, "png", out);
-         class_310.method_1551().method_1531().method_4616(CARDS, new class_1043(() -> "lyricszymu_cards", class_1011.method_49277(out.toByteArray())));
-         cardsReady = true;
-      } catch (Throwable var9) {
-         Core.LOG.warn("Karten-Bild konnte nicht gemalt werden", var9);
-         cardsFailed = true;
+         return cardsReady;
       }
-
-      return cardsReady;
    }
 
    private static void back(Graphics2D g, int x, int y) {
@@ -978,7 +974,7 @@ final class DeathCards {
       LAND = new float[][]{{-0.17F, 0.02F, 0.05F, 0.35F}, {0.16F, 0.028F, -0.05F, -0.28F}};
       C = new float[6];
       C2 = new float[6];
-      CARDS = class_2960.method_60655("lyricszymu", "cosmetic/cards");
+      CARDS = Identifier.fromNamespaceAndPath("lyricszymu", "cosmetic/cards");
    }
 
    private static final class State {

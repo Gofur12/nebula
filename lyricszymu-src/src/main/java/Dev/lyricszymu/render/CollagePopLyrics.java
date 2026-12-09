@@ -5,22 +5,22 @@ import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.util.Anim;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -224,13 +224,13 @@ public final class CollagePopLyrics {
                }
 
                if (exitingCluster == null && activeCluster == null && pendingLine != null) {
-                  class_310 var23 = class_310.method_1551();
-                  if (var23 != null && var23.field_1772 != null && var23.method_22683() != null) {
-                     int var17 = Math.max(1, var23.method_22683().method_4486());
-                     int var18 = Math.max(1, var23.method_22683().method_4502());
+                  Minecraft var23 = Minecraft.getInstance();
+                  if (var23 != null && var23.font != null && var23.getWindow() != null) {
+                     int var17 = Math.max(1, var23.getWindow().getGuiScaledWidth());
+                     int var18 = Math.max(1, var23.getWindow().getGuiScaledHeight());
                      boolean var19 = var3.collagePopDimension == LZConfig.KineticDimension.MODE_3D;
                      float var20 = var19 ? 220.0F : Math.max(120.0F, var17 * 0.6F);
-                     CollagePopLyrics.CollageCluster var21 = buildCluster(pendingLine, lineParity++, var9, var20, var3.lyricsScale, var5, var23.field_1772);
+                     CollagePopLyrics.CollageCluster var21 = buildCluster(pendingLine, lineParity++, var9, var20, var3.lyricsScale, var5, var23.font);
                      if (var21 != null) {
                         if (!var3.modernFollowCamera) {
                            captureClusterWorldAnchor(var21, var3);
@@ -268,18 +268,18 @@ public final class CollagePopLyrics {
    }
 
    private static void reapplyFont(String var0) {
-      class_310 var1 = class_310.method_1551();
+      Minecraft var1 = Minecraft.getInstance();
       LZConfig var2 = ConfigManager.get();
-      if (var1 != null && var1.field_1772 != null && var1.method_22683() != null && var2 != null) {
-         int var3 = Math.max(1, var1.method_22683().method_4486());
+      if (var1 != null && var1.font != null && var1.getWindow() != null && var2 != null) {
+         int var3 = Math.max(1, var1.getWindow().getGuiScaledWidth());
          boolean var4 = var2.collagePopDimension == LZConfig.KineticDimension.MODE_3D;
          float var5 = var4 ? 220.0F : Math.max(120.0F, var3 * 0.6F);
          if (activeCluster != null) {
-            layoutClusterWithFont(activeCluster, var5, var2.lyricsScale, var0, var1.field_1772);
+            layoutClusterWithFont(activeCluster, var5, var2.lyricsScale, var0, var1.font);
          }
 
          if (exitingCluster != null) {
-            layoutClusterWithFont(exitingCluster, var5, var2.lyricsScale, var0, var1.field_1772);
+            layoutClusterWithFont(exitingCluster, var5, var2.lyricsScale, var0, var1.font);
          }
       }
    }
@@ -312,11 +312,11 @@ public final class CollagePopLyrics {
       }
    }
 
-   public static void render(class_332 var0) {
+   public static void render(GuiGraphics var0) {
       if (var0 != null) {
-         class_310 var1 = class_310.method_1551();
-         if (var1 != null && var1.field_1724 != null && var1.field_1687 != null && var1.field_1772 != null) {
-            if (var1.field_1690 == null || !var1.field_1690.field_1842) {
+         Minecraft var1 = Minecraft.getInstance();
+         if (var1 != null && var1.player != null && var1.level != null && var1.font != null) {
+            if (var1.options == null || !var1.options.hideGui) {
                LZConfig var2 = ConfigManager.get();
                if (var2 != null
                   && var2.enabled
@@ -330,13 +330,13 @@ public final class CollagePopLyrics {
 
                   float var3 = visibilityFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
                   if (!(var3 < 0.02F)) {
-                     int var4 = var0.method_51421();
-                     int var5 = var0.method_51443();
+                     int var4 = var0.guiWidth();
+                     int var5 = var0.guiHeight();
                      if (var4 > 0 && var5 > 0) {
                         float var6 = var4 * clamp(var2.screenLyricsX, 0.05F, 0.95F);
                         float var7 = var5 * clamp(var2.screenLyricsY, 0.05F, 0.95F);
-                        class_327 var8 = var1.field_1772;
-                        Matrix3x2fStack var9 = var0.method_51448();
+                        Font var8 = var1.font;
+                        Matrix3x2fStack var9 = var0.pose();
                         boolean var10 = var2.glow && !var2.ultraPerf;
                         float var11 = resolveGlowStrength(var2);
                         int var12 = resolveCustomGlowRgb(var2);
@@ -355,7 +355,7 @@ public final class CollagePopLyrics {
       }
    }
 
-   public static void renderWorld(class_4587 var0, class_4597 var1) {
+   public static void renderWorld(PoseStack var0, MultiBufferSource var1) {
       LZConfig var2 = ConfigManager.get();
       if (var2 != null
          && var2.enabled
@@ -363,8 +363,8 @@ public final class CollagePopLyrics {
          && var2.lyricsStyle == LZConfig.LyricsStyle.COLLAGE_POP
          && var2.collagePopDimension == LZConfig.KineticDimension.MODE_3D
          && !Hud.hideForScreenshot) {
-         class_310 var3 = class_310.method_1551();
-         if (var3 != null && var3.field_1687 != null && var3.field_1724 != null && var3.field_1772 != null) {
+         Minecraft var3 = Minecraft.getInstance();
+         if (var3 != null && var3.level != null && var3.player != null && var3.font != null) {
             if (lastTickFrameId != Anim.frameId()) {
                tick();
             }
@@ -376,29 +376,29 @@ public final class CollagePopLyrics {
             float var4 = visibilityFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
             if (!(var4 < 0.02F) && (exitingCluster != null || activeCluster != null)) {
                if (var1 == null) {
-                  var1 = var3.method_22940().method_23000();
+                  var1 = var3.renderBuffers().bufferSource();
                }
 
-               class_4184 var5 = var3.field_1773.method_19418();
-               class_243 var6 = var5.method_71156();
-               class_327 var7 = var3.field_1772;
+               Camera var5 = var3.gameRenderer.getMainCamera();
+               Vec3 var6 = var5.position();
+               Font var7 = var3.font;
                float var8 = (float)Math.sin(Anim.seconds() * 1.35) * 0.022F;
-               Matrix4f var9 = var0.method_23760().method_23761();
+               Matrix4f var9 = var0.last().pose();
                boolean var10 = var2.glow && !var2.ultraPerf;
                float var11 = resolveGlowStrength(var2);
                int var12 = resolveCustomGlowRgb(var2);
                if (exitingCluster != null) {
                   applyClusterMatrix3D(var9, var6, exitingCluster, var2, var8);
-                  renderCluster3D((class_4597)var1, var7, exitingCluster, var4, var2.randomPosition, var10, var11, var12);
+                  renderCluster3D((MultiBufferSource)var1, var7, exitingCluster, var4, var2.randomPosition, var10, var11, var12);
                }
 
                if (activeCluster != null) {
                   applyClusterMatrix3D(var9, var6, activeCluster, var2, var8);
-                  renderCluster3D((class_4597)var1, var7, activeCluster, var4, var2.randomPosition, var10, var11, var12);
+                  renderCluster3D((MultiBufferSource)var1, var7, activeCluster, var4, var2.randomPosition, var10, var11, var12);
                }
 
-               if (var1 instanceof class_4598) {
-                  ((class_4598)var1).method_22993();
+               if (var1 instanceof BufferSource) {
+                  ((BufferSource)var1).endBatch();
                }
             }
          }
@@ -434,7 +434,7 @@ public final class CollagePopLyrics {
       }
    }
 
-   private static void applyClusterMatrix3D(Matrix4f var0, class_243 var1, CollagePopLyrics.CollageCluster var2, LZConfig var3, float var4) {
+   private static void applyClusterMatrix3D(Matrix4f var0, Vec3 var1, CollagePopLyrics.CollageCluster var2, LZConfig var3, float var4) {
       double var5;
       double var7;
       double var9;
@@ -445,9 +445,9 @@ public final class CollagePopLyrics {
          var5 = worldAnchorX;
          var7 = worldAnchorY;
          var9 = worldAnchorZ;
-         double var13 = var1.field_1352 - var5;
-         double var15 = var1.field_1351 - var7;
-         double var17 = var1.field_1350 - var9;
+         double var13 = var1.x - var5;
+         double var15 = var1.y - var7;
+         double var17 = var1.z - var9;
          double var19 = Math.sqrt(var13 * var13 + var17 * var17);
          var11 = var19 < 1.0E-4 ? (float)Math.toRadians(Proj.yaw + 180.0F) : (float)Math.atan2(var13, var17);
          var12 = var19 < 1.0E-4 ? 0.0F : clamp((float)Math.atan2(-var15, var19), -0.78F, 0.78F);
@@ -459,8 +459,8 @@ public final class CollagePopLyrics {
          var5 = var2.ax;
          var7 = var2.ay;
          var9 = var2.az;
-         double var21 = var1.field_1352 - var5;
-         double var22 = var1.field_1350 - var9;
+         double var21 = var1.x - var5;
+         double var22 = var1.z - var9;
          double var23 = Math.sin(var2.fixedYaw) * var21 + Math.cos(var2.fixedYaw) * var22;
          var11 = var23 < 0.0 ? var2.fixedYaw + (float) Math.PI : var2.fixedYaw;
          var12 = var23 < 0.0 ? -var2.fixedPitch : var2.fixedPitch;
@@ -468,7 +468,7 @@ public final class CollagePopLyrics {
 
       BILLBOARD_Q.rotationYXZ(var11, var12, var4);
       LINE_MAT.set(var0);
-      LINE_MAT.translate((float)(var5 - var1.field_1352), (float)(var7 - var1.field_1351), (float)(var9 - var1.field_1350));
+      LINE_MAT.translate((float)(var5 - var1.x), (float)(var7 - var1.y), (float)(var9 - var1.z));
       LINE_MAT.rotate(BILLBOARD_Q);
    }
 
@@ -485,8 +485,8 @@ public final class CollagePopLyrics {
    }
 
    private static void renderCluster2D(
-      class_332 var0,
-      class_327 var1,
+      GuiGraphics var0,
+      Font var1,
       Matrix3x2fStack var2,
       CollagePopLyrics.CollageCluster var3,
       LZConfig var4,
@@ -570,17 +570,17 @@ public final class CollagePopLyrics {
                         if (var37 >= 8) {
                            int var38 = var12 != 0 ? var12 : var24.colorRgb & 16777215;
                            int var39 = var37 << 24 | var38;
-                           var0.method_51439(var1, var24.textComp, var35 - var22, var36 - var22, var39, false);
-                           var0.method_51439(var1, var24.textComp, var35 + var22, var36 - var22, var39, false);
-                           var0.method_51439(var1, var24.textComp, var35 - var22, var36 + var22, var39, false);
-                           var0.method_51439(var1, var24.textComp, var35 + var22, var36 + var22, var39, false);
+                           var0.drawString(var1, var24.textComp, var35 - var22, var36 - var22, var39, false);
+                           var0.drawString(var1, var24.textComp, var35 + var22, var36 - var22, var39, false);
+                           var0.drawString(var1, var24.textComp, var35 - var22, var36 + var22, var39, false);
+                           var0.drawString(var1, var24.textComp, var35 + var22, var36 + var22, var39, false);
                         }
                      }
 
-                     var0.method_51439(var1, var24.textComp, var35 + var42 * 3, var36 + var42 * 3, var33, false);
-                     var0.method_51439(var1, var24.textComp, var35 + var42 * 2, var36 + var42 * 2, var33, false);
-                     var0.method_51439(var1, var24.textComp, var35 + var42, var36 + var42, var33, false);
-                     var0.method_51439(var1, var24.textComp, var35, var36, var34, false);
+                     var0.drawString(var1, var24.textComp, var35 + var42 * 3, var36 + var42 * 3, var33, false);
+                     var0.drawString(var1, var24.textComp, var35 + var42 * 2, var36 + var42 * 2, var33, false);
+                     var0.drawString(var1, var24.textComp, var35 + var42, var36 + var42, var33, false);
+                     var0.drawString(var1, var24.textComp, var35, var36, var34, false);
                      var2.popMatrix();
                   }
                }
@@ -590,7 +590,7 @@ public final class CollagePopLyrics {
    }
 
    private static void renderCluster3D(
-      class_4597 var0, class_327 var1, CollagePopLyrics.CollageCluster var2, float var3, boolean var4, boolean var5, float var6, int var7
+      MultiBufferSource var0, Font var1, CollagePopLyrics.CollageCluster var2, float var3, boolean var4, boolean var5, float var6, int var7
    ) {
       float var8 = var2.exiting ? clamp(var2.exitAge / 0.18F, 0.0F, 1.0F) : 0.0F;
       if (!var2.exiting || !(var8 >= 1.0F)) {
@@ -632,25 +632,21 @@ public final class CollagePopLyrics {
                            int var31 = var7 != 0 ? var7 : var18.colorRgb & 16777215;
                            int var32 = var30 << 24 | var31;
                            DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.22F);
-                           var1.method_27522(var18.textComp, var26 - var16, var27 - var16, var32, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var18.textComp, var26 + var16, var27 - var16, var32, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var18.textComp, var26 - var16, var27 + var16, var32, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
-                           var1.method_27522(var18.textComp, var26 + var16, var27 + var16, var32, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
+                           var1.drawInBatch(var18.textComp, var26 - var16, var27 - var16, var32, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var18.textComp, var26 + var16, var27 - var16, var32, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var18.textComp, var26 - var16, var27 + var16, var32, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
+                           var1.drawInBatch(var18.textComp, var26 + var16, var27 + var16, var32, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                         }
                      }
 
                      DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.15F);
-                     var1.method_27522(
-                        var18.textComp, var26 + var15 * 3.0F, var27 + var15 * 3.0F, var28, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880
-                     );
+                     var1.drawInBatch(var18.textComp, var26 + var15 * 3.0F, var27 + var15 * 3.0F, var28, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                      DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.1F);
-                     var1.method_27522(
-                        var18.textComp, var26 + var15 * 2.0F, var27 + var15 * 2.0F, var28, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880
-                     );
+                     var1.drawInBatch(var18.textComp, var26 + var15 * 2.0F, var27 + var15 * 2.0F, var28, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                      DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.05F);
-                     var1.method_27522(var18.textComp, var26 + var15, var27 + var15, var28, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
+                     var1.drawInBatch(var18.textComp, var26 + var15, var27 + var15, var28, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                      DRAW_MAT.set(WORD_MAT);
-                     var1.method_27522(var18.textComp, var26, var27, var29, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880);
+                     var1.drawInBatch(var18.textComp, var26, var27, var29, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                   }
                }
             }
@@ -674,112 +670,112 @@ public final class CollagePopLyrics {
       }
    }
 
-   private static CollagePopLyrics.CollageCluster buildCluster(Lyrics.Line var0, int var1, long var2, float var4, float var5, String var6, class_327 var7) {
+   private static CollagePopLyrics.CollageCluster buildCluster(Lyrics.Line var0, int var1, long var2, float var4, float var5, String var6, Font var7) {
       if (var0 == null) {
          return null;
-      }
-
-      List var8 = var0.words;
-      int var9 = var8 != null ? var8.size() : 0;
-      String[] var10 = null;
-      if (var9 == 0) {
-         String var11 = var0.text != null ? var0.text.trim() : "";
-         if (var11.isEmpty()) {
-            return null;
-         }
-
-         var10 = var11.split("\\s+");
-         var9 = var10.length;
-      }
-
-      if (var9 <= 0) {
-         return null;
-      }
-
-      CollagePopLyrics.CollageWord[] var26 = new CollagePopLyrics.CollageWord[var9];
-      String[] var12 = new String[var9];
-      boolean[] var13 = new boolean[var9];
-      int var14 = 0;
-      long var15 = var0.start - 40L;
-
-      for (int var17 = 0; var17 < var9; var17++) {
-         String var18;
-         long var19;
-         if (var8 != null && !var8.isEmpty()) {
-            Lyrics.Word var33 = (Lyrics.Word)var8.get(var17);
-            var18 = var33.text != null ? var33.text : "";
-            var19 = var33.start;
-         } else {
-            var18 = var10[var17];
-            long var21 = Math.max(300L, var0.end - var0.start);
-            var19 = var0.start + var21 * var17 / Math.max(1, var9);
-         }
-
-         if (var19 <= var15) {
-            var19 = var15 + 45L;
-         }
-
-         var15 = var19;
-         String var34 = Lyrics.show(var18);
-         if (var34 == null) {
-            var34 = "";
-         }
-
-         String var22 = stripPunctuation(var34).toLowerCase(Locale.ROOT);
-         var12[var17] = var22;
-         boolean var23 = var22.isEmpty() || CONNECTOR_WORDS.contains(var22);
-         boolean var24 = !var23 && var22.length() > 4;
-         var13[var17] = var24;
-         if (var24) {
-            var14++;
-         }
-
-         CollagePopLyrics.CollageWord var25 = new CollagePopLyrics.CollageWord();
-         var25.rawText = var18;
-         var25.text = var34;
-         var25.cleanToken = var22;
-         var25.revealMs = var19;
-         var25.revealed = var2 >= var19;
-         var25.revealAge = var25.revealed ? Math.min(0.18F, Math.max(0.0F, (float)(var2 - var19) / 1000.0F)) : 0.0F;
-         var25.colorRgb = EDITORIAL_PALETTE[(var1 + var17) % EDITORIAL_PALETTE.length];
-         var26[var17] = var25;
-      }
-
-      if (var14 == 0) {
-         int var27 = -1;
-         int var30 = 0;
-
-         for (int var31 = 0; var31 < var9; var31++) {
-            String var20 = var12[var31];
-            int var35 = var20.length() + (CONNECTOR_WORDS.contains(var20) ? 0 : 3);
-            if (var35 > var30) {
-               var30 = var35;
-               var27 = var31;
+      } else {
+         List var8 = var0.words;
+         int var9 = var8 != null ? var8.size() : 0;
+         String[] var10 = null;
+         if (var9 == 0) {
+            String var11 = var0.text != null ? var0.text.trim() : "";
+            if (var11.isEmpty()) {
+               return null;
             }
+
+            var10 = var11.split("\\s+");
+            var9 = var10.length;
          }
 
-         if (var27 >= 0) {
-            var13[var27] = true;
+         if (var9 <= 0) {
+            return null;
+         } else {
+            CollagePopLyrics.CollageWord[] var26 = new CollagePopLyrics.CollageWord[var9];
+            String[] var12 = new String[var9];
+            boolean[] var13 = new boolean[var9];
+            int var14 = 0;
+            long var15 = var0.start - 40L;
+
+            for (int var17 = 0; var17 < var9; var17++) {
+               String var18;
+               long var19;
+               if (var8 != null && !var8.isEmpty()) {
+                  Lyrics.Word var33 = (Lyrics.Word)var8.get(var17);
+                  var18 = var33.text != null ? var33.text : "";
+                  var19 = var33.start;
+               } else {
+                  var18 = var10[var17];
+                  long var21 = Math.max(300L, var0.end - var0.start);
+                  var19 = var0.start + var21 * var17 / Math.max(1, var9);
+               }
+
+               if (var19 <= var15) {
+                  var19 = var15 + 45L;
+               }
+
+               var15 = var19;
+               String var34 = Lyrics.show(var18);
+               if (var34 == null) {
+                  var34 = "";
+               }
+
+               String var22 = stripPunctuation(var34).toLowerCase(Locale.ROOT);
+               var12[var17] = var22;
+               boolean var23 = var22.isEmpty() || CONNECTOR_WORDS.contains(var22);
+               boolean var24 = !var23 && var22.length() > 4;
+               var13[var17] = var24;
+               if (var24) {
+                  var14++;
+               }
+
+               CollagePopLyrics.CollageWord var25 = new CollagePopLyrics.CollageWord();
+               var25.rawText = var18;
+               var25.text = var34;
+               var25.cleanToken = var22;
+               var25.revealMs = var19;
+               var25.revealed = var2 >= var19;
+               var25.revealAge = var25.revealed ? Math.min(0.18F, Math.max(0.0F, (float)(var2 - var19) / 1000.0F)) : 0.0F;
+               var25.colorRgb = EDITORIAL_PALETTE[(var1 + var17) % EDITORIAL_PALETTE.length];
+               var26[var17] = var25;
+            }
+
+            if (var14 == 0) {
+               int var27 = -1;
+               int var30 = 0;
+
+               for (int var31 = 0; var31 < var9; var31++) {
+                  String var20 = var12[var31];
+                  int var35 = var20.length() + (CONNECTOR_WORDS.contains(var20) ? 0 : 3);
+                  if (var35 > var30) {
+                     var30 = var35;
+                     var27 = var31;
+                  }
+               }
+
+               if (var27 >= 0) {
+                  var13[var27] = true;
+               }
+            }
+
+            for (int var28 = 0; var28 < var9; var28++) {
+               var26[var28].isKeyword = var13[var28];
+            }
+
+            long var29 = var0.index * 7919L + lastSongSeq * 104729L + var1 * 31L;
+            CollagePopLyrics.CollageCluster var32 = new CollagePopLyrics.CollageCluster();
+            var32.lineIndex = var0.index;
+            var32.lineEndMs = var0.end;
+            var32.words = var26;
+            var32.randSide = (var1 & 1) == 0 ? -1.0F : 1.0F;
+            var32.randHashX = Anim.hash01(var29 ^ 5871781006564002453L);
+            var32.randHashY = Anim.hash01(var29 ^ -7723592293110705685L);
+            layoutClusterWithFont(var32, var4, var5, var6, var7);
+            return var32;
          }
       }
-
-      for (int var28 = 0; var28 < var9; var28++) {
-         var26[var28].isKeyword = var13[var28];
-      }
-
-      long var29 = var0.index * 7919L + lastSongSeq * 104729L + var1 * 31L;
-      CollagePopLyrics.CollageCluster var32 = new CollagePopLyrics.CollageCluster();
-      var32.lineIndex = var0.index;
-      var32.lineEndMs = var0.end;
-      var32.words = var26;
-      var32.randSide = (var1 & 1) == 0 ? -1.0F : 1.0F;
-      var32.randHashX = Anim.hash01(var29 ^ 5871781006564002453L);
-      var32.randHashY = Anim.hash01(var29 ^ -7723592293110705685L);
-      layoutClusterWithFont(var32, var4, var5, var6, var7);
-      return var32;
    }
 
-   private static void layoutClusterWithFont(CollagePopLyrics.CollageCluster var0, float var1, float var2, String var3, class_327 var4) {
+   private static void layoutClusterWithFont(CollagePopLyrics.CollageCluster var0, float var1, float var2, String var3, Font var4) {
       if (var0 != null && var0.words != null && var0.words.length != 0 && var4 != null) {
          float var5 = clamp(var2, 0.65F, 1.65F);
          float var6 = Math.max(1.0F, Fonts.height(var3));
@@ -907,129 +903,129 @@ public final class CollagePopLyrics {
          ArrayList var20 = new ArrayList(1);
          var20.add(var4);
          return var20;
-      }
+      } else {
+         int var19 = Math.min(var2, var4.size());
+         float var21 = 0.0F;
 
-      int var19 = Math.min(var2, var4.size());
-      float var21 = 0.0F;
-
-      for (int var22 = 0; var22 < var4.size(); var22++) {
-         var21 += ((CollagePopLyrics.CollageBlock)var4.get(var22)).width + 6.0F;
-      }
-
-      float var23 = Math.min(var3 * 0.88F, Math.max(60.0F, var21 / var19));
-      ArrayList var24 = new ArrayList(var19);
-      ArrayList var25 = new ArrayList();
-      float var11 = 0.0F;
-
-      for (int var12 = 0; var12 < var4.size(); var12++) {
-         CollagePopLyrics.CollageBlock var13 = (CollagePopLyrics.CollageBlock)var4.get(var12);
-         int var14 = var4.size() - var12;
-         int var15 = var19 - var24.size() - 1;
-         boolean var16 = !var25.isEmpty() && (var11 + var13.width > var3 || var11 + var13.width * 0.55F > var23);
-         boolean var17 = !var25.isEmpty() && var15 > 0 && var14 <= var15;
-         if ((var16 || var17) && var24.size() < var19 - 1) {
-            var24.add(var25);
-            var25 = new ArrayList();
-            var11 = 0.0F;
+         for (int var22 = 0; var22 < var4.size(); var22++) {
+            var21 += ((CollagePopLyrics.CollageBlock)var4.get(var22)).width + 6.0F;
          }
 
-         var25.add(var13);
-         var11 += var13.width + 6.0F;
-      }
+         float var23 = Math.min(var3 * 0.88F, Math.max(60.0F, var21 / var19));
+         ArrayList var24 = new ArrayList(var19);
+         ArrayList var25 = new ArrayList();
+         float var11 = 0.0F;
 
-      if (!var25.isEmpty()) {
-         var24.add(var25);
-      }
+         for (int var12 = 0; var12 < var4.size(); var12++) {
+            CollagePopLyrics.CollageBlock var13 = (CollagePopLyrics.CollageBlock)var4.get(var12);
+            int var14 = var4.size() - var12;
+            int var15 = var19 - var24.size() - 1;
+            boolean var16 = !var25.isEmpty() && (var11 + var13.width > var3 || var11 + var13.width * 0.55F > var23);
+            boolean var17 = !var25.isEmpty() && var15 > 0 && var14 <= var15;
+            if ((var16 || var17) && var24.size() < var19 - 1) {
+               var24.add(var25);
+               var25 = new ArrayList();
+               var11 = 0.0F;
+            }
 
-      return var24;
+            var25.add(var13);
+            var11 += var13.width + 6.0F;
+         }
+
+         if (!var25.isEmpty()) {
+            var24.add(var25);
+         }
+
+         return var24;
+      }
    }
 
    private static float resolveCollisionsAndFit(CollagePopLyrics.CollageWord[] var0, float var1, float var2) {
       if (var0.length == 0) {
          return 0.0F;
-      }
+      } else {
+         float var3 = 2.5F * var2;
+         float var4 = 2.0F * var2;
 
-      float var3 = 2.5F * var2;
-      float var4 = 2.0F * var2;
+         for (int var5 = 0; var5 < 4; var5++) {
+            for (int var6 = 0; var6 < var0.length; var6++) {
+               CollagePopLyrics.CollageWord var7 = var0[var6];
+               float var8 = var7.normWidth * var7.scale * 0.5F + var3;
+               float var9 = 9.0F * var7.scale * 0.5F + var4;
 
-      for (int var5 = 0; var5 < 4; var5++) {
-         for (int var6 = 0; var6 < var0.length; var6++) {
-            CollagePopLyrics.CollageWord var7 = var0[var6];
-            float var8 = var7.normWidth * var7.scale * 0.5F + var3;
-            float var9 = 9.0F * var7.scale * 0.5F + var4;
-
-            for (int var10 = var6 + 1; var10 < var0.length; var10++) {
-               CollagePopLyrics.CollageWord var11 = var0[var10];
-               float var12 = var11.normWidth * var11.scale * 0.5F + var3;
-               float var13 = 9.0F * var11.scale * 0.5F + var4;
-               float var14 = var11.relX - var7.relX;
-               float var15 = var11.relY - var7.relY;
-               float var16 = var8 + var12 - Math.abs(var14);
-               float var17 = var9 + var13 - Math.abs(var15);
-               if (var16 > 0.0F && var17 > 0.0F) {
-                  if (var17 <= var16) {
-                     float var18 = (var17 + 0.5F) * 0.5F;
-                     if (var15 >= 0.0F) {
-                        var7.relY -= var18;
-                        var11.relY += var18;
+               for (int var10 = var6 + 1; var10 < var0.length; var10++) {
+                  CollagePopLyrics.CollageWord var11 = var0[var10];
+                  float var12 = var11.normWidth * var11.scale * 0.5F + var3;
+                  float var13 = 9.0F * var11.scale * 0.5F + var4;
+                  float var14 = var11.relX - var7.relX;
+                  float var15 = var11.relY - var7.relY;
+                  float var16 = var8 + var12 - Math.abs(var14);
+                  float var17 = var9 + var13 - Math.abs(var15);
+                  if (var16 > 0.0F && var17 > 0.0F) {
+                     if (var17 <= var16) {
+                        float var18 = (var17 + 0.5F) * 0.5F;
+                        if (var15 >= 0.0F) {
+                           var7.relY -= var18;
+                           var11.relY += var18;
+                        } else {
+                           var7.relY += var18;
+                           var11.relY -= var18;
+                        }
                      } else {
-                        var7.relY += var18;
-                        var11.relY -= var18;
-                     }
-                  } else {
-                     float var33 = (var16 + 0.5F) * 0.5F;
-                     if (var14 >= 0.0F) {
-                        var7.relX -= var33;
-                        var11.relX += var33;
-                     } else {
-                        var7.relX += var33;
-                        var11.relX -= var33;
+                        float var33 = (var16 + 0.5F) * 0.5F;
+                        if (var14 >= 0.0F) {
+                           var7.relX -= var33;
+                           var11.relX += var33;
+                        } else {
+                           var7.relX += var33;
+                           var11.relX -= var33;
+                        }
                      }
                   }
                }
             }
          }
+
+         float var19 = Float.MAX_VALUE;
+         float var20 = -Float.MAX_VALUE;
+         float var21 = Float.MAX_VALUE;
+         float var22 = -Float.MAX_VALUE;
+
+         for (int var23 = 0; var23 < var0.length; var23++) {
+            CollagePopLyrics.CollageWord var25 = var0[var23];
+            float var27 = var25.normWidth * var25.scale * 0.5F;
+            float var29 = 9.0F * var25.scale * 0.5F;
+            if (var25.relX - var27 < var19) {
+               var19 = var25.relX - var27;
+            }
+
+            if (var25.relX + var27 > var20) {
+               var20 = var25.relX + var27;
+            }
+
+            if (var25.relY - var29 < var21) {
+               var21 = var25.relY - var29;
+            }
+
+            if (var25.relY + var29 > var22) {
+               var22 = var25.relY + var29;
+            }
+         }
+
+         float var24 = (var19 + var20) * 0.5F;
+         float var26 = (var21 + var22) * 0.5F;
+         float var28 = var20 - var19;
+         float var30 = var28 > var1 && var28 > 1.0F ? var1 / var28 : 1.0F;
+
+         for (int var31 = 0; var31 < var0.length; var31++) {
+            CollagePopLyrics.CollageWord var32 = var0[var31];
+            var32.relX = (var32.relX - var24) * var30;
+            var32.relY = (var32.relY - var26) * var30;
+            var32.scale *= var30;
+         }
+
+         return var28 * var30 * 0.5F;
       }
-
-      float var19 = Float.MAX_VALUE;
-      float var20 = -Float.MAX_VALUE;
-      float var21 = Float.MAX_VALUE;
-      float var22 = -Float.MAX_VALUE;
-
-      for (int var23 = 0; var23 < var0.length; var23++) {
-         CollagePopLyrics.CollageWord var25 = var0[var23];
-         float var27 = var25.normWidth * var25.scale * 0.5F;
-         float var29 = 9.0F * var25.scale * 0.5F;
-         if (var25.relX - var27 < var19) {
-            var19 = var25.relX - var27;
-         }
-
-         if (var25.relX + var27 > var20) {
-            var20 = var25.relX + var27;
-         }
-
-         if (var25.relY - var29 < var21) {
-            var21 = var25.relY - var29;
-         }
-
-         if (var25.relY + var29 > var22) {
-            var22 = var25.relY + var29;
-         }
-      }
-
-      float var24 = (var19 + var20) * 0.5F;
-      float var26 = (var21 + var22) * 0.5F;
-      float var28 = var20 - var19;
-      float var30 = var28 > var1 && var28 > 1.0F ? var1 / var28 : 1.0F;
-
-      for (int var31 = 0; var31 < var0.length; var31++) {
-         CollagePopLyrics.CollageWord var32 = var0[var31];
-         var32.relX = (var32.relX - var24) * var30;
-         var32.relY = (var32.relY - var26) * var30;
-         var32.scale *= var30;
-      }
-
-      return var28 * var30 * 0.5F;
    }
 
    private static String resolveFont(LZConfig var0) {
@@ -1039,10 +1035,10 @@ public final class CollagePopLyrics {
    private static float resolveGlowStrength(LZConfig var0) {
       if (var0 == null) {
          return 0.7F;
+      } else {
+         float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
+         return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
       }
-
-      float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
-      return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
    }
 
    private static int resolveCustomGlowRgb(LZConfig var0) {
@@ -1120,7 +1116,7 @@ public final class CollagePopLyrics {
       String rawText;
       String text;
       String cleanToken;
-      class_5250 textComp;
+      MutableComponent textComp;
       boolean isKeyword;
       float normWidth;
       float rawEmW;

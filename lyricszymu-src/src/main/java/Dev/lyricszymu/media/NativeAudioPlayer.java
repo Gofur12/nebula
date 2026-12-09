@@ -46,7 +46,6 @@ import net.sourceforge.jaad.mp4.api.AudioTrack;
 import net.sourceforge.jaad.mp4.api.Frame;
 import net.sourceforge.jaad.mp4.api.Movie;
 import net.sourceforge.jaad.mp4.api.Type;
-import net.sourceforge.jaad.mp4.api.AudioTrack.AudioCodec;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.stb.STBVorbis;
@@ -255,29 +254,27 @@ public final class NativeAudioPlayer {
    public long currentPositionMs() {
       if (!this.active) {
          return 0L;
-      }
-
-      if (!this.audioStarted) {
+      } else if (!this.audioStarted) {
          return Math.max(0L, this.basePositionMs);
-      }
+      } else {
+         long var1;
+         synchronized (this.clockLock) {
+            var1 = this.alHardwarePosMs;
+         }
 
-      long var1;
-      synchronized (this.clockLock) {
-         var1 = this.alHardwarePosMs;
-      }
+         long var10 = this.basePositionMs + var1;
+         long var5 = this.basePositionMs + this.decodedMs;
+         if (var5 > 0L) {
+            var10 = Math.min(var10, var5);
+         }
 
-      long var10 = this.basePositionMs + var1;
-      long var5 = this.basePositionMs + this.decodedMs;
-      if (var5 > 0L) {
-         var10 = Math.min(var10, var5);
-      }
+         long var7 = this.estimatedTotalMs > 0L ? this.estimatedTotalMs : (this.activeTrack != null ? this.activeTrack.durationMs : 0L);
+         if (var7 > 0L) {
+            var10 = Math.min(var7, var10);
+         }
 
-      long var7 = this.estimatedTotalMs > 0L ? this.estimatedTotalMs : (this.activeTrack != null ? this.activeTrack.durationMs : 0L);
-      if (var7 > 0L) {
-         var10 = Math.min(var7, var10);
+         return Math.max(0L, var10);
       }
-
-      return Math.max(0L, var10);
    }
 
    public long openAlLyricLatencyMs() {
@@ -289,11 +286,11 @@ public final class NativeAudioPlayer {
 
          if (var1 <= 1.0) {
             return 0L;
+         } else {
+            double var8 = var1 * 0.88;
+            double var5 = Math.min(500.0, var1);
+            return Math.round(Math.min(750.0, Math.max(var5, var8)));
          }
-
-         double var8 = var1 * 0.88;
-         double var5 = Math.min(500.0, var1);
-         return Math.round(Math.min(750.0, Math.max(var5, var8)));
       } else {
          return 0L;
       }
@@ -302,9 +299,7 @@ public final class NativeAudioPlayer {
    public long lyricPositionMs() {
       if (!this.active || !this.audioStarted) {
          return Math.max(0L, this.basePositionMs);
-      }
-
-      if (!this.buffering && this.playing) {
+      } else if (!this.buffering && this.playing) {
          long var11 = this.currentPositionMs();
          long var3 = this.openAlLyricLatencyMs();
          long var5 = Math.max(this.basePositionMs, var11 - var3);
@@ -386,7 +381,8 @@ public final class NativeAudioPlayer {
 
    public void playTrack(NativeAudioPlayer.NativeTrack var1, List<NativeAudioPlayer.NativeTrack> var2) {
       if (var1 != null) {
-         synchronized (this.lock) {
+         Object var3 = this.lock;
+         synchronized (var3) {
             this.activePlaylistId = "";
             if (var2 != null && !var2.isEmpty()) {
                this.queue.clear();
@@ -432,8 +428,9 @@ public final class NativeAudioPlayer {
 
    public void playPlaylist(String var1, List<NativeAudioPlayer.NativeTrack> var2, int var3) {
       if (var2 != null && !var2.isEmpty()) {
+         Object var5 = this.lock;
          NativeAudioPlayer.NativeTrack var4;
-         synchronized (this.lock) {
+         synchronized (var5) {
             this.queue.clear();
             this.queue.addAll(var2);
             int var7;
@@ -450,7 +447,8 @@ public final class NativeAudioPlayer {
 
    public void playQueueIndex(int var1) {
       NativeAudioPlayer.NativeTrack var2 = null;
-      synchronized (this.lock) {
+      Object var3 = this.lock;
+      synchronized (var3) {
          if (var1 >= 0 && var1 < this.queue.size()) {
             this.queueIndex = var1;
             var2 = this.queue.get(var1);
@@ -465,7 +463,8 @@ public final class NativeAudioPlayer {
    public void removeQueueIndex(int var1) {
       boolean var2 = false;
       NativeAudioPlayer.NativeTrack var3 = null;
-      synchronized (this.lock) {
+      Object var4 = this.lock;
+      synchronized (var4) {
          if (var1 < 0 || var1 >= this.queue.size()) {
             return;
          }
@@ -495,7 +494,8 @@ public final class NativeAudioPlayer {
    }
 
    public void clearQueue() {
-      synchronized (this.lock) {
+      Object var1 = this.lock;
+      synchronized (var1) {
          this.queue.clear();
          this.queueIndex = -1;
          this.activePlaylistId = "";
@@ -541,8 +541,9 @@ public final class NativeAudioPlayer {
    public void next() {
       if (this.tryAcquireManualSkipPermit()) {
          if (!StreamBridgeManager.get().requests().hasActiveRequest() || !StreamBridgeManager.get().requests().onPlayerTrackCompleted(this.activeTrack)) {
+            Object var2 = this.lock;
             NativeAudioPlayer.NativeTrack var1;
-            synchronized (this.lock) {
+            synchronized (var2) {
                if (this.queue.isEmpty()) {
                   return;
                }
@@ -570,8 +571,9 @@ public final class NativeAudioPlayer {
          if (this.isActive() && this.currentPositionMs() > 3500L) {
             this.seek(0L);
          } else {
+            Object var2 = this.lock;
             NativeAudioPlayer.NativeTrack var1;
-            synchronized (this.lock) {
+            synchronized (var2) {
                if (this.queue.isEmpty()) {
                   return;
                }
@@ -673,43 +675,45 @@ public final class NativeAudioPlayer {
    public long beginLoadingTrack(NativeAudioPlayer.NativeTrack var1, List<NativeAudioPlayer.NativeTrack> var2) {
       if (var1 == null) {
          return -1L;
-      }
+      } else {
+         Object var5 = this.lock;
+         long var3;
+         synchronized (var5) {
+            this.updateQueueForTrackLocked(var1, var2);
+            var3 = this.trackGenerationId.incrementAndGet();
+            this.tryStopOpenAlQuietly();
+            if (this.playerThread != null) {
+               this.playerThread.interrupt();
+            }
 
-      long var3;
-      synchronized (this.lock) {
-         this.updateQueueForTrackLocked(var1, var2);
-         var3 = this.trackGenerationId.incrementAndGet();
-         this.tryStopOpenAlQuietly();
-         if (this.playerThread != null) {
-            this.playerThread.interrupt();
+            this.activeTrack = var1;
+            this.active = true;
+            this.playing = true;
+            this.buffering = true;
+            this.audioStarted = false;
+            this.resolvingAudio = true;
+            this.basePositionMs = 0L;
+            this.decodedMs = 0L;
+            this.resetPlaybackClock();
+            this.liveAmp = 0.0F;
+            this.liveBass = 0.0F;
+            this.bassLp = 0.0F;
+            this.pendingSeekMs = -1L;
+            this.estimatedTotalMs = var1.durationMs;
+            this.actualDurationMs = 0L;
+            this.actualDurationGen = -1L;
+            this.statusMessage = "Memuat audio...";
          }
 
-         this.activeTrack = var1;
-         this.active = true;
-         this.playing = true;
-         this.buffering = true;
-         this.audioStarted = false;
-         this.resolvingAudio = true;
-         this.basePositionMs = 0L;
-         this.decodedMs = 0L;
-         this.resetPlaybackClock();
-         this.liveAmp = 0.0F;
-         this.liveBass = 0.0F;
-         this.bassLp = 0.0F;
-         this.pendingSeekMs = -1L;
-         this.estimatedTotalMs = var1.durationMs;
-         this.actualDurationMs = 0L;
-         this.actualDurationGen = -1L;
-         this.statusMessage = "Memuat audio...";
+         this.loadCoverAsync(var1);
+         return var3;
       }
-
-      this.loadCoverAsync(var1);
-      return var3;
    }
 
    public void startResolvedTrackPlayback(NativeAudioPlayer.NativeTrack var1, long var2) {
       if (var1 != null) {
-         synchronized (this.lock) {
+         Object var4 = this.lock;
+         synchronized (var4) {
             if (this.trackGenerationId.get() == var2 && this.active) {
                this.activeTrack = var1;
                this.estimatedTotalMs = var1.durationMs;
@@ -728,7 +732,8 @@ public final class NativeAudioPlayer {
    }
 
    public void failLoadingTrack(long var1, String var3) {
-      synchronized (this.lock) {
+      Object var4 = this.lock;
+      synchronized (var4) {
          if (this.trackGenerationId.get() == var1) {
             this.active = false;
             this.activeTrack = null;
@@ -750,7 +755,8 @@ public final class NativeAudioPlayer {
    }
 
    public void stop() {
-      synchronized (this.lock) {
+      Object var1 = this.lock;
+      synchronized (var1) {
          this.trackGenerationId.incrementAndGet();
          this.tryStopOpenAlQuietly();
          this.active = false;
@@ -780,7 +786,8 @@ public final class NativeAudioPlayer {
    }
 
    private void startTrackInternal(NativeAudioPlayer.NativeTrack var1) {
-      synchronized (this.lock) {
+      Object var2 = this.lock;
+      synchronized (var2) {
          long var4 = this.trackGenerationId.incrementAndGet();
          this.tryStopOpenAlQuietly();
          this.activeTrack = var1;
@@ -863,13 +870,13 @@ public final class NativeAudioPlayer {
    private void runPlayback(NativeAudioPlayer.NativeTrack var1, long var2) {
       boolean var4 = false;
       Path var5 = null;
-      Path var6 = null;
+      Object var6 = null;
       String var7 = "";
 
       try {
          if (var1.localPath != null && Files.exists(var1.localPath)) {
             var6 = var1.localPath;
-            var7 = detectFormat(var6);
+            var7 = detectFormat((Path)var6);
             this.resolvingAudio = false;
          } else {
             if (!var1.streamResolvedByHub && (var1.preview || var1.streamUrl == null || var1.streamUrl.isBlank())) {
@@ -883,7 +890,7 @@ public final class NativeAudioPlayer {
 
             if (var1.localPath != null && Files.exists(var1.localPath)) {
                var6 = var1.localPath;
-               var7 = detectFormat(var6);
+               var7 = detectFormat((Path)var6);
                this.resolvingAudio = false;
             } else {
                String var8 = var1.streamUrl;
@@ -994,7 +1001,7 @@ public final class NativeAudioPlayer {
          this.statusMessage = "Memuat audio...";
 
          try {
-            var4 = this.decodeAndPlay(var1, var6, var7, var2);
+            var4 = this.decodeAndPlay(var1, (Path)var6, var7, var2);
          } catch (Throwable var33) {
             label703: {
                if (this.isCancelledException(var33, var2)) {
@@ -1114,7 +1121,8 @@ public final class NativeAudioPlayer {
          this.startTrackInternal(var1);
       } else if (!StreamBridgeManager.get().requests().onPlayerTrackCompleted(var1)) {
          NativeAudioPlayer.NativeTrack var2 = null;
-         synchronized (this.lock) {
+         Object var3 = this.lock;
+         synchronized (var3) {
             if (this.queue.isEmpty()) {
                this.playing = false;
                return;
@@ -1320,94 +1328,94 @@ public final class NativeAudioPlayer {
    private boolean queuePcmChunk(byte[] var1, int var2, int var3, int var4, long var5, List<Integer> var7) throws InterruptedException {
       if (var2 <= 0) {
          return true;
-      }
+      } else {
+         int var8 = var4 == 1 ? 4353 : 4355;
 
-      int var8 = var4 == 1 ? 4353 : 4355;
-
-      while (this.trackGenerationId.get() == var5 && this.active) {
-         if (this.pendingSeekMs >= 0L) {
-            return false;
-         }
-
-         if (!this.playing) {
-            try {
-               if (AL10.alGetSourcei(this.alSource, 4112) == 4114) {
-                  AL10.alSourcePause(this.alSource);
-               }
-            } catch (Throwable var27) {
+         while (this.trackGenerationId.get() == var5 && this.active) {
+            if (this.pendingSeekMs >= 0L) {
+               return false;
             }
 
-            this.syncAlPosition(var7);
-            Thread.sleep(40L);
-         } else {
-            this.syncAlPosition(var7);
-            if (!var7.isEmpty()) {
-               int var28 = (Integer)var7.remove(0);
-               if (this.alScratch == null || this.alScratch.capacity() < var2) {
-                  if (this.alScratch != null) {
-                     MemoryUtil.memFree(this.alScratch);
+            if (!this.playing) {
+               try {
+                  if (AL10.alGetSourcei(this.alSource, 4112) == 4114) {
+                     AL10.alSourcePause(this.alSource);
                   }
-
-                  this.alScratch = MemoryUtil.memAlloc(Math.max(var2, 65536));
+               } catch (Throwable var27) {
                }
 
-               this.alScratch.clear();
-               this.alScratch.put(var1, 0, var2);
-               this.alScratch.flip();
-               AL10.alBufferData(var28, var8, this.alScratch, var3);
-               double var11 = var2 * 1000.0 / Math.max(1, var3 * var4 * 2);
-               this.alBufferDurationMs.put(var28, var11);
-               AL10.alSourceQueueBuffers(this.alSource, var28);
-               int var13 = Math.max(2, var4 * 2);
-               int var14 = var2 / var13;
-               if (var14 > 0) {
-                  int var15 = Math.max(1, var14 / 96);
-                  double var16 = 0.0;
-                  double var18 = 0.0;
-                  float var20 = this.bassLp;
-                  int var21 = 0;
-                  int var22 = var13 * var15;
+               this.syncAlPosition(var7);
+               Thread.sleep(40L);
+            } else {
+               this.syncAlPosition(var7);
+               if (!var7.isEmpty()) {
+                  int var28 = (Integer)var7.remove(0);
+                  if (this.alScratch == null || this.alScratch.capacity() < var2) {
+                     if (this.alScratch != null) {
+                        MemoryUtil.memFree(this.alScratch);
+                     }
 
-                  for (int var23 = 0; var23 + 1 < var2; var23 += var22) {
-                     short var24 = (short)(var1[var23] & 0xFF | var1[var23 + 1] << 8);
-                     float var25 = var24 / 32768.0F;
-                     var20 += 0.14F * (var25 - var20);
-                     var16 += var25 * var25;
-                     var18 += var20 * var20;
-                     var21++;
+                     this.alScratch = MemoryUtil.memAlloc(Math.max(var2, 65536));
                   }
 
-                  this.bassLp = var20;
-                  if (var21 > 0) {
-                     float var30 = (float)Math.sqrt(var16 / var21);
-                     float var31 = (float)Math.sqrt(var18 / var21);
-                     float var32 = Math.min(1.0F, var30 * 2.6F);
-                     float var26 = Math.min(1.0F, var31 * 3.4F);
-                     this.liveAmp = this.liveAmp * 0.45F + var32 * 0.55F;
-                     this.liveBass = this.liveBass * 0.4F + var26 * 0.6F;
+                  this.alScratch.clear();
+                  this.alScratch.put(var1, 0, var2);
+                  this.alScratch.flip();
+                  AL10.alBufferData(var28, var8, this.alScratch, var3);
+                  double var11 = var2 * 1000.0 / Math.max(1, var3 * var4 * 2);
+                  this.alBufferDurationMs.put(var28, var11);
+                  AL10.alSourceQueueBuffers(this.alSource, var28);
+                  int var13 = Math.max(2, var4 * 2);
+                  int var14 = var2 / var13;
+                  if (var14 > 0) {
+                     int var15 = Math.max(1, var14 / 96);
+                     double var16 = 0.0;
+                     double var18 = 0.0;
+                     float var20 = this.bassLp;
+                     int var21 = 0;
+                     int var22 = var13 * var15;
+
+                     for (int var23 = 0; var23 + 1 < var2; var23 += var22) {
+                        short var24 = (short)(var1[var23] & 255 | var1[var23 + 1] << 8);
+                        float var25 = var24 / 32768.0F;
+                        var20 += 0.14F * (var25 - var20);
+                        var16 += var25 * var25;
+                        var18 += var20 * var20;
+                        var21++;
+                     }
+
+                     this.bassLp = var20;
+                     if (var21 > 0) {
+                        float var30 = (float)Math.sqrt(var16 / var21);
+                        float var31 = (float)Math.sqrt(var18 / var21);
+                        float var32 = Math.min(1.0F, var30 * 2.6F);
+                        float var26 = Math.min(1.0F, var31 * 3.4F);
+                        this.liveAmp = this.liveAmp * 0.45F + var32 * 0.55F;
+                        this.liveBass = this.liveBass * 0.4F + var26 * 0.6F;
+                     }
                   }
+
+                  int var29 = AL10.alGetSourcei(this.alSource, 4112);
+                  if (var29 != 4114 && this.playing) {
+                     AL10.alSourcePlay(this.alSource);
+                  }
+
+                  this.syncAlPosition(var7);
+                  return true;
                }
 
-               int var29 = AL10.alGetSourcei(this.alSource, 4112);
-               if (var29 != 4114 && this.playing) {
+               int var10 = AL10.alGetSourcei(this.alSource, 4112);
+               if (var10 != 4114 && this.playing && AL10.alGetSourcei(this.alSource, 4117) > 0) {
                   AL10.alSourcePlay(this.alSource);
                }
 
                this.syncAlPosition(var7);
-               return true;
+               Thread.sleep(15L);
             }
-
-            int var10 = AL10.alGetSourcei(this.alSource, 4112);
-            if (var10 != 4114 && this.playing && AL10.alGetSourcei(this.alSource, 4117) > 0) {
-               AL10.alSourcePlay(this.alSource);
-            }
-
-            this.syncAlPosition(var7);
-            Thread.sleep(15L);
          }
-      }
 
-      return false;
+         return false;
+      }
    }
 
    private void drainOpenAl(long var1) throws InterruptedException {
@@ -1455,53 +1463,63 @@ public final class NativeAudioPlayer {
    }
 
    private static long computeMp3ActualDurationMs(Path var0) {
-      try (BufferedInputStream var1 = new BufferedInputStream(Files.newInputStream(var0), 32768)) {
-         Bitstream var2 = new Bitstream(var1);
+      try {
+         long var6;
+         try (BufferedInputStream var1 = new BufferedInputStream(Files.newInputStream(var0), 32768)) {
+            Bitstream var2 = new Bitstream(var1);
 
-         try {
-            double var3 = 0.0;
-
-            Header var5;
-            while ((var5 = var2.readFrame()) != null) {
-               var3 += var5.ms_per_frame();
-               var2.closeFrame();
-            }
-
-            return Math.round(var3);
-         } finally {
             try {
-               var2.close();
-            } catch (Throwable var18) {
+               double var3 = 0.0;
+
+               Header var5;
+               while ((var5 = var2.readFrame()) != null) {
+                  var3 += var5.ms_per_frame();
+                  var2.closeFrame();
+               }
+
+               var6 = Math.round(var3);
+            } finally {
+               try {
+                  var2.close();
+               } catch (Throwable var18) {
+               }
             }
          }
+
+         return var6;
       } catch (Throwable var21) {
          return 0L;
       }
    }
 
    private static long computeAdtsAacActualDurationMs(Path var0) {
-      try (BufferedInputStream var1 = new BufferedInputStream(Files.newInputStream(var0), 16384)) {
-         ADTSDemultiplexer var2 = new ADTSDemultiplexer(var1);
-         int var3 = var2.getSampleFrequency();
-         if (var3 <= 0) {
-            var3 = 44100;
-         }
+      try {
+         long var6;
+         try (BufferedInputStream var1 = new BufferedInputStream(Files.newInputStream(var0), 16384)) {
+            ADTSDemultiplexer var2 = new ADTSDemultiplexer(var1);
+            int var3 = var2.getSampleFrequency();
+            if (var3 <= 0) {
+               var3 = 44100;
+            }
 
-         long var4 = 0L;
+            long var4 = 0L;
 
-         while (true) {
-            try {
-               if (var2.skipNextFrame() <= 0) {
+            while (true) {
+               try {
+                  if (var2.skipNextFrame() <= 0) {
+                     break;
+                  }
+
+                  var4++;
+               } catch (IOException var9) {
                   break;
                }
-
-               var4++;
-            } catch (IOException var9) {
-               break;
             }
+
+            var6 = var4 > 0L ? var4 * 1024L * 1000L / Math.max(1, var3) : 0L;
          }
 
-         return var4 > 0L ? var4 * 1024L * 1000L / Math.max(1, var3) : 0L;
+         return var6;
       } catch (Throwable var11) {
          return 0L;
       }
@@ -1639,7 +1657,7 @@ public final class NativeAudioPlayer {
 
                         for (int var27 = 0; var27 < var32; var27++) {
                            short var26 = var59[var27];
-                           var7[var20++] = (byte)(var26 & 0xFF);
+                           var7[var20++] = (byte)(var26 & 255);
                            var7[var20++] = (byte)(var26 >>> 8 & 0xFF);
                         }
 
@@ -1693,102 +1711,123 @@ public final class NativeAudioPlayer {
    private boolean playAacOrMp4(NativeAudioPlayer.NativeTrack var1, Path var2, String var3, long var4) throws Exception {
       if ("aac".equals(var3) && !looksLikeMp4File(var2)) {
          return this.playAdtsAac(var1, var2, var4);
-      }
-
-      if (hasMoofBox(var2)) {
+      } else if (hasMoofBox(var2)) {
          return this.playFragmentedMp4(var1, var2, var4);
-      }
+      } else {
+         long var6 = 0L;
+         byte[] var8 = new byte[65536];
 
-      long var6 = 0L;
-      byte[] var8 = new byte[65536];
-
-      while (this.trackGenerationId.get() == var4 && this.active) {
-         List var9 = this.resetBuffersForStream();
-         this.pendingSeekMs = -1L;
-         this.basePositionMs = var6;
-         this.decodedMs = 0L;
-         boolean var10 = false;
-         RandomAccessFile var11 = new RandomAccessFile(var2.toFile(), "r");
-
-         try {
-            MP4InputStream var12 = MP4InputStream.open(var11);
+         while (this.trackGenerationId.get() == var4 && this.active) {
+            List var9 = this.resetBuffersForStream();
+            this.pendingSeekMs = -1L;
+            this.basePositionMs = var6;
+            this.decodedMs = 0L;
+            boolean var10 = false;
+            RandomAccessFile var11 = new RandomAccessFile(var2.toFile(), "r");
 
             try {
-               MP4Container var13 = new MP4Container(var12);
-               Movie var14 = var13.getMovie();
-               if (var14 == null) {
-                  throw new IOException("MP4 tidak memiliki atom movie yang valid");
-               }
+               MP4InputStream var12 = MP4InputStream.open(var11);
 
-               List var15 = var14.getTracks(AudioCodec.AAC);
-               if (var15.isEmpty()) {
-                  var15 = var14.getTracks(Type.AUDIO);
-               }
-
-               if (var15.isEmpty()) {
-                  throw new IOException("No AAC audio track in MP4");
-               }
-
-               AudioTrack var16 = (AudioTrack)var15.get(0);
-               if (!var16.hasMoreFrames()) {
-                  throw new IOException("Stream MP4/AAC tidak memiliki frame audio (0 frames)");
-               }
-
-               double var17 = var14.getDuration();
-               if (var17 > 0.0) {
-                  long var19 = Math.round(var17 * 1000.0);
-                  this.verifyStreamDurationNotTruncated(var1, var19);
-                  this.reportActualDurationMs(var1, var19, var4);
-               }
-
-               if (var6 > 0L) {
-                  var16.seek(var6 / 1000.0);
-               }
-
-               net.sourceforge.jaad.aac.Decoder var45 = net.sourceforge.jaad.aac.Decoder.create(var16.getDecoderSpecificInfo().getData());
-               net.sourceforge.jaad.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
-               var20.setBigEndian(false);
-               int var21 = 0;
-               int var22 = Math.max(8000, var16.getSampleRate());
-               int var23 = Math.max(1, Math.min(2, var16.getChannelCount()));
-               double var24 = 0.0;
-               int var26 = 0;
-               int var27 = 0;
-
-               while (this.trackGenerationId.get() == var4 && this.active && var16.hasMoreFrames()) {
-                  if (this.pendingSeekMs >= 0L) {
-                     var6 = this.pendingSeekMs;
-                     var10 = true;
-                     break;
+               try {
+                  MP4Container var13 = new MP4Container(var12);
+                  Movie var14 = var13.getMovie();
+                  if (var14 == null) {
+                     throw new IOException("MP4 tidak memiliki atom movie yang valid");
                   }
 
-                  Frame var29 = var16.readNextFrame();
-                  if (var29 == null) {
-                     break;
+                  List var15 = var14.getTracks(AudioTrack.AudioCodec.AAC);
+                  if (var15.isEmpty()) {
+                     var15 = var14.getTracks(Type.AUDIO);
                   }
 
-                  try {
-                     var45.decodeFrame(var29.getData(), var20);
-                     var27 = 0;
-                  } catch (Throwable var42) {
-                     if (var26 > 0) {
-                        if (++var27 <= 8) {
-                           continue;
-                        }
+                  if (var15.isEmpty()) {
+                     throw new IOException("No AAC audio track in MP4");
+                  }
+
+                  AudioTrack var16 = (AudioTrack)var15.get(0);
+                  if (!var16.hasMoreFrames()) {
+                     throw new IOException("Stream MP4/AAC tidak memiliki frame audio (0 frames)");
+                  }
+
+                  double var17 = var14.getDuration();
+                  if (var17 > 0.0) {
+                     long var19 = Math.round(var17 * 1000.0);
+                     this.verifyStreamDurationNotTruncated(var1, var19);
+                     this.reportActualDurationMs(var1, var19, var4);
+                  }
+
+                  if (var6 > 0L) {
+                     var16.seek(var6 / 1000.0);
+                  }
+
+                  net.sourceforge.jaad.aac.Decoder var45 = net.sourceforge.jaad.aac.Decoder.create(var16.getDecoderSpecificInfo().getData());
+                  net.sourceforge.jaad.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
+                  var20.setBigEndian(false);
+                  int var21 = 0;
+                  int var22 = Math.max(8000, var16.getSampleRate());
+                  int var23 = Math.max(1, Math.min(2, var16.getChannelCount()));
+                  double var24 = 0.0;
+                  int var26 = 0;
+                  int var27 = 0;
+
+                  while (this.trackGenerationId.get() == var4 && this.active && var16.hasMoreFrames()) {
+                     if (this.pendingSeekMs >= 0L) {
+                        var6 = this.pendingSeekMs;
+                        var10 = true;
+                        break;
                      }
 
-                     throw var42;
-                  }
+                     Frame var29 = var16.readNextFrame();
+                     if (var29 == null) {
+                        break;
+                     }
 
-                  byte[] var30 = var20.getData();
-                  if (var30 != null && var30.length > 0) {
-                     var26++;
-                     int var31 = var20.getSampleRate() > 0 ? var20.getSampleRate() : var22;
-                     int var32 = var20.getChannels() > 0 ? Math.max(1, Math.min(2, var20.getChannels())) : var23;
-                     if (var21 > 0 && (var31 != var22 || var32 != var23)) {
-                        boolean var33 = this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
+                     try {
+                        var45.decodeFrame(var29.getData(), var20);
+                        var27 = 0;
+                     } catch (Throwable var42) {
+                        if (var26 > 0) {
+                           if (++var27 <= 8) {
+                              continue;
+                           }
+                        }
+
+                        throw var42;
+                     }
+
+                     byte[] var30 = var20.getData();
+                     if (var30 != null && var30.length > 0) {
+                        var26++;
+                        int var31 = var20.getSampleRate() > 0 ? var20.getSampleRate() : var22;
+                        int var32 = var20.getChannels() > 0 ? Math.max(1, Math.min(2, var20.getChannels())) : var23;
+                        if (var21 > 0 && (var31 != var22 || var32 != var23)) {
+                           boolean var33 = this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
+                           var21 = 0;
+                           if (!var33) {
+                              if (this.pendingSeekMs >= 0L) {
+                                 var6 = this.pendingSeekMs;
+                                 var10 = true;
+                              }
+                              break;
+                           }
+                        }
+
+                        var22 = var31;
+                        var23 = var32;
+                        if (var21 + var30.length > var8.length) {
+                           var8 = Arrays.copyOf(var8, Math.max(var8.length * 2, var21 + var30.length));
+                        }
+
+                        System.arraycopy(var30, 0, var8, var21, var30.length);
+                        var21 += var30.length;
+                        var24 += var30.length * 1000.0 / Math.max(1, var31 * var32 * 2);
+                        this.decodedMs = Math.round(var24);
+                     }
+
+                     if (var21 >= Math.max(8192, var22 * var23 * 2 / 10)) {
+                        boolean var47 = this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
                         var21 = 0;
-                        if (!var33) {
+                        if (!var47) {
                            if (this.pendingSeekMs >= 0L) {
                               var6 = this.pendingSeekMs;
                               var10 = true;
@@ -1796,72 +1835,50 @@ public final class NativeAudioPlayer {
                            break;
                         }
                      }
+                  }
 
-                     var22 = var31;
-                     var23 = var32;
-                     if (var21 + var30.length > var8.length) {
-                        var8 = Arrays.copyOf(var8, Math.max(var8.length * 2, var21 + var30.length));
+                  if (!var10 && this.pendingSeekMs < 0L && this.trackGenerationId.get() == var4 && this.active) {
+                     if (var26 == 0 && var6 == 0L) {
+                        throw new IOException("Stream MP4/AAC tidak memiliki frame audio (0 frames)");
                      }
 
-                     System.arraycopy(var30, 0, var8, var21, var30.length);
-                     var21 += var30.length;
-                     var24 += var30.length * 1000.0 / Math.max(1, var22 * var23 * 2);
-                     this.decodedMs = Math.round(var24);
-                  }
-
-                  if (var21 >= Math.max(8192, var22 * var23 * 2 / 10)) {
-                     boolean var46 = this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
-                     var21 = 0;
-                     if (!var46) {
-                        if (this.pendingSeekMs >= 0L) {
-                           var6 = this.pendingSeekMs;
-                           var10 = true;
-                        }
-                        break;
+                     if (var21 > 0) {
+                        this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
                      }
-                  }
-               }
 
-               if (!var10 && this.pendingSeekMs < 0L && this.trackGenerationId.get() == var4 && this.active) {
-                  if (var26 == 0 && var6 == 0L) {
-                     throw new IOException("Stream MP4/AAC tidak memiliki frame audio (0 frames)");
-                  }
+                     if (this.pendingSeekMs >= 0L) {
+                        var6 = this.pendingSeekMs;
+                        continue;
+                     }
 
-                  if (var21 > 0) {
-                     this.queuePcmChunk(var8, var21, var22, var23, var4, var9);
-                  }
-
-                  if (this.pendingSeekMs >= 0L) {
-                     var6 = this.pendingSeekMs;
-                  } else {
                      this.drainOpenAl(var4);
-                     if (this.pendingSeekMs < 0L) {
-                        return this.trackGenerationId.get() == var4 && this.active;
+                     if (this.pendingSeekMs >= 0L) {
+                        var6 = this.pendingSeekMs;
+                        continue;
                      }
 
-                     var6 = this.pendingSeekMs;
+                     return this.trackGenerationId.get() == var4 && this.active;
                   }
-                  continue;
+               } finally {
+                  if (var12 != null) {
+                     var12.close();
+                  }
                }
             } finally {
-               if (var12 != null) {
-                  var12.close();
-               }
+               var11.close();
             }
-         } finally {
-            var11.close();
+
+            if (!var10 && this.pendingSeekMs < 0L) {
+               break;
+            }
+
+            if (this.pendingSeekMs >= 0L) {
+               var6 = this.pendingSeekMs;
+            }
          }
 
-         if (!var10 && this.pendingSeekMs < 0L) {
-            break;
-         }
-
-         if (this.pendingSeekMs >= 0L) {
-            var6 = this.pendingSeekMs;
-         }
+         return false;
       }
-
-      return false;
    }
 
    private boolean playFragmentedMp4(NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
@@ -1973,7 +1990,7 @@ public final class NativeAudioPlayer {
 
                                        System.arraycopy(var35, 0, var14, var20, var35.length);
                                        var20 += var35.length;
-                                       var23 += var35.length * 1000.0 / Math.max(1, var21 * var22 * 2);
+                                       var23 += var35.length * 1000.0 / Math.max(1, var36 * var37 * 2);
                                        this.decodedMs = Math.round(var23);
                                     }
 
@@ -2065,18 +2082,18 @@ public final class NativeAudioPlayer {
          while (var4 + 8L <= var2) {
             var1.seek(var4);
             var1.readFully(var6, 0, 8);
-            long var7 = (long)(var6[0] & 0xFF) << 24 | (long)(var6[1] & 0xFF) << 16 | (long)(var6[2] & 0xFF) << 8 | var6[3] & 0xFF;
+            long var7 = (long)(var6[0] & 255) << 24 | (long)(var6[1] & 255) << 16 | (long)(var6[2] & 255) << 8 | var6[3] & 255;
             String var9 = new String(var6, 4, 4, StandardCharsets.ISO_8859_1);
             if (var7 == 1L && var4 + 16L <= var2) {
                var1.readFully(var6, 8, 8);
-               var7 = (long)(var6[8] & 0xFF) << 56
-                  | (long)(var6[9] & 0xFF) << 48
-                  | (long)(var6[10] & 0xFF) << 40
-                  | (long)(var6[11] & 0xFF) << 32
-                  | (long)(var6[12] & 0xFF) << 24
-                  | (long)(var6[13] & 0xFF) << 16
-                  | (long)(var6[14] & 0xFF) << 8
-                  | var6[15] & 0xFF;
+               var7 = (long)(var6[8] & 255) << 56
+                  | (long)(var6[9] & 255) << 48
+                  | (long)(var6[10] & 255) << 40
+                  | (long)(var6[11] & 255) << 32
+                  | (long)(var6[12] & 255) << 24
+                  | (long)(var6[13] & 255) << 16
+                  | (long)(var6[14] & 255) << 8
+                  | var6[15] & 255;
             } else if (var7 == 0L) {
                var7 = var2 - var4;
             }
@@ -2086,15 +2103,16 @@ public final class NativeAudioPlayer {
             }
 
             if (var7 < 8L || var4 + var7 > var2) {
-               break;
+               return false;
             }
 
             var4 += var7;
          }
-      } catch (Throwable var13) {
-      }
 
-      return false;
+         return false;
+      } catch (Throwable var13) {
+         return false;
+      }
    }
 
    private static NativeAudioPlayer.Fmp4ParseResult parseFragmentedMp4(Path var0) throws IOException {
@@ -2112,19 +2130,19 @@ public final class NativeAudioPlayer {
          while (var10 + 8L <= var8) {
             var7.seek(var10);
             var7.readFully(var12, 0, 8);
-            long var13 = (long)(var12[0] & 0xFF) << 24 | (long)(var12[1] & 0xFF) << 16 | (long)(var12[2] & 0xFF) << 8 | var12[3] & 0xFF;
+            long var13 = (long)(var12[0] & 255) << 24 | (long)(var12[1] & 255) << 16 | (long)(var12[2] & 255) << 8 | var12[3] & 255;
             byte var15 = 8;
             String var16 = new String(var12, 4, 4, StandardCharsets.ISO_8859_1);
             if (var13 == 1L && var10 + 16L <= var8) {
                var7.readFully(var12, 8, 8);
-               var13 = (long)(var12[8] & 0xFF) << 56
-                  | (long)(var12[9] & 0xFF) << 48
-                  | (long)(var12[10] & 0xFF) << 40
-                  | (long)(var12[11] & 0xFF) << 32
-                  | (long)(var12[12] & 0xFF) << 24
-                  | (long)(var12[13] & 0xFF) << 16
-                  | (long)(var12[14] & 0xFF) << 8
-                  | var12[15] & 0xFF;
+               var13 = (long)(var12[8] & 255) << 56
+                  | (long)(var12[9] & 255) << 48
+                  | (long)(var12[10] & 255) << 40
+                  | (long)(var12[11] & 255) << 32
+                  | (long)(var12[12] & 255) << 24
+                  | (long)(var12[13] & 255) << 16
+                  | (long)(var12[14] & 255) << 8
+                  | var12[15] & 255;
                var15 = 16;
             } else if (var13 == 0L) {
                var13 = var8 - var10;
@@ -2334,7 +2352,7 @@ public final class NativeAudioPlayer {
             } else if ((var30 & 131072) != 0) {
                var10 = var3;
                var12 = true;
-               var16 = var10;
+               var16 = var3;
             }
 
             if ((var30 & 2) != 0) {
@@ -2410,14 +2428,14 @@ public final class NativeAudioPlayer {
    }
 
    private static long readS64BE(byte[] var0, int var1) {
-      return (long)(var0[var1] & 0xFF) << 56
-         | (long)(var0[var1 + 1] & 0xFF) << 48
-         | (long)(var0[var1 + 2] & 0xFF) << 40
-         | (long)(var0[var1 + 3] & 0xFF) << 32
-         | (long)(var0[var1 + 4] & 0xFF) << 24
-         | (long)(var0[var1 + 5] & 0xFF) << 16
-         | (long)(var0[var1 + 6] & 0xFF) << 8
-         | var0[var1 + 7] & 0xFF;
+      return (long)(var0[var1] & 255) << 56
+         | (long)(var0[var1 + 1] & 255) << 48
+         | (long)(var0[var1 + 2] & 255) << 40
+         | (long)(var0[var1 + 3] & 255) << 32
+         | (long)(var0[var1 + 4] & 255) << 24
+         | (long)(var0[var1 + 5] & 255) << 16
+         | (long)(var0[var1 + 6] & 255) << 8
+         | var0[var1 + 7] & 255;
    }
 
    private boolean playAdtsAac(NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
@@ -2434,6 +2452,7 @@ public final class NativeAudioPlayer {
       byte[] var8 = new byte[65536];
       int var9 = 0;
 
+      boolean var27;
       try (BufferedInputStream var10 = new BufferedInputStream(Files.newInputStream(var2), 16384)) {
          ADTSDemultiplexer var11 = new ADTSDemultiplexer(var10);
          net.sourceforge.jaad.aac.Decoder var12 = net.sourceforge.jaad.aac.Decoder.create(var11.getDecoderInfo());
@@ -2476,7 +2495,7 @@ public final class NativeAudioPlayer {
 
                System.arraycopy(var19, 0, var8, var9, var19.length);
                var9 += var19.length;
-               var16 += var19.length * 1000.0 / Math.max(1, var14 * var15 * 2);
+               var16 += var19.length * 1000.0 / Math.max(1, var20 * var21 * 2);
                this.decodedMs = Math.round(var16);
             }
 
@@ -2494,8 +2513,11 @@ public final class NativeAudioPlayer {
          }
 
          this.drainOpenAl(var3);
-         return this.trackGenerationId.get() == var3 && this.active;
+         boolean var26 = this.trackGenerationId.get() == var3 && this.active;
+         var27 = var26;
       }
+
+      return var27;
    }
 
    private boolean playOgg(Path var1, long var2) throws Exception {
@@ -2505,6 +2527,7 @@ public final class NativeAudioPlayer {
       IntBuffer var7 = MemoryUtil.memAllocInt(1);
       ShortBuffer var8 = null;
 
+      boolean var12;
       try {
          var5.put(var4);
          var5.flip();
@@ -2517,7 +2540,8 @@ public final class NativeAudioPlayer {
 
          int var9 = Math.max(1, Math.min(2, var6.get(0)));
          int var10 = Math.max(8000, var7.get(0));
-         return this.playShortBufferLoop(var8, var10, var9, var2);
+         boolean var11 = this.playShortBufferLoop(var8, var10, var9, var2);
+         var12 = var11;
       } finally {
          if (var5 != null) {
             MemoryUtil.memFree(var5);
@@ -2529,6 +2553,8 @@ public final class NativeAudioPlayer {
             MemoryUtil.memFree(var8);
          }
       }
+
+      return var12;
    }
 
    private boolean playShortBufferLoop(ShortBuffer var1, int var2, int var3, long var4) throws Exception {
@@ -2560,7 +2586,7 @@ public final class NativeAudioPlayer {
 
                for (int var16 = 0; var16 < var15; var16++) {
                   short var17 = var1.get(var21 + var16);
-                  var9[var16 * 2] = (byte)(var17 & 0xFF);
+                  var9[var16 * 2] = (byte)(var17 & 255);
                   var9[var16 * 2 + 1] = (byte)(var17 >>> 8 & 0xFF);
                }
 
@@ -2619,7 +2645,7 @@ public final class NativeAudioPlayer {
          this.pendingSeekMs = -1L;
          this.basePositionMs = var11;
          this.decodedMs = 0L;
-         int var14 = (int)Math.min(var5.length, var11 * var8 / 1000L);
+         int var14 = (int)Math.min((long)var5.length, var11 * var8 / 1000L);
          var14 -= var14 % var10;
          int var15 = Math.max(0, var14);
          int var16 = var15;
@@ -2683,11 +2709,9 @@ public final class NativeAudioPlayer {
                   throw new IOException(var103);
                }
             }
+         } else if (NativeMusicHub.isDeprecatedPreviewUrl(var1)) {
+            throw new IOException("Stream preview diblokir: " + var1);
          } else {
-            if (NativeMusicHub.isDeprecatedPreviewUrl(var1)) {
-               throw new IOException("Stream preview diblokir: " + var1);
-            }
-
             String var7 = var6 != null && !var6.isBlank()
                ? var6
                : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
@@ -2968,7 +2992,7 @@ public final class NativeAudioPlayer {
                         }
 
                         var8 = var58;
-                        var9 = new String(downloadBytesWithUa(var8, 524288, var7), StandardCharsets.UTF_8);
+                        var9 = new String(downloadBytesWithUa(var58, 524288, var7), StandardCharsets.UTF_8);
                         var10++;
                         continue label473;
                      }
@@ -3004,9 +3028,8 @@ public final class NativeAudioPlayer {
                      var18 = var14 + var16;
                   } else if (!var24.startsWith("#")) {
                      String var70 = new URL(new URL(var8), var24).toString();
-                     long var28 = var14;
                      long var30 = var14 >= 0L && var16 > 0L ? var14 + var16 - 1L : -1L;
-                     var57.add(new NativeAudioPlayer.HlsSegment(var70, var28, var30));
+                     var57.add(new NativeAudioPlayer.HlsSegment(var70, var14, var30));
                      var14 = -1L;
                      var16 = -1L;
                   }
@@ -3023,103 +3046,109 @@ public final class NativeAudioPlayer {
          int var65 = 0;
          long var66 = 0L;
 
-         try (BufferedOutputStream var67 = new BufferedOutputStream(Files.newOutputStream(var63), 16384)) {
-            byte[] var69 = new byte[8192];
+         try {
+            NativeAudioPlayer.StreamFile var73;
+            try (BufferedOutputStream var67 = new BufferedOutputStream(Files.newOutputStream(var63), 16384)) {
+               byte[] var69 = new byte[8192];
 
-            label412:
-            for (int var71 = 0; var71 < var57.size(); var71++) {
-               NativeAudioPlayer.HlsSegment var73 = (NativeAudioPlayer.HlsSegment)var57.get(var71);
-               byte[] var75 = null;
-               IOException var76 = null;
-               int var77 = 0;
+               label412:
+               for (int var71 = 0; var71 < var57.size(); var71++) {
+                  NativeAudioPlayer.HlsSegment var28 = (NativeAudioPlayer.HlsSegment)var57.get(var71);
+                  Object var74 = null;
+                  IOException var75 = null;
+                  int var76 = 0;
 
-               while (var77 < 3) {
-                  label488: {
-                     if (this.trackGenerationId.get() != var5 || !this.active || Thread.currentThread().isInterrupted()) {
-                        throw new IOException("Unduhan dibatalkan");
-                     }
+                  while (var76 < 3) {
+                     label488: {
+                        if (this.trackGenerationId.get() != var5 || !this.active || Thread.currentThread().isInterrupted()) {
+                           throw new IOException("Unduhan dibatalkan");
+                        }
 
-                     HttpURLConnection var32 = (HttpURLConnection)new URL(var73.url).openConnection();
-                     var32.setInstanceFollowRedirects(true);
-                     var32.setConnectTimeout(6000);
-                     var32.setReadTimeout(12000);
-                     var32.setRequestProperty("User-Agent", var7);
-                     var32.setRequestProperty("Accept", "*/*");
-                     if (var73.rangeStart >= 0L && var73.rangeEnd >= var73.rangeStart) {
-                        var32.setRequestProperty("Range", "bytes=" + var73.rangeStart + "-" + var73.rangeEnd);
-                     }
+                        HttpURLConnection var32 = (HttpURLConnection)new URL(var28.url).openConnection();
+                        var32.setInstanceFollowRedirects(true);
+                        var32.setConnectTimeout(6000);
+                        var32.setReadTimeout(12000);
+                        var32.setRequestProperty("User-Agent", var7);
+                        var32.setRequestProperty("Accept", "*/*");
+                        if (var28.rangeStart >= 0L && var28.rangeEnd >= var28.rangeStart) {
+                           var32.setRequestProperty("Range", "bytes=" + var28.rangeStart + "-" + var28.rangeEnd);
+                        }
 
-                     try {
-                        int var33 = var32.getResponseCode();
-                        if (var33 >= 400) {
-                           var76 = new IOException("HTTP " + var33 + " segmen HLS");
-                        } else {
-                           long var34 = var32.getContentLengthLong();
-                           ByteArrayOutputStream var36 = new ByteArrayOutputStream(var34 > 0L && var34 <= 4194304L ? (int)var34 : 16384);
+                        try {
+                           int var33 = var32.getResponseCode();
+                           if (var33 >= 400) {
+                              var75 = new IOException("HTTP " + var33 + " segmen HLS");
+                           } else {
+                              long var34 = var32.getContentLengthLong();
+                              ByteArrayOutputStream var36 = new ByteArrayOutputStream(var34 > 0L && var34 <= 4194304L ? (int)var34 : 16384);
 
-                           int var38;
-                           try (InputStream var37 = var32.getInputStream()) {
-                              while ((var38 = var37.read(var69)) >= 0) {
-                                 if (this.trackGenerationId.get() != var5 || !this.active || Thread.currentThread().isInterrupted()) {
-                                    throw new IOException("Unduhan dibatalkan");
-                                 }
-
-                                 if (var38 != 0) {
-                                    if (var66 + var36.size() + var38 > var3) {
-                                       throw new IOException("Audio stream too large");
+                              int var38;
+                              try (InputStream var37 = var32.getInputStream()) {
+                                 while ((var38 = var37.read(var69)) >= 0) {
+                                    if (this.trackGenerationId.get() != var5 || !this.active || Thread.currentThread().isInterrupted()) {
+                                       throw new IOException("Unduhan dibatalkan");
                                     }
 
-                                    var36.write(var69, 0, var38);
+                                    if (var38 != 0) {
+                                       if (var66 + var36.size() + var38 > var3) {
+                                          throw new IOException("Audio stream too large");
+                                       }
+
+                                       var36.write(var69, 0, var38);
+                                    }
                                  }
                               }
-                           }
 
-                           if (var34 <= 0L || var36.size() >= var34) {
-                              var75 = var36.toByteArray();
-                              break label488;
-                           }
+                              if (var34 <= 0L || var36.size() >= var34) {
+                                 var74 = var36.toByteArray();
+                                 break label488;
+                              }
 
-                           var76 = new IOException("Segmen HLS terpotong (" + var36.size() + "/" + var34 + ")");
+                              var75 = new IOException("Segmen HLS terpotong (" + var36.size() + "/" + var34 + ")");
+                           }
+                        } catch (IOException var53) {
+                           var75 = var53;
+                        } finally {
+                           var32.disconnect();
                         }
-                     } catch (IOException var53) {
-                        var76 = var53;
-                     } finally {
-                        var32.disconnect();
+
+                        var76++;
+                        continue;
                      }
 
-                     var77++;
-                     continue;
+                     if (var74 == null) {
+                        throw var75 != null ? var75 : new IOException("Gagal mengunduh segmen HLS #" + var71);
+                     }
+
+                     if (var65 < var64.length) {
+                        var76 = Math.min(((Object[])var74).length, var64.length - var65);
+                        System.arraycopy(var74, 0, var64, var65, var76);
+                        var65 += var76;
+                     }
+
+                     var66 += ((Object[])var74).length;
+                     var67.write((byte[])var74);
+                     continue label412;
                   }
 
-                  if (var75 == null) {
-                     throw var76 != null ? var76 : new IOException("Gagal mengunduh segmen HLS #" + var71);
-                  }
-
-                  if (var65 < var64.length) {
-                     var77 = Math.min(var75.length, var64.length - var65);
-                     System.arraycopy(var75, 0, var64, var65, var77);
-                     var65 += var77;
-                  }
-
-                  var66 += var75.length;
-                  var67.write(var75);
-                  continue label412;
+                  return var73;
                }
-               break;
+
+               if (var66 <= 0L) {
+                  throw new IOException("Segmen audio HLS kosong");
+               }
+
+               if (var66 < 1000000L) {
+                  throw new IOException("Stream HLS preview (< 1MB) ditolak: " + var66 + " B");
+               }
+
+               var67.flush();
+               String var72 = var11 ? "m4a" : detectFormat(((NativeAudioPlayer.HlsSegment)var57.get(0)).url, Arrays.copyOf(var64, var65));
+               LyricsZymu.LOG.info("[LyricsZymu-Music] Selesai unduh HLS ({} segmen, {} bytes, fmt={})", new Object[]{var57.size(), var66, var72});
+               var73 = new NativeAudioPlayer.StreamFile(var63, var72);
             }
 
-            if (var66 <= 0L) {
-               throw new IOException("Segmen audio HLS kosong");
-            }
-
-            if (var66 < 1000000L) {
-               throw new IOException("Stream HLS preview (< 1MB) ditolak: " + var66 + " B");
-            }
-
-            var67.flush();
-            String var72 = var11 ? "m4a" : detectFormat(((NativeAudioPlayer.HlsSegment)var57.get(0)).url, Arrays.copyOf(var64, var65));
-            LyricsZymu.LOG.info("[LyricsZymu-Music] Selesai unduh HLS ({} segmen, {} bytes, fmt={})", new Object[]{var57.size(), var66, var72});
-            return new NativeAudioPlayer.StreamFile(var63, var72);
+            return var73;
          } catch (Throwable var56) {
             try {
                Files.deleteIfExists(var63);
@@ -3143,6 +3172,7 @@ public final class NativeAudioPlayer {
       var3.setRequestProperty("User-Agent", var2);
       var3.setRequestProperty("Accept", "*/*");
 
+      byte[] var6;
       try {
          int var4 = var3.getResponseCode();
          if (var4 >= 400) {
@@ -3150,105 +3180,112 @@ public final class NativeAudioPlayer {
          }
 
          try (InputStream var5 = var3.getInputStream()) {
-            return var5.readNBytes(var1);
+            var6 = var5.readNBytes(var1);
          }
       } finally {
          var3.disconnect();
       }
+
+      return var6;
    }
 
    public static byte[] downloadBytes(String var0, int var1) throws IOException {
       if (var0 != null && var0.startsWith("file:")) {
          return Files.readAllBytes(Path.of(URI.create(var0)));
-      }
+      } else {
+         String var2 = var0;
+         int var3 = 0;
 
-      String var2 = var0;
-      int var3 = 0;
+         while (var3 < 6) {
+            HttpURLConnection var5 = (HttpURLConnection)new URL(var2).openConnection();
+            var5.setInstanceFollowRedirects(false);
+            var5.setConnectTimeout(4000);
+            var5.setReadTimeout(5000);
+            var5.setRequestProperty(
+               "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+            );
+            var5.setRequestProperty("Accept", "*/*");
 
-      while (var3 < 6) {
-         HttpURLConnection var5 = (HttpURLConnection)new URL(var2).openConnection();
-         var5.setInstanceFollowRedirects(false);
-         var5.setConnectTimeout(4000);
-         var5.setReadTimeout(5000);
-         var5.setRequestProperty(
-            "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-         );
-         var5.setRequestProperty("Accept", "*/*");
-
-         int var6;
-         try {
-            var6 = var5.getResponseCode();
-         } catch (SocketTimeoutException var20) {
-            var5.disconnect();
-            throw new IOException("Timeout", var20);
-         }
-
-         if (var6 >= 300 && var6 < 400) {
-            String var24 = var5.getHeaderField("Location");
-            var5.disconnect();
-            if (var24 != null && !var24.isBlank()) {
-               var2 = new URL(new URL(var2), var24).toString();
-               var3++;
-               continue;
-            }
-
-            throw new IOException("Empty redirect");
-         }
-
-         if (var6 >= 400) {
-            var5.disconnect();
-            throw new IOException("HTTP " + var6);
-         }
-
-         try {
-            InputStream var4 = var5.getInputStream();
-
-            byte[] var7;
+            int var6;
             try {
-               ByteArrayOutputStream var9 = new ByteArrayOutputStream(Math.min(65536, var1));
-               byte[] var10 = new byte[8192];
-               int var11 = 0;
-
-               int var8;
-               while ((var8 = var4.read(var10)) >= 0) {
-                  if ((var11 += var8) > var1) {
-                     throw new IOException("Audio stream too large");
-                  }
-
-                  var9.write(var10, 0, var8);
-               }
-
-               byte[] var12 = var9.toByteArray();
-               if (var12.length >= 4 && (var12[0] == 60 || var12[0] == 123 && var12[1] == 34)) {
-                  throw new IOException("Server returned non-audio payload");
-               }
-
-               var7 = var12;
-               if (var4 == null) {
-                  return var7;
-               }
-            } catch (Throwable var21) {
-               if (var4 != null) {
-                  try {
-                     var4.close();
-                  } catch (Throwable var19) {
-                     var21.addSuppressed(var19);
-                  }
-               }
-
-               throw var21;
+               var6 = var5.getResponseCode();
+            } catch (SocketTimeoutException var20) {
+               var5.disconnect();
+               throw new IOException("Timeout", var20);
             }
 
-            var4.close();
-            return var7;
-         } catch (SocketTimeoutException var22) {
-            throw new IOException("Timeout", var22);
-         } finally {
-            var5.disconnect();
-         }
-      }
+            if (var6 >= 300 && var6 < 400) {
+               String var24 = var5.getHeaderField("Location");
+               var5.disconnect();
+               if (var24 != null && !var24.isBlank()) {
+                  var2 = new URL(new URL(var2), var24).toString();
+                  var3++;
+                  continue;
+               }
 
-      throw new IOException("Too many redirects");
+               throw new IOException("Empty redirect");
+            }
+
+            if (var6 >= 400) {
+               var5.disconnect();
+               throw new IOException("HTTP " + var6);
+            }
+
+            byte[] var25;
+            try {
+               InputStream var4 = var5.getInputStream();
+
+               byte[] var7;
+               label148: {
+                  try {
+                     ByteArrayOutputStream var9 = new ByteArrayOutputStream(Math.min(65536, var1));
+                     byte[] var10 = new byte[8192];
+                     int var11 = 0;
+
+                     while ((var8 = var4.read(var10)) >= 0) {
+                        if ((var11 += var8) > var1) {
+                           throw new IOException("Audio stream too large");
+                        }
+
+                        var9.write(var10, 0, var8);
+                     }
+
+                     byte[] var12 = var9.toByteArray();
+                     if (var12.length >= 4 && (var12[0] == 60 || var12[0] == 123 && var12[1] == 34)) {
+                        throw new IOException("Server returned non-audio payload");
+                     }
+
+                     var7 = var12;
+                     if (var4 == null) {
+                        break label148;
+                     }
+                  } catch (Throwable var21) {
+                     if (var4 != null) {
+                        try {
+                           var4.close();
+                        } catch (Throwable var19) {
+                           var21.addSuppressed(var19);
+                        }
+                     }
+
+                     throw var21;
+                  }
+
+                  var4.close();
+               }
+
+               var25 = var7;
+            } catch (SocketTimeoutException var22) {
+               throw new IOException("Timeout", var22);
+            } finally {
+               var5.disconnect();
+            }
+
+            return var25;
+         }
+
+         throw new IOException("Too many redirects");
+      }
    }
 
    private static String extensionOf(String var0) {
@@ -3307,10 +3344,15 @@ public final class NativeAudioPlayer {
    }
 
    private static boolean looksLikeMp4File(Path var0) {
-      try (InputStream var1 = Files.newInputStream(var0)) {
-         byte[] var2 = new byte[12];
-         int var3 = var1.readNBytes(var2, 0, 12);
-         return var3 >= 12 && looksLikeMp4(var2);
+      try {
+         boolean var4;
+         try (InputStream var1 = Files.newInputStream(var0)) {
+            byte[] var2 = new byte[12];
+            int var3 = var1.readNBytes(var2, 0, 12);
+            var4 = var3 >= 12 && looksLikeMp4(var2);
+         }
+
+         return var4;
       } catch (Throwable var7) {
          return false;
       }
@@ -3329,52 +3371,52 @@ public final class NativeAudioPlayer {
          byte[] var3 = var1.readNBytes(10);
          if (var3.length < 10 || var3[0] != 73 || var3[1] != 68 || var3[2] != 51) {
             return null;
-         }
+         } else {
+            int var4 = var3[3] & 255;
+            int var5 = (var3[6] & 127) << 21 | (var3[7] & 127) << 14 | (var3[8] & 127) << 7 | var3[9] & 127;
+            byte[] var6 = var1.readNBytes(Math.min(var5, 524288));
+            int var7 = 0;
 
-         int var4 = var3[3] & 255;
-         int var5 = (var3[6] & 127) << 21 | (var3[7] & 127) << 14 | (var3[8] & 127) << 7 | var3[9] & 127;
-         byte[] var6 = var1.readNBytes(Math.min(var5, 524288));
-         int var7 = 0;
+            while (true) {
+               if (var7 + 10 >= var6.length) {
+                  return null;
+               }
 
-         while (true) {
-            if (var7 + 10 >= var6.length) {
-               return null;
-            }
+               String var2 = new String(var6, var7, 4);
+               if (var2.charAt(0) == 0) {
+                  return null;
+               }
 
-            String var2 = new String(var6, var7, 4);
-            if (var2.charAt(0) == 0) {
-               return null;
-            }
+               int var8 = var4 == 4
+                  ? (var6[var7 + 4] & 127) << 21 | (var6[var7 + 5] & 127) << 14 | (var6[var7 + 6] & 127) << 7 | var6[var7 + 7] & 127
+                  : (var6[var7 + 4] & 255) << 24 | (var6[var7 + 5] & 255) << 16 | (var6[var7 + 6] & 255) << 8 | var6[var7 + 7] & 255;
+               if (var8 <= 0) {
+                  break;
+               }
 
-            int var8 = var4 == 4
-               ? (var6[var7 + 4] & 127) << 21 | (var6[var7 + 5] & 127) << 14 | (var6[var7 + 6] & 127) << 7 | var6[var7 + 7] & 127
-               : (var6[var7 + 4] & 255) << 24 | (var6[var7 + 5] & 255) << 16 | (var6[var7 + 6] & 255) << 8 | var6[var7 + 7] & 0xFF;
-            if (var8 <= 0) {
-               break;
-            }
+               var7 += 10;
+               if (var7 + var8 > var6.length) {
+                  break;
+               }
 
-            var7 += 10;
-            if (var7 + var8 > var6.length) {
-               break;
-            }
-
-            if ("APIC".equals(var2)) {
-               for (int var9 = var7; var9 + 4 < var7 + var8; var9++) {
-                  boolean var11 = (var6[var9] & 255) == 255 && (var6[var9 + 1] & 255) == 216 && (var6[var9 + 2] & 255) == 255;
-                  boolean var10 = (var6[var9] & 255) == 137 && var6[var9 + 1] == 80 && var6[var9 + 2] == 78 && var6[var9 + 3] == 71;
-                  if (var11 || var10) {
-                     int var13 = var7 + var8 - var9;
-                     byte[] var14 = new byte[var13];
-                     System.arraycopy(var6, var9, var14, 0, var13);
-                     return var14;
+               if ("APIC".equals(var2)) {
+                  for (int var9 = var7; var9 + 4 < var7 + var8; var9++) {
+                     boolean var11 = (var6[var9] & 255) == 255 && (var6[var9 + 1] & 255) == 216 && (var6[var9 + 2] & 255) == 255;
+                     boolean var10 = (var6[var9] & 255) == 137 && var6[var9 + 1] == 80 && var6[var9 + 2] == 78 && var6[var9 + 3] == 71;
+                     if (var11 || var10) {
+                        int var13 = var7 + var8 - var9;
+                        byte[] var14 = new byte[var13];
+                        System.arraycopy(var6, var9, var14, 0, var13);
+                        return var14;
+                     }
                   }
                }
+
+               var7 += var8;
             }
 
-            var7 += var8;
+            return null;
          }
-
-         return null;
       } catch (Throwable var19) {
          return null;
       }
@@ -3429,7 +3471,7 @@ public final class NativeAudioPlayer {
 
          double var21 = Math.max(-1.0, Math.min(1.0, var2));
          short var23 = (short)Math.round(var21 * 32767.0);
-         var0[var1 * 2] = (byte)(var23 & 0xFF);
+         var0[var1 * 2] = (byte)(var23 & 255);
          var0[var1 * 2 + 1] = (byte)(var23 >>> 8 & 0xFF);
       }
 
@@ -3458,6 +3500,7 @@ public final class NativeAudioPlayer {
       IntBuffer var5 = MemoryUtil.memAllocInt(1);
       ShortBuffer var6 = null;
 
+      NativeAudioPlayer.PcmAudio var16;
       try {
          var3.put(var2);
          var3.flip();
@@ -3477,11 +3520,11 @@ public final class NativeAudioPlayer {
 
          for (int var11 = 0; var11 < var9; var11++) {
             short var12 = var6.get(var11);
-            var10[var11 * 2] = (byte)(var12 & 0xFF);
+            var10[var11 * 2] = (byte)(var12 & 255);
             var10[var11 * 2 + 1] = (byte)(var12 >>> 8 & 0xFF);
          }
 
-         return new NativeAudioPlayer.PcmAudio(var10, var8, var7);
+         var16 = new NativeAudioPlayer.PcmAudio(var10, var8, var7);
       } finally {
          MemoryUtil.memFree(var3);
          MemoryUtil.memFree(var4);
@@ -3490,6 +3533,8 @@ public final class NativeAudioPlayer {
             MemoryUtil.memFree(var6);
          }
       }
+
+      return var16;
    }
 
    private static NativeAudioPlayer.PcmAudio decodeMp3ToPcm(Path var0, int var1) throws Exception {
@@ -3547,6 +3592,7 @@ public final class NativeAudioPlayer {
 
    private static NativeAudioPlayer.PcmAudio decodeM4aToPcm(Path var0, String var1, int var2) throws Exception {
       if ("aac".equals(var1) && !looksLikeMp4File(var0)) {
+         NativeAudioPlayer.PcmAudio var36;
          try (BufferedInputStream var25 = new BufferedInputStream(Files.newInputStream(var0), 16384)) {
             ADTSDemultiplexer var26 = new ADTSDemultiplexer(var25);
             net.sourceforge.jaad.aac.Decoder var27 = net.sourceforge.jaad.aac.Decoder.create(var26.getDecoderInfo());
@@ -3594,42 +3640,40 @@ public final class NativeAudioPlayer {
             byte[] var34 = var32.toByteArray();
             if (var34.length < 4) {
                throw new IOException("Stream AAC kosong");
-            } else {
-               return new NativeAudioPlayer.PcmAudio(var34, var29, var30);
             }
+
+            var36 = new NativeAudioPlayer.PcmAudio(var34, var29, var30);
          }
+
+         return var36;
       } else {
-         NativeAudioPlayer.PcmAudio var16;
-         try (RandomAccessFile var3 = new RandomAccessFile(var0.toFile(), "r")) {
+         try (
+            RandomAccessFile var3 = new RandomAccessFile(var0.toFile(), "r");
             MP4InputStream var4 = MP4InputStream.open(var3);
-
-            try {
-               MP4Container var5 = new MP4Container(var4);
-               Movie var6 = var5.getMovie();
-               if (var6 == null) {
-                  throw new IOException("MP4/M4A tidak memiliki atom movie yang valid");
-               }
-
-               List var7 = var6.getTracks(AudioCodec.AAC);
+         ) {
+            MP4Container var5 = new MP4Container(var4);
+            Movie var6 = var5.getMovie();
+            if (var6 == null) {
+               throw new IOException("MP4/M4A tidak memiliki atom movie yang valid");
+            } else {
+               List var7 = var6.getTracks(AudioTrack.AudioCodec.AAC);
                if (var7.isEmpty()) {
                   var7 = var6.getTracks(Type.AUDIO);
                }
 
                if (var7.isEmpty()) {
                   throw new IOException("Tidak ada track audio AAC pada M4A/MP4");
-               }
+               } else {
+                  AudioTrack var8 = (AudioTrack)var7.get(0);
+                  net.sourceforge.jaad.aac.Decoder var9 = net.sourceforge.jaad.aac.Decoder.create(var8.getDecoderSpecificInfo().getData());
+                  net.sourceforge.jaad.SampleBuffer var10 = new net.sourceforge.jaad.SampleBuffer();
+                  var10.setBigEndian(false);
+                  int var11 = Math.max(8000, var8.getSampleRate());
+                  int var12 = Math.max(1, Math.min(2, var8.getChannelCount()));
+                  int var13 = var2 > 0 ? var11 * var12 * 2 * var2 : Integer.MAX_VALUE;
+                  ByteArrayOutputStream var14 = new ByteArrayOutputStream(65536);
 
-               AudioTrack var8 = (AudioTrack)var7.get(0);
-               net.sourceforge.jaad.aac.Decoder var9 = net.sourceforge.jaad.aac.Decoder.create(var8.getDecoderSpecificInfo().getData());
-               net.sourceforge.jaad.SampleBuffer var10 = new net.sourceforge.jaad.SampleBuffer();
-               var10.setBigEndian(false);
-               int var11 = Math.max(8000, var8.getSampleRate());
-               int var12 = Math.max(1, Math.min(2, var8.getChannelCount()));
-               int var13 = var2 > 0 ? var11 * var12 * 2 * var2 : Integer.MAX_VALUE;
-               ByteArrayOutputStream var14 = new ByteArrayOutputStream(65536);
-
-               while (true) {
-                  if (var8.hasMoreFrames() && var14.size() < var13) {
+                  while (var8.hasMoreFrames() && var14.size() < var13) {
                      Frame var15 = var8.readNextFrame();
                      if (var15 != null) {
                         var9.decodeFrame(var15.getData(), var10);
@@ -3654,34 +3698,18 @@ public final class NativeAudioPlayer {
                         }
                         continue;
                      }
+                     break;
                   }
 
                   byte[] var38 = var14.toByteArray();
                   if (var38.length < 4) {
                      throw new IOException("Track M4A tidak menghasilkan frame PCM");
-                  }
-
-                  var16 = new NativeAudioPlayer.PcmAudio(var38, var11, var12);
-                  break;
-               }
-            } catch (Throwable var23) {
-               if (var4 != null) {
-                  try {
-                     var4.close();
-                  } catch (Throwable var19) {
-                     var23.addSuppressed(var19);
+                  } else {
+                     return new NativeAudioPlayer.PcmAudio(var38, var11, var12);
                   }
                }
-
-               throw var23;
-            }
-
-            if (var4 != null) {
-               var4.close();
             }
          }
-
-         return var16;
       }
    }
 
@@ -3711,7 +3739,7 @@ public final class NativeAudioPlayer {
             int var13 = var2[var9 + 3] & 255;
             long var14 = readU32LE(var2, var9 + 4);
             int var16 = var9 + 8;
-            int var17 = (int)Math.min(var2.length - var16, var14);
+            int var17 = (int)Math.min((long)(var2.length - var16), var14);
             if (var17 < 0) {
                break;
             }
@@ -3740,60 +3768,58 @@ public final class NativeAudioPlayer {
 
          if (var3 != 1 && var3 != 3) {
             throw new IOException("Format WAV tidak didukung (formatTag=" + var3 + ")");
-         }
-
-         if (var4 >= 1 && var4 <= 8 && var5 >= 8000 && var5 <= 192000 && var7 >= 0 && var8 > 0) {
+         } else if (var4 >= 1 && var4 <= 8 && var5 >= 8000 && var5 <= 192000 && var7 >= 0 && var8 > 0) {
             if (var6 != 8 && var6 != 16 && var6 != 24 && var6 != 32) {
                throw new IOException("Bit depth WAV tidak didukung: " + var6);
-            }
+            } else {
+               int var22 = var6 / 8;
+               int var23 = var4 * var22;
+               int var24 = var8 / var23;
+               if (var1 > 0) {
+                  var24 = Math.min(var24, var5 * var1);
+               }
 
-            int var22 = var6 / 8;
-            int var23 = var4 * var22;
-            int var24 = var8 / var23;
-            if (var1 > 0) {
-               var24 = Math.min(var24, var5 * var1);
-            }
+               if (var24 <= 0) {
+                  throw new IOException("Data audio WAV kosong");
+               } else {
+                  int var25 = var4 == 1 ? 1 : 2;
+                  byte[] var26 = new byte[var24 * var25 * 2];
 
-            if (var24 <= 0) {
-               throw new IOException("Data audio WAV kosong");
-            }
+                  for (int var15 = 0; var15 < var24; var15++) {
+                     int var27 = var7 + var15 * var23;
 
-            int var25 = var4 == 1 ? 1 : 2;
-            byte[] var26 = new byte[var24 * var25 * 2];
+                     for (int var28 = 0; var28 < var25; var28++) {
+                        int var29 = var27 + var28 * var22;
+                        short var19;
+                        if (var3 == 3 && var6 == 32) {
+                           int var30 = var2[var29] & 255 | (var2[var29 + 1] & 255) << 8 | (var2[var29 + 2] & 255) << 16 | (var2[var29 + 3] & 255) << 24;
+                           float var21 = Float.intBitsToFloat(var30);
+                           if (Float.isNaN(var21)) {
+                              var21 = 0.0F;
+                           }
 
-            for (int var15 = 0; var15 < var24; var15++) {
-               int var27 = var7 + var15 * var23;
+                           var21 = Math.max(-1.0F, Math.min(1.0F, var21));
+                           var19 = (short)Math.round(var21 * 32767.0F);
+                        } else if (var6 == 8) {
+                           var19 = (short)((var2[var29] & 255) - 128 << 8);
+                        } else if (var6 == 16) {
+                           var19 = (short)(var2[var29] & 255 | var2[var29 + 1] << 8);
+                        } else if (var6 == 24) {
+                           int var20 = var2[var29] & 255 | (var2[var29 + 1] & 255) << 8 | var2[var29 + 2] << 16;
+                           var19 = (short)(var20 >> 8);
+                        } else {
+                           var19 = (short)(var2[var29 + 2] & 255 | var2[var29 + 3] << 8);
+                        }
 
-               for (int var28 = 0; var28 < var25; var28++) {
-                  int var29 = var27 + var28 * var22;
-                  short var19;
-                  if (var3 == 3 && var6 == 32) {
-                     int var30 = var2[var29] & 255 | (var2[var29 + 1] & 255) << 8 | (var2[var29 + 2] & 255) << 16 | (var2[var29 + 3] & 255) << 24;
-                     float var21 = Float.intBitsToFloat(var30);
-                     if (Float.isNaN(var21)) {
-                        var21 = 0.0F;
+                        int var31 = (var15 * var25 + var28) * 2;
+                        var26[var31] = (byte)(var19 & 255);
+                        var26[var31 + 1] = (byte)(var19 >>> 8 & 0xFF);
                      }
-
-                     var21 = Math.max(-1.0F, Math.min(1.0F, var21));
-                     var19 = (short)Math.round(var21 * 32767.0F);
-                  } else if (var6 == 8) {
-                     var19 = (short)((var2[var29] & 255) - 128 << 8);
-                  } else if (var6 == 16) {
-                     var19 = (short)(var2[var29] & 0xFF | var2[var29 + 1] << 8);
-                  } else if (var6 == 24) {
-                     int var20 = var2[var29] & 255 | (var2[var29 + 1] & 255) << 8 | var2[var29 + 2] << 16;
-                     var19 = (short)(var20 >> 8);
-                  } else {
-                     var19 = (short)(var2[var29 + 2] & 0xFF | var2[var29 + 3] << 8);
                   }
 
-                  int var31 = (var15 * var25 + var28) * 2;
-                  var26[var31] = (byte)(var19 & 0xFF);
-                  var26[var31 + 1] = (byte)(var19 >>> 8 & 0xFF);
+                  return new NativeAudioPlayer.PcmAudio(var26, var5, var25);
                }
             }
-
-            return new NativeAudioPlayer.PcmAudio(var26, var5, var25);
          } else {
             throw new IOException("Metadata chunk WAV tidak valid");
          }
@@ -3807,9 +3833,11 @@ public final class NativeAudioPlayer {
    }
 
    private static long readU32LE(byte[] var0, int var1) {
-      return var0[var1] & 0xFF | (long)(var0[var1 + 1] & 0xFF) << 8 | (long)(var0[var1 + 2] & 0xFF) << 16 | (long)(var0[var1 + 3] & 0xFF) << 24;
+      return var0[var1] & 255 | (long)(var0[var1 + 1] & 255) << 8 | (long)(var0[var1 + 2] & 255) << 16 | (long)(var0[var1 + 3] & 255) << 24;
    }
 
+   // $VF: Could not verify finally blocks. A semaphore variable has been added to preserve control flow.
+   // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
    private void playNotificationSfxInternal(Path var1, float var2, long var3) {
       if (this.sfxGenerationId.get() == var3) {
          NativeAudioPlayer.PcmAudio var5 = null;
@@ -3829,8 +3857,9 @@ public final class NativeAudioPlayer {
                      "[LyricsZymu-SFX] Memuat suara custom '{}' ({} Hz, {} ch, {} ms)",
                      new Object[]{var7, var5.sampleRate(), var5.channels(), var5.durationMs()}
                   );
-            } catch (Throwable var78) {
-               LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal decode suara notifikasi '{}' ({}), fallback ke Default Chime", new Object[]{var7, var78.toString()});
+            } catch (Throwable var115) {
+               LyricsZymu.LOG
+                  .warn("[LyricsZymu-SFX] Gagal decode suara notifikasi '{}' ({}), fallback ke Default Chime", new Object[]{var7, var115.toString()});
                var5 = null;
             }
          }
@@ -3841,105 +3870,618 @@ public final class NativeAudioPlayer {
          }
 
          if (var5.pcm16Le() != null && var5.pcm16Le().length >= 32 && this.sfxGenerationId.get() == var3) {
-            int var79 = 0;
+            int var116 = 0;
             int var8 = 0;
             boolean var9 = false;
             long var10 = 0L;
             long var12 = 0L;
             ByteBuffer var14 = null;
+            boolean var72 = false /* VF: Semaphore variable */;
 
-            try {
-               long var15 = ALC10.alcGetCurrentContext();
-               if (var15 != 0L) {
-                  if (this.sfxSource != 0 && !AL10.alIsSource(this.sfxSource)) {
-                     this.sfxSource = 0;
-                  }
+            label1488: {
+               label1489: {
+                  label1490: {
+                     label1491: {
+                        label1492: {
+                           label1493: {
+                              label1589: {
+                                 label1590: {
+                                    try {
+                                       var72 = true;
+                                       long var118 = ALC10.alcGetCurrentContext();
+                                       label1429:
+                                       if (var118 == 0L) {
+                                          LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL context belum aktif di thread SFX; mencoba membuat context sementara");
+                                          var10 = ALC10.alcOpenDevice((ByteBuffer)null);
+                                          if (var10 == 0L) {
+                                             LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal membuka OpenAL device sementara untuk SFX");
+                                             var72 = false;
+                                             break label1488;
+                                          }
 
-                  if (this.sfxSource == 0) {
-                     this.sfxSource = AL10.alGenSources();
-                     int var17 = AL10.alGetError();
-                     if (var17 != 0 || this.sfxSource == 0) {
-                        LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal alGenSources untuk SFX (err={})", var17);
+                                          var12 = ALC10.alcCreateContext(var10, (IntBuffer)null);
+                                          if (var12 != 0L && ALC10.alcMakeContextCurrent(var12)) {
+                                             var9 = true;
+                                             var8 = AL10.alGenSources();
+                                             if (AL10.alGetError() == 0 && var8 != 0) {
+                                                break label1429;
+                                             }
+
+                                             LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal membuat source SFX pada context sementara");
+                                             var72 = false;
+                                             break label1489;
+                                          }
+
+                                          LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal mengikat OpenAL context sementara (ctx={})", var12);
+                                          var72 = false;
+                                          break label1490;
+                                       } else {
+                                          if (this.sfxSource != 0 && !AL10.alIsSource(this.sfxSource)) {
+                                             this.sfxSource = 0;
+                                          }
+
+                                          if (this.sfxSource == 0) {
+                                             this.sfxSource = AL10.alGenSources();
+                                             int var17 = AL10.alGetError();
+                                             if (var17 != 0 || this.sfxSource == 0) {
+                                                LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal alGenSources untuk SFX (err={})", var17);
+                                                var72 = false;
+                                                break label1491;
+                                             }
+                                          } else {
+                                             AL10.alSourceStop(this.sfxSource);
+
+                                             for (int var121 = AL10.alGetSourcei(this.sfxSource, 4117); var121 > 0; var121--) {
+                                                int var130 = AL10.alSourceUnqueueBuffers(this.sfxSource);
+                                                if (var130 != 0) {
+                                                   AL10.alDeleteBuffers(var130);
+                                                }
+                                             }
+
+                                             AL10.alGetError();
+                                          }
+
+                                          var8 = this.sfxSource;
+                                       }
+
+                                       AL10.alSourcei(var8, 514, 1);
+                                       AL10.alSource3f(var8, 4100, 0.0F, 0.0F, 0.0F);
+                                       AL10.alSourcef(var8, 4129, 0.0F);
+                                       float var126 = Math.max(0.0F, Math.min(1.0F, var2));
+                                       AL10.alSourcef(var8, 4106, var126);
+                                       var116 = AL10.alGenBuffers();
+                                       if (var116 == 0) {
+                                          LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal alGenBuffers untuk SFX");
+                                          var72 = false;
+                                          break label1492;
+                                       }
+
+                                       int var131 = var5.channels() == 1 ? 4353 : 4355;
+                                       var14 = MemoryUtil.memAlloc(var5.pcm16Le().length);
+                                       var14.put(var5.pcm16Le());
+                                       var14.flip();
+                                       AL10.alBufferData(var116, var131, var14, var5.sampleRate());
+                                       int var19 = AL10.alGetError();
+                                       if (var19 != 0) {
+                                          LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL alBufferData error={} untuk '{}'", new Object[]{var19, var6});
+                                          var72 = false;
+                                          break label1493;
+                                       }
+
+                                       AL10.alSourceQueueBuffers(var8, var116);
+                                       AL10.alSourcePlay(var8);
+                                       int var20 = AL10.alGetError();
+                                       if (var20 != 0) {
+                                          LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL alSourcePlay error={} untuk '{}'", new Object[]{var20, var6});
+                                          var72 = false;
+                                          break label1589;
+                                       }
+
+                                       long var21 = var5.durationMs();
+                                       LyricsZymu.LOG
+                                          .info(
+                                             "[LyricsZymu-SFX] Memutar SFX OpenAL [{}] ({} Hz, {} ch, {} ms, gain={})",
+                                             new Object[]{var6, var5.sampleRate(), var5.channels(), var21, String.format(Locale.ROOT, "%.2f", var126)}
+                                          );
+                                       long var23 = Math.min(8500L, Math.max(300L, var21 + 250L));
+                                       long var25 = System.currentTimeMillis() + var23;
+
+                                       while (System.currentTimeMillis() < var25) {
+                                          if (this.sfxGenerationId.get() != var3) {
+                                             var72 = false;
+                                             break label1590;
+                                          }
+
+                                          if (AL10.alGetSourcei(var8, 4112) != 4114) {
+                                             var72 = false;
+                                             break label1590;
+                                          }
+
+                                          Thread.sleep(25L);
+                                       }
+
+                                       var72 = false;
+                                       break label1590;
+                                    } catch (Throwable var113) {
+                                       LyricsZymu.LOG.warn("[LyricsZymu-SFX] Error playback OpenAL untuk '{}': {}", new Object[]{var6, var113.toString()});
+                                       var72 = false;
+                                    } finally {
+                                       if (var72) {
+                                          if (var14 != null) {
+                                             MemoryUtil.memFree(var14);
+                                          }
+
+                                          try {
+                                             if (var8 != 0 && AL10.alIsSource(var8)) {
+                                                if (this.sfxGenerationId.get() != var3) {
+                                                   AL10.alSourceStop(var8);
+                                                }
+
+                                                for (int var28 = AL10.alGetSourcei(var8, 4118); var28 > 0; var28--) {
+                                                   AL10.alSourceUnqueueBuffers(var8);
+                                                }
+
+                                                for (int var138 = AL10.alGetSourcei(var8, 4117); var138 > 0; var138--) {
+                                                   if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                                      AL10.alSourceStop(var8);
+                                                   }
+
+                                                   AL10.alSourceUnqueueBuffers(var8);
+                                                }
+                                             }
+
+                                             if (var116 != 0) {
+                                                AL10.alDeleteBuffers(var116);
+                                             }
+
+                                             if (var9 && var8 != 0) {
+                                                AL10.alDeleteSources(var8);
+                                             }
+
+                                             AL10.alGetError();
+                                          } catch (Throwable var103) {
+                                          }
+
+                                          if (var9) {
+                                             try {
+                                                ALC10.alcMakeContextCurrent(0L);
+                                             } catch (Throwable var75) {
+                                             }
+
+                                             if (var12 != 0L) {
+                                                try {
+                                                   ALC10.alcDestroyContext(var12);
+                                                } catch (Throwable var74) {
+                                                }
+                                             }
+
+                                             if (var10 != 0L) {
+                                                try {
+                                                   ALC10.alcCloseDevice(var10);
+                                                } catch (Throwable var73) {
+                                                }
+                                             }
+                                          }
+                                       }
+                                    }
+
+                                    if (var14 != null) {
+                                       MemoryUtil.memFree(var14);
+                                    }
+
+                                    try {
+                                       if (var8 != 0 && AL10.alIsSource(var8)) {
+                                          if (this.sfxGenerationId.get() != var3) {
+                                             AL10.alSourceStop(var8);
+                                          }
+
+                                          for (int var15 = AL10.alGetSourcei(var8, 4118); var15 > 0; var15--) {
+                                             AL10.alSourceUnqueueBuffers(var8);
+                                          }
+
+                                          for (int var117 = AL10.alGetSourcei(var8, 4117); var117 > 0; var117--) {
+                                             if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                                AL10.alSourceStop(var8);
+                                             }
+
+                                             AL10.alSourceUnqueueBuffers(var8);
+                                          }
+                                       }
+
+                                       if (var116 != 0) {
+                                          AL10.alDeleteBuffers(var116);
+                                       }
+
+                                       if (var9 && var8 != 0) {
+                                          AL10.alDeleteSources(var8);
+                                       }
+
+                                       AL10.alGetError();
+                                    } catch (Throwable var112) {
+                                    }
+
+                                    if (var9) {
+                                       try {
+                                          ALC10.alcMakeContextCurrent(0L);
+                                       } catch (Throwable var99) {
+                                       }
+
+                                       if (var12 != 0L) {
+                                          try {
+                                             ALC10.alcDestroyContext(var12);
+                                          } catch (Throwable var98) {
+                                          }
+                                       }
+
+                                       if (var10 != 0L) {
+                                          try {
+                                             ALC10.alcCloseDevice(var10);
+                                          } catch (Throwable var97) {
+                                          }
+
+                                          return;
+                                       }
+                                    }
+
+                                    return;
+                                 }
+
+                                 if (var14 != null) {
+                                    MemoryUtil.memFree(var14);
+                                 }
+
+                                 try {
+                                    if (var8 != 0 && AL10.alIsSource(var8)) {
+                                       if (this.sfxGenerationId.get() != var3) {
+                                          AL10.alSourceStop(var8);
+                                       }
+
+                                       for (int var119 = AL10.alGetSourcei(var8, 4118); var119 > 0; var119--) {
+                                          AL10.alSourceUnqueueBuffers(var8);
+                                       }
+
+                                       for (int var120 = AL10.alGetSourcei(var8, 4117); var120 > 0; var120--) {
+                                          if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                             AL10.alSourceStop(var8);
+                                          }
+
+                                          AL10.alSourceUnqueueBuffers(var8);
+                                       }
+                                    }
+
+                                    if (var116 != 0) {
+                                       AL10.alDeleteBuffers(var116);
+                                    }
+
+                                    if (var9 && var8 != 0) {
+                                       AL10.alDeleteSources(var8);
+                                    }
+
+                                    AL10.alGetError();
+                                 } catch (Throwable var111) {
+                                 }
+
+                                 if (var9) {
+                                    try {
+                                       ALC10.alcMakeContextCurrent(0L);
+                                    } catch (Throwable var102) {
+                                    }
+
+                                    if (var12 != 0L) {
+                                       try {
+                                          ALC10.alcDestroyContext(var12);
+                                       } catch (Throwable var101) {
+                                       }
+                                    }
+
+                                    if (var10 != 0L) {
+                                       try {
+                                          ALC10.alcCloseDevice(var10);
+                                       } catch (Throwable var100) {
+                                       }
+
+                                       return;
+                                    }
+                                 }
+
+                                 return;
+                              }
+
+                              if (var14 != null) {
+                                 MemoryUtil.memFree(var14);
+                              }
+
+                              try {
+                                 if (var8 != 0 && AL10.alIsSource(var8)) {
+                                    if (this.sfxGenerationId.get() != var3) {
+                                       AL10.alSourceStop(var8);
+                                    }
+
+                                    for (int var136 = AL10.alGetSourcei(var8, 4118); var136 > 0; var136--) {
+                                       AL10.alSourceUnqueueBuffers(var8);
+                                    }
+
+                                    for (int var137 = AL10.alGetSourcei(var8, 4117); var137 > 0; var137--) {
+                                       if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                          AL10.alSourceStop(var8);
+                                       }
+
+                                       AL10.alSourceUnqueueBuffers(var8);
+                                    }
+                                 }
+
+                                 if (var116 != 0) {
+                                    AL10.alDeleteBuffers(var116);
+                                 }
+
+                                 if (var9 && var8 != 0) {
+                                    AL10.alDeleteSources(var8);
+                                 }
+
+                                 AL10.alGetError();
+                              } catch (Throwable var110) {
+                              }
+
+                              if (var9) {
+                                 try {
+                                    ALC10.alcMakeContextCurrent(0L);
+                                 } catch (Throwable var96) {
+                                 }
+
+                                 if (var12 != 0L) {
+                                    try {
+                                       ALC10.alcDestroyContext(var12);
+                                    } catch (Throwable var95) {
+                                    }
+                                 }
+
+                                 if (var10 != 0L) {
+                                    try {
+                                       ALC10.alcCloseDevice(var10);
+                                    } catch (Throwable var94) {
+                                    }
+                                 }
+                              }
+
+                              return;
+                           }
+
+                           if (var14 != null) {
+                              MemoryUtil.memFree(var14);
+                           }
+
+                           try {
+                              if (var8 != 0 && AL10.alIsSource(var8)) {
+                                 if (this.sfxGenerationId.get() != var3) {
+                                    AL10.alSourceStop(var8);
+                                 }
+
+                                 for (int var134 = AL10.alGetSourcei(var8, 4118); var134 > 0; var134--) {
+                                    AL10.alSourceUnqueueBuffers(var8);
+                                 }
+
+                                 for (int var135 = AL10.alGetSourcei(var8, 4117); var135 > 0; var135--) {
+                                    if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                       AL10.alSourceStop(var8);
+                                    }
+
+                                    AL10.alSourceUnqueueBuffers(var8);
+                                 }
+                              }
+
+                              if (var116 != 0) {
+                                 AL10.alDeleteBuffers(var116);
+                              }
+
+                              if (var9 && var8 != 0) {
+                                 AL10.alDeleteSources(var8);
+                              }
+
+                              AL10.alGetError();
+                           } catch (Throwable var109) {
+                           }
+
+                           if (var9) {
+                              try {
+                                 ALC10.alcMakeContextCurrent(0L);
+                              } catch (Throwable var93) {
+                              }
+
+                              if (var12 != 0L) {
+                                 try {
+                                    ALC10.alcDestroyContext(var12);
+                                 } catch (Throwable var92) {
+                                 }
+                              }
+
+                              if (var10 != 0L) {
+                                 try {
+                                    ALC10.alcCloseDevice(var10);
+                                 } catch (Throwable var91) {
+                                 }
+                              }
+                           }
+
+                           return;
+                        }
+
+                        if (var14 != null) {
+                           MemoryUtil.memFree(var14);
+                        }
+
+                        try {
+                           if (var8 != 0 && AL10.alIsSource(var8)) {
+                              if (this.sfxGenerationId.get() != var3) {
+                                 AL10.alSourceStop(var8);
+                              }
+
+                              for (int var132 = AL10.alGetSourcei(var8, 4118); var132 > 0; var132--) {
+                                 AL10.alSourceUnqueueBuffers(var8);
+                              }
+
+                              for (int var133 = AL10.alGetSourcei(var8, 4117); var133 > 0; var133--) {
+                                 if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                    AL10.alSourceStop(var8);
+                                 }
+
+                                 AL10.alSourceUnqueueBuffers(var8);
+                              }
+                           }
+
+                           if (var116 != 0) {
+                              AL10.alDeleteBuffers(var116);
+                           }
+
+                           if (var9 && var8 != 0) {
+                              AL10.alDeleteSources(var8);
+                           }
+
+                           AL10.alGetError();
+                        } catch (Throwable var108) {
+                        }
+
+                        if (var9) {
+                           try {
+                              ALC10.alcMakeContextCurrent(0L);
+                           } catch (Throwable var90) {
+                           }
+
+                           if (var12 != 0L) {
+                              try {
+                                 ALC10.alcDestroyContext(var12);
+                              } catch (Throwable var89) {
+                              }
+                           }
+
+                           if (var10 != 0L) {
+                              try {
+                                 ALC10.alcCloseDevice(var10);
+                              } catch (Throwable var88) {
+                              }
+                           }
+                        }
+
                         return;
                      }
-                  } else {
-                     AL10.alSourceStop(this.sfxSource);
 
-                     for (int var80 = AL10.alGetSourcei(this.sfxSource, 4117); var80 > 0; var80--) {
-                        int var18 = AL10.alSourceUnqueueBuffers(this.sfxSource);
-                        if (var18 != 0) {
-                           AL10.alDeleteBuffers(var18);
+                     if (var14 != null) {
+                        MemoryUtil.memFree(var14);
+                     }
+
+                     try {
+                        if (var8 != 0 && AL10.alIsSource(var8)) {
+                           if (this.sfxGenerationId.get() != var3) {
+                              AL10.alSourceStop(var8);
+                           }
+
+                           for (int var18 = AL10.alGetSourcei(var8, 4118); var18 > 0; var18--) {
+                              AL10.alSourceUnqueueBuffers(var8);
+                           }
+
+                           for (int var129 = AL10.alGetSourcei(var8, 4117); var129 > 0; var129--) {
+                              if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                                 AL10.alSourceStop(var8);
+                              }
+
+                              AL10.alSourceUnqueueBuffers(var8);
+                           }
                         }
+
+                        if (var116 != 0) {
+                           AL10.alDeleteBuffers(var116);
+                        }
+
+                        if (var9 && var8 != 0) {
+                           AL10.alDeleteSources(var8);
+                        }
+
+                        AL10.alGetError();
+                     } catch (Throwable var107) {
+                     }
+
+                     if (var9) {
+                        try {
+                           ALC10.alcMakeContextCurrent(0L);
+                        } catch (Throwable var87) {
+                        }
+
+                        if (var12 != 0L) {
+                           try {
+                              ALC10.alcDestroyContext(var12);
+                           } catch (Throwable var86) {
+                           }
+                        }
+
+                        if (var10 != 0L) {
+                           try {
+                              ALC10.alcCloseDevice(var10);
+                           } catch (Throwable var85) {
+                           }
+                        }
+                     }
+
+                     return;
+                  }
+
+                  if (var14 != null) {
+                     MemoryUtil.memFree(var14);
+                  }
+
+                  try {
+                     if (var8 != 0 && AL10.alIsSource(var8)) {
+                        if (this.sfxGenerationId.get() != var3) {
+                           AL10.alSourceStop(var8);
+                        }
+
+                        for (int var122 = AL10.alGetSourcei(var8, 4118); var122 > 0; var122--) {
+                           AL10.alSourceUnqueueBuffers(var8);
+                        }
+
+                        for (int var123 = AL10.alGetSourcei(var8, 4117); var123 > 0; var123--) {
+                           if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                              AL10.alSourceStop(var8);
+                           }
+
+                           AL10.alSourceUnqueueBuffers(var8);
+                        }
+                     }
+
+                     if (var116 != 0) {
+                        AL10.alDeleteBuffers(var116);
+                     }
+
+                     if (var9 && var8 != 0) {
+                        AL10.alDeleteSources(var8);
                      }
 
                      AL10.alGetError();
+                  } catch (Throwable var106) {
                   }
 
-                  var8 = this.sfxSource;
-               } else {
-                  LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL context belum aktif di thread SFX; mencoba membuat context sementara");
-                  var10 = ALC10.alcOpenDevice((ByteBuffer)null);
-                  if (var10 == 0L) {
-                     LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal membuka OpenAL device sementara untuk SFX");
-                     return;
-                  }
+                  if (var9) {
+                     try {
+                        ALC10.alcMakeContextCurrent(0L);
+                     } catch (Throwable var84) {
+                     }
 
-                  var12 = ALC10.alcCreateContext(var10, (IntBuffer)null);
-                  if (var12 == 0L || !ALC10.alcMakeContextCurrent(var12)) {
-                     LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal mengikat OpenAL context sementara (ctx={})", var12);
-                     return;
-                  }
+                     if (var12 != 0L) {
+                        try {
+                           ALC10.alcDestroyContext(var12);
+                        } catch (Throwable var83) {
+                        }
+                     }
 
-                  var9 = true;
-                  var8 = AL10.alGenSources();
-                  if (AL10.alGetError() != 0 || var8 == 0) {
-                     LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal membuat source SFX pada context sementara");
-                     return;
-                  }
-               }
-
-               AL10.alSourcei(var8, 514, 1);
-               AL10.alSource3f(var8, 4100, 0.0F, 0.0F, 0.0F);
-               AL10.alSourcef(var8, 4129, 0.0F);
-               float var81 = Math.max(0.0F, Math.min(1.0F, var2));
-               AL10.alSourcef(var8, 4106, var81);
-               var79 = AL10.alGenBuffers();
-               if (var79 == 0) {
-                  LyricsZymu.LOG.warn("[LyricsZymu-SFX] Gagal alGenBuffers untuk SFX");
-               } else {
-                  int var82 = var5.channels() == 1 ? 4353 : 4355;
-                  var14 = MemoryUtil.memAlloc(var5.pcm16Le().length);
-                  var14.put(var5.pcm16Le());
-                  var14.flip();
-                  AL10.alBufferData(var79, var82, var14, var5.sampleRate());
-                  int var19 = AL10.alGetError();
-                  if (var19 != 0) {
-                     LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL alBufferData error={} untuk '{}'", new Object[]{var19, var6});
-                  } else {
-                     AL10.alSourceQueueBuffers(var8, var79);
-                     AL10.alSourcePlay(var8);
-                     int var20 = AL10.alGetError();
-                     if (var20 != 0) {
-                        LyricsZymu.LOG.warn("[LyricsZymu-SFX] OpenAL alSourcePlay error={} untuk '{}'", new Object[]{var20, var6});
-                     } else {
-                        long var21 = var5.durationMs();
-                        LyricsZymu.LOG
-                           .info(
-                              "[LyricsZymu-SFX] Memutar SFX OpenAL [{}] ({} Hz, {} ch, {} ms, gain={})",
-                              new Object[]{var6, var5.sampleRate(), var5.channels(), var21, String.format(Locale.ROOT, "%.2f", var81)}
-                           );
-                        long var23 = Math.min(8500L, Math.max(300L, var21 + 250L));
-                        long var25 = System.currentTimeMillis() + var23;
-
-                        while (System.currentTimeMillis() < var25 && this.sfxGenerationId.get() == var3 && AL10.alGetSourcei(var8, 4112) == 4114) {
-                           Thread.sleep(25L);
+                     if (var10 != 0L) {
+                        try {
+                           ALC10.alcCloseDevice(var10);
+                        } catch (Throwable var82) {
                         }
                      }
                   }
+
+                  return;
                }
-            } catch (Throwable var76) {
-               LyricsZymu.LOG.warn("[LyricsZymu-SFX] Error playback OpenAL untuk '{}': {}", new Object[]{var6, var76.toString()});
-            } finally {
+
                if (var14 != null) {
                   MemoryUtil.memFree(var14);
                }
@@ -3950,11 +4492,11 @@ public final class NativeAudioPlayer {
                         AL10.alSourceStop(var8);
                      }
 
-                     for (int var28 = AL10.alGetSourcei(var8, 4118); var28 > 0; var28--) {
+                     for (int var124 = AL10.alGetSourcei(var8, 4118); var124 > 0; var124--) {
                         AL10.alSourceUnqueueBuffers(var8);
                      }
 
-                     for (int var83 = AL10.alGetSourcei(var8, 4117); var83 > 0; var83--) {
+                     for (int var125 = AL10.alGetSourcei(var8, 4117); var125 > 0; var125--) {
                         if (AL10.alGetSourcei(var8, 4112) == 4114) {
                            AL10.alSourceStop(var8);
                         }
@@ -3963,8 +4505,8 @@ public final class NativeAudioPlayer {
                      }
                   }
 
-                  if (var79 != 0) {
-                     AL10.alDeleteBuffers(var79);
+                  if (var116 != 0) {
+                     AL10.alDeleteBuffers(var116);
                   }
 
                   if (var9 && var8 != 0) {
@@ -3972,27 +4514,85 @@ public final class NativeAudioPlayer {
                   }
 
                   AL10.alGetError();
-               } catch (Throwable var75) {
+               } catch (Throwable var105) {
                }
 
                if (var9) {
                   try {
                      ALC10.alcMakeContextCurrent(0L);
-                  } catch (Throwable var74) {
+                  } catch (Throwable var81) {
                   }
 
                   if (var12 != 0L) {
                      try {
                         ALC10.alcDestroyContext(var12);
-                     } catch (Throwable var73) {
+                     } catch (Throwable var80) {
                      }
                   }
 
                   if (var10 != 0L) {
                      try {
                         ALC10.alcCloseDevice(var10);
-                     } catch (Throwable var72) {
+                     } catch (Throwable var79) {
                      }
+                  }
+               }
+
+               return;
+            }
+
+            if (var14 != null) {
+               MemoryUtil.memFree(var14);
+            }
+
+            try {
+               if (var8 != 0 && AL10.alIsSource(var8)) {
+                  if (this.sfxGenerationId.get() != var3) {
+                     AL10.alSourceStop(var8);
+                  }
+
+                  for (int var127 = AL10.alGetSourcei(var8, 4118); var127 > 0; var127--) {
+                     AL10.alSourceUnqueueBuffers(var8);
+                  }
+
+                  for (int var128 = AL10.alGetSourcei(var8, 4117); var128 > 0; var128--) {
+                     if (AL10.alGetSourcei(var8, 4112) == 4114) {
+                        AL10.alSourceStop(var8);
+                     }
+
+                     AL10.alSourceUnqueueBuffers(var8);
+                  }
+               }
+
+               if (var116 != 0) {
+                  AL10.alDeleteBuffers(var116);
+               }
+
+               if (var9 && var8 != 0) {
+                  AL10.alDeleteSources(var8);
+               }
+
+               AL10.alGetError();
+            } catch (Throwable var104) {
+            }
+
+            if (var9) {
+               try {
+                  ALC10.alcMakeContextCurrent(0L);
+               } catch (Throwable var78) {
+               }
+
+               if (var12 != 0L) {
+                  try {
+                     ALC10.alcDestroyContext(var12);
+                  } catch (Throwable var77) {
+                  }
+               }
+
+               if (var10 != 0L) {
+                  try {
+                     ALC10.alcCloseDevice(var10);
+                  } catch (Throwable var76) {
                   }
                }
             }

@@ -6,16 +6,16 @@ import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.gui.theme.UiTheme;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_1799;
-import net.minecraft.class_1937;
-import net.minecraft.class_2338;
-import net.minecraft.class_2561;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_5321;
-import net.minecraft.class_638;
-import net.minecraft.class_746;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 
 public final class MobileExtraHud {
    public static final int COLOR_DURABILITY_GREEN = -13315175;
@@ -32,7 +32,7 @@ public final class MobileExtraHud {
    private static String cachedDimKeyStr = "";
    private static String cachedDimLabel = "Overworld";
    private static int cachedDimAccent = -13058568;
-   private static class_1799 cachedStackRef = null;
+   private static ItemStack cachedStackRef = null;
    private static boolean cachedItemEmpty = true;
    private static boolean cachedDamageable = false;
    private static int cachedDamage = -1;
@@ -65,19 +65,19 @@ public final class MobileExtraHud {
    private MobileExtraHud() {
    }
 
-   public static void render(class_332 var0, LZConfig var1, boolean var2, float[] var3) {
+   public static void render(GuiGraphics var0, LZConfig var1, boolean var2, float[] var3) {
       if (var0 != null && var1 != null && var1.extraHudEnabled && (var1.extraHudCoordsEnabled || var1.extraHudHeldItemEnabled)) {
-         class_310 var4 = class_310.method_1551();
-         class_746 var5 = var4 != null ? var4.field_1724 : null;
-         class_638 var6 = var4 != null ? var4.field_1687 : null;
+         Minecraft var4 = Minecraft.getInstance();
+         LocalPlayer var5 = var4 != null ? var4.player : null;
+         ClientLevel var6 = var4 != null ? var4.level : null;
          if ((var5 == null || var6 == null) && !var2) {
             clearBox(var3);
          } else {
             boolean var7 = var1.extraHudCoordsEnabled;
             boolean var8 = var1.extraHudHeldItemEnabled;
             float var9 = Math.max(0.5F, Math.min(2.0F, var1.extraHudScale <= 0.0F ? 1.0F : var1.extraHudScale));
-            int var10 = var0.method_51421();
-            int var11 = var0.method_51443();
+            int var10 = var0.guiWidth();
+            int var11 = var0.guiHeight();
             String var12 = ExtraHud.font();
             boolean var13 = "minecraft".equals(var12);
             UiTheme var14 = ThemeRenderer.getTheme();
@@ -85,10 +85,10 @@ public final class MobileExtraHud {
             String var16;
             int var17;
             if (var5 != null && var6 != null) {
-               class_2338 var18 = var5.method_24515();
-               int var19 = var18 != null ? var18.method_10263() : 0;
-               int var20 = var18 != null ? var18.method_10264() : 0;
-               int var21 = var18 != null ? var18.method_10260() : 0;
+               BlockPos var18 = var5.blockPosition();
+               int var19 = var18 != null ? var18.getX() : 0;
+               int var20 = var18 != null ? var18.getY() : 0;
+               int var21 = var18 != null ? var18.getZ() : 0;
                updatePositionTextCache(var19, var20, var21);
                updateWorldDimensionCache(var6, ThemeRenderer.getAccent());
                var15 = cachedCoordText;
@@ -100,7 +100,7 @@ public final class MobileExtraHud {
                var17 = -13058568;
             }
 
-            class_1799 var68 = null;
+            ItemStack var68 = null;
             boolean var22;
             float var23;
             int var24;
@@ -155,7 +155,7 @@ public final class MobileExtraHud {
                var33 = cachedCoordMeasureW;
                float var34 = var32 + 10.0F * var9;
                float var35 = var33 + var34 + 24.0F * var9;
-               var31 = Math.max(var31, var35);
+               var31 = Math.max(var29, var35);
             }
 
             float var72 = 0.0F;
@@ -206,23 +206,23 @@ public final class MobileExtraHud {
             float var45 = ExtraHud.rad((var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS ? (var14.isFlat ? 3.5F : 5.5F) : 6.5F) * var9);
             float var46 = var43;
             if (var7) {
-               ExtraHud.drawSurface(var0, var42, var46, var74, var75, var45, var9);
+               ExtraHud.drawSurface(var0, var42, var43, var74, var75, var45, var9);
                float var47 = var44 ? Math.min(var45 * 0.65F, 4.0F * var9) : 0.0F;
-               Gfx.round(var0, var42 + 1.2F * var9, var46 + var47, 1.8F * var9, Math.max(4.0F * var9, var75 - var47 * 2.0F), ExtraHud.rad(0.9F * var9), var17);
+               Gfx.round(var0, var42 + 1.2F * var9, var43 + var47, 1.8F * var9, Math.max(4.0F * var9, var75 - var47 * 2.0F), ExtraHud.rad(0.9F * var9), var17);
                float var48 = 4.5F * var9;
                float var49 = var32 + var48 * 2.0F;
                float var50 = 10.5F * var9;
                float var51 = var42 + var74 - var49 - 5.0F * var9;
-               float var52 = var46 + (var75 - var50) * 0.5F;
+               float var52 = var43 + (var75 - var50) * 0.5F;
                float var53 = ExtraHud.rad(ThemeRenderer.radius(var50 * 0.5F, 2.0F));
                Gfx.round(var0, var51, var52, var49, var50, var53, Col.alpha(var17, 0.18F));
                Gfx.roundOutline(var0, var51, var52, var49, var50, var53, 0.55F, Col.alpha(var17, 0.72F));
                Gfx.textCentered(var0, var16, Ui.FB, var51 + var49 * 0.5F, var52 + (var50 - var26) * 0.5F - 0.1F * var9, var26, var17);
                float var54 = Math.max(24.0F, var51 - (var42 + 7.5F * var9) - 4.0F * var9);
                String var55 = var33 <= var54 ? var15 : Gfx.ellipsize(var15, Ui.FB, var25, var54);
-               float var56 = var46 + (var75 - var25) * 0.5F - (var13 ? 0.0F : 0.25F * var9);
+               float var56 = var43 + (var75 - var25) * 0.5F - (var13 ? 0.0F : 0.25F * var9);
                Gfx.text(var0, var55, Ui.FB, var42 + 7.5F * var9, var56, var25, ThemeRenderer.getTextPrimary());
-               var46 += var75 + var37;
+               var46 = var43 + (var75 + var37);
             }
 
             if (var8) {
@@ -242,11 +242,11 @@ public final class MobileExtraHud {
                   float var85 = 16.0F * var83;
                   float var87 = var79 + (var78 - var85) * 0.5F;
                   float var57 = var80 + (var78 - var85) * 0.5F;
-                  var0.method_51448().pushMatrix();
-                  var0.method_51448().translate(var87, var57);
-                  var0.method_51448().scale(var83, var83);
-                  var0.method_51427(var68, 0, 0);
-                  var0.method_51448().popMatrix();
+                  var0.pose().pushMatrix();
+                  var0.pose().translate(var87, var57);
+                  var0.pose().scale(var83, var83);
+                  var0.renderItem(var68, 0, 0);
+                  var0.pose().popMatrix();
                } else if (!var69) {
                   Gfx.round(
                      var0,
@@ -267,43 +267,41 @@ public final class MobileExtraHud {
                   float var88 = var46 + (var38 - var27) * 0.5F - (var13 ? 0.0F : 0.2F * var9);
                   Gfx.text(var0, "Tangan Kosong", var12, var84, var88, var27, ThemeRenderer.getTextMuted());
                } else if (var22) {
-                  float var89 = var72;
-                  float var91 = var46 + 4.5F * var9;
-                  Gfx.text(var0, var71, Ui.FB, var86 - var89, var91 + (var27 - var28) * 0.5F, var28, var24);
-                  float var58 = Math.max(22.0F, var86 - var89 - var84 - 5.0F * var9);
+                  float var90 = var46 + 4.5F * var9;
+                  Gfx.text(var0, var71, Ui.FB, var86 - var72, var90 + (var27 - var28) * 0.5F, var28, var24);
+                  float var58 = Math.max(22.0F, var86 - var72 - var84 - 5.0F * var9);
                   String var59 = ellipsizeCached(var70, var12, var27, var58);
-                  Gfx.text(var0, var59, var12, var84, var91 - (var13 ? 0.0F : 0.2F * var9), var27, ThemeRenderer.getTextPrimary());
-                  float var60 = var84;
+                  Gfx.text(var0, var59, var12, var84, var90 - (var13 ? 0.0F : 0.2F * var9), var27, ThemeRenderer.getTextPrimary());
                   float var61 = var46 + var38 - 6.2F * var9;
-                  float var62 = Math.max(16.0F, var86 - var60);
+                  float var62 = Math.max(16.0F, var86 - var84);
                   float var63 = 2.4F * var9;
                   float var64 = ExtraHud.rad(var63 * 0.5F);
                   int var65 = var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS
                      ? Col.alpha(ThemeRenderer.getBorder(), 0.55F)
                      : ThemeRenderer.getTrackBg();
-                  Gfx.round(var0, var60, var61, var62, var63, var64, var65);
+                  Gfx.round(var0, var84, var61, var62, var63, var64, var65);
                   float var66 = Math.max(0.0F, Math.min(1.0F, durabilityAnim));
                   float var67 = var66 > 0.0F ? Math.max(var63, var62 * var66) : 0.0F;
                   if (var67 > 0.0F) {
-                     Gfx.round(var0, var60, var61, var67, var63, var64, var24);
+                     Gfx.round(var0, var84, var61, var67, var63, var64, var24);
                   }
                } else {
-                  float var90 = 4.0F * var9;
-                  float var92 = var72 + var90 * 2.0F;
-                  float var93 = 10.5F * var9;
-                  float var94 = var86 - var92;
-                  float var95 = var46 + (var38 - var93) * 0.5F;
-                  float var96 = ExtraHud.rad(ThemeRenderer.radius(var93 * 0.5F, 2.0F));
-                  int var97 = ThemeRenderer.getAccentSecondary();
-                  Gfx.round(var0, var94, var95, var92, var93, var96, Col.alpha(var97, 0.18F));
-                  Gfx.roundOutline(var0, var94, var95, var92, var93, var96, 0.5F, Col.alpha(var97, 0.55F));
+                  float var89 = 4.0F * var9;
+                  float var91 = var72 + var89 * 2.0F;
+                  float var92 = 10.5F * var9;
+                  float var93 = var86 - var91;
+                  float var60 = var46 + (var38 - var92) * 0.5F;
+                  float var94 = ExtraHud.rad(ThemeRenderer.radius(var92 * 0.5F, 2.0F));
+                  int var95 = ThemeRenderer.getAccentSecondary();
+                  Gfx.round(var0, var93, var60, var91, var92, var94, Col.alpha(var95, 0.18F));
+                  Gfx.roundOutline(var0, var93, var60, var91, var92, var94, 0.5F, Col.alpha(var95, 0.55F));
                   Gfx.textCentered(
-                     var0, var71, Ui.FB, var94 + var92 * 0.5F, var95 + (var93 - var28) * 0.5F - 0.1F * var9, var28, ThemeRenderer.getTextPrimary()
+                     var0, var71, Ui.FB, var93 + var91 * 0.5F, var60 + (var92 - var28) * 0.5F - 0.1F * var9, var28, ThemeRenderer.getTextPrimary()
                   );
-                  float var98 = Math.max(22.0F, var94 - var84 - 5.0F * var9);
-                  String var99 = ellipsizeCached(var70, var12, var27, var98);
-                  float var100 = var46 + (var38 - var27) * 0.5F - (var13 ? 0.0F : 0.2F * var9);
-                  Gfx.text(var0, var99, var12, var84, var100, var27, ThemeRenderer.getTextPrimary());
+                  float var96 = Math.max(22.0F, var93 - var84 - 5.0F * var9);
+                  String var97 = ellipsizeCached(var70, var12, var27, var96);
+                  float var98 = var46 + (var38 - var27) * 0.5F - (var13 ? 0.0F : 0.2F * var9);
+                  Gfx.text(var0, var97, var12, var84, var98, var27, ThemeRenderer.getTextPrimary());
                }
             }
          }
@@ -312,18 +310,18 @@ public final class MobileExtraHud {
       }
    }
 
-   public static class_1799 resolveHeldStack(class_746 var0) {
+   public static ItemStack resolveHeldStack(LocalPlayer var0) {
       if (var0 == null) {
          return null;
+      } else {
+         ItemStack var1 = var0.getMainHandItem();
+         if (var1 != null && !var1.isEmpty()) {
+            return var1;
+         } else {
+            ItemStack var2 = var0.getOffhandItem();
+            return var2 != null && !var2.isEmpty() ? var2 : null;
+         }
       }
-
-      class_1799 var1 = var0.method_6047();
-      if (var1 != null && !var1.method_7960()) {
-         return var1;
-      }
-
-      class_1799 var2 = var0.method_6079();
-      return var2 != null && !var2.method_7960() ? var2 : null;
    }
 
    static String updatePositionTextCache(int var0, int var1, int var2) {
@@ -337,26 +335,26 @@ public final class MobileExtraHud {
       return cachedCoordText;
    }
 
-   private static void updateWorldDimensionCache(class_638 var0, int var1) {
-      class_5321 var2 = var0.method_27983();
+   private static void updateWorldDimensionCache(ClientLevel var0, int var1) {
+      ResourceKey var2 = var0.dimension();
       if (var2 != cachedDimKeyObj || var2 == null) {
          cachedDimKeyObj = var2;
-         if (var2 == class_1937.field_25179) {
+         if (var2 == Level.OVERWORLD) {
             cachedDimKeyStr = "minecraft:overworld";
             cachedDimLabel = "Overworld";
             cachedDimAccent = -13058568;
-         } else if (var2 == class_1937.field_25180) {
+         } else if (var2 == Level.NETHER) {
             cachedDimKeyStr = "minecraft:the_nether";
             cachedDimLabel = "Nether";
             cachedDimAccent = -298619;
-         } else if (var2 == class_1937.field_25181) {
+         } else if (var2 == Level.END) {
             cachedDimKeyStr = "minecraft:the_end";
             cachedDimLabel = "End";
             cachedDimAccent = -4160260;
          } else {
-            class_2960 var3 = var2 != null ? var2.method_29177() : null;
-            String var4 = var3 != null ? var3.method_12832() : "world";
-            String var5 = var3 != null ? var3.method_12836() : "minecraft";
+            Identifier var3 = var2 != null ? var2.identifier() : null;
+            String var4 = var3 != null ? var3.getPath() : "world";
+            String var5 = var3 != null ? var3.getNamespace() : "minecraft";
             cachedDimKeyStr = var5 + ":" + var4;
             cachedDimLabel = formatDimensionFromKey(cachedDimKeyStr);
             cachedDimAccent = var1;
@@ -384,34 +382,32 @@ public final class MobileExtraHud {
          String var1 = var0.trim().toLowerCase();
          if (var1.equals("minecraft:overworld") || var1.equals("overworld")) {
             return "Overworld";
-         }
-
-         if (!var1.equals("minecraft:the_nether") && !var1.equals("the_nether") && !var1.equals("nether")) {
+         } else if (!var1.equals("minecraft:the_nether") && !var1.equals("the_nether") && !var1.equals("nether")) {
             if (!var1.equals("minecraft:the_end") && !var1.equals("the_end") && !var1.equals("end")) {
                int var2 = var1.indexOf(58);
                String var3 = var2 >= 0 ? var1.substring(var2 + 1) : var1;
                if (var3.isEmpty()) {
                   return "World";
-               }
+               } else {
+                  StringBuilder var4 = new StringBuilder(var3.length());
+                  boolean var5 = true;
 
-               StringBuilder var4 = new StringBuilder(var3.length());
-               boolean var5 = true;
-
-               for (int var6 = 0; var6 < var3.length(); var6++) {
-                  char var7 = var3.charAt(var6);
-                  if (var7 == '_' || var7 == '-' || var7 == '/') {
-                     var4.append(' ');
-                     var5 = true;
-                  } else if (var5) {
-                     var4.append(Character.toUpperCase(var7));
-                     var5 = false;
-                  } else {
-                     var4.append(var7);
+                  for (int var6 = 0; var6 < var3.length(); var6++) {
+                     char var7 = var3.charAt(var6);
+                     if (var7 == '_' || var7 == '-' || var7 == '/') {
+                        var4.append(' ');
+                        var5 = true;
+                     } else if (var5) {
+                        var4.append(Character.toUpperCase(var7));
+                        var5 = false;
+                     } else {
+                        var4.append(var7);
+                     }
                   }
-               }
 
-               String var8 = var4.toString().trim();
-               return var8.isEmpty() ? "World" : var8;
+                  String var8 = var4.toString().trim();
+                  return var8.isEmpty() ? "World" : var8;
+               }
             } else {
                return "End";
             }
@@ -423,12 +419,12 @@ public final class MobileExtraHud {
       }
    }
 
-   private static void updateHeldItemCache(class_1799 var0, long var1) {
-      if (var0 != null && !var0.method_7960()) {
-         boolean var3 = var0.method_7963();
-         int var4 = var3 ? Math.max(0, var0.method_7936()) : 0;
-         int var5 = var3 ? Math.max(0, var0.method_7919()) : 0;
-         int var6 = Math.max(1, var0.method_7947());
+   private static void updateHeldItemCache(ItemStack var0, long var1) {
+      if (var0 != null && !var0.isEmpty()) {
+         boolean var3 = var0.isDamageableItem();
+         int var4 = var3 ? Math.max(0, var0.getMaxDamage()) : 0;
+         int var5 = var3 ? Math.max(0, var0.getDamageValue()) : 0;
+         int var6 = Math.max(1, var0.getCount());
          boolean var7 = cachedItemEmpty
             || var0 != cachedStackRef
             || var3 != cachedDamageable
@@ -437,7 +433,7 @@ public final class MobileExtraHud {
             || var6 != cachedCount;
          if (var7 || var1 - lastNamePollMs >= 250L) {
             lastNamePollMs = var1;
-            class_2561 var8 = var0.method_7964();
+            Component var8 = var0.getHoverName();
             String var9 = var8 != null ? var8.getString() : "";
             if (var9 == null || var9.isEmpty()) {
                var9 = "Item";
@@ -506,13 +502,13 @@ public final class MobileExtraHud {
       int var4 = Math.round(var3 * 4.0F) ^ Math.round(var2 * 10.0F) << 16;
       if (var0.equals(cachedEllipSource) && var1.equals(cachedEllipFont) && var4 == cachedEllipKeyW) {
          return cachedEllipTitle;
+      } else {
+         cachedEllipSource = var0;
+         cachedEllipFont = var1;
+         cachedEllipKeyW = var4;
+         cachedEllipTitle = Gfx.ellipsize(var0, var1, var2, var3);
+         return cachedEllipTitle;
       }
-
-      cachedEllipSource = var0;
-      cachedEllipFont = var1;
-      cachedEllipKeyW = var4;
-      cachedEllipTitle = Gfx.ellipsize(var0, var1, var2, var3);
-      return cachedEllipTitle;
    }
 
    private static float place(float var0, float var1, float var2, int var3) {

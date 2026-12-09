@@ -27,7 +27,7 @@ public final class StreamHudFeedbackEvent {
       return !this.isAccepted() && this.kind != StreamHudFeedbackEvent.FeedbackKind.INFO;
    }
 
-   public enum FeedbackKind {
+   public static enum FeedbackKind {
       NOW_PLAYING,
       QUEUED,
       REJECTED_COOLDOWN_USER,

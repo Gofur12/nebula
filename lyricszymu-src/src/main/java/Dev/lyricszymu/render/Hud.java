@@ -8,12 +8,12 @@ import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.util.Anim;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_408;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_9779;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.renderer.MultiBufferSource;
 
 public final class Hud {
    public static float beat;
@@ -34,8 +34,8 @@ public final class Hud {
 
    public static void frame() {
       Anim.frame();
-      class_310 var2 = class_310.method_1551();
-      Proj.update(var2.method_22683().method_4486(), var2.method_22683().method_4502());
+      Minecraft var2 = Minecraft.getInstance();
+      Proj.update(var2.getWindow().getGuiScaledWidth(), var2.getWindow().getGuiScaledHeight());
       if (Anim.frameId() != lastFrame) {
          lastFrame = Anim.frameId();
          AutoPerf.frame();
@@ -54,7 +54,7 @@ public final class Hud {
             }
          }
 
-         boolean var4 = var2.method_1569();
+         boolean var4 = var2.isWindowActive();
          if (var4 && !wasActive) {
             var3.resync();
             backAt = System.nanoTime();
@@ -98,15 +98,15 @@ public final class Hud {
       }
    }
 
-   public static void renderWorldSky(class_4587 var0, class_4597 var1) {
+   public static void renderWorldSky(PoseStack var0, MultiBufferSource var1) {
       renderWorldFx(var0, var1, false);
    }
 
    public static void renderFarSky() {
-      renderWorldFx(new class_4587(), null, true);
+      renderWorldFx(new PoseStack(), null, true);
    }
 
-   private static void renderWorldFx(class_4587 var0, class_4597 var1, boolean var2) {
+   private static void renderWorldFx(PoseStack var0, MultiBufferSource var1, boolean var2) {
       AutoPerf.begin();
 
       try {
@@ -116,9 +116,9 @@ public final class Hud {
       }
    }
 
-   private static void renderWorldFx0(class_4587 var0, class_4597 var1, boolean var2) {
-      class_310 var3 = class_310.method_1551();
-      if (var3.field_1687 != null && var3.field_1724 != null && ConfigManager.get().enabled) {
+   private static void renderWorldFx0(PoseStack var0, MultiBufferSource var1, boolean var2) {
+      Minecraft var3 = Minecraft.getInstance();
+      if (var3.level != null && var3.player != null && ConfigManager.get().enabled) {
          frame();
          LZConfig var4 = ConfigManager.get();
          if (!var2 && var4.enabled && var4.lyricsShown()) {
@@ -137,32 +137,32 @@ public final class Hud {
 
          if (!hideForScreenshot && var4.enabled) {
             if (var1 == null) {
-               var1 = var3.method_22940().method_23000();
+               var1 = var3.renderBuffers().bufferSource();
             }
 
             if (!var2 && var4.lyricsShown()) {
                if (var4.lyricsStyle == LZConfig.LyricsStyle.KINETIC && var4.kineticDimension == LZConfig.KineticDimension.MODE_3D) {
-                  KineticLyrics.renderWorld(var0, (class_4597)var1);
+                  KineticLyrics.renderWorld(var0, (MultiBufferSource)var1);
                } else if (var4.lyricsStyle == LZConfig.LyricsStyle.COLLAGE_POP && var4.collagePopDimension == LZConfig.KineticDimension.MODE_3D) {
-                  CollagePopLyrics.renderWorld(var0, (class_4597)var1);
+                  CollagePopLyrics.renderWorld(var0, (MultiBufferSource)var1);
                } else if (var4.lyricsStyle == LZConfig.LyricsStyle.STICKER_PULSE && var4.stickerPulseDimension == LZConfig.KineticDimension.MODE_3D) {
-                  StickerPulseLyrics.renderWorld(var0, (class_4597)var1);
+                  StickerPulseLyrics.renderWorld(var0, (MultiBufferSource)var1);
                } else if (var4.lyricsStyle == LZConfig.LyricsStyle.SPARKLE_DRIFT) {
-                  SparkleDriftLyrics.renderWorld(var0, (class_4597)var1);
+                  SparkleDriftLyrics.renderWorld(var0, (MultiBufferSource)var1);
                }
             }
 
             if (!var2) {
-               StreamHudRenderer.renderWorld3D(var0, (class_4597)var1);
+               StreamHudRenderer.renderWorld3D(var0, (MultiBufferSource)var1);
             }
          }
       }
    }
 
-   public static void renderWorldLayer(class_332 var0, class_9779 var1) {
-      class_310 var2 = class_310.method_1551();
-      if (var2.field_1687 != null && var2.field_1724 != null && ConfigManager.get().enabled) {
-         if (var2.field_1690 == null || !var2.field_1690.field_1842) {
+   public static void renderWorldLayer(GuiGraphics var0, DeltaTracker var1) {
+      Minecraft var2 = Minecraft.getInstance();
+      if (var2.level != null && var2.player != null && ConfigManager.get().enabled) {
+         if (var2.options == null || !var2.options.hideGui) {
             frame();
             if (Anim.frameId() != lastWorldLayerFrame) {
                lastWorldLayerFrame = Anim.frameId();
@@ -193,15 +193,15 @@ public final class Hud {
       }
    }
 
-   public static void renderTopLayer(class_332 var0, class_9779 var1) {
-      class_310 var2 = class_310.method_1551();
-      if (var2.field_1687 != null && var2.field_1724 != null && !hideForScreenshot) {
-         if (var2.field_1690 == null || !var2.field_1690.field_1842) {
+   public static void renderTopLayer(GuiGraphics var0, DeltaTracker var1) {
+      Minecraft var2 = Minecraft.getInstance();
+      if (var2.level != null && var2.player != null && !hideForScreenshot) {
+         if (var2.options == null || !var2.options.hideGui) {
             frame();
             if (Anim.frameId() != lastTopLayerFrame) {
                lastTopLayerFrame = Anim.frameId();
-               if (!(var2.field_1755 instanceof DynamicNotchStreamScreen)) {
-                  if (!(var2.field_1755 instanceof class_408) || !TopBar.isChatHookActive()) {
+               if (!(var2.screen instanceof DynamicNotchStreamScreen)) {
+                  if (!(var2.screen instanceof ChatScreen) || !TopBar.isChatHookActive()) {
                      LZConfig var3 = ConfigManager.get();
                      if (var3.enabled && (var3.showTopBar || var3.showTopbarIsland)) {
                         AutoPerf.begin();

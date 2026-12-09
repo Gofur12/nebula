@@ -1,18 +1,23 @@
 package Dev.lyricszymu.mixin;
 
 import Dev.lyricszymu.app.cosmetic.DeathFx;
-import net.minecraft.class_1297;
-import net.minecraft.class_4604;
-import net.minecraft.class_897;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(class_897.class)
+@Mixin({EntityRenderer.class})
 public abstract class DeathHideMixin {
-   @Inject(method = "method_3933", at = @At("HEAD"), cancellable = true, require = 0)
-   private void lyricszymu$hideForDeathFx(class_1297 entity, class_4604 frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
+   @Inject(
+      method = {"method_3933"},
+      at = {@At("HEAD")},
+      cancellable = true,
+      require = 0
+   )
+   private void lyricszymu$hideForDeathFx(Entity entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
       if (DeathFx.hides(entity)) {
          cir.setReturnValue(false);
       }

@@ -82,25 +82,25 @@ public final class StreamBridgeManager {
    public static boolean isLocalBridgeTarget(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = var0.trim().toLowerCase(Locale.ROOT);
+         return var1.startsWith("ws://")
+            || var1.startsWith("wss://")
+            || var1.startsWith("http://") && !var1.contains("tiktok.com")
+            || var1.startsWith("https://") && (var1.contains("127.0.0.1") || var1.contains("localhost"))
+            || var1.startsWith("127.0.0.1")
+            || var1.startsWith("localhost");
       }
-
-      String var1 = var0.trim().toLowerCase(Locale.ROOT);
-      return var1.startsWith("ws://")
-         || var1.startsWith("wss://")
-         || var1.startsWith("http://") && !var1.contains("tiktok.com")
-         || var1.startsWith("https://") && (var1.contains("127.0.0.1") || var1.contains("localhost"))
-         || var1.startsWith("127.0.0.1")
-         || var1.startsWith("localhost");
    }
 
    public static String normalizeLocalBridgeUrl(String var0) {
       String var1 = var0 == null ? "" : var0.trim();
       if (var1.isEmpty()) {
          return "ws://127.0.0.1:21213";
+      } else {
+         String var2 = var1.toLowerCase(Locale.ROOT);
+         return !var2.startsWith("ws://") && !var2.startsWith("wss://") && !var2.startsWith("http://") && !var2.startsWith("https://") ? "ws://" + var1 : var1;
       }
-
-      String var2 = var1.toLowerCase(Locale.ROOT);
-      return !var2.startsWith("ws://") && !var2.startsWith("wss://") && !var2.startsWith("http://") && !var2.startsWith("https://") ? "ws://" + var1 : var1;
    }
 
    public static String resolveTikTokTarget(LZConfig var0) {
@@ -156,21 +156,21 @@ public final class StreamBridgeManager {
       if (!this.ensureLicenseReadyForConnect()) {
          LyricsZymu.LOG.warn("[LyricsZymu-Bridge] YouTube connect blocked: lisensi belum aktif");
          return false;
-      }
+      } else {
+         this.lastConnectionError = "";
+         String var2 = var1 == null ? "" : var1.trim();
+         LZConfig var3 = ConfigManager.get();
+         if (var3 != null) {
+            var3.streamYoutubeTarget = var2;
+            var3.streamBridgeEnabled = true;
+            ConfigManager.save();
+         }
 
-      this.lastConnectionError = "";
-      String var2 = var1 == null ? "" : var1.trim();
-      LZConfig var3 = ConfigManager.get();
-      if (var3 != null) {
-         var3.streamYoutubeTarget = var2;
-         var3.streamBridgeEnabled = true;
-         ConfigManager.save();
+         LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting YouTube Live target='{}'", var2);
+         this.youtubeBridge.setTarget(var2);
+         this.youtubeBridge.start();
+         return true;
       }
-
-      LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting YouTube Live target='{}'", var2);
-      this.youtubeBridge.setTarget(var2);
-      this.youtubeBridge.start();
-      return true;
    }
 
    public void disconnectYouTube() {
@@ -206,31 +206,31 @@ public final class StreamBridgeManager {
          StreamHudRenderer.pushSystemWarning("Zymu Key tidak cocok untuk akun TikTok ini");
          LyricsZymu.LOG.warn("[LyricsZymu-Bridge] TikTok connect blocked: Zymu Key tidak cocok atau belum aktif");
          return false;
-      }
+      } else {
+         this.lastConnectionError = "";
+         if (var4 != null) {
+            var4.streamTiktokLocalMode = var1;
+            if (var1) {
+               var4.streamTiktokLocalUrl = var3;
+               var4.streamTiktokTarget = var3;
+            } else {
+               var4.streamTiktokUsername = var3;
+               var4.streamTiktokTarget = var3;
+            }
 
-      this.lastConnectionError = "";
-      if (var4 != null) {
-         var4.streamTiktokLocalMode = var1;
-         if (var1) {
-            var4.streamTiktokLocalUrl = var3;
-            var4.streamTiktokTarget = var3;
-         } else {
-            var4.streamTiktokUsername = var3;
-            var4.streamTiktokTarget = var3;
+            var4.streamBridgeEnabled = true;
+            ConfigManager.save();
          }
 
-         var4.streamBridgeEnabled = true;
-         ConfigManager.save();
-      }
+         LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting TikTok Live (localMode={}) target='{}'", var1, var3);
+         if (var4 != null) {
+            this.tiktokBridge.setSignConfig(var4.streamTiktokSignKey);
+         }
 
-      LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting TikTok Live (localMode={}) target='{}'", var1, var3);
-      if (var4 != null) {
-         this.tiktokBridge.setSignConfig(var4.streamTiktokSignKey);
+         this.tiktokBridge.setTarget(var3);
+         this.tiktokBridge.start();
+         return true;
       }
-
-      this.tiktokBridge.setTarget(var3);
-      this.tiktokBridge.start();
-      return true;
    }
 
    public void disconnectTikTok() {
@@ -247,25 +247,25 @@ public final class StreamBridgeManager {
       if (!this.ensureLicenseReadyForConnect()) {
          LyricsZymu.LOG.warn("[LyricsZymu-Bridge] Saweria start blocked: lisensi belum aktif");
          return false;
-      }
+      } else {
+         this.lastConnectionError = "";
+         int var3 = parseSaweriaPort(var2, var1);
+         String var4 = var2 == null ? "" : var2.trim();
+         LZConfig var5 = ConfigManager.get();
+         if (var5 != null) {
+            var5.streamSaweriaPort = var3;
+            var5.streamSaweriaKey = var4;
+            var5.streamSaweriaEnabled = true;
+            var5.streamBridgeEnabled = true;
+            ConfigManager.save();
+         }
 
-      this.lastConnectionError = "";
-      int var3 = parseSaweriaPort(var2, var1);
-      String var4 = var2 == null ? "" : var2.trim();
-      LZConfig var5 = ConfigManager.get();
-      if (var5 != null) {
-         var5.streamSaweriaPort = var3;
-         var5.streamSaweriaKey = var4;
-         var5.streamSaweriaEnabled = true;
-         var5.streamBridgeEnabled = true;
-         ConfigManager.save();
+         LyricsZymu.LOG.info("[LyricsZymu-Bridge] Starting Saweria webhook on port {}", var3);
+         this.saweriaBridge.setPort(var3);
+         this.saweriaBridge.setStreamKey(var4);
+         this.saweriaBridge.start();
+         return true;
       }
-
-      LyricsZymu.LOG.info("[LyricsZymu-Bridge] Starting Saweria webhook on port {}", var3);
-      this.saweriaBridge.setPort(var3);
-      this.saweriaBridge.setStreamKey(var4);
-      this.saweriaBridge.start();
-      return true;
    }
 
    private static int parseSaweriaPort(String var0, int var1) {
@@ -318,21 +318,21 @@ public final class StreamBridgeManager {
       if (!this.ensureLicenseReadyForConnect()) {
          LyricsZymu.LOG.warn("[LyricsZymu-Bridge] SociaBuzz connect blocked: lisensi belum aktif");
          return false;
-      }
+      } else {
+         this.lastConnectionError = "";
+         String var2 = var1 == null ? "" : var1.trim();
+         LZConfig var3 = ConfigManager.get();
+         if (var3 != null) {
+            var3.sociaBuzzOverlayUrl = var2;
+            var3.streamBridgeEnabled = true;
+            ConfigManager.save();
+         }
 
-      this.lastConnectionError = "";
-      String var2 = var1 == null ? "" : var1.trim();
-      LZConfig var3 = ConfigManager.get();
-      if (var3 != null) {
-         var3.sociaBuzzOverlayUrl = var2;
-         var3.streamBridgeEnabled = true;
-         ConfigManager.save();
+         LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting SociaBuzz overlay={}", SociaBuzzBridge.maskSecret(var2));
+         this.sociaBuzzBridge.setOverlayUrl(var2);
+         this.sociaBuzzBridge.start();
+         return true;
       }
-
-      LyricsZymu.LOG.info("[LyricsZymu-Bridge] Connecting SociaBuzz overlay={}", SociaBuzzBridge.maskSecret(var2));
-      this.sociaBuzzBridge.setOverlayUrl(var2);
-      this.sociaBuzzBridge.start();
-      return true;
    }
 
    public void disconnectSociaBuzz() {
@@ -433,29 +433,27 @@ public final class StreamBridgeManager {
    public boolean processChatCommand(IncomingChatMessage var1) {
       if (var1 == null) {
          return false;
-      }
-
-      if (this.blockedUsers != null && this.blockedUsers.isBlocked(var1.username, var1.displayName)) {
+      } else if (this.blockedUsers != null && this.blockedUsers.isBlocked(var1.username, var1.displayName)) {
          return false;
+      } else {
+         IncomingChatMessage var2 = var1;
+         if (this.banwords != null && var1.rawMessage != null && !var1.rawMessage.isEmpty()) {
+            if (this.banwords.containsBanword(var1.rawMessage)) {
+               return false;
+            }
+
+            BanwordManager.FilterResult var3 = this.banwords.filterMessage(var1.rawMessage);
+            if (var3.blocked) {
+               return false;
+            }
+
+            if (var3.modified) {
+               var2 = var1.withFilteredMessage(var3.filteredText);
+            }
+         }
+
+         return this.requestManager.handleFilteredMessage(var2);
       }
-
-      IncomingChatMessage var2 = var1;
-      if (this.banwords != null && var1.rawMessage != null && !var1.rawMessage.isEmpty()) {
-         if (this.banwords.containsBanword(var1.rawMessage)) {
-            return false;
-         }
-
-         BanwordManager.FilterResult var3 = this.banwords.filterMessage(var1.rawMessage);
-         if (var3.blocked) {
-            return false;
-         }
-
-         if (var3.modified) {
-            var2 = var1.withFilteredMessage(var3.filteredText);
-         }
-      }
-
-      return this.requestManager.handleFilteredMessage(var2);
    }
 
    public StreamRequestManager requests() {

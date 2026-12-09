@@ -253,14 +253,14 @@ public class LZConfig {
    public String slot(int var1) {
       if (var1 == 0) {
          return this.cosmetic == null ? "none" : this.cosmetic;
-      }
+      } else {
+         if (this.cosmeticMore == null || this.cosmeticMore.length < 4) {
+            this.cosmeticMore = new String[]{"none", "none", "none", "none"};
+         }
 
-      if (this.cosmeticMore == null || this.cosmeticMore.length < 4) {
-         this.cosmeticMore = new String[]{"none", "none", "none", "none"};
+         String var2;
+         return (var2 = this.cosmeticMore[var1 - 1]) == null ? "none" : var2;
       }
-
-      String var2;
-      return (var2 = this.cosmeticMore[var1 - 1]) == null ? "none" : var2;
    }
 
    public void setSlot(int var1, String var2) {
@@ -300,27 +300,27 @@ public class LZConfig {
       return var1;
    }
 
-   public enum CodeLyricsBgMode {
+   public static enum CodeLyricsBgMode {
       AUTO,
       ALWAYS,
       OFF,
       AMBIENT_MUSIC;
    }
 
-   public enum EnterAnim {
+   public static enum EnterAnim {
       WORD,
       FADE,
       RISE,
       NEON;
    }
 
-   public enum ExitAnim {
+   public static enum ExitAnim {
       FLOAT_UP,
       DRIFT,
       FADE;
    }
 
-   public enum KineticColorMode {
+   public static enum KineticColorMode {
       PASTEL,
       RAINBOW,
       NEON_BLINK,
@@ -328,12 +328,12 @@ public class LZConfig {
       TERMINAL;
    }
 
-   public enum KineticDimension {
+   public static enum KineticDimension {
       MODE_2D,
       MODE_3D;
    }
 
-   public enum LyricsStyle {
+   public static enum LyricsStyle {
       SKY,
       FLOATING,
       SCREEN,
@@ -345,14 +345,14 @@ public class LZConfig {
       SPARKLE_DRIFT;
    }
 
-   public enum LzBadgeCorner {
+   public static enum LzBadgeCorner {
       TOP_LEFT,
       TOP_RIGHT,
       BOTTOM_LEFT,
       BOTTOM_RIGHT;
    }
 
-   public enum Source {
+   public static enum Source {
       SPOTIFY,
       YOUTUBE,
       ANY,
@@ -360,7 +360,7 @@ public class LZConfig {
       SOUNDCLOUD;
    }
 
-   public enum StreamChatUiStyle {
+   public static enum StreamChatUiStyle {
       RE_GLASS_CARD("Re Glass Card"),
       FLOATING_BUBBLE("Floating Bubble"),
       MINIMAL_TICKER("Minimal Ticker"),
@@ -368,7 +368,7 @@ public class LZConfig {
 
       public final String label;
 
-      StreamChatUiStyle(String nullxx) {
+      private StreamChatUiStyle(String nullxx) {
          this.label = nullxx;
       }
 
@@ -378,22 +378,22 @@ public class LZConfig {
       }
    }
 
-   public enum TextStyle {
+   public static enum TextStyle {
       NEON,
       CLEAN;
    }
 
-   public enum TopBarShape {
+   public static enum TopBarShape {
       ISLAND,
       NOTCH;
    }
 
-   public enum TopBarStyle {
+   public static enum TopBarStyle {
       KARAOKE,
       SIMPLE;
    }
 
-   public enum UiFrameTheme {
+   public static enum UiFrameTheme {
       DEFAULT("lyricszymu.frame.default", -7035976),
       AUTO("lyricszymu.frame.auto", -13058568),
       OVERWORLD("lyricszymu.frame.overworld", -11870592),
@@ -403,7 +403,7 @@ public class LZConfig {
       public final String langKey;
       public final int dotColor;
 
-      UiFrameTheme(String nullxx, int nullxxx) {
+      private UiFrameTheme(String nullxx, int nullxxx) {
          this.langKey = nullxx;
          this.dotColor = nullxxx;
       }
@@ -419,7 +419,7 @@ public class LZConfig {
       }
    }
 
-   public enum WorldLyricColorMode {
+   public static enum WorldLyricColorMode {
       THEME_SYNC,
       RAINBOW,
       NEON_BLINK,
@@ -427,24 +427,24 @@ public class LZConfig {
       FOX_AMBER;
    }
 
-   public enum WorldLyricExitMode {
+   public static enum WorldLyricExitMode {
       DEFAULT_FADE,
       CASCADE_FALL;
    }
 
-   public enum WorldLyricLayout {
+   public static enum WorldLyricLayout {
       STACKED,
       SINGLE_LINE;
    }
 
-   public enum WorldLyricNeonColor {
+   public static enum WorldLyricNeonColor {
       CYAN(-16715521),
       MAGENTA(-52276),
       GREEN(-12976364);
 
       public final int argb;
 
-      WorldLyricNeonColor(int nullxx) {
+      private WorldLyricNeonColor(int nullxx) {
          this.argb = nullxx;
       }
    }

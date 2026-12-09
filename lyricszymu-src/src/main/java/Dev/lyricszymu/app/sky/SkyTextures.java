@@ -2,17 +2,17 @@ package Dev.lyricszymu.app.sky;
 
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.hud.Anim;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 public final class SkyTextures {
-   public static final class_2960 SPRITES = class_2960.method_60655("lyricszymu", "sky/sprites");
-   public static final class_2960 SNOWFLAKE = class_2960.method_60655("lyricszymu", "sky/snowflake");
-   private static volatile class_1011 flakePending;
+   public static final Identifier SPRITES = Identifier.fromNamespaceAndPath("lyricszymu", "sky/sprites");
+   public static final Identifier SNOWFLAKE = Identifier.fromNamespaceAndPath("lyricszymu", "sky/snowflake");
+   private static volatile NativeImage flakePending;
    private static boolean flakeReady;
    public static final int W = 1024;
    public static final int H = 256;
@@ -30,7 +30,7 @@ public final class SkyTextures {
    private static int version = 0;
    private static boolean spritesReady;
    private static boolean spritesFailed;
-   private static volatile class_1011 spritePending;
+   private static volatile NativeImage spritePending;
    private static boolean spritesRequested;
    private static long shownAt = 0L;
 
@@ -108,24 +108,24 @@ public final class SkyTextures {
          });
       }
 
-      class_1011 var2 = spritePending;
+      NativeImage var2 = spritePending;
       if (spritePending != null) {
          spritePending = null;
 
          try {
-            class_310.method_1551().method_1531().method_4616(SPRITES, new class_1043(() -> "lyricszymu_sprites", var2));
+            Minecraft.getInstance().getTextureManager().register(SPRITES, new DynamicTexture(() -> "lyricszymu_sprites", var2));
             spritesReady = true;
          } catch (Throwable var5) {
             spritesFailed = true;
          }
       }
 
-      class_1011 var1 = flakePending;
+      NativeImage var1 = flakePending;
       if (flakePending != null) {
          flakePending = null;
 
          try {
-            class_310.method_1551().method_1531().method_4616(SNOWFLAKE, new class_1043(() -> "lyricszymu_snowflake", var1));
+            Minecraft.getInstance().getTextureManager().register(SNOWFLAKE, new DynamicTexture(() -> "lyricszymu_snowflake", var1));
             flakeReady = true;
          } catch (Throwable var4) {
          }
@@ -176,14 +176,14 @@ public final class SkyTextures {
       return Anim.outCubic(Anim.since(shownAt, 1400L));
    }
 
-   private static class_1011 image(int[] var0, int var1, int var2) {
-      class_1011 var3 = new class_1011(var1, var2, false);
+   private static NativeImage image(int[] var0, int var1, int var2) {
+      NativeImage var3 = new NativeImage(var1, var2, false);
 
       for (int var4 = 0; var4 < var2; var4++) {
          int var5 = var4 * var1;
 
          for (int var6 = 0; var6 < var1; var6++) {
-            var3.method_61941(var6, var4, var0[var5 + var6]);
+            var3.setPixel(var6, var4, var0[var5 + var6]);
          }
       }
 

@@ -3,7 +3,7 @@ package Dev.lyricszymu.perf;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.CoverArt;
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
 
 public final class AutoPerf {
    public static final int MAX = 6;
@@ -50,13 +50,13 @@ public final class AutoPerf {
       int var1 = var0.targetFps <= 0 ? 60 : var0.targetFps;
 
       try {
-         class_310 var3 = class_310.method_1551();
-         if ((Boolean)var3.field_1690.method_42433().method_41753()) {
+         Minecraft var3 = Minecraft.getInstance();
+         if ((Boolean)var3.options.enableVsync().get()) {
             var1 = Math.min(var1, 57);
          }
 
          int var2;
-         if ((var2 = (Integer)var3.field_1690.method_42524().method_41753()) > 0 && var2 < 260) {
+         if ((var2 = (Integer)var3.options.framerateLimit().get()) > 0 && var2 < 260) {
             var1 = Math.min(var1, var2 - 3);
          }
       } catch (Throwable var4) {
@@ -82,15 +82,15 @@ public final class AutoPerf {
       frameAcc = 0.0;
    }
 
-   public static void tick(class_310 var0) {
+   public static void tick(Minecraft var0) {
       if (ConfigManager.get().enabled) {
          long var2 = System.currentTimeMillis();
          if (var2 - lastCheck >= 500L) {
             lastCheck = var2;
             CoverArt.clearUnused();
             LZConfig var4 = ConfigManager.get();
-            lastFps = var0.method_47599();
-            if (var4.autoPerf && var0.field_1687 != null && var0.field_1724 != null && var0.field_1755 == null) {
+            lastFps = var0.getFps();
+            if (var4.autoPerf && var0.level != null && var0.player != null && var0.screen == null) {
                int var5 = target();
                if (lastFps < var5 * 0.92) {
                   lowTicks++;

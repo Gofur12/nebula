@@ -19,19 +19,19 @@ import Dev.lyricszymu.streambridge.request.StreamHudFeedbackEvent;
 import Dev.lyricszymu.streambridge.request.StreamRequestManager;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -62,7 +62,7 @@ public final class StreamHudRenderer {
    private static final Quaternionf BILLBOARD_Q = new Quaternionf();
    private static final Matrix4f PANEL_MAT = new Matrix4f();
    private static final Matrix4f LINE_MAT = new Matrix4f();
-   private static final class_5250 WORLD_HDR_COMP = class_2561.method_43470("\u25c9 STREAM CHAT");
+   private static final MutableComponent WORLD_HDR_COMP = Component.literal("\u25c9 STREAM CHAT");
    private static double anchorX;
    private static double anchorY;
    private static double anchorZ;
@@ -84,10 +84,10 @@ public final class StreamHudRenderer {
       LZConfig var0 = ConfigManager.get();
       if (var0 == null) {
          return 90000L;
+      } else {
+         int var1 = var0.streamChatDurationSec;
+         return var1 <= 0 ? 90000L : Math.max(15, Math.min(180, var1)) * 1000L;
       }
-
-      int var1 = var0.streamChatDurationSec;
-      return var1 <= 0 ? 90000L : Math.max(15, Math.min(180, var1)) * 1000L;
    }
 
    private StreamHudRenderer() {
@@ -240,49 +240,47 @@ public final class StreamHudRenderer {
 
       if (ALERT.active && var0 - ALERT.createdAtMs < 5200L) {
          return true;
-      }
-
-      if (FEEDBACK.active && var0 - FEEDBACK.createdAtMs < 4200L) {
+      } else if (FEEDBACK.active && var0 - FEEDBACK.createdAtMs < 4200L) {
          return true;
-      }
-
-      StreamBridgeManager var6 = StreamBridgeManager.get();
-      if (var6.requests() != null && var6.requests().hasActiveRequest()) {
-         return true;
-      }
-
-      ChatMessagePipeline var7 = var6.pipeline();
-      if (var7 != null) {
-         PROBE_CHATS.clear();
-         if (var7.snapshotLatestChats(PROBE_CHATS, 1) > 0) {
-            PROBE_CHATS.clear();
+      } else {
+         StreamBridgeManager var6 = StreamBridgeManager.get();
+         if (var6.requests() != null && var6.requests().hasActiveRequest()) {
             return true;
-         }
+         } else {
+            ChatMessagePipeline var7 = var6.pipeline();
+            if (var7 != null) {
+               PROBE_CHATS.clear();
+               if (var7.snapshotLatestChats(PROBE_CHATS, 1) > 0) {
+                  PROBE_CHATS.clear();
+                  return true;
+               }
 
-         PROBE_ALERTS.clear();
-         if (var7.snapshotLatestAlerts(PROBE_ALERTS, 1) > 0) {
-            PROBE_ALERTS.clear();
-            return true;
-         }
+               PROBE_ALERTS.clear();
+               if (var7.snapshotLatestAlerts(PROBE_ALERTS, 1) > 0) {
+                  PROBE_ALERTS.clear();
+                  return true;
+               }
 
-         PROBE_FEEDBACK.clear();
-         if (var7.snapshotLatestFeedback(PROBE_FEEDBACK, 1) > 0) {
-            PROBE_FEEDBACK.clear();
-            return true;
+               PROBE_FEEDBACK.clear();
+               if (var7.snapshotLatestFeedback(PROBE_FEEDBACK, 1) > 0) {
+                  PROBE_FEEDBACK.clear();
+                  return true;
+               }
+            }
+
+            return false;
          }
       }
-
-      return false;
    }
 
-   public static void render2D(class_332 var0, LZConfig var1, boolean var2, boolean var3) {
+   public static void render2D(GuiGraphics var0, LZConfig var1, boolean var2, boolean var3) {
       if (var1 != null) {
-         class_310 var4 = class_310.method_1551();
-         boolean var5 = var4 != null && var4.field_1755 instanceof DynamicNotchStreamScreen var6 && var6.isChatStyleTabActive();
+         Minecraft var4 = Minecraft.getInstance();
+         boolean var5 = var4 != null && var4.screen instanceof DynamicNotchStreamScreen var6 && var6.isChatStyleTabActive();
          if (var2 || var5 || StreamBridgeManager.get().isActivated() && var1.streamBridgeEnabled) {
             tickPipeline();
-            int var14 = var0.method_51421();
-            int var15 = var0.method_51443();
+            int var14 = var0.guiWidth();
+            int var15 = var0.guiHeight();
             long var16 = System.currentTimeMillis();
             float var10 = Math.max(0.25F, Math.min(1.0F, var1.streamHudOpacity));
             UiTheme var11 = ThemeRenderer.getTheme();
@@ -319,7 +317,7 @@ public final class StreamHudRenderer {
             if (FEEDBACK.active && FEEDBACK.rejected && var13 - FEEDBACK.createdAtMs < 4200L) {
                if (!TopBar.isShowingStreamNotice()) {
                   float var8 = Math.max(0.25F, Math.min(1.0F, var1.streamHudOpacity));
-                  renderFeedbackToast2D(var0, var1, ThemeRenderer.getTheme(), resolveFont(var1), var0.method_51421(), var0.method_51443(), var13, var8, false);
+                  renderFeedbackToast2D(var0, var1, ThemeRenderer.getTheme(), resolveFont(var1), var0.guiWidth(), var0.guiHeight(), var13, var8, false);
                }
             } else if (FEEDBACK.active && var13 - FEEDBACK.createdAtMs >= 4200L) {
                FEEDBACK.active = false;
@@ -329,7 +327,7 @@ public final class StreamHudRenderer {
    }
 
    private static void renderChat2D(
-      class_332 var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9, boolean var10
+      GuiGraphics var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9, boolean var10
    ) {
       float var11 = Math.max(0.5F, Math.min(2.0F, var1.streamChatScale));
       float var12 = Math.min(var4 * 0.44F, 186.0F * var11);
@@ -702,7 +700,7 @@ public final class StreamHudRenderer {
       }
    }
 
-   private static void renderAlertBanner2D(class_332 var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9) {
+   private static void renderAlertBanner2D(GuiGraphics var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9) {
       float var10 = Math.max(0.5F, Math.min(2.0F, var1.streamAlertScale));
       float var11 = Math.min(var4 * 0.56F, 224.0F * var10);
       float var12 = 38.0F * var10;
@@ -815,7 +813,9 @@ public final class StreamHudRenderer {
       }
    }
 
-   private static void renderFeedbackToast2D(class_332 var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9) {
+   private static void renderFeedbackToast2D(
+      GuiGraphics var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9
+   ) {
       float var10 = Math.max(0.5F, Math.min(2.0F, var1.streamAlertScale));
       float var11 = Math.min(var4 * 0.62F, 236.0F * var10);
       float var12 = 38.0F * var10;
@@ -841,7 +841,7 @@ public final class StreamHudRenderer {
       }
    }
 
-   private static void renderRequesterBadge2D(class_332 var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, float var6, boolean var7) {
+   private static void renderRequesterBadge2D(GuiGraphics var0, LZConfig var1, UiTheme var2, String var3, int var4, int var5, float var6, boolean var7) {
       StreamRequestManager var8 = StreamBridgeManager.get().requests();
       boolean var9 = var8 != null && var8.hasActiveRequest();
       if (!var9 && !var7) {
@@ -920,15 +920,15 @@ public final class StreamHudRenderer {
       }
    }
 
-   public static void renderWorld3D(class_4587 var0, class_4597 var1) {
+   public static void renderWorld3D(PoseStack var0, MultiBufferSource var1) {
       LZConfig var2 = ConfigManager.get();
       if (var2 != null && var2.enabled && var2.streamChatHud && var2.streamChat3dMode && !Hud.hideForScreenshot) {
          if (StreamBridgeManager.get().isActivated() && var2.streamBridgeEnabled) {
             tickPipeline();
-            class_310 var3 = class_310.method_1551();
-            if (var3 != null && var3.field_1687 != null && var3.field_1724 != null && var3.field_1772 != null) {
+            Minecraft var3 = Minecraft.getInstance();
+            if (var3 != null && var3.level != null && var3.player != null && var3.font != null) {
                if (var1 == null) {
-                  var1 = var3.method_22940().method_23000();
+                  var1 = var3.renderBuffers().bufferSource();
                }
 
                long var4 = System.currentTimeMillis();
@@ -947,10 +947,10 @@ public final class StreamHudRenderer {
                if (var8 == 0) {
                   anchorInit = false;
                } else {
-                  class_4184 var49 = var3.field_1773.method_19418();
-                  class_243 var50 = var49.method_71156();
-                  class_327 var11 = var3.field_1772;
-                  Matrix4f var12 = var0.method_23760().method_23761();
+                  Camera var49 = var3.gameRenderer.getMainCamera();
+                  Vec3 var50 = var49.position();
+                  Font var11 = var3.font;
+                  Matrix4f var12 = var0.last().pose();
                   double[] var13 = Proj.dir(Proj.yaw - 26.0F, Proj.pitch * 0.25F);
                   double var14 = Proj.cx + var13[0] * 3.15;
                   double var16 = Proj.cy + 0.15 + var13[1] * 2.2;
@@ -967,15 +967,15 @@ public final class StreamHudRenderer {
                      anchorZ = anchorZ + (var18 - anchorZ) * var20;
                   }
 
-                  double var51 = var50.field_1352 - anchorX;
-                  double var22 = var50.field_1351 - anchorY;
-                  double var24 = var50.field_1350 - anchorZ;
+                  double var51 = var50.x - anchorX;
+                  double var22 = var50.y - anchorY;
+                  double var24 = var50.z - anchorZ;
                   double var26 = Math.sqrt(var51 * var51 + var24 * var24);
                   float var28 = var26 < 1.0E-4 ? (float)Math.toRadians(Proj.yaw + 180.0F) : (float)Math.atan2(var51, var24);
                   float var29 = var26 < 1.0E-4 ? 0.0F : Math.max(-0.6F, Math.min(0.6F, (float)Math.atan2(-var22, var26)));
                   BILLBOARD_Q.rotationYXZ(var28, var29, 0.0F);
                   PANEL_MAT.set(var12);
-                  PANEL_MAT.translate((float)(anchorX - var50.field_1352), (float)(anchorY - var50.field_1351), (float)(anchorZ - var50.field_1350));
+                  PANEL_MAT.translate((float)(anchorX - var50.x), (float)(anchorY - var50.y), (float)(anchorZ - var50.z));
                   PANEL_MAT.rotate(BILLBOARD_Q);
                   float var30 = 0.014F * Math.max(0.55F, Math.min(1.9F, var2.streamChatScale));
                   UiTheme var31 = ThemeRenderer.getTheme();
@@ -985,15 +985,15 @@ public final class StreamHudRenderer {
                   int var35 = Math.max(16, Math.min(210, (int)(var32 * 175.0F))) << 24 | var33;
                   LINE_MAT.set(PANEL_MAT);
                   LINE_MAT.scale(var30, -var30, var30);
-                  var11.method_27522(
+                  var11.drawInBatch(
                      WORLD_HDR_COMP,
                      -55.0F,
                      -12.0F,
                      var34 << 24 | ThemeRenderer.getAccent() & 16777215,
                      false,
                      LINE_MAT,
-                     (class_4597)var1,
-                     class_6415.field_33993,
+                     (MultiBufferSource)var1,
+                     DisplayMode.NORMAL,
                      var35,
                      15728880
                   );
@@ -1013,48 +1013,48 @@ public final class StreamHudRenderer {
                               int var46 = var45 << 24 | var33;
                               float var47 = -55.0F;
                               if (var39.worldPlatComp != null) {
-                                 var11.method_27522(
+                                 var11.drawInBatch(
                                     var39.worldPlatComp,
                                     var47,
                                     var36,
                                     var44 << 24 | var39.platformColor & 16777215,
                                     false,
                                     LINE_MAT,
-                                    (class_4597)var1,
-                                    class_6415.field_33993,
+                                    (MultiBufferSource)var1,
+                                    DisplayMode.NORMAL,
                                     var46,
                                     15728880
                                  );
-                                 var47 += var11.method_1727(var39.worldPlatStr);
+                                 var47 += var11.width(var39.worldPlatStr);
                               }
 
                               if (var39.worldRoleComp != null) {
-                                 var11.method_27522(
+                                 var11.drawInBatch(
                                     var39.worldRoleComp,
                                     var47,
                                     var36,
                                     var44 << 24 | var39.roleColor & 16777215,
                                     false,
                                     LINE_MAT,
-                                    (class_4597)var1,
-                                    class_6415.field_33993,
+                                    (MultiBufferSource)var1,
+                                    DisplayMode.NORMAL,
                                     var46,
                                     15728880
                                  );
-                                 var47 += var11.method_1727(var39.worldRoleStr);
+                                 var47 += var11.width(var39.worldRoleStr);
                               }
 
                               if (var39.worldUserComp != null) {
                                  int var48 = var39.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var39.roleColor;
-                                 var11.method_27522(
+                                 var11.drawInBatch(
                                     var39.worldUserComp,
                                     var47,
                                     var36,
                                     var44 << 24 | var48 & 16777215,
                                     false,
                                     LINE_MAT,
-                                    (class_4597)var1,
-                                    class_6415.field_33993,
+                                    (MultiBufferSource)var1,
+                                    DisplayMode.NORMAL,
                                     var46,
                                     15728880
                                  );
@@ -1062,15 +1062,15 @@ public final class StreamHudRenderer {
 
                               var36 += 10.5F;
                               if (var39.worldBodyComp != null) {
-                                 var11.method_27522(
+                                 var11.drawInBatch(
                                     var39.worldBodyComp,
                                     -52.0F,
                                     var36,
                                     var44 << 24 | ThemeRenderer.getTextPrimary() & 16777215,
                                     false,
                                     LINE_MAT,
-                                    (class_4597)var1,
-                                    class_6415.field_33993,
+                                    (MultiBufferSource)var1,
+                                    DisplayMode.NORMAL,
                                     var46,
                                     15728880
                                  );
@@ -1083,8 +1083,8 @@ public final class StreamHudRenderer {
                      }
                   }
 
-                  if (var1 instanceof class_4598 var52) {
-                     var52.method_22993();
+                  if (var1 instanceof BufferSource var52) {
+                     var52.endBatch();
                   }
                }
             }
@@ -1095,7 +1095,7 @@ public final class StreamHudRenderer {
    }
 
    private static void drawThemedBox(
-      class_332 var0, LZConfig var1, UiTheme var2, float var3, float var4, float var5, float var6, float var7, float var8, int var9
+      GuiGraphics var0, LZConfig var1, UiTheme var2, float var3, float var4, float var5, float var6, float var7, float var8, int var9
    ) {
       if (var1 != null && DimensionUiFrames.isThemed(var1.streamFrame())) {
          DimensionUiFrames.drawFramedBox(var0, var1.streamFrame(), var3, var4, var5, var6, var7, 1.0F, var8, var9, ExtraHud.round(), false);
@@ -1230,10 +1230,10 @@ public final class StreamHudRenderer {
       String cachedUserEllVal = "";
       String worldPlatStr = "";
       String worldRoleStr = "";
-      class_5250 worldPlatComp;
-      class_5250 worldRoleComp;
-      class_5250 worldUserComp;
-      class_5250 worldBodyComp;
+      MutableComponent worldPlatComp;
+      MutableComponent worldRoleComp;
+      MutableComponent worldUserComp;
+      MutableComponent worldBodyComp;
 
       void fill(StreamPlatform var1, PlatformRoleKind var2, String var3, String var4, String var5, String var6, long var7) {
          this.active = true;
@@ -1263,19 +1263,19 @@ public final class StreamHudRenderer {
          this.cachedBracketTag = "[" + this.platformTag + "]";
          this.cachedNeonUser = "> " + this.username;
          this.worldPlatStr = "[" + this.platformTag + "] ";
-         this.worldPlatComp = class_2561.method_43470(this.worldPlatStr);
+         this.worldPlatComp = Component.literal(this.worldPlatStr);
          if (!this.roleBadge.isEmpty()) {
             this.worldRoleStr = "[" + this.roleBadge + "] ";
-            this.worldRoleComp = class_2561.method_43470(this.worldRoleStr);
+            this.worldRoleComp = Component.literal(this.worldRoleStr);
          } else {
             this.worldRoleStr = "";
             this.worldRoleComp = null;
          }
 
          String var10 = this.amountLabel.isEmpty() ? this.username : this.username + " (" + this.amountLabel + ")";
-         this.worldUserComp = class_2561.method_43470(var10);
+         this.worldUserComp = Component.literal(var10);
          String var11 = this.message.length() > 46 ? this.message.substring(0, 45) + "\u2026" : this.message;
-         this.worldBodyComp = class_2561.method_43470(var11);
+         this.worldBodyComp = Component.literal(var11);
       }
 
       void ensureUiWidths(int var1, float var2) {
@@ -1301,13 +1301,13 @@ public final class StreamHudRenderer {
       String ellipsizeUser(String var1, float var2, float var3) {
          if (var1.equals(this.cachedUserEllSrc) && Math.abs(var2 - this.cachedUserEllHdrFs) <= 1.0E-4F && Math.abs(var3 - this.cachedUserEllMaxW) <= 0.25F) {
             return this.cachedUserEllVal;
+         } else {
+            this.cachedUserEllSrc = var1;
+            this.cachedUserEllHdrFs = var2;
+            this.cachedUserEllMaxW = var3;
+            this.cachedUserEllVal = Gfx.ellipsize(var1, Ui.FB, var2, var3);
+            return this.cachedUserEllVal;
          }
-
-         this.cachedUserEllSrc = var1;
-         this.cachedUserEllHdrFs = var2;
-         this.cachedUserEllMaxW = var3;
-         this.cachedUserEllVal = Gfx.ellipsize(var1, Ui.FB, var2, var3);
-         return this.cachedUserEllVal;
       }
 
       private static int resolveCategoryBadgeColor(String var0, int var1) {

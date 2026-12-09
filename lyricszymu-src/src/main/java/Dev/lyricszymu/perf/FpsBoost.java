@@ -3,15 +3,15 @@ package Dev.lyricszymu.perf;
 import Dev.lyricszymu.LyricsZymu;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
-import net.minecraft.class_310;
-import net.minecraft.class_7172;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.OptionInstance;
 
 public final class FpsBoost {
    private FpsBoost() {
    }
 
    public static void apply(boolean on) {
-      class_310 mc = class_310.method_1551();
+      Minecraft mc = Minecraft.getInstance();
       LZConfig c = ConfigManager.get();
 
       try {
@@ -19,14 +19,14 @@ public final class FpsBoost {
             if (c.boostBefore != null && !c.boostBefore.isEmpty()) {
                String[] v = c.boostBefore.split(";", -1);
                if (v.length >= 3) {
-                  set(mc.field_1690.method_42435(), v[0]);
-                  set(mc.field_1690.method_42475(), v[1]);
-                  set(mc.field_1690.method_41805(), v[2]);
+                  set(mc.options.entityShadows(), v[0]);
+                  set(mc.options.particles(), v[1]);
+                  set(mc.options.biomeBlendRadius(), v[2]);
                }
 
                if (v.length >= 5) {
-                  set(mc.field_1690.method_42528(), v[3]);
-                  set(mc.field_1690.method_42433(), v[4]);
+                  set(mc.options.cloudStatus(), v[3]);
+                  set(mc.options.enableVsync(), v[4]);
                }
 
                c.boostBefore = "";
@@ -36,41 +36,41 @@ public final class FpsBoost {
             }
          } else {
             if (!c.fpsBoost || c.boostBefore == null || c.boostBefore.isEmpty()) {
-               c.boostBefore = save(mc.field_1690.method_42435())
+               c.boostBefore = save(mc.options.entityShadows())
                   + ";"
-                  + save(mc.field_1690.method_42475())
+                  + save(mc.options.particles())
                   + ";"
-                  + save(mc.field_1690.method_41805())
+                  + save(mc.options.biomeBlendRadius())
                   + ";"
-                  + save(mc.field_1690.method_42528())
+                  + save(mc.options.cloudStatus())
                   + ";"
-                  + save(mc.field_1690.method_42433());
+                  + save(mc.options.enableVsync());
             }
 
-            set(mc.field_1690.method_42435(), "false");
-            set(mc.field_1690.method_42475(), "MINIMAL");
-            set(mc.field_1690.method_41805(), "0");
-            set(mc.field_1690.method_42528(), "OFF");
-            set(mc.field_1690.method_42433(), "false");
+            set(mc.options.entityShadows(), "false");
+            set(mc.options.particles(), "MINIMAL");
+            set(mc.options.biomeBlendRadius(), "0");
+            set(mc.options.cloudStatus(), "OFF");
+            set(mc.options.enableVsync(), "false");
             c.quality = 0;
          }
 
-         mc.field_1690.method_1640();
-      } catch (Exception e) {
-         LyricsZymu.LOG.warn("[LyricsZymu] FPS boost could not change every setting", e);
+         mc.options.save();
+      } catch (Exception var4) {
+         LyricsZymu.LOG.warn("[LyricsZymu] FPS boost could not change every setting", var4);
       }
 
       c.fpsBoost = on;
       ConfigManager.save();
    }
 
-   private static String save(class_7172<?> o) {
-      Object v = o.method_41753();
+   private static String save(OptionInstance<?> o) {
+      Object v = o.get();
       return v instanceof Enum<?> e ? e.name() : String.valueOf(v);
    }
 
-   private static void set(class_7172 o, String value) {
-      Object cur = o.method_41753();
+   private static void set(OptionInstance o, String value) {
+      Object cur = o.get();
       Object nv;
       if (cur instanceof Boolean) {
          nv = Boolean.parseBoolean(value);
@@ -84,6 +84,6 @@ public final class FpsBoost {
          nv = Enum.valueOf(e.getDeclaringClass(), value);
       }
 
-      o.method_41748(nv);
+      o.set(nv);
    }
 }

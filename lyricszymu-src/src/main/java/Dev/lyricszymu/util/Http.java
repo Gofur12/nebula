@@ -43,18 +43,18 @@ public final class Http {
       Long var4 = DEADLINE.get();
       if (var4 != null && (var2 = Math.min(var2, var4 - System.currentTimeMillis())) < 300L) {
          throw new TimeoutException("lyrics search time is up");
-      }
+      } else {
+         Builder var5 = HttpRequest.newBuilder(URI.create(var0))
+            .timeout(Duration.ofMillis(var2))
+            .GET()
+            .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)");
+         if (var1 != null) {
+            var1.forEach(var5::header);
+         }
 
-      Builder var5 = HttpRequest.newBuilder(URI.create(var0))
-         .timeout(Duration.ofMillis(var2))
-         .GET()
-         .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)");
-      if (var1 != null) {
-         var1.forEach(var5::header);
+         HttpResponse var6 = CLIENT.send(var5.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
+         return new Http.Response(var6.statusCode(), (String)var6.body());
       }
-
-      HttpResponse var6 = CLIENT.send(var5.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-      return new Http.Response(var6.statusCode(), (String)var6.body());
    }
 
    public static byte[] getBytes(String var0) throws Exception {

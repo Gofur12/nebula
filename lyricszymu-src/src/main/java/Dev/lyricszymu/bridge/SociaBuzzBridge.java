@@ -419,6 +419,7 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
          final AtomicBoolean var4 = new AtomicBoolean(false);
          final StringBuilder var5 = new StringBuilder();
 
+         boolean var8;
          try {
             Builder var6 = HTTP.newWebSocketBuilder()
                .connectTimeout(Duration.ofSeconds(10L))
@@ -476,13 +477,13 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
                   var3.countDown();
                }
             });
-            WebSocket var8 = (WebSocket)var25.get(12L, TimeUnit.SECONDS);
-            this.activeSocket = var8;
+            WebSocket var26 = (WebSocket)var25.get(12L, TimeUnit.SECONDS);
+            this.activeSocket = var26;
 
             while (this.running && var3.getCount() > 0L && !var3.await(20L, TimeUnit.SECONDS)) {
                if (this.running && var1.contains("socket.io")) {
                   try {
-                     var8.sendText("2", true);
+                     var26.sendText("2", true);
                   } catch (Throwable var22) {
                      break;
                   }
@@ -493,7 +494,7 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
          } catch (Throwable var23) {
             String var7 = sanitizeMessage(var23.getMessage(), this.overlayInput);
             LyricsZymu.LOG.debug("[LyricsZymu-Bridge] [SociaBuzz] WebSocket connect failed: {}", new Object[]{var7});
-            return var4.get();
+            var8 = var4.get();
          } finally {
             WebSocket var13 = this.activeSocket;
             this.activeSocket = null;
@@ -504,6 +505,8 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
                }
             }
          }
+
+         return var8;
       } else {
          return false;
       }
@@ -642,48 +645,48 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
 
       if (var2 == null) {
          return false;
-      }
+      } else {
+         this.status = BridgeStatus.CONNECTED;
+         this.statusMessage = "Connected HTTP (Overlay ****)";
+         LyricsZymu.LOG.info("[LyricsZymu-Bridge] [SociaBuzz] HTTP polling connected (overlay=****)");
+         int var10 = 0;
 
-      this.status = BridgeStatus.CONNECTED;
-      this.statusMessage = "Connected HTTP (Overlay ****)";
-      LyricsZymu.LOG.info("[LyricsZymu-Bridge] [SociaBuzz] HTTP polling connected (overlay=****)");
-      int var10 = 0;
-
-      while (this.running) {
-         Thread.sleep(3000L);
-         if (!this.running) {
-            break;
-         }
-
-         try {
-            java.net.http.HttpRequest.Builder var11 = HttpRequest.newBuilder()
-               .uri(URI.create(var2))
-               .timeout(Duration.ofSeconds(8L))
-               .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-               .header("Accept", "application/json, text/plain, */*")
-               .header("Referer", "https://sociabuzz.com/")
-               .GET();
-            if (!var1.cookieHeader.isEmpty()) {
-               var11.header("Cookie", var1.cookieHeader);
+         while (this.running) {
+            Thread.sleep(3000L);
+            if (!this.running) {
+               break;
             }
 
-            HttpResponse var12 = HTTP.send(var11.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (var12.statusCode() >= 200 && var12.statusCode() < 300) {
-               var10 = 0;
-               if (var12.body() != null && !((String)var12.body()).isBlank()) {
-                  this.processDonationPayload((String)var12.body());
+            try {
+               java.net.http.HttpRequest.Builder var11 = HttpRequest.newBuilder()
+                  .uri(URI.create(var2))
+                  .timeout(Duration.ofSeconds(8L))
+                  .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+                  .header("Accept", "application/json, text/plain, */*")
+                  .header("Referer", "https://sociabuzz.com/")
+                  .GET();
+               if (!var1.cookieHeader.isEmpty()) {
+                  var11.header("Cookie", var1.cookieHeader);
                }
-            } else if (++var10 >= 3) {
-               break;
-            }
-         } catch (Throwable var8) {
-            if (++var10 >= 3) {
-               break;
+
+               HttpResponse var12 = HTTP.send(var11.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
+               if (var12.statusCode() >= 200 && var12.statusCode() < 300) {
+                  var10 = 0;
+                  if (var12.body() != null && !((String)var12.body()).isBlank()) {
+                     this.processDonationPayload((String)var12.body());
+                  }
+               } else if (++var10 >= 3) {
+                  break;
+               }
+            } catch (Throwable var8) {
+               if (++var10 >= 3) {
+                  break;
+               }
             }
          }
-      }
 
-      return true;
+         return true;
+      }
    }
 
    private void handleIncomingSocketText(WebSocket var1, String var2, SociaBuzzBridge.OverlayDiscovery var3) {
@@ -811,11 +814,9 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
 
                return var13;
             }
+         } else if (!var1.isJsonObject()) {
+            return false;
          } else {
-            if (!var1.isJsonObject()) {
-               return false;
-            }
-
             JsonObject var3 = var1.getAsJsonObject();
             String[] var4 = new String[]{"donations", "notifications", "items", "alerts", "list"};
 
@@ -850,61 +851,82 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
    private boolean processSingleDonationObject(JsonObject var1) {
       if (var1 == null) {
          return false;
-      }
-
-      String var2 = firstNonEmpty(
-         var1, "supporter", "supporter_name", "donator", "donator_name", "donor", "name", "sender", "username", "from", "customer_name"
-      );
-      long var3 = firstPositiveLong(var1, "amount_raw", "amount", "price", "nominal", "total", "value", "gross_amount");
-      String var5 = firstNonEmpty(var1, "message", "support_message", "pesan", "comment", "note", "text", "wish");
-      if (var2.isEmpty() && var3 <= 0L && var5.isEmpty()) {
-         return false;
-      }
-
-      if (var2.isEmpty()) {
-         var2 = "Supporter SociaBuzz";
-      }
-
-      String var6 = firstNonEmpty(var1, "currency", "curr", "currency_code");
-      if (var6.isEmpty()) {
-         var6 = "IDR";
       } else {
-         var6 = var6.toUpperCase(Locale.ROOT);
-      }
+         String var2 = firstNonEmpty(
+            var1, "supporter", "supporter_name", "donator", "donator_name", "donor", "name", "sender", "username", "from", "customer_name"
+         );
+         long var3 = firstPositiveLong(var1, "amount_raw", "amount", "price", "nominal", "total", "value", "gross_amount");
+         String var5 = firstNonEmpty(var1, "message", "support_message", "pesan", "comment", "note", "text", "wish");
+         if (var2.isEmpty() && var3 <= 0L && var5.isEmpty()) {
+            return false;
+         } else {
+            if (var2.isEmpty()) {
+               var2 = "Supporter SociaBuzz";
+            }
 
-      String var7 = firstNonEmpty(var1, "id", "donation_id", "transaction_id", "trx_id", "uuid", "_id");
-      if (var7.isEmpty()) {
-         var7 = "sb-" + UUID.randomUUID();
-      } else if (!var7.startsWith("sb-")) {
-         var7 = "sb-" + var7;
-      }
+            String var6 = firstNonEmpty(var1, "currency", "curr", "currency_code");
+            if (var6.isEmpty()) {
+               var6 = "IDR";
+            } else {
+               var6 = var6.toUpperCase(Locale.ROOT);
+            }
 
-      if (!this.markSeenDonation(var7)) {
-         return false;
-      }
+            String var7 = firstNonEmpty(var1, "id", "donation_id", "transaction_id", "trx_id", "uuid", "_id");
+            if (var7.isEmpty()) {
+               var7 = "sb-" + UUID.randomUUID();
+            } else if (!var7.startsWith("sb-")) {
+               var7 = "sb-" + var7;
+            }
 
-      String var8;
-      if (!"IDR".equals(var6) && !"RP".equals(var6)) {
-         String var9 = firstNonEmpty(var1, "formatted_amount", "amount_formatted");
-         var8 = !var9.isEmpty() ? var9 : var6 + " " + var3;
-      } else {
-         var8 = StreamLiveMetrics.formatRupiah(var3);
-         if (var3 > 0L) {
-            this.pipeline.metrics().addDonationIdr(var3);
+            if (!this.markSeenDonation(var7)) {
+               return false;
+            } else {
+               String var8;
+               if (!"IDR".equals(var6) && !"RP".equals(var6)) {
+                  String var9 = firstNonEmpty(var1, "formatted_amount", "amount_formatted");
+                  var8 = !var9.isEmpty() ? var9 : var6 + " " + var3;
+               } else {
+                  var8 = StreamLiveMetrics.formatRupiah(var3);
+                  if (var3 > 0L) {
+                     this.pipeline.metrics().addDonationIdr(var3);
+                  }
+               }
+
+               StreamAlertEvent var13 = new StreamAlertEvent(
+                  var7,
+                  StreamAlertEvent.AlertKind.SOCIABUZZ_DONATION,
+                  StreamPlatform.SOCIABUZZ,
+                  var2,
+                  var8,
+                  var3,
+                  var6,
+                  "",
+                  1,
+                  var5,
+                  System.currentTimeMillis()
+               );
+               this.pipeline.submitAlert(var13);
+               String var10 = var5.isEmpty() ? "Mengirim dukungan " + var8 : "[" + var8 + "] " + var5;
+               IncomingChatMessage var11 = new IncomingChatMessage(
+                  "chat-" + var7,
+                  StreamPlatform.SOCIABUZZ,
+                  var2,
+                  var2,
+                  var10,
+                  var10,
+                  PlatformRoleKind.DONOR,
+                  "SOCIABUZZ",
+                  System.currentTimeMillis(),
+                  var8,
+                  var3,
+                  var6
+               );
+               this.pipeline.submitChat(var11);
+               StreamBridgeManager.get().processChatCommand(var11);
+               return true;
+            }
          }
       }
-
-      StreamAlertEvent var13 = new StreamAlertEvent(
-         var7, StreamAlertEvent.AlertKind.SOCIABUZZ_DONATION, StreamPlatform.SOCIABUZZ, var2, var8, var3, var6, "", 1, var5, System.currentTimeMillis()
-      );
-      this.pipeline.submitAlert(var13);
-      String var10 = var5.isEmpty() ? "Mengirim dukungan " + var8 : "[" + var8 + "] " + var5;
-      IncomingChatMessage var11 = new IncomingChatMessage(
-         "chat-" + var7, StreamPlatform.SOCIABUZZ, var2, var2, var10, var10, PlatformRoleKind.DONOR, "SOCIABUZZ", System.currentTimeMillis(), var8, var3, var6
-      );
-      this.pipeline.submitChat(var11);
-      StreamBridgeManager.get().processChatCommand(var11);
-      return true;
    }
 
    private boolean markSeenDonation(String var1) {
@@ -912,10 +934,10 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
          synchronized (this.seenDonationIds) {
             if (this.seenDonationIds.containsKey(var1)) {
                return false;
+            } else {
+               this.seenDonationIds.put(var1, Boolean.TRUE);
+               return true;
             }
-
-            this.seenDonationIds.put(var1, Boolean.TRUE);
-            return true;
          }
       } else {
          return true;
@@ -1098,7 +1120,7 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
          String var2 = var0;
          if (var1 != null && !var1.isBlank()) {
             String var3 = var1.trim();
-            var2 = var2.replace(var3, "****");
+            var2 = var0.replace(var3, "****");
             String var4 = extractTokenFromUrl(var3);
             if (!var4.isEmpty() && var4.length() >= 4) {
                var2 = var2.replace(var4, "****");

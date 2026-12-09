@@ -9,19 +9,19 @@ import Dev.lyricszymu.util.Anim;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.nio.ByteBuffer;
 import java.util.Map;
-import net.minecraft.class_1297;
-import net.minecraft.class_243;
-import net.minecraft.class_279;
-import net.minecraft.class_283;
-import net.minecraft.class_310;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_9922;
-import net.minecraft.class_9960;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.PostPass;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.lwjgl.system.MemoryStack;
@@ -45,7 +45,7 @@ public final class Chroma {
    private static float strength;
    private static boolean wasOn;
    private static GpuBuffer ubo;
-   private static class_279 hooked;
+   private static PostChain hooked;
    private static final Matrix4f VIEW = new Matrix4f();
    private static final Matrix4f PROJ = new Matrix4f();
    private static final Matrix4f INV = new Matrix4f();
@@ -64,8 +64,8 @@ public final class Chroma {
    }
 
    public static void drawGhost() {
-      class_310 mc = class_310.method_1551();
-      if (mc.field_1687 != null && mc.field_1724 != null && haveMatrices) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null && haveMatrices) {
          Matrix4fStack mv = RenderSystem.getModelViewStack();
          GpuBufferSlice oldFog = RenderSystem.getShaderFog();
          mv.pushMatrix();
@@ -76,11 +76,11 @@ public final class Chroma {
                RenderSystem.setShaderFog(FOG);
             }
 
-            class_4598 buffers = mc.method_22940().method_23000();
-            WorldLyrics.renderGhost(new class_4587(), buffers);
-            buffers.method_22993();
-         } catch (Throwable t) {
-            LyricsZymu.LOG.debug("ghost lyrics draw failed", t);
+            BufferSource buffers = mc.renderBuffers().bufferSource();
+            WorldLyrics.renderGhost(new PoseStack(), buffers);
+            buffers.endBatch();
+         } catch (Throwable var7) {
+            LyricsZymu.LOG.debug("ghost lyrics draw failed", var7);
          } finally {
             mv.popMatrix();
             if (oldFog != null) {
@@ -92,8 +92,8 @@ public final class Chroma {
 
    public static void drawLate() {
       deferred = false;
-      class_310 mc = class_310.method_1551();
-      if (mc.field_1687 != null && mc.field_1724 != null && haveMatrices) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level != null && mc.player != null && haveMatrices) {
          Matrix4fStack mv = RenderSystem.getModelViewStack();
          GpuBufferSlice oldFog = RenderSystem.getShaderFog();
          mv.pushMatrix();
@@ -104,12 +104,12 @@ public final class Chroma {
                RenderSystem.setShaderFog(FOG);
             }
 
-            class_4598 buffers = mc.method_22940().method_23000();
-            Hud.renderWorldSky(new class_4587(), buffers);
-            WorldLyrics.renderWorld(new class_4587(), buffers);
-            buffers.method_22993();
-         } catch (Throwable t) {
-            LyricsZymu.LOG.debug("late lyrics draw failed", t);
+            BufferSource buffers = mc.renderBuffers().bufferSource();
+            Hud.renderWorldSky(new PoseStack(), buffers);
+            WorldLyrics.renderWorld(new PoseStack(), buffers);
+            buffers.endBatch();
+         } catch (Throwable var7) {
+            LyricsZymu.LOG.debug("late lyrics draw failed", var7);
          } finally {
             mv.popMatrix();
             if (oldFog != null) {
@@ -119,23 +119,23 @@ public final class Chroma {
       }
    }
 
-   public static void capture(class_4184 camera, Matrix4f view, Matrix4f projection, GpuBufferSlice fog) {
+   public static void capture(Camera camera, Matrix4f view, Matrix4f projection, GpuBufferSlice fog) {
       FOG = fog;
       if (camera != null && view != null && projection != null) {
          VIEW.set(view);
          PROJ.set(projection);
-         class_243 p = camera.method_71156();
-         camX = p.field_1352;
-         camY = p.field_1351;
-         camZ = p.field_1350;
+         Vec3 p = camera.position();
+         camX = p.x;
+         camY = p.y;
+         camZ = p.z;
          haveMatrices = true;
       }
    }
 
-   public static void apply(class_9922 pool) {
+   public static void apply(GraphicsResourceAllocator pool) {
       LZConfig c = ConfigManager.get();
-      class_310 mc = class_310.method_1551();
-      boolean on = c.enabled && c.chroma && !failed && mc.field_1687 != null && mc.field_1724 != null;
+      Minecraft mc = Minecraft.getInstance();
+      boolean on = c.enabled && c.chroma && !failed && mc.level != null && mc.player != null;
       if (on && !wasOn) {
          radius = 70.0F;
          strength = 1.0F;
@@ -153,9 +153,9 @@ public final class Chroma {
          }
       }
 
-      if (!(strength <= 0.0F) && !failed && haveMatrices && mc.field_1687 != null && mc.field_1724 != null) {
+      if (!(strength <= 0.0F) && !failed && haveMatrices && mc.level != null && mc.player != null) {
          try {
-            class_279 chain = mc.method_62887().method_62941(LyricsZymu.id("chroma"), class_9960.field_53902);
+            PostChain chain = mc.getShaderManager().getPostChain(LyricsZymu.id("chroma"), LevelTargetBundle.MAIN_TARGETS);
             if (chain == null) {
                return;
             }
@@ -169,18 +169,18 @@ public final class Chroma {
             }
 
             writeUniforms(mc, c);
-            chain.method_1258(mc.method_1522(), pool);
-         } catch (Throwable t) {
+            chain.process(mc.getMainRenderTarget(), pool);
+         } catch (Throwable var6) {
             failed = true;
-            LyricsZymu.LOG.warn("Chroma effect could not run, turning it off for this session", t);
+            LyricsZymu.LOG.warn("Chroma effect could not run, turning it off for this session", var6);
          }
       }
    }
 
-   private static void hook(class_279 chain) {
+   private static void hook(PostChain chain) {
       hooked = chain;
 
-      for (class_283 pass : ((PostChainAccessor)chain).lyricszymu$passes()) {
+      for (PostPass pass : ((PostChainAccessor)chain).lyricszymu$passes()) {
          Map<String, GpuBuffer> map = ((PostPassAccessor)pass).lyricszymu$uniforms();
          if (map.containsKey("ChromaConfig")) {
             ubo = RenderSystem.getDevice().createBuffer(() -> "LyricsZymu Chroma", 136, 256L);
@@ -192,10 +192,10 @@ public final class Chroma {
       }
    }
 
-   private static void writeUniforms(class_310 mc, LZConfig c) {
-      float pt = mc.method_61966().method_60637(false);
-      class_1297 e = (class_1297)(mc.method_1560() != null ? mc.method_1560() : mc.field_1724);
-      class_243 pp = e.method_30950(pt);
+   private static void writeUniforms(Minecraft mc, LZConfig c) {
+      float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+      Entity e = (Entity)(mc.getCameraEntity() != null ? mc.getCameraEntity() : mc.player);
+      Vec3 pp = e.getPosition(pt);
       double bx = Math.floor(camX);
       double by = Math.floor(camY);
       double bz = Math.floor(camZ);
@@ -207,7 +207,7 @@ public final class Chroma {
          Std140Builder b = Std140Builder.onStack(stack, 256);
          b.putMat4f(INV);
          b.putVec4((float)(camX - bx), (float)(camY - by), (float)(camZ - bz), 0.0F);
-         b.putVec4((float)(pp.field_1352 - bx), (float)(pp.field_1351 - by), (float)(pp.field_1350 - bz), radius);
+         b.putVec4((float)(pp.x - bx), (float)(pp.y - by), (float)(pp.z - bz), radius);
          b.putVec4(0.5F, look[6], strength, (float)Math.floorMod((long)bx, 256L));
          b.putVec4(look[0], look[1], look[2], (float)Math.floorMod((long)by, 256L));
          b.putVec4(look[3], look[4], look[5], (float)Math.floorMod((long)bz, 256L));

@@ -30,14 +30,19 @@ public final class Storage {
       Path p = dir().resolve(file);
       if (!Files.exists(p)) {
          return fallback.get();
-      }
+      } else {
+         try {
+            Object var6;
+            try (Reader r = Files.newBufferedReader(p, StandardCharsets.UTF_8)) {
+               T t = (T)GSON.fromJson(r, type);
+               var6 = t != null ? t : fallback.get();
+            }
 
-      try (Reader r = Files.newBufferedReader(p, StandardCharsets.UTF_8)) {
-         T t = (T)GSON.fromJson(r, type);
-         return t != null ? t : fallback.get();
-      } catch (Exception var9) {
-         Core.LOG.warn("Konnte {} nicht laden, nutze Standardwerte", file, var9);
-         return fallback.get();
+            return (T)var6;
+         } catch (Exception var10) {
+            Core.LOG.warn("Konnte {} nicht laden, nutze Standardwerte", file, var10);
+            return fallback.get();
+         }
       }
    }
 
@@ -52,8 +57,8 @@ public final class Storage {
          }
 
          Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
-      } catch (Exception var9) {
-         Core.LOG.warn("Konnte {} nicht speichern", file, var9);
+      } catch (Exception var91) {
+         Core.LOG.warn("Konnte {} nicht speichern", file, var91);
       }
    }
 }

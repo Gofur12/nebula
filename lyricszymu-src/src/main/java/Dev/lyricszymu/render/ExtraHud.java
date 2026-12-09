@@ -19,6 +19,7 @@ import Dev.lyricszymu.media.Track;
 import Dev.lyricszymu.streambridge.StreamBridgeManager;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayDeque;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -28,13 +29,12 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseClic
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseDrag;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseRelease;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseScroll;
-import net.minecraft.class_1074;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_3675;
-import net.minecraft.class_408;
-import net.minecraft.class_433;
-import net.minecraft.class_9779;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.resources.language.I18n;
 import org.lwjgl.glfw.GLFW;
 
 public final class ExtraHud {
@@ -162,7 +162,7 @@ public final class ExtraHud {
       return var1 > 0.6F ? -15593448 : -1;
    }
 
-   static void drawSurface(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   static void drawSurface(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       LZConfig var7 = ConfigManager.get();
       if (var7 != null && DimensionUiFrames.isThemed(var7.extraHubFrame())) {
          DimensionUiFrames.drawFramedBox(var0, var7.extraHubFrame(), var1, var2, var3, var4, var5, var6, 1.0F, 0, round(), false);
@@ -228,14 +228,14 @@ public final class ExtraHud {
    }
 
    static boolean chatOpen() {
-      return class_310.method_1551().field_1755 instanceof class_408;
+      return Minecraft.getInstance().screen instanceof ChatScreen;
    }
 
    static void countClicks() {
-      class_310 var0 = class_310.method_1551();
-      long var1 = var0.method_22683().method_4490();
-      boolean var3 = var0.field_1755 == null && GLFW.glfwGetMouseButton(var1, 0) == 1;
-      boolean var4 = var0.field_1755 == null && GLFW.glfwGetMouseButton(var1, 1) == 1;
+      Minecraft var0 = Minecraft.getInstance();
+      long var1 = var0.getWindow().handle();
+      boolean var3 = var0.screen == null && GLFW.glfwGetMouseButton(var1, 0) == 1;
+      boolean var4 = var0.screen == null && GLFW.glfwGetMouseButton(var1, 1) == 1;
       long var5 = System.currentTimeMillis();
       if (var3 && !wasL) {
          LEFT.addLast(var5);
@@ -257,13 +257,13 @@ public final class ExtraHud {
       }
    }
 
-   public static void render(class_332 var0, class_9779 var1) {
-      class_310 var2 = class_310.method_1551();
+   public static void render(GuiGraphics var0, DeltaTracker var1) {
+      Minecraft var2 = Minecraft.getInstance();
       LZConfig var3 = ConfigManager.get();
-      if (var3.enabled && var2.field_1687 != null && var2.field_1724 != null && !var2.field_1690.field_1842 && !Hud.hideForScreenshot) {
+      if (var3.enabled && var2.level != null && var2.player != null && !var2.options.hideGui && !Hud.hideForScreenshot) {
          boolean var4 = chatOpen();
          boolean var5 = var4 && var3.streamQuickToggleButton && StreamBridgeManager.get().isActivated();
-         boolean var6 = var2.field_1755 instanceof DynamicNotchStreamScreen var7 && var7.isChatStyleTabActive();
+         boolean var6 = var2.screen instanceof DynamicNotchStreamScreen var7 && var7.isChatStyleTabActive();
          boolean var21 = var6
             || StreamBridgeManager.get().isActivated()
                && var3.streamBridgeEnabled
@@ -293,8 +293,8 @@ public final class ExtraHud {
                   countClicks();
                }
 
-               double var12 = var2.field_1729.method_68879(var2.method_22683());
-               double var14 = var2.field_1729.method_68883(var2.method_22683());
+               double var12 = var2.mouseHandler.getScaledXPos(var2.getWindow());
+               double var14 = var2.mouseHandler.getScaledYPos(var2.getWindow());
                if (var3.hudKeys) {
                   keys(var0, var3, var4);
                }
@@ -376,7 +376,7 @@ public final class ExtraHud {
       }
    }
 
-   private static void renderStreamQuickToggle(class_332 var0, LZConfig var1, double var2, double var4) {
+   private static void renderStreamQuickToggle(GuiGraphics var0, LZConfig var1, double var2, double var4) {
       UiTheme var6 = ThemeRenderer.getTheme();
       boolean var7 = var1.streamBridgeEnabled;
       String var8 = var7 ? "STREAM ON" : "STREAM OFF";
@@ -386,8 +386,8 @@ public final class ExtraHud {
       float var12 = 18.0F;
       float var13 = 4.0F;
       float var14 = Gfx.textWidth(var8, Ui.FB, var10) + 24.0F;
-      float var15 = var0.method_51421();
-      float var16 = var0.method_51443();
+      float var15 = var0.guiWidth();
+      float var16 = var0.guiHeight();
       float var17 = var15 - var14 - var13 - var12 - 8.0F;
       float var18 = var16 - var11 - 22.0F;
       float var19 = rad(ThemeRenderer.radius(var11 * 0.5F, 3.0F));
@@ -415,7 +415,7 @@ public final class ExtraHud {
       Icons.draw(var0, "stream", var23 + var12 * 0.5F, var18 + var11 * 0.5F, 10.0F, var24 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary());
    }
 
-   public static void renderPreview(class_332 var0, double var1, double var3) {
+   public static void renderPreview(GuiGraphics var0, double var1, double var3) {
       LZConfig var5 = ConfigManager.get();
       countClicks();
       keys(var0, var5, true);
@@ -479,8 +479,8 @@ public final class ExtraHud {
       return Math.max(1.0F, Math.min(var3 - var2 - 1.0F, var4));
    }
 
-   static void keys(class_332 var0, LZConfig var1, boolean var2) {
-      class_310 var8 = class_310.method_1551();
+   static void keys(GuiGraphics var0, LZConfig var1, boolean var2) {
+      Minecraft var8 = Minecraft.getInstance();
       float var9 = var1.keysScale;
       float var10 = 13.0F * var9;
       float var11 = 2.0F * var9;
@@ -489,14 +489,14 @@ public final class ExtraHud {
       float var14 = 19.0F * var9;
       float var15 = 3.0F * (var10 + var11);
       float var16 = var12 + 6.0F * var9 + var14;
-      float var7 = place(var1.keysX, 4.0F, var16, var0.method_51421());
-      float var17 = place(var1.keysY, 16.0F, var13, var0.method_51443());
+      float var7 = place(var1.keysX, 4.0F, var16, var0.guiWidth());
+      float var17 = place(var1.keysY, 16.0F, var13, var0.guiHeight());
       BOX[0][0] = var7;
       BOX[0][1] = var17;
       BOX[0][2] = var16;
       BOX[0][3] = var13;
-      long var18 = var8.method_22683().method_4490();
-      boolean var20 = var8.field_1755 == null || var2;
+      long var18 = var8.getWindow().handle();
+      boolean var20 = var8.screen == null || var2;
       int var21 = color();
       String var22 = font();
       boolean var23 = var22.equals("minecraft");
@@ -512,7 +512,7 @@ public final class ExtraHud {
       int var31 = var25 ? ThemeRenderer.getReGlassCardRimTL(false) : (var26 ? var24.borderNormal : Col.alpha(var24.borderNormal, 0.7F));
       int var32 = var25 ? Col.alpha(ThemeRenderer.getBorderHover(), 0.92F) : Col.alpha(var21, 0.92F);
       int var33 = ThemeRenderer.getTextPrimary();
-      int var4 = var25 && var6 ? ThemeRenderer.getOnAccentText() : onColor(var5);
+      int var4 = var25 && var6 ? ThemeRenderer.getOnAccentText() : onColor(var21);
       float var35 = rad((var25 ? 3.5F : (var26 ? 2.0F : 3.0F)) * var9);
       int var36 = 0;
       float var37 = var17;
@@ -522,7 +522,7 @@ public final class ExtraHud {
 
          for (ExtraHud.Key var45 : var41) {
             float var46 = var45.w * var10;
-            boolean var47 = var20 && class_3675.method_15987(var8.method_22683(), var45.code);
+            boolean var47 = var20 && InputConstants.isKeyDown(var8.getWindow(), var45.code);
             KEY_ANIM[var36] = Anim.approach(KEY_ANIM[var36], var47 ? 1.0F : 0.0F, var47 ? 30.0F : 10.0F);
             float var48 = KEY_ANIM[var36];
             int var49 = var48 <= 0.001F ? var29 : (var48 >= 0.999F ? var5 : Col.lerp(var29, var5, var48));
@@ -557,15 +557,15 @@ public final class ExtraHud {
       int var58 = (int)Math.floor(var53);
       int var59 = (int)Math.floor(var54);
       if (mouseL > 0.01F) {
-         var0.method_44379(var58, var59, (int)Math.ceil(var53 + var14 / 2.0F - 0.6F * var9), (int)Math.ceil(var54 + var57));
+         var0.enableScissor(var58, var59, (int)Math.ceil(var53 + var14 / 2.0F - 0.6F * var9), (int)Math.ceil(var54 + var57));
          Gfx.round(var0, var53, var54, var14, var15, var52, Col.alpha(var5, mouseL * 0.85F));
-         var0.method_44380();
+         var0.disableScissor();
       }
 
       if (mouseR > 0.01F) {
-         var0.method_44379((int)Math.floor(var53 + var14 / 2.0F + 0.6F * var9), var59, (int)Math.ceil(var53 + var14), (int)Math.ceil(var54 + var57));
+         var0.enableScissor((int)Math.floor(var53 + var14 / 2.0F + 0.6F * var9), var59, (int)Math.ceil(var53 + var14), (int)Math.ceil(var54 + var57));
          Gfx.round(var0, var53, var54, var14, var15, var52, Col.alpha(var5, mouseR * 0.85F));
-         var0.method_44380();
+         var0.disableScissor();
       }
 
       int var60 = var25 ? ThemeRenderer.getReGlassRimTR() : (var26 ? var24.borderNormal : 1174405119);
@@ -588,7 +588,7 @@ public final class ExtraHud {
       }
    }
 
-   static void cps(class_332 var0, LZConfig var1) {
+   static void cps(GuiGraphics var0, LZConfig var1) {
       float var2 = var1.cpsScale;
       String var3 = font();
       float var4 = 8.0F * var2;
@@ -616,8 +616,8 @@ public final class ExtraHud {
       String var10 = cachedCpsRStr;
       float var11 = cachedCpsTextW + 14.0F * var2;
       float var12 = 15.0F * var2;
-      float var13 = place(var1.cpsX, (var0.method_51421() - var11) / 2.0F, var11, var0.method_51421());
-      float var14 = place(var1.cpsY, var0.method_51443() - 74.0F, var12, var0.method_51443());
+      float var13 = place(var1.cpsX, (var0.guiWidth() - var11) / 2.0F, var11, var0.guiWidth());
+      float var14 = place(var1.cpsY, var0.guiHeight() - 74.0F, var12, var0.guiHeight());
       BOX[1][0] = var13;
       BOX[1][1] = var14;
       BOX[1][2] = var11;
@@ -634,7 +634,7 @@ public final class ExtraHud {
       Gfx.text(var0, var8, var3, var18, var19, var4, var17);
    }
 
-   static void player(class_332 var0, LZConfig var1, boolean var2, double var3, double var5) {
+   static void player(GuiGraphics var0, LZConfig var1, boolean var2, double var3, double var5) {
       MediaManager var15 = MediaManager.get();
       Track var16 = var15.track();
       float var17 = var1.playerScale;
@@ -649,8 +649,8 @@ public final class ExtraHud {
       float var27 = var25 ? var26 * 3.0F + 10.0F * var17 : 0.0F;
       float var28 = var2 ? 20.0F * var17 : 0.0F;
       float var29 = var21 + (var25 ? 4.0F * var17 + var27 : 0.0F) + (var2 ? 4.0F * var17 + var28 : 0.0F);
-      float var30 = place(var1.playerX, var0.method_51421() - var20 - 4.0F, var20, var0.method_51421());
-      float var31 = place(var1.playerY, 4.0F, var29, var0.method_51443());
+      float var30 = place(var1.playerX, var0.guiWidth() - var20 - 4.0F, var20, var0.guiWidth());
+      float var31 = place(var1.playerY, 4.0F, var29, var0.guiHeight());
       BOX[2][0] = var30;
       BOX[2][1] = var31;
       BOX[2][2] = var20;
@@ -733,16 +733,15 @@ public final class ExtraHud {
          Gfx.round(var0, var30 + var20 - 15.0F * var17 + var59 * 3.0F * var17, var42 + 8.0F * var17 - var12, 2.0F * var17, var12, rad(1.0F * var17), var60);
       }
 
-      float var81 = var80;
       float var78 = var30 + var20 - 8.0F * var17 - var80;
       float var77 = var42 + var40 - 5.0F * var17;
-      float var82 = var47 > 0L ? (float)var49 / (float)var47 : 0.0F;
-      barAnim = Anim.approach(barAnim, var82, 10.0F);
+      float var81 = var47 > 0L ? (float)var49 / (float)var47 : 0.0F;
+      barAnim = Anim.approach(barAnim, var81, 10.0F);
       int var61 = var33 ? ThemeRenderer.getTrackBg() : 1090519039;
-      Gfx.round(var0, var81, var77, var78, 2.4F * var17, rad(1.2F * var17), var61);
-      Gfx.round(var0, var81, var77, var78 * barAnim, 2.4F * var17, rad(1.2F * var17), var36);
-      Gfx.round(var0, var81 + var78 * barAnim - 2.0F * var17, var77 - 0.8F * var17, 4.0F * var17, 4.0F * var17, rad(2.0F * var17), var33 ? var37 : var36);
-      SEEK[0] = var81;
+      Gfx.round(var0, var80, var77, var78, 2.4F * var17, rad(1.2F * var17), var61);
+      Gfx.round(var0, var80, var77, var78 * barAnim, 2.4F * var17, rad(1.2F * var17), var36);
+      Gfx.round(var0, var80 + var78 * barAnim - 2.0F * var17, var77 - 0.8F * var17, 4.0F * var17, 4.0F * var17, rad(2.0F * var17), var33 ? var37 : var36);
+      SEEK[0] = var80;
       SEEK[1] = var77 - 4.0F * var17;
       SEEK[2] = var78;
       SEEK[3] = 10.0F * var17;
@@ -783,47 +782,47 @@ public final class ExtraHud {
          drawSurface(var0, var30, var62, var20, var28, var38, var17);
          boolean var76 = var1.hudColorMode == 0 || CoverArt.vivid() == 0;
          int var75 = var36;
-         int var74 = var33 && var76 ? ThemeRenderer.getOnAccentText() : onColor(var75);
-         int var83 = var15.repeat();
+         int var74 = var33 && var76 ? ThemeRenderer.getOnAccentText() : onColor(var36);
+         int var82 = var15.repeat();
 
          for (int var73 = 0; var73 < 4; var73++) {
             float var66 = var30 + 8.0F * var17 + var73 * 18.0F * var17;
             float var67 = var62 + 2.0F * var17;
             float var71 = 16.0F * var17;
             boolean var68 = var3 >= var66 && var3 < var66 + var71 && var5 >= var67 && var5 < var67 + var71;
-            boolean var88 = var73 == 3 && var83 != 0;
-            if (var68 || var73 == 1 || var88) {
-               int var84 = var73 == 1 ? var75 : (var88 ? Col.alpha(var36, 0.28F) : (var33 ? ThemeRenderer.getSurfaceHoverBg() : 822083583));
-               Gfx.round(var0, var66, var67, var71, var71, rad(8.0F * var17), var84);
+            boolean var87 = var73 == 3 && var82 != 0;
+            if (var68 || var73 == 1 || var87) {
+               int var83 = var73 == 1 ? var75 : (var87 ? Col.alpha(var36, 0.28F) : (var33 ? ThemeRenderer.getSurfaceHoverBg() : 822083583));
+               Gfx.round(var0, var66, var67, var71, var71, rad(8.0F * var17), var83);
                if (var33 && var35 && var73 == 1) {
                   Gfx.roundOutline(var0, var66, var67, var71, var71, rad(8.0F * var17), 0.6F, ThemeRenderer.getReGlassCardRimTL(true));
                }
             }
 
-            int var85 = var73 == 1 ? var74 : (var88 ? var36 : ThemeRenderer.getTextPrimary());
-            String var70 = var73 == 0 ? "prev" : (var73 == 1 ? (var56 ? "pause" : "play") : (var73 == 2 ? "next" : (var83 == 1 ? "repeat_one" : "repeat")));
-            Icons.draw(var0, var70, var66 + var71 / 2.0F, var67 + var71 / 2.0F, 7.0F * var17, var85);
+            int var84 = var73 == 1 ? var74 : (var87 ? var36 : ThemeRenderer.getTextPrimary());
+            String var70 = var73 == 0 ? "prev" : (var73 == 1 ? (var56 ? "pause" : "play") : (var73 == 2 ? "next" : (var82 == 1 ? "repeat_one" : "repeat")));
+            Icons.draw(var0, var70, var66 + var71 / 2.0F, var67 + var71 / 2.0F, 7.0F * var17, var84);
             BTN[var73][0] = var66;
             BTN[var73][1] = var67;
             BTN[var73][2] = var71;
             BTN[var73][3] = var71;
          }
 
-         float var86 = var30 + 8.0F * var17 + 72.0F * var17 + 6.0F * var17;
-         float var89 = var30 + var20 - 10.0F * var17 - var86;
-         float var91 = var62 + var28 / 2.0F - 1.2F * var17;
-         Icons.draw(var0, "volume", var86 + 4.0F * var17, var91 + 1.2F * var17, 6.0F * var17, ThemeRenderer.getTextMuted());
+         float var85 = var30 + 8.0F * var17 + 72.0F * var17 + 6.0F * var17;
+         float var88 = var30 + var20 - 10.0F * var17 - var85;
+         float var90 = var62 + var28 / 2.0F - 1.2F * var17;
+         Icons.draw(var0, "volume", var85 + 4.0F * var17, var90 + 1.2F * var17, 6.0F * var17, ThemeRenderer.getTextMuted());
          float var72 = AppVolume.get();
-         float var87;
-         float var90;
-         Gfx.round(var0, var87 = var86 + 11.0F * var17, var91, var90 = var89 - 11.0F * var17, 2.4F * var17, rad(1.2F * var17), var61);
+         float var86;
+         float var89;
+         Gfx.round(var0, var86 = var85 + 11.0F * var17, var90, var89 = var88 - 11.0F * var17, 2.4F * var17, rad(1.2F * var17), var61);
          if (var72 >= 0.0F) {
-            Gfx.round(var0, var87, var91, var90 * var72, 2.4F * var17, rad(1.2F * var17), var36);
+            Gfx.round(var0, var86, var90, var89 * var72, 2.4F * var17, rad(1.2F * var17), var36);
          }
 
-         VOL[0] = var87;
-         VOL[1] = var91 - 5.0F * var17;
-         VOL[2] = var90;
+         VOL[0] = var86;
+         VOL[1] = var90 - 5.0F * var17;
+         VOL[2] = var89;
          VOL[3] = 12.0F * var17;
       }
    }
@@ -838,7 +837,7 @@ public final class ExtraHud {
    }
 
    private static String Ui_tr(String var0) {
-      return class_1074.method_4662(var0, NO_ARGS);
+      return I18n.get(var0, NO_ARGS);
    }
 
    public static boolean press(double var0, double var2, int var4) {
@@ -893,8 +892,8 @@ public final class ExtraHud {
             }
 
             if (BOX_STREAM_GEAR[2] > 1.0F && Gfx_inside(var0, var2, BOX_STREAM_GEAR)) {
-               class_310 var12 = class_310.method_1551();
-               var12.method_1507(new DynamicNotchStreamScreen());
+               Minecraft var12 = Minecraft.getInstance();
+               var12.setScreen(new DynamicNotchStreamScreen());
                UiSounds.play(UiSounds.CLICK, 1.08F);
                return true;
             }
@@ -902,23 +901,23 @@ public final class ExtraHud {
 
          if (CornerLzBadge.handleClick(var0, var2, var4)) {
             return true;
-         }
+         } else {
+            boolean var11 = Minecraft.getInstance().screen instanceof HudEditorScreen;
 
-         boolean var11 = class_310.method_1551().field_1755 instanceof HudEditorScreen;
-
-         for (int var8 = 9; var8 >= 0; var8--) {
-            if (var8 < 3 || var8 > 5 || var5.streamBridgeEnabled || var11) {
-               float[] var9 = boxAt(var8);
-               if (!(var9[2] <= 1.0F) && !(var9[3] <= 1.0F) && (on(var5, var8) || var11) && Gfx_inside(var0, var2, var9)) {
-                  dragging = var8;
-                  grabX = var0 - var9[0];
-                  grabY = var2 - var9[1];
-                  return true;
+            for (int var8 = 9; var8 >= 0; var8--) {
+               if (var8 < 3 || var8 > 5 || var5.streamBridgeEnabled || var11) {
+                  float[] var9 = boxAt(var8);
+                  if (!(var9[2] <= 1.0F) && !(var9[3] <= 1.0F) && (on(var5, var8) || var11) && Gfx_inside(var0, var2, var9)) {
+                     dragging = var8;
+                     grabX = var0 - var9[0];
+                     grabY = var2 - var9[1];
+                     return true;
+                  }
                }
             }
-         }
 
-         return false;
+            return false;
+         }
       } else {
          return false;
       }
@@ -928,69 +927,67 @@ public final class ExtraHud {
       if (volDrag) {
          AppVolume.set((float)Math.max(0.0, Math.min(1.0, (var0 - VOL[0]) / VOL[2])));
          return true;
-      }
-
-      if (dragging < 0) {
+      } else if (dragging < 0) {
          return false;
-      }
+      } else {
+         Minecraft var4 = Minecraft.getInstance();
+         float var5 = var4.getWindow().getGuiScaledWidth();
+         float var6 = var4.getWindow().getGuiScaledHeight();
+         float[] var7 = boxAt(dragging);
+         double var8 = var0 - grabX;
+         double var10 = var2 - grabY;
+         if (Math.abs(var8 + var7[2] / 2.0F - var5 / 2.0F) < 5.0) {
+            var8 = var5 / 2.0F - var7[2] / 2.0F;
+         }
 
-      class_310 var4 = class_310.method_1551();
-      float var5 = var4.method_22683().method_4486();
-      float var6 = var4.method_22683().method_4502();
-      float[] var7 = boxAt(dragging);
-      double var8 = var0 - grabX;
-      double var10 = var2 - grabY;
-      if (Math.abs(var8 + var7[2] / 2.0F - var5 / 2.0F) < 5.0) {
-         var8 = var5 / 2.0F - var7[2] / 2.0F;
-      }
+         float var12 = (float)Math.max(0.0, Math.min(1.0, var8 / var5));
+         float var13 = (float)Math.max(0.0, Math.min(1.0, var10 / var6));
+         LZConfig var14 = ConfigManager.get();
+         switch (dragging) {
+            case 0:
+               var14.keysX = var12;
+               var14.keysY = var13;
+               break;
+            case 1:
+               var14.cpsX = var12;
+               var14.cpsY = var13;
+               break;
+            case 2:
+               var14.playerX = var12;
+               var14.playerY = var13;
+               break;
+            case 3:
+               var14.streamChatX = var12;
+               var14.streamChatY = var13;
+               break;
+            case 4:
+               var14.streamAlertX = var12;
+               var14.streamAlertY = var13;
+               break;
+            case 5:
+               var14.streamRequesterX = var12;
+               var14.streamRequesterY = var13;
+               break;
+            case 6:
+            default:
+               var14.extraHudX = var12;
+               var14.extraHudY = var13;
+               break;
+            case 7:
+               var14.extraHudStatusX = var12;
+               var14.extraHudStatusY = var13;
+               break;
+            case 8:
+               var14.extraHudArmorX = var12;
+               var14.extraHudArmorY = var13;
+               break;
+            case 9:
+               var14.lzBadgeX = var12;
+               var14.lzBadgeY = var13;
+         }
 
-      float var12 = (float)Math.max(0.0, Math.min(1.0, var8 / var5));
-      float var13 = (float)Math.max(0.0, Math.min(1.0, var10 / var6));
-      LZConfig var14 = ConfigManager.get();
-      switch (dragging) {
-         case 0:
-            var14.keysX = var12;
-            var14.keysY = var13;
-            break;
-         case 1:
-            var14.cpsX = var12;
-            var14.cpsY = var13;
-            break;
-         case 2:
-            var14.playerX = var12;
-            var14.playerY = var13;
-            break;
-         case 3:
-            var14.streamChatX = var12;
-            var14.streamChatY = var13;
-            break;
-         case 4:
-            var14.streamAlertX = var12;
-            var14.streamAlertY = var13;
-            break;
-         case 5:
-            var14.streamRequesterX = var12;
-            var14.streamRequesterY = var13;
-            break;
-         case 6:
-         default:
-            var14.extraHudX = var12;
-            var14.extraHudY = var13;
-            break;
-         case 7:
-            var14.extraHudStatusX = var12;
-            var14.extraHudStatusY = var13;
-            break;
-         case 8:
-            var14.extraHudArmorX = var12;
-            var14.extraHudArmorY = var13;
-            break;
-         case 9:
-            var14.lzBadgeX = var12;
-            var14.lzBadgeY = var13;
+         return true;
       }
-
-      return true;
    }
 
    public static boolean release() {
@@ -1006,7 +1003,7 @@ public final class ExtraHud {
 
    public static boolean scroll(double var0, double var2, double var4) {
       LZConfig var6 = ConfigManager.get();
-      boolean var7 = class_310.method_1551().field_1755 instanceof HudEditorScreen;
+      boolean var7 = Minecraft.getInstance().screen instanceof HudEditorScreen;
 
       for (int var8 = 8; var8 >= 0; var8--) {
          float[] var9 = boxAt(var8);
@@ -1080,15 +1077,14 @@ public final class ExtraHud {
       ScreenEvents.AFTER_INIT
          .register(
             (AfterInit)(var0, var1, var2, var3) -> {
-               if (var1 instanceof class_433) {
+               if (var1 instanceof PauseScreen) {
                   ScreenEvents.afterRender(var1)
                      .register((AfterRender)(var0x, var1x, var2x, var3x, var4) -> CornerLzBadge.renderPauseOverlay(var1x, var2x, var3x));
                   ScreenMouseEvents.allowMouseClick(var1)
-                     .register((AllowMouseClick)(var0x, var1x) -> !CornerLzBadge.handleClick(var1x.comp_4798(), var1x.comp_4799(), var1x.method_74245()));
-               } else if (var1 instanceof class_408) {
-                  ScreenMouseEvents.allowMouseClick(var1)
-                     .register((AllowMouseClick)(var0x, var1x) -> !press(var1x.comp_4798(), var1x.comp_4799(), var1x.method_74245()));
-                  ScreenMouseEvents.allowMouseDrag(var1).register((AllowMouseDrag)(var0x, var1x, var2x, var4) -> !drag(var1x.comp_4798(), var1x.comp_4799()));
+                     .register((AllowMouseClick)(var0x, var1x) -> !CornerLzBadge.handleClick(var1x.x(), var1x.y(), var1x.button()));
+               } else if (var1 instanceof ChatScreen) {
+                  ScreenMouseEvents.allowMouseClick(var1).register((AllowMouseClick)(var0x, var1x) -> !press(var1x.x(), var1x.y(), var1x.button()));
+                  ScreenMouseEvents.allowMouseDrag(var1).register((AllowMouseDrag)(var0x, var1x, var2x, var4) -> !drag(var1x.x(), var1x.y()));
                   ScreenMouseEvents.allowMouseRelease(var1).register((AllowMouseRelease)(var0x, var1x) -> !release());
                   ScreenMouseEvents.allowMouseScroll(var1).register((AllowMouseScroll)(var0x, var1x, var3x, var5, var7) -> !scroll(var1x, var3x, var7));
                }

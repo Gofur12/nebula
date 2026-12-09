@@ -110,7 +110,7 @@ public final class NowPlaying {
       }
    }
 
-   public enum LyricsState {
+   public static enum LyricsState {
       NONE,
       LOADING,
       SYNCED,

@@ -6,21 +6,21 @@ import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Col;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.class_10799;
-import net.minecraft.class_2960;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public final class Icons {
-   private static final Map<String, class_2960> CACHE = new HashMap<>();
+   private static final Map<String, Identifier> CACHE = new HashMap<>();
 
    private Icons() {
    }
 
-   private static class_2960 tex(String var0) {
+   private static Identifier tex(String var0) {
       return CACHE.computeIfAbsent(var0, var0x -> LyricsZymu.id("textures/gui/icons/" + var0x + ".png"));
    }
 
-   public static void draw(class_332 var0, String var1, float var2, float var3, float var4, int var5) {
+   public static void draw(GuiGraphics var0, String var1, float var2, float var3, float var4, int var5) {
       if (Col.a(var5) >= 4) {
          if ("stream".equals(var1)) {
             drawStreamVector(var0, var2, var3, var4, var5);
@@ -35,29 +35,29 @@ public final class Icons {
          } else {
             float var8 = Gfx.scale();
             int var9 = Math.max(1, Math.round(var4 * var8));
-            class_2960 var10 = tex(var1);
+            Identifier var10 = tex(var1);
             int var6;
             if (!Gfx.isUltraPerf()
                && ThemeRenderer.isGlassTheme()
                && (var5 >> 16 & 0xFF) + (var5 >> 8 & 0xFF) + (var5 & 0xFF) > 270
                && Col.a(var6 = Col.alpha(1426063360, Col.a(var5) / 255.0F)) >= 4) {
-               var0.method_51448().pushMatrix();
-               var0.method_51448().translate(var2 + 0.45F, var3 + 0.55F);
-               var0.method_51448().scale(1.0F / var8, 1.0F / var8);
-               var0.method_25293(class_10799.field_56883, var10, -var9 / 2, -var9 / 2, 0.0F, 0.0F, var9, var9, 64, 64, 64, 64, var6);
-               var0.method_51448().popMatrix();
+               var0.pose().pushMatrix();
+               var0.pose().translate(var2 + 0.45F, var3 + 0.55F);
+               var0.pose().scale(1.0F / var8, 1.0F / var8);
+               var0.blit(RenderPipelines.GUI_TEXTURED, var10, -var9 / 2, -var9 / 2, 0.0F, 0.0F, var9, var9, 64, 64, 64, 64, var6);
+               var0.pose().popMatrix();
             }
 
-            var0.method_51448().pushMatrix();
-            var0.method_51448().translate(var2, var3);
-            var0.method_51448().scale(1.0F / var8, 1.0F / var8);
-            var0.method_25293(class_10799.field_56883, var10, -var9 / 2, -var9 / 2, 0.0F, 0.0F, var9, var9, 64, 64, 64, 64, var5);
-            var0.method_51448().popMatrix();
+            var0.pose().pushMatrix();
+            var0.pose().translate(var2, var3);
+            var0.pose().scale(1.0F / var8, 1.0F / var8);
+            var0.blit(RenderPipelines.GUI_TEXTURED, var10, -var9 / 2, -var9 / 2, 0.0F, 0.0F, var9, var9, 64, 64, 64, 64, var5);
+            var0.pose().popMatrix();
          }
       }
    }
 
-   private static void drawKeyVector(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawKeyVector(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = Math.max(0.85F, var3 * 0.115F);
       float var6 = Math.max(1.8F, var3 * 0.22F);
       float var7 = var1 - var3 * 0.24F;
@@ -69,7 +69,7 @@ public final class Icons {
       Gfx.line(var0, var9, var2, var9, var2 + var3 * 0.22F, var5, var4);
    }
 
-   private static void drawEyeVector(class_332 var0, float var1, float var2, float var3, int var4, boolean var5) {
+   private static void drawEyeVector(GuiGraphics var0, float var1, float var2, float var3, int var4, boolean var5) {
       float var6 = Math.max(0.8F, var3 * 0.11F);
       float var7 = Math.max(3.2F, var3 * 0.46F);
       float var8 = Math.max(1.8F, var3 * 0.26F);
@@ -84,7 +84,7 @@ public final class Icons {
       }
    }
 
-   private static void drawExtraHudVector(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawExtraHudVector(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = Math.max(7.0F, var3 * 0.96F);
       float var6 = Math.max(6.5F, var3 * 0.86F);
       float var7 = var1 - var5 * 0.5F;
@@ -97,7 +97,7 @@ public final class Icons {
       Gfx.round(var0, var7 + var5 * 0.18F, var8 + var6 * 0.72F, var5 * 0.64F, Math.max(1.1F, var9 * 1.25F), 0.5F, var4);
    }
 
-   private static void drawStreamVector(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawStreamVector(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = Math.max(3.5F, var3 * 0.5F);
       float var6 = Math.max(0.85F, var3 * 0.11F);
       int var7 = Col.alpha(var4, Col.a(var4) / 255.0F * 0.85F);

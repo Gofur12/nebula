@@ -2,39 +2,45 @@ package Dev.lyricszymu.mixin;
 
 import Dev.lyricszymu.gui.ZymuMenuRenderer;
 import Dev.lyricszymu.gui.theme.ZymuVanillaThemeRenderer;
-import net.minecraft.class_332;
-import net.minecraft.class_342;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(class_342.class)
+@Mixin({EditBox.class})
 public abstract class ZymuTextFieldMixin {
    @Shadow
    private boolean field_2095;
    private boolean lyricszymu$savedDrawsBg;
    private boolean lyricszymu$overrodeBg;
 
-   @Inject(method = "method_48579", at = @At("HEAD"), require = 0)
-   private void lyricszymu$preRenderTextField(class_332 var1, int var2, int var3, float var4, CallbackInfo var5) {
-      class_342 var6 = (class_342)this;
+   @Inject(
+      method = {"method_48579"},
+      at = {@At("HEAD")},
+      require = 0
+   )
+   private void lyricszymu$preRenderTextField(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
+      EditBox var6 = (EditBox)this;
       this.lyricszymu$overrodeBg = false;
-      if (var6.field_22764 && ZymuMenuRenderer.shouldStyleTextField(var6)) {
+      if (var6.visible && ZymuMenuRenderer.shouldStyleTextField(var6)) {
          if (this.field_2095) {
             this.lyricszymu$savedDrawsBg = true;
             this.lyricszymu$overrodeBg = true;
             this.field_2095 = false;
-            ZymuVanillaThemeRenderer.renderTextFieldBg(
-               var1, var6.method_46426(), var6.method_46427(), var6.method_25368(), var6.method_25364(), var6.method_25370(), var6.method_20316()
-            );
+            ZymuVanillaThemeRenderer.renderTextFieldBg(var1, var6.getX(), var6.getY(), var6.getWidth(), var6.getHeight(), var6.isFocused(), var6.isEditable());
          }
       }
    }
 
-   @Inject(method = "method_48579", at = @At("RETURN"), require = 0)
-   private void lyricszymu$postRenderTextField(class_332 var1, int var2, int var3, float var4, CallbackInfo var5) {
+   @Inject(
+      method = {"method_48579"},
+      at = {@At("RETURN")},
+      require = 0
+   )
+   private void lyricszymu$postRenderTextField(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
       if (this.lyricszymu$overrodeBg) {
          this.field_2095 = this.lyricszymu$savedDrawsBg;
          this.lyricszymu$overrodeBg = false;

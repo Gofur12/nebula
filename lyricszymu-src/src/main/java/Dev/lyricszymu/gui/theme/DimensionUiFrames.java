@@ -5,11 +5,11 @@ import Dev.lyricszymu.gui.Ui;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_1937;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_5321;
-import net.minecraft.class_638;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
 
 public final class DimensionUiFrames {
    public static final int OW_BG_TOP = -569368038;
@@ -44,29 +44,27 @@ public final class DimensionUiFrames {
    public static LZConfig.UiFrameTheme resolveActive(LZConfig.UiFrameTheme var0) {
       if (var0 == null || var0 == LZConfig.UiFrameTheme.DEFAULT) {
          return LZConfig.UiFrameTheme.DEFAULT;
-      }
-
-      if (var0 != LZConfig.UiFrameTheme.AUTO) {
+      } else if (var0 != LZConfig.UiFrameTheme.AUTO) {
          return var0;
-      }
+      } else {
+         try {
+            Minecraft var1 = Minecraft.getInstance();
+            ClientLevel var2 = var1 != null ? var1.level : null;
+            if (var2 != null) {
+               ResourceKey var3 = var2.dimension();
+               if (var3 == Level.NETHER) {
+                  return LZConfig.UiFrameTheme.NETHER;
+               }
 
-      try {
-         class_310 var1 = class_310.method_1551();
-         class_638 var2 = var1 != null ? var1.field_1687 : null;
-         if (var2 != null) {
-            class_5321 var3 = var2.method_27983();
-            if (var3 == class_1937.field_25180) {
-               return LZConfig.UiFrameTheme.NETHER;
+               if (var3 == Level.END) {
+                  return LZConfig.UiFrameTheme.END;
+               }
             }
-
-            if (var3 == class_1937.field_25181) {
-               return LZConfig.UiFrameTheme.END;
-            }
+         } catch (Throwable var4) {
          }
-      } catch (Throwable var4) {
-      }
 
-      return LZConfig.UiFrameTheme.OVERWORLD;
+         return LZConfig.UiFrameTheme.OVERWORLD;
+      }
    }
 
    public static String label(LZConfig.UiFrameTheme var0) {
@@ -110,7 +108,7 @@ public final class DimensionUiFrames {
    }
 
    public static void drawFramedBox(
-      class_332 var0,
+      GuiGraphics var0,
       LZConfig.UiFrameTheme var1,
       float var2,
       float var3,
@@ -204,7 +202,7 @@ public final class DimensionUiFrames {
    }
 
    public static void drawFrameOverlay(
-      class_332 var0,
+      GuiGraphics var0,
       LZConfig.UiFrameTheme var1,
       float var2,
       float var3,
@@ -272,7 +270,7 @@ public final class DimensionUiFrames {
    }
 
    private static void drawDecorations(
-      class_332 var0,
+      GuiGraphics var0,
       LZConfig.UiFrameTheme var1,
       float var2,
       float var3,
@@ -322,7 +320,7 @@ public final class DimensionUiFrames {
    }
 
    private static void drawOverworldOrnaments(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
+      GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
    ) {
       float var10 = Math.max(3.5F * var6, Math.min(var3 * 0.18F, var5 * 0.72F + 2.5F * var6));
       float var11 = var3 - var10 * 2.0F;
@@ -352,7 +350,7 @@ public final class DimensionUiFrames {
    }
 
    private static void drawNetherOrnaments(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
+      GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
    ) {
       float var10 = Math.max(1.0F, (var9 ? 1.5F : 1.15F) * var6);
       float var11 = Math.min(var9 ? 12.0F * var6 : 7.0F * var6, Math.min(var3 * 0.18F, var4 * 0.34F));
@@ -394,7 +392,7 @@ public final class DimensionUiFrames {
    }
 
    private static void drawEndOrnaments(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
+      GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9
    ) {
       float var10 = Math.max(1.6F, (var9 ? 2.8F : 2.0F) * var6);
       float var11 = Math.max(0.9F, var10 * 0.52F);
@@ -432,13 +430,13 @@ public final class DimensionUiFrames {
       }
    }
 
-   private static void drawCrystalCorner(class_332 var0, float var1, float var2, float var3, float var4, int var5, int var6) {
+   private static void drawCrystalCorner(GuiGraphics var0, float var1, float var2, float var3, float var4, int var5, int var6) {
       Gfx.rect(var0, var1, var2, var3, var3, var5);
       float var7 = (var3 - var4) * 0.5F;
       Gfx.rect(var0, var1 + var7, var2 + var7, var4, var4, var6);
    }
 
-   public static void drawSettingsPreview(class_332 var0, LZConfig.UiFrameTheme var1, String var2, float var3, float var4, float var5, float var6, float var7) {
+   public static void drawSettingsPreview(GuiGraphics var0, LZConfig.UiFrameTheme var1, String var2, float var3, float var4, float var5, float var6, float var7) {
       if (var0 != null && !(var5 < 24.0F) && !(var6 < 18.0F) && !(var7 <= 0.02F)) {
          LZConfig.UiFrameTheme var8 = resolveActive(var1);
          float var9 = ThemeRenderer.radius(8.0F, 2.5F);

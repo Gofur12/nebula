@@ -319,7 +319,7 @@ public final class MobileBridgeBackend implements MediaBackend {
 
    private void startPoller() {
       this.pollThread = new Thread(() -> {
-         byte var1 = 0;
+         int var1 = 0;
 
          while (!this.closed) {
             boolean var2 = false;
@@ -346,7 +346,7 @@ public final class MobileBridgeBackend implements MediaBackend {
                }
             }
 
-            var1 = (byte)(var2 ? 0 : Math.min(4, var1 + 1));
+            var1 = var2 ? 0 : Math.min(4, var1 + 1);
             long var11 = this.pollIntervalMs + var1 * 750L;
 
             try {
@@ -416,63 +416,63 @@ public final class MobileBridgeBackend implements MediaBackend {
          this.activeSourceApp = var6.sourceApp;
          this.status = var6.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
          return var6;
-      }
-
-      MobileBridgeBackend.TrackPayload var7 = this.bestPayload();
-      Track var8 = SpotifyWeb.connected() ? SpotifyWeb.nowPlaying() : null;
-      boolean var5 = var8 != null && !var8.isEmpty() && (var7 == null || var1 == LZConfig.Source.SPOTIFY || isSpotifySource(var7.sourceRaw) || var8.playing);
-      if (var5) {
-         this.activeSourceApp = "Spotify";
-         String var17 = SpotifyWeb.coverUrl();
-         if (var17 != null && !var17.isBlank()) {
-            this.activeCoverUrl = var17;
-         }
-
-         this.status = var8.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
-         return var8;
       } else {
-         if (var7 == null) {
+         MobileBridgeBackend.TrackPayload var7 = this.bestPayload();
+         Track var8 = SpotifyWeb.connected() ? SpotifyWeb.nowPlaying() : null;
+         boolean var5 = var8 != null && !var8.isEmpty() && (var7 == null || var1 == LZConfig.Source.SPOTIFY || isSpotifySource(var7.sourceRaw) || var8.playing);
+         if (var5) {
+            this.activeSourceApp = "Spotify";
+            String var17 = SpotifyWeb.coverUrl();
+            if (var17 != null && !var17.isBlank()) {
+               this.activeCoverUrl = var17;
+            }
+
+            this.status = var8.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
+            return var8;
+         } else if (var7 == null) {
             this.status = "lyricszymu.status.searching";
             this.activeSourceApp = "";
             return null;
-         }
-
-         String var4;
-         this.activeSourceApp = var4 = normalizeSourceApp(var7.sourceRaw, var1);
-         if (var7.coverUrl != null && !var7.coverUrl.isBlank()) {
-            this.activeCoverUrl = var7.coverUrl;
-         }
-
-         String var10 = var7.title;
-         String var11 = var7.artist;
-         if (!"Spotify".equals(var4)
-            && (var11.isBlank() || var11.equalsIgnoreCase("YouTube Music") || var11.equalsIgnoreCase("YouTube") || var11.equalsIgnoreCase("Unknown Artist"))) {
-            String[] var12 = TitleCleaner.splitYoutube(var10, var11);
-            if (!var12[0].isBlank()) {
-               var11 = var12[0];
+         } else {
+            String var4;
+            this.activeSourceApp = var4 = normalizeSourceApp(var7.sourceRaw, var1);
+            if (var7.coverUrl != null && !var7.coverUrl.isBlank()) {
+               this.activeCoverUrl = var7.coverUrl;
             }
 
-            if (!var12[1].isBlank()) {
-               var10 = var12[1];
+            String var10 = var7.title;
+            String var11 = var7.artist;
+            if (!"Spotify".equals(var4)
+               && (var11.isBlank() || var11.equalsIgnoreCase("YouTube Music") || var11.equalsIgnoreCase("YouTube") || var11.equalsIgnoreCase("Unknown Artist"))
+               )
+             {
+               String[] var12 = TitleCleaner.splitYoutube(var10, var11);
+               if (!var12[0].isBlank()) {
+                  var11 = var12[0];
+               }
+
+               if (!var12[1].isBlank()) {
+                  var10 = var12[1];
+               }
             }
-         }
 
-         long var18 = var7.positionMs;
-         if (var7.playing) {
-            long var2 = var7.updatedAtMs > 0L ? var7.updatedAtMs : var7.receivedAtMs;
-            long var14 = System.currentTimeMillis() - var2;
-            if (var14 > 0L && var14 < 21600000L) {
-               var18 += var14;
+            long var18 = var7.positionMs;
+            if (var7.playing) {
+               long var2 = var7.updatedAtMs > 0L ? var7.updatedAtMs : var7.receivedAtMs;
+               long var14 = System.currentTimeMillis() - var2;
+               if (var14 > 0L && var14 < 21600000L) {
+                  var18 += var14;
+               }
             }
-         }
 
-         if (var7.durationMs > 0L) {
-            var18 = Math.min(var18, var7.durationMs);
-         }
+            if (var7.durationMs > 0L) {
+               var18 = Math.min(var18, var7.durationMs);
+            }
 
-         long var16 = var7.updatedAtMs > 0L ? var7.updatedAtMs : var7.receivedAtMs;
-         this.status = var7.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
-         return new Track(var10, var11, var7.album, var7.durationMs, var18, var7.playing, var4, var7.positionMs, var16, System.nanoTime());
+            long var16 = var7.updatedAtMs > 0L ? var7.updatedAtMs : var7.receivedAtMs;
+            this.status = var7.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
+            return new Track(var10, var11, var7.album, var7.durationMs, var18, var7.playing, var4, var7.positionMs, var16, System.nanoTime());
+         }
       }
    }
 
@@ -481,46 +481,44 @@ public final class MobileBridgeBackend implements MediaBackend {
       byte[] var1;
       if (NativeAudioPlayer.get().isActive() && (var1 = NativeAudioPlayer.get().coverBytes()) != null && var1.length > 0) {
          return var1;
-      }
-
-      String var2 = this.activeCoverUrl;
-      if (var2 == null || var2.isBlank()) {
-         var2 = SpotifyWeb.coverUrl();
-      }
-
-      if (var2 == null || var2.isBlank()) {
-         return null;
-      }
-
-      if (var2.equals(this.cachedCoverUrl) && this.cachedCoverBytes != null) {
-         return this.cachedCoverBytes;
-      }
-
-      byte[] var3 = null;
-
-      try {
-         if (var2.startsWith("data:image/")) {
-            int var4 = var2.indexOf(44);
-            if (var4 > 0) {
-               var3 = Base64.getDecoder().decode(var2.substring(var4 + 1));
-            }
-         } else if (!var2.startsWith("http://") && !var2.startsWith("https://")) {
-            Path var6 = Paths.get(var2);
-            if (Files.exists(var6) && Files.size(var6) <= 4194304L) {
-               var3 = Files.readAllBytes(var6);
-            }
-         } else {
-            var3 = httpGetBytes(var2, 5000);
-         }
-      } catch (Throwable var5) {
-      }
-
-      if (var3 != null && var3.length > 0 && var3.length <= 4194304) {
-         this.cachedCoverUrl = var2;
-         this.cachedCoverBytes = var3;
-         return var3;
       } else {
-         return null;
+         String var2 = this.activeCoverUrl;
+         if (var2 == null || var2.isBlank()) {
+            var2 = SpotifyWeb.coverUrl();
+         }
+
+         if (var2 == null || var2.isBlank()) {
+            return null;
+         } else if (var2.equals(this.cachedCoverUrl) && this.cachedCoverBytes != null) {
+            return this.cachedCoverBytes;
+         } else {
+            byte[] var3 = null;
+
+            try {
+               if (var2.startsWith("data:image/")) {
+                  int var4 = var2.indexOf(44);
+                  if (var4 > 0) {
+                     var3 = Base64.getDecoder().decode(var2.substring(var4 + 1));
+                  }
+               } else if (!var2.startsWith("http://") && !var2.startsWith("https://")) {
+                  Path var6 = Paths.get(var2);
+                  if (Files.exists(var6) && Files.size(var6) <= 4194304L) {
+                     var3 = Files.readAllBytes(var6);
+                  }
+               } else {
+                  var3 = httpGetBytes(var2, 5000);
+               }
+            } catch (Throwable var5) {
+            }
+
+            if (var3 != null && var3.length > 0 && var3.length <= 4194304) {
+               this.cachedCoverUrl = var2;
+               this.cachedCoverBytes = var3;
+               return var3;
+            } else {
+               return null;
+            }
+         }
       }
    }
 
@@ -635,29 +633,29 @@ public final class MobileBridgeBackend implements MediaBackend {
       String var4 = sanitizeField(firstNonBlank((String)var0.get("title"), (String)var0.get("track"), (String)var0.get("trackName"), ""));
       if (var4.isBlank()) {
          return null;
-      }
+      } else {
+         MobileBridgeBackend.TrackPayload var5 = new MobileBridgeBackend.TrackPayload();
+         var5.title = var4;
+         var5.artist = sanitizeField(firstNonBlank((String)var0.get("artist"), (String)var0.get("artistName"), (String)var0.get("text"), ""));
+         var5.album = sanitizeField(firstNonBlank((String)var0.get("album"), (String)var0.get("albumName"), ""));
+         var5.sourceRaw = sanitizeField(
+            firstNonBlank((String)var0.get("source"), (String)var0.get("sourceApp"), (String)var0.get("app"), (String)var0.get("package"), "mobile")
+         );
+         var5.coverUrl = sanitizeField(firstNonBlank((String)var0.get("cover"), (String)var0.get("albumArt"), (String)var0.get("coverUrl"), ""));
+         var5.durationMs = parseTimeToMs(firstNonBlank((String)var0.get("durationMs"), (String)var0.get("duration"), (String)var0.get("dur"), "0"), false);
+         var5.positionMs = parseTimeToMs(firstNonBlank((String)var0.get("positionMs"), (String)var0.get("pos"), (String)var0.get("currentTime"), "0"), false);
+         String var6 = firstNonBlank((String)var0.get("playing"), (String)var0.get("isPlaying"), "true").toLowerCase(Locale.ROOT);
+         var5.playing = !"false".equals(var6) && !"0".equals(var6) && !"paused".equals(var6);
+         long var2;
+         var5.updatedAtMs = var2 = System.currentTimeMillis();
+         var5.receivedAtMs = var2;
+         var5.receivedMonoNs = System.nanoTime();
+         if (var1 != null && var5.title.equals(var1.title) && var5.artist.equals(var1.artist) && var5.durationMs == 0L) {
+            var5.durationMs = var1.durationMs;
+         }
 
-      MobileBridgeBackend.TrackPayload var5 = new MobileBridgeBackend.TrackPayload();
-      var5.title = var4;
-      var5.artist = sanitizeField(firstNonBlank((String)var0.get("artist"), (String)var0.get("artistName"), (String)var0.get("text"), ""));
-      var5.album = sanitizeField(firstNonBlank((String)var0.get("album"), (String)var0.get("albumName"), ""));
-      var5.sourceRaw = sanitizeField(
-         firstNonBlank((String)var0.get("source"), (String)var0.get("sourceApp"), (String)var0.get("app"), (String)var0.get("package"), "mobile")
-      );
-      var5.coverUrl = sanitizeField(firstNonBlank((String)var0.get("cover"), (String)var0.get("albumArt"), (String)var0.get("coverUrl"), ""));
-      var5.durationMs = parseTimeToMs(firstNonBlank((String)var0.get("durationMs"), (String)var0.get("duration"), (String)var0.get("dur"), "0"), false);
-      var5.positionMs = parseTimeToMs(firstNonBlank((String)var0.get("positionMs"), (String)var0.get("pos"), (String)var0.get("currentTime"), "0"), false);
-      String var6 = firstNonBlank((String)var0.get("playing"), (String)var0.get("isPlaying"), "true").toLowerCase(Locale.ROOT);
-      var5.playing = !"false".equals(var6) && !"0".equals(var6) && !"paused".equals(var6);
-      long var2;
-      var5.updatedAtMs = var2 = System.currentTimeMillis();
-      var5.receivedAtMs = var2;
-      var5.receivedMonoNs = System.nanoTime();
-      if (var1 != null && var5.title.equals(var1.title) && var5.artist.equals(var1.artist) && var5.durationMs == 0L) {
-         var5.durationMs = var1.durationMs;
+         return var5;
       }
-
-      return var5;
    }
 
    private static MobileBridgeBackend.TrackPayload parseJsonPayload(String var0) {
@@ -666,52 +664,52 @@ public final class MobileBridgeBackend implements MediaBackend {
             JsonElement var6 = JsonParser.parseString(var0);
             if (!var6.isJsonObject()) {
                return null;
-            }
+            } else {
+               JsonObject var7 = var6.getAsJsonObject();
+               if (var7.has("state") && var7.get("state").isJsonObject()) {
+                  var7 = var7.getAsJsonObject("state");
+               }
 
-            JsonObject var7 = var6.getAsJsonObject();
-            if (var7.has("state") && var7.get("state").isJsonObject()) {
-               var7 = var7.getAsJsonObject("state");
-            }
+               String var5;
+               if ((var5 = sanitizeField(strField(var7, "title", "track", "trackName", "name"))).isBlank()) {
+                  return null;
+               } else {
+                  MobileBridgeBackend.TrackPayload var8 = new MobileBridgeBackend.TrackPayload();
+                  var8.title = var5;
+                  var8.artist = sanitizeField(strField(var7, "artist", "artistName", "author"));
+                  var8.album = sanitizeField(strField(var7, "album", "albumName"));
+                  var8.sourceRaw = sanitizeField(strField(var7, "source", "sourceApp", "app", "package"));
+                  var8.coverUrl = sanitizeField(strField(var7, "albumArt", "coverUrl", "cover", "artwork"));
+                  if (var7.has("durationMs") && !var7.get("durationMs").isJsonNull()) {
+                     var8.durationMs = Math.max(0L, var7.get("durationMs").getAsLong());
+                  } else if (var7.has("duration") && !var7.get("duration").isJsonNull()) {
+                     double var3 = var7.get("duration").getAsDouble();
+                     long var9 = var8.durationMs = var3 > 10000.0 ? Math.round(var3) : Math.round(var3 * 1000.0);
+                  }
 
-            String var5;
-            if ((var5 = sanitizeField(strField(var7, "title", "track", "trackName", "name"))).isBlank()) {
-               return null;
-            }
+                  if (var7.has("positionMs") && !var7.get("positionMs").isJsonNull()) {
+                     var8.positionMs = Math.max(0L, var7.get("positionMs").getAsLong());
+                  } else if (var7.has("currentTime") && !var7.get("currentTime").isJsonNull()) {
+                     double var13 = var7.get("currentTime").getAsDouble();
+                     var8.positionMs = var13 > 10000.0 ? Math.round(var13) : Math.round(var13 * 1000.0);
+                  } else if (var7.has("position") && !var7.get("position").isJsonNull()) {
+                     double var12 = var7.get("position").getAsDouble();
+                     long var14 = var8.positionMs = var12 > 10000.0 ? Math.round(var12) : Math.round(var12 * 1000.0);
+                  }
 
-            MobileBridgeBackend.TrackPayload var8 = new MobileBridgeBackend.TrackPayload();
-            var8.title = var5;
-            var8.artist = sanitizeField(strField(var7, "artist", "artistName", "author"));
-            var8.album = sanitizeField(strField(var7, "album", "albumName"));
-            var8.sourceRaw = sanitizeField(strField(var7, "source", "sourceApp", "app", "package"));
-            var8.coverUrl = sanitizeField(strField(var7, "albumArt", "coverUrl", "cover", "artwork"));
-            if (var7.has("durationMs") && !var7.get("durationMs").isJsonNull()) {
-               var8.durationMs = Math.max(0L, var7.get("durationMs").getAsLong());
-            } else if (var7.has("duration") && !var7.get("duration").isJsonNull()) {
-               double var3 = var7.get("duration").getAsDouble();
-               long var9 = var8.durationMs = var3 > 10000.0 ? Math.round(var3) : Math.round(var3 * 1000.0);
+                  var8.playing = var7.has("isPlaying") && !var7.get("isPlaying").isJsonNull()
+                     ? boolVal(var7.get("isPlaying"))
+                     : (var7.has("playing") && !var7.get("playing").isJsonNull() ? boolVal(var7.get("playing")) : true);
+                  long var15 = System.currentTimeMillis();
+                  long var1;
+                  var8.updatedAtMs = var7.has("updatedAt") && !var7.get("updatedAt").isJsonNull()
+                     ? ((var1 = var7.get("updatedAt").getAsLong()) > 0L ? var1 : var15)
+                     : var15;
+                  var8.receivedAtMs = var15;
+                  var8.receivedMonoNs = System.nanoTime();
+                  return var8;
+               }
             }
-
-            if (var7.has("positionMs") && !var7.get("positionMs").isJsonNull()) {
-               var8.positionMs = Math.max(0L, var7.get("positionMs").getAsLong());
-            } else if (var7.has("currentTime") && !var7.get("currentTime").isJsonNull()) {
-               double var13 = var7.get("currentTime").getAsDouble();
-               var8.positionMs = var13 > 10000.0 ? Math.round(var13) : Math.round(var13 * 1000.0);
-            } else if (var7.has("position") && !var7.get("position").isJsonNull()) {
-               double var12 = var7.get("position").getAsDouble();
-               long var14 = var8.positionMs = var12 > 10000.0 ? Math.round(var12) : Math.round(var12 * 1000.0);
-            }
-
-            var8.playing = var7.has("isPlaying") && !var7.get("isPlaying").isJsonNull()
-               ? boolVal(var7.get("isPlaying"))
-               : (var7.has("playing") && !var7.get("playing").isJsonNull() ? boolVal(var7.get("playing")) : true);
-            long var15 = System.currentTimeMillis();
-            long var1;
-            var8.updatedAtMs = var7.has("updatedAt") && !var7.get("updatedAt").isJsonNull()
-               ? ((var1 = var7.get("updatedAt").getAsLong()) > 0L ? var1 : var15)
-               : var15;
-            var8.receivedAtMs = var15;
-            var8.receivedMonoNs = System.nanoTime();
-            return var8;
          } catch (Throwable var11) {
             return null;
          }
@@ -748,14 +746,14 @@ public final class MobileBridgeBackend implements MediaBackend {
    private static String sanitizeField(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         String var1 = var0.trim();
+         return (!var1.startsWith("{") || !var1.endsWith("}"))
+               && (!var1.startsWith("[") || !var1.endsWith("]") || var1.contains(" "))
+               && (!var1.startsWith("%") || var1.length() >= 32 || var1.contains(" "))
+            ? var1
+            : "";
       }
-
-      String var1 = var0.trim();
-      return (!var1.startsWith("{") || !var1.endsWith("}"))
-            && (!var1.startsWith("[") || !var1.endsWith("]") || var1.contains(" "))
-            && (!var1.startsWith("%") || var1.length() >= 32 || var1.contains(" "))
-         ? var1
-         : "";
    }
 
    private static String firstNonBlank(String... var0) {
@@ -793,20 +791,23 @@ public final class MobileBridgeBackend implements MediaBackend {
       var3.setRequestMethod("GET");
       var3.setRequestProperty("Accept", "application/json");
 
+      Object var17;
       try {
          int var4 = var3.getResponseCode();
-         if (var4 < 200 || var4 >= 300) {
-            return null;
+         if (var4 >= 200 && var4 < 300) {
+            try (InputStream var18 = var3.getInputStream()) {
+               return var18 == null ? null : new String(var18.readNBytes(65536), StandardCharsets.UTF_8);
+            }
          }
 
-         try (InputStream var5 = var3.getInputStream()) {
-            return var5 == null ? null : new String(var5.readNBytes(65536), StandardCharsets.UTF_8);
-         }
+         var17 = null;
       } catch (SocketTimeoutException var15) {
          return null;
       } finally {
          var3.disconnect();
       }
+
+      return (String)var17;
    }
 
    private static byte[] httpGetBytes(String var0, int var1) throws IOException {
@@ -826,8 +827,8 @@ public final class MobileBridgeBackend implements MediaBackend {
                int var6 = var5.getResponseCode();
                if (var6 < 300 || var6 >= 400) {
                   if (var6 >= 200 && var6 < 300) {
-                     long var24 = var5.getContentLengthLong();
-                     if (var24 > 4194304L) {
+                     long var26 = var5.getContentLengthLong();
+                     if (var26 > 4194304L) {
                         return null;
                      }
 
@@ -856,12 +857,12 @@ public final class MobileBridgeBackend implements MediaBackend {
                   return null;
                }
 
-               String var7 = var5.getHeaderField("Location");
-               if (var7 == null || var7.isBlank()) {
+               String var24 = var5.getHeaderField("Location");
+               if (var24 == null || var24.isBlank()) {
                   return null;
                }
 
-               var3 = URI.create(var3).resolve(var7).toString();
+               var3 = URI.create(var3).resolve(var24).toString();
             } catch (SocketTimeoutException var22) {
                return null;
             } finally {
@@ -932,39 +933,39 @@ public final class MobileBridgeBackend implements MediaBackend {
    private static String jsonQuote(String var0) {
       if (var0 == null) {
          return "\"\"";
-      }
+      } else {
+         StringBuilder var1 = new StringBuilder("\"");
 
-      StringBuilder var1 = new StringBuilder("\"");
-
-      for (int var2 = 0; var2 < var0.length(); var2++) {
-         char var3 = var0.charAt(var2);
-         switch (var3) {
-            case '\t':
-               var1.append("\\t");
-               break;
-            case '\n':
-               var1.append("\\n");
-               break;
-            case '\r':
-               var1.append("\\r");
-               break;
-            case '"':
-               var1.append("\\\"");
-               break;
-            case '\\':
-               var1.append("\\\\");
-               break;
-            default:
-               if (var3 < ' ') {
-                  var1.append(String.format("\\u%04x", var3));
-               } else {
-                  var1.append(var3);
-               }
+         for (int var2 = 0; var2 < var0.length(); var2++) {
+            char var3 = var0.charAt(var2);
+            switch (var3) {
+               case '\t':
+                  var1.append("\\t");
+                  break;
+               case '\n':
+                  var1.append("\\n");
+                  break;
+               case '\r':
+                  var1.append("\\r");
+                  break;
+               case '"':
+                  var1.append("\\\"");
+                  break;
+               case '\\':
+                  var1.append("\\\\");
+                  break;
+               default:
+                  if (var3 < ' ') {
+                     var1.append(String.format("\\u%04x", var3));
+                  } else {
+                     var1.append(var3);
+                  }
+            }
          }
-      }
 
-      var1.append("\"");
-      return var1.toString();
+         var1.append("\"");
+         return var1.toString();
+      }
    }
 
    private static final class TrackPayload {

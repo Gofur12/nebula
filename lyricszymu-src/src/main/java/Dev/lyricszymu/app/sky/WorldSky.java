@@ -18,6 +18,8 @@ import Dev.lyricszymu.render.Themes;
 import Dev.lyricszymu.util.Col;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,20 +27,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
-import net.minecraft.class_12249;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
-import net.minecraft.class_746;
-import net.minecraft.class_758;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
-import net.minecraft.class_758.class_4596;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer.FogMode;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -79,7 +79,7 @@ public final class WorldSky {
    private static final int[] Q_DOME = new int[]{36, 30, 24};
    private static final int[] Q_MOON = new int[]{10, 14, 20};
    private static final int[] Q_GLOW = new int[]{0, 2, 4};
-   private static class_4588 quads;
+   private static VertexConsumer quads;
    private static final double[][] RING = new double[16][3];
    private static int ringPos = 0;
    private static final float[] DAY_AL = new float[]{0.0F, 0.55F, 0.9F, 0.97F, 0.985F, 0.99F, 0.99F};
@@ -154,7 +154,7 @@ public final class WorldSky {
    private static final Matrix4f TMP = new Matrix4f();
    private static final Matrix4f WM = new Matrix4f();
    private static final Matrix4f SCR = new Matrix4f();
-   private static final Map<String, class_2561> COMP = new HashMap<>();
+   private static final Map<String, Component> COMP = new HashMap<>();
    private static int compFont = -1;
    public static final int[] LYRIC_COLORS = new int[]{13219327, 16777215, 16747224, 9098495, 9240520, 16765562, 16743034, 11635967};
    private static boolean warned;
@@ -180,18 +180,18 @@ public final class WorldSky {
       return AutoPerf.quality();
    }
 
-   public static void render(class_4587 var0, class_4597 var1, class_243 var2) {
+   public static void render(PoseStack var0, MultiBufferSource var1, Vec3 var2) {
       if (!ConfigManager.get().enabled) {
          fogMix = 0.0F;
       } else {
          AutoPerf.begin();
-         GpuBufferSlice var3 = null;
+         Object var3 = null;
 
          try {
-            class_310 var4 = class_310.method_1551();
+            Minecraft var4 = Minecraft.getInstance();
             var3 = RenderSystem.getShaderFog();
-            class_758 var5 = ((GameRendererAccessor)var4.field_1773).lyricszymu$fogRenderer();
-            RenderSystem.setShaderFog(class_758.method_71109(class_4596.field_60101));
+            FogRenderer var5 = ((GameRendererAccessor)var4.gameRenderer).lyricszymu$fogRenderer();
+            RenderSystem.setShaderFog(FogRenderer.getBuffer(FogMode.NONE));
          } catch (Throwable var10) {
             var3 = null;
          }
@@ -207,7 +207,7 @@ public final class WorldSky {
             }
          } finally {
             if (var3 != null) {
-               RenderSystem.setShaderFog(var3);
+               RenderSystem.setShaderFog((GpuBufferSlice)var3);
             }
 
             AutoPerf.end();
@@ -215,19 +215,19 @@ public final class WorldSky {
       }
    }
 
-   private static void renderSky(class_4587 var0, class_4597 var1, class_243 var2) {
+   private static void renderSky(PoseStack var0, MultiBufferSource var1, Vec3 var2) {
       fogMix = 0.0F;
-      class_310 var3 = class_310.method_1551();
-      if (var3.field_1724 != null && var3.field_1687 != null) {
+      Minecraft var3 = Minecraft.getInstance();
+      if (var3.player != null && var3.level != null) {
          Config var8 = Core.cfg();
          SkyPreset var9 = SkyPreset.get(var8.sky);
          long var10 = System.nanoTime();
          float var12 = Math.min(0.1F, (float)(var10 - lastNanos) / 1.0E9F);
          lastNanos = var10;
-         float var13 = var3.method_61966().method_60637(false);
-         class_4184 var14 = var3.field_1773.method_19418();
-         camYaw = var14.method_19330();
-         camPitch = var14.method_19329();
+         float var13 = var3.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+         Camera var14 = var3.gameRenderer.getMainCamera();
+         camYaw = var14.yRot();
+         camPitch = var14.xRot();
          double var15 = Math.toRadians(camYaw);
          double var17 = Math.toRadians(camPitch);
          fx = -Math.sin(var15) * Math.cos(var17);
@@ -239,19 +239,19 @@ public final class WorldSky {
          ux = ry * fz - rz * fy;
          uy = rz * fx - rx * fz;
          uz = rx * fy - ry * fx;
-         dist = Math.max(40.0, Math.min(180.0, var3.field_1690.method_38521() * 16 * 0.7));
-         texDist = Math.max(dist * 0.975, var3.field_1690.method_38521() * 16 * 0.8);
-         skyD = Math.max(dist, var3.field_1690.method_38521() * 16 * 1.04 + 8.0);
-         boolean var19 = Core.skyWorld(var3.field_1687);
+         dist = Math.max(40.0, Math.min(180.0, var3.options.getEffectiveRenderDistance() * 16 * 0.7));
+         texDist = Math.max(dist * 0.975, var3.options.getEffectiveRenderDistance() * 16 * 0.8);
+         skyD = Math.max(dist, var3.options.getEffectiveRenderDistance() * 16 * 1.04 + 8.0);
+         boolean var19 = Core.skyWorld(var3.level);
          float var20 = visible.target(var9 != null && var19 ? 1.0 : 0.0).get();
-         skyOpen = var3.field_1687.method_8311(var3.field_1724.method_24515().method_10084());
+         skyOpen = var3.level.canSeeSky(var3.player.blockPosition().above());
          float var21 = outside.target(skyOpen ? 1.0 : 0.0).get();
          breathT = breathT + var12 * var8.skyBreath * 1.3;
          double var22 = skyTime = skyTime + var12 * Math.max(0.1F, Math.min(3.0F, var8.skySpeed));
-         class_4587 var24 = var0 != null ? var0 : new class_4587();
-         base = BASE_MAT.set(var24.method_23760().method_23761());
-         Object var25 = var1 != null ? var1 : var3.method_22940().method_23000();
-         class_243 var26 = var2 != null ? var2 : var14.method_71156();
+         PoseStack var24 = var0 != null ? var0 : new PoseStack();
+         base = BASE_MAT.set(var24.last().pose());
+         Object var25 = var1 != null ? var1 : var3.renderBuffers().bufferSource();
+         Vec3 var26 = var2 != null ? var2 : var14.position();
          NowPlaying var27 = SpotifyClient.now();
          float var28 = 0.0F;
          float var29 = 1.0F;
@@ -264,7 +264,7 @@ public final class WorldSky {
          }
 
          long var5;
-         float var41 = (var5 = Math.floorMod(var3.field_1687.method_8532(), 24000L)) >= 13000L && var5 <= 23000L
+         float var41 = (var5 = Math.floorMod(var3.level.getDayTime(), 24000L)) >= 13000L && var5 <= 23000L
             ? 1.0F
             : (var5 > 12000L && var5 < 13000L ? (float)(var5 - 12000L) / 1000.0F : (var5 > 23000L ? 1.0F - (float)(var5 - 23000L) / 1000.0F : 0.0F));
          float var31 = 0.0F;
@@ -282,27 +282,27 @@ public final class WorldSky {
 
          float var4;
          if ((var4 = picVis.target(var40 ? 1.0 : 0.0).get()) > 0.01F) {
-            SkyImage.draw((class_4597)var25, base, skyD * 0.98, var4, var8.fxDayNight ? 0.45F + 0.55F * (1.0F - var41) : 1.0F);
+            SkyImage.draw((MultiBufferSource)var25, base, skyD * 0.98, var4, var8.fxDayNight ? 0.45F + 0.55F * (1.0F - var41) : 1.0F);
          }
 
          if (!var40 && var9 != null && var20 > 0.01F) {
             SkyTextures.update();
-            float var43 = var9.strength * var8.skyStrength * var20 * var42;
-            quads = var25.method_73477(class_12249.method_76023());
+            float var34 = var9.strength * var8.skyStrength * var20 * var42;
+            quads = var25.getBuffer(RenderTypes.debugQuads());
             if (var8.fxSkyColor || var31 > 0.01F) {
-               drawDome(var9, var43, var31 * var20, var3);
+               drawDome(var9, var34, var31 * var20, var3);
             }
 
             LiveSky.MAIN.prepare(var9, aurora1(var9), aurora2(var9), var22, var8);
             float var35 = var20 * liveFade(var9);
             float var36 = var42 * (0.92F + 0.08F * var29) * (1.0F + 0.12F * var28);
             updateFog(var35, var36);
-            if (!drawLiveShader(var9, var35, var36, var22, var8, (class_4597)var25, var3)) {
+            if (!drawLiveShader(var9, var35, var36, var22, var8, (MultiBufferSource)var25, var3)) {
                drawLiveSky(var35, var36, var3);
             }
 
             quads = null;
-            quads = var25.method_73477(class_12249.method_76023());
+            quads = var25.getBuffer(RenderTypes.debugQuads());
             if (var9.stars > 0.0F && var8.fxStars && AutoPerf.allow(5)) {
                drawStars(var9, var20 * var42 * (0.85F + 0.3F * var28), var22);
             }
@@ -329,14 +329,12 @@ public final class WorldSky {
                && var8.weatherAmount > 0.01F
                && var37 != SkyPreset.Weather.NONE
                && var21 > 0.01F) {
-               class_243 var39 = var26;
-               drawWeather((class_4597)var25, var37, var8.weatherAmount * (AutoPerf.allow(3) ? 1.0F : 0.5F), var21, var12, var22, var39);
+               drawWeather((MultiBufferSource)var25, var37, var8.weatherAmount * (AutoPerf.allow(3) ? 1.0F : 0.5F), var21, var12, var22, var26);
             }
          } else if (var8.snow && var19 && var21 > 0.01F && AutoPerf.allow(4)) {
             SkyTextures.update();
             if (SkyTextures.spritesReady()) {
-               class_243 var34 = var26;
-               drawWeather((class_4597)var25, SkyPreset.Weather.SNOW, Math.max(0.3F, var8.weatherAmount), var21, var12, var22, var34);
+               drawWeather((MultiBufferSource)var25, SkyPreset.Weather.SNOW, Math.max(0.3F, var8.weatherAmount), var21, var12, var22, var26);
             }
          }
 
@@ -346,27 +344,26 @@ public final class WorldSky {
             Theme.accent();
          }
 
-         LZConfig var44 = ConfigManager.get();
-         if (var44.enabled && var44.lyricsShown() && var44.lyricsStyle == LZConfig.LyricsStyle.SKY && !var3.field_1690.field_1842 && !Hud.hideForScreenshot) {
-            var8.lyricsOpacity = Math.max(0.2F, Math.min(1.0F, var44.textOpacity));
-            var8.lyricsUnderground = var44.showUnderground;
-            var8.lyricsGlow = var44.glow;
+         LZConfig var43 = ConfigManager.get();
+         if (var43.enabled && var43.lyricsShown() && var43.lyricsStyle == LZConfig.LyricsStyle.SKY && !var3.options.hideGui && !Hud.hideForScreenshot) {
+            var8.lyricsOpacity = Math.max(0.2F, Math.min(1.0F, var43.textOpacity));
+            var8.lyricsUnderground = var43.showUnderground;
+            var8.lyricsGlow = var43.glow;
             var8.lyricsGlowColor = -1;
-            var8.lyricsSize = Math.max(0.6F, Math.min(4.0F, 1.6F * var44.lyricsScale));
-            var8.fxBeatPulse = var44.beatGlow;
-            var8.lyricsFollow = var44.skyFollow;
+            var8.lyricsSize = Math.max(0.6F, Math.min(4.0F, 1.6F * var43.lyricsScale));
+            var8.fxBeatPulse = var43.beatGlow;
+            var8.lyricsFollow = var43.skyFollow;
             var8.lyricsViewLock = false;
             var8.lyricsOffsetMs = 0;
-            Themes.Theme var45 = Themes.current();
-            drawLyrics(var3, var8, (class_4597)var25, var45.main() & 16777215, var12);
+            Themes.Theme var44 = Themes.current();
+            drawLyrics(var3, var8, (MultiBufferSource)var25, var44.main() & 16777215, var12);
          } else {
             active = null;
             exiting.clear();
             activeIdx = -2;
          }
 
-         class_243 var46 = var26;
-         DeathFx.render(var3, (class_4597)var25, base, var46, var13);
+         DeathFx.render(var3, (MultiBufferSource)var25, base, var26, var13);
          base = null;
       }
    }
@@ -388,7 +385,7 @@ public final class WorldSky {
    }
 
    private static void v(double var0, double var2, double var4, int var6, float var7) {
-      quads.method_22918(base, (float)var0, (float)var2, (float)var4).method_39415(Gfx.argbRaw(var6, var7));
+      quads.addVertex(base, (float)var0, (float)var2, (float)var4).setColor(Gfx.argbRaw(var6, var7));
    }
 
    private static void quad(
@@ -477,28 +474,28 @@ public final class WorldSky {
    private static double[][][] domeGrid(int var0) {
       if (domeGridCache != null && domeGridStep == var0) {
          return domeGridCache;
-      }
+      } else {
+         int var1 = 360 / var0;
+         double[][][] var2 = new double[var1 + 1][DOME_EL.length][3];
 
-      int var1 = 360 / var0;
-      double[][][] var2 = new double[var1 + 1][DOME_EL.length][3];
+         for (int var3 = 0; var3 <= var1; var3++) {
+            double var4 = Math.toRadians(var3 * var0);
 
-      for (int var3 = 0; var3 <= var1; var3++) {
-         double var4 = Math.toRadians(var3 * var0);
-
-         for (int var6 = 0; var6 < DOME_EL.length; var6++) {
-            double var7 = Math.toRadians(DOME_EL[var6]);
-            var2[var3][var6][0] = -Math.sin(var4) * Math.cos(var7);
-            var2[var3][var6][1] = Math.sin(var7);
-            var2[var3][var6][2] = Math.cos(var4) * Math.cos(var7);
+            for (int var6 = 0; var6 < DOME_EL.length; var6++) {
+               double var7 = Math.toRadians(DOME_EL[var6]);
+               var2[var3][var6][0] = -Math.sin(var4) * Math.cos(var7);
+               var2[var3][var6][1] = Math.sin(var7);
+               var2[var3][var6][2] = Math.cos(var4) * Math.cos(var7);
+            }
          }
-      }
 
-      domeGridCache = var2;
-      domeGridStep = var0;
-      return var2;
+         domeGridCache = var2;
+         domeGridStep = var0;
+         return var2;
+      }
    }
 
-   private static void drawDome(SkyPreset var0, float var1, float var2, class_310 var3) {
+   private static void drawDome(SkyPreset var0, float var1, float var2, Minecraft var3) {
       double var5 = skyD * 1.25;
       int var7 = Q_DOME[q()];
       double[][][] var8 = domeGrid(var7);
@@ -562,7 +559,7 @@ public final class WorldSky {
          initStars();
       }
 
-      int var4 = (int)Math.min(stars.length, 520.0F * var0.stars * Q_STARS[q()]);
+      int var4 = (int)Math.min((float)stars.length, 520.0F * var0.stars * Q_STARS[q()]);
       double var5 = skyD * 0.98;
       double var7 = var5 * 0.0016;
 
@@ -665,7 +662,7 @@ public final class WorldSky {
       }
    }
 
-   private static void drawSongIntro(class_310 var0, Config var1, class_4597 var2, int var3) {
+   private static void drawSongIntro(Minecraft var0, Config var1, MultiBufferSource var2, int var3) {
       NowPlaying var4 = SpotifyClient.now();
       if (var4.hasTrack()) {
          String var8 = String.valueOf(var4.trackId);
@@ -684,7 +681,7 @@ public final class WorldSky {
             double var11 = dist * 0.88;
             double var13 = degPerPx(var0, var1);
             float var15 = (float)(Math.toRadians(var13) * var11);
-            class_327 var16 = var0.field_1772;
+            Font var16 = var0.font;
             String var17 = var4.title.length() > 32 ? var4.title.substring(0, 31) + "\u2026" : var4.title;
             drawFlat(var16, var2, var17, introAz, introEl + 2.0 + (1.0F - Math.min(1.0F, (float)var6 / 700.0F)) * 2.0F, var11, var15 * 1.6F, var3, var5);
             if (!var4.artist.isBlank()) {
@@ -694,7 +691,7 @@ public final class WorldSky {
       }
    }
 
-   private static void drawFlat(class_327 var0, class_4597 var1, String var2, double var3, double var5, double var7, float var9, int var10, float var11) {
+   private static void drawFlat(Font var0, MultiBufferSource var1, String var2, double var3, double var5, double var7, float var9, int var10, float var11) {
       double var12 = Math.toRadians(var3);
       double var14 = Math.toRadians(var5);
       double var16 = -Math.sin(var12) * Math.cos(var14);
@@ -760,8 +757,8 @@ public final class WorldSky {
       }
    }
 
-   private static void drawWeather(class_4597 var0, SkyPreset.Weather var1, float var2, float var3, float var4, double var5, class_243 var7) {
-      class_4588 var16 = var0.method_73477(class_12249.method_76022(SkyTextures.SPRITES));
+   private static void drawWeather(MultiBufferSource var0, SkyPreset.Weather var1, float var2, float var3, float var4, double var5, Vec3 var7) {
+      VertexConsumer var16 = var0.getBuffer(RenderTypes.text(SkyTextures.SPRITES));
       boolean var17 = var1 == SkyPreset.Weather.SNOW && SkyTextures.flakeReady();
       flakeCount = 0;
 
@@ -926,7 +923,7 @@ public final class WorldSky {
       }
 
       if (flakeCount > 0) {
-         class_4588 var57 = var0.method_73477(class_12249.method_76022(SkyTextures.SNOWFLAKE));
+         VertexConsumer var57 = var0.getBuffer(RenderTypes.text(SkyTextures.SNOWFLAKE));
 
          for (int var55 = 0; var55 < flakeCount; var55++) {
             flake(var57, flakeX[var55], flakeY[var55], flakeZ[var55], flakeS[var55], flakeR[var55], flakeA[var55]);
@@ -936,7 +933,7 @@ public final class WorldSky {
       }
    }
 
-   private static void flake(class_4588 var0, double var1, double var3, double var5, double var7, double var9, float var11) {
+   private static void flake(VertexConsumer var0, double var1, double var3, double var5, double var7, double var9, float var11) {
       if (!(var11 <= 0.02F)) {
          double var12 = var7 / 2.0;
          double var14 = Math.cos(var9) * var12;
@@ -963,17 +960,12 @@ public final class WorldSky {
       }
    }
 
-   private static void tv(class_4588 var0, double var1, double var3, double var5, float var7, float var8, int var9) {
-      var0.method_22918(base, (float)var1, (float)var3, (float)var5)
-         .method_39415(var9)
-         .method_22913(var7, var8)
-         .method_22922(0)
-         .method_60803(15728880)
-         .method_22914(0.0F, 1.0F, 0.0F);
+   private static void tv(VertexConsumer var0, double var1, double var3, double var5, float var7, float var8, int var9) {
+      var0.addVertex(base, (float)var1, (float)var3, (float)var5).setColor(var9).setUv(var7, var8).setOverlay(0).setLight(15728880).setNormal(0.0F, 1.0F, 0.0F);
    }
 
    private static void tquad(
-      class_4588 var0, double[] var1, double[] var2, double[] var3, double[] var4, float var5, float var6, float var7, float var8, int var9
+      VertexConsumer var0, double[] var1, double[] var2, double[] var3, double[] var4, float var5, float var6, float var7, float var8, int var9
    ) {
       double var10 = var2[1] - var1[1];
       double var12 = var3[2] - var1[2];
@@ -997,7 +989,7 @@ public final class WorldSky {
       }
    }
 
-   private static void sprite(class_4588 var0, double var1, double var3, double var5, double var7, int var9, int var10, float var11) {
+   private static void sprite(VertexConsumer var0, double var1, double var3, double var5, double var7, int var9, int var10, float var11) {
       if (!(var11 <= 0.02F)) {
          double var12 = var7 / 2.0;
          int var14 = Gfx.argbRaw(var10, var11);
@@ -1019,7 +1011,7 @@ public final class WorldSky {
    }
 
    private static void spriteStreak(
-      class_4588 var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, int var15, float var16
+      VertexConsumer var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, int var15, float var16
    ) {
       double var17;
       double var19;
@@ -1063,7 +1055,7 @@ public final class WorldSky {
    }
 
    private static void petal(
-      class_4588 var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, double var15, int var17, float var18
+      VertexConsumer var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, double var15, int var17, float var18
    ) {
       if (!(var18 <= 0.02F)) {
          double var19 = Math.cos(var15);
@@ -1092,11 +1084,11 @@ public final class WorldSky {
       }
    }
 
-   private static void texDome(class_4588 var0, float var1, float var2, float var3, double var4) {
+   private static void texDome(VertexConsumer var0, float var1, float var2, float var3, double var4) {
       texDome(var0, var1, 1.0F, texDist, var2, var3, var4);
    }
 
-   private static void texDome(class_4588 var0, float var1, float var2, double var3, float var5, float var6, double var7) {
+   private static void texDome(VertexConsumer var0, float var1, float var2, double var3, float var5, float var6, double var7) {
       if (!(var1 <= 0.01F) && !(var2 <= 0.01F)) {
          int var9 = Math.round(Math.min(1.0F, var1) * 255.0F);
          int var10 = Math.round(Math.min(1.0F, var2) * 255.0F) << 24 | var9 << 16 | var9 << 8 | var9;
@@ -1114,7 +1106,7 @@ public final class WorldSky {
    }
 
    private static void texQuad(
-      class_4588 var0, double var1, double var3, double var5, double var7, double var9, float var11, float var12, double var13, int var15
+      VertexConsumer var0, double var1, double var3, double var5, double var7, double var9, float var11, float var12, double var13, int var15
    ) {
       double var16 = var1 / 360.0 + var11;
       var16 -= Math.floor(var16);
@@ -1129,7 +1121,7 @@ public final class WorldSky {
    }
 
    private static void texPart(
-      class_4588 var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, float var15, double var16, int var18
+      VertexConsumer var0, double var1, double var3, double var5, double var7, double var9, double var11, double var13, float var15, double var16, int var18
    ) {
       float var19 = (float)((90.0 - var11) / 98.0);
       float var20 = (float)((90.0 - var9) / 98.0);
@@ -1298,12 +1290,12 @@ public final class WorldSky {
    private static int vertColor(int var0, float var1, int[] var2, float var3, double var4) {
       if (mStamp[var0] == frameNo) {
          return mFrame[var0];
+      } else {
+         int var6;
+         mFrame[var0] = var6 = meshColor(mBase[var0], mAz[var0], mEl[var0], var1, var2, var3, var4);
+         mStamp[var0] = frameNo;
+         return var6;
       }
-
-      int var6;
-      mFrame[var0] = var6 = meshColor(mBase[var0], mAz[var0], mEl[var0], var1, var2, var3, var4);
-      mStamp[var0] = frameNo;
-      return var6;
    }
 
    private static void cquad(
@@ -1331,7 +1323,7 @@ public final class WorldSky {
       }
    }
 
-   private static void drawSkyMesh(float var0, float var1, float var2, double var3, double var5, class_310 var7) {
+   private static void drawSkyMesh(float var0, float var1, float var2, double var3, double var5, Minecraft var7) {
       if (!(var0 <= 0.01F)) {
          double var8 = q() != 0 && AutoPerf.allow(3) ? (q() == 1 ? 1.25 : 1.0) : 2.0;
          if (meshVer != SkyTextures.version() || var8 != meshStep || mX == null) {
@@ -1344,11 +1336,11 @@ public final class WorldSky {
          double var12 = 70.0;
 
          try {
-            var12 = ((Integer)var7.field_1690.method_41808().method_41753()).intValue();
+            var12 = ((Integer)var7.options.fov().get()).intValue();
          } catch (Throwable var82) {
          }
 
-         double var14 = (double)var7.method_22683().method_4489() / Math.max(1, var7.method_22683().method_4506());
+         double var14 = (double)var7.getWindow().getWidth() / Math.max(1, var7.getWindow().getHeight());
          double var16 = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(Math.min(170.0, var12 * 1.6) / 2.0)) * Math.sqrt(1.0 + var14 * var14)));
          double var18 = Math.toRadians(Math.min(135.0, var16 + 45.0 + var8));
          double var20 = Math.cos(var18);
@@ -1553,22 +1545,22 @@ public final class WorldSky {
    private static int liveCol(int var0, float var1) {
       if (lStamp[var0] == frameNo) {
          return lCol[var0];
-      }
+      } else {
+         int var2 = LiveSky.MAIN.color(lX[var0], lY[var0], lZ[var0], lEl[var0]);
+         if (var1 < 0.999F || var1 > 1.001F) {
+            int var3 = Math.min(255, Math.round((var2 >> 16 & 0xFF) * var1));
+            int var4 = Math.min(255, Math.round((var2 >> 8 & 0xFF) * var1));
+            int var5 = Math.min(255, Math.round((var2 & 0xFF) * var1));
+            var2 = var3 << 16 | var4 << 8 | var5;
+         }
 
-      int var2 = LiveSky.MAIN.color(lX[var0], lY[var0], lZ[var0], lEl[var0]);
-      if (var1 < 0.999F || var1 > 1.001F) {
-         int var3 = Math.min(255, Math.round((var2 >> 16 & 0xFF) * var1));
-         int var4 = Math.min(255, Math.round((var2 >> 8 & 0xFF) * var1));
-         int var5 = Math.min(255, Math.round((var2 & 0xFF) * var1));
-         var2 = var3 << 16 | var4 << 8 | var5;
+         lCol[var0] = var2;
+         lStamp[var0] = frameNo;
+         return var2;
       }
-
-      lCol[var0] = var2;
-      lStamp[var0] = frameNo;
-      return var2;
    }
 
-   private static void drawLiveSky(float var0, float var1, class_310 var2) {
+   private static void drawLiveSky(float var0, float var1, Minecraft var2) {
       if (!(var0 <= 0.01F)) {
          double var3 = q() != 0 && AutoPerf.allow(3) ? (q() == 1 ? 2.0 : 1.5) : 3.0;
          if (lX == null || var3 != liveStep) {
@@ -1579,11 +1571,11 @@ public final class WorldSky {
          double var5 = 70.0;
 
          try {
-            var5 = ((Integer)var2.field_1690.method_41808().method_41753()).intValue();
+            var5 = ((Integer)var2.options.fov().get()).intValue();
          } catch (Throwable var39) {
          }
 
-         double var7 = (double)var2.method_22683().method_4489() / Math.max(1, var2.method_22683().method_4506());
+         double var7 = (double)var2.getWindow().getWidth() / Math.max(1, var2.getWindow().getHeight());
          double var9 = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(Math.min(170.0, var5 * 1.6) / 2.0)) * Math.sqrt(1.0 + var7 * var7)));
          double var11 = Math.cos(Math.toRadians(Math.min(135.0, var9 + 45.0 + var3)));
          double var13 = skyD;
@@ -1645,12 +1637,12 @@ public final class WorldSky {
    public static boolean tintFog(Vector4f var0) {
       if (fogMix <= 0.01F) {
          return false;
+      } else {
+         var0.x = var0.x + (fogR - var0.x) * fogMix;
+         var0.y = var0.y + (fogG - var0.y) * fogMix;
+         var0.z = var0.z + (fogB - var0.z) * fogMix;
+         return true;
       }
-
-      var0.x = var0.x + (fogR - var0.x) * fogMix;
-      var0.y = var0.y + (fogG - var0.y) * fogMix;
-      var0.z = var0.z + (fogB - var0.z) * fogMix;
-      return true;
    }
 
    private static void updateFog(float var0, float var1) {
@@ -1672,29 +1664,27 @@ public final class WorldSky {
       fogMix = Math.max(0.0F, Math.min(1.0F, var0));
    }
 
-   private static boolean drawLiveShader(SkyPreset var0, float var1, float var2, double var3, Config var5, class_4597 var6, class_310 var7) {
-      if (!(var6 instanceof class_4598 var8 && LiveSkyShader.ready())) {
+   private static boolean drawLiveShader(SkyPreset var0, float var1, float var2, double var3, Config var5, MultiBufferSource var6, Minecraft var7) {
+      if (!(var6 instanceof BufferSource var8 && LiveSkyShader.ready())) {
          return false;
+      } else if (var1 <= 0.01F) {
+         return true;
       } else {
-         if (var1 <= 0.01F) {
-            return true;
-         }
-
          try {
-            var8.method_22994(class_12249.method_76023());
+            var8.endBatch(RenderTypes.debugQuads());
             LiveSkyShader.params(var0, aurora1(var0), aurora2(var0), var3, var5, base);
-            class_4588 var9 = var6.method_73477(LiveSkyShader.type());
+            VertexConsumer var9 = var6.getBuffer(LiveSkyShader.type());
             float var10 = (float)(var3 * 2.2);
             int var11 = Math.max(0, Math.min(255, Math.round(var2 / 2.0F * 255.0F)));
             int var12 = Math.max(0, Math.min(255, Math.round(var1 * 255.0F)));
             double var13 = 70.0;
 
             try {
-               var13 = ((Integer)var7.field_1690.method_41808().method_41753()).intValue();
+               var13 = ((Integer)var7.options.fov().get()).intValue();
             } catch (Throwable var34) {
             }
 
-            double var15 = (double)var7.method_22683().method_4489() / Math.max(1, var7.method_22683().method_4506());
+            double var15 = (double)var7.getWindow().getWidth() / Math.max(1, var7.getWindow().getHeight());
             double var17 = Math.toDegrees(Math.atan(Math.tan(Math.toRadians(Math.min(170.0, var13 * 1.6) / 2.0)) * Math.sqrt(1.0 + var15 * var15)));
             double var19 = Math.cos(Math.toRadians(Math.min(135.0, var17 + 50.0)));
             float var21 = (float)skyD;
@@ -1714,15 +1704,15 @@ public final class WorldSky {
                      float[] var31 = var25[var28 + 1];
                      float[] var32 = var26[var28 + 1];
                      float[] var33 = var26[var28];
-                     var9.method_22918(base, var30[0] * var21, var30[1] * var21, var30[2] * var21).method_22913(var10, 0.0F).method_1336(var11, 0, 0, var12);
-                     var9.method_22918(base, var31[0] * var21, var31[1] * var21, var31[2] * var21).method_22913(var10, 0.0F).method_1336(var11, 0, 0, var12);
-                     var9.method_22918(base, var32[0] * var21, var32[1] * var21, var32[2] * var21).method_22913(var10, 0.0F).method_1336(var11, 0, 0, var12);
-                     var9.method_22918(base, var33[0] * var21, var33[1] * var21, var33[2] * var21).method_22913(var10, 0.0F).method_1336(var11, 0, 0, var12);
+                     var9.addVertex(base, var30[0] * var21, var30[1] * var21, var30[2] * var21).setUv(var10, 0.0F).setColor(var11, 0, 0, var12);
+                     var9.addVertex(base, var31[0] * var21, var31[1] * var21, var31[2] * var21).setUv(var10, 0.0F).setColor(var11, 0, 0, var12);
+                     var9.addVertex(base, var32[0] * var21, var32[1] * var21, var32[2] * var21).setUv(var10, 0.0F).setColor(var11, 0, 0, var12);
+                     var9.addVertex(base, var33[0] * var21, var33[1] * var21, var33[2] * var21).setUv(var10, 0.0F).setColor(var11, 0, 0, var12);
                   }
                }
             }
 
-            var8.method_22994(LiveSkyShader.type());
+            var8.endBatch(LiveSkyShader.type());
             return true;
          } catch (Throwable var35) {
             LiveSkyShader.disable(var35);
@@ -1956,10 +1946,10 @@ public final class WorldSky {
       }
    }
 
-   private static void drawPlayerFx(class_310 var0, Config var1, class_4597 var2, class_243 var3, float var4, double var5, SkyPreset var7) {
-      class_746 var8 = var0.field_1724;
-      if (var8 != null && !var8.method_5767()) {
-         class_243 var16 = var8.method_30950(var4);
+   private static void drawPlayerFx(Minecraft var0, Config var1, MultiBufferSource var2, Vec3 var3, float var4, double var5, SkyPreset var7) {
+      LocalPlayer var8 = var0.player;
+      if (var8 != null && !var8.isInvisible()) {
+         Vec3 var16 = var8.getPosition(var4);
          long var17 = System.currentTimeMillis();
          NowPlaying var19 = SpotifyClient.now();
          float var20 = var19.playing ? var19.beatPulse(var19.progressNow(var1.lyricsOffsetMs)) : 0.0F;
@@ -1991,7 +1981,7 @@ public final class WorldSky {
             }
 
             if (!TRAIL.isEmpty()) {
-               class_4588 var44 = var2.method_73477(class_12249.method_76022(SkyTextures.SPRITES));
+               VertexConsumer var44 = var2.getBuffer(RenderTypes.text(SkyTextures.SPRITES));
 
                for (double[] var47 : TRAIL) {
                   float var9 = (float)((var17 - var47[3]) / 1300.0);
@@ -2013,7 +2003,7 @@ public final class WorldSky {
          }
 
          if (var1.aura) {
-            quads = var2.method_73477(class_12249.method_76023());
+            quads = var2.getBuffer(RenderTypes.debugQuads());
             Objects.requireNonNull(var16);
             double var43 = 0.0;
             Objects.requireNonNull(var16);
@@ -2057,13 +2047,13 @@ public final class WorldSky {
       return Core.cfg().lyricsUnderground && !skyOpen ? var0 : Math.max(-6.0, Math.min(45.0, var0));
    }
 
-   private static double degPerPx(class_310 var0, Config var1) {
-      double var2 = var0.method_22683().method_4502();
+   private static double degPerPx(Minecraft var0, Config var1) {
+      double var2 = var0.getWindow().getGuiScaledHeight();
       double var4 = Math.max(1.0, var2) / 2.0 / Math.tan(Math.toRadians(35.0));
       return Math.toDegrees(var1.lyricsSize / var4);
    }
 
-   private static void drawLyrics(class_310 var0, Config var1, class_4597 var2, int var3, float var4) {
+   private static void drawLyrics(Minecraft var0, Config var1, MultiBufferSource var2, int var3, float var4) {
       NowPlaying var5 = SpotifyClient.now();
       long var6 = System.currentTimeMillis();
       int var8 = -1;
@@ -2110,7 +2100,9 @@ public final class WorldSky {
       return ((var0 - var2) % 360.0 + 540.0) % 360.0 - 180.0;
    }
 
-   private static void drawLine(class_310 var0, Config var1, class_4597 var2, WorldSky.SkyLine var3, int var4, float var5, long var6, float var8, double var9) {
+   private static void drawLine(
+      Minecraft var0, Config var1, MultiBufferSource var2, WorldSky.SkyLine var3, int var4, float var5, long var6, float var8, double var9
+   ) {
       if (var1.lyricsFollow && !var1.lyricsViewLock && var3.exitAt == 0L) {
          double var13 = angDiff(camYaw, var3.baseAz);
          double var15 = 1.0 - Math.exp(-3.0 * var8);
@@ -2130,7 +2122,7 @@ public final class WorldSky {
        {
          String[] var106 = var3.line.words();
          int var14 = var5 < 0.0F ? var106.length : (int)Math.floor(var5);
-         class_327 var107 = var0.field_1772;
+         Font var107 = var0.font;
          double var16 = dist * 0.9;
          float var18 = (float)(Math.toRadians(var9) * var16);
          int var108 = Gfx.w(" ", Gfx.LYRICS);
@@ -2271,7 +2263,7 @@ public final class WorldSky {
       }
    }
 
-   private static class_2561 lyricComp(String var0) {
+   private static Component lyricComp(String var0) {
       String var1 = String.valueOf(ConfigManager.get().font);
       if (!var1.equals(compFontId)) {
          COMP.clear();
@@ -2284,11 +2276,13 @@ public final class WorldSky {
       return COMP.computeIfAbsent(var0, var0x -> Gfx.comp(var0x, Gfx.LYRICS));
    }
 
-   private static void word(class_327 var0, class_4597 var1, Matrix4f var2, String var3, float var4, float var5, float var6, int var7, float var8, boolean var9) {
+   private static void word(
+      Font var0, MultiBufferSource var1, Matrix4f var2, String var3, float var4, float var5, float var6, int var7, float var8, boolean var9
+   ) {
       if (!(var8 <= 0.03F)) {
          Matrix4f var10 = SCR.set(var2).translate(var4, var5, var6);
-         var0.method_27522(
-            lyricComp(var3), 0.0F, 0.0F, Gfx.argbRaw(var7, var8), false, var10, var1, var9 ? class_6415.field_33994 : class_6415.field_33993, 0, 15728880
+         var0.drawInBatch(
+            lyricComp(var3), 0.0F, 0.0F, Gfx.argbRaw(var7, var8), false, var10, var1, var9 ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL, 0, 15728880
          );
       }
    }

@@ -94,10 +94,10 @@ public final class LyricsFetcher {
       if (var8 != null && var8.lyrics != null) {
          if (var6 - var8.savedAtMs > 1800000L) {
             return null;
+         } else {
+            long var11 = 3000L;
+            return var3 > 0L && var8.durationMs > 0L && Math.abs(var3 - var8.durationMs) > var11 ? null : var8.lyrics;
          }
-
-         long var11 = 3000L;
-         return var3 > 0L && var8.durationMs > 0L && Math.abs(var3 - var8.durationMs) > var11 ? null : var8.lyrics;
       } else {
          return null;
       }
@@ -106,107 +106,110 @@ public final class LyricsFetcher {
    public static Lyrics fetchUnified(String var0, String var1, String var2, String var3, long var4) {
       if (var4 > 900000L) {
          return null;
-      }
-
-      Lyrics var9 = getPairedLyrics(var0, var1, var2, var4);
-      if (var9 != null && var9.synced) {
-         return var9;
-      }
-
-      if (var0 != null && var0.startsWith("ne-")) {
-         try {
-            long var10 = Long.parseLong(var0.substring(3).trim());
-            Lyrics var12 = fetchNeteaseLyricsById(var10, var1, var2, var4);
-            if (var12 != null && var12.synced) {
-               registerPairedLyrics(var0, var1, var2, var12, var4);
-               return var12;
+      } else {
+         Lyrics var9 = getPairedLyrics(var0, var1, var2, var4);
+         if (var9 != null && var9.synced) {
+            return var9;
+         } else {
+            if (var0 != null && var0.startsWith("ne-")) {
+               try {
+                  long var10 = Long.parseLong(var0.substring(3).trim());
+                  Lyrics var12 = fetchNeteaseLyricsById(var10, var1, var2, var4);
+                  if (var12 != null && var12.synced) {
+                     registerPairedLyrics(var0, var1, var2, var12, var4);
+                     return var12;
+                  }
+               } catch (Throwable var13) {
+               }
             }
-         } catch (Throwable var13) {
+
+            String[] var7;
+            Lyrics var8;
+            if (((var8 = fetch(var1, var2, var3, var4, 2.5)) == null || !var8.synced)
+               && var0 != null
+               && var0.startsWith("yt-")
+               && var4 > 0L
+               && var4 <= 900000L
+               && (var8 = fetch((var7 = TitleCleaner.splitYoutube(var2, var1))[0], TitleCleaner.clean(var7[1]), "", var4, 3.0)) != null
+               && var8.synced) {
+               registerPairedLyrics(var0, var1, var2, var8, var4);
+            }
+
+            return var8;
          }
       }
-
-      String[] var7;
-      Lyrics var8;
-      if (((var8 = fetch(var1, var2, var3, var4, 2.5)) == null || !var8.synced)
-         && var0 != null
-         && var0.startsWith("yt-")
-         && var4 > 0L
-         && var4 <= 900000L
-         && (var8 = fetch((var7 = TitleCleaner.splitYoutube(var2, var1))[0], TitleCleaner.clean(var7[1]), "", var4, 3.0)) != null
-         && var8.synced) {
-         registerPairedLyrics(var0, var1, var2, var8, var4);
-      }
-
-      return var8;
    }
 
    public static Lyrics fetchNeteaseLyricsById(long var0, String var2, String var3, long var4) {
       if (var0 <= 0L) {
          return null;
-      }
+      } else {
+         String[] var7 = new String[]{var2 == null ? "" : var2, var3 == null ? "" : var3};
+         boolean var6 = Http.DEADLINE.get() == null;
+         if (var6) {
+            Http.DEADLINE.set(System.currentTimeMillis() + 5000L);
+         }
 
-      String[] var7 = new String[]{var2 == null ? "" : var2, var3 == null ? "" : var3};
-      boolean var6 = Http.DEADLINE.get() == null;
-      if (var6) {
-         Http.DEADLINE.set(System.currentTimeMillis() + 5000L);
-      }
+         Lyrics var15;
+         try {
+            Http.Response var11 = Http.get("https://music.163.com/api/song/lyric/v1?id=" + var0 + "&cp=false&tv=0&lv=1&rv=0&kv=1&yv=0&ytv=0&yrv=0", NE_HEADERS);
+            if (var11.code() == 200) {
+               JsonObject var12 = JsonParser.parseString(var11.body()).getAsJsonObject();
+               Lyrics var9;
+               String var23;
+               if (var12.has("yrc")
+                  && var12.get("yrc").isJsonObject()
+                  && !(var23 = str(var12.getAsJsonObject("yrc"), "lyric")).isBlank()
+                  && (var9 = parseYrc(var23, var4)) != null
+                  && var9.lines.size() >= 3
+                  && (var7[1].isBlank() || sameScript(var7, var9))) {
+                  return var9.withMatchedDurationMs(var4);
+               }
 
-      try {
-         Http.Response var11 = Http.get("https://music.163.com/api/song/lyric/v1?id=" + var0 + "&cp=false&tv=0&lv=1&rv=0&kv=1&yv=0&ytv=0&yrv=0", NE_HEADERS);
-         if (var11.code() == 200) {
-            JsonObject var12 = JsonParser.parseString(var11.body()).getAsJsonObject();
-            Lyrics var9;
-            String var10;
-            if (var12.has("yrc")
-               && var12.get("yrc").isJsonObject()
-               && !(var10 = str(var12.getAsJsonObject("yrc"), "lyric")).isBlank()
-               && (var9 = parseYrc(var10, var4)) != null
-               && var9.lines.size() >= 3
-               && (var7[1].isBlank() || sameScript(var7, var9))) {
-               return var9.withMatchedDurationMs(var4);
+               if (var12.has("lrc")
+                  && var12.get("lrc").isJsonObject()
+                  && !(var23 = str(var12.getAsJsonObject("lrc"), "lyric")).isBlank()
+                  && (var9 = parseCleanNeteaseLrc(var23, var4)) != null
+                  && var9.lines.size() >= 3
+                  && (var7[1].isBlank() || sameScript(var7, var9))) {
+                  return var9.withMatchedDurationMs(var4);
+               }
             }
 
-            if (var12.has("lrc")
-               && var12.get("lrc").isJsonObject()
-               && !(var10 = str(var12.getAsJsonObject("lrc"), "lyric")).isBlank()
-               && (var9 = parseCleanNeteaseLrc(var10, var4)) != null
-               && var9.lines.size() >= 3
-               && (var7[1].isBlank() || sameScript(var7, var9))) {
-               return var9.withMatchedDurationMs(var4);
-            }
-         }
-
-         if (System.currentTimeMillis() < gdstudioBreakerUntilMs) {
-            return null;
-         }
-
-         Http.Response var24 = Http.get(
-            "https://music-api.gdstudio.xyz/api.php?types=lyric&source=netease&id=" + var0,
-            Map.of("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)")
-         );
-         if (var24.code() == 429 || var24.code() >= 500) {
-            gdstudioBreakerUntilMs = System.currentTimeMillis() + 300000L;
-            return null;
-         }
-
-         if (var24.code() == 200 && var24.body() != null && var24.body().trim().startsWith("{")) {
-            JsonObject var13 = JsonParser.parseString(var24.body()).getAsJsonObject();
-            String var14 = str(var13, "lyric");
-            if (var14.isBlank()) {
+            if (System.currentTimeMillis() < gdstudioBreakerUntilMs) {
                return null;
             }
 
-            Lyrics var15 = parseCleanNeteaseLrc(var14, var4);
-            return var15 != null && var15.lines.size() >= 3 && (var7[1].isBlank() || sameScript(var7, var15)) ? var15.withMatchedDurationMs(var4) : null;
-         } else {
+            Http.Response var25 = Http.get(
+               "https://music-api.gdstudio.xyz/api.php?types=lyric&source=netease&id=" + var0,
+               Map.of("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)")
+            );
+            if (var25.code() == 429 || var25.code() >= 500) {
+               gdstudioBreakerUntilMs = System.currentTimeMillis() + 300000L;
+               return null;
+            }
+
+            if (var25.code() != 200 || var25.body() == null || !var25.body().trim().startsWith("{")) {
+               return null;
+            }
+
+            JsonObject var13 = JsonParser.parseString(var25.body()).getAsJsonObject();
+            String var14 = str(var13, "lyric");
+            if (!var14.isBlank()) {
+               var15 = parseCleanNeteaseLrc(var14, var4);
+               return var15 != null && var15.lines.size() >= 3 && (var7[1].isBlank() || sameScript(var7, var15)) ? var15.withMatchedDurationMs(var4) : null;
+            }
+
+            var15 = null;
+         } catch (Throwable var20) {
             return null;
+         } finally {
+            if (var6) {
+               Http.DEADLINE.remove();
+            }
          }
-      } catch (Throwable var20) {
-         return null;
-      } finally {
-         if (var6) {
-            Http.DEADLINE.remove();
-         }
+
+         return var15;
       }
    }
 
@@ -267,73 +270,79 @@ public final class LyricsFetcher {
          var30.add(() -> exact(var14, var3));
          var30.add(() -> stretched(var29, var3));
          return firstSynced(var30, var9);
-      }
+      } else {
+         boolean var28 = REMIX.matcher(var8).find();
+         Future var18 = POOL.submit(() -> {
+            Http.DEADLINE.set(var9);
+            MAX_DIFF.set(var28 ? 2.0 : var5);
 
-      boolean var28 = REMIX.matcher(var8).find();
-      Future var18 = POOL.submit(() -> {
-         Http.DEADLINE.set(var9);
-         MAX_DIFF.set(var28 ? 2.0 : var5);
-
-         try {
-            return neteaseWords(var14, var3);
-         } catch (Exception var13x) {
-            return null;
-         } finally {
-            Http.DEADLINE.remove();
-            MAX_DIFF.remove();
-         }
-      });
-      Future var19 = POOL.submit(() -> {
-         Http.DEADLINE.set(var9);
-         MAX_DIFF.set(var28 ? 2.0 : var5);
-
-         try {
-            return musixmatchWords(var14, var3);
-         } catch (Exception var13x) {
-            return null;
-         } finally {
-            Http.DEADLINE.remove();
-            MAX_DIFF.remove();
-         }
-      });
-      double var20 = var28 ? 2.0 : var5;
-      Lyrics var22 = firstSynced(var12, var9, var20);
-      if (var22 == null && !var13.isEmpty()) {
-         var22 = firstSynced(var13, var9, var20);
-      }
-
-      boolean var23 = false;
-
-      try {
-         Lyrics var7 = (Lyrics)var19.get(Math.max(1L, Math.min(4000L, var9 - System.currentTimeMillis())), TimeUnit.MILLISECONDS);
-         if (var7 != null && var7.lines.size() >= 3) {
-            var22 = var7;
-            var23 = true;
-         }
-      } catch (Exception var26) {
-         var19.cancel(true);
-      }
-
-      if (!var23 && (var22 == null || !var22.wordSynced)) {
-         try {
-            Lyrics var27 = (Lyrics)var18.get(Math.max(1L, Math.min(4000L, var9 - System.currentTimeMillis())), TimeUnit.MILLISECONDS);
-            if (var27 != null && var27.wordSynced && var27.lines.size() >= 3) {
-               var22 = var27;
+            Object var9x;
+            try {
+               return neteaseWords(var14, var3);
+            } catch (Exception var13x) {
+               var9x = null;
+            } finally {
+               Http.DEADLINE.remove();
+               MAX_DIFF.remove();
             }
-         } catch (Exception var25) {
-            var18.cancel(true);
+
+            return (Lyrics)var9x;
+         });
+         Future var19 = POOL.submit(() -> {
+            Http.DEADLINE.set(var9);
+            MAX_DIFF.set(var28 ? 2.0 : var5);
+
+            Object var9x;
+            try {
+               return musixmatchWords(var14, var3);
+            } catch (Exception var13x) {
+               var9x = null;
+            } finally {
+               Http.DEADLINE.remove();
+               MAX_DIFF.remove();
+            }
+
+            return (Lyrics)var9x;
+         });
+         double var20 = var28 ? 2.0 : var5;
+         Lyrics var22 = firstSynced(var12, var9, var20);
+         if (var22 == null && !var13.isEmpty()) {
+            var22 = firstSynced(var13, var9, var20);
          }
-      }
 
-      if (var22 == null && System.currentTimeMillis() < var9 - 1500L) {
-         var22 = firstSynced(var12, var9, Math.max(2.5, var5));
-      }
+         boolean var23 = false;
 
-      if (var22 != null && !sameScript(var14, var22)) {
-         var22 = null;
-      }
+         try {
+            Lyrics var7 = (Lyrics)var19.get(Math.max(1L, Math.min(4000L, var9 - System.currentTimeMillis())), TimeUnit.MILLISECONDS);
+            if (var7 != null && var7.lines.size() >= 3) {
+               var22 = var7;
+               var23 = true;
+            }
+         } catch (Exception var26) {
+            var19.cancel(true);
+         }
 
-      return var22;
+         if (!var23 && (var22 == null || !var22.wordSynced)) {
+            try {
+               Lyrics var27 = (Lyrics)var18.get(Math.max(1L, Math.min(4000L, var9 - System.currentTimeMillis())), TimeUnit.MILLISECONDS);
+               if (var27 != null && var27.wordSynced && var27.lines.size() >= 3) {
+                  var22 = var27;
+               }
+            } catch (Exception var25) {
+               var18.cancel(true);
+            }
+         }
+
+         if (var22 == null && System.currentTimeMillis() < var9 - 1500L) {
+            var22 = firstSynced(var12, var9, Math.max(2.5, var5));
+         }
+
+         if (var22 != null && !sameScript(var14, var22)) {
+            var22 = null;
+         }
+
+         return var22;
+      }
    }
 
    public static Lyrics fetchBestByActualDuration(String var0, String var1, String var2, String var3, long var4) {
@@ -384,13 +393,16 @@ public final class LyricsFetcher {
             var23.add(POOL.submit(() -> {
                Http.DEADLINE.set(var6);
 
+               List var4x;
                try {
                   return (List)var15.call();
                } catch (Throwable var8x) {
-                  return Collections.emptyList();
+                  var4x = Collections.emptyList();
                } finally {
                   Http.DEADLINE.remove();
                }
+
+               return var4x;
             }));
          }
 
@@ -483,54 +495,54 @@ public final class LyricsFetcher {
          String var5 = str(var0, "syncedLyrics");
          if (var5.isBlank()) {
             return null;
-         }
-
-         long var6 = durationMsFromSeconds(var0, "duration");
-         if (var6 <= 0L) {
-            return null;
-         }
-
-         long var8 = Math.abs(var6 - var2);
-         if (var8 > 3000L) {
-            return null;
-         }
-
-         String var10 = str(var0, "trackName");
-         String var11 = str(var0, "artistName");
-         String var12 = norm(var10);
-         String var13 = norm(var11);
-         String var14 = norm(var1[1]);
-         String var15 = norm(TitleCleaner.mainArtist(var1[0]));
-         boolean var16 = !var14.isEmpty() && (var12.equals(var14) || var12.contains(var14) || var14.contains(var12));
-         boolean var17 = var15.isEmpty() || !var13.isEmpty() && (var13.contains(var15) || var15.contains(var13));
-         if (!var16 && !var17) {
-            return null;
-         }
-
-         double var18 = var8;
-         if (!var16) {
-            var18 += 2200.0;
-         } else if (!var12.equals(var14)) {
-            var18 += 180.0;
-         }
-
-         if (!var17) {
-            var18 += 2800.0;
-         }
-
-         if (!var4 && REMIX.matcher(var10).find()) {
-            var18 += 2500.0;
-         }
-
-         Lyrics var20 = parseLrc(var5, var2);
-         if (var20 != null && var20.synced && !var20.lines.isEmpty()) {
-            if (var20.wordSynced) {
-               var18 -= 120.0;
-            }
-
-            return new LyricsFetcher.DurationCandidate(var20.withMatchedDurationMs(var6), var6, var18);
          } else {
-            return null;
+            long var6 = durationMsFromSeconds(var0, "duration");
+            if (var6 <= 0L) {
+               return null;
+            } else {
+               long var8 = Math.abs(var6 - var2);
+               if (var8 > 3000L) {
+                  return null;
+               } else {
+                  String var10 = str(var0, "trackName");
+                  String var11 = str(var0, "artistName");
+                  String var12 = norm(var10);
+                  String var13 = norm(var11);
+                  String var14 = norm(var1[1]);
+                  String var15 = norm(TitleCleaner.mainArtist(var1[0]));
+                  boolean var16 = !var14.isEmpty() && (var12.equals(var14) || var12.contains(var14) || var14.contains(var12));
+                  boolean var17 = var15.isEmpty() || !var13.isEmpty() && (var13.contains(var15) || var15.contains(var13));
+                  if (!var16 && !var17) {
+                     return null;
+                  } else {
+                     double var18 = var8;
+                     if (!var16) {
+                        var18 += 2200.0;
+                     } else if (!var12.equals(var14)) {
+                        var18 += 180.0;
+                     }
+
+                     if (!var17) {
+                        var18 += 2800.0;
+                     }
+
+                     if (!var4 && REMIX.matcher(var10).find()) {
+                        var18 += 2500.0;
+                     }
+
+                     Lyrics var20 = parseLrc(var5, var2);
+                     if (var20 != null && var20.synced && !var20.lines.isEmpty()) {
+                        if (var20.wordSynced) {
+                           var18 -= 120.0;
+                        }
+
+                        return new LyricsFetcher.DurationCandidate(var20.withMatchedDurationMs(var6), var6, var18);
+                     } else {
+                        return null;
+                     }
+                  }
+               }
+            }
          }
       } else {
          return null;
@@ -563,79 +575,79 @@ public final class LyricsFetcher {
          String var4 = (var0[0] + " " + var0[1]).trim();
          if (var4.isEmpty()) {
             return Collections.emptyList();
-         }
+         } else {
+            Http.Response var5 = Http.get("https://music.163.com/api/search/get?" + Http.query(Map.of("s", var4, "type", "1", "limit", "10")), NE_HEADERS);
+            if (var5.code() == 200 && var5.body() != null && var5.body().trim().startsWith("{")) {
+               JsonObject var6 = JsonParser.parseString(var5.body()).getAsJsonObject();
+               if (var6.has("result") && var6.getAsJsonObject("result").has("songs")) {
+                  String var7 = norm(var0[1]);
+                  String var8 = norm(TitleCleaner.mainArtist(var0[0]));
+                  ArrayList var9 = new ArrayList();
+                  ArrayList var10 = new ArrayList();
 
-         Http.Response var5 = Http.get("https://music.163.com/api/search/get?" + Http.query(Map.of("s", var4, "type", "1", "limit", "10")), NE_HEADERS);
-         if (var5.code() == 200 && var5.body() != null && var5.body().trim().startsWith("{")) {
-            JsonObject var6 = JsonParser.parseString(var5.body()).getAsJsonObject();
-            if (var6.has("result") && var6.getAsJsonObject("result").has("songs")) {
-               String var7 = norm(var0[1]);
-               String var8 = norm(TitleCleaner.mainArtist(var0[0]));
-               ArrayList var9 = new ArrayList();
-               ArrayList var10 = new ArrayList();
-
-               for (JsonElement var12 : var6.getAsJsonObject("result").getAsJsonArray("songs")) {
-                  if (var12.isJsonObject()) {
-                     JsonObject var13 = var12.getAsJsonObject();
-                     String var14 = str(var13, "name");
-                     String var15 = norm(var14);
-                     if (var15.equals(var7) || var15.startsWith(var7) || var7.startsWith(var15)) {
-                        StringBuilder var16 = new StringBuilder();
-                        if (var13.has("artists")) {
-                           for (JsonElement var18 : var13.getAsJsonArray("artists")) {
-                              var16.append(norm(str(var18.getAsJsonObject(), "name"))).append('|');
+                  for (JsonElement var12 : var6.getAsJsonObject("result").getAsJsonArray("songs")) {
+                     if (var12.isJsonObject()) {
+                        JsonObject var13 = var12.getAsJsonObject();
+                        String var14 = str(var13, "name");
+                        String var15 = norm(var14);
+                        if (var15.equals(var7) || var15.startsWith(var7) || var7.startsWith(var15)) {
+                           StringBuilder var16 = new StringBuilder();
+                           if (var13.has("artists")) {
+                              for (JsonElement var18 : var13.getAsJsonArray("artists")) {
+                                 var16.append(norm(str(var18.getAsJsonObject(), "name"))).append('|');
+                              }
                            }
-                        }
 
-                        boolean var33 = var8.isEmpty() || var16.toString().contains(var8);
-                        long var34 = var13.has("duration") && !var13.get("duration").isJsonNull() ? var13.get("duration").getAsLong() : -1L;
-                        if (var34 > 0L) {
-                           long var20 = Math.abs(var34 - var1);
-                           if (var20 <= 3000L) {
-                              double var22 = var20
-                                 + (var33 ? 0.0 : 2800.0)
-                                 + (var15.equals(var7) ? 0.0 : 180.0)
-                                 + (!var3 && REMIX.matcher(var14).find() ? 2500.0 : 0.0);
-                              var9.add(new long[]{var13.get("id").getAsLong(), var34});
-                              var10.add(var22);
+                           boolean var33 = var8.isEmpty() || var16.toString().contains(var8);
+                           long var34 = var13.has("duration") && !var13.get("duration").isJsonNull() ? var13.get("duration").getAsLong() : -1L;
+                           if (var34 > 0L) {
+                              long var20 = Math.abs(var34 - var1);
+                              if (var20 <= 3000L) {
+                                 double var22 = var20
+                                    + (var33 ? 0.0 : 2800.0)
+                                    + (var15.equals(var7) ? 0.0 : 180.0)
+                                    + (!var3 && REMIX.matcher(var14).find() ? 2500.0 : 0.0);
+                                 var9.add(new long[]{var13.get("id").getAsLong(), var34});
+                                 var10.add(var22);
+                              }
                            }
                         }
                      }
                   }
-               }
 
-               if (var9.isEmpty()) {
+                  if (var9.isEmpty()) {
+                     return Collections.emptyList();
+                  } else {
+                     Integer[] var26 = new Integer[var9.size()];
+
+                     for (int var27 = 0; var27 < var26.length; var27++) {
+                        var26[var27] = var27;
+                     }
+
+                     Arrays.sort(var26, (var1x, var2) -> Double.compare((Double)var10.get(var1x), (Double)var10.get(var2)));
+                     ArrayList var28 = new ArrayList();
+                     int var29 = Math.min(2, var26.length);
+
+                     for (int var30 = 0; var30 < var29; var30++) {
+                        int var31 = var26[var30];
+                        long var32 = ((long[])var9.get(var31))[0];
+                        long var35 = ((long[])var9.get(var31))[1];
+                        double var36 = (Double)var10.get(var31);
+                        Lyrics var37 = fetchNeteaseLyricsById(var32, var0[0], var0[1], var35);
+                        if (var37 != null && var37.synced && var37.lines.size() >= 3) {
+                           double var23 = var36 - (var37.wordSynced ? 120.0 : 0.0);
+                           var28.add(new LyricsFetcher.DurationCandidate(var37.withMatchedDurationMs(var35), var35, var23));
+                        }
+                     }
+
+                     return var28;
+                  }
+               } else {
                   return Collections.emptyList();
                }
-
-               Integer[] var26 = new Integer[var9.size()];
-
-               for (int var27 = 0; var27 < var26.length; var27++) {
-                  var26[var27] = var27;
-               }
-
-               Arrays.sort(var26, (var1x, var2) -> Double.compare((Double)var10.get(var1x), (Double)var10.get(var2)));
-               ArrayList var28 = new ArrayList();
-               int var29 = Math.min(2, var26.length);
-
-               for (int var30 = 0; var30 < var29; var30++) {
-                  int var31 = var26[var30];
-                  long var32 = ((long[])var9.get(var31))[0];
-                  long var35 = ((long[])var9.get(var31))[1];
-                  double var36 = (Double)var10.get(var31);
-                  Lyrics var37 = fetchNeteaseLyricsById(var32, var0[0], var0[1], var35);
-                  if (var37 != null && var37.synced && var37.lines.size() >= 3) {
-                     double var23 = var36 - (var37.wordSynced ? 120.0 : 0.0);
-                     var28.add(new LyricsFetcher.DurationCandidate(var37.withMatchedDurationMs(var35), var35, var23));
-                  }
-               }
-
-               return var28;
             } else {
                return Collections.emptyList();
             }
-         } else {
-            return Collections.emptyList();
          }
       } catch (Throwable var25) {
          return Collections.emptyList();
@@ -687,9 +699,8 @@ public final class LyricsFetcher {
                      long var23 = durationMsFromSeconds(var21, "duration");
                      if (var3 <= 0L || var23 > 0L && isDurationMatch(var3, var23)) {
                         double var25 = var3 <= 0L ? 0.0 : Math.abs(var23 - var3) / 1000.0;
-                        double var27 = var25;
-                        if (var27 < var17) {
-                           var17 = var27;
+                        if (var25 < var17) {
+                           var17 = var25;
                            var11 = var22;
                            if (var23 > 0L) {
                               var13 = var23;
@@ -703,10 +714,10 @@ public final class LyricsFetcher {
 
          if (var11 == null) {
             return null;
+         } else {
+            Lyrics var30 = parseLrc(var11, var3);
+            return var30 != null && !sameScript(new String[]{var10, var1}, var30) ? null : (var30 != null ? var30.withMatchedDurationMs(var13) : null);
          }
-
-         Lyrics var30 = parseLrc(var11, var3);
-         return var30 != null && !sameScript(new String[]{var10, var1}, var30) ? null : (var30 != null ? var30.withMatchedDurationMs(var13) : null);
       } else {
          return null;
       }
@@ -742,10 +753,10 @@ public final class LyricsFetcher {
       if (var0 > 0L && var2 > 0L) {
          if (maxDiff() >= 100000.0) {
             return true;
+         } else {
+            long var4 = Math.min(3000L, Math.max(2000L, Math.round(maxDiff() * 1000.0)));
+            return Math.abs(var0 - var2) <= var4;
          }
-
-         long var4 = Math.min(3000L, Math.max(2000L, Math.round(maxDiff() * 1000.0)));
-         return Math.abs(var0 - var2) <= var4;
       } else {
          return true;
       }
@@ -840,19 +851,19 @@ public final class LyricsFetcher {
                && (var13 = parseRichsync(var14.getAsJsonObject("richsync").get("richsync_body").getAsString(), var1)) != null
                && sameScript(var0, var13)) {
                return var13;
+            } else {
+               JsonObject var12;
+               return var5.has("has_subtitles")
+                     && var5.get("has_subtitles").getAsInt() == 1
+                     && (var12 = mxmCall("track.subtitle.get", Map.of("track_id", var20, "subtitle_format", "lrc"))) != null
+                     && var12.has("subtitle")
+                     && (var13 = parseLrc(var12.getAsJsonObject("subtitle").get("subtitle_body").getAsString(), var1)) != null
+                     && var13.synced
+                     && var13.lines.size() >= 3
+                     && sameScript(var0, var13)
+                  ? var13
+                  : null;
             }
-
-            JsonObject var12;
-            return var5.has("has_subtitles")
-                  && var5.get("has_subtitles").getAsInt() == 1
-                  && (var12 = mxmCall("track.subtitle.get", Map.of("track_id", var20, "subtitle_format", "lrc"))) != null
-                  && var12.has("subtitle")
-                  && (var13 = parseLrc(var12.getAsJsonObject("subtitle").get("subtitle_body").getAsString(), var1)) != null
-                  && var13.synced
-                  && var13.lines.size() >= 3
-                  && sameScript(var0, var13)
-               ? var13
-               : null;
          } else {
             return null;
          }
@@ -927,58 +938,61 @@ public final class LyricsFetcher {
    private static Lyrics stretched(String[] var0, long var1) throws Exception {
       if (var1 <= 0L) {
          return null;
-      }
+      } else {
+         MAX_DIFF.set(1.0E9);
 
-      MAX_DIFF.set(1.0E9);
+         Lyrics var13;
+         try {
+            LinkedHashMap var4 = new LinkedHashMap();
+            var4.put("track_name", var0[1]);
+            if (!var0[0].isEmpty()) {
+               var4.put("artist_name", var0[0]);
+            }
 
-      try {
-         LinkedHashMap var4 = new LinkedHashMap();
-         var4.put("track_name", var0[1]);
-         if (!var0[0].isEmpty()) {
-            var4.put("artist_name", var0[0]);
-         }
+            Http.Response var3;
+            if ((var3 = Http.get("https://lrclib.net/api/search?" + Http.query(var4), null)).code() != 200) {
+               return null;
+            }
 
-         Http.Response var3;
-         if ((var3 = Http.get("https://lrclib.net/api/search?" + Http.query(var4), null)).code() != 200) {
-            return null;
-         }
+            String var5 = norm(var0[1]);
+            String var6 = norm(var0[0]);
+            JsonObject var7 = null;
+            double var8 = Double.MAX_VALUE;
 
-         String var5 = norm(var0[1]);
-         String var6 = norm(var0[0]);
-         JsonObject var7 = null;
-         double var8 = Double.MAX_VALUE;
-
-         for (JsonElement var11 : JsonParser.parseString(var3.body()).getAsJsonArray()) {
-            JsonObject var14 = var11.getAsJsonObject();
-            if (var14.has("syncedLyrics") && !var14.get("syncedLyrics").isJsonNull() && var14.has("duration") && !var14.get("duration").isJsonNull()) {
-               String var15 = norm(str(var14, "trackName"));
-               String var16 = norm(str(var14, "artistName"));
-               double var12;
-               if (!SPEED.matcher(str(var14, "trackName")).find()
-                  && (var15.equals(var5) || var15.startsWith(var5) || var5.startsWith(var15))
-                  && (var6.isEmpty() || var16.contains(var6) || var6.contains(var16))
-                  && !((var12 = var1 / (var14.get("duration").getAsDouble() * 1000.0)) < 0.55)
-                  && !(var12 > 1.6)) {
-                  int var17 = var15.equals(var5) ? 0 : 10;
-                  int var18 = REMIX.matcher(str(var14, "trackName")).find() ? 50 : 0;
-                  double var19 = var17 + var18;
-                  if (var19 < var8) {
-                     var8 = var19;
-                     var7 = var14;
+            for (JsonElement var11 : JsonParser.parseString(var3.body()).getAsJsonArray()) {
+               JsonObject var14 = var11.getAsJsonObject();
+               if (var14.has("syncedLyrics") && !var14.get("syncedLyrics").isJsonNull() && var14.has("duration") && !var14.get("duration").isJsonNull()) {
+                  String var15 = norm(str(var14, "trackName"));
+                  String var16 = norm(str(var14, "artistName"));
+                  double var12;
+                  if (!SPEED.matcher(str(var14, "trackName")).find()
+                     && (var15.equals(var5) || var15.startsWith(var5) || var5.startsWith(var15))
+                     && (var6.isEmpty() || var16.contains(var6) || var6.contains(var16))
+                     && !((var12 = var1 / (var14.get("duration").getAsDouble() * 1000.0)) < 0.55)
+                     && !(var12 > 1.6)) {
+                     int var17 = var15.equals(var5) ? 0 : 10;
+                     int var18 = REMIX.matcher(str(var14, "trackName")).find() ? 50 : 0;
+                     double var19 = var17 + var18;
+                     if (var19 < var8) {
+                        var8 = var19;
+                        var7 = var14;
+                     }
                   }
                }
             }
+
+            if (var7 == null) {
+               return null;
+            }
+
+            long var25 = (long)(var7.get("duration").getAsDouble() * 1000.0);
+            Lyrics var27 = parseLrc(var7.get("syncedLyrics").getAsString(), var25);
+            var13 = var27 == null ? null : scaled(var27, (double)var1 / var25, var1);
+         } finally {
+            MAX_DIFF.remove();
          }
 
-         if (var7 != null) {
-            long var24 = (long)(var7.get("duration").getAsDouble() * 1000.0);
-            Lyrics var25 = parseLrc(var7.get("syncedLyrics").getAsString(), var24);
-            return var25 == null ? null : scaled(var25, (double)var1 / var24, var1);
-         } else {
-            return null;
-         }
-      } finally {
-         MAX_DIFF.remove();
+         return var13;
       }
    }
 
@@ -1020,15 +1034,18 @@ public final class LyricsFetcher {
             Http.DEADLINE.set(var1);
             MAX_DIFF.set(var3);
 
+            Object var6;
             try {
                Lyrics var5x = (Lyrics)var7.call();
                return var5x != null && var5x.synced ? var5x : null;
             } catch (Exception var10) {
-               return null;
+               var6 = null;
             } finally {
                Http.DEADLINE.remove();
                MAX_DIFF.remove();
             }
+
+            return (Lyrics)var6;
          }));
       }
 
@@ -1078,91 +1095,90 @@ public final class LyricsFetcher {
    private static Lyrics bestOf(Http.Response var0, long var1, String[] var3) {
       if (var0.code() != 200) {
          return null;
-      }
+      } else {
+         JsonArray var4 = JsonParser.parseString(var0.body()).getAsJsonArray();
+         JsonObject var5 = null;
+         double var6 = Double.MAX_VALUE;
+         String var8 = norm(var3[1]);
+         String var9 = norm(TitleCleaner.mainArtist(var3[0]));
 
-      JsonArray var4 = JsonParser.parseString(var0.body()).getAsJsonArray();
-      JsonObject var5 = null;
-      double var6 = Double.MAX_VALUE;
-      String var8 = norm(var3[1]);
-      String var9 = norm(TitleCleaner.mainArtist(var3[0]));
+         for (JsonElement var11 : var4) {
+            JsonObject var17 = var11.getAsJsonObject();
+            if (!var17.has("instrumental") || !var17.get("instrumental").getAsBoolean()) {
+               boolean var18 = var17.has("syncedLyrics") && !var17.get("syncedLyrics").isJsonNull();
+               double var15 = var18 ? 0.0 : 1000.0;
+               long var13;
+               if (var1 > 0L && var17.has("duration") && !var17.get("duration").isJsonNull() && (var13 = durationMsFromSeconds(var17, "duration")) > 0L) {
+                  long var21 = Math.abs(var13 - var1);
+                  double var23 = var21 / 1000.0;
+                  if (var21 > 3000L || var23 > maxDiff()) {
+                     continue;
+                  }
 
-      for (JsonElement var11 : var4) {
-         JsonObject var17 = var11.getAsJsonObject();
-         if (!var17.has("instrumental") || !var17.get("instrumental").getAsBoolean()) {
-            boolean var18 = var17.has("syncedLyrics") && !var17.get("syncedLyrics").isJsonNull();
-            double var15 = var18 ? 0.0 : 1000.0;
-            long var13;
-            if (var1 > 0L && var17.has("duration") && !var17.get("duration").isJsonNull() && (var13 = durationMsFromSeconds(var17, "duration")) > 0L) {
-               long var21 = Math.abs(var13 - var1);
-               double var23 = var21 / 1000.0;
-               if (var21 > 3000L || var23 > maxDiff()) {
-                  continue;
+                  var15 += var23 * 4.0;
                }
 
-               var15 += var23 * 4.0;
-            }
+               String var25 = norm(str(var17, "trackName"));
+               String var22 = norm(str(var17, "artistName"));
+               boolean var26 = !var25.isEmpty() && (var25.contains(var8) || var8.contains(var25));
+               boolean var12 = var9.isEmpty() || !var22.isEmpty() && (var22.contains(var9) || var9.contains(var22));
+               if (var26 || var12) {
+                  if (!var26) {
+                     var15 += 200.0;
+                  }
 
-            String var25 = norm(str(var17, "trackName"));
-            String var22 = norm(str(var17, "artistName"));
-            boolean var26 = !var25.isEmpty() && (var25.contains(var8) || var8.contains(var25));
-            boolean var12 = var9.isEmpty() || !var22.isEmpty() && (var22.contains(var9) || var9.contains(var22));
-            if (var26 || var12) {
-               if (!var26) {
-                  var15 += 200.0;
-               }
+                  if (!var12) {
+                     var15 += 300.0;
+                  }
 
-               if (!var12) {
-                  var15 += 300.0;
-               }
-
-               if (var15 < var6) {
-                  var6 = var15;
-                  var5 = var17;
+                  if (var15 < var6) {
+                     var6 = var15;
+                     var5 = var17;
+                  }
                }
             }
          }
-      }
 
-      return var5 != null && !(var6 > 1200.0) ? fromLrclib(var5, var1) : null;
+         return var5 != null && !(var6 > 1200.0) ? fromLrclib(var5, var1) : null;
+      }
    }
 
    private static Lyrics bestByTitle(Http.Response var0, long var1, String[] var3) {
       if (var0.code() != 200) {
          return null;
-      }
+      } else {
+         JsonArray var4 = JsonParser.parseString(var0.body()).getAsJsonArray();
+         String var5 = norm(TitleCleaner.mainArtist(var3[0]));
+         String var6 = norm(var3[1]);
+         JsonObject var7 = null;
+         double var8 = Double.MAX_VALUE;
 
-      JsonArray var4 = JsonParser.parseString(var0.body()).getAsJsonArray();
-      String var5 = norm(TitleCleaner.mainArtist(var3[0]));
-      String var6 = norm(var3[1]);
-      JsonObject var7 = null;
-      double var8 = Double.MAX_VALUE;
-
-      for (JsonElement var11 : var4) {
-         JsonObject var12 = var11.getAsJsonObject();
-         if (!var12.has("instrumental") || !var12.get("instrumental").getAsBoolean()) {
-            String var13 = str(var12, "trackName");
-            String var14 = str(var12, "artistName");
-            if (norm(var13).equals(var6) || norm(var13).startsWith(var6)) {
-               boolean var15 = var5.isEmpty() || norm(var14).contains(var5) || var5.contains(norm(var14));
-               long var16 = durationMsFromSeconds(var12, "duration");
-               long var18 = var1 > 0L && var16 > 0L ? Math.abs(var16 - var1) : 0L;
-               double var20 = var18 / 1000.0;
-               if (var18 <= 3000L && !(var20 > maxDiff())) {
-                  boolean var22 = var12.has("syncedLyrics") && !var12.get("syncedLyrics").isJsonNull();
-                  double var23 = (var22 ? 0 : 500) + var20 * 4.0;
-                  int var25 = var15 ? 0 : 50;
-                  int var26 = var25;
-                  double var27 = var23 + var26;
-                  if (var27 < var8) {
-                     var8 = var27;
-                     var7 = var12;
+         for (JsonElement var11 : var4) {
+            JsonObject var12 = var11.getAsJsonObject();
+            if (!var12.has("instrumental") || !var12.get("instrumental").getAsBoolean()) {
+               String var13 = str(var12, "trackName");
+               String var14 = str(var12, "artistName");
+               if (norm(var13).equals(var6) || norm(var13).startsWith(var6)) {
+                  boolean var15 = var5.isEmpty() || norm(var14).contains(var5) || var5.contains(norm(var14));
+                  long var16 = durationMsFromSeconds(var12, "duration");
+                  long var18 = var1 > 0L && var16 > 0L ? Math.abs(var16 - var1) : 0L;
+                  double var20 = var18 / 1000.0;
+                  if (var18 <= 3000L && !(var20 > maxDiff())) {
+                     boolean var22 = var12.has("syncedLyrics") && !var12.get("syncedLyrics").isJsonNull();
+                     double var23 = (var22 ? 0 : 500) + var20 * 4.0;
+                     int var25 = var15 ? 0 : 50;
+                     double var27 = var23 + var25;
+                     if (var27 < var8) {
+                        var8 = var27;
+                        var7 = var12;
+                     }
                   }
                }
             }
          }
-      }
 
-      return var7 == null || var1 > 0L && var8 > 560.0 ? null : fromLrclib(var7, var1);
+         return var7 == null || var1 > 0L && var8 > 560.0 ? null : fromLrclib(var7, var1);
+      }
    }
 
    private static Lyrics netease(String[] var0, long var1) {
@@ -1171,77 +1187,77 @@ public final class LyricsFetcher {
          Http.Response var4 = Http.get("https://music.163.com/api/search/get?" + Http.query(Map.of("s", var3, "type", "1", "limit", "10")), NE_HEADERS);
          if (var4.code() != 200) {
             return null;
-         }
+         } else {
+            JsonObject var5 = JsonParser.parseString(var4.body()).getAsJsonObject();
+            if (var5.has("result") && var5.getAsJsonObject("result").has("songs")) {
+               String var6 = norm(var0[1]);
+               String var7 = norm(TitleCleaner.mainArtist(var0[0]));
+               long var8 = -1L;
+               long var10 = var1;
+               double var12 = Double.MAX_VALUE;
 
-         JsonObject var5 = JsonParser.parseString(var4.body()).getAsJsonObject();
-         if (var5.has("result") && var5.getAsJsonObject("result").has("songs")) {
-            String var6 = norm(var0[1]);
-            String var7 = norm(TitleCleaner.mainArtist(var0[0]));
-            long var8 = -1L;
-            long var10 = var1;
-            double var12 = Double.MAX_VALUE;
-
-            for (JsonElement var15 : var5.getAsJsonObject("result").getAsJsonArray("songs")) {
-               JsonObject var16 = var15.getAsJsonObject();
-               String var17 = norm(str(var16, "name"));
-               if (var17.equals(var6) || var17.startsWith(var6) || var6.startsWith(var17)) {
-                  StringBuilder var18 = new StringBuilder();
-                  if (var16.has("artists")) {
-                     for (JsonElement var20 : var16.getAsJsonArray("artists")) {
-                        var18.append(norm(str(var20.getAsJsonObject(), "name"))).append('|');
+               for (JsonElement var15 : var5.getAsJsonObject("result").getAsJsonArray("songs")) {
+                  JsonObject var16 = var15.getAsJsonObject();
+                  String var17 = norm(str(var16, "name"));
+                  if (var17.equals(var6) || var17.startsWith(var6) || var6.startsWith(var17)) {
+                     StringBuilder var18 = new StringBuilder();
+                     if (var16.has("artists")) {
+                        for (JsonElement var20 : var16.getAsJsonArray("artists")) {
+                           var18.append(norm(str(var20.getAsJsonObject(), "name"))).append('|');
+                        }
                      }
-                  }
 
-                  boolean var38 = var7.isEmpty() || var18.toString().contains(var7);
-                  long var40 = var16.has("duration") && !var16.get("duration").isJsonNull() ? var16.get("duration").getAsLong() : -1L;
-                  long var22 = var1 > 0L && var40 > 0L ? Math.abs(var40 - var1) : 0L;
-                  double var24 = var22 / 1000.0;
-                  if (var22 <= 3000L && !(var24 > maxDiff())) {
-                     double var26 = var24 * 4.0 + (var38 ? 0 : 50);
-                     int var28 = var17.equals(var6) ? 0 : 20;
-                     double var29 = var26 + var28;
-                     if (var29 < var12) {
-                        var12 = var29;
-                        var8 = var16.get("id").getAsLong();
-                        if (var40 > 0L) {
-                           var10 = var40;
+                     boolean var38 = var7.isEmpty() || var18.toString().contains(var7);
+                     long var40 = var16.has("duration") && !var16.get("duration").isJsonNull() ? var16.get("duration").getAsLong() : -1L;
+                     long var22 = var1 > 0L && var40 > 0L ? Math.abs(var40 - var1) : 0L;
+                     double var24 = var22 / 1000.0;
+                     if (var22 <= 3000L && !(var24 > maxDiff())) {
+                        double var26 = var24 * 4.0 + (var38 ? 0 : 50);
+                        int var28 = var17.equals(var6) ? 0 : 20;
+                        double var29 = var26 + var28;
+                        if (var29 < var12) {
+                           var12 = var29;
+                           var8 = var16.get("id").getAsLong();
+                           if (var40 > 0L) {
+                              var10 = var40;
+                           }
                         }
                      }
                   }
                }
-            }
 
-            if (var8 < 0L) {
-               return null;
-            }
+               if (var8 < 0L) {
+                  return null;
+               } else {
+                  Http.Response var32 = Http.get("https://music.163.com/api/song/lyric?id=" + var8 + "&lv=1&kv=1&tv=-1", NE_HEADERS);
+                  if (var32.code() != 200) {
+                     return null;
+                  } else {
+                     JsonObject var33 = JsonParser.parseString(var32.body()).getAsJsonObject();
+                     if (var33.has("lrc") && var33.getAsJsonObject("lrc").has("lyric")) {
+                        String var34 = var33.getAsJsonObject("lrc").get("lyric").getAsString();
+                        StringBuilder var35 = new StringBuilder();
 
-            Http.Response var32 = Http.get("https://music.163.com/api/song/lyric?id=" + var8 + "&lv=1&kv=1&tv=-1", NE_HEADERS);
-            if (var32.code() != 200) {
-               return null;
-            }
+                        for (String var21 : var34.split("\\r?\\n")) {
+                           String var42 = var21.replaceAll("^(\\[[^\\]]*\\])+", "");
+                           if (!var42.matches(".*[\\u4e00-\\u9fff].*[:\uff1a].*")
+                              && !var42.matches(
+                                 "(?i)\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:\uff1a].*"
+                              )) {
+                              var35.append(var21).append('\n');
+                           }
+                        }
 
-            JsonObject var33 = JsonParser.parseString(var32.body()).getAsJsonObject();
-            if (var33.has("lrc") && var33.getAsJsonObject("lrc").has("lyric")) {
-               String var34 = var33.getAsJsonObject("lrc").get("lyric").getAsString();
-               StringBuilder var35 = new StringBuilder();
-
-               for (String var21 : var34.split("\\r?\\n")) {
-                  String var42 = var21.replaceAll("^(\\[[^\\]]*\\])+", "");
-                  if (!var42.matches(".*[\\u4e00-\\u9fff].*[:\uff1a].*")
-                     && !var42.matches(
-                        "(?i)\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:\uff1a].*"
-                     )) {
-                     var35.append(var21).append('\n');
+                        Lyrics var37 = parseLrc(var35.toString(), var1);
+                        return var37 != null && var37.lines.size() >= 3 ? var37.withMatchedDurationMs(var10) : null;
+                     } else {
+                        return null;
+                     }
                   }
                }
-
-               Lyrics var37 = parseLrc(var35.toString(), var1);
-               return var37 != null && var37.lines.size() >= 3 ? var37.withMatchedDurationMs(var10) : null;
             } else {
                return null;
             }
-         } else {
-            return null;
          }
       } catch (Exception var31) {
          return null;
@@ -1253,45 +1269,44 @@ public final class LyricsFetcher {
       Http.Response var4 = Http.get("https://music.163.com/api/search/get?" + Http.query(Map.of("s", var3, "type", "1", "limit", "10")), NE_HEADERS);
       if (var4.code() != 200) {
          return -1L;
-      }
+      } else {
+         JsonObject var5 = JsonParser.parseString(var4.body()).getAsJsonObject();
+         if (var5.has("result") && var5.getAsJsonObject("result").has("songs")) {
+            String var6 = norm(var0[1]);
+            String var7 = norm(TitleCleaner.mainArtist(var0[0]));
+            long var8 = -1L;
+            double var10 = Double.MAX_VALUE;
 
-      JsonObject var5 = JsonParser.parseString(var4.body()).getAsJsonObject();
-      if (var5.has("result") && var5.getAsJsonObject("result").has("songs")) {
-         String var6 = norm(var0[1]);
-         String var7 = norm(TitleCleaner.mainArtist(var0[0]));
-         long var8 = -1L;
-         double var10 = Double.MAX_VALUE;
-
-         for (JsonElement var13 : var5.getAsJsonObject("result").getAsJsonArray("songs")) {
-            JsonObject var14 = var13.getAsJsonObject();
-            String var15 = norm(str(var14, "name"));
-            if (var15.equals(var6) || var15.startsWith(var6) || var6.startsWith(var15)) {
-               StringBuilder var16 = new StringBuilder();
-               if (var14.has("artists")) {
-                  for (JsonElement var18 : var14.getAsJsonArray("artists")) {
-                     var16.append(norm(str(var18.getAsJsonObject(), "name"))).append('|');
+            for (JsonElement var13 : var5.getAsJsonObject("result").getAsJsonArray("songs")) {
+               JsonObject var14 = var13.getAsJsonObject();
+               String var15 = norm(str(var14, "name"));
+               if (var15.equals(var6) || var15.startsWith(var6) || var6.startsWith(var15)) {
+                  StringBuilder var16 = new StringBuilder();
+                  if (var14.has("artists")) {
+                     for (JsonElement var18 : var14.getAsJsonArray("artists")) {
+                        var16.append(norm(str(var18.getAsJsonObject(), "name"))).append('|');
+                     }
                   }
-               }
 
-               boolean var28 = var7.isEmpty() || var16.toString().contains(var7);
-               long var29 = var14.has("duration") && !var14.get("duration").isJsonNull() ? var14.get("duration").getAsLong() : -1L;
-               long var20 = var1 > 0L && var29 > 0L ? Math.abs(var29 - var1) : 0L;
-               double var22 = var20 / 1000.0;
-               if (var28 && var20 <= 3000L && !(var22 > maxDiff())) {
-                  int var24 = var15.equals(var6) ? 0 : 20;
-                  int var25 = var24;
-                  double var26 = var22 * 4.0 + var25;
-                  if (var26 < var10) {
-                     var10 = var26;
-                     var8 = var14.get("id").getAsLong();
+                  boolean var28 = var7.isEmpty() || var16.toString().contains(var7);
+                  long var29 = var14.has("duration") && !var14.get("duration").isJsonNull() ? var14.get("duration").getAsLong() : -1L;
+                  long var20 = var1 > 0L && var29 > 0L ? Math.abs(var29 - var1) : 0L;
+                  double var22 = var20 / 1000.0;
+                  if (var28 && var20 <= 3000L && !(var22 > maxDiff())) {
+                     int var24 = var15.equals(var6) ? 0 : 20;
+                     double var26 = var22 * 4.0 + var24;
+                     if (var26 < var10) {
+                        var10 = var26;
+                        var8 = var14.get("id").getAsLong();
+                     }
                   }
                }
             }
-         }
 
-         return var8;
-      } else {
-         return -1L;
+            return var8;
+         } else {
+            return -1L;
+         }
       }
    }
 
@@ -1438,21 +1453,21 @@ public final class LyricsFetcher {
       long var4 = durationMsFromSeconds(var0, "duration");
       if (var1 > 0L && var4 > 0L && !isDurationMatch(var1, var4)) {
          return null;
-      }
-
-      if (var1 <= 0L && var4 > 0L) {
-         var1 = var4;
-      }
-
-      long var6 = var4 > 0L ? var4 : var1;
-      Lyrics var3;
-      if (var0.has("syncedLyrics") && !var0.get("syncedLyrics").isJsonNull() && (var3 = parseLrc(var0.get("syncedLyrics").getAsString(), var1)) != null) {
-         return var3.withMatchedDurationMs(var6);
-      } else if (var0.has("plainLyrics") && !var0.get("plainLyrics").isJsonNull()) {
-         Lyrics var8 = spread(var0.get("plainLyrics").getAsString(), var1, "lrclib");
-         return var8 != null ? var8.withMatchedDurationMs(var6) : null;
       } else {
-         return null;
+         if (var1 <= 0L && var4 > 0L) {
+            var1 = var4;
+         }
+
+         long var6 = var4 > 0L ? var4 : var1;
+         Lyrics var3;
+         if (var0.has("syncedLyrics") && !var0.get("syncedLyrics").isJsonNull() && (var3 = parseLrc(var0.get("syncedLyrics").getAsString(), var1)) != null) {
+            return var3.withMatchedDurationMs(var6);
+         } else if (var0.has("plainLyrics") && !var0.get("plainLyrics").isJsonNull()) {
+            Lyrics var8 = spread(var0.get("plainLyrics").getAsString(), var1, "lrclib");
+            return var8 != null ? var8.withMatchedDurationMs(var6) : null;
+         } else {
+            return null;
+         }
       }
    }
 
@@ -1557,27 +1572,27 @@ public final class LyricsFetcher {
 
       if (var4.size() < 2) {
          return null;
-      }
+      } else {
+         ArrayList var20 = new ArrayList();
 
-      ArrayList var20 = new ArrayList();
+         for (int var7 = 0; var7 < var4.size(); var7++) {
+            int var21 = ((int[])var5.get(var7))[1];
+            String var9 = var0.substring(var21, var7 + 1 < var5.size() ? ((int[])var5.get(var7 + 1))[0] : var0.length()).trim();
+            if (!var9.isEmpty()) {
+               String[] var10 = var9.split("\\s+");
+               long var11 = ((long[])var4.get(var7))[0];
+               long var13 = var7 + 1 < var4.size() ? ((long[])var4.get(var7 + 1))[0] : var11 + var10.length * 450L;
 
-      for (int var7 = 0; var7 < var4.size(); var7++) {
-         int var21 = ((int[])var5.get(var7))[1];
-         String var9 = var0.substring(var21, var7 + 1 < var5.size() ? ((int[])var5.get(var7 + 1))[0] : var0.length()).trim();
-         if (!var9.isEmpty()) {
-            String[] var10 = var9.split("\\s+");
-            long var11 = ((long[])var4.get(var7))[0];
-            long var13 = var7 + 1 < var4.size() ? ((long[])var4.get(var7 + 1))[0] : var11 + var10.length * 450L;
-
-            for (int var15 = 0; var15 < var10.length; var15++) {
-               long var16 = var11 + (var13 - var11) * var15 / var10.length;
-               long var18 = var11 + (var13 - var11) * (var15 + 1) / var10.length;
-               var20.add(Lyrics.Word.of(var10[var15], var16, var18));
+               for (int var15 = 0; var15 < var10.length; var15++) {
+                  long var16 = var11 + (var13 - var11) * var15 / var10.length;
+                  long var18 = var11 + (var13 - var11) * (var15 + 1) / var10.length;
+                  var20.add(Lyrics.Word.of(var10[var15], var16, var18));
+               }
             }
          }
-      }
 
-      return var20.isEmpty() ? null : var20;
+         return var20.isEmpty() ? null : var20;
+      }
    }
 
    public static Lyrics spread(String var0, long var1, String var3) {
@@ -1592,18 +1607,18 @@ public final class LyricsFetcher {
 
       if (var4.isEmpty()) {
          return null;
+      } else {
+         long var13 = 9000L;
+         long var14 = var1 > 30000L ? var1 - 6000L : var13 + var4.size() * 3600L;
+         double var15 = Math.max(1800.0, (double)(var14 - var13) / var4.size());
+         ArrayList var11 = new ArrayList();
+
+         for (int var12 = 0; var12 < var4.size(); var12++) {
+            var11.add(new long[]{var13 + (long)(var12 * var15)});
+         }
+
+         return new Lyrics(var11, var4, false, var3, var1);
       }
-
-      long var13 = 9000L;
-      long var14 = var1 > 30000L ? var1 - 6000L : var13 + var4.size() * 3600L;
-      double var15 = Math.max(1800.0, (double)(var14 - var13) / var4.size());
-      ArrayList var11 = new ArrayList();
-
-      for (int var12 = 0; var12 < var4.size(); var12++) {
-         var11.add(new long[]{var13 + (long)(var12 * var15)});
-      }
-
-      return new Lyrics(var11, var4, false, var3, var1);
    }
 
    private record DurationCandidate(Lyrics lyrics, long durationMs, double score) {

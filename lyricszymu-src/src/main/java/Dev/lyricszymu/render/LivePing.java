@@ -2,8 +2,8 @@ package Dev.lyricszymu.render;
 
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.mixin.ClientPacketListenerAccessor;
-import net.minecraft.class_310;
-import net.minecraft.class_640;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
 
 public final class LivePing {
    private static volatile long lastMs = -1L;
@@ -21,15 +21,15 @@ public final class LivePing {
       }
    }
 
-   public static void tick(class_310 mc) {
+   public static void tick(Minecraft mc) {
       if (ConfigManager.get().enabled) {
-         if (mc.method_1562() != null && mc.field_1724 != null) {
+         if (mc.getConnection() != null && mc.player != null) {
             long now = System.currentTimeMillis();
             if (now - sentAt >= 1000L) {
                sentAt = now;
 
                try {
-                  ((ClientPacketListenerAccessor)mc.method_1562()).lyricszymu$pingMonitor().method_53486();
+                  ((ClientPacketListenerAccessor)mc.getConnection()).lyricszymu$pingMonitor().tick();
                } catch (Throwable var4) {
                }
             }
@@ -39,14 +39,14 @@ public final class LivePing {
       }
    }
 
-   public static int get(class_310 mc) {
+   public static int get(Minecraft mc) {
       long now = System.currentTimeMillis();
       int target;
       if (lastMs >= 0L && now - lastAt < 5000L) {
          target = (int)lastMs;
       } else {
-         class_640 info = mc.method_1562() != null && mc.field_1724 != null ? mc.method_1562().method_2871(mc.field_1724.method_5667()) : null;
-         target = info == null ? 0 : info.method_2959();
+         PlayerInfo info = mc.getConnection() != null && mc.player != null ? mc.getConnection().getPlayerInfo(mc.player.getUUID()) : null;
+         target = info == null ? 0 : info.getLatency();
       }
 
       if (!(shown < 0.0F) && !(Math.abs(target - shown) > 150.0F)) {

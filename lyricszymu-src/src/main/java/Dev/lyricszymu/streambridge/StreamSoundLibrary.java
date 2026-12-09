@@ -87,29 +87,29 @@ public final class StreamSoundLibrary {
    public static Path resolveSoundFile(String var0) {
       if (var0 == null) {
          return null;
-      }
+      } else {
+         String var1 = var0.trim();
+         if (!var1.isEmpty() && !"Default (Chime)".equalsIgnoreCase(var1)) {
+            if (!var1.contains("/") && !var1.contains("\\") && !var1.contains("..")) {
+               Map var2 = scanAvailableSounds();
+               Path var3 = (Path)var2.get(var1);
+               if (var3 != null && Files.isRegularFile(var3)) {
+                  return var3;
+               } else {
+                  for (Entry var5 : var2.entrySet()) {
+                     if (((String)var5.getKey()).equalsIgnoreCase(var1) && Files.isRegularFile((Path)var5.getValue())) {
+                        return (Path)var5.getValue();
+                     }
+                  }
 
-      String var1 = var0.trim();
-      if (!var1.isEmpty() && !"Default (Chime)".equalsIgnoreCase(var1)) {
-         if (!var1.contains("/") && !var1.contains("\\") && !var1.contains("..")) {
-            Map var2 = scanAvailableSounds();
-            Path var3 = (Path)var2.get(var1);
-            if (var3 != null && Files.isRegularFile(var3)) {
-               return var3;
-            }
-
-            for (Entry var5 : var2.entrySet()) {
-               if (((String)var5.getKey()).equalsIgnoreCase(var1) && Files.isRegularFile((Path)var5.getValue())) {
-                  return (Path)var5.getValue();
+                  return null;
                }
+            } else {
+               return null;
             }
-
-            return null;
          } else {
             return null;
          }
-      } else {
-         return null;
       }
    }
 
@@ -121,20 +121,20 @@ public final class StreamSoundLibrary {
       List var1 = availableSoundNames();
       if (var1.size() <= 1) {
          return "";
-      }
+      } else {
+         String var2 = displayLabel(var0);
+         int var3 = 0;
 
-      String var2 = displayLabel(var0);
-      int var3 = 0;
-
-      for (int var4 = 0; var4 < var1.size(); var4++) {
-         if (((String)var1.get(var4)).equalsIgnoreCase(var2)) {
-            var3 = var4;
-            break;
+         for (int var4 = 0; var4 < var1.size(); var4++) {
+            if (((String)var1.get(var4)).equalsIgnoreCase(var2)) {
+               var3 = var4;
+               break;
+            }
          }
-      }
 
-      String var5 = (String)var1.get((var3 + 1) % var1.size());
-      return "Default (Chime)".equals(var5) ? "" : var5;
+         String var5 = (String)var1.get((var3 + 1) % var1.size());
+         return "Default (Chime)".equals(var5) ? "" : var5;
+      }
    }
 
    public static float resolveVolume(LZConfig var0) {
@@ -187,9 +187,9 @@ public final class StreamSoundLibrary {
    public static boolean isSupportedAudioFile(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = var0.toLowerCase(Locale.ROOT);
+         return var1.endsWith(".ogg") || var1.endsWith(".mp3") || var1.endsWith(".wav") || var1.endsWith(".m4a");
       }
-
-      String var1 = var0.toLowerCase(Locale.ROOT);
-      return var1.endsWith(".ogg") || var1.endsWith(".mp3") || var1.endsWith(".wav") || var1.endsWith(".m4a");
    }
 }

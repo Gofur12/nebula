@@ -52,44 +52,44 @@ public final class TitleCleaner {
    public static String normalizeGenreOrDefault(String var0) {
       if (var0 == null) {
          return "General";
-      }
-
-      String var1 = var0.trim();
-      if (var1.isEmpty()) {
-         return "General";
-      }
-
-      String var2 = var1.toLowerCase(Locale.ROOT);
-
-      for (String var6 : GENRES) {
-         if (var6.equalsIgnoreCase(var1)) {
-            return var6;
-         }
-      }
-
-      if (var2.equals("all") || var2.equals("general") || var2.equals("other") || var2.equals("misc")) {
-         return "General";
-      } else if (var2.contains("remix") || var2.contains("sped") || var2.contains("speed") || var2.contains("nightcore") || var2.contains("slowed")) {
-         return "Remix / Sped-Up";
-      } else if (var2.contains("phonk")) {
-         return "Phonk";
-      } else if (var2.contains("anime") || var2.contains("ost") || var2.contains("soundtrack")) {
-         return "Anime / OST";
-      } else if (var2.contains("lofi") || var2.contains("lo-fi") || var2.contains("chill") || var2.contains("ambient")) {
-         return "Chill / Lofi";
-      } else if (var2.contains("edm")
-         || var2.contains("electronic")
-         || var2.contains("house")
-         || var2.contains("techno")
-         || var2.contains("dubstep")
-         || var2.contains("trance")) {
-         return "EDM / Electronic";
-      } else if (var2.contains("hip") || var2.contains("rap") || var2.contains("trap") || var2.contains("r&b")) {
-         return "Hip-Hop";
-      } else if (var2.contains("rock") || var2.contains("indie") || var2.contains("metal") || var2.contains("punk")) {
-         return "Rock / Indie";
       } else {
-         return var2.contains("pop") ? "Pop" : "General";
+         String var1 = var0.trim();
+         if (var1.isEmpty()) {
+            return "General";
+         } else {
+            String var2 = var1.toLowerCase(Locale.ROOT);
+
+            for (String var6 : GENRES) {
+               if (var6.equalsIgnoreCase(var1)) {
+                  return var6;
+               }
+            }
+
+            if (var2.equals("all") || var2.equals("general") || var2.equals("other") || var2.equals("misc")) {
+               return "General";
+            } else if (var2.contains("remix") || var2.contains("sped") || var2.contains("speed") || var2.contains("nightcore") || var2.contains("slowed")) {
+               return "Remix / Sped-Up";
+            } else if (var2.contains("phonk")) {
+               return "Phonk";
+            } else if (var2.contains("anime") || var2.contains("ost") || var2.contains("soundtrack")) {
+               return "Anime / OST";
+            } else if (var2.contains("lofi") || var2.contains("lo-fi") || var2.contains("chill") || var2.contains("ambient")) {
+               return "Chill / Lofi";
+            } else if (var2.contains("edm")
+               || var2.contains("electronic")
+               || var2.contains("house")
+               || var2.contains("techno")
+               || var2.contains("dubstep")
+               || var2.contains("trance")) {
+               return "EDM / Electronic";
+            } else if (var2.contains("hip") || var2.contains("rap") || var2.contains("trap") || var2.contains("r&b")) {
+               return "Hip-Hop";
+            } else if (var2.contains("rock") || var2.contains("indie") || var2.contains("metal") || var2.contains("punk")) {
+               return "Rock / Indie";
+            } else {
+               return var2.contains("pop") ? "Pop" : "General";
+            }
+         }
       }
    }
 
@@ -213,60 +213,60 @@ public final class TitleCleaner {
    public static String[] splitYoutube(String var0, String var1) {
       if (var0 == null) {
          return new String[]{var1 == null ? "" : var1.trim(), ""};
-      }
+      } else {
+         String var2 = var0.replaceFirst("^\\(\\d+\\)\\s*", "").trim();
+         var2 = var2.replaceAll("(?i)\\s*[-\u2013\u2014|]\\s*youtube(\\s*music)?\\s*$", "").trim();
+         String var3 = var1 == null ? "" : var1;
+         var3 = var3.replaceAll("(?i)\\s*-\\s*topic$", "").replaceAll("(?i)vevo$", "").replaceAll("(?i)\\s*official(\\s*channel)?$", "").trim();
 
-      String var2 = var0.replaceFirst("^\\(\\d+\\)\\s*", "").trim();
-      var2 = var2.replaceAll("(?i)\\s*[-\u2013\u2014|]\\s*youtube(\\s*music)?\\s*$", "").trim();
-      String var3 = var1 == null ? "" : var1;
-      var3 = var3.replaceAll("(?i)\\s*-\\s*topic$", "").replaceAll("(?i)vevo$", "").replaceAll("(?i)\\s*official(\\s*channel)?$", "").trim();
+         for (String var7 : new String[]{" - ", " \u2013 ", " \u2014 ", " | "}) {
+            int var8 = var2.indexOf(var7);
+            if (var8 > 0) {
+               String var9 = var2.substring(0, var8).trim();
+               String var10 = var2.substring(var8 + var7.length()).trim();
+               if (!var10.isEmpty()) {
+                  if (var7.equals(" | ")) {
+                     return new String[]{var3, var9};
+                  }
 
-      for (String var7 : new String[]{" - ", " \u2013 ", " \u2014 ", " | "}) {
-         int var8 = var2.indexOf(var7);
-         if (var8 > 0) {
-            String var9 = var2.substring(0, var8).trim();
-            String var10 = var2.substring(var8 + var7.length()).trim();
-            if (!var10.isEmpty()) {
-               if (var7.equals(" | ")) {
-                  return new String[]{var3, var9};
+                  return new String[]{var9, var10};
                }
-
-               return new String[]{var9, var10};
             }
          }
-      }
 
-      return new String[]{var3, var2};
+         return new String[]{var3, var2};
+      }
    }
 
    public static String clean(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         String var1 = BRACKETS.matcher(var0).replaceAll(" ");
+         var1 = NOISE.matcher(var1).replaceAll(" ");
+         var1 = var1.replaceAll("\\s*\\|\\s*.*$", "");
+         var1 = var1.replaceAll("\\s+[-\u2013\u2014]\\s*$", "");
+         String var5;
+         return (var5 = var1.replaceAll("\\s{2,}", " ").trim()).isEmpty() ? var0.trim() : var5;
       }
-
-      String var1 = BRACKETS.matcher(var0).replaceAll(" ");
-      var1 = NOISE.matcher(var1).replaceAll(" ");
-      var1 = var1.replaceAll("\\s*\\|\\s*.*$", "");
-      var1 = var1.replaceAll("\\s+[-\u2013\u2014]\\s*$", "");
-      String var5;
-      return (var5 = var1.replaceAll("\\s{2,}", " ").trim()).isEmpty() ? var0.trim() : var5;
    }
 
    public static String mainArtist(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         String var1 = var0.split("(?i)\\s*(,|&|;|\\bx\\b|\\bfeat\\.?|\\bft\\.?|\\bwith\\b|/)\\s*")[0];
+         return var1.trim().isEmpty() ? var0.trim() : var1.trim();
       }
-
-      String var1 = var0.split("(?i)\\s*(,|&|;|\\bx\\b|\\bfeat\\.?|\\bft\\.?|\\bwith\\b|/)\\s*")[0];
-      return var1.trim().isEmpty() ? var0.trim() : var1.trim();
    }
 
    public static String fold(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         String var1 = var0.toLowerCase(Locale.ROOT).replace('\u0131', 'i').replace("\u0130", "i");
+         return Normalizer.normalize(var1, Form.NFD).replaceAll("\\p{M}+", "");
       }
-
-      String var1 = var0.toLowerCase(Locale.ROOT).replace('\u0131', 'i').replace("\u0130", "i");
-      return Normalizer.normalize(var1, Form.NFD).replaceAll("\\p{M}+", "");
    }
 
    public static List<String[]> variants(String var0, String var1) {

@@ -19,15 +19,15 @@ public final class BlockedUsernameManager {
    public static String normalize(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         String var1 = var0.trim().toLowerCase(Locale.ROOT);
+
+         while (var1.startsWith("@")) {
+            var1 = var1.substring(1).trim();
+         }
+
+         return var1;
       }
-
-      String var1 = var0.trim().toLowerCase(Locale.ROOT);
-
-      while (var1.startsWith("@")) {
-         var1 = var1.substring(1).trim();
-      }
-
-      return var1;
    }
 
    public synchronized void reloadFromConfig() {
@@ -46,65 +46,65 @@ public final class BlockedUsernameManager {
    public boolean isBlocked(String var1, String var2) {
       if (this.blockedSet.isEmpty()) {
          return false;
+      } else {
+         String var3 = normalize(var1);
+         if (!var3.isEmpty() && this.blockedSet.contains(var3)) {
+            return true;
+         } else {
+            String var4 = normalize(var2);
+            return !var4.isEmpty() && this.blockedSet.contains(var4);
+         }
       }
-
-      String var3 = normalize(var1);
-      if (!var3.isEmpty() && this.blockedSet.contains(var3)) {
-         return true;
-      }
-
-      String var4 = normalize(var2);
-      return !var4.isEmpty() && this.blockedSet.contains(var4);
    }
 
    public synchronized boolean blockUsername(String var1) {
       String var2 = normalize(var1);
       if (var2.isEmpty()) {
          return false;
-      }
+      } else {
+         boolean var3 = this.blockedSet.add(var2);
+         LZConfig var4 = ConfigManager.get();
+         if (var4 != null) {
+            if (var4.streamBlockedUsers == null) {
+               var4.streamBlockedUsers = new ArrayList<>();
+            }
 
-      boolean var3 = this.blockedSet.add(var2);
-      LZConfig var4 = ConfigManager.get();
-      if (var4 != null) {
-         if (var4.streamBlockedUsers == null) {
-            var4.streamBlockedUsers = new ArrayList<>();
-         }
+            boolean var5 = false;
 
-         boolean var5 = false;
+            for (String var7 : var4.streamBlockedUsers) {
+               if (var2.equals(normalize(var7))) {
+                  var5 = true;
+                  break;
+               }
+            }
 
-         for (String var7 : var4.streamBlockedUsers) {
-            if (var2.equals(normalize(var7))) {
-               var5 = true;
-               break;
+            if (!var5) {
+               var4.streamBlockedUsers.add(var2);
+               ConfigManager.save();
             }
          }
 
-         if (!var5) {
-            var4.streamBlockedUsers.add(var2);
-            ConfigManager.save();
-         }
+         return var3;
       }
-
-      return var3;
    }
 
    public synchronized boolean unblockUsername(String var1) {
       String var2 = normalize(var1);
       if (var2.isEmpty()) {
          return false;
-      }
-
-      boolean var3 = this.blockedSet.remove(var2);
-      LZConfig var4 = ConfigManager.get();
-      if (var4 != null && var4.streamBlockedUsers != null) {
-         boolean var5 = var4.streamBlockedUsers.removeIf(var1x -> var2.equals(normalize(var1x)));
-         if (var5) {
-            ConfigManager.save();
-            var3 = true;
+      } else {
+         boolean var3 = this.blockedSet.remove(var2);
+         LZConfig var4 = ConfigManager.get();
+         if (var4 != null && var4.streamBlockedUsers != null) {
+            boolean var5 = var4.streamBlockedUsers.removeIf(var1x -> var2.equals(normalize(var1x)));
+            if (var5) {
+               ConfigManager.save();
+               var3 = true;
+            }
          }
-      }
 
-      return var3;
+         return var3;
+      }
    }
 
    public synchronized void clearBlocked() {

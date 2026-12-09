@@ -4,7 +4,7 @@ import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
 
 public final class AmbientMusicBackground {
    private static final float TRANSITION_SECONDS = 0.8F;
@@ -80,7 +80,7 @@ public final class AmbientMusicBackground {
       return curBase;
    }
 
-   public static void render(class_332 var0, int var1, int var2, float var3) {
+   public static void render(GuiGraphics var0, int var1, int var2, float var3) {
       if (var0 != null && var1 > 0 && var2 > 0 && !(var3 <= 0.005F)) {
          tickPalette();
          boolean var4 = Gfx.isUltraPerf();
@@ -92,11 +92,11 @@ public final class AmbientMusicBackground {
             int var36 = Col.alpha(Col.lerp(var5, var7, 0.24F), var3);
             int var37 = Col.alpha(var5, var3);
             int var38 = var2 / 2;
-            var0.method_25296(0, 0, var1, var38, var35, var36);
-            var0.method_25296(0, var38, var1, var2, var36, var37);
+            var0.fillGradient(0, 0, var1, var38, var35, var36);
+            var0.fillGradient(0, var38, var1, var2, var36, var37);
             int var39 = Col.alpha(-16513525, var3 * 0.36F);
             int var40 = Col.alpha(-16579319, var3 * 0.44F);
-            var0.method_25296(0, 0, var1, var2, var39, var40);
+            var0.fillGradient(0, 0, var1, var2, var39, var40);
          } else {
             int var8 = Col.alpha(Col.lerp(var5, var6, 0.46F), var3);
             int var9 = Col.alpha(Col.lerp(var5, var7, 0.34F), var3);
@@ -114,8 +114,8 @@ public final class AmbientMusicBackground {
                   int var19 = Col.lerp(var8, var9, var18);
                   int var20 = Col.lerp(var10, var11, var18);
                   int var21 = Col.lerp(var12, var13, var18);
-                  var0.method_25296(var16, 0, var17, var14, var19, var20);
-                  var0.method_25296(var16, var14, var17, var2, var20, var21);
+                  var0.fillGradient(var16, 0, var17, var14, var19, var20);
+                  var0.fillGradient(var16, var14, var17, var2, var20, var21);
                }
             }
 
@@ -131,7 +131,7 @@ public final class AmbientMusicBackground {
             float var24 = var1 * (0.5F + 0.2F * (float)Math.sin(var42 * 0.34F + 2.4F));
             float var25 = var2 * (0.48F + 0.2F * (float)Math.cos(var42 * 0.29F + 1.9F));
             float var26 = var41 * 0.3F;
-            var0.method_44379(0, 0, var1, var2);
+            var0.enableScissor(0, 0, var1, var2);
 
             try {
                Gfx.blob(var0, var44, var45, var46, Col.alpha(var6, var3 * (0.24F + 0.06F * beatGlow)));
@@ -139,19 +139,19 @@ public final class AmbientMusicBackground {
                int var27 = Col.lerp(var6, var7, 0.5F);
                Gfx.blob(var0, var24, var25, var26, Col.alpha(Col.brighten(var27, 0.18F), var3 * (0.14F + 0.05F * var43 * beatGlow)));
             } finally {
-               var0.method_44380();
+               var0.disableScissor();
             }
 
             int var48 = Col.alpha(-16513525, var3 * 0.37F);
             int var28 = Col.alpha(-16447474, var3 * 0.34F);
             int var29 = Col.alpha(-16579319, var3 * 0.44F);
-            var0.method_25296(0, 0, var1, var14, var48, var28);
-            var0.method_25296(0, var14, var1, var2, var28, var29);
+            var0.fillGradient(0, 0, var1, var14, var48, var28);
+            var0.fillGradient(0, var14, var1, var2, var28, var29);
             int var30 = Col.alpha(-16645112, var3 * 0.22F);
             int var31 = Col.alpha(-16645112, 0.0F);
             int var32 = Math.max(24, var2 / 5);
-            var0.method_25296(0, 0, var1, var32, var30, var31);
-            var0.method_25296(0, var2 - var32, var1, var2, var31, var30);
+            var0.fillGradient(0, 0, var1, var32, var30, var31);
+            var0.fillGradient(0, var2 - var32, var1, var2, var31, var30);
          }
       }
    }

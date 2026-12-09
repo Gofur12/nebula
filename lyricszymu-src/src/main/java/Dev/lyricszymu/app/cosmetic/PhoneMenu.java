@@ -2,8 +2,8 @@ package Dev.lyricszymu.app.cosmetic;
 
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.gui.LyricsZymuScreen;
-import net.minecraft.class_310;
-import net.minecraft.class_4597;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 
 public final class PhoneMenu {
@@ -16,15 +16,15 @@ public final class PhoneMenu {
       return Core.cfg().menuMode == 1;
    }
 
-   public static void open(class_310 mc) {
+   public static void open(Minecraft mc) {
       if (panel != null) {
          if (!panel.closing()) {
             panel.close();
          }
-      } else if (interactive() && mc.field_1687 != null && mc.field_1724 != null) {
+      } else if (interactive() && mc.level != null && mc.player != null) {
          panel = new WorldPanel(mc);
       } else {
-         mc.method_1507(new LyricsZymuScreen());
+         mc.setScreen(new LyricsZymuScreen());
       }
    }
 
@@ -43,9 +43,9 @@ public final class PhoneMenu {
       return false;
    }
 
-   public static void tick(class_310 mc) {
+   public static void tick(Minecraft mc) {
       if (panel != null) {
-         if (mc.field_1687 != null && mc.field_1724 != null && !panel.finished() && !(mc.field_1724.method_73189().method_1022(panel.pos()) > 32.0)) {
+         if (mc.level != null && mc.player != null && !panel.finished() && !(mc.player.position().distanceTo(panel.pos()) > 32.0)) {
             panel.tick(mc);
          } else {
             panel = null;
@@ -53,20 +53,20 @@ public final class PhoneMenu {
       }
    }
 
-   public static void startTick(class_310 mc) {
-      if (panel != null && mc.field_1755 == null && panel.hovered()) {
-         while (mc.field_1690.field_1886.method_1436()) {
+   public static void startTick(Minecraft mc) {
+      if (panel != null && mc.screen == null && panel.hovered()) {
+         while (mc.options.keyAttack.consumeClick()) {
             panel.click();
          }
 
-         while (mc.field_1690.field_1904.method_1436()) {
+         while (mc.options.keyUse.consumeClick()) {
             panel.click();
          }
       }
    }
 
-   public static void render(class_310 mc, class_4597 buffers, Matrix4f base, float pt) {
-      if (panel != null && mc.field_1724 != null) {
+   public static void render(Minecraft mc, MultiBufferSource buffers, Matrix4f base, float pt) {
+      if (panel != null && mc.player != null) {
          panel.render(mc, buffers, base);
       }
    }

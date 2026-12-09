@@ -6,17 +6,17 @@ import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.gui.theme.UiTheme;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_11901;
-import net.minecraft.class_1304;
-import net.minecraft.class_1702;
-import net.minecraft.class_1799;
-import net.minecraft.class_1802;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_638;
-import net.minecraft.class_746;
-import net.minecraft.class_7532;
-import net.minecraft.class_8685;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.ClientAvatarEntity;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.world.food.FoodData;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public final class PlayerStatusArmorHud {
    public static final int COLOR_DURABILITY_GREEN = -13315175;
@@ -33,7 +33,7 @@ public final class PlayerStatusArmorHud {
    private static final int COLOR_XP_TOP = -15681151;
    private static final int COLOR_XP_BOT = -14494738;
    private static final int COLOR_ELYTRA_BADGE = -13058568;
-   private static final class_1304[] ARMOR_SLOTS = new class_1304[]{class_1304.field_6169, class_1304.field_6174, class_1304.field_6172, class_1304.field_6166};
+   private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
    private static int lastHealthTenths = Integer.MIN_VALUE;
    private static int lastMaxHealthTenths = Integer.MIN_VALUE;
    private static int lastAbsorptionTenths = Integer.MIN_VALUE;
@@ -75,30 +75,30 @@ public final class PlayerStatusArmorHud {
    private static float cachedSampleFs = -1.0F;
    private static float cachedSampleDur0W;
    private static float cachedSampleDur1W;
-   private static final class_1799[] FRAME_STACKS = new class_1799[4];
+   private static final ItemStack[] FRAME_STACKS = new ItemStack[4];
    private static final int[] FRAME_SLOT_INDICES = new int[4];
 
    private PlayerStatusArmorHud() {
    }
 
-   public static void renderPlayerStatus(class_332 var0, LZConfig var1, boolean var2, float[] var3) {
+   public static void renderPlayerStatus(GuiGraphics var0, LZConfig var1, boolean var2, float[] var3) {
       if (var0 != null && var1 != null && var1.extraHudEnabled && var1.extraHudPlayerStatusEnabled) {
-         class_310 var4 = class_310.method_1551();
-         class_746 var5 = var4 != null ? var4.field_1724 : null;
-         class_638 var6 = var4 != null ? var4.field_1687 : null;
+         Minecraft var4 = Minecraft.getInstance();
+         LocalPlayer var5 = var4 != null ? var4.player : null;
+         ClientLevel var6 = var4 != null ? var4.level : null;
          if ((var5 == null || var6 == null) && !var2) {
             clearBox(var3);
          } else {
             float var7 = clampScale(var1.extraHudScale);
-            int var8 = var0.method_51421();
-            int var9 = var0.method_51443();
+            int var8 = var0.guiWidth();
+            int var9 = var0.guiHeight();
             String var10 = ExtraHud.font();
             boolean var11 = "minecraft".equals(var10);
             UiTheme var12 = ThemeRenderer.getTheme();
             float var13;
             float var14;
             float var15;
-            byte var16;
+            int var16;
             int var17;
             float var19;
             String var20;
@@ -106,14 +106,14 @@ public final class PlayerStatusArmorHud {
             String var22;
             String var23;
             if (var5 != null) {
-               var13 = Math.max(0.0F, var5.method_6032());
-               var14 = Math.max(1.0F, var5.method_6063());
-               var15 = Math.max(0.0F, var5.method_6067());
-               class_1702 var24 = var5.method_7344();
-               var16 = (byte)(var24 != null ? Math.max(0, Math.min(20, var24.method_7586())) : 20);
-               var17 = Math.max(0, Math.min(20, var5.method_6096()));
-               int var18 = Math.max(0, var5.field_7520);
-               var19 = Math.max(0.0F, Math.min(1.0F, var5.field_7510));
+               var13 = Math.max(0.0F, var5.getHealth());
+               var14 = Math.max(1.0F, var5.getMaxHealth());
+               var15 = Math.max(0.0F, var5.getAbsorptionAmount());
+               FoodData var24 = var5.getFoodData();
+               var16 = var24 != null ? Math.max(0, Math.min(20, var24.getFoodLevel())) : 20;
+               var17 = Math.max(0, Math.min(20, var5.getArmorValue()));
+               int var18 = Math.max(0, var5.experienceLevel);
+               var19 = Math.max(0.0F, Math.min(1.0F, var5.experienceProgress));
                updateStatusCache(var13, var14, var15, var16, var17);
                updateXpCache(var18);
                var20 = lastHealth;
@@ -214,16 +214,15 @@ public final class PlayerStatusArmorHud {
                float var68 = var59 + var33;
                float var69 = var60 + (var56 - var39) * 0.5F;
                float var70 = var68 + (var38 - var35) * 0.5F;
-               float var71 = var69;
                float var72 = ExtraHud.rad(var12.isFlat ? 2.5F * var7 : 4.5F * var7);
                int var73 = var62 ? ThemeRenderer.getSurfaceBg() : Col.alpha(ThemeRenderer.getCardBg(), 0.94F);
                int var74 = var86 ? Col.alpha(-139193, 0.78F) : (var62 ? ThemeRenderer.getReGlassCardRimTL(false) : Col.alpha(ThemeRenderer.getBorder(), 0.75F));
-               Gfx.round(var0, var70, var71, var35, var35, var72, var73);
-               Gfx.roundOutline(var0, var70, var71, var35, var35, var72, 0.65F, var74);
+               Gfx.round(var0, var70, var69, var35, var35, var72, var73);
+               Gfx.roundOutline(var0, var70, var69, var35, var35, var72, 0.65F, var74);
                float var75 = 1.5F * var7;
                float var76 = var35 - var75 * 2.0F;
-               drawPlayerFace(var0, var5, var70 + var75, var71 + var75, var76, var7, var64);
-               float var77 = var71 + var35 + var36;
+               drawPlayerFace(var0, var5, var70 + var75, var69 + var75, var76, var7, var64);
+               float var77 = var69 + var35 + var36;
                float var78 = ExtraHud.rad(ThemeRenderer.radius(var37 * 0.5F, 2.0F * var7));
                int var79 = var62 ? Col.alpha(var64, ThemeRenderer.isReGlassLight() ? 0.22F : 0.26F) : Col.alpha(var64, 0.2F);
                int var80 = Col.alpha(var64, 0.78F);
@@ -239,29 +238,28 @@ public final class PlayerStatusArmorHud {
             float var87 = var59 + var55 - var33;
             float var88 = var67 + var41 + var42;
             float var89 = Math.max(18.0F * var7, var87 - var32 - var43 - var88);
-            float var90 = 3.6F * var7;
-            float var91 = ExtraHud.rad(var90 * 0.5F);
-            float var92 = var60 + (var56 - var49) * 0.5F;
-            float var93 = var92;
-            int var94 = var86 ? -680437 : -770210;
-            int var95 = var86 ? -139193 : -298619;
-            int var96 = var86 ? -139193 : ThemeRenderer.getTextPrimary();
-            drawHeartIcon(var0, var67 + var41 * 0.5F, var93 + var44 * 0.5F, 6.2F * var7, var95);
-            drawStatusBarRow(var0, var30, var66, var20, cachedHpW, var93, var44, var88, var89, var90, var91, var87, healthAnim, var94, var95, var65, var96);
-            float var97 = var93 + var44 + var45;
-            drawShieldIcon(var0, var67 + var41 * 0.5F, var97 + var44 * 0.5F, 6.2F * var7, -8530948);
+            float var71 = 3.6F * var7;
+            float var90 = ExtraHud.rad(var71 * 0.5F);
+            float var91 = var60 + (var56 - var49) * 0.5F;
+            int var92 = var86 ? -680437 : -770210;
+            int var93 = var86 ? -139193 : -298619;
+            int var94 = var86 ? -139193 : ThemeRenderer.getTextPrimary();
+            drawHeartIcon(var0, var67 + var41 * 0.5F, var91 + var44 * 0.5F, 6.2F * var7, var93);
+            drawStatusBarRow(var0, var30, var66, var20, cachedHpW, var91, var44, var88, var89, var71, var90, var87, healthAnim, var92, var93, var65, var94);
+            float var95 = var91 + var44 + var45;
+            drawShieldIcon(var0, var67 + var41 * 0.5F, var95 + var44 * 0.5F, 6.2F * var7, -8530948);
             drawStatusBarRow(
                var0,
                var30,
                var66,
                var21,
                cachedArW,
-               var97,
+               var95,
                var44,
                var88,
                var89,
+               var71,
                var90,
-               var91,
                var87,
                armorAnim,
                -8530948,
@@ -269,20 +267,20 @@ public final class PlayerStatusArmorHud {
                var65,
                ThemeRenderer.getTextPrimary()
             );
-            float var98 = var97 + var44 + var45;
-            drawHungerIcon(var0, var67 + var41 * 0.5F, var98 + var44 * 0.5F, 6.2F * var7, -278748);
+            float var96 = var95 + var44 + var45;
+            drawHungerIcon(var0, var67 + var41 * 0.5F, var96 + var44 * 0.5F, 6.2F * var7, -278748);
             drawStatusBarRow(
                var0,
                var30,
                var66,
                var22,
                cachedFdW,
-               var98,
+               var96,
                var44,
                var88,
                var89,
+               var71,
                var90,
-               var91,
                var87,
                foodAnim,
                -1419252,
@@ -291,17 +289,17 @@ public final class PlayerStatusArmorHud {
                ThemeRenderer.getTextPrimary()
             );
             if (var29) {
-               float var99 = var98 + var44 + var46;
-               float var100 = Math.max(24.0F * var7, var87 - var67);
+               float var97 = var96 + var44 + var46;
+               float var98 = Math.max(24.0F * var7, var87 - var67);
                float var82 = ExtraHud.rad(var47 * 0.5F);
-               Gfx.round(var0, var67, var99, var100, var47, var82, var65);
+               Gfx.round(var0, var67, var97, var98, var47, var82, var65);
                float var83 = Math.max(0.0F, Math.min(1.0F, xpAnim));
-               float var84 = var83 > 0.005F ? Math.max(var47, var100 * var83) : 0.0F;
+               float var84 = var83 > 0.005F ? Math.max(var47, var98 * var83) : 0.0F;
                if (var84 > 0.0F) {
                   if (!Gfx.isUltraPerf() && var61) {
-                     Gfx.roundGradient(var0, var67, var99, var84, var47, var82, -14494738, -15681151);
+                     Gfx.roundGradient(var0, var67, var97, var84, var47, var82, -14494738, -15681151);
                   } else {
-                     Gfx.round(var0, var67, var99, var84, var47, var82, -15681151);
+                     Gfx.round(var0, var67, var97, var84, var47, var82, -15681151);
                   }
                }
             }
@@ -311,20 +309,20 @@ public final class PlayerStatusArmorHud {
       }
    }
 
-   private static void drawPlayerFace(class_332 var0, class_746 var1, float var2, float var3, float var4, float var5, int var6) {
-      if (var1 instanceof class_11901) {
-         class_746 var7 = var1;
+   private static void drawPlayerFace(GuiGraphics var0, LocalPlayer var1, float var2, float var3, float var4, float var5, int var6) {
+      if (var1 instanceof ClientAvatarEntity) {
+         LocalPlayer var7 = var1;
 
          try {
-            class_8685 var8 = var7.method_52814();
+            PlayerSkin var8 = var7.getSkin();
             if (var8 != null) {
                byte var14 = 28;
                float var15 = var4 / var14;
-               var0.method_51448().pushMatrix();
-               var0.method_51448().translate(var2, var3);
-               var0.method_51448().scale(var15, var15);
-               class_7532.method_52722(var0, var8, 0, 0, var14);
-               var0.method_51448().popMatrix();
+               var0.pose().pushMatrix();
+               var0.pose().translate(var2, var3);
+               var0.pose().scale(var15, var15);
+               PlayerFaceRenderer.draw(var0, var8, 0, 0, var14);
+               var0.pose().popMatrix();
                return;
             }
          } catch (Throwable var11) {
@@ -343,7 +341,7 @@ public final class PlayerStatusArmorHud {
    }
 
    private static void drawStatusBarRow(
-      class_332 var0,
+      GuiGraphics var0,
       float var1,
       float var2,
       String var3,
@@ -378,7 +376,7 @@ public final class PlayerStatusArmorHud {
       Gfx.text(var0, var3, Ui.FB, var11 - var4, var21, var1, var16);
    }
 
-   private static void drawHeartIcon(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawHeartIcon(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = var3 * 0.26F;
       float var6 = var2 - var3 * 0.12F;
       Gfx.circle(var0, var1 - var5 * 0.85F, var6, var5, var4);
@@ -388,7 +386,7 @@ public final class PlayerStatusArmorHud {
       Gfx.rect(var0, var1 - var5 * 0.42F, var6 + var3 * 0.34F, var5 * 0.84F, var3 * 0.15F, var4);
    }
 
-   private static void drawShieldIcon(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawShieldIcon(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = var3 * 0.82F;
       float var6 = var1 - var5 * 0.5F;
       float var7 = var2 - var3 * 0.44F;
@@ -398,7 +396,7 @@ public final class PlayerStatusArmorHud {
       Gfx.rect(var0, var1 - var5 * 0.14F, var7 + var3 * 0.74F, var5 * 0.28F, var3 * 0.12F, var4);
    }
 
-   private static void drawHungerIcon(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawHungerIcon(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = var3 * 0.32F;
       float var6 = var1 - var3 * 0.1F;
       float var7 = var2 - var3 * 0.08F;
@@ -409,11 +407,11 @@ public final class PlayerStatusArmorHud {
       Gfx.circle(var0, var1 + var3 * 0.36F, var2 + var3 * 0.34F, var3 * 0.12F, -920071);
    }
 
-   public static void renderArmorDurability(class_332 var0, LZConfig var1, boolean var2, float[] var3) {
+   public static void renderArmorDurability(GuiGraphics var0, LZConfig var1, boolean var2, float[] var3) {
       if (var0 != null && var1 != null && var1.extraHudEnabled && var1.extraHudArmorEnabled) {
-         class_310 var4 = class_310.method_1551();
-         class_746 var5 = var4 != null ? var4.field_1724 : null;
-         class_638 var6 = var4 != null ? var4.field_1687 : null;
+         Minecraft var4 = Minecraft.getInstance();
+         LocalPlayer var5 = var4 != null ? var4.player : null;
+         ClientLevel var6 = var4 != null ? var4.level : null;
          if ((var5 == null || var6 == null) && !var2) {
             clearBox(var3);
          } else {
@@ -421,11 +419,11 @@ public final class PlayerStatusArmorHud {
             boolean var8 = false;
             if (var5 != null) {
                for (int var9 = 0; var9 < 4; var9++) {
-                  class_1799 var10 = var5.method_6118(ARMOR_SLOTS[var9]);
-                  if (var10 != null && !var10.method_7960() && var10.method_7963() && var10.method_7936() > 0) {
-                     int var11 = Math.max(1, var10.method_7936());
-                     int var12 = Math.max(0, var10.method_7919());
-                     boolean var13 = var9 == 1 && var10.method_31574(class_1802.field_8833);
+                  ItemStack var10 = var5.getItemBySlot(ARMOR_SLOTS[var9]);
+                  if (var10 != null && !var10.isEmpty() && var10.isDamageableItem() && var10.getMaxDamage() > 0) {
+                     int var11 = Math.max(1, var10.getMaxDamage());
+                     int var12 = Math.max(0, var10.getDamageValue());
+                     boolean var13 = var9 == 1 && var10.is(Items.ELYTRA);
                      updateArmorSlotCache(var9, var12, var11, var13);
                      FRAME_STACKS[var7] = var10;
                      FRAME_SLOT_INDICES[var7] = var9;
@@ -447,8 +445,8 @@ public final class PlayerStatusArmorHud {
             }
 
             float var66 = clampScale(var1.extraHudScale);
-            int var67 = var0.method_51421();
-            int var68 = var0.method_51443();
+            int var67 = var0.guiWidth();
+            int var68 = var0.guiHeight();
             String var69 = ExtraHud.font();
             boolean var70 = "minecraft".equals(var69);
             UiTheme var14 = ThemeRenderer.getTheme();
@@ -542,7 +540,7 @@ public final class PlayerStatusArmorHud {
             float var43 = var32 + var21;
 
             for (int var44 = 0; var44 < var7; var44++) {
-               class_1799 var45;
+               ItemStack var45;
                String var46;
                float var47;
                float var48;
@@ -597,11 +595,11 @@ public final class PlayerStatusArmorHud {
                   float var56 = 16.0F * var55;
                   float var57 = var52 + (var17 - var56) * 0.5F;
                   float var58 = var53 + (var17 - var56) * 0.5F;
-                  var0.method_51448().pushMatrix();
-                  var0.method_51448().translate(var57, var58);
-                  var0.method_51448().scale(var55, var55);
-                  var0.method_51427(var45, 0, 0);
-                  var0.method_51448().popMatrix();
+                  var0.pose().pushMatrix();
+                  var0.pose().translate(var57, var58);
+                  var0.pose().scale(var55, var55);
+                  var0.renderItem(var45, 0, 0);
+                  var0.pose().popMatrix();
                } else {
                   Gfx.round(
                      var0,

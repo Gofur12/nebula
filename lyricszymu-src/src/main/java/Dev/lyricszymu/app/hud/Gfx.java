@@ -8,15 +8,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.class_10799;
-import net.minecraft.class_11719;
-import net.minecraft.class_2561;
-import net.minecraft.class_2583;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_11719.class_11721;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.FontDescription.Resource;
+import net.minecraft.resources.Identifier;
 
 public final class Gfx {
    public static float alpha = 1.0F;
@@ -76,9 +76,9 @@ public final class Gfx {
       "Caveat",
       "Minecraft"
    };
-   private static final class_11719[][] FD = new class_11719[FONT_IDS.length][3];
+   private static final FontDescription[][] FD = new FontDescription[FONT_IDS.length][3];
    private static Gfx.Role cur;
-   private static final Map<class_11719, Map<String, Integer>> WIDTHS;
+   private static final Map<FontDescription, Map<String, Integer>> WIDTHS;
    private static final Set<String> LYRIC_FONTS = Set.of(
       "courgette",
       "damion",
@@ -102,7 +102,7 @@ public final class Gfx {
       "fredoka",
       "comfortaa"
    );
-   private static final Map<String, class_11719> LYRIC_FD = new HashMap<>();
+   private static final Map<String, FontDescription> LYRIC_FD = new HashMap<>();
 
    private Gfx() {
    }
@@ -195,32 +195,32 @@ public final class Gfx {
       return (int)(r * 255.0F) << 16 | (int)(g * 255.0F) << 8 | (int)(b * 255.0F);
    }
 
-   public static void rect(class_332 g, int x, int y, int w, int h, int rgb, float a) {
+   public static void rect(GuiGraphics g, int x, int y, int w, int h, int rgb, float a) {
       if (w > 0 && h > 0 && !(a * alpha <= 0.004F)) {
          curY = y;
-         g.method_25294(x, y, x + w, y + h, argb(rgb, a));
+         g.fill(x, y, x + w, y + h, argb(rgb, a));
       }
    }
 
    private static int guiScale() {
       if (!revealOn && Core.cfg().quality == 0) {
          return 1;
-      }
-
-      try {
-         return Math.max(1, Math.min(2, Math.round(class_310.method_1551().method_22683().method_4495())));
-      } catch (Exception var1) {
-         return 1;
+      } else {
+         try {
+            return Math.max(1, Math.min(2, Math.round((float)Minecraft.getInstance().getWindow().getGuiScale())));
+         } catch (Exception var1) {
+            return 1;
+         }
       }
    }
 
-   public static void round(class_332 g, int x, int y, int w, int h, int r, int rgb, float a) {
+   public static void round(GuiGraphics g, int x, int y, int w, int h, int r, int rgb, float a) {
       if (w > 0 && h > 0 && !(a * alpha <= 0.004F)) {
          curY = y;
          r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
          int col = argb(rgb, a);
          if (r == 0) {
-            g.method_25294(x, y, x + w, y + h, col);
+            g.fill(x, y, x + w, y + h, col);
          } else if (r >= 2 && Shapes.usable()) {
             aaRound(g, x, y, w, h, r, rgb, a);
          } else {
@@ -228,9 +228,9 @@ public final class Gfx {
             if (s == 1) {
                roundRows(g, x, y, w, h, r, col);
             } else {
-               g.method_25294(x, y + r, x + w, y + h - r, col);
-               g.method_51448().pushMatrix();
-               g.method_51448().scale(1.0F / s, 1.0F / s);
+               g.fill(x, y + r, x + w, y + h - r, col);
+               g.pose().pushMatrix();
+               g.pose().scale(1.0F / s, 1.0F / s);
                int X = x * s;
                int Y = y * s;
                int W = w * s;
@@ -240,11 +240,11 @@ public final class Gfx {
                for (int i = 0; i < R; i++) {
                   double dy = R - i - 0.5;
                   int dx = (int)Math.round(R - Math.sqrt(Math.max(0.0, R * R - dy * dy)));
-                  g.method_25294(X + dx, Y + i, X + W - dx, Y + i + 1, col);
-                  g.method_25294(X + dx, Y + H - i - 1, X + W - dx, Y + H - i, col);
+                  g.fill(X + dx, Y + i, X + W - dx, Y + i + 1, col);
+                  g.fill(X + dx, Y + H - i - 1, X + W - dx, Y + H - i, col);
                }
 
-               g.method_51448().popMatrix();
+               g.pose().popMatrix();
             }
          }
       }
@@ -252,13 +252,13 @@ public final class Gfx {
 
    private static int fullScale() {
       try {
-         return Math.max(1, Math.min(6, Math.round(class_310.method_1551().method_22683().method_4495())));
+         return Math.max(1, Math.min(6, Math.round((float)Minecraft.getInstance().getWindow().getGuiScale())));
       } catch (Exception var1) {
          return 2;
       }
    }
 
-   public static void aaRound(class_332 g, float x, float y, float w, float h, float r, int rgb, float a) {
+   public static void aaRound(GuiGraphics g, float x, float y, float w, float h, float r, int rgb, float a) {
       if (!(w <= 0.0F) && !(h <= 0.0F) && !(a * alpha <= 0.004F)) {
          int s = fullScale();
          float X = x * s;
@@ -266,8 +266,8 @@ public final class Gfx {
          float W = w * s;
          float H = h * s;
          float R = Math.max(0.0F, Math.min(r * s, Math.min(W, H) / 2.0F));
-         g.method_51448().pushMatrix();
-         g.method_51448().scale(1.0F / s, 1.0F / s);
+         g.pose().pushMatrix();
+         g.pose().scale(1.0F / s, 1.0F / s);
          int x0 = Math.round(X);
          int y0 = Math.round(Y);
          int x1 = Math.round(X + W);
@@ -297,30 +297,30 @@ public final class Gfx {
          }
 
          if (rq >= 2 && Shapes.usable()) {
-            class_2960 id = Shapes.circle(rq);
+            Identifier id = Shapes.circle(rq);
             if (id != null) {
                try {
                   int col = argb(rgb, a);
                   int n = rq * 2;
-                  RenderPipeline pipe = class_10799.field_56883;
+                  RenderPipeline pipe = RenderPipelines.GUI_TEXTURED;
                   if (iw == n && ih == n) {
-                     g.method_25291(pipe, id, x0, y0, 0.0F, 0.0F, n, n, n, n, col);
+                     g.blit(pipe, id, x0, y0, 0.0F, 0.0F, n, n, n, n, col);
                   } else {
-                     g.method_25291(pipe, id, x0, y0, 0.0F, 0.0F, rq, rq, n, n, col);
-                     g.method_25291(pipe, id, x1 - rq, y0, rq, 0.0F, rq, rq, n, n, col);
-                     g.method_25291(pipe, id, x0, y1 - rq, 0.0F, rq, rq, rq, n, n, col);
-                     g.method_25291(pipe, id, x1 - rq, y1 - rq, rq, rq, rq, rq, n, n, col);
+                     g.blit(pipe, id, x0, y0, 0.0F, 0.0F, rq, rq, n, n, col);
+                     g.blit(pipe, id, x1 - rq, y0, rq, 0.0F, rq, rq, n, n, col);
+                     g.blit(pipe, id, x0, y1 - rq, 0.0F, rq, rq, rq, n, n, col);
+                     g.blit(pipe, id, x1 - rq, y1 - rq, rq, rq, rq, rq, n, n, col);
                      if (iw > n) {
-                        g.method_25294(x0 + rq, y0, x1 - rq, y0 + rq, col);
-                        g.method_25294(x0 + rq, y1 - rq, x1 - rq, y1, col);
+                        g.fill(x0 + rq, y0, x1 - rq, y0 + rq, col);
+                        g.fill(x0 + rq, y1 - rq, x1 - rq, y1, col);
                      }
 
                      if (ih > n) {
-                        g.method_25294(x0, y0 + rq, x1, y1 - rq, col);
+                        g.fill(x0, y0 + rq, x1, y1 - rq, col);
                      }
                   }
 
-                  g.method_51448().popMatrix();
+                  g.pose().popMatrix();
                   return;
                } catch (Throwable var32) {
                   Shapes.fail();
@@ -329,7 +329,7 @@ public final class Gfx {
          }
 
          if (ih - 2 * ir > 0) {
-            g.method_25294(x0, y0 + ir, x1, y1 - ir, argb(rgb, a));
+            g.fill(x0, y0 + ir, x1, y1 - ir, argb(rgb, a));
          }
 
          float[] e = new float[4];
@@ -350,9 +350,9 @@ public final class Gfx {
             int yt = y0 + i;
             int yb = y1 - 1 - i;
             if (iw - 2 * full > 0) {
-               g.method_25294(x0 + full, yt, x1 - full, yt + 1, argb(rgb, a));
+               g.fill(x0 + full, yt, x1 - full, yt + 1, argb(rgb, a));
                if (yb != yt) {
-                  g.method_25294(x0 + full, yb, x1 - full, yb + 1, argb(rgb, a));
+                  g.fill(x0 + full, yb, x1 - full, yb + 1, argb(rgb, a));
                }
             }
 
@@ -366,25 +366,25 @@ public final class Gfx {
                cov /= 4.0F;
                if (!(cov <= 0.01F)) {
                   int col = argb(rgb, a * cov);
-                  g.method_25294(x0 + c, yt, x0 + c + 1, yt + 1, col);
-                  g.method_25294(x1 - c - 1, yt, x1 - c, yt + 1, col);
+                  g.fill(x0 + c, yt, x0 + c + 1, yt + 1, col);
+                  g.fill(x1 - c - 1, yt, x1 - c, yt + 1, col);
                   if (yb != yt) {
-                     g.method_25294(x0 + c, yb, x0 + c + 1, yb + 1, col);
-                     g.method_25294(x1 - c - 1, yb, x1 - c, yb + 1, col);
+                     g.fill(x0 + c, yb, x0 + c + 1, yb + 1, col);
+                     g.fill(x1 - c - 1, yb, x1 - c, yb + 1, col);
                   }
                }
             }
          }
 
-         g.method_51448().popMatrix();
+         g.pose().popMatrix();
       }
    }
 
-   public static void aaCircle(class_332 g, float cx, float cy, float r, int rgb, float a) {
+   public static void aaCircle(GuiGraphics g, float cx, float cy, float r, int rgb, float a) {
       aaRound(g, cx - r, cy - r, r * 2.0F, r * 2.0F, r, rgb, a);
    }
 
-   public static void aaStroke(class_332 g, float[] xs, float[] ys, float width, int rgb, float a) {
+   public static void aaStroke(GuiGraphics g, float[] xs, float[] ys, float width, int rgb, float a) {
       float step = Math.max(0.5F, width * 0.45F);
 
       for (int i = 0; i + 1 < xs.length; i++) {
@@ -400,34 +400,34 @@ public final class Gfx {
       }
    }
 
-   private static void roundRows(class_332 g, int x, int y, int w, int h, int r, int col) {
-      g.method_25294(x, y + r, x + w, y + h - r, col);
+   private static void roundRows(GuiGraphics g, int x, int y, int w, int h, int r, int col) {
+      g.fill(x, y + r, x + w, y + h - r, col);
 
       for (int i = 0; i < r; i++) {
          double dy = r - i - 0.5;
          int dx = (int)Math.round(r - Math.sqrt(Math.max(0.0, r * r - dy * dy)));
-         g.method_25294(x + dx, y + i, x + w - dx, y + i + 1, col);
-         g.method_25294(x + dx, y + h - i - 1, x + w - dx, y + h - i, col);
+         g.fill(x + dx, y + i, x + w - dx, y + i + 1, col);
+         g.fill(x + dx, y + h - i - 1, x + w - dx, y + h - i, col);
       }
    }
 
-   public static void glow(class_332 g, int x, int y, int w, int h, int r, int rgb, float strength, int size) {
+   public static void glow(GuiGraphics g, int x, int y, int w, int h, int r, int rgb, float strength, int size) {
       if (size >= 7 && !(strength <= 0.05F) && !(alpha <= 0.01F)) {
          float k = Math.min(1.0F, strength);
          aaRound(g, x - 3, y - 1, w + 6, h + 6, r + 3, 0, 0.14F * k);
       }
    }
 
-   public static void flowBorder(class_332 g, int x, int y, int w, int h, int c1, int c2, float a, float phase) {
+   public static void flowBorder(GuiGraphics g, int x, int y, int w, int h, int c1, int c2, float a, float phase) {
       flowBorder(g, x, y, w, h, c1, c2, a, phase, 1.0F);
    }
 
-   public static void circle(class_332 g, float cx, float cy, float r, int rgb, float a) {
+   public static void circle(GuiGraphics g, float cx, float cy, float r, int rgb, float a) {
       int ri = Math.max(1, Math.round(r));
       round(g, Math.round(cx) - ri, Math.round(cy) - ri, ri * 2, ri * 2, ri, rgb, a);
    }
 
-   public static void flowBorder(class_332 g, int x, int y, int w, int h, int c1, int c2, float a, float phase, float portion) {
+   public static void flowBorder(GuiGraphics g, int x, int y, int w, int h, int c1, int c2, float a, float phase, float portion) {
       float k = Math.max(0.0F, Math.min(1.0F, a)) * Math.max(0.0F, Math.min(1.0F, portion));
       if (!(k <= 0.01F)) {
          rect(g, x, y, w, 1, 16777215, 0.1F * k);
@@ -435,22 +435,22 @@ public final class Gfx {
       }
    }
 
-   public static void hGradient(class_332 g, int x, int y, int w, int h, int c1, int c2, float a) {
+   public static void hGradient(GuiGraphics g, int x, int y, int w, int h, int c1, int c2, float a) {
       if (w > 0 && h > 0) {
          int step = 2;
 
          for (int i = 0; i < w; i += step) {
-            g.method_25294(x + i, y, x + Math.min(w, i + step), y + h, argb(lerpColor(c1, c2, (float)i / w), a));
+            g.fill(x + i, y, x + Math.min(w, i + step), y + h, argb(lerpColor(c1, c2, (float)i / w), a));
          }
       }
    }
 
-   public static void vGradient(class_332 g, int x, int y, int w, int h, int top, int bottom, float aTop, float aBottom) {
-      g.method_25296(x, y, x + w, y + h, argb(top, aTop), argb(bottom, aBottom));
+   public static void vGradient(GuiGraphics g, int x, int y, int w, int h, int top, int bottom, float aTop, float aBottom) {
+      g.fillGradient(x, y, x + w, y + h, argb(top, aTop), argb(bottom, aBottom));
    }
 
-   public static class_327 font() {
-      return class_310.method_1551().field_1772;
+   public static Font font() {
+      return Minecraft.getInstance().font;
    }
 
    private static int uiIndex() {
@@ -462,32 +462,32 @@ public final class Gfx {
       return i >= 0 && i < FONT_IDS.length;
    }
 
-   private static class_11719 resolve(Gfx.Role r) {
+   private static FontDescription resolve(Gfx.Role r) {
       if (r != Gfx.Role.LYRICS) {
          return !clean() ? null : FD[uiIndex()][r == Gfx.Role.BOLD ? 1 : 0];
-      }
+      } else {
+         String id = ConfigManager.get().font;
+         if (id == null || !LYRIC_FONTS.contains(id)) {
+            id = "righteous";
+         }
 
-      String id = ConfigManager.get().font;
-      if (id == null || !LYRIC_FONTS.contains(id)) {
-         id = "righteous";
+         return LYRIC_FD.computeIfAbsent(id, k -> new Resource(Identifier.fromNamespaceAndPath("lyricszymu", k + "_lyrics")));
       }
-
-      return LYRIC_FD.computeIfAbsent(id, k -> new class_11721(class_2960.method_60655("lyricszymu", k + "_lyrics")));
    }
 
-   public static void textIn(class_332 g, String s, int x, int y, int rgb, float a, int fontIdx, boolean bold) {
+   public static void textIn(GuiGraphics g, String s, int x, int y, int rgb, float a, int fontIdx, boolean bold) {
       if (!(a * alpha < 0.03F)) {
-         class_2561 c = fontIdx >= 0 && fontIdx < FONT_IDS.length
-            ? class_2561.method_43470(s).method_27696(class_2583.field_24360.method_27704(FD[fontIdx][bold ? 1 : 0]))
-            : class_2561.method_43470(s);
-         g.method_51439(font(), c, x, y, argb(rgb, a), false);
+         Component c = fontIdx >= 0 && fontIdx < FONT_IDS.length
+            ? Component.literal(s).withStyle(Style.EMPTY.withFont(FD[fontIdx][bold ? 1 : 0]))
+            : Component.literal(s);
+         g.drawString(font(), c, x, y, argb(rgb, a), false);
       }
    }
 
    public static int wIn(String s, int fontIdx, boolean bold) {
       return fontIdx >= 0 && fontIdx < FONT_IDS.length
-         ? font().method_27525(class_2561.method_43470(s).method_27696(class_2583.field_24360.method_27704(FD[fontIdx][bold ? 1 : 0])))
-         : font().method_1727(s);
+         ? font().width(Component.literal(s).withStyle(Style.EMPTY.withFont(FD[fontIdx][bold ? 1 : 0])))
+         : font().width(s);
    }
 
    public static Gfx.Role useFont(Gfx.Role f) {
@@ -496,9 +496,9 @@ public final class Gfx {
       return old;
    }
 
-   public static class_2561 comp(String s, Gfx.Role r) {
-      class_11719 f = resolve(r);
-      return f != null ? class_2561.method_43470(s).method_27696(class_2583.field_24360.method_27704(f)) : class_2561.method_43470(s);
+   public static Component comp(String s, Gfx.Role r) {
+      FontDescription f = resolve(r);
+      return f != null ? Component.literal(s).withStyle(Style.EMPTY.withFont(f)) : Component.literal(s);
    }
 
    public static int w(String s) {
@@ -507,23 +507,23 @@ public final class Gfx {
 
    public static int w(String s, Gfx.Role r) {
       if (s != null && !s.isEmpty()) {
-         class_11719 f = resolve(r);
+         FontDescription f = resolve(r);
          if (f == null) {
-            return font().method_1727(s);
-         }
+            return font().width(s);
+         } else {
+            Map<String, Integer> m = WIDTHS.computeIfAbsent(f, k -> new HashMap<>());
+            Integer v = m.get(s);
+            if (v == null) {
+               if (m.size() > 3000) {
+                  m.clear();
+               }
 
-         Map<String, Integer> m = WIDTHS.computeIfAbsent(f, k -> new HashMap<>());
-         Integer v = m.get(s);
-         if (v == null) {
-            if (m.size() > 3000) {
-               m.clear();
+               v = font().width(comp(s, r));
+               m.put(s, v);
             }
 
-            v = font().method_27525(comp(s, r));
-            m.put(s, v);
+            return v;
          }
-
-         return v;
       } else {
          return 0;
       }
@@ -533,67 +533,65 @@ public final class Gfx {
       WIDTHS.clear();
    }
 
-   public static void text(class_332 g, String s, int x, int y, int rgb, float a, boolean shadow) {
+   public static void text(GuiGraphics g, String s, int x, int y, int rgb, float a, boolean shadow) {
       if (!(a * alpha < 0.03F) && s != null) {
          curY = y;
          if (resolve(cur) == null) {
-            g.method_51433(font(), s, x, y, argb(rgb, a), shadow);
+            g.drawString(font(), s, x, y, argb(rgb, a), shadow);
          } else {
-            class_2561 c = comp(s, cur);
+            Component c = comp(s, cur);
             if (shadow && Core.cfg().quality > 0) {
-               g.method_51448().pushMatrix();
-               g.method_51448().translate(0.5F, 0.7F);
-               g.method_51439(font(), c, x, y, argb(328458, a * 0.45F), false);
-               g.method_51448().popMatrix();
+               g.pose().pushMatrix();
+               g.pose().translate(0.5F, 0.7F);
+               g.drawString(font(), c, x, y, argb(328458, a * 0.45F), false);
+               g.pose().popMatrix();
             }
 
-            g.method_51439(font(), c, x, y, argb(rgb, a), false);
+            g.drawString(font(), c, x, y, argb(rgb, a), false);
          }
       }
    }
 
-   public static void textBold(class_332 g, String s, int x, int y, int rgb, float a, boolean shadow) {
+   public static void textBold(GuiGraphics g, String s, int x, int y, int rgb, float a, boolean shadow) {
       Gfx.Role o = useFont(BOLD);
       text(g, s, x, y, rgb, a, shadow);
       useFont(o);
    }
 
-   public static void text(class_332 g, String s, int x, int y, int rgb) {
+   public static void text(GuiGraphics g, String s, int x, int y, int rgb) {
       text(g, s, x, y, rgb, 1.0F, false);
    }
 
-   public static void center(class_332 g, String s, int cx, int y, int rgb, float a, boolean shadow) {
+   public static void center(GuiGraphics g, String s, int cx, int y, int rgb, float a, boolean shadow) {
       text(g, s, cx - w(s) / 2, y, rgb, a, shadow);
    }
 
-   public static void right(class_332 g, String s, int rx, int y, int rgb, float a, boolean shadow) {
+   public static void right(GuiGraphics g, String s, int rx, int y, int rgb, float a, boolean shadow) {
       text(g, s, rx - w(s), y, rgb, a, shadow);
    }
 
-   public static void glowText(class_332 g, String s, int x, int y, int rgb, float a) {
+   public static void glowText(GuiGraphics g, String s, int x, int y, int rgb, float a) {
       Gfx.Role o = useFont(BOLD);
       text(g, s, x, y, brighten(rgb, 0.5F), a, false);
       useFont(o);
    }
 
-   public static void rainbowText(class_332 g, String s, int x, int y, int c1, int c2, float a, float phase) {
+   public static void rainbowText(GuiGraphics g, String s, int x, int y, int c1, int c2, float a, float phase) {
       textBold(g, s, x, y, 16777215, a, false);
    }
 
    public static String ellipsize(String s, int maxW) {
       if (s == null) {
          return "";
-      }
-
-      if (w(s) <= maxW) {
+      } else if (w(s) <= maxW) {
          return s;
-      }
+      } else {
+         while (s.length() > 1 && w(s + "\u2026") > maxW) {
+            s = s.substring(0, s.length() - 1);
+         }
 
-      while (s.length() > 1 && w(s + "\u2026") > maxW) {
-         s = s.substring(0, s.length() - 1);
+         return s + "\u2026";
       }
-
-      return s + "\u2026";
    }
 
    public static List<String> wrap(String s, int maxW) {
@@ -623,7 +621,7 @@ public final class Gfx {
 
       for (int i = 0; i < FONT_IDS.length; i++) {
          for (int k = 0; k < 3; k++) {
-            FD[i][k] = new class_11721(class_2960.method_60655("lyricszymu", FONT_IDS[i] + kinds[k]));
+            FD[i][k] = new Resource(Identifier.fromNamespaceAndPath("lyricszymu", FONT_IDS[i] + kinds[k]));
          }
       }
 
@@ -631,7 +629,7 @@ public final class Gfx {
       WIDTHS = new HashMap<>();
    }
 
-   public enum Role {
+   public static enum Role {
       UI,
       BOLD,
       LYRICS;

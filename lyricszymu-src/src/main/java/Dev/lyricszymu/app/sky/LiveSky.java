@@ -49,11 +49,11 @@ public final class LiveSky {
    public static boolean synthGap(double v, double t) {
       if (v > 0.45) {
          return false;
+      } else {
+         double s = -v * 6.0 + t * 0.12;
+         s -= Math.floor(s);
+         return s < 0.06 + 0.46 * Math.max(0.0, Math.min(1.0, (0.45 - v) / 1.45));
       }
-
-      double s = -v * 6.0 + t * 0.12;
-      s -= Math.floor(s);
-      return s < 0.06 + 0.46 * Math.max(0.0, Math.min(1.0, (0.45 - v) / 1.45));
    }
 
    public void prepare(SkyPreset p, int a1, int a2, double t, Config c) {
@@ -255,10 +255,10 @@ public final class LiveSky {
    private static float soft(float v) {
       if (v <= 0.8F) {
          return Math.max(0.0F, v);
+      } else {
+         float o = v - 0.8F;
+         return 0.8F + 0.2F * (o / (o + 0.2F));
       }
-
-      float o = v - 0.8F;
-      return 0.8F + 0.2F * (o / (o + 0.2F));
    }
 
    private void synth(float el) {

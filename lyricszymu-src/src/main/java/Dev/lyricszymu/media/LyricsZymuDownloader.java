@@ -65,10 +65,10 @@ public final class LyricsZymuDownloader {
    public static float progress(NativeAudioPlayer.NativeTrack var0) {
       if (var0 == null) {
          return 0.0F;
+      } else {
+         Float var1 = PROGRESS.get(var0.key());
+         return var1 == null ? 0.0F : var1;
       }
-
-      Float var1 = PROGRESS.get(var0.key());
-      return var1 == null ? 0.0F : var1;
    }
 
    public static void warmIndexAsync() {
@@ -119,90 +119,88 @@ public final class LyricsZymuDownloader {
    public static boolean isDownloaded(NativeAudioPlayer.NativeTrack var0) {
       if (var0 == null) {
          return false;
-      }
-
-      if (var0.localPath != null) {
+      } else if (var0.localPath != null) {
          return true;
-      }
+      } else {
+         String var2 = var0.key();
+         if (COMPLETED.containsKey(var2)) {
+            return true;
+         } else {
+            long var3 = System.currentTimeMillis();
+            if (var3 - lastIndexScanMs > 15000L) {
+               triggerIndexRefresh(false);
+            }
 
-      String var2 = var0.key();
-      if (COMPLETED.containsKey(var2)) {
-         return true;
-      }
+            Boolean var1;
+            if ((var1 = DOWNLOADED_CACHE.get(var2)) != null) {
+               return var1;
+            } else {
+               Map var5 = indexedFiles;
+               boolean var6 = false;
+               if (!var5.isEmpty()) {
+                  String var7 = baseFileName(var0).toLowerCase(Locale.ROOT);
 
-      long var3 = System.currentTimeMillis();
-      if (var3 - lastIndexScanMs > 15000L) {
-         triggerIndexRefresh(false);
-      }
+                  for (String var11 : AUDIO_EXTS) {
+                     Path var12 = (Path)var5.get(var7 + var11);
+                     if (var12 != null) {
+                        COMPLETED.putIfAbsent(var2, var12);
+                        var6 = true;
+                        break;
+                     }
+                  }
+               }
 
-      Boolean var1;
-      if ((var1 = DOWNLOADED_CACHE.get(var2)) != null) {
-         return var1;
-      }
+               if (var6 || lastIndexScanMs > 0L) {
+                  if (DOWNLOADED_CACHE.size() > 512) {
+                     DOWNLOADED_CACHE.clear();
+                  }
 
-      Map var5 = indexedFiles;
-      boolean var6 = false;
-      if (!var5.isEmpty()) {
-         String var7 = baseFileName(var0).toLowerCase(Locale.ROOT);
+                  DOWNLOADED_CACHE.put(var2, var6);
+               }
 
-         for (String var11 : AUDIO_EXTS) {
-            Path var12 = (Path)var5.get(var7 + var11);
-            if (var12 != null) {
-               COMPLETED.putIfAbsent(var2, var12);
-               var6 = true;
-               break;
+               return var6;
             }
          }
       }
-
-      if (var6 || lastIndexScanMs > 0L) {
-         if (DOWNLOADED_CACHE.size() > 512) {
-            DOWNLOADED_CACHE.clear();
-         }
-
-         DOWNLOADED_CACHE.put(var2, var6);
-      }
-
-      return var6;
    }
 
    public static Path resolveDownloadDir() {
       Path var1 = cachedDownloadDir;
       if (var1 != null) {
          return var1;
-      }
+      } else {
+         for (Path var5 : new Path[]{
+            Paths.get("/storage/emulated/0/Download/LyricsZymu"),
+            Paths.get("/sdcard/Download/LyricsZymu"),
+            FabricLoader.getInstance().getGameDir().resolve("lyricszymu-downloads")
+         }) {
+            try {
+               Files.createDirectories(var5);
+               if (Files.isWritable(var5)) {
+                  Path var6 = var5.resolve(".lz_write_test");
 
-      for (Path var5 : new Path[]{
-         Paths.get("/storage/emulated/0/Download/LyricsZymu"),
-         Paths.get("/sdcard/Download/LyricsZymu"),
-         FabricLoader.getInstance().getGameDir().resolve("lyricszymu-downloads")
-      }) {
-         try {
-            Files.createDirectories(var5);
-            if (Files.isWritable(var5)) {
-               Path var6 = var5.resolve(".lz_write_test");
+                  try (OutputStream var7 = Files.newOutputStream(var6)) {
+                     var7.write(1);
+                  }
 
-               try (OutputStream var7 = Files.newOutputStream(var6)) {
-                  var7.write(1);
+                  Files.deleteIfExists(var6);
+                  cachedDownloadDir = var5;
+                  return var5;
                }
-
-               Files.deleteIfExists(var6);
-               cachedDownloadDir = var5;
-               return var5;
+            } catch (Throwable var13) {
             }
-         } catch (Throwable var13) {
          }
+
+         Path var14 = FabricLoader.getInstance().getGameDir().resolve("lyricszymu-downloads");
+
+         try {
+            Files.createDirectories(var14);
+         } catch (Throwable var10) {
+         }
+
+         cachedDownloadDir = var14;
+         return var14;
       }
-
-      Path var14 = FabricLoader.getInstance().getGameDir().resolve("lyricszymu-downloads");
-
-      try {
-         Files.createDirectories(var14);
-      } catch (Throwable var10) {
-      }
-
-      cachedDownloadDir = var14;
-      return var14;
    }
 
    public static String baseFileName(NativeAudioPlayer.NativeTrack var0) {

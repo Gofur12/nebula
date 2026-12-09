@@ -93,10 +93,10 @@ public final class StreamRequestManager {
          synchronized (this.recentMessageIds) {
             if (this.recentMessageIds.containsKey(var1)) {
                return false;
+            } else {
+               this.recentMessageIds.put(var1, Boolean.TRUE);
+               return true;
             }
-
-            this.recentMessageIds.put(var1, Boolean.TRUE);
-            return true;
          }
       } else {
          return true;
@@ -108,153 +108,156 @@ public final class StreamRequestManager {
          StreamRequestCommandParser.ParsedCommand var2 = StreamRequestCommandParser.parse(var1);
          if (var2 == null) {
             return false;
-         }
-
-         if (!this.markMessageProcessed(var1.id)) {
+         } else if (!this.markMessageProcessed(var1.id)) {
             return false;
-         }
-
-         LZConfig var3 = ConfigManager.get();
-         if (var3 != null && var3.streamRequestEnabled) {
-            long var4 = System.currentTimeMillis();
-            String var6 = var1.displayName != null && !var1.displayName.isEmpty()
-               ? var1.displayName
-               : (var1.username != null && !var1.username.isEmpty() ? var1.username : "Viewer");
-            String var7 = buildUserKey(var1.platform, var1.username, var6);
-            RequestAccessMode var8 = var3.streamRequestAccess != null ? var3.streamRequestAccess : RequestAccessMode.ALL;
-            boolean var9 = this.isKnownFollower(var1.platform, var1.username, var6);
-            boolean var10 = this.isKnownGifter(var1.platform, var1.username, var6);
-            if (!var8.isAllowed(var1.role, var1.amountNumeric, var9, var10)) {
-               this.emitFeedback(
-                  new StreamHudFeedbackEvent(
-                     StreamHudFeedbackEvent.FeedbackKind.REJECTED_PERMISSION,
-                     var1.platform,
-                     var6,
-                     "",
-                     "!sr khusus " + var8.label + " (" + formatHandle(var6) + ")",
-                     var4
-                  )
-               );
-               return false;
-            }
-
-            String var11 = this.requestBlacklist != null ? this.requestBlacklist.findMatch(var2.query) : null;
-            if (var11 != null) {
-               this.emitBlacklistRejection(var1.platform, var6, var2.query, var11, "Stage 1", var4);
-               return false;
-            }
-
-            boolean var12 = var1.role == PlatformRoleKind.HOST || var1.role == PlatformRoleKind.MOD;
-            int var13 = Math.max(0, var3.streamRequestGlobalCooldownSec);
-            if (!var12 && var13 > 0) {
-               long var14 = this.globalCooldownUntilMs - var4;
-               if (var14 > 0L) {
-                  long var24 = Math.max(1L, (var14 + 999L) / 1000L);
+         } else {
+            LZConfig var3 = ConfigManager.get();
+            if (var3 != null && var3.streamRequestEnabled) {
+               long var4 = System.currentTimeMillis();
+               String var6 = var1.displayName != null && !var1.displayName.isEmpty()
+                  ? var1.displayName
+                  : (var1.username != null && !var1.username.isEmpty() ? var1.username : "Viewer");
+               String var7 = buildUserKey(var1.platform, var1.username, var6);
+               RequestAccessMode var8 = var3.streamRequestAccess != null ? var3.streamRequestAccess : RequestAccessMode.ALL;
+               boolean var9 = this.isKnownFollower(var1.platform, var1.username, var6);
+               boolean var10 = this.isKnownGifter(var1.platform, var1.username, var6);
+               if (!var8.isAllowed(var1.role, var1.amountNumeric, var9, var10)) {
                   this.emitFeedback(
                      new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_GLOBAL, var1.platform, var6, "", "Global cooldown request (" + var24 + "d)", var4
-                     )
-                  );
-                  return false;
-               }
-            }
-
-            int var21 = Math.max(0, var3.streamRequestUserCooldownSec);
-            if (!var12 && var21 > 0) {
-               Long var15 = this.userCooldownUntilMs.get(var7);
-               if (var15 != null && var15 > var4) {
-                  long var23 = var15 - var4;
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_USER,
+                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_PERMISSION,
                         var1.platform,
                         var6,
                         "",
-                        formatHandle(var6) + " cooldown (" + formatDurationShort(var23) + ")",
+                        "!sr khusus " + var8.label + " (" + formatHandle(var6) + ")",
                         var4
                      )
                   );
                   return false;
-               }
-            }
-
-            if (!this.usersSearching.add(var7)) {
-               return false;
-            }
-
-            int var22 = clampMaxQueue(var3.streamRequestMaxQueue);
-            int var16 = clampMaxPerUser(var3.streamRequestMaxPerUser);
-            synchronized (this.queueLock) {
-               this.pruneStalePendingUnsafe();
-               if (!var12 && this.countPendingByUserUnsafe(var7) >= var16) {
-                  this.usersSearching.remove(var7);
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                        var1.platform,
-                        var6,
-                        "",
-                        "Batas antrean " + formatHandle(var6) + " penuh (maks " + var16 + " lagu)",
-                        var4
-                     )
-                  );
-                  return false;
-               }
-
-               int var18 = this.pendingRequests.size() + this.inFlightLookups.get();
-               if (var18 >= var22) {
-                  this.usersSearching.remove(var7);
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                        var1.platform,
-                        var6,
-                        "",
-                        "Antrean request penuh (maks " + var22 + " lagu)",
-                        var4
-                     )
-                  );
-                  return false;
-               }
-
-               this.inFlightLookups.incrementAndGet();
-               if (!var12) {
-                  if (var13 > 0) {
-                     this.globalCooldownUntilMs = var4 + var13 * 1000L;
-                  }
-
-                  if (var21 > 0) {
-                     this.putUserCooldown(var7, var4 + var21 * 1000L, var4);
-                  }
-               }
-            }
-
-            String var25 = var3.streamRequestSourcePriority != null ? var3.streamRequestSourcePriority : "YTMUSIC";
-            this.ensureLookupPool();
-            ExecutorService var26 = this.lookupPool;
-            if (var26 != null && !var26.isShutdown()) {
-               AtomicBoolean var19 = new AtomicBoolean(true);
-               var26.execute(() -> {
-                  try {
-                     this.resolveAndEnqueue(var1, var2.query, var6, var7, var12, var22, var16, var25, var19);
-                  } catch (Throwable var14x) {
-                     LyricsZymu.LOG.warn("[StreamRequest] Failed processing request '{}'", new Object[]{var2.query, var14x});
-                  } finally {
-                     if (var19.compareAndSet(true, false)) {
-                        this.inFlightLookups.decrementAndGet();
+               } else {
+                  String var11 = this.requestBlacklist != null ? this.requestBlacklist.findMatch(var2.query) : null;
+                  if (var11 != null) {
+                     this.emitBlacklistRejection(var1.platform, var6, var2.query, var11, "Stage 1", var4);
+                     return false;
+                  } else {
+                     boolean var12 = var1.role == PlatformRoleKind.HOST || var1.role == PlatformRoleKind.MOD;
+                     int var13 = Math.max(0, var3.streamRequestGlobalCooldownSec);
+                     if (!var12 && var13 > 0) {
+                        long var14 = this.globalCooldownUntilMs - var4;
+                        if (var14 > 0L) {
+                           long var24 = Math.max(1L, (var14 + 999L) / 1000L);
+                           this.emitFeedback(
+                              new StreamHudFeedbackEvent(
+                                 StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_GLOBAL,
+                                 var1.platform,
+                                 var6,
+                                 "",
+                                 "Global cooldown request (" + var24 + "d)",
+                                 var4
+                              )
+                           );
+                           return false;
+                        }
                      }
 
-                     this.usersSearching.remove(var7);
+                     int var21 = Math.max(0, var3.streamRequestUserCooldownSec);
+                     if (!var12 && var21 > 0) {
+                        Long var15 = this.userCooldownUntilMs.get(var7);
+                        if (var15 != null && var15 > var4) {
+                           long var23 = var15 - var4;
+                           this.emitFeedback(
+                              new StreamHudFeedbackEvent(
+                                 StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_USER,
+                                 var1.platform,
+                                 var6,
+                                 "",
+                                 formatHandle(var6) + " cooldown (" + formatDurationShort(var23) + ")",
+                                 var4
+                              )
+                           );
+                           return false;
+                        }
+                     }
+
+                     if (!this.usersSearching.add(var7)) {
+                        return false;
+                     } else {
+                        int var22 = clampMaxQueue(var3.streamRequestMaxQueue);
+                        int var16 = clampMaxPerUser(var3.streamRequestMaxPerUser);
+                        synchronized (this.queueLock) {
+                           this.pruneStalePendingUnsafe();
+                           if (!var12 && this.countPendingByUserUnsafe(var7) >= var16) {
+                              this.usersSearching.remove(var7);
+                              this.emitFeedback(
+                                 new StreamHudFeedbackEvent(
+                                    StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
+                                    var1.platform,
+                                    var6,
+                                    "",
+                                    "Batas antrean " + formatHandle(var6) + " penuh (maks " + var16 + " lagu)",
+                                    var4
+                                 )
+                              );
+                              return false;
+                           }
+
+                           int var18 = this.pendingRequests.size() + this.inFlightLookups.get();
+                           if (var18 >= var22) {
+                              this.usersSearching.remove(var7);
+                              this.emitFeedback(
+                                 new StreamHudFeedbackEvent(
+                                    StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
+                                    var1.platform,
+                                    var6,
+                                    "",
+                                    "Antrean request penuh (maks " + var22 + " lagu)",
+                                    var4
+                                 )
+                              );
+                              return false;
+                           }
+
+                           this.inFlightLookups.incrementAndGet();
+                           if (!var12) {
+                              if (var13 > 0) {
+                                 this.globalCooldownUntilMs = var4 + var13 * 1000L;
+                              }
+
+                              if (var21 > 0) {
+                                 this.putUserCooldown(var7, var4 + var21 * 1000L, var4);
+                              }
+                           }
+                        }
+
+                        String var25 = var3.streamRequestSourcePriority != null ? var3.streamRequestSourcePriority : "YTMUSIC";
+                        this.ensureLookupPool();
+                        ExecutorService var26 = this.lookupPool;
+                        if (var26 != null && !var26.isShutdown()) {
+                           AtomicBoolean var19 = new AtomicBoolean(true);
+                           var26.execute(() -> {
+                              try {
+                                 this.resolveAndEnqueue(var1, var2.query, var6, var7, var12, var22, var16, var25, var19);
+                              } catch (Throwable var14x) {
+                                 LyricsZymu.LOG.warn("[StreamRequest] Failed processing request '{}'", new Object[]{var2.query, var14x});
+                              } finally {
+                                 if (var19.compareAndSet(true, false)) {
+                                    this.inFlightLookups.decrementAndGet();
+                                 }
+
+                                 this.usersSearching.remove(var7);
+                              }
+                           });
+                           return true;
+                        } else {
+                           this.inFlightLookups.decrementAndGet();
+                           this.usersSearching.remove(var7);
+                           return false;
+                        }
+                     }
                   }
-               });
-               return true;
+               }
             } else {
-               this.inFlightLookups.decrementAndGet();
-               this.usersSearching.remove(var7);
                return false;
             }
-         } else {
-            return false;
          }
       } else {
          return false;
@@ -424,108 +427,114 @@ public final class StreamRequestManager {
    public boolean onPlayerTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
       if (!this.active) {
          return false;
-      }
+      } else {
+         LZConfig var2 = ConfigManager.get();
+         boolean var3 = var2 == null || var2.streamRequestAutoPlay;
+         Object var4 = null;
+         synchronized (this.queueLock) {
+            if (this.playbackDispatchInFlight) {
+               return false;
+            }
 
-      LZConfig var2 = ConfigManager.get();
-      boolean var3 = var2 == null || var2.streamRequestAutoPlay;
-      QueuedSongRequest var4 = null;
-      synchronized (this.queueLock) {
-         if (this.playbackDispatchInFlight) {
-            return false;
+            if (var1 != null
+               && this.currentRequest != null
+               && this.currentRequest.track != null
+               && var1 != this.currentRequest.track
+               && !this.currentRequest.trackKey().equals(var1.key())) {
+               return false;
+            }
+
+            this.pruneStalePendingUnsafe();
+            if (!var3 || this.pendingRequests.isEmpty()) {
+               this.clearCurrentRequestMetadata();
+               this.lastObservedTrack = null;
+               return false;
+            }
+
+            var4 = this.pendingRequests.remove(0);
+            this.playbackDispatchInFlight = true;
+            this.setCurrentRequestMetadata((QueuedSongRequest)var4, ((QueuedSongRequest)var4).track);
          }
 
-         if (var1 != null
-            && this.currentRequest != null
-            && this.currentRequest.track != null
-            && var1 != this.currentRequest.track
-            && !this.currentRequest.trackKey().equals(var1.key())) {
-            return false;
+         try {
+            this.trackPlayer.accept(((QueuedSongRequest)var4).track);
+         } finally {
+            this.playbackDispatchInFlight = false;
          }
 
-         this.pruneStalePendingUnsafe();
-         if (!var3 || this.pendingRequests.isEmpty()) {
-            this.clearCurrentRequestMetadata();
-            this.lastObservedTrack = null;
-            return false;
-         }
-
-         var4 = this.pendingRequests.remove(0);
-         this.playbackDispatchInFlight = true;
-         this.setCurrentRequestMetadata(var4, var4.track);
+         this.emitFeedback(
+            new StreamHudFeedbackEvent(
+               StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
+               ((QueuedSongRequest)var4).platform,
+               ((QueuedSongRequest)var4).requesterDisplayName,
+               ((QueuedSongRequest)var4).track.title,
+               "\u266a Memutar " + ((QueuedSongRequest)var4).track.title + " (Req: " + ((QueuedSongRequest)var4).requesterHandle() + ")",
+               System.currentTimeMillis()
+            )
+         );
+         return true;
       }
-
-      try {
-         this.trackPlayer.accept(var4.track);
-      } finally {
-         this.playbackDispatchInFlight = false;
-      }
-
-      this.emitFeedback(
-         new StreamHudFeedbackEvent(
-            StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-            var4.platform,
-            var4.requesterDisplayName,
-            var4.track.title,
-            "\u266a Memutar " + var4.track.title + " (Req: " + var4.requesterHandle() + ")",
-            System.currentTimeMillis()
-         )
-      );
-      return true;
    }
 
    public boolean startNextPendingIfIdle() {
       if (!this.active) {
          return false;
+      } else {
+         LZConfig var1 = ConfigManager.get();
+         if (var1 != null && !var1.streamRequestAutoPlay) {
+            return false;
+         } else {
+            NativeAudioPlayer var2 = NativeAudioPlayer.get();
+            boolean var3 = var2.isActive()
+               && !var2.isPlaying()
+               && !var2.isBuffering()
+               && !var2.isResolvingAudio()
+               && var2.statusMessage().startsWith("Selesai:");
+            return !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var2.isActive() || var3)
+               ? this.playNextPendingRequest()
+               : false;
+         }
       }
-
-      LZConfig var1 = ConfigManager.get();
-      if (var1 != null && !var1.streamRequestAutoPlay) {
-         return false;
-      }
-
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      boolean var3 = var2.isActive() && !var2.isPlaying() && !var2.isBuffering() && !var2.isResolvingAudio() && var2.statusMessage().startsWith("Selesai:");
-      return !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var2.isActive() || var3) ? this.playNextPendingRequest() : false;
    }
 
    public boolean playNextPendingRequest() {
       if (!this.active) {
          return false;
-      }
+      } else {
+         QueuedSongRequest var1;
+         synchronized (this.queueLock) {
+            if (this.playbackDispatchInFlight) {
+               return false;
+            }
 
-      QueuedSongRequest var1;
-      synchronized (this.queueLock) {
-         if (this.playbackDispatchInFlight) {
-            return false;
+            this.pruneStalePendingUnsafe();
+            if (this.pendingRequests.isEmpty()) {
+               return false;
+            }
+
+            var1 = this.pendingRequests.remove(0);
+            this.playbackDispatchInFlight = true;
+            this.setCurrentRequestMetadata(var1, var1.track);
          }
 
-         this.pruneStalePendingUnsafe();
-         if (this.pendingRequests.isEmpty()) {
-            return false;
+         try {
+            this.trackPlayer.accept(var1.track);
+         } finally {
+            this.playbackDispatchInFlight = false;
          }
 
-         var1 = this.pendingRequests.remove(0);
-         this.playbackDispatchInFlight = true;
-         this.setCurrentRequestMetadata(var1, var1.track);
+         this.emitFeedback(
+            new StreamHudFeedbackEvent(
+               StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
+               var1.platform,
+               var1.requesterDisplayName,
+               var1.track.title,
+               "\u266a Memutar " + var1.track.title + " (Req: " + var1.requesterHandle() + ")",
+               System.currentTimeMillis()
+            )
+         );
+         return true;
       }
-
-      try {
-         this.trackPlayer.accept(var1.track);
-      } finally {
-         this.playbackDispatchInFlight = false;
-      }
-
-      this.emitFeedback(
-         new StreamHudFeedbackEvent(
-            StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-            var1.platform,
-            var1.requesterDisplayName,
-            var1.track.title,
-            "\u266a Memutar " + var1.track.title + " (Req: " + var1.requesterHandle() + ")",
-            System.currentTimeMillis()
-         )
-      );
-      return true;
    }
 
    public void tickPlaybackSync() {
@@ -736,10 +745,10 @@ public final class StreamRequestManager {
 
             if (var2 == null) {
                return false;
+            } else {
+               this.pendingRequests.remove(var2);
+               return true;
             }
-
-            this.pendingRequests.remove(var2);
-            return true;
          }
       } else {
          return false;

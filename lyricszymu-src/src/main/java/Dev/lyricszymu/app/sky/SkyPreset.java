@@ -61,7 +61,7 @@ public enum SkyPreset {
       return this.ordinal() >= 20 && this.ordinal() <= THUNDER.ordinal();
    }
 
-   SkyPreset(
+   private SkyPreset(
       int top,
       int horizon,
       float strength,
@@ -259,7 +259,7 @@ public enum SkyPreset {
       CUSTOM.lyricColor = Gfx.lerpColor(c.customAurora1, 16777215, 0.35F);
    }
 
-   public enum Weather {
+   public static enum Weather {
       NONE,
       SNOW,
       BLIZZARD,

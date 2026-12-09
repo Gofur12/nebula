@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_4597;
-import net.minecraft.class_327.class_6415;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class FloatWords {
@@ -45,7 +45,7 @@ public final class FloatWords {
    private static int prevSlot = -1;
    private static String[] chunks = new String[0];
    private static int[] chunkOf = new int[0];
-   private static final Map<String, class_2561> COMP = new HashMap<>();
+   private static final Map<String, Component> COMP = new HashMap<>();
    private static final Matrix4f M0 = new Matrix4f();
    private static final Matrix4f TMP = new Matrix4f();
    private static final Matrix4f WM = new Matrix4f();
@@ -60,9 +60,9 @@ public final class FloatWords {
       lastChunk = -1;
    }
 
-   public static void renderWorld(class_310 mc, Config c, class_4597 buffers, Matrix4f base, class_243 cam, float pt, boolean through) {
+   public static void renderWorld(Minecraft mc, Config c, MultiBufferSource buffers, Matrix4f base, Vec3 cam, float pt, boolean through) {
       if (mc != null && c != null && base != null && cam != null) {
-         if (c.lyricsSky && c.lyricsStyle == 1 && !mc.field_1690.field_1842 && mc.field_1724 != null && mc.field_1687 != null) {
+         if (c.lyricsSky && c.lyricsStyle == 1 && !mc.options.hideGui && mc.player != null && mc.level != null) {
             long now = System.currentTimeMillis();
             boolean live = false;
             NowPlaying np = SpotifyClient.now();
@@ -99,7 +99,7 @@ public final class FloatWords {
       }
    }
 
-   private static boolean update(class_310 mc, Config c, NowPlaying np, int li, long progress, class_243 cam, float pt, long now) {
+   private static boolean update(Minecraft mc, Config c, NowPlaying np, int li, long progress, Vec3 cam, float pt, long now) {
       NowPlaying.Line line = np.lines.get(li);
       String text = line.text();
       if (text != null && !text.isBlank()) {
@@ -116,32 +116,32 @@ public final class FloatWords {
 
          if (chunks.length == 0) {
             return false;
-         }
-
-         float wp = np.wordPosition(li, progress);
-         int aw;
-         if (wp >= 0.0F) {
-            aw = Math.min(words.length - 1, (int)Math.floor(wp));
          } else {
-            long start = line.timeMs();
-            long end = Math.max(start + 1L, np.lineEnd(li));
-            aw = (int)Math.floor((float)(progress - start) / (float)(end - start) * words.length);
-            aw = Math.max(0, Math.min(words.length - 1, aw));
-         }
-
-         int ac = Math.max(0, Math.min(chunks.length - 1, chunkOf[Math.min(aw, chunkOf.length - 1)]));
-         if (ac > lastChunk) {
-            if (ac - lastChunk > 2) {
-               lastChunk = ac - 1;
+            float wp = np.wordPosition(li, progress);
+            int aw;
+            if (wp >= 0.0F) {
+               aw = Math.min(words.length - 1, (int)Math.floor(wp));
+            } else {
+               long start = line.timeMs();
+               long end = Math.max(start + 1L, np.lineEnd(li));
+               aw = (int)Math.floor((float)(progress - start) / (float)(end - start) * words.length);
+               aw = Math.max(0, Math.min(words.length - 1, aw));
             }
 
-            while (lastChunk < ac) {
-               lastChunk++;
-               spawn(chunks[lastChunk], mc, c, cam, pt, now);
-            }
-         }
+            int ac = Math.max(0, Math.min(chunks.length - 1, chunkOf[Math.min(aw, chunkOf.length - 1)]));
+            if (ac > lastChunk) {
+               if (ac - lastChunk > 2) {
+                  lastChunk = ac - 1;
+               }
 
-         return true;
+               while (lastChunk < ac) {
+                  lastChunk++;
+                  spawn(chunks[lastChunk], mc, c, cam, pt, now);
+               }
+            }
+
+            return true;
+         }
       } else {
          return false;
       }
@@ -151,10 +151,10 @@ public final class FloatWords {
       return c.lyricsSize / 1.7F;
    }
 
-   private static void spawn(String text, class_310 mc, Config c, class_243 cam, float pt, long now) {
+   private static void spawn(String text, Minecraft mc, Config c, Vec3 cam, float pt, long now) {
       if (text != null && !text.isEmpty()) {
-         float yaw = mc.field_1724.method_5705(pt);
-         float el0 = -mc.field_1724.method_5695(pt) + 12.0F;
+         float yaw = mc.player.getViewYRot(pt);
+         float el0 = -mc.player.getViewXRot(pt) + 12.0F;
          String txt = text.toUpperCase(Locale.ROOT);
          int widthPx = Gfx.w(txt, Gfx.LYRICS);
          double bestScore = Double.MAX_VALUE;
@@ -204,9 +204,9 @@ public final class FloatWords {
          double dx = -Math.sin(bAz) * Math.cos(bEl);
          double dy = Math.sin(bEl);
          double dz = Math.cos(bAz) * Math.cos(bEl);
-         double x = cam.field_1352 + dx * bDist;
-         double y = cam.field_1351 + dy * bDist;
-         double z = cam.field_1350 + dz * bDist;
+         double x = cam.x + dx * bDist;
+         double y = cam.y + dy * bDist;
+         double z = cam.z + dz * bDist;
          double h = Math.sqrt(dx * dx + dz * dz);
          double nx;
          double nz;
@@ -238,15 +238,15 @@ public final class FloatWords {
       }
    }
 
-   private static double overlapScore(double az, double el, double dist, double hw, double hh, class_243 cam) {
+   private static double overlapScore(double az, double el, double dist, double hw, double hh, Vec3 cam) {
       double score = 0.0;
       double angW = hw / dist;
       double angH = hh / dist;
 
       for (FloatWords.Word o : WORDS) {
-         double ex = o.x - cam.field_1352;
-         double ey = o.y - cam.field_1351;
-         double ez = o.z - cam.field_1350;
+         double ex = o.x - cam.x;
+         double ey = o.y - cam.y;
+         double ez = o.z - cam.z;
          double d = Math.sqrt(ex * ex + ey * ey + ez * ez);
          if (!(d < 0.5)) {
             double oAz = Math.atan2(-ex, ez);
@@ -300,20 +300,20 @@ public final class FloatWords {
    private static String clean(String s) {
       if (s == null) {
          return "";
+      } else {
+         int a = 0;
+         int b = s.length();
+
+         while (a < b && !keep(s.charAt(a))) {
+            a++;
+         }
+
+         while (b > a && !keep(s.charAt(b - 1))) {
+            b--;
+         }
+
+         return s.substring(a, b);
       }
-
-      int a = 0;
-      int b = s.length();
-
-      while (a < b && !keep(s.charAt(a))) {
-         a++;
-      }
-
-      while (b > a && !keep(s.charAt(b - 1))) {
-         b--;
-      }
-
-      return s.substring(a, b);
    }
 
    private static boolean keep(char ch) {
@@ -329,7 +329,7 @@ public final class FloatWords {
       return 1.0F - u * u * u;
    }
 
-   private static class_2561 comp(String s, int fontIdx) {
+   private static Component comp(String s, int fontIdx) {
       if (COMP.size() > 600) {
          COMP.clear();
       }
@@ -338,18 +338,18 @@ public final class FloatWords {
    }
 
    private static void draw(
-      class_310 mc, Config c, class_4597 buffers, Matrix4f base, class_243 cam, float pt, long now, float fadeMs, boolean through, NowPlaying np
+      Minecraft mc, Config c, MultiBufferSource buffers, Matrix4f base, Vec3 cam, float pt, long now, float fadeMs, boolean through, NowPlaying np
    ) {
       if (!WORDS.isEmpty()) {
-         class_327 font = mc.field_1772;
+         Font font = mc.font;
          int fontIdx = c.lyricsFont;
          int baseCol = c.lyricsColor >= 0 ? WorldSky.LYRIC_COLORS[Math.floorMod(c.lyricsColor, WorldSky.LYRIC_COLORS.length)] : 16777215;
          boolean glow = c.lyricsGlow && AutoPerf.allow(3);
          int q = AutoPerf.quality();
          int glowN = q <= 0 ? 0 : (q == 1 ? 2 : 3);
-         class_6415 mode = through ? class_6415.field_33994 : class_6415.field_33993;
-         double yr = Math.toRadians(mc.field_1724.method_5705(pt));
-         double pr = Math.toRadians(mc.field_1724.method_5695(pt));
+         DisplayMode mode = through ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL;
+         double yr = Math.toRadians(mc.player.getViewYRot(pt));
+         double pr = Math.toRadians(mc.player.getViewXRot(pt));
          double vfx = -Math.sin(yr) * Math.cos(pr);
          double vfy = -Math.sin(pr);
          double vfz = Math.cos(yr) * Math.cos(pr);
@@ -386,9 +386,9 @@ public final class FloatWords {
 
             if (!(a < 0.03F)) {
                double drift = Math.min(age / 1000.0 * 0.25, 1.0);
-               double rx = w.x - cam.field_1352;
-               double ry = w.y + drift - cam.field_1351;
-               double rz = w.z - cam.field_1350;
+               double rx = w.x - cam.x;
+               double ry = w.y + drift - cam.y;
+               double rz = w.z - cam.z;
                if (!(rx * vfx + ry * vfy + rz * vfz < 0.3)) {
                   double ct = Math.cos(w.tilt);
                   double st = Math.sin(w.tilt);
@@ -452,7 +452,7 @@ public final class FloatWords {
                   int width = Gfx.w(txt, Gfx.LYRICS);
                   int shownLen = txt.length();
                   shownLen = Math.max(1, (int)Math.ceil(txt.length() * clamp01((float)age / 230.0F)));
-                  class_2561 shown = comp(txt.substring(0, shownLen), fontIdx);
+                  Component shown = comp(txt.substring(0, shownLen), fontIdx);
                   Matrix4f m = WM.set(m0);
                   if (current && beat > 0.01F) {
                      float bs = 1.0F + 0.06F * beat;
@@ -483,10 +483,10 @@ public final class FloatWords {
       }
    }
 
-   private static void put(class_327 font, class_4597 buffers, Matrix4f m, class_2561 text, float x, float y, float z, int rgb, float a, class_6415 mode) {
+   private static void put(Font font, MultiBufferSource buffers, Matrix4f m, Component text, float x, float y, float z, int rgb, float a, DisplayMode mode) {
       if (!(a <= 0.03F)) {
          Matrix4f mm = SCR.set(m).translate(x, y, z);
-         font.method_27522(text, 0.0F, 0.0F, Gfx.argbRaw(rgb, a), false, mm, buffers, mode, 0, 15728880);
+         font.drawInBatch(text, 0.0F, 0.0F, Gfx.argbRaw(rgb, a), false, mm, buffers, mode, 0, 15728880);
       }
    }
 

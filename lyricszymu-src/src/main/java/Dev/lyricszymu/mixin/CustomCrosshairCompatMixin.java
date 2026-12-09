@@ -8,9 +8,18 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Pseudo
-@Mixin(targets = "com/wjbaker/ccm/crosshair/rendering/CrosshairRenderManager", remap = false)
+@Mixin(
+   targets = {"com/wjbaker/ccm/crosshair/rendering/CrosshairRenderManager"},
+   remap = false
+)
 public abstract class CustomCrosshairCompatMixin {
-   @Inject(method = "draw", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+   @Inject(
+      method = {"draw"},
+      at = {@At("HEAD")},
+      cancellable = true,
+      require = 0,
+      remap = false
+   )
    private void lyricszymu$hideForWorldMenu(CallbackInfo ci) {
       if (PhoneMenu.pointerShown()) {
          ci.cancel();

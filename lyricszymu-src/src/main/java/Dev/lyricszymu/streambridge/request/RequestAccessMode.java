@@ -9,7 +9,7 @@ public enum RequestAccessMode {
 
    public final String label;
 
-   RequestAccessMode(String nullxx) {
+   private RequestAccessMode(String nullxx) {
       this.label = nullxx;
    }
 

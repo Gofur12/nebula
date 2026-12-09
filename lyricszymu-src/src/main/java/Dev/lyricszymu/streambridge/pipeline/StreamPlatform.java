@@ -11,7 +11,7 @@ public enum StreamPlatform {
    public final String shortTag;
    public final int accentColor;
 
-   StreamPlatform(String nullxx, String nullxxx, int nullxxxx) {
+   private StreamPlatform(String nullxx, String nullxxx, int nullxxxx) {
       this.displayName = nullxx;
       this.shortTag = nullxxx;
       this.accentColor = nullxxxx;

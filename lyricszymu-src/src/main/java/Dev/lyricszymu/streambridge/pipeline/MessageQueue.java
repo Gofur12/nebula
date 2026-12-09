@@ -33,13 +33,13 @@ public final class MessageQueue<T> {
    public synchronized T poll() {
       if (this.count == 0) {
          return null;
+      } else {
+         Object var1 = this.ring[this.head];
+         this.ring[this.head] = null;
+         this.head = (this.head + 1) % this.capacity;
+         this.count--;
+         return (T)var1;
       }
-
-      Object var1 = this.ring[this.head];
-      this.ring[this.head] = null;
-      this.head = (this.head + 1) % this.capacity;
-      this.count--;
-      return (T)var1;
    }
 
    public synchronized int drainTo(List<? super T> var1, int var2) {

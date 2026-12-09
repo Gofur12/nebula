@@ -340,52 +340,52 @@ public final class SaweriaBridge implements StreamBridgeConnector {
             JsonElement var2 = JsonParser.parseString(var1);
             if (!var2.isJsonObject()) {
                return false;
-            }
+            } else {
+               JsonObject var3 = var2.getAsJsonObject();
+               if (var3.has("data") && var3.get("data").isJsonObject()) {
+                  var3 = var3.getAsJsonObject("data");
+               }
 
-            JsonObject var3 = var2.getAsJsonObject();
-            if (var3.has("data") && var3.get("data").isJsonObject()) {
-               var3 = var3.getAsJsonObject("data");
-            }
+               String var4 = firstNonEmpty(var3, "donator_name", "donator", "donor", "sender", "name", "author_name");
+               if (var4.isEmpty()) {
+                  var4 = "Sultan Saweria";
+               }
 
-            String var4 = firstNonEmpty(var3, "donator_name", "donator", "donor", "sender", "name", "author_name");
-            if (var4.isEmpty()) {
-               var4 = "Sultan Saweria";
-            }
+               long var5 = firstPositiveLong(var3, "amount_raw", "amount", "nominal", "value", "total");
+               String var7 = firstNonEmpty(var3, "message", "pesan", "comment", "note", "text");
+               String var8 = firstNonEmpty(var3, "id", "donation_id", "transaction_id");
+               if (var8.isEmpty()) {
+                  var8 = "sw-" + UUID.randomUUID();
+               }
 
-            long var5 = firstPositiveLong(var3, "amount_raw", "amount", "nominal", "value", "total");
-            String var7 = firstNonEmpty(var3, "message", "pesan", "comment", "note", "text");
-            String var8 = firstNonEmpty(var3, "id", "donation_id", "transaction_id");
-            if (var8.isEmpty()) {
-               var8 = "sw-" + UUID.randomUUID();
-            }
+               String var9 = StreamLiveMetrics.formatRupiah(var5);
+               if (var5 > 0L) {
+                  this.pipeline.metrics().addDonationIdr(var5);
+               }
 
-            String var9 = StreamLiveMetrics.formatRupiah(var5);
-            if (var5 > 0L) {
-               this.pipeline.metrics().addDonationIdr(var5);
+               StreamAlertEvent var10 = new StreamAlertEvent(
+                  var8, StreamAlertEvent.AlertKind.SAWERIA_DONATION, StreamPlatform.SAWERIA, var4, var9, var5, "IDR", "", 1, var7, System.currentTimeMillis()
+               );
+               this.pipeline.submitAlert(var10);
+               String var11 = var7.isEmpty() ? "Mengirim dukungan " + var9 : "[" + var9 + "] " + var7;
+               IncomingChatMessage var12 = new IncomingChatMessage(
+                  "chat-" + var8,
+                  StreamPlatform.SAWERIA,
+                  var4,
+                  var4,
+                  var11,
+                  var11,
+                  PlatformRoleKind.DONOR,
+                  "SAWERIA",
+                  System.currentTimeMillis(),
+                  var9,
+                  var5,
+                  "IDR"
+               );
+               this.pipeline.submitChat(var12);
+               StreamBridgeManager.get().processChatCommand(var12);
+               return true;
             }
-
-            StreamAlertEvent var10 = new StreamAlertEvent(
-               var8, StreamAlertEvent.AlertKind.SAWERIA_DONATION, StreamPlatform.SAWERIA, var4, var9, var5, "IDR", "", 1, var7, System.currentTimeMillis()
-            );
-            this.pipeline.submitAlert(var10);
-            String var11 = var7.isEmpty() ? "Mengirim dukungan " + var9 : "[" + var9 + "] " + var7;
-            IncomingChatMessage var12 = new IncomingChatMessage(
-               "chat-" + var8,
-               StreamPlatform.SAWERIA,
-               var4,
-               var4,
-               var11,
-               var11,
-               PlatformRoleKind.DONOR,
-               "SAWERIA",
-               System.currentTimeMillis(),
-               var9,
-               var5,
-               "IDR"
-            );
-            this.pipeline.submitChat(var12);
-            StreamBridgeManager.get().processChatCommand(var12);
-            return true;
          } catch (Throwable var13) {
             LyricsZymu.LOG.warn("[SaweriaBridge] Failed to parse payload", var13);
             return false;
@@ -478,21 +478,21 @@ public final class SaweriaBridge implements StreamBridgeConnector {
    private static byte[] readExactBytes(InputStream var0, int var1) throws IOException {
       if (var1 <= 0) {
          return new byte[0];
-      }
+      } else {
+         byte[] var2 = new byte[var1];
+         int var3 = 0;
 
-      byte[] var2 = new byte[var1];
-      int var3 = 0;
+         while (var3 < var1) {
+            int var4 = var0.read(var2, var3, var1 - var3);
+            if (var4 < 0) {
+               throw new EOFException("Unexpected EOF");
+            }
 
-      while (var3 < var1) {
-         int var4 = var0.read(var2, var3, var1 - var3);
-         if (var4 < 0) {
-            throw new EOFException("Unexpected EOF");
+            var3 += var4;
          }
 
-         var3 += var4;
+         return var2;
       }
-
-      return var2;
    }
 
    private static void closeQuiet(Socket var0) {

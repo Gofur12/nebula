@@ -1,6 +1,6 @@
 package Dev.lyricszymu.app.util;
 
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
 
 public final class AutoPerf {
    public static final int MAX = 6;
@@ -44,7 +44,7 @@ public final class AutoPerf {
       Dev.lyricszymu.perf.AutoPerf.frame();
    }
 
-   public static void tick(class_310 mc) {
+   public static void tick(Minecraft mc) {
    }
 
    public static void reset() {

@@ -13,9 +13,9 @@ import Dev.lyricszymu.render.Themes;
 import Dev.lyricszymu.util.Col;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_437;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 
 public final class SpotifyUi {
    private static int page = 0;
@@ -30,7 +30,7 @@ public final class SpotifyUi {
       var0.add(
          new Ui.Button(
             "lyricszymu.opt.spotify_paste_id", "lyricszymu.opt.spotify_paste_id.desc", () -> Ui.tr("lyricszymu.button.paste"), "paste", false, () -> {
-               String var1x = class_310.method_1551().field_1774.method_1460();
+               String var1x = Minecraft.getInstance().keyboardHandler.getClipboard();
                if (var1x != null && !var1x.trim().isEmpty()) {
                   SpotifyWeb.setClientId(var1x.trim());
                   SpotifyWeb.setUiMessage("Client ID ditempel. Tekan Connect untuk login.");
@@ -49,7 +49,7 @@ public final class SpotifyUi {
             "lyricszymu.opt.spotify_copy_auth", "lyricszymu.opt.spotify_copy_auth.desc", () -> Ui.tr("lyricszymu.button.copy"), "copy", false, () -> {
                String var1x = SpotifyWeb.lastAuthUrl();
                if (var1x != null && !var1x.isEmpty()) {
-                  class_310.method_1551().field_1774.method_1455(var1x);
+                  Minecraft.getInstance().keyboardHandler.setClipboard(var1x);
                   SpotifyWeb.setUiMessage("URL Login disalin! Buka di Chrome, login, lalu salin URL redirect 127.0.0.1.");
                } else {
                   SpotifyWeb.login();
@@ -65,14 +65,14 @@ public final class SpotifyUi {
       var0.add(
          new Ui.Button(
             "lyricszymu.opt.spotify_paste_cb", "lyricszymu.opt.spotify_paste_cb.desc", () -> Ui.tr("lyricszymu.button.paste"), "check", false, () -> {
-               String var1x = class_310.method_1551().field_1774.method_1460();
+               String var1x = Minecraft.getInstance().keyboardHandler.getClipboard();
                SpotifyWeb.completeFromCallbackUrl(var1x, var1);
             }
          )
       );
    }
 
-   public static void addDirectSpotifySection(List<Ui.Widget> var0, class_437 var1, Runnable var2) {
+   public static void addDirectSpotifySection(List<Ui.Widget> var0, Screen var1, Runnable var2) {
       var0.add(new Ui.Section("lyricszymu.section.native_player"));
       Ui.Card var3 = new Ui.Card();
       var3.add(
@@ -155,7 +155,7 @@ public final class SpotifyUi {
       var4.add(
          new Ui.Button(
             "lyricszymu.opt.spotify_paste_search", "lyricszymu.opt.spotify_paste_search.desc", () -> Ui.tr("lyricszymu.button.paste"), "paste", false, () -> {
-               String var3x = class_310.method_1551().field_1774.method_1460();
+               String var3x = Minecraft.getInstance().keyboardHandler.getClipboard();
                String var2x = var3x == null ? "" : var3x.trim();
                if (!var2x.isEmpty()) {
                   page = 0;
@@ -220,16 +220,14 @@ public final class SpotifyUi {
                String var0x = SpotifyWeb.uiMessage();
                if (var0x != null && !var0x.isEmpty()) {
                   return var0x;
-               }
-
-               if (!SpotifyWeb.connected()) {
+               } else if (!SpotifyWeb.connected()) {
                   return Ui.tr("lyricszymu.info.spotify_direct_need_login");
+               } else {
+                  String var1x = SpotifyWeb.activeDeviceName();
+                  return var1x != null && !var1x.isEmpty()
+                     ? "Spotify terhubung (" + var1x + "). Ketuk lagu/playlist untuk memutar."
+                     : Ui.tr("lyricszymu.info.spotify_direct_ready");
                }
-
-               String var1x = SpotifyWeb.activeDeviceName();
-               return var1x != null && !var1x.isEmpty()
-                  ? "Spotify terhubung (" + var1x + "). Ketuk lagu/playlist untuk memutar."
-                  : Ui.tr("lyricszymu.info.spotify_direct_ready");
             }
          )
       );
@@ -264,20 +262,20 @@ public final class SpotifyUi {
       NativeAudioPlayer.NativeTrack var0 = NativeAudioPlayer.get().activeTrack();
       if (var0 != null && NativeAudioPlayer.get().isActive()) {
          return TitleCleaner.normalizeGenreOrDefault(var0.genre);
+      } else {
+         Track var1 = MediaManager.get().track();
+         if (var1 != null && !var1.isEmpty()) {
+            return TitleCleaner.normalizeGenreOrDefault(var1.genre);
+         } else {
+            PlaylistManager.Playlist var2 = PlaylistManager.get().selectedPlaylist();
+            if (var2 != null) {
+               return TitleCleaner.normalizeGenreOrDefault(var2.genre);
+            } else {
+               List var3 = filteredItems();
+               return !var3.isEmpty() ? TitleCleaner.normalizeGenreOrDefault(((SpotifyWeb.Item)var3.get(0)).genre) : "General";
+            }
+         }
       }
-
-      Track var1 = MediaManager.get().track();
-      if (var1 != null && !var1.isEmpty()) {
-         return TitleCleaner.normalizeGenreOrDefault(var1.genre);
-      }
-
-      PlaylistManager.Playlist var2 = PlaylistManager.get().selectedPlaylist();
-      if (var2 != null) {
-         return TitleCleaner.normalizeGenreOrDefault(var2.genre);
-      }
-
-      List var3 = filteredItems();
-      return !var3.isEmpty() ? TitleCleaner.normalizeGenreOrDefault(((SpotifyWeb.Item)var3.get(0)).genre) : "General";
    }
 
    private static int currentTrackGenreColor() {
@@ -347,7 +345,7 @@ public final class SpotifyUi {
       }
    }
 
-   private static void renderControlStrip(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
+   private static void renderControlStrip(GuiGraphics var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
       int var10 = Themes.accent();
       float var11 = 24.0F;
       float var12 = var2 + (var4 - var11) / 2.0F;
@@ -429,7 +427,7 @@ public final class SpotifyUi {
       return false;
    }
 
-   private static void renderFilterTabs(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
+   private static void renderFilterTabs(GuiGraphics var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
       int var10 = Themes.accent();
       String[] var11 = new String[]{"liked", "playlists", "recent", "devices"};
       String[] var12 = new String[]{"Liked", "Playlist", "Recent", "Devices"};
@@ -494,7 +492,7 @@ public final class SpotifyUi {
       return false;
    }
 
-   private static void renderList(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
+   private static void renderList(GuiGraphics var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
       int var10 = Themes.accent();
       String var11 = SpotifyWeb.activeView();
       if (SpotifyWeb.busy()) {
@@ -619,84 +617,84 @@ public final class SpotifyUi {
    private static boolean clickList(double var0, double var2, float var4, float var5, float var6, float var7, Runnable var8) {
       if (SpotifyWeb.busy()) {
          return false;
-      }
-
-      String var9 = SpotifyWeb.activeView();
-      if ("devices".equals(var9)) {
-         List var24 = SpotifyWeb.devices();
-         float var25 = 25.0F;
-         int var27 = Math.min(6, var24.size());
-
-         for (int var29 = 0; var29 < var27; var29++) {
-            float var30 = var5 + var29 * (var25 + 3.0F);
-            if (Ui.inside(var0, var2, var4, var30, var6, var25)) {
-               UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-               SpotifyWeb.transferDevice((SpotifyWeb.Device)var24.get(var29), var8);
-               return true;
-            }
-         }
-
-         return false;
       } else {
-         List var10 = filteredItems();
-         if (var10.isEmpty()) {
+         String var9 = SpotifyWeb.activeView();
+         if ("devices".equals(var9)) {
+            List var24 = SpotifyWeb.devices();
+            float var25 = 25.0F;
+            int var27 = Math.min(6, var24.size());
+
+            for (int var29 = 0; var29 < var27; var29++) {
+               float var30 = var5 + var29 * (var25 + 3.0F);
+               if (Ui.inside(var0, var2, var4, var30, var6, var25)) {
+                  UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                  SpotifyWeb.transferDevice((SpotifyWeb.Device)var24.get(var29), var8);
+                  return true;
+               }
+            }
+
             return false;
-         }
+         } else {
+            List var10 = filteredItems();
+            if (var10.isEmpty()) {
+               return false;
+            } else {
+               int var11 = Math.max(1, (var10.size() + 6 - 1) / 6);
+               if (var11 > 1) {
+                  float var12 = var5 + var7 - 14.0F;
+                  float var13 = 46.0F;
+                  if (page > 0 && Ui.inside(var0, var2, var4, var12, var13, 14.0F)) {
+                     page--;
+                     UiSounds.play(UiSounds.CLICK, 1.05F);
+                     return true;
+                  }
 
-         int var11 = Math.max(1, (var10.size() + 6 - 1) / 6);
-         if (var11 > 1) {
-            float var12 = var5 + var7 - 14.0F;
-            float var13 = 46.0F;
-            if (page > 0 && Ui.inside(var0, var2, var4, var12, var13, 14.0F)) {
-               page--;
-               UiSounds.play(UiSounds.CLICK, 1.05F);
-               return true;
-            }
-
-            if (page < var11 - 1 && Ui.inside(var0, var2, var4 + var6 - var13, var12, var13, 14.0F)) {
-               page++;
-               UiSounds.play(UiSounds.CLICK, 1.05F);
-               return true;
-            }
-         }
-
-         int var26 = page * 6;
-         int var28 = Math.min(var10.size(), var26 + 6);
-         float var14 = 24.0F;
-
-         for (int var15 = var26; var15 < var28; var15++) {
-            SpotifyWeb.Item var17 = (SpotifyWeb.Item)var10.get(var15);
-            int var18 = var15 - var26;
-            float var19 = var5 + var18 * (var14 + 3.0F);
-            float var16 = var17.isContext() ? 0.0F : 24.0F;
-            float var21 = 30.0F;
-            float var22 = var6 - (var16 > 0.0F ? var16 + 3.0F : 0.0F);
-            if (var16 > 0.0F && Ui.inside(var0, var2, var4 + var6 - var16, var19, var16, var14)) {
-               UiSounds.play(UiSounds.CLICK, 1.15F);
-               SpotifyWeb.queueItem(var17, var8);
-               return true;
-            }
-
-            if (Ui.inside(var0, var2, var4 + var22 - var21 - 3.0F, var19 + 5.0F, var21, 14.0F)) {
-               String var23 = TitleCleaner.nextGenre(var17.genre);
-               var17.setGenre(var23);
-               SpotifyWeb.setUiMessage(var17.title + " \u00b7 Genre: " + var23);
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-               if (var8 != null) {
-                  var8.run();
+                  if (page < var11 - 1 && Ui.inside(var0, var2, var4 + var6 - var13, var12, var13, 14.0F)) {
+                     page++;
+                     UiSounds.play(UiSounds.CLICK, 1.05F);
+                     return true;
+                  }
                }
 
-               return true;
-            }
+               int var26 = page * 6;
+               int var28 = Math.min(var10.size(), var26 + 6);
+               float var14 = 24.0F;
 
-            if (Ui.inside(var0, var2, var4, var19, var22, var14)) {
-               UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-               SpotifyWeb.playItem(var17, var8);
-               return true;
+               for (int var15 = var26; var15 < var28; var15++) {
+                  SpotifyWeb.Item var17 = (SpotifyWeb.Item)var10.get(var15);
+                  int var18 = var15 - var26;
+                  float var19 = var5 + var18 * (var14 + 3.0F);
+                  float var16 = var17.isContext() ? 0.0F : 24.0F;
+                  float var21 = 30.0F;
+                  float var22 = var6 - (var16 > 0.0F ? var16 + 3.0F : 0.0F);
+                  if (var16 > 0.0F && Ui.inside(var0, var2, var4 + var6 - var16, var19, var16, var14)) {
+                     UiSounds.play(UiSounds.CLICK, 1.15F);
+                     SpotifyWeb.queueItem(var17, var8);
+                     return true;
+                  }
+
+                  if (Ui.inside(var0, var2, var4 + var22 - var21 - 3.0F, var19 + 5.0F, var21, 14.0F)) {
+                     String var23 = TitleCleaner.nextGenre(var17.genre);
+                     var17.setGenre(var23);
+                     SpotifyWeb.setUiMessage(var17.title + " \u00b7 Genre: " + var23);
+                     UiSounds.play(UiSounds.CLICK, 1.1F);
+                     if (var8 != null) {
+                        var8.run();
+                     }
+
+                     return true;
+                  }
+
+                  if (Ui.inside(var0, var2, var4, var19, var22, var14)) {
+                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                     SpotifyWeb.playItem(var17, var8);
+                     return true;
+                  }
+               }
+
+               return false;
             }
          }
-
-         return false;
       }
    }
 }

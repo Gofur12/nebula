@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
 
 public final class Lyrics {
    private static final ThreadLocal<Double> SONG_RATE = ThreadLocal.withInitial(() -> 4.5);
@@ -30,19 +30,19 @@ public final class Lyrics {
    public static String upper(String var0) {
       if (var0 == null) {
          return null;
-      }
+      } else {
+         Locale var1 = Locale.ROOT;
 
-      Locale var1 = Locale.ROOT;
-
-      try {
-         String var2 = class_310.method_1551().field_1690.field_1883;
-         if (var2 != null && (var2.startsWith("tr") || var2.startsWith("az"))) {
-            var1 = Locale.forLanguageTag("tr");
+         try {
+            String var2 = Minecraft.getInstance().options.languageCode;
+            if (var2 != null && (var2.startsWith("tr") || var2.startsWith("az"))) {
+               var1 = Locale.forLanguageTag("tr");
+            }
+         } catch (Throwable var3) {
          }
-      } catch (Throwable var3) {
-      }
 
-      return var0.toUpperCase(var1);
+         return var0.toUpperCase(var1);
+      }
    }
 
    static int syllables(String var0) {
@@ -97,11 +97,11 @@ public final class Lyrics {
 
       if (var4.size() < 3) {
          return 4.5;
+      } else {
+         Collections.sort(var4);
+         double var18 = (Double)var4.get(Math.min(var4.size() - 1, (int)(var4.size() * 0.75)));
+         return Math.max(2.5, Math.min(10.0, var18 * 1.05));
       }
-
-      Collections.sort(var4);
-      double var18 = (Double)var4.get(Math.min(var4.size() - 1, (int)(var4.size() * 0.75)));
-      return Math.max(2.5, Math.min(10.0, var18 * 1.05));
    }
 
    public Lyrics(List<long[]> var1, List<String> var2, boolean var3, String var4, long var5) {
@@ -177,10 +177,10 @@ public final class Lyrics {
       int var3 = this.indexOfLastStartedBefore(var1);
       if (var3 < 0) {
          return null;
+      } else {
+         Lyrics.Line var4 = this.lines.get(var3);
+         return var1 > var4.end ? null : var4;
       }
-
-      Lyrics.Line var4 = this.lines.get(var3);
-      return var1 > var4.end ? null : var4;
    }
 
    public Lyrics.Line lastStartedBefore(long var1) {

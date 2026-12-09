@@ -179,20 +179,20 @@ public final class LyricTiming {
          long[] s = this.wordStart[line];
          if (s.length == 0) {
             return -1.0F;
-         }
-
-         int k = Arrays.binarySearch(s, progress);
-         if (k < 0) {
-            k = -k - 2;
-         }
-
-         if (k < 0) {
-            return 0.0F;
-         } else if (k >= s.length - 1) {
-            long end = Math.max(s[s.length - 1] + 200L, Math.min(lineEnd, s[s.length - 1] + 900L));
-            return s.length - 1 + Math.min(0.999F, (float)(progress - s[s.length - 1]) / (float)(end - s[s.length - 1]));
          } else {
-            return k + (float)(progress - s[k]) / (float)Math.max(1L, s[k + 1] - s[k]);
+            int k = Arrays.binarySearch(s, progress);
+            if (k < 0) {
+               k = -k - 2;
+            }
+
+            if (k < 0) {
+               return 0.0F;
+            } else if (k >= s.length - 1) {
+               long end = Math.max(s[s.length - 1] + 200L, Math.min(lineEnd, s[s.length - 1] + 900L));
+               return s.length - 1 + Math.min(0.999F, (float)(progress - s[s.length - 1]) / (float)(end - s[s.length - 1]));
+            } else {
+               return k + (float)(progress - s[k]) / (float)Math.max(1L, s[k + 1] - s[k]);
+            }
          }
       } else {
          return -1.0F;
@@ -202,9 +202,9 @@ public final class LyricTiming {
    public float beatPulse(long progress) {
       if (this.beatMs <= 0.0) {
          return 0.0F;
+      } else {
+         double ph = ((progress - this.beatPhase) % this.beatMs + this.beatMs) % this.beatMs;
+         return (float)Math.exp(-ph / (this.beatMs * 0.18)) * this.confidence;
       }
-
-      double ph = ((progress - this.beatPhase) % this.beatMs + this.beatMs) % this.beatMs;
-      return (float)Math.exp(-ph / (this.beatMs * 0.18)) * this.confidence;
    }
 }

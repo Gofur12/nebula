@@ -6,21 +6,21 @@ import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_332;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -41,21 +41,17 @@ public final class KineticLyrics {
    private static final int TERM_ACTIVE = -5770288;
    private static final int TERM_CYAN = -14494738;
    private static final String[] NOTE_ICONS = new String[]{"\u266a", "\u266b", "\u266c", "\u266b", "\u266a"};
-   private static final class_5250[] NOTE_TEXTS = new class_5250[]{
-      class_2561.method_43470("\u266a"),
-      class_2561.method_43470("\u266b"),
-      class_2561.method_43470("\u266c"),
-      class_2561.method_43470("\u266b"),
-      class_2561.method_43470("\u266a")
+   private static final MutableComponent[] NOTE_TEXTS = new MutableComponent[]{
+      Component.literal("\u266a"), Component.literal("\u266b"), Component.literal("\u266c"), Component.literal("\u266b"), Component.literal("\u266a")
    };
-   private static final class_5250 TERM_PROMPT_TEXT = class_2561.method_43470("> ");
-   private static final class_5250 TERM_PROMPT_SHORT_TEXT = class_2561.method_43470(">");
-   private static final class_5250 TERM_CURSOR_TEXT = class_2561.method_43470("_");
-   private static final class_5250 TERM_LBRACKET_TEXT = class_2561.method_43470("> [");
-   private static final class_5250 TERM_RBRACKET_TEXT = class_2561.method_43470("]");
-   private static final class_5250 TERM_RBRACKET_CUR_TEXT = class_2561.method_43470("]_");
-   private static final class_5250 SYM_SPARKLE_TEXT = class_2561.method_43470("\u2726");
-   private static final class_5250 SYM_DUST_TEXT = class_2561.method_43470("\u00b7");
+   private static final MutableComponent TERM_PROMPT_TEXT = Component.literal("> ");
+   private static final MutableComponent TERM_PROMPT_SHORT_TEXT = Component.literal(">");
+   private static final MutableComponent TERM_CURSOR_TEXT = Component.literal("_");
+   private static final MutableComponent TERM_LBRACKET_TEXT = Component.literal("> [");
+   private static final MutableComponent TERM_RBRACKET_TEXT = Component.literal("]");
+   private static final MutableComponent TERM_RBRACKET_CUR_TEXT = Component.literal("]_");
+   private static final MutableComponent SYM_SPARKLE_TEXT = Component.literal("\u2726");
+   private static final MutableComponent SYM_DUST_TEXT = Component.literal("\u00b7");
    private static final List<KineticLyrics.KineticLine> lines = new ArrayList<>(8);
    private static final KineticLyrics.SparkleParticle[] PARTICLES = new KineticLyrics.SparkleParticle[42];
    private static int particleCursor = 0;
@@ -197,9 +193,9 @@ public final class KineticLyrics {
                      KineticLyrics.KineticLine var41 = createKineticLine(var12, lineParityCounter++, var6, var2);
                      if (var41 != null) {
                         if (!var0.modernFollowCamera) {
-                           class_310 var43 = class_310.method_1551();
-                           float var45 = var43 != null && var43.method_22683() != null ? var43.method_22683().method_4486() : 420.0F;
-                           float var20 = var43 != null && var43.method_22683() != null ? var43.method_22683().method_4502() : 240.0F;
+                           Minecraft var43 = Minecraft.getInstance();
+                           float var45 = var43 != null && var43.getWindow() != null ? var43.getWindow().getGuiScaledWidth() : 420.0F;
+                           float var20 = var43 != null && var43.getWindow() != null ? var43.getWindow().getGuiScaledHeight() : 240.0F;
                            captureLineWorldAnchor(var41, var0);
                            captureLineHudAnchor(var41, var0, var45 * clamp(var0.screenLyricsX, 0.05F, 0.95F), var20 * clamp(var0.screenLyricsY, 0.05F, 0.95F));
                         }
@@ -220,8 +216,8 @@ public final class KineticLyrics {
                }
 
                int var38 = 0;
-               class_310 var39 = class_310.method_1551();
-               int var42 = var39 != null && var39.method_22683() != null ? var39.method_22683().method_4486() : 420;
+               Minecraft var39 = Minecraft.getInstance();
+               int var42 = var39 != null && var39.getWindow() != null ? var39.getWindow().getGuiScaledWidth() : 420;
                boolean var44 = var0.kineticDimension == LZConfig.KineticDimension.MODE_3D;
                float var46 = var44 ? 185.0F : var42 * 0.84F;
                float var47 = clamp(var0.lyricsScale, 0.55F, 2.25F) * 1.32F;
@@ -346,9 +342,9 @@ public final class KineticLyrics {
    }
 
    private static void reapplyFontToActiveLines(String var0) {
-      class_310 var1 = class_310.method_1551();
-      if (var1 != null && var1.field_1772 != null && !lines.isEmpty()) {
-         class_327 var2 = var1.field_1772;
+      Minecraft var1 = Minecraft.getInstance();
+      if (var1 != null && var1.font != null && !lines.isEmpty()) {
+         Font var2 = var1.font;
 
          for (int var3 = 0; var3 < lines.size(); var3++) {
             measureLineWithFont(lines.get(var3), var0, var2);
@@ -384,11 +380,11 @@ public final class KineticLyrics {
       }
    }
 
-   public static void render(class_332 var0) {
+   public static void render(GuiGraphics var0) {
       if (var0 != null) {
-         class_310 var1 = class_310.method_1551();
-         if (var1 != null && var1.field_1724 != null && var1.field_1687 != null && var1.field_1772 != null) {
-            if (var1.field_1690 == null || !var1.field_1690.field_1842) {
+         Minecraft var1 = Minecraft.getInstance();
+         if (var1 != null && var1.player != null && var1.level != null && var1.font != null) {
+            if (var1.options == null || !var1.options.hideGui) {
                LZConfig var2 = ConfigManager.get();
                if (var2 != null
                   && var2.enabled
@@ -402,10 +398,10 @@ public final class KineticLyrics {
 
                   float var3 = pauseFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
                   if (!(var3 < 0.02F) || !(noteFade < 0.02F)) {
-                     int var4 = var0.method_51421();
-                     int var5 = var0.method_51443();
+                     int var4 = var0.guiWidth();
+                     int var5 = var0.guiHeight();
                      if (var4 > 0 && var5 > 0) {
-                        class_327 var6 = var1.field_1772;
+                        Font var6 = var1.font;
                         float var7 = var4 * clamp(var2.screenLyricsX, 0.05F, 0.95F);
                         float var8 = var5 * clamp(var2.screenLyricsY, 0.05F, 0.95F);
                         float var9 = clamp(var2.lyricsScale, 0.55F, 2.25F) * 1.32F;
@@ -416,7 +412,7 @@ public final class KineticLyrics {
                         boolean var16 = var2.glow && !var2.ultraPerf;
                         float var17 = resolveGlowStrength(var2);
                         int var18 = resolveCustomGlowRgb(var2);
-                        Matrix3x2fStack var19 = var0.method_51448();
+                        Matrix3x2fStack var19 = var0.pose();
                         float var20 = clamp(var2.textOpacity, 0.1F, 1.0F);
                         if (var2.modernFollowCamera) {
                            noteHudInit = false;
@@ -536,17 +532,17 @@ public final class KineticLyrics {
                                        int var43 = var34 << 24 | 330504;
                                        int var44 = var35 << 24 | 2293640;
                                        int var45 = Math.min(255, (int)(var33 * 220.0F)) << 24 | 2293640;
-                                       var0.method_25294(var39, var41, var40, var42, var43);
-                                       var0.method_25294(var39, var41, var40, var41 + 1, var44);
-                                       var0.method_25294(var39, var42 - 1, var40, var42, var44);
-                                       var0.method_25294(var39, var41, var39 + 2, var42, var45);
-                                       var0.method_25294(var40 - 1, var41, var40, var42, var44);
+                                       var0.fill(var39, var41, var40, var42, var43);
+                                       var0.fill(var39, var41, var40, var41 + 1, var44);
+                                       var0.fill(var39, var42 - 1, var40, var42, var44);
+                                       var0.fill(var39, var41, var39 + 2, var42, var45);
+                                       var0.fill(var40 - 1, var41, var40, var42, var44);
                                        int var46 = Math.min(255, (int)(var33 * 240.0F));
                                        float var47 = var28 + (-var24.totalWidth * 0.5F - 8.5F) * var75;
                                        var19.pushMatrix();
                                        var19.translate(var47, var29);
                                        var19.scale(var75, var75);
-                                       var0.method_51439(var6, TERM_PROMPT_SHORT_TEXT, -2, -4, var46 << 24 | 3462041, true);
+                                       var0.drawString(var6, TERM_PROMPT_SHORT_TEXT, -2, -4, var46 << 24 | 3462041, true);
                                        var19.popMatrix();
                                     }
                                  }
@@ -577,7 +573,7 @@ public final class KineticLyrics {
                                        boolean var51 = !var24.exiting && var12 >= var86.revealMs && var12 <= var86.endMs + 90L;
                                        if (var51) {
                                           float var52 = Anim.clamp01(var86.revealAge / 0.22F);
-                                          var50 *= 1.0F + 0.075F * (float)Math.sin(var52 * Math.PI * 0.5);
+                                          var50 = var27 * (1.0F + 0.075F * (float)Math.sin(var52 * Math.PI * 0.5));
                                        }
 
                                        if (var24.exiting) {
@@ -617,7 +613,7 @@ public final class KineticLyrics {
                                                 drawWordGlow2D(var0, var6, var86.wordText, var55, var56, var83, var58, var96, var17);
                                              }
 
-                                             var0.method_51439(var6, var86.wordText, var55, var56, var96 << 24 | var57, true);
+                                             var0.drawString(var6, var86.wordText, var55, var56, var96 << 24 | var57, true);
                                           } else if (var14 == LZConfig.KineticColorMode.TERMINAL) {
                                              boolean var98 = var71 >= 2 && var73 == 0 && !var24.exiting;
                                              int var100 = (var51 ? Col.lerp(-5770288, -14494738, 0.35F) : (var98 ? -15293622 : -14483576)) & 16777215;
@@ -626,7 +622,7 @@ public final class KineticLyrics {
                                                 drawWordGlow2D(var0, var6, var86.wordText, var55, var56, var83, var59, var96, var17);
                                              }
 
-                                             var0.method_51439(var6, var86.wordText, var55, var56, var96 << 24 | var100, true);
+                                             var0.drawString(var6, var86.wordText, var55, var56, var96 << 24 | var100, true);
                                           } else {
                                              float var99 = -var86.rawEmW * 0.5F;
                                              int var101 = var86.charTexts.length;
@@ -634,7 +630,7 @@ public final class KineticLyrics {
                                              for (int var102 = 0; var102 < var101; var102++) {
                                                 int var60 = var86.charGlobalStart + var102;
                                                 int var61 = Math.round(var99 + var86.charRelEmX[var102]);
-                                                class_5250 var62 = var86.charTexts[var102];
+                                                MutableComponent var62 = var86.charTexts[var102];
                                                 if (var14 == LZConfig.KineticColorMode.RAINBOW) {
                                                    int var63 = resolveRainbowCharColor(var10, var60, var51) & 16777215;
                                                    if (var16 && var17 > 0.02F) {
@@ -642,12 +638,12 @@ public final class KineticLyrics {
                                                       int var65 = Math.min(220, (int)(var96 * (0.2F + 0.28F * var17)));
                                                       if (var65 >= 8) {
                                                          int var66 = var65 << 24 | var64;
-                                                         var0.method_51439(var6, var62, var61 - var83, var56 - var83, var66, false);
-                                                         var0.method_51439(var6, var62, var61 + var83, var56 + var83, var66, false);
+                                                         var0.drawString(var6, var62, var61 - var83, var56 - var83, var66, false);
+                                                         var0.drawString(var6, var62, var61 + var83, var56 + var83, var66, false);
                                                       }
                                                    }
 
-                                                   var0.method_51439(var6, var62, var61, var56, var96 << 24 | var63, true);
+                                                   var0.drawString(var6, var62, var61, var56, var96 << 24 | var63, true);
                                                 } else if (var14 == LZConfig.KineticColorMode.NEON_BLINK) {
                                                    float var103 = neonBlinkMultiplier(var10, var60);
                                                    int var105 = Col.lerp(var15, -1, 0.42F * var103) & 16777215;
@@ -657,12 +653,12 @@ public final class KineticLyrics {
                                                       int var67 = Math.min(220, (int)(var96 * var103 * (0.24F + 0.34F * var17)));
                                                       if (var67 >= 8) {
                                                          int var68 = var67 << 24 | var109;
-                                                         var0.method_51439(var6, var62, var61 - var83, var56 - var83, var68, false);
-                                                         var0.method_51439(var6, var62, var61 + var83, var56 + var83, var68, false);
+                                                         var0.drawString(var6, var62, var61 - var83, var56 - var83, var68, false);
+                                                         var0.drawString(var6, var62, var61 + var83, var56 + var83, var68, false);
                                                       }
                                                    }
 
-                                                   var0.method_51439(var6, var62, var61, var56, var107 << 24 | var105, false);
+                                                   var0.drawString(var6, var62, var61, var56, var107 << 24 | var105, false);
                                                 } else {
                                                    float var104 = 0.56F + 0.44F * (float)Math.sin(var10 * 3.0 - var60 * 0.14);
                                                    int var106 = Col.lerp(var15, -1, 0.38F * var104) & 16777215;
@@ -672,12 +668,12 @@ public final class KineticLyrics {
                                                       int var111 = Math.min(220, (int)(var96 * var104 * (0.24F + 0.34F * var17)));
                                                       if (var111 >= 8) {
                                                          int var112 = var111 << 24 | var110;
-                                                         var0.method_51439(var6, var62, var61 - var83, var56 - var83, var112, false);
-                                                         var0.method_51439(var6, var62, var61 + var83, var56 + var83, var112, false);
+                                                         var0.drawString(var6, var62, var61 - var83, var56 - var83, var112, false);
+                                                         var0.drawString(var6, var62, var61 + var83, var56 + var83, var112, false);
                                                       }
                                                    }
 
-                                                   var0.method_51439(var6, var62, var61, var56, var108 << 24 | var106, false);
+                                                   var0.drawString(var6, var62, var61, var56, var108 << 24 | var106, false);
                                                 }
                                              }
                                           }
@@ -694,7 +690,7 @@ public final class KineticLyrics {
                                     var19.pushMatrix();
                                     var19.translate(var89, var79);
                                     var19.scale(var80, var80);
-                                    var0.method_51439(var6, TERM_CURSOR_TEXT, 0, -4, var87, true);
+                                    var0.drawString(var6, TERM_CURSOR_TEXT, 0, -4, var87, true);
                                     var19.popMatrix();
                                  }
                               }
@@ -708,7 +704,7 @@ public final class KineticLyrics {
       }
    }
 
-   public static void renderWorld(class_4587 var0, class_4597 var1) {
+   public static void renderWorld(PoseStack var0, MultiBufferSource var1) {
       LZConfig var2 = ConfigManager.get();
       if (var2 != null
          && var2.enabled
@@ -716,8 +712,8 @@ public final class KineticLyrics {
          && var2.lyricsStyle == LZConfig.LyricsStyle.KINETIC
          && var2.kineticDimension == LZConfig.KineticDimension.MODE_3D
          && !Hud.hideForScreenshot) {
-         class_310 var3 = class_310.method_1551();
-         if (var3 != null && var3.field_1687 != null && var3.field_1724 != null && var3.field_1772 != null) {
+         Minecraft var3 = Minecraft.getInstance();
+         if (var3 != null && var3.level != null && var3.player != null && var3.font != null) {
             if (lastTickFrameId != Anim.frameId()) {
                tick();
             }
@@ -729,13 +725,13 @@ public final class KineticLyrics {
             float var4 = pauseFade * Hud.focusA * clamp(var2.textOpacity, 0.1F, 1.0F);
             if (!(var4 < 0.02F) || !(noteFade < 0.02F)) {
                if (var1 == null) {
-                  var1 = var3.method_22940().method_23000();
+                  var1 = var3.renderBuffers().bufferSource();
                }
 
-               class_4184 var5 = var3.field_1773.method_19418();
-               class_243 var6 = var5.method_71156();
-               class_327 var7 = var3.field_1772;
-               Matrix4f var8 = var0.method_23760().method_23761();
+               Camera var5 = var3.gameRenderer.getMainCamera();
+               Vec3 var6 = var5.position();
+               Font var7 = var3.font;
+               Matrix4f var8 = var0.last().pose();
                float var9 = clamp(var2.lyricsScale, 0.55F, 2.25F) * 1.32F;
                float var10 = 0.021F;
                double var11 = Anim.seconds();
@@ -754,7 +750,7 @@ public final class KineticLyrics {
                   applyNoteMatrix3D(var8, var6, var2);
                }
 
-               renderParticles3D((class_4597)var1, var7, var10, clamp(var2.textOpacity, 0.1F, 1.0F));
+               renderParticles3D((MultiBufferSource)var1, var7, var10, clamp(var2.textOpacity, 0.1F, 1.0F));
                if (noteFade > 0.02F) {
                   if (var2.modernFollowCamera) {
                      applyLiveWorldMatrix3D(var8, var6);
@@ -763,7 +759,7 @@ public final class KineticLyrics {
                   }
 
                   renderInstrumentalNotes3D(
-                     (class_4597)var1, var7, var9, var10, var11, noteFade * clamp(var2.textOpacity, 0.1F, 1.0F), var15, var16, var17, var18, var19
+                     (MultiBufferSource)var1, var7, var9, var10, var11, noteFade * clamp(var2.textOpacity, 0.1F, 1.0F), var15, var16, var17, var18, var19
                   );
                }
 
@@ -802,15 +798,15 @@ public final class KineticLyrics {
                                  WORD_MAT.translate(var35, var29, 0.0F);
                                  WORD_MAT.scale(var36, -var36, var36);
                                  DRAW_MAT.set(WORD_MAT);
-                                 var7.method_27522(
+                                 var7.drawInBatch(
                                     TERM_PROMPT_TEXT,
                                     -4.0F,
                                     -4.0F,
                                     var34 << 24 | 3462041,
                                     true,
                                     DRAW_MAT,
-                                    (class_4597)var1,
-                                    class_6415.field_33993,
+                                    (MultiBufferSource)var1,
+                                    DisplayMode.NORMAL,
                                     var31,
                                     15728880
                                  );
@@ -844,7 +840,7 @@ public final class KineticLyrics {
                               boolean var50 = !var23.exiting && var13 >= var40.revealMs && var13 <= var40.endMs + 90L;
                               if (var50) {
                                  float var51 = Anim.clamp01(var40.revealAge / 0.22F);
-                                 var49 *= 1.0F + 0.075F * (float)Math.sin(var51 * Math.PI * 0.5);
+                                 var49 = var26 * (1.0F + 0.075F * (float)Math.sin(var51 * Math.PI * 0.5));
                               }
 
                               if (var23.exiting) {
@@ -882,12 +878,21 @@ public final class KineticLyrics {
                                     int var82 = resolvePastelWordColor(var23.parity, var39, var30, var11, var50) & 16777215;
                                     if (var17 && var18 > 0.02F) {
                                        int var84 = var19 != 0 ? var19 : var82;
-                                       drawWordGlow3D(var7, var40.wordText, var55, var56, var38, var84, var79, var18, (class_4597)var1);
+                                       drawWordGlow3D(var7, var40.wordText, var55, var56, var38, var84, var79, var18, (MultiBufferSource)var1);
                                     }
 
                                     DRAW_MAT.set(WORD_MAT);
-                                    var7.method_27522(
-                                       var40.wordText, var55, var56, var79 << 24 | var82, true, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880
+                                    var7.drawInBatch(
+                                       var40.wordText,
+                                       var55,
+                                       var56,
+                                       var79 << 24 | var82,
+                                       true,
+                                       DRAW_MAT,
+                                       (MultiBufferSource)var1,
+                                       DisplayMode.NORMAL,
+                                       0,
+                                       15728880
                                     );
                                  } else if (var15 != LZConfig.KineticColorMode.TERMINAL) {
                                     int var81 = var40.charTexts.length;
@@ -895,7 +900,7 @@ public final class KineticLyrics {
                                     for (int var83 = 0; var83 < var81; var83++) {
                                        int var85 = var40.charGlobalStart + var83;
                                        float var60 = var55 + var40.charRelEmX[var83];
-                                       class_5250 var61 = var40.charTexts[var83];
+                                       MutableComponent var61 = var40.charTexts[var83];
                                        if (var15 == LZConfig.KineticColorMode.RAINBOW) {
                                           int var62 = resolveRainbowCharColor(var11, var85, var50) & 16777215;
                                           if (var17 && var18 > 0.02F) {
@@ -903,15 +908,15 @@ public final class KineticLyrics {
                                              int var64 = Math.min(220, (int)(var79 * (0.24F + 0.3F * var18)));
                                              if (var64 >= 20) {
                                                 DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.06F);
-                                                var7.method_27522(
+                                                var7.drawInBatch(
                                                    var61,
                                                    var60 + var38,
                                                    var56 + var38,
                                                    var64 << 24 | var63,
                                                    false,
                                                    DRAW_MAT,
-                                                   (class_4597)var1,
-                                                   class_6415.field_33993,
+                                                   (MultiBufferSource)var1,
+                                                   DisplayMode.NORMAL,
                                                    0,
                                                    15728880
                                                 );
@@ -919,8 +924,8 @@ public final class KineticLyrics {
                                           }
 
                                           DRAW_MAT.set(WORD_MAT);
-                                          var7.method_27522(
-                                             var61, var60, var56, var79 << 24 | var62, true, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880
+                                          var7.drawInBatch(
+                                             var61, var60, var56, var79 << 24 | var62, true, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880
                                           );
                                        } else if (var15 == LZConfig.KineticColorMode.NEON_BLINK) {
                                           float var86 = neonBlinkMultiplier(var11, var85);
@@ -932,28 +937,28 @@ public final class KineticLyrics {
                                              if (var66 >= 20) {
                                                 int var67 = var66 << 24 | var65;
                                                 DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                                var7.method_27522(
+                                                var7.drawInBatch(
                                                    var61,
                                                    var60 - var38,
                                                    var56 - var38,
                                                    var67,
                                                    false,
                                                    DRAW_MAT,
-                                                   (class_4597)var1,
-                                                   class_6415.field_33993,
+                                                   (MultiBufferSource)var1,
+                                                   DisplayMode.NORMAL,
                                                    0,
                                                    15728880
                                                 );
                                                 DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.07F);
-                                                var7.method_27522(
+                                                var7.drawInBatch(
                                                    var61,
                                                    var60 + var38,
                                                    var56 + var38,
                                                    var67,
                                                    false,
                                                    DRAW_MAT,
-                                                   (class_4597)var1,
-                                                   class_6415.field_33993,
+                                                   (MultiBufferSource)var1,
+                                                   DisplayMode.NORMAL,
                                                    0,
                                                    15728880
                                                 );
@@ -961,8 +966,17 @@ public final class KineticLyrics {
                                           }
 
                                           DRAW_MAT.set(WORD_MAT);
-                                          var7.method_27522(
-                                             var61, var60, var56, var90 << 24 | var88, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880
+                                          var7.drawInBatch(
+                                             var61,
+                                             var60,
+                                             var56,
+                                             var90 << 24 | var88,
+                                             false,
+                                             DRAW_MAT,
+                                             (MultiBufferSource)var1,
+                                             DisplayMode.NORMAL,
+                                             0,
+                                             15728880
                                           );
                                        } else {
                                           float var87 = 0.56F + 0.44F * (float)Math.sin(var11 * 3.0 - var85 * 0.14);
@@ -974,28 +988,28 @@ public final class KineticLyrics {
                                              if (var93 >= 20) {
                                                 int var94 = var93 << 24 | var92;
                                                 DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                                var7.method_27522(
+                                                var7.drawInBatch(
                                                    var61,
                                                    var60 - var38,
                                                    var56 - var38,
                                                    var94,
                                                    false,
                                                    DRAW_MAT,
-                                                   (class_4597)var1,
-                                                   class_6415.field_33993,
+                                                   (MultiBufferSource)var1,
+                                                   DisplayMode.NORMAL,
                                                    0,
                                                    15728880
                                                 );
                                                 DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.07F);
-                                                var7.method_27522(
+                                                var7.drawInBatch(
                                                    var61,
                                                    var60 + var38,
                                                    var56 + var38,
                                                    var94,
                                                    false,
                                                    DRAW_MAT,
-                                                   (class_4597)var1,
-                                                   class_6415.field_33993,
+                                                   (MultiBufferSource)var1,
+                                                   DisplayMode.NORMAL,
                                                    0,
                                                    15728880
                                                 );
@@ -1003,8 +1017,17 @@ public final class KineticLyrics {
                                           }
 
                                           DRAW_MAT.set(WORD_MAT);
-                                          var7.method_27522(
-                                             var61, var60, var56, var91 << 24 | var89, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880
+                                          var7.drawInBatch(
+                                             var61,
+                                             var60,
+                                             var56,
+                                             var91 << 24 | var89,
+                                             false,
+                                             DRAW_MAT,
+                                             (MultiBufferSource)var1,
+                                             DisplayMode.NORMAL,
+                                             0,
+                                             15728880
                                           );
                                        }
                                     }
@@ -1013,19 +1036,19 @@ public final class KineticLyrics {
                                     int var58 = (var50 ? Col.lerp(-5770288, -14494738, 0.35F) : (var57 ? -15293622 : -14483576)) & 16777215;
                                     if (var17 && var18 > 0.02F) {
                                        int var59 = var19 != 0 ? var19 : var58;
-                                       drawWordGlow3D(var7, var40.wordText, var55, var56, var38, var59, var79, var18, (class_4597)var1);
+                                       drawWordGlow3D(var7, var40.wordText, var55, var56, var38, var59, var79, var18, (MultiBufferSource)var1);
                                     }
 
                                     DRAW_MAT.set(WORD_MAT);
-                                    var7.method_27522(
+                                    var7.drawInBatch(
                                        var40.wordText,
                                        var55,
                                        var56,
                                        var79 << 24 | var58,
                                        true,
                                        DRAW_MAT,
-                                       (class_4597)var1,
-                                       class_6415.field_33993,
+                                       (MultiBufferSource)var1,
+                                       DisplayMode.NORMAL,
                                        var31,
                                        15728880
                                     );
@@ -1043,14 +1066,14 @@ public final class KineticLyrics {
                            WORD_MAT.translate(var76, var71, 0.0F);
                            WORD_MAT.scale(var77, -var77, var77);
                            DRAW_MAT.set(WORD_MAT);
-                           var7.method_27522(TERM_CURSOR_TEXT, 0.0F, -4.0F, var75, true, DRAW_MAT, (class_4597)var1, class_6415.field_33993, var31, 15728880);
+                           var7.drawInBatch(TERM_CURSOR_TEXT, 0.0F, -4.0F, var75, true, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, var31, 15728880);
                         }
                      }
                   }
                }
 
-               if (var1 instanceof class_4598) {
-                  ((class_4598)var1).method_22993();
+               if (var1 instanceof BufferSource) {
+                  ((BufferSource)var1).endBatch();
                }
             }
          }
@@ -1115,32 +1138,32 @@ public final class KineticLyrics {
       }
    }
 
-   private static void applyLiveWorldMatrix3D(Matrix4f var0, class_243 var1) {
-      double var2 = var1.field_1352 - worldAnchorX;
-      double var4 = var1.field_1351 - worldAnchorY;
-      double var6 = var1.field_1350 - worldAnchorZ;
+   private static void applyLiveWorldMatrix3D(Matrix4f var0, Vec3 var1) {
+      double var2 = var1.x - worldAnchorX;
+      double var4 = var1.y - worldAnchorY;
+      double var6 = var1.z - worldAnchorZ;
       double var8 = Math.sqrt(var2 * var2 + var6 * var6);
       float var10 = var8 < 1.0E-4 ? (float)Math.toRadians(Proj.yaw + 180.0F) : (float)Math.atan2(var2, var6);
       float var11 = var8 < 1.0E-4 ? 0.0F : clamp((float)Math.atan2(-var4, var8), -0.78F, 0.78F);
       BILLBOARD_Q.rotationYXZ(var10, var11, 0.0F);
       LINE_MAT.set(var0);
-      LINE_MAT.translate((float)(worldAnchorX - var1.field_1352), (float)(worldAnchorY - var1.field_1351), (float)(worldAnchorZ - var1.field_1350));
+      LINE_MAT.translate((float)(worldAnchorX - var1.x), (float)(worldAnchorY - var1.y), (float)(worldAnchorZ - var1.z));
       LINE_MAT.rotate(BILLBOARD_Q);
    }
 
-   private static void applyFixedMatrix3D(Matrix4f var0, class_243 var1, double var2, double var4, double var6, float var8, float var9) {
-      double var10 = var1.field_1352 - var2;
-      double var12 = var1.field_1350 - var6;
+   private static void applyFixedMatrix3D(Matrix4f var0, Vec3 var1, double var2, double var4, double var6, float var8, float var9) {
+      double var10 = var1.x - var2;
+      double var12 = var1.z - var6;
       double var14 = Math.sin(var8) * var10 + Math.cos(var8) * var12;
       float var16 = var14 < 0.0 ? var8 + (float) Math.PI : var8;
       float var17 = var14 < 0.0 ? -var9 : var9;
       BILLBOARD_Q.rotationYXZ(var16, var17, 0.0F);
       LINE_MAT.set(var0);
-      LINE_MAT.translate((float)(var2 - var1.field_1352), (float)(var4 - var1.field_1351), (float)(var6 - var1.field_1350));
+      LINE_MAT.translate((float)(var2 - var1.x), (float)(var4 - var1.y), (float)(var6 - var1.z));
       LINE_MAT.rotate(BILLBOARD_Q);
    }
 
-   private static void applyLineMatrix3D(Matrix4f var0, class_243 var1, KineticLyrics.KineticLine var2, LZConfig var3) {
+   private static void applyLineMatrix3D(Matrix4f var0, Vec3 var1, KineticLyrics.KineticLine var2, LZConfig var3) {
       if (var3.modernFollowCamera) {
          var2.hasWorldAnchor = false;
          applyLiveWorldMatrix3D(var0, var1);
@@ -1153,7 +1176,7 @@ public final class KineticLyrics {
       }
    }
 
-   private static void applyNoteMatrix3D(Matrix4f var0, class_243 var1, LZConfig var2) {
+   private static void applyNoteMatrix3D(Matrix4f var0, Vec3 var1, LZConfig var2) {
       if (var2.modernFollowCamera) {
          noteWorldInit = false;
          applyLiveWorldMatrix3D(var0, var1);
@@ -1166,31 +1189,33 @@ public final class KineticLyrics {
       }
    }
 
-   private static void drawWordGlow2D(class_332 var0, class_327 var1, class_5250 var2, int var3, int var4, int var5, int var6, int var7, float var8) {
+   private static void drawWordGlow2D(GuiGraphics var0, Font var1, MutableComponent var2, int var3, int var4, int var5, int var6, int var7, float var8) {
       int var9 = Math.min(200, (int)(var7 * (0.14F + 0.24F * var8)));
       if (var9 >= 8) {
          int var10 = var9 << 24 | var6 & 16777215;
-         var0.method_51439(var1, var2, var3 - var5, var4 - var5, var10, false);
-         var0.method_51439(var1, var2, var3 + var5, var4 - var5, var10, false);
-         var0.method_51439(var1, var2, var3 - var5, var4 + var5, var10, false);
-         var0.method_51439(var1, var2, var3 + var5, var4 + var5, var10, false);
+         var0.drawString(var1, var2, var3 - var5, var4 - var5, var10, false);
+         var0.drawString(var1, var2, var3 + var5, var4 - var5, var10, false);
+         var0.drawString(var1, var2, var3 - var5, var4 + var5, var10, false);
+         var0.drawString(var1, var2, var3 + var5, var4 + var5, var10, false);
       }
    }
 
-   private static void drawWordGlow3D(class_327 var0, class_5250 var1, float var2, float var3, float var4, int var5, int var6, float var7, class_4597 var8) {
+   private static void drawWordGlow3D(
+      Font var0, MutableComponent var1, float var2, float var3, float var4, int var5, int var6, float var7, MultiBufferSource var8
+   ) {
       int var9 = Math.min(200, (int)(var6 * (0.18F + 0.26F * var7)));
       if (var9 >= 20) {
          int var10 = var9 << 24 | var5 & 16777215;
          DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.09F);
-         var0.method_27522(var1, var2 - var4, var3 - var4, var10, false, DRAW_MAT, var8, class_6415.field_33993, 0, 15728880);
+         var0.drawInBatch(var1, var2 - var4, var3 - var4, var10, false, DRAW_MAT, var8, DisplayMode.NORMAL, 0, 15728880);
          DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-         var0.method_27522(var1, var2 + var4, var3 + var4, var10, false, DRAW_MAT, var8, class_6415.field_33993, 0, 15728880);
+         var0.drawInBatch(var1, var2 + var4, var3 + var4, var10, false, DRAW_MAT, var8, DisplayMode.NORMAL, 0, 15728880);
       }
    }
 
    private static void renderInstrumentalNotes2D(
-      class_332 var0,
-      class_327 var1,
+      GuiGraphics var0,
+      Font var1,
       Matrix3x2fStack var2,
       float var3,
       float var4,
@@ -1216,20 +1241,20 @@ public final class KineticLyrics {
             int var22 = Math.round(var3 + var20);
             int var23 = Math.round(var4 - 8.5F * var5);
             int var24 = Math.round(var4 + 8.5F * var5);
-            var0.method_25294(var21, var23, var22, var24, var18 << 24 | 330504);
-            var0.method_25294(var21, var23, var22, var23 + 1, var19 << 24 | 2293640);
-            var0.method_25294(var21, var24 - 1, var22, var24, var19 << 24 | 2293640);
-            var0.method_25294(var21, var23, var21 + 2, var24, Math.min(255, (int)(var8 * 220.0F)) << 24 | 2293640);
+            var0.fill(var21, var23, var22, var24, var18 << 24 | 330504);
+            var0.fill(var21, var23, var22, var23 + 1, var19 << 24 | 2293640);
+            var0.fill(var21, var24 - 1, var22, var24, var19 << 24 | 2293640);
+            var0.fill(var21, var23, var21 + 2, var24, Math.min(255, (int)(var8 * 220.0F)) << 24 | 2293640);
             int var25 = Math.min(255, (int)(var8 * 235.0F)) << 24 | 3462041;
             var2.pushMatrix();
             var2.translate(var21 + 7.0F * var5, var4);
             var2.scale(var5, var5);
-            var0.method_51439(var1, TERM_LBRACKET_TEXT, 0, -4, var25, true);
+            var0.drawString(var1, TERM_LBRACKET_TEXT, 0, -4, var25, true);
             var2.popMatrix();
             var2.pushMatrix();
             var2.translate(var22 - 12.0F * var5, var4);
             var2.scale(var5, var5);
-            var0.method_51439(var1, var6 * 2.2 % 1.0 < 0.55 ? TERM_RBRACKET_CUR_TEXT : TERM_RBRACKET_TEXT, 0, -4, var25, true);
+            var0.drawString(var1, var6 * 2.2 % 1.0 < 0.55 ? TERM_RBRACKET_CUR_TEXT : TERM_RBRACKET_TEXT, 0, -4, var25, true);
             var2.popMatrix();
          }
       }
@@ -1246,7 +1271,7 @@ public final class KineticLyrics {
             }
 
             int var35 = resolveNoteColor(var9, var10, var6, var29, var33) & 16777215;
-            int var36 = var1.method_1727(var30);
+            int var36 = var1.width(var30);
             float var26 = var16 + var29 * var15;
             float var27 = var4 + var32;
             var2.pushMatrix();
@@ -1257,15 +1282,15 @@ public final class KineticLyrics {
                drawWordGlow2D(var0, var1, NOTE_TEXTS[var29], -(var36 >> 1), -4, 1, var28, var34, var12);
             }
 
-            var0.method_51439(var1, NOTE_TEXTS[var29], -(var36 >> 1), -4, var34 << 24 | var35, true);
+            var0.drawString(var1, NOTE_TEXTS[var29], -(var36 >> 1), -4, var34 << 24 | var35, true);
             var2.popMatrix();
          }
       }
    }
 
    private static void renderInstrumentalNotes3D(
-      class_4597 var0,
-      class_327 var1,
+      MultiBufferSource var0,
+      Font var1,
       float var2,
       float var3,
       double var4,
@@ -1288,12 +1313,12 @@ public final class KineticLyrics {
          WORD_MAT.translate(var14 - 18.0F * var2 * var3, 0.0F, 0.0F);
          WORD_MAT.scale(var2 * var3, -var2 * var3, var2 * var3);
          DRAW_MAT.set(WORD_MAT);
-         var1.method_27522(TERM_LBRACKET_TEXT, -6.0F, -4.0F, var18, true, DRAW_MAT, var0, class_6415.field_33993, var16, 15728880);
+         var1.drawInBatch(TERM_LBRACKET_TEXT, -6.0F, -4.0F, var18, true, DRAW_MAT, var0, DisplayMode.NORMAL, var16, 15728880);
          WORD_MAT.set(LINE_MAT);
          WORD_MAT.translate(-var14 + 12.0F * var2 * var3, 0.0F, 0.0F);
          WORD_MAT.scale(var2 * var3, -var2 * var3, var2 * var3);
          DRAW_MAT.set(WORD_MAT);
-         var1.method_27522(TERM_RBRACKET_TEXT, 0.0F, -4.0F, var18, true, DRAW_MAT, var0, class_6415.field_33993, var16, 15728880);
+         var1.drawInBatch(TERM_RBRACKET_TEXT, 0.0F, -4.0F, var18, true, DRAW_MAT, var0, DisplayMode.NORMAL, var16, 15728880);
       }
 
       for (int var25 = 0; var25 < var12; var25++) {
@@ -1317,12 +1342,12 @@ public final class KineticLyrics {
             }
 
             DRAW_MAT.set(WORD_MAT);
-            var1.method_27522(NOTE_TEXTS[var25], -4.0F, -4.0F, var21 << 24 | var22, true, DRAW_MAT, var0, class_6415.field_33993, var16, 15728880);
+            var1.drawInBatch(NOTE_TEXTS[var25], -4.0F, -4.0F, var21 << 24 | var22, true, DRAW_MAT, var0, DisplayMode.NORMAL, var16, 15728880);
          }
       }
    }
 
-   private static void renderParticles2D(class_332 var0, Matrix3x2fStack var1, float var2, float var3, float var4, float var5) {
+   private static void renderParticles2D(GuiGraphics var0, Matrix3x2fStack var1, float var2, float var3, float var4, float var5) {
       for (int var6 = 0; var6 < 42; var6++) {
          KineticLyrics.SparkleParticle var7 = PARTICLES[var6];
          if (var7.active) {
@@ -1347,17 +1372,17 @@ public final class KineticLyrics {
                      var1.pushMatrix();
                      var1.translate(var11, var12);
                      var1.scale(var13, var13);
-                     var0.method_25294(-1, -1, 2, 2, var16);
-                     var0.method_25294(0, -3, 1, 4, var15);
-                     var0.method_25294(-3, 0, 4, 1, var15);
-                     var0.method_25294(0, 0, 1, 1, var14);
+                     var0.fill(-1, -1, 2, 2, var16);
+                     var0.fill(0, -3, 1, 4, var15);
+                     var0.fill(-3, 0, 4, 1, var15);
+                     var0.fill(0, 0, 1, 1, var14);
                      var1.popMatrix();
                   } else {
                      int var17 = Math.max(6, (int)(var10 * 0.72F)) << 24 | var7.color & 16777215;
                      int var18 = Math.round(var11);
                      int var19 = Math.round(var12);
                      int var20 = var7.size * var4 > 0.9F ? 2 : 1;
-                     var0.method_25294(var18, var19, var18 + var20, var19 + var20, var17);
+                     var0.fill(var18, var19, var18 + var20, var19 + var20, var17);
                   }
                }
             }
@@ -1365,7 +1390,7 @@ public final class KineticLyrics {
       }
    }
 
-   private static void renderParticles3D(class_4597 var0, class_327 var1, float var2, float var3) {
+   private static void renderParticles3D(MultiBufferSource var0, Font var1, float var2, float var3) {
       for (int var4 = 0; var4 < 42; var4++) {
          KineticLyrics.SparkleParticle var5 = PARTICLES[var4];
          if (var5.active) {
@@ -1386,9 +1411,7 @@ public final class KineticLyrics {
                   WORD_MAT.scale(var9, -var9, var9);
                   DRAW_MAT.set(WORD_MAT);
                   int var10 = var8 << 24 | var5.color & 16777215;
-                  var1.method_27522(
-                     var5.isStar ? SYM_SPARKLE_TEXT : SYM_DUST_TEXT, -3.0F, -4.0F, var10, false, DRAW_MAT, var0, class_6415.field_33993, 0, 15728880
-                  );
+                  var1.drawInBatch(var5.isStar ? SYM_SPARKLE_TEXT : SYM_DUST_TEXT, -3.0F, -4.0F, var10, false, DRAW_MAT, var0, DisplayMode.NORMAL, 0, 15728880);
                }
             }
          }
@@ -1461,13 +1484,9 @@ public final class KineticLyrics {
    private static int pickParticleColor(int var0, LZConfig.KineticColorMode var1, int var2) {
       if (var1 == LZConfig.KineticColorMode.TERMINAL) {
          return Math.random() < 0.3 ? -14494738 : -14483576;
-      }
-
-      if (var1 == LZConfig.KineticColorMode.RAINBOW) {
+      } else if (var1 == LZConfig.KineticColorMode.RAINBOW) {
          return Col.hsv((float)Math.random(), 0.65F, 1.0F);
-      }
-
-      if (var1 != LZConfig.KineticColorMode.NEON_BLINK && var1 != LZConfig.KineticColorMode.NEON_PULSE) {
+      } else if (var1 != LZConfig.KineticColorMode.NEON_BLINK && var1 != LZConfig.KineticColorMode.NEON_PULSE) {
          double var3 = Math.random();
          if (var3 < 0.25) {
             return -1;
@@ -1486,10 +1505,10 @@ public final class KineticLyrics {
    private static float resolveGlowStrength(LZConfig var0) {
       if (var0 == null) {
          return 0.7F;
+      } else {
+         float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
+         return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
       }
-
-      float var1 = var0.beatGlow ? Hud.beat * 0.35F : 0.0F;
-      return clamp(var0.glowIntensity + var1, 0.0F, 1.65F);
    }
 
    private static int resolveCustomGlowRgb(LZConfig var0) {
@@ -1531,25 +1550,19 @@ public final class KineticLyrics {
    private static int resolveNoteColor(LZConfig.KineticColorMode var0, int var1, double var2, int var4, float var5) {
       if (var0 == LZConfig.KineticColorMode.TERMINAL) {
          return (var4 & 1) == 0 ? -14483576 : -14494738;
-      }
-
-      if (var0 == LZConfig.KineticColorMode.RAINBOW) {
+      } else if (var0 == LZConfig.KineticColorMode.RAINBOW) {
          float var9 = (float)((var2 * 0.45 - var4 * 0.12) % 1.0);
          if (var9 < 0.0F) {
             var9++;
          }
 
          return Col.lerp(Col.hsv(var9, 0.75F, 1.0F), -1, 0.22F);
+      } else if (var0 == LZConfig.KineticColorMode.NEON_BLINK) {
+         float var8 = neonBlinkMultiplier(var2, var4 * 3);
+         return Col.lerp(var1, -1, 0.4F * var8);
+      } else if (var0 == LZConfig.KineticColorMode.NEON_PULSE) {
+         return Col.lerp(var1, -1, 0.36F * var5);
       } else {
-         if (var0 == LZConfig.KineticColorMode.NEON_BLINK) {
-            float var8 = neonBlinkMultiplier(var2, var4 * 3);
-            return Col.lerp(var1, -1, 0.4F * var8);
-         }
-
-         if (var0 == LZConfig.KineticColorMode.NEON_PULSE) {
-            return Col.lerp(var1, -1, 0.36F * var5);
-         }
-
          float var6 = 0.5F + 0.5F * (float)Math.sin(var2 * 1.8 + var4 * 0.75);
          int var7 = Col.lerp(-4929796, -137590, var6);
          return Col.lerp(var7, -1, 0.25F + 0.25F * var5);
@@ -1586,24 +1599,24 @@ public final class KineticLyrics {
    private static boolean isQuiet(Lyrics var0, Lyrics.Line var1, long var2) {
       if (var1 != null && var1.index >= 0 && var2 <= var1.end + 1100L) {
          return false;
-      }
-
-      if (var0 != null) {
-         for (int var4 = 0; var4 < var0.lines.size(); var4++) {
-            Lyrics.Line var5 = var0.lines.get(var4);
-            if (var5.start > var2) {
-               return var5.start - var2 > 2300L;
+      } else {
+         if (var0 != null) {
+            for (int var4 = 0; var4 < var0.lines.size(); var4++) {
+               Lyrics.Line var5 = var0.lines.get(var4);
+               if (var5.start > var2) {
+                  return var5.start - var2 > 2300L;
+               }
             }
          }
-      }
 
-      return true;
+         return true;
+      }
    }
 
    private static KineticLyrics.KineticLine createKineticLine(Lyrics.Line var0, int var1, long var2, String var4) {
-      class_310 var5 = class_310.method_1551();
-      if (var5 != null && var5.field_1772 != null && var0 != null) {
-         class_327 var6 = var5.field_1772;
+      Minecraft var5 = Minecraft.getInstance();
+      if (var5 != null && var5.font != null && var0 != null) {
+         Font var6 = var5.font;
          List var7 = var0.words;
          int var8 = var7 != null ? var7.size() : 0;
          String[] var9 = null;
@@ -1666,7 +1679,7 @@ public final class KineticLyrics {
             var34.rawText = var15;
             var34.text = var33;
             var34.charStrs = var22;
-            var34.charTexts = new class_5250[var21];
+            var34.charTexts = new MutableComponent[var21];
             var34.charRelEmX = new float[var21];
             var34.charGlobalStart = var13;
             var13 += var21 + 1;
@@ -1697,7 +1710,7 @@ public final class KineticLyrics {
       }
    }
 
-   private static void measureLineWithFont(KineticLyrics.KineticLine var0, String var1, class_327 var2) {
+   private static void measureLineWithFont(KineticLyrics.KineticLine var0, String var1, Font var2) {
       if (var0 != null && var0.words != null && var2 != null) {
          float var3 = Math.max(1.0F, Fonts.height(var1));
          var0.fontH = var3;
@@ -1721,7 +1734,7 @@ public final class KineticLyrics {
             int var11 = var8.codePointCount(0, var8.length());
             if (var7.charStrs == null || var7.charStrs.length != var11) {
                var7.charStrs = new String[var11];
-               var7.charTexts = new class_5250[var11];
+               var7.charTexts = new MutableComponent[var11];
                var7.charRelEmX = new float[var11];
             }
 
@@ -1809,9 +1822,9 @@ public final class KineticLyrics {
    private static final class KineticWord {
       String rawText;
       String text;
-      class_5250 wordText;
+      MutableComponent wordText;
       String[] charStrs;
-      class_5250[] charTexts;
+      MutableComponent[] charTexts;
       float[] charRelEmX;
       float yShift;
       int charGlobalStart;

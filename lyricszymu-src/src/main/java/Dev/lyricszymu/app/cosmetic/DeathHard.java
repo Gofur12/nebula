@@ -1,15 +1,15 @@
 package Dev.lyricszymu.app.cosmetic;
 
 import Dev.lyricszymu.app.sky.SkyTextures;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.class_12249;
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -58,16 +58,16 @@ final class DeathHard {
       return new DeathHard.Tentacles(r);
    }
 
-   static void draw(class_310 mc, class_4597 buffers, Matrix4f base, class_243 cam, DeathFx.Fx f, float t) {
+   static void draw(Minecraft mc, MultiBufferSource buffers, Matrix4f base, Vec3 cam, DeathFx.Fx f, float t) {
       if (f.extra instanceof DeathHard.Anim s && Accessories.whiteTex()) {
          DeathHard.Ctx c = new DeathHard.Ctx();
          c.mc = mc;
          c.base = base;
          c.cam = cam;
          c.f = f;
-         c.m = new Matrix4f(base).translate((float)(f.ox - cam.field_1352), (float)(f.oy - cam.field_1351), (float)(f.oz - cam.field_1350)).rotateY(-f.yaw);
+         c.m = new Matrix4f(base).translate((float)(f.ox - cam.x), (float)(f.oy - cam.y), (float)(f.oz - cam.z)).rotateY(-f.yaw);
          c.light = DeathFx.light(mc, f.ox, f.oy + 1.0, f.oz);
-         c.firstPerson = f.self && mc.field_1690.method_31044().method_31034();
+         c.firstPerson = f.self && mc.options.getCameraType().isFirstPerson();
          float dt = t - s.lastT;
          if (dt < 0.0F || dt > 0.5F) {
             dt = 0.0F;
@@ -84,10 +84,10 @@ final class DeathHard {
 
          s.simT = t;
          s.pose(t);
-         class_4588 g = buffers.method_73477(class_12249.method_76023());
+         VertexConsumer g = buffers.getBuffer(RenderTypes.debugQuads());
          s.glow(c, g, t);
          s.drawPools(g, c.m, t);
-         class_4588 w = buffers.method_73477(class_12249.method_75994(Accessories.WHITE));
+         VertexConsumer w = buffers.getBuffer(RenderTypes.entityCutoutNoCull(Accessories.WHITE));
          s.solid(c, w, t);
          if (s.blood != null) {
             s.blood.draw(w, c.m, s.fade(t), c.light);
@@ -98,18 +98,18 @@ final class DeathHard {
          }
 
          if (f.skin != null && !c.firstPerson) {
-            class_4588 sk = buffers.method_73477(class_12249.method_75994(f.skin));
+            VertexConsumer sk = buffers.getBuffer(RenderTypes.entityCutoutNoCull(f.skin));
             s.skin(c, sk, t);
          }
 
          if (SkyTextures.spritesReady()) {
-            class_4588 sp = buffers.method_73477(class_12249.method_76022(SkyTextures.SPRITES));
+            VertexConsumer sp = buffers.getBuffer(RenderTypes.text(SkyTextures.SPRITES));
             s.sprites(c, sp, t);
          }
       }
    }
 
-   static void poolDisc(class_4588 g, Matrix4f m, float cx, float cz, float rad, float k, float a, int seed) {
+   static void poolDisc(VertexConsumer g, Matrix4f m, float cx, float cz, float rad, float k, float a, int seed) {
       if (!(k <= 0.01F) && !(a <= 0.01F)) {
          int seg = 18;
          float[] p = new float[12];
@@ -170,7 +170,7 @@ final class DeathHard {
       return out;
    }
 
-   static void rig(class_4588 sk, Matrix4f m, DeathHard.Rig g, int tint, int light, int lo, int hi) {
+   static void rig(VertexConsumer sk, Matrix4f m, DeathHard.Rig g, int tint, int light, int lo, int hi) {
       Matrix4f tmp = new Matrix4f();
 
       for (int i = 0; i < 6; i++) {
@@ -186,7 +186,7 @@ final class DeathHard {
       }
    }
 
-   static void caps(class_4588 w, Matrix4f m, DeathHard.Rig g, int cut, int col) {
+   static void caps(VertexConsumer w, Matrix4f m, DeathHard.Rig g, int cut, int col) {
       Matrix4f tmp = new Matrix4f();
 
       for (int i = 0; i < 6; i++) {
@@ -203,7 +203,7 @@ final class DeathHard {
       }
    }
 
-   static void sbox(class_4588 vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, float y0, float y1, int col, int light) {
+   static void sbox(VertexConsumer vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, float y0, float y1, int col, int light) {
       float hx = (w / 2.0F + infl) * 0.05859375F;
       float hz = (d / 2.0F + infl) * 0.05859375F;
       float yb = (y0 - h / 2.0F) * 0.05859375F - (y0 <= 0.0F ? infl * 0.05859375F : 0.0F);
@@ -272,7 +272,7 @@ final class DeathHard {
       }
    }
 
-   static void voxel(class_4588 vc, Matrix4f m, int part, float cx, float cy, float cz, float s, int tint, int light) {
+   static void voxel(VertexConsumer vc, Matrix4f m, int part, float cx, float cy, float cz, float s, int tint, int light) {
       int w = DIM[part][0];
       int h = DIM[part][1];
       int d = DIM[part][2];
@@ -327,7 +327,7 @@ final class DeathHard {
       return out;
    }
 
-   static void drawVox(class_4588 sk, Matrix4f m, DeathHard.Vox v, float s, float scale, int light) {
+   static void drawVox(VertexConsumer sk, Matrix4f m, DeathHard.Vox v, float s, float scale, int light) {
       if (!(scale <= 0.01F)) {
          Matrix4f vm = new Matrix4f(m).translate(v.p).rotate(v.q).rotateXYZ(v.r.x, v.r.y, v.r.z).scale(scale);
          voxel(sk, vm, v.part, v.cx, v.cy, v.cz, s, v.tint, light);
@@ -353,7 +353,7 @@ final class DeathHard {
       }
    }
 
-   static void gline(class_4588 g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float w, int rgb, float a) {
+   static void gline(VertexConsumer g, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float w, int rgb, float a) {
       if (!(a <= 0.003F)) {
          float dx = bx - ax;
          float dy = by - ay;
@@ -407,7 +407,7 @@ final class DeathHard {
       }
    }
 
-   static void gbox(class_4588 g, Matrix4f m, float hx, float hy, float hz, int argbCol) {
+   static void gbox(VertexConsumer g, Matrix4f m, float hx, float hy, float hz, int argbCol) {
       float[][] f = new float[][]{
          {-hx, hy, hz, hx, hy, hz, hx, -hy, hz, -hx, -hy, hz},
          {hx, hy, -hz, -hx, hy, -hz, -hx, -hy, -hz, hx, -hy, -hz},
@@ -422,7 +422,7 @@ final class DeathHard {
       }
    }
 
-   static void block(class_4588 w, Matrix4f m, float cx, float cy, float cz, float sx, float sy, float sz, int rgb, int light) {
+   static void block(VertexConsumer w, Matrix4f m, float cx, float cy, float cz, float sx, float sy, float sz, int rgb, int light) {
       DeathFx.cube(w, m, cx - sx / 2.0F, cy - sy / 2.0F, cz - sz / 2.0F, cx + sx / 2.0F, cy + sy / 2.0F, cz + sz / 2.0F, 0xFF000000 | rgb, light);
    }
 
@@ -467,16 +467,16 @@ final class DeathHard {
 
       abstract void pose(float var1);
 
-      void glow(DeathHard.Ctx c, class_4588 g, float t) {
+      void glow(DeathHard.Ctx c, VertexConsumer g, float t) {
       }
 
-      void solid(DeathHard.Ctx c, class_4588 w, float t) {
+      void solid(DeathHard.Ctx c, VertexConsumer w, float t) {
       }
 
-      void skin(DeathHard.Ctx c, class_4588 sk, float t) {
+      void skin(DeathHard.Ctx c, VertexConsumer sk, float t) {
       }
 
-      void sprites(DeathHard.Ctx c, class_4588 sp, float t) {
+      void sprites(DeathHard.Ctx c, VertexConsumer sp, float t) {
       }
 
       float end() {
@@ -491,7 +491,7 @@ final class DeathHard {
          this.pools.add(new float[]{x, z, rad, start, dur, this.r.nextInt(100000)});
       }
 
-      void drawPools(class_4588 g, Matrix4f m, float t) {
+      void drawPools(VertexConsumer g, Matrix4f m, float t) {
          float a = this.fade(t);
 
          for (float[] p : this.pools) {
@@ -499,7 +499,7 @@ final class DeathHard {
          }
       }
 
-      void spr(DeathHard.Ctx c, class_4588 sp, float x, float y, float z, float size, int k, int rgb, float a) {
+      void spr(DeathHard.Ctx c, VertexConsumer sp, float x, float y, float z, float size, int k, int rgb, float a) {
          DeathFx.sprite(
             sp, c.base, c.f, c.cam, x, y, z, size, k, rgb, a, DeathFx.AX[0], DeathFx.AX[1], DeathFx.AX[2], DeathFx.AX[3], DeathFx.AX[4], DeathFx.AX[5]
          );
@@ -576,7 +576,7 @@ final class DeathHard {
          }
       }
 
-      void draw(class_4588 w, Matrix4f m, float fade, int light) {
+      void draw(VertexConsumer w, Matrix4f m, float fade, int light) {
          if (!(fade <= 0.01F)) {
             for (int i = 0; i < this.n; i++) {
                int c = 0xFF000000 | this.col[i];
@@ -597,10 +597,10 @@ final class DeathHard {
    }
 
    static final class Ctx {
-      class_310 mc;
+      Minecraft mc;
       Matrix4f base;
       Matrix4f m;
-      class_243 cam;
+      Vec3 cam;
       DeathFx.Fx f;
       int light;
       boolean firstPerson;
@@ -743,7 +743,7 @@ final class DeathHard {
       }
 
       @Override
-      void glow(DeathHard.Ctx c, class_4588 gv, float t) {
+      void glow(DeathHard.Ctx c, VertexConsumer gv, float t) {
          float fade = this.fade(t);
          DeathFx.disc(
             gv, c.m, 0.0F, 0.012F, 0.0F, 0.0F, 1.6F, 9054936, 0.35F * DeathFx.sm(0.0F, 0.9F, t) * (0.7F + 0.3F * this.throb) * fade, 9054936, 0.0F, 32
@@ -765,7 +765,7 @@ final class DeathHard {
       }
 
       @Override
-      void solid(DeathHard.Ctx c, class_4588 w, float t) {
+      void solid(DeathHard.Ctx c, VertexConsumer w, float t) {
          float grow = DeathFx.eo(DeathFx.sm(1.6F, 2.4F, t));
          float dive = DeathFx.sm(2.35F, 3.25F, t);
          if (grow > 0.01F) {
@@ -830,13 +830,13 @@ final class DeathHard {
       }
 
       @Override
-      void skin(DeathHard.Ctx c, class_4588 sk, float t) {
+      void skin(DeathHard.Ctx c, VertexConsumer sk, float t) {
          int tint = DeathFx.mix(16777215, 13144319, 0.5F * this.inner * this.throb);
          DeathHard.rig(sk, c.m, this.g, tint, c.light, 0, 32);
       }
 
       @Override
-      void sprites(DeathHard.Ctx c, class_4588 sp, float t) {
+      void sprites(DeathHard.Ctx c, VertexConsumer sp, float t) {
          float on = DeathFx.sm(0.3F, 1.0F, t) * (1.0F - DeathFx.sm(5.4F, 6.2F, t));
 
          for (int e = 0; e < 60; e++) {

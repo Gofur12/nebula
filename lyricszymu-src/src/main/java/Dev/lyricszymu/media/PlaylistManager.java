@@ -114,7 +114,8 @@ public final class PlaylistManager {
    }
 
    private void loadFromDisk() {
-      synchronized (this.lock) {
+      Object var1 = this.lock;
+      synchronized (var1) {
          if (!this.loaded) {
             this.loaded = true;
 
@@ -300,7 +301,8 @@ public final class PlaylistManager {
    }
 
    public PlaylistManager.Playlist createPlaylist(String var1) {
-      synchronized (this.lock) {
+      Object var2 = this.lock;
+      synchronized (var2) {
          String var4 = var1 == null ? "" : var1.trim();
          if (var4.isEmpty()) {
             var4 = "Playlist " + (this.store.size() + 1);
@@ -322,7 +324,8 @@ public final class PlaylistManager {
 
    public void deletePlaylist(String var1) {
       if (var1 != null && !var1.isEmpty()) {
-         synchronized (this.lock) {
+         Object var2 = this.lock;
+         synchronized (var2) {
             if (!this.loaded) {
                this.loadFromDisk();
             }
@@ -353,7 +356,8 @@ public final class PlaylistManager {
 
    public boolean addTrack(String var1, NativeAudioPlayer.NativeTrack var2) {
       if (var2 != null && var2.title != null && !var2.title.isBlank()) {
-         synchronized (this.lock) {
+         Object var3 = this.lock;
+         synchronized (var3) {
             if (!this.loaded) {
                this.loadFromDisk();
             }
@@ -414,22 +418,22 @@ public final class PlaylistManager {
       NativeAudioPlayer.NativeTrack var2 = NativeAudioPlayer.get().activeTrack();
       if (var2 != null && NativeAudioPlayer.get().isActive()) {
          return this.addTrack(var1, var2);
-      }
-
-      Track var3 = MediaManager.get().track();
-      if (var3 != null && !var3.isEmpty()) {
-         String var4 = var3.sourceApp != null && !var3.sourceApp.isBlank() ? var3.sourceApp : "Spotify";
-         if ("YouTube".equalsIgnoreCase(var4) || "Browser".equalsIgnoreCase(var4)) {
-            var4 = "YT Music";
-         }
-
-         NativeAudioPlayer.NativeTrack var6 = new NativeAudioPlayer.NativeTrack(
-            var3.key(), var4, var3.title, var3.artist, var3.album, var3.durationMs, "", null, "", "", "", "", false, var3.genre
-         );
-         return this.addTrack(var1, var6);
       } else {
-         this.statusNotice = "Putar lagu dulu untuk ditambahkan ke Playlist";
-         return false;
+         Track var3 = MediaManager.get().track();
+         if (var3 != null && !var3.isEmpty()) {
+            String var4 = var3.sourceApp != null && !var3.sourceApp.isBlank() ? var3.sourceApp : "Spotify";
+            if ("YouTube".equalsIgnoreCase(var4) || "Browser".equalsIgnoreCase(var4)) {
+               var4 = "YT Music";
+            }
+
+            NativeAudioPlayer.NativeTrack var6 = new NativeAudioPlayer.NativeTrack(
+               var3.key(), var4, var3.title, var3.artist, var3.album, var3.durationMs, "", null, "", "", "", "", false, var3.genre
+            );
+            return this.addTrack(var1, var6);
+         } else {
+            this.statusNotice = "Putar lagu dulu untuk ditambahkan ke Playlist";
+            return false;
+         }
       }
    }
 
@@ -541,7 +545,8 @@ public final class PlaylistManager {
 
    public void removeTrack(String var1, int var2) {
       if (var1 != null && !var1.isEmpty() && var2 >= 0) {
-         synchronized (this.lock) {
+         Object var3 = this.lock;
+         synchronized (var3) {
             if (!this.loaded) {
                this.loadFromDisk();
             }

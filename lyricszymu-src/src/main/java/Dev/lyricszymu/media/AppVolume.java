@@ -70,13 +70,9 @@ public final class AppVolume {
    public static float get() {
       if (useNativePlayer()) {
          return NativeAudioPlayer.get().volume();
-      }
-
-      if (useSpotifyRemote()) {
+      } else if (useSpotifyRemote()) {
          return SpotifyWeb.volumeFloat();
-      }
-
-      if (Platform.isWindows() && !failed && !noSong()) {
+      } else if (Platform.isWindows() && !failed && !noSong()) {
          if (System.currentTimeMillis() - lastRead > 1000L && busy.compareAndSet(false, true)) {
             EXEC.execute(() -> {
                try {
@@ -135,19 +131,19 @@ public final class AppVolume {
    private static boolean init() {
       if (inited) {
          return !failed;
-      }
+      } else {
+         inited = true;
 
-      inited = true;
-
-      try {
-         ole32 = NativeLibrary.getInstance("ole32");
-         kernel32 = NativeLibrary.getInstance("kernel32");
-         ole32.getFunction("CoInitializeEx").invokeInt(new Object[]{null, 0});
-         return true;
-      } catch (Throwable var1) {
-         LyricsZymu.LOG.warn("App volume unavailable", var1);
-         failed = true;
-         return false;
+         try {
+            ole32 = NativeLibrary.getInstance("ole32");
+            kernel32 = NativeLibrary.getInstance("kernel32");
+            ole32.getFunction("CoInitializeEx").invokeInt(new Object[]{null, 0});
+            return true;
+         } catch (Throwable var1) {
+            LyricsZymu.LOG.warn("App volume unavailable", var1);
+            failed = true;
+            return false;
+         }
       }
    }
 
@@ -166,21 +162,24 @@ public final class AppVolume {
       Pointer var1 = kernel32.getFunction("OpenProcess").invokePointer(new Object[]{4096, 0, var0});
       if (var1 == null) {
          return "";
-      }
+      } else {
+         String var5;
+         try {
+            Memory var2 = new Memory(2048L);
+            IntByReference var3 = new IntByReference(1024);
+            int var4 = kernel32.getFunction("QueryFullProcessImageNameW").invokeInt(new Object[]{var1, 0, var2, var3});
+            if (var4 != 0) {
+               var5 = var2.getWideString(0L);
+               int var6 = Math.max(var5.lastIndexOf(92), var5.lastIndexOf(47));
+               return var5.substring(var6 + 1).toLowerCase(Locale.ROOT);
+            }
 
-      try {
-         Memory var2 = new Memory(2048L);
-         IntByReference var3 = new IntByReference(1024);
-         int var4 = kernel32.getFunction("QueryFullProcessImageNameW").invokeInt(new Object[]{var1, 0, var2, var3});
-         if (var4 == 0) {
-            return "";
+            var5 = "";
+         } finally {
+            kernel32.getFunction("CloseHandle").invokeInt(new Object[]{var1});
          }
 
-         String var5 = var2.getWideString(0L);
-         int var6 = Math.max(var5.lastIndexOf(92), var5.lastIndexOf(47));
-         return var5.substring(var6 + 1).toLowerCase(Locale.ROOT);
-      } finally {
-         kernel32.getFunction("CloseHandle").invokeInt(new Object[]{var1});
+         return var5;
       }
    }
 

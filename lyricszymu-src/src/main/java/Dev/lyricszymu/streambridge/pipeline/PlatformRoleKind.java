@@ -12,7 +12,7 @@ public enum PlatformRoleKind {
    public final int priority;
    public final int colorArgb;
 
-   PlatformRoleKind(String nullxx, int nullxxx, int nullxxxx) {
+   private PlatformRoleKind(String nullxx, int nullxxx, int nullxxxx) {
       this.badgeText = nullxx;
       this.priority = nullxxx;
       this.colorArgb = nullxxxx;

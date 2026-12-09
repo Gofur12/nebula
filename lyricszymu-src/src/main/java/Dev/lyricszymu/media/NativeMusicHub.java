@@ -30,6 +30,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashSet;
@@ -55,7 +56,7 @@ import java.util.zip.GZIPInputStream;
 import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.class_156;
+import net.minecraft.util.Util;
 
 public final class NativeMusicHub {
    public static final int INITIAL_SEARCH_TARGET = 65;
@@ -220,19 +221,17 @@ public final class NativeMusicHub {
       String var1 = extractHost(var0);
       if (var1.isEmpty()) {
          return false;
+      } else {
+         Long var2 = HOST_BREAKER_UNTIL.get(var1);
+         if (var2 == null) {
+            return false;
+         } else if (System.currentTimeMillis() < var2) {
+            return true;
+         } else {
+            HOST_BREAKER_UNTIL.remove(var1, var2);
+            return false;
+         }
       }
-
-      Long var2 = HOST_BREAKER_UNTIL.get(var1);
-      if (var2 == null) {
-         return false;
-      }
-
-      if (System.currentTimeMillis() < var2) {
-         return true;
-      }
-
-      HOST_BREAKER_UNTIL.remove(var1, var2);
-      return false;
    }
 
    private static void tripHostBreaker(String var0, long var1, String var3) {
@@ -352,16 +351,16 @@ public final class NativeMusicHub {
    private static String extractEffectiveTargetArtist(String var0, String var1) {
       if (!isGenericArtistLabel(var0)) {
          return var0.trim();
-      }
-
-      if (var1 != null && !var1.isBlank()) {
-         String[] var2 = TitleCleaner.splitYoutube(var1, var0 == null ? "" : var0);
-         if (var2 != null && var2.length > 0 && !isGenericArtistLabel(var2[0])) {
-            return var2[0].trim();
+      } else {
+         if (var1 != null && !var1.isBlank()) {
+            String[] var2 = TitleCleaner.splitYoutube(var1, var0 == null ? "" : var0);
+            if (var2 != null && var2.length > 0 && !isGenericArtistLabel(var2[0])) {
+               return var2[0].trim();
+            }
          }
-      }
 
-      return "";
+         return "";
+      }
    }
 
    private static int levenshteinDistance(String var0, String var1) {
@@ -369,35 +368,33 @@ public final class NativeMusicHub {
       int var3 = var1.length();
       if (var2 == 0) {
          return var3;
-      }
-
-      if (var3 == 0) {
+      } else if (var3 == 0) {
          return var2;
-      }
+      } else {
+         int[] var4 = new int[var3 + 1];
+         int[] var5 = new int[var3 + 1];
+         int var6 = 0;
 
-      int[] var4 = new int[var3 + 1];
-      int[] var5 = new int[var3 + 1];
-      int var6 = 0;
-
-      while (var6 <= var3) {
-         var4[var6] = var6++;
-      }
-
-      for (int var10 = 1; var10 <= var2; var10++) {
-         var5[0] = var10;
-         char var7 = var0.charAt(var10 - 1);
-
-         for (int var8 = 1; var8 <= var3; var8++) {
-            int var9 = var7 == var1.charAt(var8 - 1) ? 0 : 1;
-            var5[var8] = Math.min(Math.min(var5[var8 - 1] + 1, var4[var8] + 1), var4[var8 - 1] + var9);
+         while (var6 <= var3) {
+            var4[var6] = var6++;
          }
 
-         int[] var11 = var4;
-         var4 = var5;
-         var5 = var11;
-      }
+         for (int var10 = 1; var10 <= var2; var10++) {
+            var5[0] = var10;
+            char var7 = var0.charAt(var10 - 1);
 
-      return var4[var3];
+            for (int var8 = 1; var8 <= var3; var8++) {
+               int var9 = var7 == var1.charAt(var8 - 1) ? 0 : 1;
+               var5[var8] = Math.min(Math.min(var5[var8 - 1] + 1, var4[var8] + 1), var4[var8 - 1] + var9);
+            }
+
+            int[] var11 = var4;
+            var4 = var5;
+            var5 = var11;
+         }
+
+         return var4[var3];
+      }
    }
 
    private static double pairArtistSimilarity(String var0, String var1) {
@@ -406,31 +403,31 @@ public final class NativeMusicHub {
       if (!var2.isEmpty() && !var3.isEmpty()) {
          if (var2.equals(var3)) {
             return 1.0;
-         }
+         } else {
+            String var4 = var2.replace(" ", "");
+            String var5 = var3.replace(" ", "");
+            if (var4.equals(var5)) {
+               return 0.98;
+            } else {
+               int var6 = Math.max(var2.length(), var3.length());
+               double var7 = var6 > 0 ? 1.0 - (double)levenshteinDistance(var2, var3) / var6 : 0.0;
+               String[] var9 = var2.split("\\s+");
+               String[] var10 = var3.split("\\s+");
+               HashSet var11 = new HashSet<>(Arrays.asList(var9));
+               HashSet var12 = new HashSet<>(Arrays.asList(var10));
+               int var13 = 0;
 
-         String var4 = var2.replace(" ", "");
-         String var5 = var3.replace(" ", "");
-         if (var4.equals(var5)) {
-            return 0.98;
-         }
+               for (String var15 : var11) {
+                  if (!var15.isEmpty() && var12.contains(var15)) {
+                     var13++;
+                  }
+               }
 
-         int var6 = Math.max(var2.length(), var3.length());
-         double var7 = var6 > 0 ? 1.0 - (double)levenshteinDistance(var2, var3) / var6 : 0.0;
-         String[] var9 = var2.split("\\s+");
-         String[] var10 = var3.split("\\s+");
-         HashSet var11 = new HashSet<>(Arrays.asList(var9));
-         HashSet var12 = new HashSet<>(Arrays.asList(var10));
-         int var13 = 0;
-
-         for (String var15 : var11) {
-            if (!var15.isEmpty() && var12.contains(var15)) {
-               var13++;
+               int var17 = var11.size() + var12.size() - var13;
+               double var18 = var17 > 0 ? (double)var13 / var17 : 0.0;
+               return Math.max(var7, var18);
             }
          }
-
-         int var17 = var11.size() + var12.size() - var13;
-         double var18 = var17 > 0 ? (double)var13 / var17 : 0.0;
-         return Math.max(var7, var18);
       } else {
          return 0.0;
       }
@@ -539,28 +536,26 @@ public final class NativeMusicHub {
       if (var0 == NativeMusicHub.Channel.SPOTIFY) {
          NativeMusicHub.SearchSession var2 = spotifySession;
          return var2 != null && var2.hasMore && SPOTIFY_LIST.size() < 100;
-      }
-
-      if (var0 != NativeMusicHub.Channel.YTMUSIC) {
+      } else if (var0 != NativeMusicHub.Channel.YTMUSIC) {
          return false;
+      } else {
+         NativeMusicHub.SearchSession var1 = ytmSession;
+         return var1 != null && var1.hasMore && YTM_LIST.size() < 100;
       }
-
-      NativeMusicHub.SearchSession var1 = ytmSession;
-      return var1 != null && var1.hasMore && YTM_LIST.size() < 100;
    }
 
    public static String status() {
       if (resolvingPlayback) {
          return "Memuat audio...";
+      } else {
+         String var0 = NativeAudioPlayer.get().statusMessage();
+         if (NativeAudioPlayer.get().isActive() && var0 != null && !var0.isBlank()) {
+            return var0;
+         } else {
+            String var1 = lastErrorMessage();
+            return !var1.isEmpty() ? var1 : status;
+         }
       }
-
-      String var0 = NativeAudioPlayer.get().statusMessage();
-      if (NativeAudioPlayer.get().isActive() && var0 != null && !var0.isBlank()) {
-         return var0;
-      }
-
-      String var1 = lastErrorMessage();
-      return !var1.isEmpty() ? var1 : status;
    }
 
    public static List<NativeAudioPlayer.NativeTrack> tracks(NativeMusicHub.Channel var0) {
@@ -602,7 +597,7 @@ public final class NativeMusicHub {
       status = var3.isEmpty() ? "Memuat " + var0.label + "..." : "Mencari di " + var0.label + ": " + var3;
       EXEC.submit(() -> {
          try {
-            List var3x;
+            Object var3x;
             if (var0 == NativeMusicHub.Channel.SPOTIFY) {
                long var4 = SPOTIFY_GEN.get();
                lastSpotifyQuery = var3;
@@ -610,10 +605,11 @@ public final class NativeMusicHub {
                NativeMusicHub.CachedSearch var7 = getCachedSearch(var6);
                if (var7 != null) {
                   var3x = new ArrayList<>(var7.tracks);
-                  synchronized (SESSION_LOCK) {
+                  Object var8 = SESSION_LOCK;
+                  synchronized (var8) {
                      if (var4 == SPOTIFY_GEN.get()) {
                         SPOTIFY_LIST.clear();
-                        SPOTIFY_LIST.addAll(var3x);
+                        SPOTIFY_LIST.addAll((Collection<? extends NativeAudioPlayer.NativeTrack>)var3x);
                         spotifySession = new NativeMusicHub.SearchSession(var7.session, var4);
                      }
                   }
@@ -621,13 +617,14 @@ public final class NativeMusicHub {
                   NativeMusicHub.SearchSession var30 = new NativeMusicHub.SearchSession(var4, var3);
                   var3x = fetchSpotifyCatalogSession(var30, 65);
                   if (!var3x.isEmpty()) {
-                     putCachedSearch(var6, var3x, var30);
+                     putCachedSearch(var6, (List<NativeAudioPlayer.NativeTrack>)var3x, var30);
                   }
 
-                  synchronized (SESSION_LOCK) {
+                  Object var9 = SESSION_LOCK;
+                  synchronized (var9) {
                      if (var4 == SPOTIFY_GEN.get()) {
                         SPOTIFY_LIST.clear();
-                        SPOTIFY_LIST.addAll(var3x);
+                        SPOTIFY_LIST.addAll((Collection<? extends NativeAudioPlayer.NativeTrack>)var3x);
                         spotifySession = var30;
                      }
                   }
@@ -640,10 +637,11 @@ public final class NativeMusicHub {
                NativeMusicHub.CachedSearch var31 = getCachedSearch(var29);
                if (var31 != null) {
                   var3x = new ArrayList<>(var31.tracks);
-                  synchronized (SESSION_LOCK) {
+                  Object var32 = SESSION_LOCK;
+                  synchronized (var32) {
                      if (var27 == YTM_GEN.get()) {
                         YTM_LIST.clear();
-                        YTM_LIST.addAll(var3x);
+                        YTM_LIST.addAll((Collection<? extends NativeAudioPlayer.NativeTrack>)var3x);
                         ytmSession = new NativeMusicHub.SearchSession(var31.session, var27);
                      }
                   }
@@ -651,13 +649,14 @@ public final class NativeMusicHub {
                   NativeMusicHub.SearchSession var33 = new NativeMusicHub.SearchSession(var27, var28);
                   var3x = fetchYoutubeMusicSession(var33, 65);
                   if (!var3x.isEmpty()) {
-                     putCachedSearch(var29, var3x, var33);
+                     putCachedSearch(var29, (List<NativeAudioPlayer.NativeTrack>)var3x, var33);
                   }
 
-                  synchronized (SESSION_LOCK) {
+                  Object var10 = SESSION_LOCK;
+                  synchronized (var10) {
                      if (var27 == YTM_GEN.get()) {
                         YTM_LIST.clear();
-                        YTM_LIST.addAll(var3x);
+                        YTM_LIST.addAll((Collection<? extends NativeAudioPlayer.NativeTrack>)var3x);
                         ytmSession = var33;
                      }
                   }
@@ -666,7 +665,7 @@ public final class NativeMusicHub {
                lastLocalQuery = var3;
                var3x = scanLocalMusic(var3);
                LOCAL_LIST.clear();
-               LOCAL_LIST.addAll(var3x);
+               LOCAL_LIST.addAll((Collection<? extends NativeAudioPlayer.NativeTrack>)var3x);
             }
 
             status = var3x.isEmpty() ? "Tidak ada hasil di " + var0.label : "Menampilkan " + var3x.size() + " lagu di " + var0.label;
@@ -712,7 +711,8 @@ public final class NativeMusicHub {
                   int var21 = Math.min(100 - var20, 25);
                   if (var21 > 0) {
                      List var22 = fetchSpotifyCatalogMore(var2, var21);
-                     synchronized (SESSION_LOCK) {
+                     Object var23 = SESSION_LOCK;
+                     synchronized (var23) {
                         int var24;
                         if (var2.generation == SPOTIFY_GEN.get() && !var22.isEmpty() && (var24 = 100 - SPOTIFY_LIST.size()) > 0) {
                            SPOTIFY_LIST.addAll(var22.size() > var24 ? var22.subList(0, var24) : var22);
@@ -750,7 +750,8 @@ public final class NativeMusicHub {
                }
 
                List var5 = fetchYoutubeMusicMore(var2, var4);
-               synchronized (SESSION_LOCK) {
+               Object var6 = SESSION_LOCK;
+               synchronized (var6) {
                   int var8;
                   if (var2.generation == YTM_GEN.get() && !var5.isEmpty() && (var8 = 100 - YTM_LIST.size()) > 0) {
                      YTM_LIST.addAll(var5.size() > var8 ? var5.subList(0, var8) : var5);
@@ -932,57 +933,55 @@ public final class NativeMusicHub {
          if (var0.localPath != null && Files.exists(var0.localPath)) {
             var0.preview = false;
             return true;
-         }
-
-         Path var4 = findLocalMatch(var0.artist, var0.title);
-         if (var4 != null) {
-            var0.localPath = var4;
-            var0.streamUrl = var4.toUri().toString();
-            var0.preview = false;
-            return true;
-         }
-
-         if (isPlayCancelled(var1)) {
-            return false;
-         }
-
-         if (!var3.isEmpty() && !isDeprecatedPreviewUrl(var3) && !var0.rejectedStreamUrls.contains(var3)) {
-            if (probeAudioStream(var3, var0.streamUserAgent)) {
-               ensurePairedLyricsAsync(var0);
-               return true;
-            }
-
-            LyricsZymu.LOG.warn("[LyricsZymu-Music] Stream awal gagal probe untuk '{}', clear url={}", new Object[]{var0.title, var3});
-            var0.streamUrl = "";
-            var0.streamUserAgent = "";
-         }
-
-         if (isPlayCancelled(var1)) {
-            return false;
          } else {
-            resolveFullAudio(var0, var1);
-            if (isPlayCancelled(var1)) {
-               return false;
-            } else if (var0.localPath != null && Files.exists(var0.localPath)) {
+            Path var4 = findLocalMatch(var0.artist, var0.title);
+            if (var4 != null) {
+               var0.localPath = var4;
+               var0.streamUrl = var4.toUri().toString();
+               var0.preview = false;
                return true;
+            } else if (isPlayCancelled(var1)) {
+               return false;
             } else {
-               String var5 = var0.streamUrl == null ? "" : var0.streamUrl.trim();
-               if (!var5.isEmpty() && !isDeprecatedPreviewUrl(var5) && probeAudioStream(var5, var0.streamUserAgent)) {
-                  ensurePairedLyricsAsync(var0);
-                  return true;
-               } else if (isPlayCancelled(var1)) {
-                  return false;
-               } else {
-                  var0.streamUserAgent = "";
-                  String var6 = resolveFallbackAudioUrl(var0.artist, var0.title, var0);
-                  if (isPlayCancelled(var1)) {
-                     return false;
-                  } else if (var6 != null && !var6.isBlank() && probeAudioStream(var6, var0.streamUserAgent)) {
-                     var0.streamUrl = var6;
+               if (!var3.isEmpty() && !isDeprecatedPreviewUrl(var3) && !var0.rejectedStreamUrls.contains(var3)) {
+                  if (probeAudioStream(var3, var0.streamUserAgent)) {
                      ensurePairedLyricsAsync(var0);
                      return true;
-                  } else {
+                  }
+
+                  LyricsZymu.LOG.warn("[LyricsZymu-Music] Stream awal gagal probe untuk '{}', clear url={}", new Object[]{var0.title, var3});
+                  var0.streamUrl = "";
+                  var0.streamUserAgent = "";
+               }
+
+               if (isPlayCancelled(var1)) {
+                  return false;
+               } else {
+                  resolveFullAudio(var0, var1);
+                  if (isPlayCancelled(var1)) {
                      return false;
+                  } else if (var0.localPath != null && Files.exists(var0.localPath)) {
+                     return true;
+                  } else {
+                     String var5 = var0.streamUrl == null ? "" : var0.streamUrl.trim();
+                     if (!var5.isEmpty() && !isDeprecatedPreviewUrl(var5) && probeAudioStream(var5, var0.streamUserAgent)) {
+                        ensurePairedLyricsAsync(var0);
+                        return true;
+                     } else if (isPlayCancelled(var1)) {
+                        return false;
+                     } else {
+                        var0.streamUserAgent = "";
+                        String var6 = resolveFallbackAudioUrl(var0.artist, var0.title, var0);
+                        if (isPlayCancelled(var1)) {
+                           return false;
+                        } else if (var6 != null && !var6.isBlank() && probeAudioStream(var6, var0.streamUserAgent)) {
+                           var0.streamUrl = var6;
+                           ensurePairedLyricsAsync(var0);
+                           return true;
+                        } else {
+                           return false;
+                        }
+                     }
                   }
                }
             }
@@ -1000,44 +999,44 @@ public final class NativeMusicHub {
       String var2 = var0 == null ? "" : var0.replaceAll("\\s+", " ").trim();
       if (var2.isEmpty()) {
          return null;
-      }
-
-      String var3 = var1 == null ? "YTMUSIC" : var1.trim().toUpperCase(Locale.ROOT);
-      NativeAudioPlayer.NativeTrack var4 = null;
-      if ("LOCAL".equals(var3)) {
-         var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
-         if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         }
-
-         if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         }
-      } else if ("SPOTIFY".equals(var3)) {
-         var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         }
-
-         if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
-         }
       } else {
-         var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
-         }
-
-         if (var4 == null) {
+         String var3 = var1 == null ? "YTMUSIC" : var1.trim().toUpperCase(Locale.ROOT);
+         NativeAudioPlayer.NativeTrack var4 = null;
+         if ("LOCAL".equals(var3)) {
             var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            }
+
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            }
+         } else if ("SPOTIFY".equals(var3)) {
+            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            }
+
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
+            }
+         } else {
+            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new NativeMusicHub.SearchSession(0L, var2), 10));
+            }
+
+            if (var4 == null) {
+               var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
+            }
          }
-      }
 
-      if (var4 != null) {
-         ensurePairedLyricsAsync(var4);
-      }
+         if (var4 != null) {
+            ensurePairedLyricsAsync(var4);
+         }
 
-      return var4;
+         return var4;
+      }
    }
 
    private static NativeAudioPlayer.NativeTrack pickBestQueryCandidate(String var0, List<NativeAudioPlayer.NativeTrack> var1) {
@@ -1096,7 +1095,7 @@ public final class NativeMusicHub {
          }
 
          try {
-            class_156.method_668().method_670(var1);
+            Util.method_668().method_670(var1);
          } catch (Throwable var3) {
          }
 
@@ -1970,9 +1969,7 @@ public final class NativeMusicHub {
          String var2 = str(var1, "simpleText");
          if (!var2.isEmpty()) {
             return var2.trim();
-         }
-
-         if (var1.has("runs") && var1.get("runs").isJsonArray()) {
+         } else if (var1.has("runs") && var1.get("runs").isJsonArray()) {
             StringBuilder var3 = new StringBuilder();
 
             for (JsonElement var5 : var1.getAsJsonArray("runs")) {
@@ -2019,50 +2016,50 @@ public final class NativeMusicHub {
    public static String extractContinuationToken(JsonElement var0) {
       if (var0 == null) {
          return "";
-      }
+      } else {
+         if (!var0.isJsonObject()) {
+            if (var0.isJsonArray()) {
+               for (JsonElement var2 : var0.getAsJsonArray()) {
+                  String var3 = extractContinuationToken(var2);
+                  if (!var3.isEmpty()) {
+                     return var3;
+                  }
+               }
+            }
+         } else {
+            JsonObject var11 = var0.getAsJsonObject();
+            String var7;
+            JsonObject var10;
+            if (var11.has("continuationEndpoint")
+               && var11.get("continuationEndpoint").isJsonObject()
+               && (var10 = var11.getAsJsonObject("continuationEndpoint")).has("continuationCommand")
+               && var10.get("continuationCommand").isJsonObject()
+               && !(var7 = str(var10.getAsJsonObject("continuationCommand"), "token")).isEmpty()) {
+               return var7;
+            }
 
-      if (!var0.isJsonObject()) {
-         if (var0.isJsonArray()) {
-            for (JsonElement var2 : var0.getAsJsonArray()) {
-               String var3 = extractContinuationToken(var2);
-               if (!var3.isEmpty()) {
-                  return var3;
+            if (var11.has("nextContinuationData")
+               && var11.get("nextContinuationData").isJsonObject()
+               && !(var7 = str(var11.getAsJsonObject("nextContinuationData"), "continuation")).isEmpty()) {
+               return var7;
+            }
+
+            if (var11.has("continuationCommand")
+               && var11.get("continuationCommand").isJsonObject()
+               && !(var7 = str(var11.getAsJsonObject("continuationCommand"), "token")).isEmpty()) {
+               return var7;
+            }
+
+            for (String var5 : var11.keySet()) {
+               String var6 = extractContinuationToken(var11.get(var5));
+               if (!var6.isEmpty()) {
+                  return var6;
                }
             }
          }
-      } else {
-         JsonObject var11 = var0.getAsJsonObject();
-         String var7;
-         JsonObject var10;
-         if (var11.has("continuationEndpoint")
-            && var11.get("continuationEndpoint").isJsonObject()
-            && (var10 = var11.getAsJsonObject("continuationEndpoint")).has("continuationCommand")
-            && var10.get("continuationCommand").isJsonObject()
-            && !(var7 = str(var10.getAsJsonObject("continuationCommand"), "token")).isEmpty()) {
-            return var7;
-         }
 
-         if (var11.has("nextContinuationData")
-            && var11.get("nextContinuationData").isJsonObject()
-            && !(var7 = str(var11.getAsJsonObject("nextContinuationData"), "continuation")).isEmpty()) {
-            return var7;
-         }
-
-         if (var11.has("continuationCommand")
-            && var11.get("continuationCommand").isJsonObject()
-            && !(var7 = str(var11.getAsJsonObject("continuationCommand"), "token")).isEmpty()) {
-            return var7;
-         }
-
-         for (String var5 : var11.keySet()) {
-            String var6 = extractContinuationToken(var11.get(var5));
-            if (!var6.isEmpty()) {
-               return var6;
-            }
-         }
+         return "";
       }
-
-      return "";
    }
 
    private static List<NativeAudioPlayer.NativeTrack> searchCatalogFallbackTracks(String var0) {
@@ -2245,29 +2242,29 @@ public final class NativeMusicHub {
       if (var8.isEmpty() || var2 != null && var2.rejectedStreamUrls.contains(var8)) {
          if (sawHttp403) {
             return "";
-         }
+         } else {
+            String var4 = ((var0 == null ? "" : var0) + " " + (var1 == null ? "" : var1)).trim();
+            if (!var4.isEmpty()) {
+               try {
+                  List var6 = fetchYoutubeMusic(var4);
+                  String var5;
+                  if (!var6.isEmpty()
+                     && !((NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId.isEmpty()
+                     && !(var5 = resolveYoutubeDirectStream(((NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId, var2)).isEmpty()
+                     && (var2 == null || !var2.rejectedStreamUrls.contains(var5))) {
+                     if (var2 != null && var2.durationMs <= 0L && ((NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs > 0L) {
+                        var2.durationMs = ((NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs;
+                     }
 
-         String var4 = ((var0 == null ? "" : var0) + " " + (var1 == null ? "" : var1)).trim();
-         if (!var4.isEmpty()) {
-            try {
-               List var6 = fetchYoutubeMusic(var4);
-               String var5;
-               if (!var6.isEmpty()
-                  && !((NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId.isEmpty()
-                  && !(var5 = resolveYoutubeDirectStream(((NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId, var2)).isEmpty()
-                  && (var2 == null || !var2.rejectedStreamUrls.contains(var5))) {
-                  if (var2 != null && var2.durationMs <= 0L && ((NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs > 0L) {
-                     var2.durationMs = ((NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs;
+                     ensurePairedLyricsAsync(var2);
+                     return var5;
                   }
-
-                  ensurePairedLyricsAsync(var2);
-                  return var5;
+               } catch (Throwable var7) {
                }
-            } catch (Throwable var7) {
             }
-         }
 
-         return "";
+            return "";
+         }
       } else {
          ensurePairedLyricsAsync(var2);
          return var8;
@@ -2321,14 +2318,12 @@ public final class NativeMusicHub {
          long var6 = Math.abs(var3 - var1);
          if (!var5 && var6 > 6000L) {
             return Integer.MIN_VALUE;
-         }
-
-         if (var6 > 6000L) {
+         } else if (var6 > 6000L) {
             return var0 - 350 - (int)Math.min(400L, (var6 - 6000L) / 250L);
+         } else {
+            int var8 = 160 - (int)(var6 * 160L / 6000L);
+            return var0 + var8;
          }
-
-         int var8 = 160 - (int)(var6 * 160L / 6000L);
-         return var0 + var8;
       } else {
          return var0;
       }
@@ -2341,250 +2336,255 @@ public final class NativeMusicHub {
    private static String resolveCatalogFullStream(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3, long var4) {
       if (isPlayCancelled(var4)) {
          return "";
-      }
+      } else {
+         String var7 = var0 == null ? "" : var0.trim();
+         String var6 = var1 == null ? "" : var1.trim();
+         if ((var7 + " " + var6).trim().isEmpty()) {
+            return "";
+         } else {
+            long var9 = var2 != null ? var2.durationMs : 0L;
+            boolean var11 = isHostTripped("https://music-api.gdstudio.xyz");
+            CompletableFuture var12 = var11
+               ? CompletableFuture.completedFuture(null)
+               : CompletableFuture.supplyAsync(() -> resolveViaUnifiedNetease(var7, var6, var2, var3), HUB_IO_POOL);
+            CompletableFuture var13 = CompletableFuture.supplyAsync(() -> resolveViaSoundCloudProgressive(var7, var6, var2, var3), HUB_IO_POOL);
+            CompletableFuture var14 = CompletableFuture.supplyAsync(() -> resolveViaJioSaavn(var7, var6, var2, var3), HUB_IO_POOL);
+            CompletableFuture var15 = CompletableFuture.supplyAsync(() -> resolveViaAudius(var7, var6, var2, var3), HUB_IO_POOL);
+            NativeMusicHub.StreamChoice var16 = null;
+            if (!var11) {
+               try {
+                  NativeMusicHub.StreamChoice var17 = (NativeMusicHub.StreamChoice)var12.get(1800L, TimeUnit.MILLISECONDS);
+                  if (var17 != null && !var17.url.isEmpty()) {
+                     boolean var18 = var9 <= 0L || var17.durationMs > 0L && Math.abs(var17.durationMs - var9) <= 1500L;
+                     if (var18 && var17.score >= (var9 > 0L ? 210 : 115)) {
+                        applyWinningStreamMetadata(var2, var17);
+                        return var17.url;
+                     }
 
-      String var7 = var0 == null ? "" : var0.trim();
-      String var6 = var1 == null ? "" : var1.trim();
-      if ((var7 + " " + var6).trim().isEmpty()) {
-         return "";
-      }
+                     var16 = var17;
+                  }
+               } catch (Throwable var27) {
+               }
+            }
 
-      long var9 = var2 != null ? var2.durationMs : 0L;
-      boolean var11 = isHostTripped("https://music-api.gdstudio.xyz");
-      CompletableFuture var12 = var11
-         ? CompletableFuture.completedFuture(null)
-         : CompletableFuture.supplyAsync(() -> resolveViaUnifiedNetease(var7, var6, var2, var3), HUB_IO_POOL);
-      CompletableFuture var13 = CompletableFuture.supplyAsync(() -> resolveViaSoundCloudProgressive(var7, var6, var2, var3), HUB_IO_POOL);
-      CompletableFuture var14 = CompletableFuture.supplyAsync(() -> resolveViaJioSaavn(var7, var6, var2, var3), HUB_IO_POOL);
-      CompletableFuture var15 = CompletableFuture.supplyAsync(() -> resolveViaAudius(var7, var6, var2, var3), HUB_IO_POOL);
-      NativeMusicHub.StreamChoice var16 = null;
-      if (!var11) {
-         try {
-            NativeMusicHub.StreamChoice var17 = (NativeMusicHub.StreamChoice)var12.get(1800L, TimeUnit.MILLISECONDS);
-            if (var17 != null && !var17.url.isEmpty()) {
-               boolean var18 = var9 <= 0L || var17.durationMs > 0L && Math.abs(var17.durationMs - var9) <= 1500L;
-               if (var18 && var17.score >= (var9 > 0L ? 210 : 115)) {
-                  applyWinningStreamMetadata(var2, var17);
-                  return var17.url;
+            if (isPlayCancelled(var4)) {
+               return "";
+            } else {
+               NativeMusicHub.StreamChoice var28 = null;
+               NativeMusicHub.StreamChoice var29 = null;
+               NativeMusicHub.StreamChoice var19 = null;
+
+               try {
+                  var28 = (NativeMusicHub.StreamChoice)var13.join();
+               } catch (Throwable var26) {
                }
 
-               var16 = var17;
+               if (isPlayCancelled(var4)) {
+                  return "";
+               } else {
+                  try {
+                     var29 = (NativeMusicHub.StreamChoice)var14.join();
+                  } catch (Throwable var25) {
+                  }
+
+                  if (isPlayCancelled(var4)) {
+                     return "";
+                  } else {
+                     try {
+                        var19 = (NativeMusicHub.StreamChoice)var15.join();
+                     } catch (Throwable var24) {
+                     }
+
+                     if (isPlayCancelled(var4)) {
+                        return "";
+                     } else {
+                        for (NativeMusicHub.StreamChoice var23 : new NativeMusicHub.StreamChoice[]{var28, var29, var19}) {
+                           if (var23 != null && !var23.url.isEmpty() && (var16 == null || var23.score > var16.score)) {
+                              var16 = var23;
+                           }
+                        }
+
+                        if (var16 != null && !var16.url.isEmpty()) {
+                           applyWinningStreamMetadata(var2, var16);
+                           return var16.url;
+                        } else {
+                           return "";
+                        }
+                     }
+                  }
+               }
             }
-         } catch (Throwable var27) {
          }
-      }
-
-      if (isPlayCancelled(var4)) {
-         return "";
-      }
-
-      NativeMusicHub.StreamChoice var28 = null;
-      NativeMusicHub.StreamChoice var29 = null;
-      NativeMusicHub.StreamChoice var19 = null;
-
-      try {
-         var28 = (NativeMusicHub.StreamChoice)var13.join();
-      } catch (Throwable var26) {
-      }
-
-      if (isPlayCancelled(var4)) {
-         return "";
-      }
-
-      try {
-         var29 = (NativeMusicHub.StreamChoice)var14.join();
-      } catch (Throwable var25) {
-      }
-
-      if (isPlayCancelled(var4)) {
-         return "";
-      }
-
-      try {
-         var19 = (NativeMusicHub.StreamChoice)var15.join();
-      } catch (Throwable var24) {
-      }
-
-      if (isPlayCancelled(var4)) {
-         return "";
-      }
-
-      for (NativeMusicHub.StreamChoice var23 : new NativeMusicHub.StreamChoice[]{var28, var29, var19}) {
-         if (var23 != null && !var23.url.isEmpty() && (var16 == null || var23.score > var16.score)) {
-            var16 = var23;
-         }
-      }
-
-      if (var16 != null && !var16.url.isEmpty()) {
-         applyWinningStreamMetadata(var2, var16);
-         return var16.url;
-      } else {
-         return "";
       }
    }
 
    private static NativeMusicHub.StreamChoice resolveViaUnifiedNetease(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
       if (isHostTripped("https://music-api.gdstudio.xyz")) {
          return null;
-      }
+      } else {
+         try {
+            ArrayList var13 = new ArrayList();
+            long var11 = var2 != null ? var2.durationMs : 0L;
+            String var10;
+            if (var2 != null && var2.id != null && var2.id.startsWith("ne-") && !(var10 = var2.id.substring(3).trim()).isEmpty()) {
+               var13.add(new NativeMusicHub.Candidate(var10, var1, var0, var11, 1000));
+            }
 
-      try {
-         ArrayList var13 = new ArrayList();
-         long var11 = var2 != null ? var2.durationMs : 0L;
-         String var10;
-         if (var2 != null && var2.id != null && var2.id.startsWith("ne-") && !(var10 = var2.id.substring(3).trim()).isEmpty()) {
-            var13.add(new NativeMusicHub.Candidate(var10, var1, var0, var11, 1000));
-         }
-
-         String var9;
-         JsonObject var16;
-         if ((
-                  var9 = httpGetNetease(
-                     "https://music.163.com/api/search/get?s="
-                        + URLEncoder.encode(var10 = (var0 + " " + var1).trim(), StandardCharsets.UTF_8)
-                        + "&type=1&limit=12"
+            String var9;
+            JsonObject var16;
+            if ((
+                     var9 = httpGetNetease(
+                        "https://music.163.com/api/search/get?s="
+                           + URLEncoder.encode(var10 = (var0 + " " + var1).trim(), StandardCharsets.UTF_8)
+                           + "&type=1&limit=12"
+                     )
                   )
-               )
-               != null
-            && var9.trim().startsWith("{")
-            && (var16 = JsonParser.parseString(var9).getAsJsonObject()).has("result")
-            && var16.get("result").isJsonObject()
-            && var16.getAsJsonObject("result").has("songs")) {
-            for (JsonElement var18 : var16.getAsJsonObject("result").getAsJsonArray("songs")) {
-               if (var18.isJsonObject()) {
-                  JsonObject var7 = var18.getAsJsonObject();
-                  String var6 = str(var7, "id");
-                  String var5 = str(var7, "name");
-                  if (!var6.isEmpty() && !var5.isEmpty()) {
-                     StringBuilder var4 = new StringBuilder();
-                     if (var7.has("artists") && var7.get("artists").isJsonArray()) {
-                        for (JsonElement var20 : var7.getAsJsonArray("artists")) {
-                           String var21;
-                           if (var20.isJsonObject() && !(var21 = str(var20.getAsJsonObject(), "name")).isEmpty()) {
-                              if (var4.length() > 0) {
-                                 var4.append(", ");
+                  != null
+               && var9.trim().startsWith("{")
+               && (var16 = JsonParser.parseString(var9).getAsJsonObject()).has("result")
+               && var16.get("result").isJsonObject()
+               && var16.getAsJsonObject("result").has("songs")) {
+               for (JsonElement var18 : var16.getAsJsonObject("result").getAsJsonArray("songs")) {
+                  if (var18.isJsonObject()) {
+                     JsonObject var7 = var18.getAsJsonObject();
+                     String var6 = str(var7, "id");
+                     String var5 = str(var7, "name");
+                     if (!var6.isEmpty() && !var5.isEmpty()) {
+                        StringBuilder var4 = new StringBuilder();
+                        if (var7.has("artists") && var7.get("artists").isJsonArray()) {
+                           for (JsonElement var20 : var7.getAsJsonArray("artists")) {
+                              String var21;
+                              if (var20.isJsonObject() && !(var21 = str(var20.getAsJsonObject(), "name")).isEmpty()) {
+                                 if (var4.length() > 0) {
+                                    var4.append(", ");
+                                 }
+
+                                 var4.append(var21);
                               }
-
-                              var4.append(var21);
                            }
                         }
-                     }
 
-                     String var50 = var4.toString();
-                     if (!hasDisallowedStrictAlt(var1, var0, var5, var50)) {
-                        long var53 = longVal(var7, "duration");
-                        int var22 = scoreMatch(var1, var0, var5, var50);
-                        if (var22 >= (var3 ? 10 : 35)) {
-                           var22 = applyDurationScore(var22, var11, var53, var3);
-                           if (var22 != Integer.MIN_VALUE) {
-                              var13.add(new NativeMusicHub.Candidate(var6, var5, var50, var53, var22));
+                        String var50 = var4.toString();
+                        if (!hasDisallowedStrictAlt(var1, var0, var5, var50)) {
+                           long var53 = longVal(var7, "duration");
+                           int var22 = scoreMatch(var1, var0, var5, var50);
+                           if (var22 >= (var3 ? 10 : 35)) {
+                              var22 = applyDurationScore(var22, var11, var53, var3);
+                              if (var22 != Integer.MIN_VALUE) {
+                                 var13.add(new NativeMusicHub.Candidate(var6, var5, var50, var53, var22));
+                              }
                            }
                         }
                      }
                   }
                }
             }
-         }
 
-         String var8;
-         if (var13.isEmpty()
-            && (
-                  var8 = httpGet(
-                     "https://music-api.gdstudio.xyz/api.php?types=search&source=netease&name=" + URLEncoder.encode(var10, StandardCharsets.UTF_8) + "&count=8"
+            String var8;
+            if (var13.isEmpty()
+               && (
+                     var8 = httpGet(
+                        "https://music-api.gdstudio.xyz/api.php?types=search&source=netease&name="
+                           + URLEncoder.encode(var10, StandardCharsets.UTF_8)
+                           + "&count=8"
+                     )
                   )
-               )
-               != null
-            && var8.trim().startsWith("[")) {
-            for (JsonElement var48 : JsonParser.parseString(var8).getAsJsonArray()) {
-               if (var48.isJsonObject()) {
-                  JsonObject var43 = var48.getAsJsonObject();
-                  String var42 = str(var43, "url_id");
-                  if (var42.isEmpty()) {
-                     var42 = str(var43, "id");
-                  }
+                  != null
+               && var8.trim().startsWith("[")) {
+               for (JsonElement var48 : JsonParser.parseString(var8).getAsJsonArray()) {
+                  if (var48.isJsonObject()) {
+                     JsonObject var43 = var48.getAsJsonObject();
+                     String var42 = str(var43, "url_id");
+                     if (var42.isEmpty()) {
+                        var42 = str(var43, "id");
+                     }
 
-                  String var40 = str(var43, "name");
-                  String var39 = joinArtists(var43.get("artist"));
-                  int var51;
-                  if (!var42.isEmpty()
-                     && !var40.isEmpty()
-                     && !hasDisallowedStrictAlt(var1, var0, var40, var39)
-                     && (var51 = scoreMatch(var1, var0, var40, var39)) >= (var3 ? 10 : 35)) {
-                     var13.add(new NativeMusicHub.Candidate(var42, var40, var39, 0L, var51));
+                     String var40 = str(var43, "name");
+                     String var39 = joinArtists(var43.get("artist"));
+                     int var51;
+                     if (!var42.isEmpty()
+                        && !var40.isEmpty()
+                        && !hasDisallowedStrictAlt(var1, var0, var40, var39)
+                        && (var51 = scoreMatch(var1, var0, var40, var39)) >= (var3 ? 10 : 35)) {
+                        var13.add(new NativeMusicHub.Candidate(var42, var40, var39, 0L, var51));
+                     }
                   }
                }
             }
-         }
 
-         var13.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
-         var8 = "";
-         NativeMusicHub.Candidate var47 = null;
-         int var49 = var13.isEmpty() ? 0 : ((NativeMusicHub.Candidate)var13.get(0)).score;
+            var13.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
+            var8 = "";
+            NativeMusicHub.Candidate var47 = null;
+            int var49 = var13.isEmpty() ? 0 : ((NativeMusicHub.Candidate)var13.get(0)).score;
 
-         for (int var52 = 0; var52 < Math.min(4, var13.size()); var52++) {
-            NativeMusicHub.Candidate var54 = (NativeMusicHub.Candidate)var13.get(var52);
-            if (var47 != null && var54.score < var49 - 20) {
-               break;
-            }
-
-            String var41 = "";
-
-            for (String var24 : new String[]{"320", "192", "128"}) {
-               if (isHostTripped("https://music-api.gdstudio.xyz")) {
+            for (int var52 = 0; var52 < Math.min(4, var13.size()); var52++) {
+               NativeMusicHub.Candidate var54 = (NativeMusicHub.Candidate)var13.get(var52);
+               if (var47 != null && var54.score < var49 - 20) {
                   break;
                }
 
-               String var25 = httpGet(
-                  "https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id=" + URLEncoder.encode(var54.id, StandardCharsets.UTF_8) + "&br=" + var24
-               );
-               if (var25 != null && var25.trim().startsWith("{")) {
-                  JsonObject var26 = JsonParser.parseString(var25).getAsJsonObject();
-                  String var27 = str(var26, "url");
-                  long var28 = longVal(var26, "size");
-                  long var30 = var54.durationMs > 60000L ? var54.durationMs / 1000L : 0L;
-                  long var32 = "320".equals(var24) ? 22000L : ("192".equals(var24) ? 14000L : 10500L);
-                  long var34 = var30 > 0L ? Math.max(1000000L, var30 * var32) : 1000000L;
-                  boolean var36 = var2 != null && var2.rejectedStreamUrls.contains(var27);
-                  if (!var27.isEmpty() && !var36 && !isDeprecatedPreviewUrl(var27) && (var28 <= 0L || var28 >= var34) && probeAudioStream(var27)) {
-                     var41 = var27;
+               String var41 = "";
+
+               for (String var24 : new String[]{"320", "192", "128"}) {
+                  if (isHostTripped("https://music-api.gdstudio.xyz")) {
                      break;
                   }
+
+                  String var25 = httpGet(
+                     "https://music-api.gdstudio.xyz/api.php?types=url&source=netease&id="
+                        + URLEncoder.encode(var54.id, StandardCharsets.UTF_8)
+                        + "&br="
+                        + var24
+                  );
+                  if (var25 != null && var25.trim().startsWith("{")) {
+                     JsonObject var26 = JsonParser.parseString(var25).getAsJsonObject();
+                     String var27 = str(var26, "url");
+                     long var28 = longVal(var26, "size");
+                     long var30 = var54.durationMs > 60000L ? var54.durationMs / 1000L : 0L;
+                     long var32 = "320".equals(var24) ? 22000L : ("192".equals(var24) ? 14000L : 10500L);
+                     long var34 = var30 > 0L ? Math.max(1000000L, var30 * var32) : 1000000L;
+                     boolean var36 = var2 != null && var2.rejectedStreamUrls.contains(var27);
+                     if (!var27.isEmpty() && !var36 && !isDeprecatedPreviewUrl(var27) && (var28 <= 0L || var28 >= var34) && probeAudioStream(var27)) {
+                        var41 = var27;
+                        break;
+                     }
+                  }
                }
-            }
 
-            if (!var41.isEmpty()) {
-               long var56 = var54.durationMs > 0L ? var54.durationMs : var11;
-               Lyrics var59 = null;
+               if (!var41.isEmpty()) {
+                  long var56 = var54.durationMs > 0L ? var54.durationMs : var11;
+                  Lyrics var59 = null;
 
-               try {
-                  long var60 = Long.parseLong(var54.id);
-                  var59 = LyricsFetcher.fetchNeteaseLyricsById(var60, var0, var1, var56);
-               } catch (Throwable var37) {
-               }
-
-               if (var59 != null && var59.synced) {
-                  if (var2 != null) {
-                     long var61 = var2.durationMs > 0L ? var2.durationMs : var54.durationMs;
-                     LyricsFetcher.registerPairedLyrics(var2.id, var2.artist, var2.title, var59, var61);
+                  try {
+                     long var60 = Long.parseLong(var54.id);
+                     var59 = LyricsFetcher.fetchNeteaseLyricsById(var60, var0, var1, var56);
+                  } catch (Throwable var37) {
                   }
 
-                  return new NativeMusicHub.StreamChoice(var41, var54.score + 20, var54.durationMs, "netease");
-               }
+                  if (var59 != null && var59.synced) {
+                     if (var2 != null) {
+                        long var61 = var2.durationMs > 0L ? var2.durationMs : var54.durationMs;
+                        LyricsFetcher.registerPairedLyrics(var2.id, var2.artist, var2.title, var59, var61);
+                     }
 
-               if (var47 == null) {
-                  var8 = var41;
-                  var47 = var54;
+                     return new NativeMusicHub.StreamChoice(var41, var54.score + 20, var54.durationMs, "netease");
+                  }
+
+                  if (var47 == null) {
+                     var8 = var41;
+                     var47 = var54;
+                  }
                }
             }
+
+            if (var47 != null && !var8.isEmpty()) {
+               return new NativeMusicHub.StreamChoice(var8, var47.score, var47.durationMs, "netease");
+            }
+         } catch (Throwable var38) {
          }
 
-         if (var47 != null && !var8.isEmpty()) {
-            return new NativeMusicHub.StreamChoice(var8, var47.score, var47.durationMs, "netease");
-         }
-      } catch (Throwable var38) {
+         return null;
       }
-
-      return null;
    }
 
    private static NativeMusicHub.StreamChoice resolveViaJioSaavn(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
@@ -2896,58 +2896,58 @@ public final class NativeMusicHub {
       long var0 = System.currentTimeMillis();
       if (!cachedVisitorData.isEmpty() && var0 - cachedVisitorDataAt < 1800000L) {
          return cachedVisitorData;
-      }
+      } else {
+         try {
+            String var2 = httpGetWithHeaders(
+               "https://www.youtube.com/sw.js_data",
+               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+               "https://www.youtube.com/"
+            );
+            if (var2 != null && !var2.isEmpty()) {
+               Matcher var3 = Pattern.compile("\"([A-Za-z0-9_-]{10,120}=*%3D*|Cg[A-Za-z0-9_-]{10,120})\"").matcher(var2);
 
-      try {
-         String var2 = httpGetWithHeaders(
-            "https://www.youtube.com/sw.js_data",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "https://www.youtube.com/"
-         );
-         if (var2 != null && !var2.isEmpty()) {
-            Matcher var3 = Pattern.compile("\"([A-Za-z0-9_-]{10,120}=*%3D*|Cg[A-Za-z0-9_-]{10,120})\"").matcher(var2);
-
-            while (var3.find()) {
-               String var4 = var3.group(1);
-               if (var4.startsWith("Cg") || var4.contains("%3D") || var4.length() >= 18) {
-                  cachedVisitorData = var4.replace("%3D", "=");
-                  cachedVisitorDataAt = var0;
-                  return cachedVisitorData;
+               while (var3.find()) {
+                  String var4 = var3.group(1);
+                  if (var4.startsWith("Cg") || var4.contains("%3D") || var4.length() >= 18) {
+                     cachedVisitorData = var4.replace("%3D", "=");
+                     cachedVisitorDataAt = var0;
+                     return cachedVisitorData;
+                  }
                }
             }
+         } catch (Throwable var9) {
          }
-      } catch (Throwable var9) {
-      }
 
-      try {
-         JsonObject var10 = new JsonObject();
-         var10.addProperty("clientName", "WEB");
-         var10.addProperty("clientVersion", "2.20250312.04.00");
-         JsonObject var11 = new JsonObject();
-         var11.add("client", var10);
-         JsonObject var12 = new JsonObject();
-         var12.add("context", var11);
-         String var5 = httpPostJsonOrigin(
-            "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false",
-            var12.toString(),
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-            "https://www.youtube.com"
-         );
-         if (var5 != null && var5.trim().startsWith("{")) {
-            JsonObject var6 = JsonParser.parseString(var5).getAsJsonObject();
-            if (var6.has("responseContext") && var6.get("responseContext").isJsonObject()) {
-               String var7 = str(var6.getAsJsonObject("responseContext"), "visitorData");
-               if (!var7.isEmpty()) {
-                  cachedVisitorData = var7;
-                  cachedVisitorDataAt = var0;
-                  return cachedVisitorData;
+         try {
+            JsonObject var10 = new JsonObject();
+            var10.addProperty("clientName", "WEB");
+            var10.addProperty("clientVersion", "2.20250312.04.00");
+            JsonObject var11 = new JsonObject();
+            var11.add("client", var10);
+            JsonObject var12 = new JsonObject();
+            var12.add("context", var11);
+            String var5 = httpPostJsonOrigin(
+               "https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false",
+               var12.toString(),
+               "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+               "https://www.youtube.com"
+            );
+            if (var5 != null && var5.trim().startsWith("{")) {
+               JsonObject var6 = JsonParser.parseString(var5).getAsJsonObject();
+               if (var6.has("responseContext") && var6.get("responseContext").isJsonObject()) {
+                  String var7 = str(var6.getAsJsonObject("responseContext"), "visitorData");
+                  if (!var7.isEmpty()) {
+                     cachedVisitorData = var7;
+                     cachedVisitorDataAt = var0;
+                     return cachedVisitorData;
+                  }
                }
             }
+         } catch (Throwable var8) {
          }
-      } catch (Throwable var8) {
-      }
 
-      return cachedVisitorData;
+         return cachedVisitorData;
+      }
    }
 
    private static String[] fetchYoutubePlayerStream(String var0, String var1, String var2, String var3, String var4) {
@@ -3043,38 +3043,36 @@ public final class NativeMusicHub {
 
          if (isPlayCancelled(var2)) {
             return "";
-         }
-
-         if (var8 == null) {
-            try {
-               var8 = (String[])var7.join();
-            } catch (Throwable var12) {
-               LyricsZymu.LOG.warn("[LyricsZymu-Music] YT IOS error for {}: {}", new Object[]{var0, var12.toString(), var12});
-            }
-         }
-
-         if (isPlayCancelled(var2)) {
-            return "";
-         }
-
-         if (var8 != null && var8[0] != null && !var8[0].isEmpty() && (var1 == null || !var1.rejectedStreamUrls.contains(var8[0]))) {
-            if (var1 != null) {
-               var1.preview = false;
-               var1.streamUserAgent = var8.length > 2 && var8[2] != null ? var8[2] : "";
-               if (var8[1] != null && !var8[1].isEmpty()) {
-                  try {
-                     long var9 = Long.parseLong(var8[1]) * 1000L;
-                     if (var9 > 0L) {
-                        var1.durationMs = var9;
-                     }
-                  } catch (Throwable var11) {
-                  }
+         } else {
+            if (var8 == null) {
+               try {
+                  var8 = (String[])var7.join();
+               } catch (Throwable var12) {
+                  LyricsZymu.LOG.warn("[LyricsZymu-Music] YT IOS error for {}: {}", new Object[]{var0, var12.toString(), var12});
                }
             }
 
-            return var8[0];
-         } else {
-            return "";
+            if (isPlayCancelled(var2)) {
+               return "";
+            } else if (var8 != null && var8[0] != null && !var8[0].isEmpty() && (var1 == null || !var1.rejectedStreamUrls.contains(var8[0]))) {
+               if (var1 != null) {
+                  var1.preview = false;
+                  var1.streamUserAgent = var8.length > 2 && var8[2] != null ? var8[2] : "";
+                  if (var8[1] != null && !var8[1].isEmpty()) {
+                     try {
+                        long var9 = Long.parseLong(var8[1]) * 1000L;
+                        if (var9 > 0L) {
+                           var1.durationMs = var9;
+                        }
+                     } catch (Throwable var11) {
+                     }
+                  }
+               }
+
+               return var8[0];
+            } else {
+               return "";
+            }
          }
       } else {
          return "";
@@ -3097,34 +3095,34 @@ public final class NativeMusicHub {
       long var0 = System.currentTimeMillis();
       if (!cachedSoundCloudClientId.isEmpty() && var0 - cachedSoundCloudClientIdAt < 3600000L) {
          return cachedSoundCloudClientId;
-      }
-
-      try {
-         String var2 = httpGet("https://soundcloud.com");
-         if (var2 == null || var2.isEmpty()) {
-            return "";
-         }
-
-         Matcher var3 = Pattern.compile("https://a-v2\\.sndcdn\\.com/assets/[^\"]+\\.js").matcher(var2);
-         ArrayList var4 = new ArrayList();
-
-         while (var3.find()) {
-            var4.add(var3.group());
-         }
-
-         for (int var5 = var4.size() - 1; var5 >= Math.max(0, var4.size() - 6); var5--) {
-            String var7 = httpGet((String)var4.get(var5));
-            Matcher var6;
-            if (var7 != null && (var6 = Pattern.compile("client_id\\s*:\\s*\"([A-Za-z0-9]{20,40})\"").matcher(var7)).find()) {
-               cachedSoundCloudClientId = var6.group(1);
-               cachedSoundCloudClientIdAt = var0;
-               return cachedSoundCloudClientId;
+      } else {
+         try {
+            String var2 = httpGet("https://soundcloud.com");
+            if (var2 == null || var2.isEmpty()) {
+               return "";
             }
-         }
-      } catch (Throwable var8) {
-      }
 
-      return "";
+            Matcher var3 = Pattern.compile("https://a-v2\\.sndcdn\\.com/assets/[^\"]+\\.js").matcher(var2);
+            ArrayList var4 = new ArrayList();
+
+            while (var3.find()) {
+               var4.add(var3.group());
+            }
+
+            for (int var5 = var4.size() - 1; var5 >= Math.max(0, var4.size() - 6); var5--) {
+               String var7 = httpGet((String)var4.get(var5));
+               Matcher var6;
+               if (var7 != null && (var6 = Pattern.compile("client_id\\s*:\\s*\"([A-Za-z0-9]{20,40})\"").matcher(var7)).find()) {
+                  cachedSoundCloudClientId = var6.group(1);
+                  cachedSoundCloudClientIdAt = var0;
+                  return cachedSoundCloudClientId;
+               }
+            }
+         } catch (Throwable var8) {
+         }
+
+         return "";
+      }
    }
 
    private static String decryptJioSaavnUrl(String var0) {
@@ -3145,42 +3143,42 @@ public final class NativeMusicHub {
       String var7 = normalizeWords(var3);
       if (var6.isEmpty()) {
          return -100;
-      }
-
-      int var8 = 0;
-      if (var6.equals(var4)) {
-         var8 += 60;
-      } else if (!var6.contains(var4) && !var4.contains(var6)) {
-         int var9 = tokenOverlap(var4, var6);
-         if (var9 == 0) {
-            return -50;
-         }
-
-         var8 += var9 * 18;
       } else {
-         var8 += 40;
-      }
+         int var8 = 0;
+         if (var6.equals(var4)) {
+            var8 += 60;
+         } else if (!var6.contains(var4) && !var4.contains(var6)) {
+            int var9 = tokenOverlap(var4, var6);
+            if (var9 == 0) {
+               return -50;
+            }
 
-      if (!var5.isEmpty()) {
-         var8 += !var7.contains(var5) && !var5.contains(var7) ? tokenOverlap(var5, var7 + " " + var6) * 20 : 45;
-      }
-
-      if (hasDisallowedStrictAlt(var0, var1, var2, var3)) {
-         var8 -= 500;
-      }
-
-      String var18 = normalizeKeywordText(var2);
-      String var10 = normalizeKeywordText((var0 == null ? "" : var0) + " " + (var1 == null ? "" : var1));
-
-      for (String var14 : EXTRA_ALT_KEYWORDS) {
-         boolean var15 = containsKeywordToken(var18, var14);
-         boolean var16 = containsKeywordToken(var10, var14);
-         if (var15 && !var16) {
-            var8 -= 180;
+            var8 += var9 * 18;
+         } else {
+            var8 += 40;
          }
-      }
 
-      return var8;
+         if (!var5.isEmpty()) {
+            var8 += !var7.contains(var5) && !var5.contains(var7) ? tokenOverlap(var5, var7 + " " + var6) * 20 : 45;
+         }
+
+         if (hasDisallowedStrictAlt(var0, var1, var2, var3)) {
+            var8 -= 500;
+         }
+
+         String var18 = normalizeKeywordText(var2);
+         String var10 = normalizeKeywordText((var0 == null ? "" : var0) + " " + (var1 == null ? "" : var1));
+
+         for (String var14 : EXTRA_ALT_KEYWORDS) {
+            boolean var15 = containsKeywordToken(var18, var14);
+            boolean var16 = containsKeywordToken(var10, var14);
+            if (var15 && !var16) {
+               var8 -= 180;
+            }
+         }
+
+         return var8;
+      }
    }
 
    private static int tokenOverlap(String var0, String var1) {
@@ -3213,13 +3211,9 @@ public final class NativeMusicHub {
    private static String joinArtists(JsonElement var0) {
       if (var0 == null || var0.isJsonNull()) {
          return "";
-      }
-
-      if (var0.isJsonPrimitive()) {
+      } else if (var0.isJsonPrimitive()) {
          return primStr(var0);
-      }
-
-      if (var0.isJsonArray()) {
+      } else if (var0.isJsonArray()) {
          StringBuilder var1 = new StringBuilder();
 
          for (JsonElement var3 : var0.getAsJsonArray()) {
@@ -3242,73 +3236,73 @@ public final class NativeMusicHub {
    private static String pickCompatibleAudioStream(JsonArray var0, String var1, String var2, String var3, String var4) {
       if (var0 == null) {
          return "";
-      }
+      } else {
+         String var5 = "";
+         int var6 = Integer.MIN_VALUE;
+         Iterator var7 = var0.iterator();
 
-      String var5 = "";
-      int var6 = Integer.MIN_VALUE;
-      Iterator var7 = var0.iterator();
-
-      while (true) {
-         JsonObject var9;
-         String var10;
-         int var13;
-         boolean var14;
          while (true) {
-            if (!var7.hasNext()) {
-               return var5;
-            }
+            JsonObject var9;
+            String var10;
+            int var13;
+            boolean var14;
+            while (true) {
+               if (!var7.hasNext()) {
+                  return var5;
+               }
 
-            JsonElement var8 = (JsonElement)var7.next();
-            if (var8.isJsonObject()) {
-               var9 = var8.getAsJsonObject();
-               var10 = str(var9, var2);
-               if (!var10.isEmpty() && !isDeprecatedPreviewUrl(var10) && (!var9.has("signatureCipher") && !var9.has("cipher") || !var10.isEmpty())) {
-                  String var11 = str(var9, var1).toLowerCase(Locale.ROOT);
-                  String var12 = str(var9, "codec").toLowerCase(Locale.ROOT);
-                  var13 = (int)longVal(var9, "itag");
-                  var14 = var11.contains("audio/mpeg") || var11.contains("mp3");
-                  boolean var15 = var13 == 140
-                     || var13 == 139
-                     || var13 == 141
-                     || var11.contains("audio/mp4")
-                     || var11.contains("mp4a")
-                     || var12.contains("mp4a");
-                  if ((var14 || var15) && !var11.contains("webm") && !var11.contains("opus") && !var11.startsWith("video/")) {
-                     if (var4 == null) {
-                        break;
-                     }
-
-                     String var16 = str(var9, var4);
-                     if (var16.isEmpty()) {
-                        break;
-                     }
-
-                     try {
-                        long var17 = Long.parseLong(var16);
-                        if (var17 <= 0L || var17 >= 1000000L) {
+               JsonElement var8 = (JsonElement)var7.next();
+               if (var8.isJsonObject()) {
+                  var9 = var8.getAsJsonObject();
+                  var10 = str(var9, var2);
+                  if (!var10.isEmpty() && !isDeprecatedPreviewUrl(var10) && (!var9.has("signatureCipher") && !var9.has("cipher") || !var10.isEmpty())) {
+                     String var11 = str(var9, var1).toLowerCase(Locale.ROOT);
+                     String var12 = str(var9, "codec").toLowerCase(Locale.ROOT);
+                     var13 = (int)longVal(var9, "itag");
+                     var14 = var11.contains("audio/mpeg") || var11.contains("mp3");
+                     boolean var15 = var13 == 140
+                        || var13 == 139
+                        || var13 == 141
+                        || var11.contains("audio/mp4")
+                        || var11.contains("mp4a")
+                        || var12.contains("mp4a");
+                     if ((var14 || var15) && !var11.contains("webm") && !var11.contains("opus") && !var11.startsWith("video/")) {
+                        if (var4 == null) {
                            break;
                         }
-                     } catch (Throwable var20) {
-                        break;
+
+                        String var16 = str(var9, var4);
+                        if (var16.isEmpty()) {
+                           break;
+                        }
+
+                        try {
+                           long var17 = Long.parseLong(var16);
+                           if (var17 <= 0L || var17 >= 1000000L) {
+                              break;
+                           }
+                        } catch (Throwable var20) {
+                           break;
+                        }
                      }
                   }
                }
             }
-         }
 
-         int var21 = 128000;
-         String var22 = str(var9, var3);
-         if (!var22.isEmpty()) {
-            try {
-               var21 = Integer.parseInt(var22);
-            } catch (Throwable var19) {
+            int var21 = 128000;
+            String var22 = str(var9, var3);
+            if (!var22.isEmpty()) {
+               try {
+                  var21 = Integer.parseInt(var22);
+               } catch (Throwable var19) {
+               }
             }
-         }
 
-         int var18 = (var14 ? 2200 : (var13 == 140 ? 2100 : 1200)) + Math.min(400, var21 / 1000);
-         if (var18 > var6) {
-            var6 = var18;
-            var5 = var10;
+            int var18 = (var14 ? 2200 : (var13 == 140 ? 2100 : 1200)) + Math.min(400, var21 / 1000);
+            if (var18 > var6) {
+               var6 = var18;
+               var5 = var10;
+            }
          }
       }
    }
@@ -3316,23 +3310,23 @@ public final class NativeMusicHub {
    private static long parseTotalStreamBytes(int var0, HttpURLConnection var1) {
       if (var0 != 206) {
          return var1.getContentLengthLong();
-      }
-
-      String var2 = var1.getHeaderField("Content-Range");
-      if (var2 != null && !var2.isBlank()) {
-         int var3 = var2.lastIndexOf(47);
-         if (var3 >= 0 && var3 + 1 < var2.length()) {
-            String var4 = var2.substring(var3 + 1).trim();
-            if (!"*".equals(var4)) {
-               try {
-                  return Long.parseLong(var4);
-               } catch (NumberFormatException var6) {
+      } else {
+         String var2 = var1.getHeaderField("Content-Range");
+         if (var2 != null && !var2.isBlank()) {
+            int var3 = var2.lastIndexOf(47);
+            if (var3 >= 0 && var3 + 1 < var2.length()) {
+               String var4 = var2.substring(var3 + 1).trim();
+               if (!"*".equals(var4)) {
+                  try {
+                     return Long.parseLong(var4);
+                  } catch (NumberFormatException var6) {
+                  }
                }
             }
          }
-      }
 
-      return -1L;
+         return -1L;
+      }
    }
 
    private static boolean probeAudioStream(String var0) {
@@ -3354,6 +3348,7 @@ public final class NativeMusicHub {
 
             HttpURLConnection var5 = null;
 
+            boolean var17;
             try {
                var5 = (HttpURLConnection)new URL(var3).openConnection();
                var5.setInstanceFollowRedirects(false);
@@ -3363,59 +3358,60 @@ public final class NativeMusicHub {
                var5.setRequestProperty("Accept", "*/*");
                var5.setRequestProperty("Range", "bytes=0-63");
                int var6 = var5.getResponseCode();
-               if (var6 < 300 || var6 >= 400) {
-                  if (var6 >= 200 && var6 < 400) {
-                     String var27 = var5.getContentType();
-                     String var8 = var27 == null ? "" : var27.toLowerCase(Locale.ROOT);
-                     if (!var8.contains("text/html") && !var8.contains("application/json")) {
-                        long var9 = parseTotalStreamBytes(var6, var5);
-
-                        byte[] var11;
-                        try (InputStream var12 = var5.getInputStream()) {
-                           var11 = var12 == null ? new byte[0] : var12.readNBytes(32);
-                        }
-
-                        if (var11.length >= 4 && var11[0] != 60 && (var11[0] != 123 || var11[1] != 34)) {
-                           boolean var28 = var11[0] == 73 && var11[1] == 68 && var11[2] == 51 || (var11[0] & 255) == 255 && (var11[1] & 224) == 224;
-                           boolean var13 = var11.length >= 8 && var11[4] == 102 && var11[5] == 116 && var11[6] == 121 && var11[7] == 112;
-                           boolean var14 = var11[0] == 79 && var11[1] == 103 && var11[2] == 103 && var11[3] == 83;
-                           boolean var15 = var11[0] == 82 && var11[1] == 73 && var11[2] == 70 && var11[3] == 70;
-                           boolean var16 = var11.length >= 7
-                                 && var11[0] == 35
-                                 && var11[1] == 69
-                                 && var11[2] == 88
-                                 && var11[3] == 84
-                                 && var11[4] == 77
-                                 && var11[5] == 51
-                                 && var11[6] == 85
-                              || var8.contains("mpegurl")
-                              || var3.toLowerCase(Locale.ROOT).contains(".m3u8");
-                           if (!var16 && var9 > 0L && var9 < 1000000L) {
-                              LyricsZymu.LOG.warn("[LyricsZymu-Music] Probe stream ditolak (< 1MB preview: {} B) untuk url={}", new Object[]{var9, var3});
-                              return false;
-                           }
-
-                           return var28 || var13 || var14 || var15 || var16 || var8.contains("audio/");
-                        }
-
-                        return false;
-                     }
-
-                     return false;
+               if (var6 >= 300 && var6 < 400) {
+                  String var29 = var5.getHeaderField("Location");
+                  var5.disconnect();
+                  if (var29 != null && !var29.isBlank()) {
+                     var3 = new URL(new URL(var3), var29).toString();
+                     continue;
                   }
 
+                  return false;
+               }
+
+               if (var6 < 200 || var6 >= 400) {
                   recordHttpFailure(var6);
                   LyricsZymu.LOG.warn("[LyricsZymu-Music] Probe stream HTTP {} untuk url={}", new Object[]{var6, var3});
                   return false;
                }
 
-               String var7 = var5.getHeaderField("Location");
-               var5.disconnect();
-               if (var7 == null || var7.isBlank()) {
+               String var27 = var5.getContentType();
+               String var8 = var27 == null ? "" : var27.toLowerCase(Locale.ROOT);
+               if (var8.contains("text/html") || var8.contains("application/json")) {
                   return false;
                }
 
-               var3 = new URL(new URL(var3), var7).toString();
+               long var9 = parseTotalStreamBytes(var6, var5);
+
+               byte[] var11;
+               try (InputStream var12 = var5.getInputStream()) {
+                  var11 = var12 == null ? new byte[0] : var12.readNBytes(32);
+               }
+
+               if (var11.length < 4 || var11[0] == 60 || var11[0] == 123 && var11[1] == 34) {
+                  return false;
+               }
+
+               boolean var32 = var11[0] == 73 && var11[1] == 68 && var11[2] == 51 || (var11[0] & 255) == 255 && (var11[1] & 224) == 224;
+               boolean var13 = var11.length >= 8 && var11[4] == 102 && var11[5] == 116 && var11[6] == 121 && var11[7] == 112;
+               boolean var14 = var11[0] == 79 && var11[1] == 103 && var11[2] == 103 && var11[3] == 83;
+               boolean var15 = var11[0] == 82 && var11[1] == 73 && var11[2] == 70 && var11[3] == 70;
+               boolean var16 = var11.length >= 7
+                     && var11[0] == 35
+                     && var11[1] == 69
+                     && var11[2] == 88
+                     && var11[3] == 84
+                     && var11[4] == 77
+                     && var11[5] == 51
+                     && var11[6] == 85
+                  || var8.contains("mpegurl")
+                  || var3.toLowerCase(Locale.ROOT).contains(".m3u8");
+               if (var16 || var9 <= 0L || var9 >= 1000000L) {
+                  return var32 || var13 || var14 || var15 || var16 || var8.contains("audio/");
+               }
+
+               LyricsZymu.LOG.warn("[LyricsZymu-Music] Probe stream ditolak (< 1MB preview: {} B) untuk url={}", new Object[]{var9, var3});
+               var17 = false;
             } catch (Throwable var25) {
                recordExceptionFailure(var25);
                LyricsZymu.LOG.warn("[LyricsZymu-Music] Probe stream gagal untuk url={}: {}", new Object[]{var3, var25.toString(), var25});
@@ -3425,6 +3421,8 @@ public final class NativeMusicHub {
                   var5.disconnect();
                }
             }
+
+            return var17;
          }
 
          return false;
@@ -3436,61 +3434,59 @@ public final class NativeMusicHub {
    public static boolean isDeprecatedPreviewUrl(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = var0.toLowerCase(Locale.ROOT);
+         return var1.contains("cdnt-preview.dzcdn.net")
+            || var1.contains("dzcdn.net")
+            || var1.contains("cdnt-preview")
+            || var1.contains("itunes.apple.com")
+            || var1.contains("p.scdn.co");
       }
-
-      String var1 = var0.toLowerCase(Locale.ROOT);
-      return var1.contains("cdnt-preview.dzcdn.net")
-         || var1.contains("dzcdn.net")
-         || var1.contains("cdnt-preview")
-         || var1.contains("itunes.apple.com")
-         || var1.contains("p.scdn.co");
    }
 
    private static Path findLocalMatch(String var0, String var1) {
       if (var1 == null) {
          return null;
-      }
-
-      if (var1.isBlank()) {
+      } else if (var1.isBlank()) {
          return null;
-      }
-
-      String var2 = normalizeMatch(var1);
-      String var3 = normalizeMatch(var0);
-      if (var2.length() < 2) {
-         return null;
-      }
-
-      for (Path var5 : localMusicDirs()) {
-         try {
-            if (Files.isDirectory(var5)) {
-               Stream var6 = Files.walk(var5, 3);
-
+      } else {
+         String var2 = normalizeMatch(var1);
+         String var3 = normalizeMatch(var0);
+         if (var2.length() < 2) {
+            return null;
+         } else {
+            for (Path var5 : localMusicDirs()) {
                try {
-                  for (Path var7 : var6.filter(var0x -> Files.isRegularFile(var0x)).toList()) {
-                     String var10 = var7.getFileName().toString();
-                     String var9 = var10.toLowerCase(Locale.ROOT);
-                     String var8;
-                     if (!var10.startsWith(".")
-                        && !var10.contains(".trashed")
-                        && (var9.endsWith(".mp3") || var9.endsWith(".m4a") || var9.endsWith(".aac") || var9.endsWith(".ogg") || var9.endsWith(".wav"))
-                        && (var8 = normalizeMatch(var10)).contains(var2)
-                        && (var3.isEmpty() || var8.contains(var3))) {
-                        return var7;
+                  if (Files.isDirectory(var5)) {
+                     Stream var6 = Files.walk(var5, 3);
+
+                     try {
+                        for (Path var7 : var6.filter(var0x -> Files.isRegularFile(var0x)).toList()) {
+                           String var10 = var7.getFileName().toString();
+                           String var9 = var10.toLowerCase(Locale.ROOT);
+                           String var8;
+                           if (!var10.startsWith(".")
+                              && !var10.contains(".trashed")
+                              && (var9.endsWith(".mp3") || var9.endsWith(".m4a") || var9.endsWith(".aac") || var9.endsWith(".ogg") || var9.endsWith(".wav"))
+                              && (var8 = normalizeMatch(var10)).contains(var2)
+                              && (var3.isEmpty() || var8.contains(var3))) {
+                              return var7;
+                           }
+                        }
+                     } finally {
+                        if (var6 != null) {
+                           var6.close();
+                        }
+                        continue;
                      }
                   }
-               } finally {
-                  if (var6 != null) {
-                     var6.close();
-                  }
-                  continue;
+               } catch (Throwable var18) {
                }
             }
-         } catch (Throwable var18) {
+
+            return null;
          }
       }
-
-      return null;
    }
 
    private static String normalizeMatch(String var0) {
@@ -3777,6 +3773,7 @@ public final class NativeMusicHub {
       if (var0 != null && var0.statusCode() < 400) {
          String var12 = var0.headers().firstValue("content-encoding").orElse("").toLowerCase(Locale.ROOT);
 
+         String var5;
          try (InputStream var3 = (InputStream)var0.body()) {
             if (var3 == null) {
                return "";
@@ -3786,10 +3783,13 @@ public final class NativeMusicHub {
                try (GZIPInputStream var13 = new GZIPInputStream(var3)) {
                   return readCappedUtf8(var13, var1);
                }
-            } else {
-               return readCappedUtf8(var3, var1);
             }
+
+            String var4 = readCappedUtf8(var3, var1);
+            var5 = var4;
          }
+
+         return var5;
       } else {
          if (var0 != null && var0.body() != null) {
             try {
@@ -3832,40 +3832,56 @@ public final class NativeMusicHub {
    private static String httpGetWithHeaders(String var0, String var1, String var2, String var3) {
       if (isHostTripped(var0)) {
          return "";
-      }
+      } else {
+         String var4 = var0;
+         String var5 = var1 != null && !var1.isBlank()
+            ? var1
+            : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-      String var4 = var0;
-      String var5 = var1 != null && !var1.isBlank()
-         ? var1
-         : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-
-      for (int var6 = 0; var6 < 5; var6++) {
-         if (isHostTripped(var4)) {
-            return "";
-         }
-
-         HttpURLConnection var7 = null;
-
-         try {
-            var7 = (HttpURLConnection)new URL(var4).openConnection();
-            var7.setInstanceFollowRedirects(false);
-            var7.setConnectTimeout(4000);
-            var7.setReadTimeout(5000);
-            var7.setRequestMethod("GET");
-            var7.setRequestProperty("User-Agent", var5);
-            var7.setRequestProperty("Accept", "*/*");
-            var7.setRequestProperty("Accept-Encoding", "gzip");
-            if (var2 != null && !var2.isBlank()) {
-               var7.setRequestProperty("Referer", var2);
+         for (int var6 = 0; var6 < 5; var6++) {
+            if (isHostTripped(var4)) {
+               return "";
             }
 
-            if (var3 != null && !var3.isBlank()) {
-               var7.setRequestProperty("Cookie", var3);
-            }
+            HttpURLConnection var7 = null;
 
-            int var8 = var7.getResponseCode();
-            if (var8 < 300 || var8 >= 400) {
-               if (var8 >= 400) {
+            try {
+               var7 = (HttpURLConnection)new URL(var4).openConnection();
+               var7.setInstanceFollowRedirects(false);
+               var7.setConnectTimeout(4000);
+               var7.setReadTimeout(5000);
+               var7.setRequestMethod("GET");
+               var7.setRequestProperty("User-Agent", var5);
+               var7.setRequestProperty("Accept", "*/*");
+               var7.setRequestProperty("Accept-Encoding", "gzip");
+               if (var2 != null && !var2.isBlank()) {
+                  var7.setRequestProperty("Referer", var2);
+               }
+
+               if (var3 != null && !var3.isBlank()) {
+                  var7.setRequestProperty("Cookie", var3);
+               }
+
+               int var8 = var7.getResponseCode();
+               if (var8 < 300 || var8 >= 400) {
+                  if (var8 < 400) {
+                     String var29 = var7.getContentEncoding();
+
+                     try (InputStream var30 = var7.getInputStream()) {
+                        if (var30 == null) {
+                           return "";
+                        }
+
+                        if (var29 != null && var29.toLowerCase(Locale.ROOT).contains("gzip")) {
+                           try (GZIPInputStream var31 = new GZIPInputStream(var30)) {
+                              return readCappedUtf8(var31, 2097152);
+                           }
+                        }
+
+                        return readCappedUtf8(var30, 2097152);
+                     }
+                  }
+
                   recordHttpFailure(var8);
                   if (var8 == 429 || var8 >= 500) {
                      tripHostBreaker(var4, var8 == 429 ? 180000L : 300000L, "HTTP " + var8);
@@ -3875,46 +3891,30 @@ public final class NativeMusicHub {
                   return "";
                }
 
-               String var27 = var7.getContentEncoding();
+               String var27 = var7.getHeaderField("Location");
+               var7.disconnect();
+               if (var27 == null || var27.isBlank()) {
+                  return "";
+               }
 
-               try (InputStream var10 = var7.getInputStream()) {
-                  if (var10 == null) {
-                     return "";
-                  }
+               var4 = new URL(new URL(var4), var27).toString();
+            } catch (Throwable var25) {
+               recordExceptionFailure(var25);
+               if (var4.contains("gdstudio.xyz")) {
+                  tripHostBreaker(var4, 300000L, var25.getClass().getSimpleName());
+               }
 
-                  if (var27 != null && var27.toLowerCase(Locale.ROOT).contains("gzip")) {
-                     try (GZIPInputStream var28 = new GZIPInputStream(var10)) {
-                        return readCappedUtf8(var28, 2097152);
-                     }
-                  }
-
-                  return readCappedUtf8(var10, 2097152);
+               LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP GET gagal untuk url={}: {}", new Object[]{var4, var25.toString(), var25});
+               return "";
+            } finally {
+               if (var7 != null) {
+                  var7.disconnect();
                }
             }
-
-            String var9 = var7.getHeaderField("Location");
-            var7.disconnect();
-            if (var9 == null || var9.isBlank()) {
-               return "";
-            }
-
-            var4 = new URL(new URL(var4), var9).toString();
-         } catch (Throwable var25) {
-            recordExceptionFailure(var25);
-            if (var4.contains("gdstudio.xyz")) {
-               tripHostBreaker(var4, 300000L, var25.getClass().getSimpleName());
-            }
-
-            LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP GET gagal untuk url={}: {}", new Object[]{var4, var25.toString(), var25});
-            return "";
-         } finally {
-            if (var7 != null) {
-               var7.disconnect();
-            }
          }
-      }
 
-      return "";
+         return "";
+      }
    }
 
    private static String httpGetNetease(String var0) {
@@ -3937,93 +3937,91 @@ public final class NativeMusicHub {
    private static String httpPostJsonYoutube(String var0, String var1, String var2, String var3, String var4, String var5) {
       if (isHostTripped(var0)) {
          return "";
-      }
+      } else {
+         HttpURLConnection var6 = null;
 
-      HttpURLConnection var6 = null;
-
-      try {
-         String var7 = var2 != null && !var2.isBlank()
-            ? var2
-            : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-         byte[] var8 = var1.getBytes(StandardCharsets.UTF_8);
-         var6 = (HttpURLConnection)new URL(var0).openConnection();
-         var6.setInstanceFollowRedirects(true);
-         var6.setConnectTimeout(4000);
-         var6.setReadTimeout(5000);
-         var6.setRequestMethod("POST");
-         var6.setDoOutput(true);
-         var6.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-         var6.setRequestProperty("User-Agent", var7);
-         var6.setRequestProperty("Accept", "*/*");
-         var6.setRequestProperty("Origin", "https://www.youtube.com");
-         var6.setRequestProperty("Referer", "https://www.youtube.com/");
-         var6.setRequestProperty("Accept-Encoding", "gzip");
-         if (var3 != null && !var3.isBlank()) {
-            var6.setRequestProperty("X-YouTube-Client-Name", var3);
-         }
-
-         if (var4 != null && !var4.isBlank()) {
-            var6.setRequestProperty("X-YouTube-Client-Version", var4);
-         }
-
-         if (var5 != null && !var5.isBlank()) {
-            var6.setRequestProperty("X-Goog-Visitor-Id", var5);
-         }
-
-         try (OutputStream var9 = var6.getOutputStream()) {
-            var9.write(var8);
-         }
-
-         int var38 = var6.getResponseCode();
-         if (var38 >= 400) {
-            recordHttpFailure(var38);
-            if (var38 == 400) {
-               cachedVisitorData = "";
+         try {
+            String var7 = var2 != null && !var2.isBlank()
+               ? var2
+               : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+            byte[] var38 = var1.getBytes(StandardCharsets.UTF_8);
+            var6 = (HttpURLConnection)new URL(var0).openConnection();
+            var6.setInstanceFollowRedirects(true);
+            var6.setConnectTimeout(4000);
+            var6.setReadTimeout(5000);
+            var6.setRequestMethod("POST");
+            var6.setDoOutput(true);
+            var6.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            var6.setRequestProperty("User-Agent", var7);
+            var6.setRequestProperty("Accept", "*/*");
+            var6.setRequestProperty("Origin", "https://www.youtube.com");
+            var6.setRequestProperty("Referer", "https://www.youtube.com/");
+            var6.setRequestProperty("Accept-Encoding", "gzip");
+            if (var3 != null && !var3.isBlank()) {
+               var6.setRequestProperty("X-YouTube-Client-Name", var3);
             }
 
-            if (var38 == 429 || var38 >= 500) {
-               tripHostBreaker(var0, var38 == 429 ? 180000L : 300000L, "HTTP " + var38);
+            if (var4 != null && !var4.isBlank()) {
+               var6.setRequestProperty("X-YouTube-Client-Version", var4);
             }
 
-            String var39 = "";
-
-            try (InputStream var40 = var6.getErrorStream()) {
-               if (var40 != null) {
-                  String var43 = var6.getContentEncoding();
-                  String var44 = var43 != null && var43.toLowerCase(Locale.ROOT).contains("gzip")
-                     ? readCappedUtf8(new GZIPInputStream(var40), 1024)
-                     : readCappedUtf8(var40, 1024);
-                  var39 = var44.replaceAll("\\s+", " ").trim();
-               }
-            } catch (Throwable var34) {
+            if (var5 != null && !var5.isBlank()) {
+               var6.setRequestProperty("X-Goog-Visitor-Id", var5);
             }
 
-            LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST {} untuk url={} (client={} {}): {}", new Object[]{var38, var0, var3, var4, var39});
-            return "";
-         } else {
-            String var10 = var6.getContentEncoding();
+            try (OutputStream var9 = var6.getOutputStream()) {
+               var9.write(var38);
+            }
 
-            try (InputStream var11 = var6.getInputStream()) {
-               if (var11 == null) {
-                  return "";
+            int var39 = var6.getResponseCode();
+            if (var39 >= 400) {
+               recordHttpFailure(var39);
+               if (var39 == 400) {
+                  cachedVisitorData = "";
                }
 
-               if (var10 != null && var10.toLowerCase(Locale.ROOT).contains("gzip")) {
-                  try (GZIPInputStream var42 = new GZIPInputStream(var11)) {
-                     return readCappedUtf8(var42, 2097152);
+               if (var39 == 429 || var39 >= 500) {
+                  tripHostBreaker(var0, var39 == 429 ? 180000L : 300000L, "HTTP " + var39);
+               }
+
+               String var40 = "";
+
+               try (InputStream var41 = var6.getErrorStream()) {
+                  if (var41 != null) {
+                     String var45 = var6.getContentEncoding();
+                     String var46 = var45 != null && var45.toLowerCase(Locale.ROOT).contains("gzip")
+                        ? readCappedUtf8(new GZIPInputStream(var41), 1024)
+                        : readCappedUtf8(var41, 1024);
+                     var40 = var46.replaceAll("\\s+", " ").trim();
                   }
-               } else {
-                  return readCappedUtf8(var11, 2097152);
+               } catch (Throwable var34) {
+               }
+
+               LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST {} untuk url={} (client={} {}): {}", new Object[]{var39, var0, var3, var4, var40});
+               return "";
+            } else {
+               String var10 = var6.getContentEncoding();
+
+               try (InputStream var11 = var6.getInputStream()) {
+                  if (var11 == null) {
+                     return "";
+                  } else if (var10 != null && var10.toLowerCase(Locale.ROOT).contains("gzip")) {
+                     try (GZIPInputStream var44 = new GZIPInputStream(var11)) {
+                        return readCappedUtf8(var44, 2097152);
+                     }
+                  } else {
+                     return readCappedUtf8(var11, 2097152);
+                  }
                }
             }
-         }
-      } catch (Throwable var36) {
-         recordExceptionFailure(var36);
-         LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST gagal untuk url={}: {}", new Object[]{var0, var36.toString(), var36});
-         return "";
-      } finally {
-         if (var6 != null) {
-            var6.disconnect();
+         } catch (Throwable var36) {
+            recordExceptionFailure(var36);
+            LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST gagal untuk url={}: {}", new Object[]{var0, var36.toString(), var36});
+            return "";
+         } finally {
+            if (var6 != null) {
+               var6.disconnect();
+            }
          }
       }
    }
@@ -4031,64 +4029,62 @@ public final class NativeMusicHub {
    private static String httpPostJsonOrigin(String var0, String var1, String var2, String var3) {
       if (isHostTripped(var0)) {
          return "";
-      }
+      } else {
+         HttpURLConnection var4 = null;
 
-      HttpURLConnection var4 = null;
+         try {
+            String var5 = var2 != null && !var2.isBlank()
+               ? var2
+               : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+            byte[] var30 = var1.getBytes(StandardCharsets.UTF_8);
+            var4 = (HttpURLConnection)new URL(var0).openConnection();
+            var4.setInstanceFollowRedirects(true);
+            var4.setConnectTimeout(4000);
+            var4.setReadTimeout(5000);
+            var4.setRequestMethod("POST");
+            var4.setDoOutput(true);
+            var4.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            var4.setRequestProperty("User-Agent", var5);
+            var4.setRequestProperty("Accept", "*/*");
+            var4.setRequestProperty("Origin", var3);
+            var4.setRequestProperty("Accept-Encoding", "gzip");
 
-      try {
-         String var5 = var2 != null && !var2.isBlank()
-            ? var2
-            : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
-         byte[] var6 = var1.getBytes(StandardCharsets.UTF_8);
-         var4 = (HttpURLConnection)new URL(var0).openConnection();
-         var4.setInstanceFollowRedirects(true);
-         var4.setConnectTimeout(4000);
-         var4.setReadTimeout(5000);
-         var4.setRequestMethod("POST");
-         var4.setDoOutput(true);
-         var4.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-         var4.setRequestProperty("User-Agent", var5);
-         var4.setRequestProperty("Accept", "*/*");
-         var4.setRequestProperty("Origin", var3);
-         var4.setRequestProperty("Accept-Encoding", "gzip");
-
-         try (OutputStream var7 = var4.getOutputStream()) {
-            var7.write(var6);
-         }
-
-         int var30 = var4.getResponseCode();
-         if (var30 >= 400) {
-            recordHttpFailure(var30);
-            if (var30 == 429 || var30 >= 500) {
-               tripHostBreaker(var0, var30 == 429 ? 180000L : 300000L, "HTTP " + var30);
+            try (OutputStream var7 = var4.getOutputStream()) {
+               var7.write(var30);
             }
 
-            LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST {} untuk url={}", new Object[]{var30, var0});
-            return "";
-         } else {
-            String var8 = var4.getContentEncoding();
-
-            try (InputStream var9 = var4.getInputStream()) {
-               if (var9 == null) {
-                  return "";
+            int var31 = var4.getResponseCode();
+            if (var31 >= 400) {
+               recordHttpFailure(var31);
+               if (var31 == 429 || var31 >= 500) {
+                  tripHostBreaker(var0, var31 == 429 ? 180000L : 300000L, "HTTP " + var31);
                }
 
-               if (var8 != null && var8.toLowerCase(Locale.ROOT).contains("gzip")) {
-                  try (GZIPInputStream var32 = new GZIPInputStream(var9)) {
-                     return readCappedUtf8(var32, 2097152);
+               LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST {} untuk url={}", new Object[]{var31, var0});
+               return "";
+            } else {
+               String var8 = var4.getContentEncoding();
+
+               try (InputStream var9 = var4.getInputStream()) {
+                  if (var9 == null) {
+                     return "";
+                  } else if (var8 != null && var8.toLowerCase(Locale.ROOT).contains("gzip")) {
+                     try (GZIPInputStream var34 = new GZIPInputStream(var9)) {
+                        return readCappedUtf8(var34, 2097152);
+                     }
+                  } else {
+                     return readCappedUtf8(var9, 2097152);
                   }
-               } else {
-                  return readCappedUtf8(var9, 2097152);
                }
             }
-         }
-      } catch (Throwable var28) {
-         recordExceptionFailure(var28);
-         LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST gagal untuk url={}: {}", new Object[]{var0, var28.toString(), var28});
-         return "";
-      } finally {
-         if (var4 != null) {
-            var4.disconnect();
+         } catch (Throwable var28) {
+            recordExceptionFailure(var28);
+            LyricsZymu.LOG.warn("[LyricsZymu-Music] HTTP POST gagal untuk url={}: {}", new Object[]{var0, var28.toString(), var28});
+            return "";
+         } finally {
+            if (var4 != null) {
+               var4.disconnect();
+            }
          }
       }
    }
@@ -4122,14 +4118,14 @@ public final class NativeMusicHub {
       }
    }
 
-   public enum Channel {
+   public static enum Channel {
       SPOTIFY("Spotify"),
       YTMUSIC("YT Music"),
       LOCAL("Musik HP");
 
       public final String label;
 
-      Channel(String nullxx) {
+      private Channel(String nullxx) {
          this.label = nullxx;
       }
    }
@@ -4202,10 +4198,10 @@ public final class NativeMusicHub {
             String var2 = (var1.title + "|" + var1.artist).toLowerCase(Locale.ROOT).trim();
             if (!this.spotifySeenKeys.add(var2)) {
                return false;
+            } else {
+               this.totalCollected++;
+               return true;
             }
-
-            this.totalCollected++;
-            return true;
          } else {
             return false;
          }
@@ -4216,15 +4212,15 @@ public final class NativeMusicHub {
             String var2 = !var1.ytVideoId.isEmpty() ? var1.ytVideoId : var1.id;
             if (!var2.isEmpty() && !this.ytSeenVideoIds.add(var2)) {
                return false;
+            } else {
+               String var4 = (var1.title + "|" + var1.artist).toLowerCase(Locale.ROOT).trim();
+               if (!this.spotifySeenKeys.add(var4)) {
+                  return false;
+               } else {
+                  this.totalCollected++;
+                  return true;
+               }
             }
-
-            String var4 = (var1.title + "|" + var1.artist).toLowerCase(Locale.ROOT).trim();
-            if (!this.spotifySeenKeys.add(var4)) {
-               return false;
-            }
-
-            this.totalCollected++;
-            return true;
          } else {
             return false;
          }

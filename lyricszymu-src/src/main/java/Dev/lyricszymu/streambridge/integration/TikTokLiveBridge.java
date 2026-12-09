@@ -18,7 +18,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -228,11 +227,11 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       String var7 = var5 ? (var6 != null ? var6.streamTiktokUsername : "") : ZymuKeyValidator.extractTiktokTargetUsername(var3);
       if (ZymuKeyValidator.isValidForTiktok(var7)) {
          return true;
+      } else {
+         this.failWithLicenseWarning("Zymu Key tidak cocok untuk akun TikTok ini");
+         LyricsZymu.LOG.warn("[LyricsZymu-Bridge] [TikTok] Connection aborted: Zymu Key tidak cocok untuk akun TikTok ini");
+         return false;
       }
-
-      this.failWithLicenseWarning("Zymu Key tidak cocok untuk akun TikTok ini");
-      LyricsZymu.LOG.warn("[LyricsZymu-Bridge] [TikTok] Connection aborted: Zymu Key tidak cocok untuk akun TikTok ini");
-      return false;
    }
 
    @Override
@@ -310,19 +309,19 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private static boolean isLocalHttpBridgeAddress(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = var0.trim().toLowerCase(Locale.ROOT);
+         return var1.startsWith("http://127.0.0.1") || var1.startsWith("http://localhost");
       }
-
-      String var1 = var0.trim().toLowerCase(Locale.ROOT);
-      return var1.startsWith("http://127.0.0.1") || var1.startsWith("http://localhost");
    }
 
    private static boolean isLocalSocketTarget(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = var0.trim().toLowerCase(Locale.ROOT);
+         return var1.contains("127.0.0.1") || var1.contains("localhost");
       }
-
-      String var1 = var0.trim().toLowerCase(Locale.ROOT);
-      return var1.contains("127.0.0.1") || var1.contains("localhost");
    }
 
    private static int extractPortOrDefault(String var0, int var1) {
@@ -690,58 +689,56 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private boolean performStage2Handshake(TikTokLiveBridge.RoomDiscovery var1) {
       if (var1 == null) {
          return false;
-      }
+      } else {
+         String var2 = this.signConfig == null ? "" : this.signConfig.trim();
+         if (var2.startsWith("https://")) {
+            boolean var8 = this.tryCustomSignServerHandshake(var1, var2);
+            this.logStage2Diagnostics(var1);
+            return var8;
+         } else if (var1.roomId.isEmpty()) {
+            return false;
+         } else {
+            String var3 = var1.pushServer;
+            var1.pushServer = "";
+            boolean var4 = this.tryPrimaryImFetchHandshake(var1);
+            if (var4 && !var1.pushServer.isEmpty()) {
+               this.logStage2Diagnostics(var1);
+               return true;
+            } else {
+               LyricsZymu.LOG
+                  .info(
+                     "[LyricsZymu-Bridge] [TikTok] Stage 2 direct im/fetch tidak menghasilkan paket penuh -> memanggil EulerStream Sign API untuk roomId={}",
+                     var1.roomId
+                  );
+               byte[] var5 = this.fetchSignedImPacket(var1.roomId, var1.buildCookieHeader());
+               if (!this.lastFallbackSetCookies.isEmpty()) {
+                  for (String var7 : this.lastFallbackSetCookies) {
+                     var1.mergeCookieHeaderString(var7);
+                  }
+               }
 
-      String var2 = this.signConfig == null ? "" : this.signConfig.trim();
-      if (var2.startsWith("https://")) {
-         boolean var8 = this.tryCustomSignServerHandshake(var1, var2);
-         this.logStage2Diagnostics(var1);
-         return var8;
-      }
+               var1.stage2Source = "eulerstream";
+               var1.stage2Bytes = var5 == null ? 0 : var5.length;
+               boolean var9 = false;
+               if (var5 != null && var5.length > 0) {
+                  var9 = this.parseStage2Payload(var5, var1);
+               }
 
-      if (var1.roomId.isEmpty()) {
-         return false;
-      }
+               if (!var9 && var1.pushServer.isEmpty() && var3 != null && !var3.isEmpty()) {
+                  var1.pushServer = var3;
+               }
 
-      String var3 = var1.pushServer;
-      var1.pushServer = "";
-      boolean var4 = this.tryPrimaryImFetchHandshake(var1);
-      if (var4 && !var1.pushServer.isEmpty()) {
-         this.logStage2Diagnostics(var1);
-         return true;
-      }
+               if (!var9 && (var1.errorReason == null || var1.errorReason.isEmpty())) {
+                  var1.errorReason = this.lastFallbackError != null && !this.lastFallbackError.isEmpty()
+                     ? this.lastFallbackError
+                     : "EulerStream tidak mengembalikan push_server";
+               }
 
-      LyricsZymu.LOG
-         .info(
-            "[LyricsZymu-Bridge] [TikTok] Stage 2 direct im/fetch tidak menghasilkan paket penuh -> memanggil EulerStream Sign API untuk roomId={}",
-            var1.roomId
-         );
-      byte[] var5 = this.fetchSignedImPacket(var1.roomId, var1.buildCookieHeader());
-      if (!this.lastFallbackSetCookies.isEmpty()) {
-         for (String var7 : this.lastFallbackSetCookies) {
-            var1.mergeCookieHeaderString(var7);
+               this.logStage2Diagnostics(var1);
+               return !var1.pushServer.isEmpty() || this.wsFallbackBases.length > 0;
+            }
          }
       }
-
-      var1.stage2Source = "eulerstream";
-      var1.stage2Bytes = var5 == null ? 0 : var5.length;
-      boolean var9 = false;
-      if (var5 != null && var5.length > 0) {
-         var9 = this.parseStage2Payload(var5, var1);
-      }
-
-      if (!var9 && var1.pushServer.isEmpty() && var3 != null && !var3.isEmpty()) {
-         var1.pushServer = var3;
-      }
-
-      if (!var9 && (var1.errorReason == null || var1.errorReason.isEmpty())) {
-         var1.errorReason = this.lastFallbackError != null && !this.lastFallbackError.isEmpty()
-            ? this.lastFallbackError
-            : "EulerStream tidak mengembalikan push_server";
-      }
-
-      this.logStage2Diagnostics(var1);
-      return !var1.pushServer.isEmpty() || this.wsFallbackBases.length > 0;
    }
 
    private void logStage2Diagnostics(TikTokLiveBridge.RoomDiscovery var1) {
@@ -1311,41 +1308,41 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       String var1 = var0 == null ? "" : var0.trim();
       if (var1.isEmpty()) {
          return "";
-      }
-
-      if (var1.startsWith("https://")) {
-         var1 = "wss://" + var1.substring("https://".length());
-      } else if (var1.startsWith("http://")) {
-         var1 = "ws://" + var1.substring("http://".length());
-      } else if (!var1.startsWith("wss://") && !var1.startsWith("ws://")) {
-         var1 = "wss://" + var1;
-      }
-
-      int var2 = var1.indexOf(63);
-      String var3 = var2 >= 0 ? var1.substring(0, var2) : var1;
-      String var4 = var2 >= 0 ? var1.substring(var2) : "";
-
-      try {
-         URI var5 = URI.create(var3);
-         String var6 = var5.getScheme() == null ? "wss" : var5.getScheme();
-         String var7 = var5.getRawAuthority();
-         String var8 = var5.getRawPath();
-         if (var7 != null && !var7.isEmpty()) {
-            if (var8 == null
-               || var8.isEmpty()
-               || "/".equals(var8)
-               || "/webcast/im/fetch".equals(var8)
-               || "/webcast/im/fetch/".equals(var8)
-               || "/webcast/im/fetch/ws".equals(var8)) {
-               var8 = "/webcast/im/fetch/ws/";
-            }
-
-            return var6 + "://" + var7 + var8 + var4;
+      } else {
+         if (var1.startsWith("https://")) {
+            var1 = "wss://" + var1.substring("https://".length());
+         } else if (var1.startsWith("http://")) {
+            var1 = "ws://" + var1.substring("http://".length());
+         } else if (!var1.startsWith("wss://") && !var1.startsWith("ws://")) {
+            var1 = "wss://" + var1;
          }
-      } catch (Throwable var9) {
-      }
 
-      return var3 + var4;
+         int var2 = var1.indexOf(63);
+         String var3 = var2 >= 0 ? var1.substring(0, var2) : var1;
+         String var4 = var2 >= 0 ? var1.substring(var2) : "";
+
+         try {
+            URI var5 = URI.create(var3);
+            String var6 = var5.getScheme() == null ? "wss" : var5.getScheme();
+            String var7 = var5.getRawAuthority();
+            String var8 = var5.getRawPath();
+            if (var7 != null && !var7.isEmpty()) {
+               if (var8 == null
+                  || var8.isEmpty()
+                  || "/".equals(var8)
+                  || "/webcast/im/fetch".equals(var8)
+                  || "/webcast/im/fetch/".equals(var8)
+                  || "/webcast/im/fetch/ws".equals(var8)) {
+                  var8 = "/webcast/im/fetch/ws/";
+               }
+
+               return var6 + "://" + var7 + var8 + var4;
+            }
+         } catch (Throwable var9) {
+         }
+
+         return var3 + var4;
+      }
    }
 
    private void connectWebSocketCandidates(List<String> var1, TikTokLiveBridge.RoomDiscovery var2) throws Exception {
@@ -1513,6 +1510,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
       this.activeSocket = var12;
 
+      boolean var13;
       try {
          while (this.running && var7.getCount() > 0L && !var7.await(15L, TimeUnit.SECONDS)) {
             if (var2 == null && this.running && this.activeSocket == var12) {
@@ -1520,7 +1518,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             }
          }
 
-         return var8[0];
+         var13 = var8[0];
       } finally {
          var9.shutdownNow();
          this.activeSocket = null;
@@ -1530,6 +1528,8 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          } catch (Throwable var22) {
          }
       }
+
+      return var13;
    }
 
    private void sendHeartbeatFrame(WebSocket var1) {
@@ -2101,86 +2101,113 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    }
 
    private void handleLocalPostClient(Socket var1, String var2) {
-      try (Socket var3 = var1) {
-         var3.setSoTimeout(5000);
-         InputStream var4 = var3.getInputStream();
-         ByteArrayOutputStream var5 = new ByteArrayOutputStream(1024);
-         int var6 = 0;
-         int var7 = 0;
-         int var8 = 0;
+      try {
+         Socket var3 = var1;
 
-         int var9;
-         while ((var9 = var4.read()) >= 0) {
-            var5.write(var9);
-            if (var5.size() > 16384 || var6 == 13 && var7 == 10 && var8 == 13 && var9 == 10) {
-               break;
+         label167: {
+            try {
+               var3.setSoTimeout(5000);
+               InputStream var4 = var3.getInputStream();
+               ByteArrayOutputStream var5 = new ByteArrayOutputStream(1024);
+               int var6 = 0;
+               int var7 = 0;
+               int var8 = 0;
+
+               int var9;
+               while ((var9 = var4.read()) >= 0) {
+                  var5.write(var9);
+                  if (var5.size() > 16384 || var6 == 13 && var7 == 10 && var8 == 13 && var9 == 10) {
+                     break;
+                  }
+
+                  var6 = var7;
+                  var7 = var8;
+                  var8 = var9;
+               }
+
+               String var10 = var5.toString(StandardCharsets.ISO_8859_1);
+               String[] var11 = var10.split("\r\n");
+               if (var11.length != 0 && !var11[0].isEmpty()) {
+                  String[] var12 = var11[0].split(" ");
+                  String var13 = var12.length > 0 ? var12[0].toUpperCase(Locale.ROOT) : "GET";
+                  String var14 = var12.length > 1 ? var12[1] : "/";
+                  int var15 = var14.indexOf(63);
+                  if (var15 >= 0) {
+                     var14 = var14.substring(0, var15);
+                  }
+
+                  int var16 = 0;
+
+                  for (int var17 = 1; var17 < var11.length; var17++) {
+                     int var18 = var11[var17].indexOf(58);
+                     if (var18 > 0 && var11[var17].substring(0, var18).trim().equalsIgnoreCase("content-length")) {
+                        try {
+                           var16 = Math.min(1048576, Math.max(0, Integer.parseInt(var11[var17].substring(var18 + 1).trim())));
+                        } catch (NumberFormatException var25) {
+                        }
+                     }
+                  }
+
+                  byte[] var28 = new byte[var16];
+                  int var29 = 0;
+
+                  while (var29 < var16) {
+                     int var19 = var4.read(var28, var29, var16 - var29);
+                     if (var19 < 0) {
+                        break;
+                     }
+
+                     var29 += var19;
+                  }
+
+                  String var30 = new String(var28, 0, var29, StandardCharsets.UTF_8).trim();
+                  if ("POST".equals(var13) && !var30.isEmpty() && (var14.equals(var2) || var14.equals("/tiktok-bridge") || var14.equals("/"))) {
+                     JsonElement var20 = JsonParser.parseString(var30);
+                     if (var20 != null && var20.isJsonArray()) {
+                        for (JsonElement var34 : var20.getAsJsonArray()) {
+                           this.handleJsonPayload(var34.toString());
+                        }
+                     } else if (var20 != null && var20.isJsonObject()) {
+                        JsonObject var21 = var20.getAsJsonObject();
+                        if (var21.has("events") && var21.get("events").isJsonArray()) {
+                           for (JsonElement var23 : var21.getAsJsonArray("events")) {
+                              this.handleJsonPayload(var23.toString());
+                           }
+                        } else {
+                           this.handleJsonPayload(var30);
+                        }
+                     }
+                  }
+
+                  byte[] var31 = "{\"ok\":true}".getBytes(StandardCharsets.UTF_8);
+                  OutputStream var33 = var3.getOutputStream();
+                  String var35 = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + var31.length + "\r\nConnection: close\r\n\r\n";
+                  var33.write(var35.getBytes(StandardCharsets.US_ASCII));
+                  var33.write(var31);
+                  var33.flush();
+                  break label167;
+               }
+            } catch (Throwable var26) {
+               if (var1 != null) {
+                  try {
+                     var3.close();
+                  } catch (Throwable var24) {
+                     var26.addSuppressed(var24);
+                  }
+               }
+
+               throw var26;
             }
 
-            var6 = var7;
-            var7 = var8;
-            var8 = var9;
+            if (var1 != null) {
+               var1.close();
+            }
+
+            return;
          }
 
-         String var10 = var5.toString(StandardCharsets.ISO_8859_1);
-         String[] var11 = var10.split("\r\n");
-         if (var11.length != 0 && !var11[0].isEmpty()) {
-            String[] var12 = var11[0].split(" ");
-            String var13 = var12.length > 0 ? var12[0].toUpperCase(Locale.ROOT) : "GET";
-            String var14 = var12.length > 1 ? var12[1] : "/";
-            int var15 = var14.indexOf(63);
-            if (var15 >= 0) {
-               var14 = var14.substring(0, var15);
-            }
-
-            int var16 = 0;
-
-            for (int var17 = 1; var17 < var11.length; var17++) {
-               int var18 = var11[var17].indexOf(58);
-               if (var18 > 0 && var11[var17].substring(0, var18).trim().equalsIgnoreCase("content-length")) {
-                  try {
-                     var16 = Math.min(1048576, Math.max(0, Integer.parseInt(var11[var17].substring(var18 + 1).trim())));
-                  } catch (NumberFormatException var25) {
-                  }
-               }
-            }
-
-            byte[] var28 = new byte[var16];
-            int var29 = 0;
-
-            while (var29 < var16) {
-               int var19 = var4.read(var28, var29, var16 - var29);
-               if (var19 < 0) {
-                  break;
-               }
-
-               var29 += var19;
-            }
-
-            String var30 = new String(var28, 0, var29, StandardCharsets.UTF_8).trim();
-            if ("POST".equals(var13) && !var30.isEmpty() && (var14.equals(var2) || var14.equals("/tiktok-bridge") || var14.equals("/"))) {
-               JsonElement var20 = JsonParser.parseString(var30);
-               if (var20 != null && var20.isJsonArray()) {
-                  for (JsonElement var34 : var20.getAsJsonArray()) {
-                     this.handleJsonPayload(var34.toString());
-                  }
-               } else if (var20 != null && var20.isJsonObject()) {
-                  JsonObject var21 = var20.getAsJsonObject();
-                  if (var21.has("events") && var21.get("events").isJsonArray()) {
-                     for (JsonElement var23 : var21.getAsJsonArray("events")) {
-                        this.handleJsonPayload(var23.toString());
-                     }
-                  } else {
-                     this.handleJsonPayload(var30);
-                  }
-               }
-            }
-
-            byte[] var31 = "{\"ok\":true}".getBytes(StandardCharsets.UTF_8);
-            OutputStream var33 = var3.getOutputStream();
-            String var35 = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + var31.length + "\r\nConnection: close\r\n\r\n";
-            var33.write(var35.getBytes(StandardCharsets.US_ASCII));
-            var33.write(var31);
-            var33.flush();
+         if (var1 != null) {
+            var1.close();
          }
       } catch (Throwable var27) {
       }
@@ -2191,9 +2218,8 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       String var3 = !var2.endsWith("/events") && !var2.endsWith("/poll") ? var2 + "/events" : var2;
       this.status = BridgeStatus.CONNECTING;
       this.statusMessage = "Connecting... (" + var3 + ")";
-      boolean var4 = false;
 
-      while (this.running) {
+      for (boolean var4 = false; this.running; Thread.sleep(600L)) {
          HttpRequest var5 = HttpRequest.newBuilder(URI.create(var3))
             .timeout(Duration.ofSeconds(4L))
             .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
@@ -2231,8 +2257,6 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             this.status = BridgeStatus.ERROR;
             this.statusMessage = "HTTP " + var6.statusCode() + " dari local bridge";
          }
-
-         Thread.sleep(600L);
       }
    }
 
@@ -2662,6 +2686,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             .toLowerCase(Locale.ROOT);
          boolean var2 = var1.contains("gzip");
 
+         byte[] var13;
          try (
             InputStream var3 = (InputStream)var0.body();
             PushbackInputStream var4 = new PushbackInputStream(var3, 2);
@@ -2678,28 +2703,30 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                var6 += var7;
             }
 
-            if (var6 != 0) {
-               var4.unread(var5, 0, var6);
-               boolean var23 = var6 >= 2 && (var5[0] & 255) == 31 && (var5[1] & 255) == 139;
-               FilterInputStream var8 = !var2 && !var23 ? var4 : new GZIPInputStream(var4);
-
-               try (
-                  FilterInputStream var9 = var8;
-                  ByteArrayOutputStream var10 = new ByteArrayOutputStream(4096);
-               ) {
-                  byte[] var11 = new byte[8192];
-
-                  int var12;
-                  while ((var12 = var9.read(var11)) > 0 && var10.size() < 4194304) {
-                     var10.write(var11, 0, var12);
-                  }
-
-                  return var10.toByteArray();
-               }
-            } else {
+            if (var6 == 0) {
                return new byte[0];
             }
+
+            var4.unread(var5, 0, var6);
+            boolean var23 = var6 >= 2 && (var5[0] & 255) == 31 && (var5[1] & 255) == 139;
+            Object var8 = !var2 && !var23 ? var4 : new GZIPInputStream(var4);
+
+            try (
+               Object var9 = var8;
+               ByteArrayOutputStream var10 = new ByteArrayOutputStream(4096);
+            ) {
+               byte[] var11 = new byte[8192];
+
+               int var12;
+               while ((var12 = var9.read(var11)) > 0 && var10.size() < 4194304) {
+                  var10.write(var11, 0, var12);
+               }
+
+               var13 = var10.toByteArray();
+            }
          }
+
+         return var13;
       } else {
          return new byte[0];
       }
@@ -2711,18 +2738,23 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
    private static byte[] gunzipForce(byte[] var0) {
       if (var0 != null && var0.length != 0) {
-         try (
-            GZIPInputStream var1 = new GZIPInputStream(new ByteArrayInputStream(var0));
-            ByteArrayOutputStream var2 = new ByteArrayOutputStream(var0.length * 2);
-         ) {
-            byte[] var3 = new byte[4096];
+         try {
+            byte[] var5;
+            try (
+               GZIPInputStream var1 = new GZIPInputStream(new ByteArrayInputStream(var0));
+               ByteArrayOutputStream var2 = new ByteArrayOutputStream(var0.length * 2);
+            ) {
+               byte[] var3 = new byte[4096];
 
-            int var4;
-            while ((var4 = var1.read(var3)) > 0 && var2.size() < 2097152) {
-               var2.write(var3, 0, var4);
+               int var4;
+               while ((var4 = var1.read(var3)) > 0 && var2.size() < 2097152) {
+                  var2.write(var3, 0, var4);
+               }
+
+               var5 = var2.toByteArray();
             }
 
-            return var2.toByteArray();
+            return var5;
          } catch (Throwable var10) {
             return var0;
          }
@@ -2740,10 +2772,10 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          synchronized (this.seenImKeys) {
             if (this.seenImKeys.containsKey(var1)) {
                return false;
+            } else {
+               this.seenImKeys.put(var1, Boolean.TRUE);
+               return true;
             }
-
-            this.seenImKeys.put(var1, Boolean.TRUE);
-            return true;
          }
       } else {
          return true;
@@ -2753,24 +2785,24 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private static String cleanHandle(String var0) {
       if (var0 == null) {
          return "";
-      }
-
-      String var1 = var0.trim();
-      Matcher var2 = P_HANDLE_URL.matcher(var1);
-      if (var2.find()) {
-         var1 = var2.group(1);
       } else {
-         if (var1.startsWith("@")) {
-            var1 = var1.substring(1);
+         String var1 = var0.trim();
+         Matcher var2 = P_HANDLE_URL.matcher(var1);
+         if (var2.find()) {
+            var1 = var2.group(1);
+         } else {
+            if (var1.startsWith("@")) {
+               var1 = var1.substring(1);
+            }
+
+            int var3 = var1.indexOf(47);
+            if (var3 > 0) {
+               var1 = var1.substring(0, var3);
+            }
          }
 
-         int var3 = var1.indexOf(47);
-         if (var3 > 0) {
-            var1 = var1.substring(0, var3);
-         }
+         return var1.trim();
       }
-
-      return var1.trim();
    }
 
    private static String trimTrailingSlash(String var0) {
@@ -2874,17 +2906,11 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private static PlatformRoleKind resolveTikTokRole(JsonObject var0) {
       if (boolField(var0, "isHost") || boolField(var0, "isOwner")) {
          return PlatformRoleKind.HOST;
-      }
-
-      if (boolField(var0, "isModerator")) {
+      } else if (boolField(var0, "isModerator")) {
          return PlatformRoleKind.MOD;
-      }
-
-      if (boolField(var0, "isSubscriber")) {
+      } else if (boolField(var0, "isSubscriber")) {
          return PlatformRoleKind.SUB;
-      }
-
-      if (firstLong(var0, "topGifterRank") <= 0L && !boolField(var0, "isVip") && firstLong(var0, "gifterLevel") < 15L) {
+      } else if (firstLong(var0, "topGifterRank") <= 0L && !boolField(var0, "isVip") && firstLong(var0, "gifterLevel") < 15L) {
          if (var0.has("userBadges") && var0.get("userBadges").isJsonArray()) {
             for (JsonElement var3 : var0.getAsJsonArray("userBadges")) {
                if (var3.isJsonObject()) {
@@ -2913,35 +2939,35 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private static String firstStr(JsonObject var0, String... var1) {
       if (var0 == null) {
          return "";
-      }
-
-      for (String var5 : var1) {
-         if (var0.has(var5) && var0.get(var5).isJsonPrimitive()) {
-            String var6 = var0.get(var5).getAsString();
-            if (var6 != null && !var6.isEmpty()) {
-               return var6;
+      } else {
+         for (String var5 : var1) {
+            if (var0.has(var5) && var0.get(var5).isJsonPrimitive()) {
+               String var6 = var0.get(var5).getAsString();
+               if (var6 != null && !var6.isEmpty()) {
+                  return var6;
+               }
             }
          }
-      }
 
-      return "";
+         return "";
+      }
    }
 
    private static long firstLong(JsonObject var0, String... var1) {
       if (var0 == null) {
          return 0L;
-      }
-
-      for (String var5 : var1) {
-         if (var0.has(var5) && var0.get(var5).isJsonPrimitive()) {
-            try {
-               return var0.get(var5).getAsLong();
-            } catch (Throwable var7) {
+      } else {
+         for (String var5 : var1) {
+            if (var0.has(var5) && var0.get(var5).isJsonPrimitive()) {
+               try {
+                  return var0.get(var5).getAsLong();
+               } catch (Throwable var7) {
+               }
             }
          }
-      }
 
-      return 0L;
+         return 0L;
+      }
    }
 
    private static String safeShortError(Throwable var0) {
@@ -3188,13 +3214,13 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                System.arraycopy(this.data, this.pos, var2, 0, var1);
                this.pos += var1;
                return var2;
-            }
+            } else {
+               if (var1 < 0 || this.pos + var1 > this.end) {
+                  this.pos = this.end;
+               }
 
-            if (var1 < 0 || this.pos + var1 > this.end) {
-               this.pos = this.end;
+               return new byte[0];
             }
-
-            return new byte[0];
          }
 
          public String readString() {
@@ -3208,15 +3234,15 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                int var3 = this.pos;
                this.pos += var1;
                return new TikTokLiveBridge.TikTokProto.Reader(this.data, var3, this.pos);
+            } else {
+               int var2 = this.pos;
+               if (var1 >= 0 && this.pos + var1 <= this.end) {
+                  return new TikTokLiveBridge.TikTokProto.Reader(this.data, var2, var2);
+               } else {
+                  this.pos = this.end;
+                  return new TikTokLiveBridge.TikTokProto.Reader(this.data, var2, var2);
+               }
             }
-
-            int var2 = this.pos;
-            if (var1 >= 0 && this.pos + var1 <= this.end) {
-               return new TikTokLiveBridge.TikTokProto.Reader(this.data, var2, var2);
-            }
-
-            this.pos = this.end;
-            return new TikTokLiveBridge.TikTokProto.Reader(this.data, var2, var2);
          }
 
          public void skipField(int var1) {

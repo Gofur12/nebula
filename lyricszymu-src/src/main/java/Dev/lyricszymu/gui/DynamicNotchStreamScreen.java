@@ -22,15 +22,15 @@ import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_437;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
-public class DynamicNotchStreamScreen extends class_437 {
+public class DynamicNotchStreamScreen extends Screen {
    private static final String[] TAB_LABELS = new String[]{"TikTok", "YouTube", "Saweria", "SociaBuzz", "HUD Chat", "Audio"};
    private static final int TAB_TIKTOK = 0;
    private static final int TAB_YOUTUBE = 1;
@@ -91,7 +91,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    public DynamicNotchStreamScreen(int var1) {
-      super(class_2561.method_43470("Dynamic Notch Stream"));
+      super(Component.literal("Dynamic Notch Stream"));
       this.activeTab = Math.max(0, Math.min(TAB_LABELS.length - 1, var1));
       persistedTab = this.activeTab;
       this.loadFromConfig();
@@ -122,20 +122,20 @@ public class DynamicNotchStreamScreen extends class_437 {
       }
    }
 
-   public void method_25426() {
+   public void init() {
       UiSounds.play(UiSounds.OPEN, 1.12F);
       StreamBridgeManager.get().syncFromConfig();
    }
 
-   public boolean method_25421() {
+   public boolean isPauseScreen() {
       return false;
    }
 
-   public boolean method_25422() {
+   public boolean shouldCloseOnEsc() {
       return false;
    }
 
-   public void method_25420(class_332 var1, int var2, int var3, float var4) {
+   public void renderBackground(GuiGraphics var1, int var2, int var3, float var4) {
    }
 
    private void setFeedback(String var1, boolean var2) {
@@ -153,7 +153,7 @@ public class DynamicNotchStreamScreen extends class_437 {
       };
    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
+   public void render(GuiGraphics var1, int var2, int var3, float var4) {
       Anim.frame();
       this.hitBoxes.clear();
       this.durSliderW = 0.0F;
@@ -161,12 +161,12 @@ public class DynamicNotchStreamScreen extends class_437 {
       this.volSliderW = 0.0F;
       this.openT = Anim.approach(this.openT, this.closing ? 0.0F : 1.0F, this.closing ? 18.0F : 12.5F);
       if (this.closing && this.openT < 0.02F) {
-         if (this.field_22787 != null) {
-            this.field_22787.method_1507(null);
+         if (this.minecraft != null) {
+            this.minecraft.setScreen(null);
          }
       } else {
-         int var5 = this.field_22789;
-         int var6 = this.field_22790;
+         int var5 = this.width;
+         int var6 = this.height;
          LZConfig var7 = ConfigManager.get();
          UiTheme var8 = ThemeRenderer.getTheme();
          StreamBridgeManager var9 = StreamBridgeManager.get();
@@ -229,7 +229,7 @@ public class DynamicNotchStreamScreen extends class_437 {
             int var26 = (int)Math.ceil(var22 + var20 - 2.0F);
             int var27 = (int)Math.ceil(var23 + var21 - 2.0F);
             if (var26 > var24 && var27 > var25) {
-               var1.method_44379(var24, var25, var26, var27);
+               var1.enableScissor(var24, var25, var26, var27);
                float var28 = 9.0F;
                float var29 = var15 + var28;
                float var30 = var11 - var28 * 2.0F;
@@ -261,13 +261,13 @@ public class DynamicNotchStreamScreen extends class_437 {
                   }
                }
 
-               var1.method_44380();
+               var1.disableScissor();
             }
          }
       }
    }
 
-   private void drawNotchShell(class_332 var1, LZConfig var2, UiTheme var3, float var4, float var5, float var6, float var7, boolean var8, float var9) {
+   private void drawNotchShell(GuiGraphics var1, LZConfig var2, UiTheme var3, float var4, float var5, float var6, float var7, boolean var8, float var9) {
       if (!var8) {
          float var15 = ThemeRenderer.radius(13.0F, 3.5F);
          ThemeRenderer.drawPanel(var1, var4, var5, var6, var7, var15, var9);
@@ -311,7 +311,7 @@ public class DynamicNotchStreamScreen extends class_437 {
                Col.alpha(ThemeRenderer.getReGlassRimBR(), var9)
             );
             float var17 = 4.0F;
-            if (var4 > var17 && var4 + var6 + var17 < this.field_22789) {
+            if (var4 > var17 && var4 + var6 + var17 < this.width) {
                Gfx.rect(var1, var4 - var17, 0.0F, var17, 2.0F, Col.alpha(var12, var9 * 0.85F));
                Gfx.rect(var1, var4 + var6, 0.0F, var17, 2.0F, Col.alpha(var12, var9 * 0.85F));
             }
@@ -327,7 +327,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderHeader(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, LZConfig var9, StreamBridgeManager var10
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, LZConfig var9, StreamBridgeManager var10
    ) {
       float var11 = var3 + 6.0F;
       boolean var12 = var10.isAnyConnected();
@@ -350,24 +350,23 @@ public class DynamicNotchStreamScreen extends class_437 {
       float var21 = 16.0F;
       float var22 = 15.0F;
       float var23 = var2 + var4 - var5 - var21;
-      float var24 = var11;
-      boolean var25 = Ui.inside(var6, var7, var23, var24, var21, var22);
-      ThemeRenderer.drawPill(var1, var23, var24, var21, var22, ThemeRenderer.radius(7.5F, 2.5F), false, var25, var8);
+      boolean var25 = Ui.inside(var6, var7, var23, var11, var21, var22);
+      ThemeRenderer.drawPill(var1, var23, var11, var21, var22, ThemeRenderer.radius(7.5F, 2.5F), false, var25, var8);
       Gfx.textCentered(
-         var1, "\u00d7", Ui.FB, var23 + var21 * 0.5F, var24 + 3.2F, 8.0F, Col.alpha(var25 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary(), var8)
+         var1, "\u00d7", Ui.FB, var23 + var21 * 0.5F, var11 + 3.2F, 8.0F, Col.alpha(var25 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary(), var8)
       );
-      this.hitBoxes.add(new DynamicNotchStreamScreen.HitBox(var23, var24, var21, var22, this::method_25419));
+      this.hitBoxes.add(new DynamicNotchStreamScreen.HitBox(var23, var11, var21, var22, this::onClose));
       boolean var26 = var9 != null && var9.streamBridgeEnabled;
       String var27 = var26 ? "HUD: ON" : "HUD: OFF";
       float var28 = Gfx.textWidth(var27, Ui.FB, 6.1F) + 18.0F;
       float var29 = var23 - var28 - 4.0F;
-      boolean var30 = Ui.inside(var6, var7, var29, var24, var28, var22);
-      ThemeRenderer.drawPill(var1, var29, var24, var28, var22, ThemeRenderer.radius(7.5F, 2.5F), var26, var30, var8);
+      boolean var30 = Ui.inside(var6, var7, var29, var11, var28, var22);
+      ThemeRenderer.drawPill(var1, var29, var11, var28, var22, ThemeRenderer.radius(7.5F, 2.5F), var26, var30, var8);
       int var31 = var26 ? -13315175 : -7035976;
-      Gfx.circle(var1, var29 + 6.5F, var24 + var22 * 0.5F, 2.1F, Col.alpha(var31, var8));
+      Gfx.circle(var1, var29 + 6.5F, var11 + var22 * 0.5F, 2.1F, Col.alpha(var31, var8));
       int var32 = var26 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextMuted();
-      Gfx.text(var1, var27, Ui.FB, var29 + 11.5F, var24 + 4.4F, 6.1F, Col.alpha(var32, var8));
-      this.hitBoxes.add(new DynamicNotchStreamScreen.HitBox(var29, var24, var28, var22, () -> {
+      Gfx.text(var1, var27, Ui.FB, var29 + 11.5F, var11 + 4.4F, 6.1F, Col.alpha(var32, var8));
+      this.hitBoxes.add(new DynamicNotchStreamScreen.HitBox(var29, var11, var28, var22, () -> {
          if (var9 != null) {
             var9.streamBridgeEnabled = !var9.streamBridgeEnabled;
             if (!var9.streamBridgeEnabled) {
@@ -412,7 +411,7 @@ public class DynamicNotchStreamScreen extends class_437 {
       }
    }
 
-   private void renderTabBar(class_332 var1, float var2, float var3, float var4, int var5, int var6, float var7, StreamBridgeManager var8) {
+   private void renderTabBar(GuiGraphics var1, float var2, float var3, float var4, int var5, int var6, float var7, StreamBridgeManager var8) {
       int var9 = TAB_LABELS.length;
       float var10 = 3.5F;
       float var11 = (var4 - var10 * (var9 - 1)) / var9;
@@ -461,7 +460,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderTikTokTab(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
    ) {
       boolean var12 = var10 != null && var10.streamTiktokLocalMode;
       BridgeStatus var13 = var11.tiktok().status();
@@ -519,7 +518,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderYouTubeTab(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
    ) {
       BridgeStatus var12 = var11.youtube().status();
       Gfx.text(var1, "YouTube Live Chat", Ui.FB, var2 + 2.0F, var3 + 4.0F, 7.6F, Col.alpha(-46261, var8));
@@ -552,7 +551,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderSaweriaTab(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
    ) {
       BridgeStatus var12 = var11.saweria().status();
       int var13 = var10 != null && var10.streamSaweriaPort >= 1024 && var10.streamSaweriaPort <= 65535 ? var10.streamSaweriaPort : 21214;
@@ -610,7 +609,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderSociaBuzzTab(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
    ) {
       BridgeStatus var12 = var11.sociaBuzz().status();
       Gfx.text(var1, "SociaBuzz Tribe Overlay", Ui.FB, var2 + 2.0F, var3 + 4.0F, 7.3F, Col.alpha(-8996822, var8));
@@ -673,7 +672,7 @@ public class DynamicNotchStreamScreen extends class_437 {
       });
    }
 
-   private void renderHudChatTab(class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10) {
+   private void renderHudChatTab(GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10) {
       Gfx.text(var1, "Gaya UI Chat Live", Ui.FB, var2 + 2.0F, var3 + 4.0F, 7.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
       boolean var11 = var10 != null && var10.streamChat3dMode;
       float var12 = 58.0F;
@@ -743,8 +742,8 @@ public class DynamicNotchStreamScreen extends class_437 {
       });
       this.drawActionPill(var1, var2 + var18 + var17, var41, var18, 20.0F, "Atur Posisi (HUD Editor)", true, false, var6, var7, var8, () -> {
          ConfigManager.save();
-         if (this.field_22787 != null) {
-            this.field_22787.method_1507(new HudEditorScreen(this));
+         if (this.minecraft != null) {
+            this.minecraft.setScreen(new HudEditorScreen(this));
          }
       });
       float var29 = var41 + 23.5F;
@@ -773,7 +772,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void renderAudioTab(
-      class_332 var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, int var6, int var7, float var8, UiTheme var9, LZConfig var10, StreamBridgeManager var11
    ) {
       boolean var12 = var10 == null || var10.streamNotifSoundEnabled;
       float var13 = StreamSoundLibrary.resolveVolume(var10);
@@ -860,13 +859,13 @@ public class DynamicNotchStreamScreen extends class_437 {
       String var38 = "Blacklist Judul !sr (" + var37 + " kata)";
       this.drawActionPill(var1, var2, var36, var4, 18.0F, var38, false, false, var6, var7, var8, () -> {
          ConfigManager.save();
-         if (this.field_22787 != null) {
-            this.field_22787.method_1507(new StreamBridgeScreen(this));
+         if (this.minecraft != null) {
+            this.minecraft.setScreen(new StreamBridgeScreen(this));
          }
       });
    }
 
-   private void drawCompactSlider(class_332 var1, float var2, float var3, float var4, String var5, String var6, float var7, boolean var8, float var9) {
+   private void drawCompactSlider(GuiGraphics var1, float var2, float var3, float var4, String var5, String var6, float var7, boolean var8, float var9) {
       Gfx.text(var1, var5, Ui.FB, var2 + 1.0F, var3, 6.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
       float var10 = Gfx.textWidth(var6, Ui.FB, 6.2F);
       Gfx.text(var1, var6, Ui.FB, var2 + var4 - var10 - 1.0F, var3, 6.2F, Col.alpha(ThemeRenderer.getAccent(), var9));
@@ -895,7 +894,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void drawTextInput(
-      class_332 var1, int var2, float var3, float var4, float var5, float var6, String var7, boolean var8, int var9, int var10, float var11
+      GuiGraphics var1, int var2, float var3, float var4, float var5, float var6, String var7, boolean var8, int var9, int var10, float var11
    ) {
       boolean var12 = this.focusedField == var2;
       boolean var13 = Ui.inside(var9, var10, var3, var4, var5, var6);
@@ -946,7 +945,18 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void drawActionPill(
-      class_332 var1, float var2, float var3, float var4, float var5, String var6, boolean var7, boolean var8, int var9, int var10, float var11, Runnable var12
+      GuiGraphics var1,
+      float var2,
+      float var3,
+      float var4,
+      float var5,
+      String var6,
+      boolean var7,
+      boolean var8,
+      int var9,
+      int var10,
+      float var11,
+      Runnable var12
    ) {
       boolean var13 = Ui.inside(var9, var10, var2, var3, var4, var5);
       float var14 = ThemeRenderer.radius(var5 * 0.48F, 2.5F);
@@ -974,7 +984,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    }
 
    private void drawTogglePill(
-      class_332 var1, float var2, float var3, float var4, float var5, String var6, boolean var7, int var8, int var9, float var10, Runnable var11
+      GuiGraphics var1, float var2, float var3, float var4, float var5, String var6, boolean var7, int var8, int var9, float var10, Runnable var11
    ) {
       boolean var12 = Ui.inside(var8, var9, var2, var3, var4, var5);
       float var13 = ThemeRenderer.radius(var5 * 0.48F, 2.5F);
@@ -987,7 +997,7 @@ public class DynamicNotchStreamScreen extends class_437 {
       this.hitBoxes.add(new DynamicNotchStreamScreen.HitBox(var2, var3, var4, var5, var11));
    }
 
-   private void drawStatusPill(class_332 var1, float var2, float var3, BridgeStatus var4, float var5) {
+   private void drawStatusPill(GuiGraphics var1, float var2, float var3, BridgeStatus var4, float var5) {
       int var6 = statusColor(var4);
       float var7 = Gfx.textWidth(var4.label, Ui.FB, 5.8F) + 12.0F;
       float var8 = var2 - var7;
@@ -1154,9 +1164,9 @@ public class DynamicNotchStreamScreen extends class_437 {
 
    private static String clipboardGet() {
       try {
-         class_310 var0 = class_310.method_1551();
-         if (var0 != null && var0.field_1774 != null) {
-            String var1 = var0.field_1774.method_1460();
+         Minecraft var0 = Minecraft.getInstance();
+         if (var0 != null && var0.keyboardHandler != null) {
+            String var1 = var0.keyboardHandler.getClipboard();
             return var1 == null ? "" : var1.trim().replaceAll("[\\r\\n]+", "");
          }
       } catch (Throwable var2) {
@@ -1167,101 +1177,95 @@ public class DynamicNotchStreamScreen extends class_437 {
 
    private static void clipboardSet(String var0) {
       try {
-         class_310 var1 = class_310.method_1551();
-         if (var1 != null && var1.field_1774 != null) {
-            var1.field_1774.method_1455(var0 == null ? "" : var0);
+         Minecraft var1 = Minecraft.getInstance();
+         if (var1 != null && var1.keyboardHandler != null) {
+            var1.keyboardHandler.setClipboard(var0 == null ? "" : var0);
          }
       } catch (Throwable var2) {
       }
    }
 
-   public boolean method_25402(class_11909 var1, boolean var2) {
-      if (var1 != null && var1.method_74245() == 0) {
-         double var3 = var1.comp_4798();
-         double var5 = var1.comp_4799();
+   public boolean mouseClicked(MouseButtonEvent var1, boolean var2) {
+      if (var1 != null && var1.button() == 0) {
+         double var3 = var1.x();
+         double var5 = var1.y();
          if (this.durSliderW > 1.0F && Ui.inside(var3, var5, this.durSliderX - 4.0F, this.durSliderY, this.durSliderW + 8.0F, this.durSliderH)) {
             this.draggingDurationSlider = true;
             this.applyDurationDrag(var3);
             UiSounds.play(UiSounds.SLIDER, 1.0F);
             return true;
-         }
-
-         if (this.opSliderW > 1.0F && Ui.inside(var3, var5, this.opSliderX - 4.0F, this.opSliderY, this.opSliderW + 8.0F, this.opSliderH)) {
+         } else if (this.opSliderW > 1.0F && Ui.inside(var3, var5, this.opSliderX - 4.0F, this.opSliderY, this.opSliderW + 8.0F, this.opSliderH)) {
             this.draggingOpacitySlider = true;
             this.applyOpacityDrag(var3);
             UiSounds.play(UiSounds.SLIDER, 1.0F);
             return true;
-         }
-
-         if (this.volSliderW > 1.0F && Ui.inside(var3, var5, this.volSliderX - 4.0F, this.volSliderY, this.volSliderW + 8.0F, this.volSliderH)) {
+         } else if (this.volSliderW > 1.0F && Ui.inside(var3, var5, this.volSliderX - 4.0F, this.volSliderY, this.volSliderW + 8.0F, this.volSliderH)) {
             this.draggingVolumeSlider = true;
             this.applyVolumeDrag(var3);
             UiSounds.play(UiSounds.SLIDER, 1.0F);
             return true;
-         }
+         } else if (!Ui.inside(var3, var5, this.panelX - 4.0F, Math.max(0.0F, this.panelY - 4.0F), this.panelW + 8.0F, this.panelH + 8.0F)) {
+            this.onClose();
+            return true;
+         } else {
+            int var7 = this.focusedField;
+            this.focusedField = 0;
+            boolean var8 = false;
 
-         if (!Ui.inside(var3, var5, this.panelX - 4.0F, Math.max(0.0F, this.panelY - 4.0F), this.panelW + 8.0F, this.panelH + 8.0F)) {
-            this.method_25419();
+            for (int var9 = this.hitBoxes.size() - 1; var9 >= 0; var9--) {
+               DynamicNotchStreamScreen.HitBox var10 = this.hitBoxes.get(var9);
+               if (Ui.inside(var3, var5, var10.x, var10.y, var10.w, var10.h)) {
+                  var8 = true;
+                  UiSounds.play(UiSounds.CLICK, 1.08F);
+                  var10.action.run();
+                  break;
+               }
+            }
+
+            if (!var8 && var7 != 0) {
+               this.selectAll = false;
+            }
+
             return true;
          }
-
-         int var7 = this.focusedField;
-         this.focusedField = 0;
-         boolean var8 = false;
-
-         for (int var9 = this.hitBoxes.size() - 1; var9 >= 0; var9--) {
-            DynamicNotchStreamScreen.HitBox var10 = this.hitBoxes.get(var9);
-            if (Ui.inside(var3, var5, var10.x, var10.y, var10.w, var10.h)) {
-               var8 = true;
-               UiSounds.play(UiSounds.CLICK, 1.08F);
-               var10.action.run();
-               break;
-            }
-         }
-
-         if (!var8 && var7 != 0) {
-            this.selectAll = false;
-         }
-
-         return true;
       } else {
-         return super.method_25402(var1, var2);
+         return super.mouseClicked(var1, var2);
       }
    }
 
-   public boolean method_25403(class_11909 var1, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
       if (var1 == null) {
          return false;
       } else if (this.draggingDurationSlider) {
-         this.applyDurationDrag(var1.comp_4798());
+         this.applyDurationDrag(var1.x());
          return true;
       } else if (this.draggingOpacitySlider) {
-         this.applyOpacityDrag(var1.comp_4798());
+         this.applyOpacityDrag(var1.x());
          return true;
       } else if (this.draggingVolumeSlider) {
-         this.applyVolumeDrag(var1.comp_4798());
+         this.applyVolumeDrag(var1.x());
          return true;
       } else {
-         return super.method_25403(var1, var2, var4);
+         return super.mouseDragged(var1, var2, var4);
       }
    }
 
-   public boolean method_25406(class_11909 var1) {
+   public boolean mouseReleased(MouseButtonEvent var1) {
       if (!this.draggingDurationSlider && !this.draggingOpacitySlider && !this.draggingVolumeSlider) {
-         return super.method_25406(var1);
+         return super.mouseReleased(var1);
+      } else {
+         this.draggingDurationSlider = false;
+         this.draggingOpacitySlider = false;
+         this.draggingVolumeSlider = false;
+         ConfigManager.save();
+         return true;
       }
-
-      this.draggingDurationSlider = false;
-      this.draggingOpacitySlider = false;
-      this.draggingVolumeSlider = false;
-      ConfigManager.save();
-      return true;
    }
 
    private void applyDurationDrag(double var1) {
       LZConfig var3 = ConfigManager.get();
       if (var3 != null && !(this.durSliderW <= 1.0F)) {
-         float var4 = (float)((var1 - this.durSliderX) / Math.max(1.0, this.durSliderW));
+         float var4 = (float)((var1 - this.durSliderX) / Math.max(1.0, (double)this.durSliderW));
          var4 = Math.max(0.0F, Math.min(1.0F, var4));
          int var5 = 15 + Math.round(var4 * 165.0F / 5.0F) * 5;
          var3.streamChatDurationSec = Math.max(15, Math.min(180, var5));
@@ -1271,7 +1275,7 @@ public class DynamicNotchStreamScreen extends class_437 {
    private void applyOpacityDrag(double var1) {
       LZConfig var3 = ConfigManager.get();
       if (var3 != null && !(this.opSliderW <= 1.0F)) {
-         float var4 = (float)((var1 - this.opSliderX) / Math.max(1.0, this.opSliderW));
+         float var4 = (float)((var1 - this.opSliderX) / Math.max(1.0, (double)this.opSliderW));
          var4 = Math.max(0.0F, Math.min(1.0F, var4));
          float var5 = 0.25F + var4 * 0.75F;
          var3.streamHudOpacity = Math.max(0.25F, Math.min(1.0F, Math.round(var5 * 20.0F) / 20.0F));
@@ -1281,95 +1285,89 @@ public class DynamicNotchStreamScreen extends class_437 {
    private void applyVolumeDrag(double var1) {
       LZConfig var3 = ConfigManager.get();
       if (var3 != null && !(this.volSliderW <= 1.0F)) {
-         float var4 = (float)((var1 - this.volSliderX) / Math.max(1.0, this.volSliderW));
+         float var4 = (float)((var1 - this.volSliderX) / Math.max(1.0, (double)this.volSliderW));
          var4 = Math.max(0.0F, Math.min(1.0F, var4));
          var3.streamNotifSoundVolume = Math.round(var4 * 20.0F) / 20.0F;
       }
    }
 
-   public boolean method_25404(class_11908 var1) {
+   public boolean keyPressed(KeyEvent var1) {
       if (var1 == null) {
          return false;
-      }
-
-      int var2 = var1.comp_4795();
-      boolean var3 = (var1.comp_4797() & 10) != 0;
-      if (this.focusedField != 0) {
-         String var4 = this.getFieldValue(this.focusedField);
-         if (var3 && var2 == 65) {
-            this.selectAll = true;
-            return true;
-         }
-
-         if (!var3 || var2 != 67 && var2 != 88) {
-            if (var3 && var2 == 86) {
-               String var5 = clipboardGet();
-               String var6 = (this.selectAll ? "" : var4) + var5;
-               this.setFieldValue(this.focusedField, var6);
-               this.selectAll = false;
-               ConfigManager.save();
+      } else {
+         int var2 = var1.key();
+         boolean var3 = (var1.modifiers() & 10) != 0;
+         if (this.focusedField != 0) {
+            String var4 = this.getFieldValue(this.focusedField);
+            if (var3 && var2 == 65) {
+               this.selectAll = true;
                return true;
-            }
+            } else if (!var3 || var2 != 67 && var2 != 88) {
+               if (var3 && var2 == 86) {
+                  String var5 = clipboardGet();
+                  String var6 = (this.selectAll ? "" : var4) + var5;
+                  this.setFieldValue(this.focusedField, var6);
+                  this.selectAll = false;
+                  ConfigManager.save();
+                  return true;
+               } else if (var2 != 259 && var2 != 261) {
+                  if (var2 == 257) {
+                     switch (this.focusedField) {
+                        case 1:
+                           this.connectTikTokFromField();
+                           break;
+                        case 2:
+                           this.connectYouTubeFromField();
+                           break;
+                        case 3:
+                           this.connectSaweriaFromField();
+                           break;
+                        case 4:
+                           this.connectSociaBuzzFromField();
+                     }
 
-            if (var2 != 259 && var2 != 261) {
-               if (var2 == 257) {
-                  switch (this.focusedField) {
-                     case 1:
-                        this.connectTikTokFromField();
-                        break;
-                     case 2:
-                        this.connectYouTubeFromField();
-                        break;
-                     case 3:
-                        this.connectSaweriaFromField();
-                        break;
-                     case 4:
-                        this.connectSociaBuzzFromField();
+                     this.focusedField = 0;
+                     this.selectAll = false;
+                     return true;
+                  } else if (var2 == 256) {
+                     this.focusedField = 0;
+                     this.selectAll = false;
+                     return true;
+                  } else {
+                     return true;
+                  }
+               } else {
+                  if (this.selectAll || var3) {
+                     this.setFieldValue(this.focusedField, "");
+                  } else if (!var4.isEmpty()) {
+                     this.setFieldValue(this.focusedField, var4.substring(0, var4.length() - 1));
                   }
 
-                  this.focusedField = 0;
                   this.selectAll = false;
-                  return true;
-               } else if (var2 == 256) {
-                  this.focusedField = 0;
-                  this.selectAll = false;
-                  return true;
-               } else {
+                  ConfigManager.save();
                   return true;
                }
             } else {
-               if (this.selectAll || var3) {
+               clipboardSet(var4);
+               if (var2 == 88) {
                   this.setFieldValue(this.focusedField, "");
-               } else if (!var4.isEmpty()) {
-                  this.setFieldValue(this.focusedField, var4.substring(0, var4.length() - 1));
+                  this.selectAll = false;
                }
 
-               this.selectAll = false;
-               ConfigManager.save();
                return true;
             }
+         } else if (var2 != 256 && (Keys.toggleStreamOverlay == null || !Keys.toggleStreamOverlay.matches(var1))) {
+            return super.keyPressed(var1);
          } else {
-            clipboardSet(var4);
-            if (var2 == 88) {
-               this.setFieldValue(this.focusedField, "");
-               this.selectAll = false;
-            }
-
+            this.onClose();
             return true;
          }
-      } else {
-         if (var2 != 256 && (Keys.toggleStreamOverlay == null || !Keys.toggleStreamOverlay.method_1417(var1))) {
-            return super.method_25404(var1);
-         }
-
-         this.method_25419();
-         return true;
       }
    }
 
-   public boolean method_25400(class_11905 var1) {
+   public boolean charTyped(CharacterEvent var1) {
       if (this.focusedField != 0 && var1 != null) {
-         String var2 = var1.method_74226();
+         String var2 = var1.codepointAsString();
          if (var2 != null && !var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
             String var3 = this.selectAll ? "" : this.getFieldValue(this.focusedField);
             this.selectAll = false;
@@ -1384,11 +1382,11 @@ public class DynamicNotchStreamScreen extends class_437 {
             return true;
          }
       } else {
-         return super.method_25400(var1);
+         return super.charTyped(var1);
       }
    }
 
-   public void method_25419() {
+   public void onClose() {
       if (!this.closing) {
          ConfigManager.save();
          this.closing = true;

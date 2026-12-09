@@ -4,10 +4,10 @@ import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.render.Themes;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.class_1661;
-import net.minecraft.class_1799;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 public final class GlassHotbar {
    private static final Anim sel = new Anim(0.0, 22.0);
@@ -17,8 +17,8 @@ public final class GlassHotbar {
 
    public static HudElement wrap(HudElement original) {
       return (g, delta) -> {
-         class_310 mc = class_310.method_1551();
-         if (ConfigManager.get().enabled && ConfigManager.get().customHotbar && mc.field_1724 != null && !mc.field_1724.method_7325()) {
+         Minecraft mc = Minecraft.getInstance();
+         if (ConfigManager.get().enabled && ConfigManager.get().customHotbar && mc.player != null && !mc.player.isSpectator()) {
             render(g, mc);
          } else {
             original.render(g, delta);
@@ -26,7 +26,7 @@ public final class GlassHotbar {
       };
    }
 
-   private static void render(class_332 g, class_310 mc) {
+   private static void render(GuiGraphics g, Minecraft mc) {
       float old = Gfx.alpha;
       Gfx.alpha = 1.0F;
       LZConfig lc = ConfigManager.get();
@@ -34,12 +34,12 @@ public final class GlassHotbar {
       int barRgb = lc.hotbarBarColor != 0 ? Gfx_dark(lc.hotbarBarColor) : 1183260;
       int w = 182;
       int h = 22;
-      int x = g.method_51421() / 2 - w / 2;
-      int y = g.method_51443() - h - 1;
-      class_1661 inv = mc.field_1724.method_31548();
+      int x = g.guiWidth() / 2 - w / 2;
+      int y = g.guiHeight() - h - 1;
+      Inventory inv = mc.player.getInventory();
       Gfx.round(g, x, y, w, h, 6, barRgb, 0.72F);
       Gfx.round(g, x, y, w, 1, 1, 16777215, 0.07F);
-      int selected = inv.method_67532();
+      int selected = inv.getSelectedSlot();
       float sx = sel.target(selected).get();
       int slotX = x + 1 + Math.round(sx * 20.0F);
       Gfx.glow(g, slotX, y + 1, 20, 20, 5, acc, 0.9F, 4);
@@ -47,21 +47,21 @@ public final class GlassHotbar {
       outline(g, slotX, y + 1, 20, 20, acc);
 
       for (int i = 0; i < 9; i++) {
-         class_1799 st = inv.method_5438(i);
-         if (!st.method_7960()) {
+         ItemStack st = inv.getItem(i);
+         if (!st.isEmpty()) {
             int ix = x + 3 + i * 20;
             int iy = y + 3;
-            g.method_51427(st, ix, iy);
-            g.method_51431(mc.field_1772, st, ix, iy);
+            g.renderItem(st, ix, iy);
+            g.renderItemDecorations(mc.font, st, ix, iy);
          }
       }
 
-      class_1799 off = mc.field_1724.method_6079();
-      if (!off.method_7960()) {
+      ItemStack off = mc.player.getOffhandItem();
+      if (!off.isEmpty()) {
          int ox = x - 26;
          Gfx.round(g, ox, y, 22, 22, 6, barRgb, 0.72F);
-         g.method_51427(off, ox + 3, y + 3);
-         g.method_51431(mc.field_1772, off, ox + 3, y + 3);
+         g.renderItem(off, ox + 3, y + 3);
+         g.renderItemDecorations(mc.font, off, ox + 3, y + 3);
       }
 
       Gfx.alpha = old;
@@ -74,7 +74,7 @@ public final class GlassHotbar {
       return r << 16 | gg << 8 | b;
    }
 
-   private static void outline(class_332 g, int x, int y, int w, int h, int col) {
+   private static void outline(GuiGraphics g, int x, int y, int w, int h, int col) {
       Gfx.rect(g, x + 3, y, w - 6, 1, col, 0.95F);
       Gfx.rect(g, x + 3, y + h - 1, w - 6, 1, col, 0.95F);
       Gfx.rect(g, x, y + 3, 1, h - 6, col, 0.95F);

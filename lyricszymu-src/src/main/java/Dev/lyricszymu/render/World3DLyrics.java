@@ -7,23 +7,23 @@ import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.NativeAudioPlayer;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_3959;
-import net.minecraft.class_3965;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_239.class_240;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_3959.class_242;
-import net.minecraft.class_3959.class_3960;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.HitResult.Type;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -51,8 +51,8 @@ public final class World3DLyrics {
    private static final Matrix4f LINE_MAT = new Matrix4f();
    private static final Matrix4f WORD_MAT = new Matrix4f();
    private static final Matrix4f DRAW_MAT = new Matrix4f();
-   private static class_5250 wispEmber;
-   private static class_5250 wispSnow;
+   private static MutableComponent wispEmber;
+   private static MutableComponent wispSnow;
 
    private World3DLyrics() {
    }
@@ -201,18 +201,18 @@ public final class World3DLyrics {
       }
    }
 
-   public static void renderWorld(class_4587 var0, class_4597 var1) {
+   public static void renderWorld(PoseStack var0, MultiBufferSource var1) {
       LZConfig var3 = ConfigManager.get();
       if (var3.enabled && var3.lyricsShown() && !Hud.hideForScreenshot && !activeLines.isEmpty() && !(pauseFade < 0.01F)) {
-         class_310 var4 = class_310.method_1551();
-         if (var4.field_1687 != null && var4.field_1724 != null) {
+         Minecraft var4 = Minecraft.getInstance();
+         if (var4.level != null && var4.player != null) {
             if (var1 == null) {
-               var1 = var4.method_22940().method_23000();
+               var1 = var4.renderBuffers().bufferSource();
             }
 
-            class_4184 var5 = var4.field_1773.method_19418();
-            class_243 var6 = var5.method_71156();
-            class_327 var7 = var4.field_1772;
+            Camera var5 = var4.gameRenderer.getMainCamera();
+            Vec3 var6 = var5.position();
+            Font var7 = var4.font;
             if (var7 != null) {
                long var8 = MediaManager.get().position();
                double var10 = System.nanoTime() / 1000000L / 1000.0;
@@ -231,7 +231,7 @@ public final class World3DLyrics {
                      var2 = Col.brighten(var2, Math.min(0.3F, Hud.beat * 0.22F));
                   }
 
-                  Matrix4f var18 = var0.method_23760().method_23761();
+                  Matrix4f var18 = var0.last().pose();
                   int var19 = activeLines.size();
 
                   for (int var20 = 0; var20 < var19; var20++) {
@@ -253,9 +253,9 @@ public final class World3DLyrics {
 
                      float var63;
                      if (!((var63 = var13 * var25) < 0.02F)) {
-                        double var64 = var6.field_1352 - var24.ax;
-                        double var30 = var6.field_1351 - var24.ay;
-                        double var32 = var6.field_1350 - var24.az;
+                        double var64 = var6.x - var24.ax;
+                        double var30 = var6.y - var24.ay;
+                        double var32 = var6.z - var24.az;
                         float var21;
                         float var22;
                         if (var3.world3dFollowCamera) {
@@ -275,9 +275,7 @@ public final class World3DLyrics {
 
                         BILLBOARD_Q.rotationYXZ(var22, var21, 0.0F);
                         LINE_MAT.set(var18);
-                        LINE_MAT.translate(
-                           (float)(var24.ax - var6.field_1352), (float)(var24.ay - var6.field_1351) + var26, (float)(var24.az - var6.field_1350)
-                        );
+                        LINE_MAT.translate((float)(var24.ax - var6.x), (float)(var24.ay - var6.y) + var26, (float)(var24.az - var6.z));
                         LINE_MAT.rotate(BILLBOARD_Q);
                         boolean var66 = (var3.world3dFoxWisps || var14 == LZConfig.WorldLyricColorMode.FOX_AMBER) && !Gfx.isUltraPerf();
                         if (var66 && var63 >= 0.05F) {
@@ -299,8 +297,8 @@ public final class World3DLyrics {
                                  DRAW_MAT.set(LINE_MAT);
                                  DRAW_MAT.translate(var42, var43, var44);
                                  DRAW_MAT.scale(var36, -var36, var36);
-                                 class_5250 var48 = (var38 & 1) == 0 ? wispEmber : wispSnow;
-                                 var7.method_27522(var48, -2.5F, -4.0F, var47, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                 MutableComponent var48 = (var38 & 1) == 0 ? wispEmber : wispSnow;
+                                 var7.drawInBatch(var48, -2.5F, -4.0F, var47, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                               }
                            }
                         }
@@ -342,19 +340,19 @@ public final class World3DLyrics {
                                  float var52 = -var24.wordRawW[var80] * 0.5F + var24.charRelX[var72];
                                  float var53 = -var24.fontH * 0.5F + var24.fontH * var24.yShift;
                                  float var54 = var24.fontH * 0.068F;
-                                 class_5250 var55 = var24.charTexts[var72];
+                                 MutableComponent var55 = var24.charTexts[var72];
                                  int var56 = Col.alpha(-15726568, var79 * 0.85F);
                                  if (var56 >>> 24 >= 24) {
                                     DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.18F);
-                                    var7.method_27522(
+                                    var7.drawInBatch(
                                        var55,
                                        var52 + var54 * 1.15F,
                                        var53 + var54 * 1.25F,
                                        var56,
                                        false,
                                        DRAW_MAT,
-                                       (class_4597)var1,
-                                       class_6415.field_33993,
+                                       (MultiBufferSource)var1,
+                                       DisplayMode.NORMAL,
                                        0,
                                        15728880
                                     );
@@ -370,15 +368,15 @@ public final class World3DLyrics {
                                     int var75;
                                     if ((var75 = Col.alpha(var57 = Col.hsv(var58, 0.88F, 1.0F), var79 * 0.55F)) >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 - var54 * 0.45F,
                                           var53 - var54 * 0.45F,
                                           var75,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
@@ -387,35 +385,35 @@ public final class World3DLyrics {
                                     int var73;
                                     if ((var73 = Col.alpha(var57, var79)) >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT);
-                                       var7.method_27522(var55, var52, var53, var73, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       var7.drawInBatch(var55, var52, var53, var73, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                                     }
                                  } else if (var14 == LZConfig.WorldLyricColorMode.NEON_BLINK) {
                                     float var82 = neonBlinkMultiplier(var10, var72);
                                     int var86 = Col.alpha(var2, var79 * 0.42F * var82);
                                     if (var86 >>> 24 >= 20) {
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.09F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 - var54 * 0.65F,
                                           var53 - var54 * 0.65F,
                                           var86,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 + var54 * 0.65F,
                                           var53 + var54 * 0.65F,
                                           var86,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
@@ -424,7 +422,7 @@ public final class World3DLyrics {
                                     int var74;
                                     if ((var74 = Col.alpha(Col.lerp(var2, -1, 0.45F * var82), var79 * (0.28F + 0.72F * var82))) >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT);
-                                       var7.method_27522(var55, var52, var53, var74, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       var7.drawInBatch(var55, var52, var53, var74, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                                     }
                                  } else if (var14 == LZConfig.WorldLyricColorMode.NEON_PULSE) {
                                     float var87 = 0.5F + 0.5F * (float)Math.sin(var10 * 2.8 - var72 * 0.08);
@@ -432,28 +430,28 @@ public final class World3DLyrics {
                                     int var76 = Col.alpha(var2, var79 * 0.46F * var59);
                                     if (var76 >>> 24 >= 20) {
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.09F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 - var54 * 0.6F,
                                           var53 - var54 * 0.6F,
                                           var76,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 + var54 * 0.6F,
                                           var53 + var54 * 0.6F,
                                           var76,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
@@ -462,7 +460,7 @@ public final class World3DLyrics {
                                     int var83;
                                     if ((var83 = Col.alpha(Col.lerp(var2, -1, 0.38F * var87), var79 * var59)) >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT);
-                                       var7.method_27522(var55, var52, var53, var83, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       var7.drawInBatch(var55, var52, var53, var83, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                                     }
                                  } else if (var14 == LZConfig.WorldLyricColorMode.FOX_AMBER) {
                                     float var84 = Math.max(NativeAudioPlayer.get().liveAmplitude(), NativeAudioPlayer.get().liveBass());
@@ -473,28 +471,28 @@ public final class World3DLyrics {
                                     if (var61 >>> 24 >= 20) {
                                        float var62 = 0.65F + 0.45F * var88;
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.09F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 - var54 * var62,
                                           var53 - var54 * var62,
                                           var61,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 + var54 * var62,
                                           var53 + var54 * var62,
                                           var61,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
@@ -503,34 +501,34 @@ public final class World3DLyrics {
                                     int var90 = Col.alpha(var60, var79);
                                     if (var90 >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT);
-                                       var7.method_27522(var55, var52, var53, var90, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       var7.drawInBatch(var55, var52, var53, var90, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                                     }
                                  } else {
                                     int var85 = Col.alpha(var16, var79 * 0.88F);
                                     if (var85 >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.09F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 - var54 * 0.55F,
                                           var53 - var54 * 0.55F,
                                           var85,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
                                        DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.08F);
-                                       var7.method_27522(
+                                       var7.drawInBatch(
                                           var55,
                                           var52 + var54 * 0.7F,
                                           var53 + var54 * 0.75F,
                                           var85,
                                           false,
                                           DRAW_MAT,
-                                          (class_4597)var1,
-                                          class_6415.field_33993,
+                                          (MultiBufferSource)var1,
+                                          DisplayMode.NORMAL,
                                           0,
                                           15728880
                                        );
@@ -539,7 +537,7 @@ public final class World3DLyrics {
                                     int var41;
                                     if ((var41 = Col.alpha(-1, var79)) >>> 24 >= 24) {
                                        DRAW_MAT.set(WORD_MAT);
-                                       var7.method_27522(var55, var52, var53, var41, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       var7.drawInBatch(var55, var52, var53, var41, false, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880);
                                     }
                                  }
                               }
@@ -548,8 +546,8 @@ public final class World3DLyrics {
                      }
                   }
 
-                  if (var1 instanceof class_4598) {
-                     ((class_4598)var1).method_22993();
+                  if (var1 instanceof BufferSource) {
+                     ((BufferSource)var1).endBatch();
                   }
                }
             }
@@ -558,15 +556,15 @@ public final class World3DLyrics {
    }
 
    static World3DLyrics.SpatialLine createSpatialLine(Lyrics.Line var0, LZConfig var1, long var2) {
-      class_310 var6 = class_310.method_1551();
+      Minecraft var6 = Minecraft.getInstance();
       double var7 = Proj.cx;
       double var9 = Proj.cy - 1.62;
       double var11 = Proj.cz;
-      if (var6 != null && var6.field_1724 != null) {
-         class_243 var13 = var6.field_1724.method_30950(1.0F);
-         var7 = var13.field_1352;
-         var9 = var13.field_1351;
-         var11 = var13.field_1350;
+      if (var6 != null && var6.player != null) {
+         Vec3 var13 = var6.player.getPosition(1.0F);
+         var7 = var13.x;
+         var9 = var13.y;
+         var11 = var13.z;
       }
 
       long var42 = var0.index * 7919L + var2 * 104729L;
@@ -584,10 +582,9 @@ public final class World3DLyrics {
       double var23 = -Math.sin(var21);
       double var25 = Math.cos(var21);
       double var27 = -var25;
-      double var29 = var23;
       double var31 = var1.randomPosition ? (var17 - 0.5) * 0.55 : 0.0;
       double var33 = var9 + 1.85 + var16 * 0.6;
-      if (var6 != null && var6.field_1687 != null && var6.field_1724 != null) {
+      if (var6 != null && var6.level != null && var6.player != null) {
          double var35 = rayClearance(var6, var7, var33, var11, var23, var25, var18 + 0.5);
          if (var35 < var18 + 0.25) {
             var18 = Math.max(2.0, var35 - 0.45);
@@ -595,20 +592,20 @@ public final class World3DLyrics {
       }
 
       double var4 = var7 + var23 * var18 + var27 * var31;
-      double var44 = var11 + var25 * var18 + var29 * var31;
+      double var44 = var11 + var25 * var18 + var23 * var31;
       double var37 = var7 - var4;
       double var39 = var11 - var44;
       float var41 = Math.abs(var37) < 1.0E-4 && Math.abs(var39) < 1.0E-4 ? (float)(var21 + Math.PI) : (float)Math.atan2(var37, var39);
       return new World3DLyrics.SpatialLine(var0, var1, var4, var33, var44, var41, 0.0F);
    }
 
-   private static double rayClearance(class_310 var0, double var1, double var3, double var5, double var7, double var9, double var11) {
+   private static double rayClearance(Minecraft var0, double var1, double var3, double var5, double var7, double var9, double var11) {
       try {
-         class_243 var13 = new class_243(var1, var3, var5);
-         class_243 var14 = new class_243(var1 + var7 * var11, var3, var5 + var9 * var11);
-         class_3965 var15 = var0.field_1687.method_17742(new class_3959(var13, var14, class_3960.field_23142, class_242.field_1348, var0.field_1724));
-         if (var15 != null && var15.method_17783() == class_240.field_1332) {
-            return var15.method_17784().method_1022(var13);
+         Vec3 var13 = new Vec3(var1, var3, var5);
+         Vec3 var14 = new Vec3(var1 + var7 * var11, var3, var5 + var9 * var11);
+         BlockHitResult var15 = var0.level.clip(new ClipContext(var13, var14, Block.VISUAL, Fluid.NONE, var0.player));
+         if (var15 != null && var15.getType() == Type.BLOCK) {
+            return var15.getLocation().distanceTo(var13);
          }
       } catch (Throwable var16) {
       }
@@ -634,34 +631,34 @@ public final class World3DLyrics {
 
       if (var2 == 0) {
          return -37177;
-      }
+      } else {
+         float[] var8 = Col.toHsv(var2);
+         if (var8[1] < 0.2F) {
+            return -37177;
+         } else {
+            if (var8[2] < 0.7F) {
+               var2 = Col.brighten(var2, 0.4F);
+            }
 
-      float[] var8 = Col.toHsv(var2);
-      if (var8[1] < 0.2F) {
-         return -37177;
+            return var2 | 0xFF000000;
+         }
       }
-
-      if (var8[2] < 0.7F) {
-         var2 = Col.brighten(var2, 0.4F);
-      }
-
-      return var2 | 0xFF000000;
    }
 
    private static boolean isQuiet(Lyrics var0, Lyrics.Line var1, long var2) {
       if (var1 != null && var1.index >= 0 && var2 <= var1.end + 1200L) {
          return false;
-      }
-
-      if (var0 != null) {
-         for (Lyrics.Line var5 : var0.lines) {
-            if (var5.start > var2) {
-               return var5.start - var2 > 2600L;
+      } else {
+         if (var0 != null) {
+            for (Lyrics.Line var5 : var0.lines) {
+               if (var5.start > var2) {
+                  return var5.start - var2 > 2600L;
+               }
             }
          }
-      }
 
-      return true;
+         return true;
+      }
    }
 
    private static Lyrics.Line getNoteLine(long var0) {
@@ -689,14 +686,14 @@ public final class World3DLyrics {
       final long lineEnd;
       final float popDurationMs;
       final int wordCount;
-      final class_5250[] wordTexts;
+      final MutableComponent[] wordTexts;
       final float[] wordRawW;
       final float[] wordScale;
       final float[] wordX;
       final float[] wordY;
       final long[] revealAt;
       final int charCount;
-      final class_5250[] charTexts;
+      final MutableComponent[] charTexts;
       final int[] charWordIdx;
       final float[] charRelX;
       final long[] charRevealAt;
@@ -719,14 +716,14 @@ public final class World3DLyrics {
          this.em = 0.25F * Math.max(0.4F, Math.min(2.5F, var2.lyricsScale));
          int var14;
          this.wordCount = var14 = var1.words.size();
-         this.wordTexts = new class_5250[var14];
+         this.wordTexts = new MutableComponent[var14];
          this.wordRawW = new float[var14];
          this.wordScale = new float[var14];
          this.wordX = new float[var14];
          this.wordY = new float[var14];
          this.revealAt = new long[var14];
-         class_310 var20 = class_310.method_1551();
-         class_327 var21 = var20 != null ? var20.field_1772 : null;
+         Minecraft var20 = Minecraft.getInstance();
+         Font var21 = var20 != null ? var20.font : null;
          float var22 = Math.max(0.24F, var21 != null ? Fonts.unitWidth(" ", var19, var21) : 0.32F);
          float var23 = var22 * this.em;
          boolean var24 = Fonts.isRtl(var1.text);
@@ -835,7 +832,7 @@ public final class World3DLyrics {
 
          if (var24) {
             this.charCount = var14;
-            this.charTexts = new class_5250[var14];
+            this.charTexts = new MutableComponent[var14];
             this.charWordIdx = new int[var14];
             this.charRelX = new float[var14];
             this.charRevealAt = new long[var14];
@@ -847,7 +844,7 @@ public final class World3DLyrics {
                this.charRevealAt[var52] = this.revealAt[var52];
             }
          } else {
-            byte var57 = 0;
+            int var57 = 0;
 
             for (int var53 = 0; var53 < var14; var53++) {
                String var60 = var26[var53];
@@ -855,7 +852,7 @@ public final class World3DLyrics {
             }
 
             this.charCount = var57;
-            this.charTexts = new class_5250[var57];
+            this.charTexts = new MutableComponent[var57];
             this.charWordIdx = new int[var57];
             this.charRelX = new float[var57];
             this.charRevealAt = new long[var57];

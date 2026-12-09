@@ -8,24 +8,24 @@ import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.Track;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Map.Entry;
-import net.minecraft.class_124;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_2583;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_4184;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -44,9 +44,9 @@ public final class SparkleDriftLyrics {
    private static final float[] SLOT_DEPTH = new float[]{0.0F, 0.14F, -0.08F, 0.1F};
    private static final float[] SLOT_ROLL_DEG = new float[]{-2.2F, 2.5F, -1.8F, 2.3F};
    private static final float[] SLOT_INWARD_YAW_DEG = new float[]{-7.5F, 7.5F, -7.0F, 7.0F};
-   private static final class_5250 STAR_GLYPH = class_2561.method_43470("\u2726").method_27692(class_124.field_1067);
-   private static final class_5250 PLUS_GLYPH = class_2561.method_43470("+").method_27692(class_124.field_1067);
-   private static final Map<String, Map<String, class_5250>> BI_TEXT_CACHE = new HashMap<>(8);
+   private static final MutableComponent STAR_GLYPH = Component.literal("\u2726").withStyle(ChatFormatting.BOLD);
+   private static final MutableComponent PLUS_GLYPH = Component.literal("+").withStyle(ChatFormatting.BOLD);
+   private static final Map<String, Map<String, MutableComponent>> BI_TEXT_CACHE = new HashMap<>(8);
    private static final Map<String, Map<String, Float>> BI_WIDTH_CACHE = new HashMap<>(8);
    private static final SparkleDriftLyrics.DriftLine[] LINE_POOL = new SparkleDriftLyrics.DriftLine[3];
    private static final SparkleDriftLyrics.DriftLine[] ORDERED_LINES = new SparkleDriftLyrics.DriftLine[3];
@@ -70,8 +70,8 @@ public final class SparkleDriftLyrics {
    private static String introTrackKey = "";
    private static String introTitleRaw = "";
    private static String introArtistRaw = "";
-   private static class_5250 introTitleText = null;
-   private static class_5250 introArtistText = null;
+   private static MutableComponent introTitleText = null;
+   private static MutableComponent introArtistText = null;
    private static float introTitleW = 0.0F;
    private static float introArtistW = 0.0F;
    private static float introFontH = 16.0F;
@@ -136,7 +136,7 @@ public final class SparkleDriftLyrics {
       };
    }
 
-   private static class_5250 boldItalicText(String var0, String var1) {
+   private static MutableComponent boldItalicText(String var0, String var1) {
       if (var0 == null) {
          var0 = "";
       }
@@ -145,7 +145,7 @@ public final class SparkleDriftLyrics {
       synchronized (BI_TEXT_CACHE) {
          Map var4 = BI_TEXT_CACHE.get(var2);
          if (var4 != null) {
-            class_5250 var5 = (class_5250)var4.get(var0);
+            MutableComponent var5 = (MutableComponent)var4.get(var0);
             if (var5 != null) {
                return var5;
             }
@@ -154,14 +154,14 @@ public final class SparkleDriftLyrics {
             BI_TEXT_CACHE.put(var2, var4);
          }
 
-         class_2583 var9 = Fonts.style(var1);
-         class_5250 var6 = class_2561.method_43470(var0).method_27696(var9).method_27692(class_124.field_1067).method_27692(class_124.field_1056);
+         Style var9 = Fonts.style(var1);
+         MutableComponent var6 = Component.literal(var0).withStyle(var9).withStyle(ChatFormatting.BOLD).withStyle(ChatFormatting.ITALIC);
          var4.put(var0, var6);
          return var6;
       }
    }
 
-   private static float boldItalicUnitWidth(String var0, String var1, class_327 var2) {
+   private static float boldItalicUnitWidth(String var0, String var1, Font var2) {
       if (var0 != null && !var0.isEmpty()) {
          String var3 = var1 == null ? "minecraft" : var1;
          synchronized (BI_WIDTH_CACHE) {
@@ -174,7 +174,7 @@ public final class SparkleDriftLyrics {
             }
          }
 
-         float var11 = var2 != null ? var2.method_27527().method_27488(boldItalicText(var0, var1)) : var0.length() * 6.0F;
+         float var11 = var2 != null ? var2.getSplitter().stringWidth(boldItalicText(var0, var1)) : var0.length() * 6.0F;
          float var12 = var11 / Math.max(1.0F, Fonts.height(var1));
          synchronized (BI_WIDTH_CACHE) {
             Map var7 = BI_WIDTH_CACHE.get(var3);
@@ -227,8 +227,8 @@ public final class SparkleDriftLyrics {
                }
 
                lastPosMs = var7;
-               class_310 var11 = class_310.method_1551();
-               class_327 var12 = var11 != null ? var11.field_1772 : null;
+               Minecraft var11 = Minecraft.getInstance();
+               Font var12 = var11 != null ? var11.font : null;
                if (var10 != null && !var10.isEmpty()) {
                   String var13 = var10.key() + "|" + (var9 != null && !var9.lines.isEmpty() ? var9.lines.get(0).start : -1L);
                   if (!Objects.equals(introTrackKey, var13)) {
@@ -335,11 +335,11 @@ public final class SparkleDriftLyrics {
       }
    }
 
-   public static void renderWorld(class_4587 var0, class_4597 var1) {
+   public static void renderWorld(PoseStack var0, MultiBufferSource var1) {
       LZConfig var2 = ConfigManager.get();
       if (var2 != null && var2.enabled && var2.lyricsShown() && var2.lyricsStyle == LZConfig.LyricsStyle.SPARKLE_DRIFT && !Hud.hideForScreenshot) {
-         class_310 var3 = class_310.method_1551();
-         if (var3 != null && var3.field_1687 != null && var3.field_1724 != null && var3.field_1772 != null) {
+         Minecraft var3 = Minecraft.getInstance();
+         if (var3 != null && var3.level != null && var3.player != null && var3.font != null) {
             if (lastTickFrameId != Anim.frameId()) {
                tick();
             }
@@ -351,13 +351,13 @@ public final class SparkleDriftLyrics {
             float var4 = pauseFade * Hud.focusA * Anim.clamp01(var2.textOpacity);
             if (!(var4 < 0.02F) || !(introAlpha < 0.02F)) {
                if (var1 == null) {
-                  var1 = var3.method_22940().method_23000();
+                  var1 = var3.renderBuffers().bufferSource();
                }
 
-               class_4184 var5 = var3.field_1773.method_19418();
-               class_243 var6 = var5.method_71156();
-               class_327 var7 = var3.field_1772;
-               Matrix4f var8 = var0.method_23760().method_23761();
+               Camera var5 = var3.gameRenderer.getMainCamera();
+               Vec3 var6 = var5.position();
+               Font var7 = var3.font;
+               Matrix4f var8 = var0.last().pose();
                long var9 = MediaManager.get().position();
                int var11 = resolveHighlightColor(var2);
                float var12 = Math.max(0.4F, var2.animSpeed);
@@ -367,7 +367,7 @@ public final class SparkleDriftLyrics {
                float var16 = var15 / 3.85F;
                boolean var17 = var2.glow && !var2.ultraPerf;
                if (introAlpha > 0.02F && introTitleText != null) {
-                  renderIntroCard(var8, var6, (class_4597)var1, var7, var2, var4, var11, var15, var14, var17);
+                  renderIntroCard(var8, var6, (MultiBufferSource)var1, var7, var2, var4, var11, var15, var14, var17);
                }
 
                for (int var18 = 0; var18 < activeLineCount; var18++) {
@@ -403,8 +403,8 @@ public final class SparkleDriftLyrics {
                            var23 = var19.fixedWx;
                            var25 = var19.fixedWy + var19.driftY;
                            var27 = var19.fixedWz;
-                           double var31 = var6.field_1352 - var23;
-                           double var33 = var6.field_1350 - var27;
+                           double var31 = var6.x - var23;
+                           double var33 = var6.z - var27;
                            double var35 = Math.sin(var19.fixedYaw) * var31 + Math.cos(var19.fixedYaw) * var33;
                            var29 = var35 < 0.0 ? var19.fixedYaw + (float) Math.PI : var19.fixedYaw;
                            var30 = var35 < 0.0 ? -var19.fixedPitch : var19.fixedPitch;
@@ -414,7 +414,7 @@ public final class SparkleDriftLyrics {
                         float var32 = (float)Math.toRadians(SLOT_INWARD_YAW_DEG[var19.slot]);
                         BILLBOARD_Q.rotationYXZ(var29 + var32, var30, var54);
                         LINE_MAT.set(var8);
-                        LINE_MAT.translate((float)(var23 - var6.field_1352), (float)(var25 - var6.field_1351), (float)(var27 - var6.field_1350));
+                        LINE_MAT.translate((float)(var23 - var6.x), (float)(var25 - var6.y), (float)(var27 - var6.z));
                         LINE_MAT.rotate(BILLBOARD_Q);
                         float var55 = var19.em * var21;
                         int var34 = var19.charCount;
@@ -445,21 +445,21 @@ public final class SparkleDriftLyrics {
                                     CHAR_MAT.scale(var47, -var47, var47);
                                     float var48 = -var19.charRawW[var56] * 0.5F;
                                     float var49 = -var19.fontH * 0.5F + var19.fontH * var19.yShift;
-                                    class_5250 var50 = var19.charTexts[var56];
+                                    MutableComponent var50 = var19.charTexts[var56];
                                     if (var17 && var44) {
                                        int var51 = Math.min(180, (int)(var40 * 0.28F));
                                        if (var51 >= 20) {
                                           float var52 = var19.fontH * 0.055F;
                                           DRAW_MAT.set(CHAR_MAT).translate(0.0F, 0.0F, -0.05F);
-                                          var7.method_27522(
+                                          var7.drawInBatch(
                                              var50,
                                              var48 + var52,
                                              var49 + var52,
                                              var51 << 24 | var11 & 16777215,
                                              false,
                                              DRAW_MAT,
-                                             (class_4597)var1,
-                                             class_6415.field_33993,
+                                             (MultiBufferSource)var1,
+                                             DisplayMode.NORMAL,
                                              0,
                                              15728880
                                           );
@@ -467,8 +467,8 @@ public final class SparkleDriftLyrics {
                                     }
 
                                     DRAW_MAT.set(CHAR_MAT);
-                                    var7.method_27522(
-                                       var50, var48, var49, var40 << 24 | var45, true, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880
+                                    var7.drawInBatch(
+                                       var50, var48, var49, var40 << 24 | var45, true, DRAW_MAT, (MultiBufferSource)var1, DisplayMode.NORMAL, 0, 15728880
                                     );
                                  }
                               }
@@ -478,9 +478,9 @@ public final class SparkleDriftLyrics {
                   }
                }
 
-               renderParticles3D(var8, var6, (class_4597)var1, var7, var4, var14);
-               if (var1 instanceof class_4598) {
-                  ((class_4598)var1).method_22993();
+               renderParticles3D(var8, var6, (MultiBufferSource)var1, var7, var4, var14);
+               if (var1 instanceof BufferSource) {
+                  ((BufferSource)var1).endBatch();
                }
             }
          }
@@ -488,7 +488,7 @@ public final class SparkleDriftLyrics {
    }
 
    private static void renderIntroCard(
-      Matrix4f var0, class_243 var1, class_4597 var2, class_327 var3, LZConfig var4, float var5, int var6, float var7, float var8, boolean var9
+      Matrix4f var0, Vec3 var1, MultiBufferSource var2, Font var3, LZConfig var4, float var5, int var6, float var7, float var8, boolean var9
    ) {
       float var10 = Math.max(var5, pauseFade * Hud.focusA) * introAlpha * Anim.clamp01(var4.textOpacity);
       int var11 = Math.min(255, Math.max(0, (int)(var10 * 255.0F)));
@@ -505,15 +505,15 @@ public final class SparkleDriftLyrics {
          double var29 = horizonX + var17 * var7 + var23 * (0.68F * var12 + introDriftUp);
          double var31 = horizonY + var19 * var7 + var25 * (0.68F * var12 + introDriftUp);
          double var33 = horizonZ + var21 * var7 + var27 * (0.68F * var12 + introDriftUp);
-         double var35 = var1.field_1352 - var29;
-         double var37 = var1.field_1351 - var31;
-         double var39 = var1.field_1350 - var33;
+         double var35 = var1.x - var29;
+         double var37 = var1.y - var31;
+         double var39 = var1.z - var33;
          double var41 = Math.sqrt(var35 * var35 + var39 * var39);
          float var43 = var41 < 1.0E-4 ? (float)Math.toRadians(horizonYawDeg + 180.0F) : (float)Math.atan2(var35, var39);
          float var44 = var41 < 1.0E-4 ? 0.0F : clamp((float)Math.atan2(-var37, var41), -0.65F, 0.65F);
          BILLBOARD_Q.rotationYXZ(var43, var44, 0.0F);
          LINE_MAT.set(var0);
-         LINE_MAT.translate((float)(var29 - var1.field_1352), (float)(var31 - var1.field_1351), (float)(var33 - var1.field_1350));
+         LINE_MAT.translate((float)(var29 - var1.x), (float)(var31 - var1.y), (float)(var33 - var1.z));
          LINE_MAT.rotate(BILLBOARD_Q);
          float var45 = 0.25F * var8 * var12;
          float var46 = var45 * 1.48F / introFontH;
@@ -528,14 +528,14 @@ public final class SparkleDriftLyrics {
             int var50 = Math.min(170, (int)(var11 * 0.28F));
             if (var50 >= 20) {
                DRAW_MAT.set(CHAR_MAT).translate(0.0F, 0.0F, -0.05F);
-               var3.method_27522(
-                  introTitleText, var48 + 0.7F, var49 + 0.7F, var50 << 24 | var6 & 16777215, false, DRAW_MAT, var2, class_6415.field_33993, 0, 15728880
+               var3.drawInBatch(
+                  introTitleText, var48 + 0.7F, var49 + 0.7F, var50 << 24 | var6 & 16777215, false, DRAW_MAT, var2, DisplayMode.NORMAL, 0, 15728880
                );
             }
          }
 
          DRAW_MAT.set(CHAR_MAT);
-         var3.method_27522(introTitleText, var48, var49, var11 << 24 | 16777215, true, DRAW_MAT, var2, class_6415.field_33993, 0, 15728880);
+         var3.drawInBatch(introTitleText, var48, var49, var11 << 24 | 16777215, true, DRAW_MAT, var2, DisplayMode.NORMAL, 0, 15728880);
          if (introArtistText != null) {
             int var55 = Math.min(255, Math.max(0, (int)(var11 * 0.92F)));
             if (var55 >= 20) {
@@ -547,13 +547,13 @@ public final class SparkleDriftLyrics {
                CHAR_MAT.scale(var51, -var51, var51);
                float var53 = -introArtistW * introFontH * 0.5F;
                DRAW_MAT.set(CHAR_MAT);
-               var3.method_27522(introArtistText, var53, var49, var55 << 24 | var6 & 16777215, true, DRAW_MAT, var2, class_6415.field_33993, 0, 15728880);
+               var3.drawInBatch(introArtistText, var53, var49, var55 << 24 | var6 & 16777215, true, DRAW_MAT, var2, DisplayMode.NORMAL, 0, 15728880);
             }
          }
       }
    }
 
-   private static void renderParticles3D(Matrix4f var0, class_243 var1, class_4597 var2, class_327 var3, float var4, float var5) {
+   private static void renderParticles3D(Matrix4f var0, Vec3 var1, MultiBufferSource var2, Font var3, float var4, float var5) {
       double var6 = Math.toRadians(Proj.yaw + 180.0F);
       double var8 = Math.toRadians(-Proj.pitch * 0.65F);
       float var10 = 0.0155F * Math.max(0.65F, Math.min(1.6F, var5));
@@ -572,11 +572,11 @@ public final class SparkleDriftLyrics {
                   float var17 = var10 * var12.size * var16;
                   BILLBOARD_Q.rotationYXZ((float)var6, (float)var8, var12.spin + var12.age * var12.spinVel);
                   CHAR_MAT.set(var0);
-                  CHAR_MAT.translate((float)(var12.wx - var1.field_1352), (float)(var12.wy - var1.field_1351), (float)(var12.wz - var1.field_1350));
+                  CHAR_MAT.translate((float)(var12.wx - var1.x), (float)(var12.wy - var1.y), (float)(var12.wz - var1.z));
                   CHAR_MAT.rotate(BILLBOARD_Q);
                   CHAR_MAT.scale(var17, -var17, var17);
                   DRAW_MAT.set(CHAR_MAT);
-                  var3.method_27522(
+                  var3.drawInBatch(
                      var12.isPlus ? PLUS_GLYPH : STAR_GLYPH,
                      -3.0F,
                      -4.0F,
@@ -584,7 +584,7 @@ public final class SparkleDriftLyrics {
                      false,
                      DRAW_MAT,
                      var2,
-                     class_6415.field_33993,
+                     DisplayMode.NORMAL,
                      0,
                      15728880
                   );
@@ -594,7 +594,7 @@ public final class SparkleDriftLyrics {
       }
    }
 
-   private static void prepareIntroCard(Track var0, Lyrics var1, String var2, boolean var3, class_327 var4) {
+   private static void prepareIntroCard(Track var0, Lyrics var1, String var2, boolean var3, Font var4) {
       String var5 = var0.title != null ? var0.title.trim() : "";
       String var6 = var0.artist != null ? var0.artist.trim() : "";
       if (var5.isEmpty()) {
@@ -708,12 +708,11 @@ public final class SparkleDriftLyrics {
                }
 
                float var19 = var17 + (float)Math.toRadians(SLOT_INWARD_YAW_DEG[var0.slot]);
-               float var20 = var18;
                float var21 = (float)Math.toRadians(SLOT_ROLL_DEG[var0.slot]);
                float var22 = (float)Math.cos(var19);
                float var23 = (float)Math.sin(var19);
-               float var24 = (float)Math.cos(var20);
-               float var25 = (float)Math.sin(var20);
+               float var24 = (float)Math.cos(var18);
+               float var25 = (float)Math.sin(var18);
                float var26 = (float)Math.cos(var21);
                float var27 = (float)Math.sin(var21);
                float var28 = var22 * var26 + var23 * var25 * var27;
@@ -865,168 +864,166 @@ public final class SparkleDriftLyrics {
       return var3 >= 0.0F ? Math.min(var5, Math.max(var3, var1 + var4)) : -Math.min(var5, Math.max(-var3, var1 + var4));
    }
 
-   private static boolean populateLine(SparkleDriftLyrics.DriftLine var0, Lyrics.Line var1, int var2, LZConfig var3, String var4, class_327 var5) {
+   private static boolean populateLine(SparkleDriftLyrics.DriftLine var0, Lyrics.Line var1, int var2, LZConfig var3, String var4, Font var5) {
       List var6 = var1.words;
       int var7 = var6.size();
       if (var7 == 0) {
          return false;
-      }
+      } else {
+         var0.reset();
+         var0.active = true;
+         var0.slot = var2 & 3;
+         var0.lineStartMs = var1.start;
+         long var8 = var1.end > var1.start ? var1.end : var1.guessedEnd();
+         var0.lineEndMs = Math.max(var0.lineStartMs + 320L, var8);
+         var0.fontH = Math.max(1.0F, Fonts.height(var4));
+         var0.yShift = Fonts.yShift(var4, var3.allCaps);
+         float var10 = Math.max(0.5F, Math.min(2.2F, var3.lyricsScale));
+         float var11 = resolveDistance(var3);
+         float var12 = var11 / 3.85F;
+         var0.em = 0.21F * var10 * var12;
+         var0.ensureWordCapacity(var7);
+         var0.wordCount = var7;
+         boolean var13 = Fonts.isRtl(var1.text);
+         float var14 = Math.max(0.24F, var5 != null ? boldItalicUnitWidth(" ", var4, var5) : 0.32F);
+         float var15 = var14 * 16.0F;
+         String[] var16 = new String[var7];
+         float[] var17 = new float[var7];
+         float[] var18 = new float[var7];
+         int var19 = 0;
 
-      var0.reset();
-      var0.active = true;
-      var0.slot = var2 & 3;
-      var0.lineStartMs = var1.start;
-      long var8 = var1.end > var1.start ? var1.end : var1.guessedEnd();
-      var0.lineEndMs = Math.max(var0.lineStartMs + 320L, var8);
-      var0.fontH = Math.max(1.0F, Fonts.height(var4));
-      var0.yShift = Fonts.yShift(var4, var3.allCaps);
-      float var10 = Math.max(0.5F, Math.min(2.2F, var3.lyricsScale));
-      float var11 = resolveDistance(var3);
-      float var12 = var11 / 3.85F;
-      var0.em = 0.21F * var10 * var12;
-      var0.ensureWordCapacity(var7);
-      var0.wordCount = var7;
-      boolean var13 = Fonts.isRtl(var1.text);
-      float var14 = Math.max(0.24F, var5 != null ? boldItalicUnitWidth(" ", var4, var5) : 0.32F);
-      float var15 = var14 * 16.0F;
-      String[] var16 = new String[var7];
-      float[] var17 = new float[var7];
-      float[] var18 = new float[var7];
-      byte var19 = 0;
-
-      for (int var20 = 0; var20 < var7; var20++) {
-         Lyrics.Word var21 = (Lyrics.Word)var6.get(var20);
-         String var22 = Lyrics.show(var21.text);
-         if (var22 == null) {
-            var22 = "";
-         }
-
-         var16[var20] = var22;
-         float var23 = var5 != null ? boldItalicUnitWidth(var22, var4, var5) : Math.max(0.5F, var22.length() * 0.56F);
-         var17[var20] = var23;
-         var18[var20] = var23 * 16.0F;
-         var0.wordEndMs[var20] = Math.max(var21.start + 60L, var21.end);
-         var19 += var13 ? (var22.isEmpty() ? 0 : 1) : (var22.isEmpty() ? 0 : var22.codePointCount(0, var22.length()));
-      }
-
-      if (var19 == 0) {
-         return false;
-      }
-
-      int var55 = var7;
-      float var56 = 0.0F;
-
-      for (int var57 = 0; var57 < var7; var57++) {
-         var56 += var18[var57] + (var57 > 0 ? var15 : 0.0F);
-      }
-
-      float var58 = 132.0F / Math.max(0.75F, var10 * 0.85F);
-      if (var7 >= 3 && var56 > var58) {
-         float var59 = var56 * 0.5F;
-         float var24 = 0.0F;
-         float var25 = Float.MAX_VALUE;
-
-         for (int var26 = 0; var26 < var7 - 1; var26++) {
-            var24 += var18[var26] + (var26 > 0 ? var15 : 0.0F);
-            float var27 = Math.abs(var24 - var59);
-            if (var27 < var25) {
-               var25 = var27;
-               var55 = var26 + 1;
+         for (int var20 = 0; var20 < var7; var20++) {
+            Lyrics.Word var21 = (Lyrics.Word)var6.get(var20);
+            String var22 = Lyrics.show(var21.text);
+            if (var22 == null) {
+               var22 = "";
             }
+
+            var16[var20] = var22;
+            float var23 = var5 != null ? boldItalicUnitWidth(var22, var4, var5) : Math.max(0.5F, var22.length() * 0.56F);
+            var17[var20] = var23;
+            var18[var20] = var23 * 16.0F;
+            var0.wordEndMs[var20] = Math.max(var21.start + 60L, var21.end);
+            var19 += var13 ? (var22.isEmpty() ? 0 : 1) : (var22.isEmpty() ? 0 : var22.codePointCount(0, var22.length()));
          }
-      }
 
-      int var60 = var55 < var7 ? 2 : 1;
-      float var61 = 0.0F;
+         if (var19 == 0) {
+            return false;
+         } else {
+            int var55 = var7;
+            float var56 = 0.0F;
 
-      for (int var62 = 0; var62 < var55; var62++) {
-         var61 += var18[var62] + (var62 > 0 ? var15 : 0.0F);
-      }
+            for (int var57 = 0; var57 < var7; var57++) {
+               var56 += var18[var57] + (var57 > 0 ? var15 : 0.0F);
+            }
 
-      float var63 = 0.0F;
+            float var58 = 132.0F / Math.max(0.75F, var10 * 0.85F);
+            if (var7 >= 3 && var56 > var58) {
+               float var59 = var56 * 0.5F;
+               float var24 = 0.0F;
+               float var25 = Float.MAX_VALUE;
 
-      for (int var64 = var55; var64 < var7; var64++) {
-         var63 += var18[var64] + (var64 > var55 ? var15 : 0.0F);
-      }
-
-      float var65 = Math.max(var61, var63);
-      float var66 = var65 > var58 ? Math.max(0.52F, var58 / var65) : 1.0F;
-      var0.em *= var66;
-      float var28 = var0.em / 16.0F;
-      var0.halfSpanM = var65 * 0.5F * var28;
-      var0.ensureCharCapacity(var19);
-      var0.charCount = var19;
-      int var29 = 0;
-
-      for (int var30 = 0; var30 < var60; var30++) {
-         int var31 = var30 == 0 ? 0 : var55;
-         int var32 = var30 == 0 ? var55 : var7;
-         float var33 = var30 == 0 ? var61 : var63;
-         float var34 = var60 == 1 ? 0.0F : (var30 == 0 ? 0.58F * var0.em : -0.58F * var0.em);
-         float var35 = -var33 * 0.5F;
-
-         for (int var36 = var31; var36 < var32; var36++) {
-            String var37 = var16[var36];
-            Lyrics.Word var38 = (Lyrics.Word)var6.get(var36);
-            long var39 = var38.start;
-            long var41 = Math.max(var39 + 65L, var38.end);
-            if (var13) {
-               float var67 = var35 + var18[var36] * 0.5F;
-               var0.charTexts[var29] = boldItalicText(var37, var4);
-               var0.charWordIdx[var29] = var36;
-               var0.charWorldX[var29] = -(var67 * var28);
-               var0.charWorldY[var29] = var34;
-               var0.charRawW[var29] = var17[var36] * var0.fontH;
-               var0.charHalfWorldW[var29] = var18[var36] * 0.5F * var28;
-               var0.charRevealMs[var29] = var39;
-               var29++;
-            } else {
-               int var43 = var37.codePointCount(0, var37.length());
-               int var44 = 0;
-               int var45 = 0;
-               float var46 = 0.0F;
-
-               while (var45 < var37.length()) {
-                  int var47 = var37.codePointAt(var45);
-                  int var48 = var45 + Character.charCount(var47);
-                  String var49 = var37.substring(var45, var48);
-                  float var50 = var5 != null ? boldItalicUnitWidth(var37.substring(0, var48), var4, var5) : var48 * 0.56F;
-                  float var51 = Math.max(0.18F, var50 - var46);
-                  float var52 = var35 + (var46 + var51 * 0.5F) * 16.0F;
-                  var0.charTexts[var29] = boldItalicText(var49, var4);
-                  var0.charWordIdx[var29] = var36;
-                  var0.charWorldX[var29] = var52 * var28;
-                  var0.charWorldY[var29] = var34;
-                  var0.charRawW[var29] = var51 * var0.fontH;
-                  var0.charHalfWorldW[var29] = var51 * 8.0F * var28;
-                  long var53 = Math.max(40L, (long)((float)(var41 - var39) * 0.72F));
-                  var0.charRevealMs[var29] = var43 <= 1 ? var39 : var39 + var53 * var44 / var43;
-                  var46 = var50;
-                  var45 = var48;
-                  var44++;
-                  var29++;
+               for (int var26 = 0; var26 < var7 - 1; var26++) {
+                  var24 += var18[var26] + (var26 > 0 ? var15 : 0.0F);
+                  float var27 = Math.abs(var24 - var59);
+                  if (var27 < var25) {
+                     var25 = var27;
+                     var55 = var26 + 1;
+                  }
                }
             }
 
-            var35 += var18[var36] + var15;
+            int var60 = var55 < var7 ? 2 : 1;
+            float var61 = 0.0F;
+
+            for (int var62 = 0; var62 < var55; var62++) {
+               var61 += var18[var62] + (var62 > 0 ? var15 : 0.0F);
+            }
+
+            float var63 = 0.0F;
+
+            for (int var64 = var55; var64 < var7; var64++) {
+               var63 += var18[var64] + (var64 > var55 ? var15 : 0.0F);
+            }
+
+            float var65 = Math.max(var61, var63);
+            float var66 = var65 > var58 ? Math.max(0.52F, var58 / var65) : 1.0F;
+            var0.em *= var66;
+            float var28 = var0.em / 16.0F;
+            var0.halfSpanM = var65 * 0.5F * var28;
+            var0.ensureCharCapacity(var19);
+            var0.charCount = var19;
+            int var29 = 0;
+
+            for (int var30 = 0; var30 < var60; var30++) {
+               int var31 = var30 == 0 ? 0 : var55;
+               int var32 = var30 == 0 ? var55 : var7;
+               float var33 = var30 == 0 ? var61 : var63;
+               float var34 = var60 == 1 ? 0.0F : (var30 == 0 ? 0.58F * var0.em : -0.58F * var0.em);
+               float var35 = -var33 * 0.5F;
+
+               for (int var36 = var31; var36 < var32; var36++) {
+                  String var37 = var16[var36];
+                  Lyrics.Word var38 = (Lyrics.Word)var6.get(var36);
+                  long var39 = var38.start;
+                  long var41 = Math.max(var39 + 65L, var38.end);
+                  if (var13) {
+                     float var67 = var35 + var18[var36] * 0.5F;
+                     var0.charTexts[var29] = boldItalicText(var37, var4);
+                     var0.charWordIdx[var29] = var36;
+                     var0.charWorldX[var29] = -(var67 * var28);
+                     var0.charWorldY[var29] = var34;
+                     var0.charRawW[var29] = var17[var36] * var0.fontH;
+                     var0.charHalfWorldW[var29] = var18[var36] * 0.5F * var28;
+                     var0.charRevealMs[var29] = var39;
+                     var29++;
+                  } else {
+                     int var43 = var37.codePointCount(0, var37.length());
+                     int var44 = 0;
+                     int var45 = 0;
+
+                     for (float var46 = 0.0F; var45 < var37.length(); var29++) {
+                        int var47 = var37.codePointAt(var45);
+                        int var48 = var45 + Character.charCount(var47);
+                        String var49 = var37.substring(var45, var48);
+                        float var50 = var5 != null ? boldItalicUnitWidth(var37.substring(0, var48), var4, var5) : var48 * 0.56F;
+                        float var51 = Math.max(0.18F, var50 - var46);
+                        float var52 = var35 + (var46 + var51 * 0.5F) * 16.0F;
+                        var0.charTexts[var29] = boldItalicText(var49, var4);
+                        var0.charWordIdx[var29] = var36;
+                        var0.charWorldX[var29] = var52 * var28;
+                        var0.charWorldY[var29] = var34;
+                        var0.charRawW[var29] = var51 * var0.fontH;
+                        var0.charHalfWorldW[var29] = var51 * 8.0F * var28;
+                        long var53 = Math.max(40L, (long)((float)(var41 - var39) * 0.72F));
+                        var0.charRevealMs[var29] = var43 <= 1 ? var39 : var39 + var53 * var44 / var43;
+                        var46 = var50;
+                        var45 = var48;
+                        var44++;
+                     }
+                  }
+
+                  var35 += var18[var36] + var15;
+               }
+            }
+
+            var0.charCount = var29;
+            captureFixedAnchor(var0, var3, var11, var12);
+            return var0.charCount > 0;
          }
       }
-
-      var0.charCount = var29;
-      captureFixedAnchor(var0, var3, var11, var12);
-      return var0.charCount > 0;
    }
 
    private static void captureFixedAnchor(SparkleDriftLyrics.DriftLine var0, LZConfig var1, float var2, float var3) {
-      class_310 var4 = class_310.method_1551();
+      Minecraft var4 = Minecraft.getInstance();
       double var5 = Proj.cx;
       double var7 = Proj.cy;
       double var9 = Proj.cz;
-      if (var4 != null && var4.field_1724 != null) {
-         class_243 var11 = var4.field_1724.method_30950(1.0F);
-         var5 = var11.field_1352;
-         var7 = var11.field_1351;
-         var9 = var11.field_1350;
+      if (var4 != null && var4.player != null) {
+         Vec3 var11 = var4.player.getPosition(1.0F);
+         var5 = var11.x;
+         var7 = var11.y;
+         var9 = var11.z;
       }
 
       double var49 = Math.toRadians(Proj.yaw);
@@ -1174,7 +1171,7 @@ public final class SparkleDriftLyrics {
       int wordCount = 0;
       long[] wordEndMs = new long[16];
       int charCount = 0;
-      class_5250[] charTexts = new class_5250[96];
+      MutableComponent[] charTexts = new MutableComponent[96];
       int[] charWordIdx = new int[96];
       float[] charWorldX = new float[96];
       float[] charWorldY = new float[96];
@@ -1204,7 +1201,7 @@ public final class SparkleDriftLyrics {
       void ensureCharCapacity(int var1) {
          if (var1 > this.charTexts.length) {
             int var2 = var1 + 24;
-            this.charTexts = new class_5250[var2];
+            this.charTexts = new MutableComponent[var2];
             this.charWordIdx = new int[var2];
             this.charWorldX = new float[var2];
             this.charWorldY = new float[var2];

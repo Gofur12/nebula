@@ -22,7 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
 
 public final class NowPlaying {
    private static final float[] btnHover = new float[7];
@@ -116,7 +116,7 @@ public final class NowPlaying {
       return 36.0F + coverH(var0) + 10.0F + 13.0F + 11.0F + 10.0F + 18.0F + 16.0F + 30.0F + 10.0F + 13.0F + 16.0F;
    }
 
-   public static void renderHero(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
+   public static void renderHero(GuiGraphics var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
       String var16 = "";
       Themes.Theme var17 = Themes.current();
       MediaManager var18 = MediaManager.get();
@@ -178,8 +178,7 @@ public final class NowPlaying {
       btn[6][2] = 9.0F;
       ThemeRenderer.drawPill(var0, var34 - 11.0F, var35 - 6.0F, 22.0F, 12.0F, ThemeRenderer.radius(5.0F, 2.0F), var36, var36, var9);
       Gfx.textCentered(var0, "+PL", Ui.FB, var34, var35 - 2.6F, 5.4F, Col.alpha(var36 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary(), var9));
-      boolean var37 = var26;
-      if (var25 || var37) {
+      if (var25 || var26) {
          double var38 = Anim.seconds();
 
          for (int var40 = 0; var40 < 3; var40++) {
@@ -202,9 +201,9 @@ public final class NowPlaying {
          CoverArt.draw(var0, var22, var24, var23, var9);
          Gfx.roundOutline(var0, var22, var24, var23, var73, 4.0F, 0.5F, Col.alpha(822083583, var9));
          Gfx.gradientV(var0, var22, var24 + var73 * 0.55F, var23, var73 * 0.45F, Col.alpha(0, var9), Col.alpha(-1073741824, var9));
-         var0.method_44379((int)var22, (int)(var24 + var73 * 0.5F), (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
+         var0.enableScissor((int)var22, (int)(var24 + var73 * 0.5F), (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
          previewLyrics(var0, var22, var24 + var73 * 0.5F, var23, var73 * 0.5F, var9, var17, var20);
-         var0.method_44380();
+         var0.disableScissor();
       } else {
          if (ThemeRenderer.isFoxGlass()) {
             FoxCollabArt.drawSleepingFoxCover(var0, var22, var24, var23, 10.0F, var9, var26);
@@ -222,9 +221,9 @@ public final class NowPlaying {
             }
          }
 
-         var0.method_44379((int)var22, (int)var24, (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
+         var0.enableScissor((int)var22, (int)var24, (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
          previewLyrics(var0, var22, var24, var23, var73, var9, var17, var20);
-         var0.method_44380();
+         var0.disableScissor();
       }
 
       String var75 = var19 == null ? Ui.tr("lyricszymu.hero.nothing_title") : var19.title;
@@ -373,28 +372,27 @@ public final class NowPlaying {
          var10 = -11870592;
       }
 
-      float var57 = var24;
       var16 = Gfx.ellipsize(var16, Ui.F, 6.4F, var23 - 36.0F);
       float var58 = Gfx.textWidth(var16, Ui.F, 6.4F) + 18.0F + (var19 != null ? 14 : 0);
       float var59 = var61 - var58 / 2.0F;
-      Gfx.round(var0, var59, var57, var58, 13.0F, ThemeRenderer.radius(6.5F, 2.5F), Col.alpha(ThemeRenderer.getSubPanelBg(), var9));
+      Gfx.round(var0, var59, var24, var58, 13.0F, ThemeRenderer.radius(6.5F, 2.5F), Col.alpha(ThemeRenderer.getSubPanelBg(), var9));
       if (ThemeRenderer.isTerminal()) {
-         Gfx.roundOutline(var0, var59, var57, var58, 13.0F, 2.5F, 0.55F, Col.alpha(ThemeRenderer.getBorder(), var9));
+         Gfx.roundOutline(var0, var59, var24, var58, 13.0F, 2.5F, 0.55F, Col.alpha(ThemeRenderer.getBorder(), var9));
       }
 
-      Gfx.circle(var0, var59 + 7.0F, var57 + 6.5F, 2.4F, Col.alpha(var10, var9));
-      Gfx.text(var0, var16, Ui.F, var59 + 12.0F, var57 + 3.3F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
+      Gfx.circle(var0, var59 + 7.0F, var24 + 6.5F, 2.4F, Col.alpha(var10, var9));
+      Gfx.text(var0, var16, Ui.F, var59 + 12.0F, var24 + 3.3F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
       if (var19 != null) {
-         boolean var60 = Ui.inside(var5, var7, var59 + var58 - 15.0F, var57, 15.0F, 13.0F);
+         boolean var60 = Ui.inside(var5, var7, var59 + var58 - 15.0F, var24, 15.0F, 13.0F);
          btnHover[3] = Anim.approach(btnHover[3], var60 ? 1.0F : 0.0F, 14.0F);
          btn[3][0] = var59 + var58 - 8.0F;
-         btn[3][1] = var57 + 6.5F;
+         btn[3][1] = var24 + 6.5F;
          btn[3][2] = 7.0F;
-         var0.method_51448().pushMatrix();
-         var0.method_51448().translate(btn[3][0], btn[3][1]);
-         var0.method_51448().rotate(btnHover[3] * 1.2F);
+         var0.pose().pushMatrix();
+         var0.pose().translate(btn[3][0], btn[3][1]);
+         var0.pose().rotate(btnHover[3] * 1.2F);
          Icons.draw(var0, "refresh", 0.0F, 0.0F, 7.0F, Col.alpha(Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), btnHover[3]), var9));
-         var0.method_51448().popMatrix();
+         var0.pose().popMatrix();
       } else {
          btn[3][2] = 0.0F;
       }
@@ -429,7 +427,7 @@ public final class NowPlaying {
    }
 
    private static void drawButton(
-      class_332 var0, int var1, float var2, float var3, float var4, String var5, double var6, double var8, float var10, boolean var11
+      GuiGraphics var0, int var1, float var2, float var3, float var4, String var5, double var6, double var8, float var10, boolean var11
    ) {
       boolean var12 = Ui.inside(var6, var8, var2 - var4, var3 - var4, var4 * 2.0F, var4 * 2.0F);
       if (var12 && btnHover[var1] < 0.05F) {
@@ -509,7 +507,7 @@ public final class NowPlaying {
       }
    }
 
-   private static void drawDownloadBtn(class_332 var0, int var1, float var2, float var3, float var4, double var5, double var7, float var9, Track var10) {
+   private static void drawDownloadBtn(GuiGraphics var0, int var1, float var2, float var3, float var4, double var5, double var7, float var9, Track var10) {
       if (var10 == null) {
          btn[var1][2] = 0.0F;
       } else {
@@ -540,7 +538,7 @@ public final class NowPlaying {
       }
    }
 
-   static void drawRepeat(class_332 var0, int var1, float var2, float var3, float var4, double var5, double var7, float var9, int var10) {
+   static void drawRepeat(GuiGraphics var0, int var1, float var2, float var3, float var4, double var5, double var7, float var9, int var10) {
       int var11 = MediaManager.get().repeat();
       boolean var12 = Ui.inside(var5, var7, var2 - var4, var3 - var4, var4 * 2.0F, var4 * 2.0F);
       if (var12 && btnHover[var1] < 0.05F) {
@@ -615,7 +613,7 @@ public final class NowPlaying {
       }
    }
 
-   private static void previewLyrics(class_332 var0, float var1, float var2, float var3, float var4, float var5, Themes.Theme var6, LZConfig var7) {
+   private static void previewLyrics(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, Themes.Theme var6, LZConfig var7) {
       MediaManager var11 = MediaManager.get();
       Lyrics var12 = var11.lyrics();
       long var13 = var11.position();
@@ -668,10 +666,10 @@ public final class NowPlaying {
             List var38 = cachedRows;
             float var43 = var40 * 1.25F;
             float var37 = var2 + var4 * 0.5F - var38.size() * var43 / 2.0F;
-            var0.method_51448().pushMatrix();
-            var0.method_51448().translate(var1 + var3 / 2.0F, var2 + var4 / 2.0F);
-            var0.method_51448().rotate((float)Math.toRadians(-4.0));
-            var0.method_51448().translate(-(var1 + var3 / 2.0F), -(var2 + var4 / 2.0F));
+            var0.pose().pushMatrix();
+            var0.pose().translate(var1 + var3 / 2.0F, var2 + var4 / 2.0F);
+            var0.pose().rotate((float)Math.toRadians(-4.0));
+            var0.pose().translate(-(var1 + var3 / 2.0F), -(var2 + var4 / 2.0F));
 
             for (int var45 = 0; var45 < var38.size(); var45++) {
                List var47 = (List)var38.get(var45);
@@ -714,7 +712,7 @@ public final class NowPlaying {
                }
             }
 
-            var0.method_51448().popMatrix();
+            var0.pose().popMatrix();
          }
       } else {
          String var18 = var16

@@ -114,14 +114,21 @@ final class Com {
    static String takeHString(Pointer h) {
       if (h == null) {
          return "";
-      }
+      } else {
+         String var3;
+         try {
+            IntByReference len = new IntByReference();
+            Pointer buf = combase.getFunction("WindowsGetStringRawBuffer").invokePointer(new Object[]{h, len});
+            if (buf != null && len.getValue() > 0) {
+               return new String(buf.getCharArray(0L, len.getValue()));
+            }
 
-      try {
-         IntByReference len = new IntByReference();
-         Pointer buf = combase.getFunction("WindowsGetStringRawBuffer").invokePointer(new Object[]{h, len});
-         return buf != null && len.getValue() > 0 ? new String(buf.getCharArray(0L, len.getValue())) : "";
-      } finally {
-         deleteHString(h);
+            var3 = "";
+         } finally {
+            deleteHString(h);
+         }
+
+         return var3;
       }
    }
 
@@ -133,47 +140,50 @@ final class Com {
    static Pointer activationFactory(String runtimeClass, Memory iid) {
       Pointer name = createHString(runtimeClass);
 
+      Pointer var5;
       try {
          PointerByReference r = new PointerByReference();
          int hr = combase.getFunction("RoGetActivationFactory").invokeInt(new Object[]{name, iid, r});
-         return hr < 0 ? null : r.getValue();
+         var5 = hr < 0 ? null : r.getValue();
       } finally {
          deleteHString(name);
       }
+
+      return var5;
    }
 
    static Pointer await(Pointer op, long timeoutMs) {
       if (op == null) {
          return null;
-      }
+      } else {
+         Pointer info = queryInterface(op, IID_IAsyncInfo);
 
-      Pointer info = queryInterface(op, IID_IAsyncInfo);
+         try {
+            long end = System.currentTimeMillis() + timeoutMs;
+            int status = 0;
 
-      try {
-         long end = System.currentTimeMillis() + timeoutMs;
-         int status = 0;
+            while (info != null) {
+               status = outInt(info, 7);
+               if (status == 0) {
+                  if (System.currentTimeMillis() > end) {
+                     return null;
+                  }
 
-         while (info != null) {
-            status = outInt(info, 7);
-            if (status != 0) {
+                  try {
+                     Thread.sleep(2L);
+                     continue;
+                  } catch (InterruptedException var12) {
+                     return null;
+                  }
+               }
                break;
             }
 
-            if (System.currentTimeMillis() > end) {
-               return null;
-            }
-
-            try {
-               Thread.sleep(2L);
-            } catch (InterruptedException e) {
-               return null;
-            }
+            return status == 1 ? outPtr(op, 8) : null;
+         } finally {
+            release(info);
+            release(op);
          }
-
-         return status != 1 ? null : outPtr(op, 8);
-      } finally {
-         release(info);
-         release(op);
       }
    }
 
@@ -187,7 +197,7 @@ final class Com {
             while (info != null && outInt(info, 7) == 0 && System.currentTimeMillis() < end) {
                try {
                   Thread.sleep(2L);
-               } catch (InterruptedException e) {
+               } catch (InterruptedException var8) {
                   break;
                }
             }
@@ -204,6 +214,7 @@ final class Com {
       if (hr >= 0 && r.getValue() != null) {
          Pointer stream = r.getValue();
 
+         byte[] var13;
          try {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             Memory buf = new Memory(65536L);
@@ -222,10 +233,12 @@ final class Com {
                }
             }
 
-            return out.toByteArray();
+            var13 = out.toByteArray();
          } finally {
             release(stream);
          }
+
+         return var13;
       } else {
          return null;
       }

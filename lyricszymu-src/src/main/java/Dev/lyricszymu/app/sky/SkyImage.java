@@ -3,6 +3,8 @@ package Dev.lyricszymu.app.sky;
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.app.config.Storage;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -17,19 +19,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_12249;
-import net.minecraft.class_156;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 import org.joml.Matrix4f;
 
 public final class SkyImage {
    public static final String RECOMMENDED = "4096 x 2048";
-   private static final class_2960 ID = class_2960.method_60655("lyricszymu", "sky_picture");
+   private static final Identifier ID = Identifier.fromNamespaceAndPath("lyricszymu", "sky_picture");
    private static final int MAX_W = 1024;
    private static final int MAX_H = 512;
    private static String loadedName;
@@ -37,7 +37,7 @@ public final class SkyImage {
    private static String error = "";
    private static int imgW;
    private static int imgH;
-   private static final Map<String, class_2960> THUMBS = new ConcurrentHashMap<>();
+   private static final Map<String, Identifier> THUMBS = new ConcurrentHashMap<>();
    private static final Map<String, int[]> DECODED = new ConcurrentHashMap<>();
    private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
    private static final ExecutorService THUMB_EXEC = Executors.newSingleThreadExecutor(var0 -> {
@@ -62,12 +62,15 @@ public final class SkyImage {
       try {
          Files.createDirectories(dir());
 
+         List var1;
          try (Stream var0 = Files.list(dir())) {
-            return var0.filter(var0x -> Files.isRegularFile(var0x)).map(var0x -> var0x.getFileName().toString()).filter(var0x -> {
-               String var1 = var0x.toLowerCase(Locale.ROOT);
-               return var1.endsWith(".png") || var1.endsWith(".jpg") || var1.endsWith(".jpeg");
+            var1 = var0.filter(var0x -> Files.isRegularFile(var0x)).map(var0x -> var0x.getFileName().toString()).filter(var0x -> {
+               String var1x = var0x.toLowerCase(Locale.ROOT);
+               return var1x.endsWith(".png") || var1x.endsWith(".jpg") || var1x.endsWith(".jpeg");
             }).sorted().toList();
          }
+
+         return var1;
       } catch (Exception var5) {
          return List.of();
       }
@@ -81,61 +84,61 @@ public final class SkyImage {
       return ready ? imgW + " x " + imgH : "";
    }
 
-   public static class_2960 thumb(String var0) {
-      class_2960 var1 = THUMBS.get(var0);
+   public static Identifier thumb(String var0) {
+      Identifier var1 = THUMBS.get(var0);
       if (var1 != null) {
          return var1;
-      }
-
-      int[] var2 = DECODED.remove(var0);
-      if (var2 == null) {
-         if (LOADING.add(var0)) {
-            THUMB_EXEC.execute(() -> {
-               try {
-                  BufferedImage var1x = ImageIO.read(dir().resolve(var0).toFile());
-                  if (var1x == null) {
-                     return;
-                  }
-
-                  BufferedImage var2x = new BufferedImage(160, 80, 2);
-                  Graphics2D var3x = var2x.createGraphics();
-                  var3x.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                  var3x.drawImage(var1x, 0, 0, 160, 80, null);
-                  var3x.dispose();
-                  int[] var4x = new int[12800];
-
-                  for (int var5x = 0; var5x < 80; var5x++) {
-                     for (int var6x = 0; var6x < 160; var6x++) {
-                        var4x[var5x * 160 + var6x] = var2x.getRGB(var6x, var5x) | 0xFF000000;
-                     }
-                  }
-
-                  DECODED.put(var0, var4x);
-               } catch (Throwable var7) {
-               }
-            });
-         }
-
-         return null;
       } else {
-         class_1011 var3 = new class_1011(160, 80, false);
+         int[] var2 = DECODED.remove(var0);
+         if (var2 == null) {
+            if (LOADING.add(var0)) {
+               THUMB_EXEC.execute(() -> {
+                  try {
+                     BufferedImage var1x = ImageIO.read(dir().resolve(var0).toFile());
+                     if (var1x == null) {
+                        return;
+                     }
 
-         for (int var4 = 0; var4 < 80; var4++) {
-            for (int var5 = 0; var5 < 160; var5++) {
-               var3.method_61941(var5, var4, var2[var4 * 160 + var5]);
+                     BufferedImage var2x = new BufferedImage(160, 80, 2);
+                     Graphics2D var3x = var2x.createGraphics();
+                     var3x.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                     var3x.drawImage(var1x, 0, 0, 160, 80, null);
+                     var3x.dispose();
+                     int[] var4x = new int[12800];
+
+                     for (int var5x = 0; var5x < 80; var5x++) {
+                        for (int var6x = 0; var6x < 160; var6x++) {
+                           var4x[var5x * 160 + var6x] = var2x.getRGB(var6x, var5x) | 0xFF000000;
+                        }
+                     }
+
+                     DECODED.put(var0, var4x);
+                  } catch (Throwable var7) {
+                  }
+               });
             }
-         }
 
-         var1 = class_2960.method_60655("lyricszymu", "sky_thumb/" + Integer.toHexString(var0.hashCode()));
-         class_310.method_1551().method_1531().method_4616(var1, new class_1043(() -> "lyricszymu sky preview", var3));
-         THUMBS.put(var0, var1);
-         return var1;
+            return null;
+         } else {
+            NativeImage var3 = new NativeImage(160, 80, false);
+
+            for (int var4 = 0; var4 < 80; var4++) {
+               for (int var5 = 0; var5 < 160; var5++) {
+                  var3.setPixel(var5, var4, var2[var4 * 160 + var5]);
+               }
+            }
+
+            var1 = Identifier.fromNamespaceAndPath("lyricszymu", "sky_thumb/" + Integer.toHexString(var0.hashCode()));
+            Minecraft.getInstance().getTextureManager().register(var1, new DynamicTexture(() -> "lyricszymu sky preview", var3));
+            THUMBS.put(var0, var1);
+            return var1;
+         }
       }
    }
 
    public static void reload() {
-      for (class_2960 var1 : THUMBS.values()) {
-         class_310.method_1551().method_1531().method_4615(var1);
+      for (Identifier var1 : THUMBS.values()) {
+         Minecraft.getInstance().getTextureManager().release(var1);
       }
 
       THUMBS.clear();
@@ -148,7 +151,7 @@ public final class SkyImage {
    public static void openFolder() {
       try {
          Files.createDirectories(dir());
-         class_156.method_668().method_60932(dir());
+         Util.getPlatform().openPath(dir());
       } catch (Exception var1) {
       }
    }
@@ -176,20 +179,20 @@ public final class SkyImage {
          if (var1 == null) {
             error = "none";
             return false;
-         }
+         } else {
+            if (!var1.equals(loadedName)) {
+               load(var1);
+            }
 
-         if (!var1.equals(loadedName)) {
-            load(var1);
+            return ready;
          }
-
-         return ready;
       } else {
          if (loadedName != null || ready) {
             loadedName = null;
             ready = false;
 
             try {
-               class_310.method_1551().method_1531().method_4615(ID);
+               Minecraft.getInstance().getTextureManager().release(ID);
             } catch (Throwable var2) {
             }
          }
@@ -223,15 +226,15 @@ public final class SkyImage {
             var7.dispose();
          }
 
-         class_1011 var11 = new class_1011(var4, var5, false);
+         NativeImage var11 = new NativeImage(var4, var5, false);
 
          for (int var8 = 0; var8 < var5; var8++) {
             for (int var9 = 0; var9 < var4; var9++) {
-               var11.method_61941(var9, var8, var6.getRGB(var9, var8) | 0xFF000000);
+               var11.setPixel(var9, var8, var6.getRGB(var9, var8) | 0xFF000000);
             }
          }
 
-         class_310.method_1551().method_1531().method_4616(ID, new class_1043(() -> "lyricszymu sky picture", var11));
+         Minecraft.getInstance().getTextureManager().register(ID, new DynamicTexture(() -> "lyricszymu sky picture", var11));
          imgW = var2;
          imgH = var3;
          ready = true;
@@ -241,9 +244,9 @@ public final class SkyImage {
       }
    }
 
-   static void draw(class_4597 var0, Matrix4f var1, double var2, float var4, float var5) {
+   static void draw(MultiBufferSource var0, Matrix4f var1, double var2, float var4, float var5) {
       if (ready && !(var4 < 0.01F)) {
-         class_4588 var6 = var0.method_73477(class_12249.method_76022(ID));
+         VertexConsumer var6 = var0.getBuffer(RenderTypes.text(ID));
          int var7 = Math.round(255.0F * Math.max(0.0F, Math.min(1.0F, var5)));
          int var8 = Math.round(255.0F * Math.min(1.0F, var4)) << 24 | var7 << 16 | var7 << 8 | var7;
          float var9 = (float)var2;
@@ -280,30 +283,30 @@ public final class SkyImage {
    private static float[][][] sphere() {
       if (SPHERE != null) {
          return SPHERE;
-      }
+      } else {
+         byte var0 = 64;
+         byte var1 = 32;
+         float[][][] var2 = new float[var1 + 1][var0 + 1][3];
 
-      byte var0 = 64;
-      byte var1 = 32;
-      float[][][] var2 = new float[var1 + 1][var0 + 1][3];
+         for (int var3 = 0; var3 <= var1; var3++) {
+            double var4 = Math.toRadians(-90.0 + 180.0 * var3 / var1);
+            double var6 = Math.cos(var4);
+            float var8 = (float)Math.sin(var4);
 
-      for (int var3 = 0; var3 <= var1; var3++) {
-         double var4 = Math.toRadians(-90.0 + 180.0 * var3 / var1);
-         double var6 = Math.cos(var4);
-         float var8 = (float)Math.sin(var4);
-
-         for (int var9 = 0; var9 <= var0; var9++) {
-            double var10 = Math.toRadians(360.0 * var9 / var0);
-            var2[var3][var9][0] = (float)(-Math.sin(var10) * var6);
-            var2[var3][var9][1] = var8;
-            var2[var3][var9][2] = (float)(Math.cos(var10) * var6);
+            for (int var9 = 0; var9 <= var0; var9++) {
+               double var10 = Math.toRadians(360.0 * var9 / var0);
+               var2[var3][var9][0] = (float)(-Math.sin(var10) * var6);
+               var2[var3][var9][1] = var8;
+               var2[var3][var9][2] = (float)(Math.cos(var10) * var6);
+            }
          }
-      }
 
-      SPHERE = var2;
-      return var2;
+         SPHERE = var2;
+         return var2;
+      }
    }
 
-   private static void v(class_4588 var0, Matrix4f var1, float var2, float var3, float var4, float var5, float var6, int var7) {
-      var0.method_22918(var1, var2, var3, var4).method_39415(var7).method_22913(var5, var6).method_60803(15728880);
+   private static void v(VertexConsumer var0, Matrix4f var1, float var2, float var3, float var4, float var5, float var6, int var7) {
+      var0.addVertex(var1, var2, var3, var4).setColor(var7).setUv(var5, var6).setLight(15728880);
    }
 }

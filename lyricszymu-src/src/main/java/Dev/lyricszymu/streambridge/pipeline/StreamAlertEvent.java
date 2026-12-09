@@ -39,7 +39,7 @@ public final class StreamAlertEvent {
       this.timestampMs = var12 > 0L ? var12 : System.currentTimeMillis();
    }
 
-   public enum AlertKind {
+   public static enum AlertKind {
       SUPERCHAT("SuperChat"),
       TIKTOK_GIFT("Gift"),
       SAWERIA_DONATION("Saweria"),
@@ -48,7 +48,7 @@ public final class StreamAlertEvent {
 
       public final String label;
 
-      AlertKind(String nullxx) {
+      private AlertKind(String nullxx) {
          this.label = nullxx;
       }
    }

@@ -81,24 +81,24 @@ public final class StreamBridgeLicenseManager {
       LZConfig var0 = ConfigManager.get();
       if (var0 == null) {
          return false;
+      } else {
+         boolean var1 = ZymuKeyValidator.validate(var0.streamTiktokUsername, var0.zymuKey);
+         var0.streamBridgeActivated = var1;
+         var0.streamBridgeLicenseKey = "";
+         var0.streamBridgeLicenseHash = "";
+         return var1;
       }
-
-      boolean var1 = ZymuKeyValidator.validate(var0.streamTiktokUsername, var0.zymuKey);
-      var0.streamBridgeActivated = var1;
-      var0.streamBridgeLicenseKey = "";
-      var0.streamBridgeLicenseHash = "";
-      return var1;
    }
 
    public static boolean isActivated() {
       LZConfig var0 = ConfigManager.get();
       if (var0 == null) {
          return false;
+      } else {
+         boolean var1 = ZymuKeyValidator.validate(var0.streamTiktokUsername, var0.zymuKey);
+         var0.streamBridgeActivated = var1;
+         return var1;
       }
-
-      boolean var1 = ZymuKeyValidator.validate(var0.streamTiktokUsername, var0.zymuKey);
-      var0.streamBridgeActivated = var1;
-      return var1;
    }
 
    public static void deactivate() {

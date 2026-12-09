@@ -9,19 +9,19 @@ import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.util.Col;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.class_2338;
-import net.minecraft.class_243;
-import net.minecraft.class_310;
-import net.minecraft.class_4587;
-import net.minecraft.class_4597;
-import net.minecraft.class_5250;
-import net.minecraft.class_758;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
-import net.minecraft.class_758.class_4596;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer.FogMode;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 final class AirLyrics {
@@ -69,32 +69,32 @@ final class AirLyrics {
    }
 
    static boolean inPit() {
-      class_310 var1 = class_310.method_1551();
-      if (var1.field_1687 == null) {
+      Minecraft var1 = Minecraft.getInstance();
+      if (var1.level == null) {
          return false;
-      }
-
-      long var2 = System.currentTimeMillis();
-      if (var2 - pitCheck < 100L) {
-         return pit;
-      }
-
-      pitCheck = var2;
-      boolean var0 = !var1.field_1687.method_8311(class_2338.method_49637(Proj.cx, Proj.cy, Proj.cz).method_10084());
-      if (var0 != pit) {
-         if (pitSince == 0L) {
-            pitSince = var2;
-         }
-
-         if (var2 - pitSince > 1000L) {
-            pit = var0;
-            pitSince = 0L;
-         }
       } else {
-         pitSince = 0L;
-      }
+         long var2 = System.currentTimeMillis();
+         if (var2 - pitCheck < 100L) {
+            return pit;
+         } else {
+            pitCheck = var2;
+            boolean var0 = !var1.level.canSeeSky(BlockPos.containing(Proj.cx, Proj.cy, Proj.cz).above());
+            if (var0 != pit) {
+               if (pitSince == 0L) {
+                  pitSince = var2;
+               }
 
-      return pit;
+               if (var2 - pitSince > 1000L) {
+                  pit = var0;
+                  pitSince = 0L;
+               }
+            } else {
+               pitSince = 0L;
+            }
+
+            return pit;
+         }
+      }
    }
 
    static void clear() {
@@ -106,8 +106,8 @@ final class AirLyrics {
       fChunk = -1;
    }
 
-   static void render(class_4587 var0, class_4597 var1, class_6415 var2) {
-      class_310 var3 = class_310.method_1551();
+   static void render(PoseStack var0, MultiBufferSource var1, DisplayMode var2) {
+      Minecraft var3 = Minecraft.getInstance();
       if (System.currentTimeMillis() - lastRender > 500L) {
          clear();
       }
@@ -128,7 +128,7 @@ final class AirLyrics {
          clear();
       }
 
-      Matrix4f var9 = var0.method_23760().method_23761();
+      Matrix4f var9 = var0.last().pose();
       float var10 = Math.max(0.0F, Math.min(1.0F, var4.textOpacity)) * Hud.focusA;
       if (var4.lyricsStyle == LZConfig.LyricsStyle.SKY) {
          WORDS.clear();
@@ -145,25 +145,27 @@ final class AirLyrics {
    }
 
    private static float widthU(String var0, String var1) {
-      return Fonts.unitWidth(var0, var1, class_310.method_1551().field_1772) * 9.25F;
+      return Fonts.unitWidth(var0, var1, Minecraft.getInstance().font) * 9.25F;
    }
 
-   private static void text(Matrix4f var0, String var1, String var2, float var3, float var4, float var5, int var6, float var7, class_4597 var8, class_6415 var9) {
+   private static void text(
+      Matrix4f var0, String var1, String var2, float var3, float var4, float var5, int var6, float var7, MultiBufferSource var8, DisplayMode var9
+   ) {
       if (!(var7 <= 0.03F)) {
          float var10 = Fonts.height(var2);
          float var11 = 9.25F / var10;
          Matrix4f var12 = new Matrix4f(var0).translate(var3, var4, var5).scale(var11, var11, var11);
-         class_5250 var13 = Fonts.text(var1, var2);
+         MutableComponent var13 = Fonts.text(var1, var2);
          float var14 = 4.5F / var11 - var10 / 2.0F + var10 * Fonts.yShift(var2, ConfigManager.get().allCaps);
          int var15 = Col.alpha(0xFF000000 | var6 & 16777215, Math.min(1.0F, var7));
          if (var15 >>> 24 >= 8) {
-            class_310.method_1551().field_1772.method_27522(var13, 0.0F, var14, var15, false, var12, var8, var9, 0, 15728880);
+            Minecraft.getInstance().font.drawInBatch(var13, 0.0F, var14, var15, false, var12, var8, var9, 0, 15728880);
          }
       }
    }
 
-   private static boolean skyOpen(class_310 var0) {
-      return var0.field_1687 == null || var0.field_1687.method_8311(class_2338.method_49637(Proj.cx, Proj.cy, Proj.cz).method_10084());
+   private static boolean skyOpen(Minecraft var0) {
+      return var0.level == null || var0.level.canSeeSky(BlockPos.containing(Proj.cx, Proj.cy, Proj.cz).above());
    }
 
    private static double skyEl(LZConfig var0, boolean var1) {
@@ -171,8 +173,8 @@ final class AirLyrics {
       return var0.showUnderground && !var1 ? var2 : Math.max(-6.0, Math.min(60.0, var2));
    }
 
-   private static double degPerUnit(class_310 var0, LZConfig var1) {
-      double var2 = Math.max(1, var0.method_22683().method_4502());
+   private static double degPerUnit(Minecraft var0, LZConfig var1) {
+      double var2 = Math.max(1, var0.getWindow().getGuiScaledHeight());
       double var4 = var2 / 2.0 / Math.tan(Math.toRadians(35.0));
       return Math.toDegrees(1.6 * var1.lyricsScale / var4);
    }
@@ -181,7 +183,7 @@ final class AirLyrics {
       return ((var0 - var2) % 360.0 + 540.0) % 360.0 - 180.0;
    }
 
-   private static void sky(class_310 var0, LZConfig var1, MediaManager var2, class_4597 var3, Matrix4f var4, class_6415 var5, float var6, float var7) {
+   private static void sky(Minecraft var0, LZConfig var1, MediaManager var2, MultiBufferSource var3, Matrix4f var4, DisplayMode var5, float var6, float var7) {
       Lyrics var8 = var2.lyrics();
       long var9 = System.currentTimeMillis();
       long var11 = var2.position() + 60L;
@@ -216,14 +218,14 @@ final class AirLyrics {
          exiting.remove(0);
       }
 
-      class_6415 var18 = var1.showUnderground && !var17 ? class_6415.field_33994 : var5;
+      DisplayMode var18 = var1.showUnderground && !var17 ? DisplayMode.SEE_THROUGH : var5;
       double var19 = WorldLyrics.skyDistance() * 0.9;
-      GpuBufferSlice var21 = null;
+      Object var21 = null;
 
       try {
          var21 = RenderSystem.getShaderFog();
-         class_758 var22 = ((GameRendererAccessor)var0.field_1773).lyricszymu$fogRenderer();
-         RenderSystem.setShaderFog(var22.method_71109(class_4596.field_60101));
+         FogRenderer var22 = ((GameRendererAccessor)var0.gameRenderer).lyricszymu$fogRenderer();
+         RenderSystem.setShaderFog(var22.getBuffer(FogMode.NONE));
       } catch (Throwable var28) {
          var21 = null;
       }
@@ -239,19 +241,19 @@ final class AirLyrics {
             drawLine(var1, var3, var4, active, var31, active.line.wordAt(var11), var9, var6, var15, var19, var14, var18, var7, var17);
          }
 
-         if (var3 instanceof class_4598 var32) {
-            var32.method_22993();
+         if (var3 instanceof BufferSource var32) {
+            var32.endBatch();
          }
       } finally {
          if (var21 != null) {
-            RenderSystem.setShaderFog(var21);
+            RenderSystem.setShaderFog((GpuBufferSlice)var21);
          }
       }
    }
 
    private static void drawLine(
       LZConfig var0,
-      class_4597 var1,
+      MultiBufferSource var1,
       Matrix4f var2,
       AirLyrics.SkyLine var3,
       int var4,
@@ -261,7 +263,7 @@ final class AirLyrics {
       double var9,
       double var11,
       String var13,
-      class_6415 var14,
+      DisplayMode var14,
       float var15,
       boolean var16
    ) {
@@ -400,9 +402,9 @@ final class AirLyrics {
       return 1.6F * var0.lyricsScale / 1.7F;
    }
 
-   private static void floating(class_310 var0, LZConfig var1, MediaManager var2, class_4597 var3, Matrix4f var4, class_6415 var5, float var6) {
+   private static void floating(Minecraft var0, LZConfig var1, MediaManager var2, MultiBufferSource var3, Matrix4f var4, DisplayMode var5, float var6) {
       long var10 = System.currentTimeMillis();
-      class_243 var12 = new class_243(Proj.cx, Proj.cy, Proj.cz);
+      Vec3 var12 = new Vec3(Proj.cx, Proj.cy, Proj.cz);
       boolean var13 = false;
       Lyrics var14 = var2.lyrics();
       long var7;
@@ -429,7 +431,7 @@ final class AirLyrics {
       draw(var1, var3, var4, var12, var10, var17, var5, var6);
    }
 
-   private static boolean update(LZConfig var0, Lyrics.Line var1, long var2, class_243 var4, long var5) {
+   private static boolean update(LZConfig var0, Lyrics.Line var1, long var2, Vec3 var4, long var5) {
       if (var1.text != null && !var1.text.isBlank() && !var1.words.isEmpty()) {
          int var7 = var1.words.size();
          if (var1 != fLine) {
@@ -440,21 +442,21 @@ final class AirLyrics {
 
          if (fChunks.length == 0) {
             return false;
-         }
+         } else {
+            int var8 = Math.max(0, Math.min(var7 - 1, var1.wordAt(var2)));
+            int var9 = Math.max(0, Math.min(fChunks.length - 1, fChunkOf[Math.min(var8, fChunkOf.length - 1)]));
+            if (var9 > fChunk) {
+               if (var9 - fChunk > 2) {
+                  fChunk = var9 - 1;
+               }
 
-         int var8 = Math.max(0, Math.min(var7 - 1, var1.wordAt(var2)));
-         int var9 = Math.max(0, Math.min(fChunks.length - 1, fChunkOf[Math.min(var8, fChunkOf.length - 1)]));
-         if (var9 > fChunk) {
-            if (var9 - fChunk > 2) {
-               fChunk = var9 - 1;
+               while (fChunk < var9) {
+                  spawn(fChunks[++fChunk], var0, var4, var5);
+               }
             }
 
-            while (fChunk < var9) {
-               spawn(fChunks[++fChunk], var0, var4, var5);
-            }
+            return true;
          }
-
-         return true;
       } else {
          return false;
       }
@@ -495,27 +497,27 @@ final class AirLyrics {
    private static String clean(String var0) {
       if (var0 == null) {
          return "";
+      } else {
+         int var2 = var0.length();
+         int var1 = 0;
+
+         while (var1 < var2 && !keep(var0.charAt(var1))) {
+            var1++;
+         }
+
+         while (var2 > var1 && !keep(var0.charAt(var2 - 1))) {
+            var2--;
+         }
+
+         return var0.substring(var1, var2);
       }
-
-      int var2 = var0.length();
-      int var1 = 0;
-
-      while (var1 < var2 && !keep(var0.charAt(var1))) {
-         var1++;
-      }
-
-      while (var2 > var1 && !keep(var0.charAt(var2 - 1))) {
-         var2--;
-      }
-
-      return var0.substring(var1, var2);
    }
 
    private static boolean keep(char var0) {
       return Character.isLetterOrDigit(var0) || var0 == '*' || var0 == '\'';
    }
 
-   private static void spawn(String var0, LZConfig var1, class_243 var2, long var3) {
+   private static void spawn(String var0, LZConfig var1, Vec3 var2, long var3) {
       if (var0 != null && !var0.isEmpty()) {
          String var9 = font(var1);
          float var10 = Proj.yaw;
@@ -569,9 +571,9 @@ final class AirLyrics {
          double var48 = -Math.sin(var16) * Math.cos(var18);
          double var31 = Math.sin(var18);
          double var49 = Math.cos(var16) * Math.cos(var18);
-         double var35 = var2.field_1352 + var48 * var20;
-         double var37 = var2.field_1351 + var31 * var20;
-         double var39 = var2.field_1350 + var49 * var20;
+         double var35 = var2.x + var48 * var20;
+         double var37 = var2.y + var31 * var20;
+         double var39 = var2.z + var49 * var20;
          double var50 = Math.sqrt(var48 * var48 + var49 * var49);
          double var5;
          double var7;
@@ -602,15 +604,15 @@ final class AirLyrics {
       }
    }
 
-   private static double overlap(double var0, double var2, double var4, double var6, double var8, class_243 var10) {
+   private static double overlap(double var0, double var2, double var4, double var6, double var8, Vec3 var10) {
       double var11 = 0.0;
       double var13 = var6 / var4;
       double var15 = var8 / var4;
 
       for (AirLyrics.Word var18 : WORDS) {
-         double var19 = var18.x - var10.field_1352;
-         double var21 = var18.y - var10.field_1351;
-         double var23 = var18.z - var10.field_1350;
+         double var19 = var18.x - var10.x;
+         double var21 = var18.y - var10.y;
+         double var23 = var18.z - var10.z;
          double var25 = Math.sqrt(var19 * var19 + var21 * var21 + var23 * var23);
          if (!(var25 < 0.5)) {
             double var27 = Math.atan2(-var19, var23);
@@ -628,7 +630,7 @@ final class AirLyrics {
       return var11;
    }
 
-   private static void draw(LZConfig var0, class_4597 var1, Matrix4f var2, class_243 var3, long var4, float var6, class_6415 var7, float var8) {
+   private static void draw(LZConfig var0, MultiBufferSource var1, Matrix4f var2, Vec3 var3, long var4, float var6, DisplayMode var7, float var8) {
       if (!WORDS.isEmpty()) {
          String var9 = font(var0);
          int var10 = Themes.current().main() & 16777215;
@@ -659,9 +661,9 @@ final class AirLyrics {
             double var30;
             if (!(var35 < 0.03F)
                && !(
-                  (var30 = var23.x - var3.field_1352) * var15
-                        + (var28 = var23.y + Math.min(var33 / 1000.0 * 0.25, 1.0) - var3.field_1351) * var17
-                        + (var24 = var23.z - var3.field_1350) * var19
+                  (var30 = var23.x - var3.x) * var15
+                        + (var28 = var23.y + Math.min(var33 / 1000.0 * 0.25, 1.0) - var3.y) * var17
+                        + (var24 = var23.z - var3.z) * var19
                      < 0.3
                )) {
                double var99 = Math.cos(var23.tilt);
@@ -738,8 +740,8 @@ final class AirLyrics {
             }
          }
 
-         if (var1 instanceof class_4598 var98) {
-            var98.method_22993();
+         if (var1 instanceof BufferSource var98) {
+            var98.endBatch();
          }
       }
    }
@@ -778,7 +780,7 @@ final class AirLyrics {
       long exitAt;
 
       SkyLine(Lyrics.Line var1, double var2, double var4, double var6, String var8) {
-         byte var9 = 1;
+         int var9 = 1;
          this.line = var1;
          int var10 = var1.words.size();
          this.shown = new long[var10];
@@ -819,7 +821,7 @@ final class AirLyrics {
             if (var47 <= 2) {
                boolean var10000 = true;
             } else {
-               var9 = (byte)(var47 >= 6 && AirLyrics.RND.nextFloat() < 0.35F ? 3 : 2);
+               var9 = var47 >= 6 && AirLyrics.RND.nextFloat() < 0.35F ? 3 : 2;
             }
 
             if (var47 == 3 && AirLyrics.RND.nextFloat() < 0.35F) {

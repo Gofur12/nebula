@@ -4,6 +4,7 @@ import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.app.sky.SkyTextures;
 import Dev.lyricszymu.config.ConfigManager;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,19 +13,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
-import net.minecraft.class_12249;
-import net.minecraft.class_1297;
-import net.minecraft.class_1944;
-import net.minecraft.class_2338;
-import net.minecraft.class_243;
-import net.minecraft.class_2680;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
-import net.minecraft.class_4608;
-import net.minecraft.class_742;
-import net.minecraft.class_765;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -196,23 +196,23 @@ public final class DeathFx {
       o.e = (float)(0.9 * Math.exp(-t * 12.0F) + (t >= 1.9F ? 0.8 * Math.exp(-(t - 1.9F) * 7.0F) : 0.0));
    }
 
-   public static void tick(class_310 mc) {
+   public static void tick(Minecraft mc) {
       Config c = Core.cfg();
-      if (mc.field_1687 == null || mc.field_1724 == null) {
+      if (mc.level == null || mc.player == null) {
          ACTIVE.clear();
          TRIGGERED.clear();
       } else if (c.deathFx > 0 && ConfigManager.get().enabled) {
          SEEN.clear();
 
-         for (class_742 p : mc.field_1687.method_18456()) {
-            int id = p.method_5628();
+         for (AbstractClientPlayer p : mc.level.players()) {
+            int id = p.getId();
             SEEN.add(id);
-            boolean dead = p.method_29504();
+            boolean dead = p.isDeadOrDying();
             if (!dead) {
                TRIGGERED.remove(id);
             } else if (!TRIGGERED.contains(id)) {
                TRIGGERED.add(id);
-               if (p != mc.field_1724 && !(p.method_5858(mc.field_1724) > 6400.0) && (c.deathOthers || killedByMe(id))) {
+               if (p != mc.player && !(p.distanceToSqr(mc.player) > 6400.0) && (c.deathOthers || killedByMe(id))) {
                   spawn(mc, p, false, false);
                }
             }
@@ -227,9 +227,9 @@ public final class DeathFx {
       }
    }
 
-   public static void onAttack(class_1297 target) {
-      if (target instanceof class_742) {
-         HITS.put(target.method_5628(), System.currentTimeMillis());
+   public static void onAttack(Entity target) {
+      if (target instanceof AbstractClientPlayer) {
+         HITS.put(target.getId(), System.currentTimeMillis());
       }
    }
 
@@ -239,61 +239,61 @@ public final class DeathFx {
    }
 
    public static void test() {
-      class_310 mc = class_310.method_1551();
-      if (mc.field_1724 != null && mc.field_1687 != null) {
-         spawn(mc, mc.field_1724, false, true);
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && mc.level != null) {
+         spawn(mc, mc.player, false, true);
       }
    }
 
-   public static boolean hides(class_1297 e) {
+   public static boolean hides(Entity e) {
       if (Core.cfg().deathFx > 0 && e != null && ConfigManager.get().enabled) {
-         int id = e.method_5628();
-         return TRIGGERED.contains(id) && e instanceof class_742;
+         int id = e.getId();
+         return TRIGGERED.contains(id) && e instanceof AbstractClientPlayer;
       } else {
          return false;
       }
    }
 
-   static void spawn(class_310 mc, class_742 p, boolean self, boolean test) {
+   static void spawn(Minecraft mc, AbstractClientPlayer p, boolean self, boolean test) {
       if (ACTIVE.size() >= 6) {
          ACTIVE.remove(0);
       }
 
       DeathFx.Fx f = new DeathFx.Fx();
-      f.id = p.method_5628();
+      f.id = p.getId();
       f.self = self;
       f.test = test;
       f.kind = Math.max(1, Core.cfg().deathFx);
-      class_243 pos = p.method_73189();
-      f.yaw = (float)Math.toRadians(p.field_6283);
+      Vec3 pos = p.position();
+      f.yaw = (float)Math.toRadians(p.yBodyRot);
       if (test) {
-         double yr = Math.toRadians(p.method_36454());
-         pos = pos.method_1031(-Math.sin(yr) * 3.2, 0.0, Math.cos(yr) * 3.2);
-         f.yaw = (float)Math.toRadians(p.method_36454() + 180.0F);
+         double yr = Math.toRadians(p.getYRot());
+         pos = pos.add(-Math.sin(yr) * 3.2, 0.0, Math.cos(yr) * 3.2);
+         f.yaw = (float)Math.toRadians(p.getYRot() + 180.0F);
          f.id = Integer.MIN_VALUE;
       }
 
       f.start = System.nanoTime();
 
       try {
-         f.skin = p.method_52814().comp_1626().comp_3627();
+         f.skin = p.getSkin().body().texturePath();
       } catch (Throwable var35) {
          f.skin = null;
       }
 
-      double gy = pos.field_1351;
+      double gy = pos.y;
       int top = 5999164;
       int under = 8017460;
 
       try {
          for (int dy = 0; dy <= 8; dy++) {
-            class_2338 bp = class_2338.method_49637(pos.field_1352, pos.field_1351 - 0.01 - dy, pos.field_1350);
-            class_2680 st = mc.field_1687.method_8320(bp);
-            if (!st.method_26220(mc.field_1687, bp).method_1110()) {
-               gy = bp.method_10264() + 1.0;
-               int c1 = st.method_26205(mc.field_1687, bp).field_16011;
-               class_2338 b2 = bp.method_10074();
-               int c2 = mc.field_1687.method_8320(b2).method_26205(mc.field_1687, b2).field_16011;
+            BlockPos bp = BlockPos.containing(pos.x, pos.y - 0.01 - dy, pos.z);
+            BlockState st = mc.level.getBlockState(bp);
+            if (!st.getCollisionShape(mc.level, bp).isEmpty()) {
+               gy = bp.getY() + 1.0;
+               int c1 = st.getMapColor(mc.level, bp).col;
+               BlockPos b2 = bp.below();
+               int c2 = mc.level.getBlockState(b2).getMapColor(mc.level, b2).col;
                if (c1 != 0) {
                   top = c1;
                }
@@ -305,9 +305,9 @@ public final class DeathFx {
       } catch (Throwable var36) {
       }
 
-      f.ox = pos.field_1352;
+      f.ox = pos.x;
       f.oy = gy;
-      f.oz = pos.field_1350;
+      f.oz = pos.z;
       f.groundCol = top;
       f.dirtCol = under;
       Random r = new Random(f.start ^ 31L * f.id);
@@ -447,8 +447,8 @@ public final class DeathFx {
       ACTIVE.add(f);
    }
 
-   public static void render(class_310 mc, class_4597 buffers, Matrix4f base, class_243 cam, float pt) {
-      if (!ACTIVE.isEmpty() && mc.field_1687 != null) {
+   public static void render(Minecraft mc, MultiBufferSource buffers, Matrix4f base, Vec3 cam, float pt) {
+      if (!ACTIVE.isEmpty() && mc.level != null) {
          long now = System.nanoTime();
          cameraAxes(mc, base, pt);
          Iterator<DeathFx.Fx> it = ACTIVE.iterator();
@@ -463,8 +463,8 @@ public final class DeathFx {
                } else {
                   try {
                      DeathMore.draw(mc, buffers, base, cam, f, tm);
-                  } catch (Throwable e) {
-                     Core.LOG.warn("Todes-Animation abgebrochen", e);
+                  } catch (Throwable var16) {
+                     Core.LOG.warn("Todes-Animation abgebrochen", var16);
                      it.remove();
                   }
                }
@@ -494,15 +494,13 @@ public final class DeathFx {
       }
    }
 
-   static void draw(class_310 mc, class_4597 buffers, Matrix4f base, class_243 cam, DeathFx.Fx f, float t) {
+   static void draw(Minecraft mc, MultiBufferSource buffers, Matrix4f base, Vec3 cam, DeathFx.Fx f, float t) {
       if (Accessories.whiteTex()) {
-         Matrix4f m = new Matrix4f(base)
-            .translate((float)(f.ox - cam.field_1352), (float)(f.oy - cam.field_1351), (float)(f.oz - cam.field_1350))
-            .rotateY(-f.yaw);
+         Matrix4f m = new Matrix4f(base).translate((float)(f.ox - cam.x), (float)(f.oy - cam.y), (float)(f.oz - cam.z)).rotateY(-f.yaw);
          int light = light(mc, f.ox, f.oy + 0.5, f.oz);
          float fade = 1.0F - sm(3.7F, 4.7F, t);
-         boolean firstPerson = f.self && mc.field_1690.method_31044().method_31034();
-         class_4588 g = buffers.method_73477(class_12249.method_76023());
+         boolean firstPerson = f.self && mc.options.getCameraType().isFirstPerson();
+         VertexConsumer g = buffers.getBuffer(RenderTypes.debugQuads());
          float glow = sm(0.95F, 1.6F, t) * (1.0F + 0.2F * (float)Math.sin(t * 19.0F));
          float y0 = 0.02F;
          float sheen = (t < 1.62F ? 0.35F * glow : 0.42F * (float)Math.exp(-(t - 1.62F) * 1.2) + 0.22F) * fade * sm(0.95F, 1.3F, t);
@@ -554,7 +552,7 @@ public final class DeathFx {
             disc(g, m, 1.7F, y0 + 0.02F, 0.85F, rr, rr * 1.04F, 16751272, 0.6F * (1.0F - ag), 16751272, 0.0F, 40);
          }
 
-         class_4588 w = buffers.method_73477(class_12249.method_75994(Accessories.WHITE));
+         VertexConsumer w = buffers.getBuffer(RenderTypes.entityCutoutNoCull(Accessories.WHITE));
          boolean on = t >= 1.62F;
          float st = sTip(t);
          if (on) {
@@ -643,7 +641,7 @@ public final class DeathFx {
          pose(t, POSE);
          boolean bodyVisible = POSE.p[1] > -1.4F && !firstPerson;
          if (bodyVisible && f.skin != null) {
-            class_4588 sk = buffers.method_73477(class_12249.method_75994(f.skin));
+            VertexConsumer sk = buffers.getBuffer(RenderTypes.entityCutoutNoCull(f.skin));
             int bl = light(mc, f.ox + POSE.p[0], f.oy + POSE.p[1], f.oz + POSE.p[2]);
             float ex = Math.min(1.0F, POSE.e);
             int tint = -65536 | Math.round(255.0F * (1.0F - 0.6F * ex)) << 8 | Math.round(255.0F * (1.0F - 0.6F * ex));
@@ -651,7 +649,7 @@ public final class DeathFx {
          }
 
          if (SkyTextures.spritesReady()) {
-            class_4588 sp = buffers.method_73477(class_12249.method_76022(SkyTextures.SPRITES));
+            VertexConsumer sp = buffers.getBuffer(RenderTypes.text(SkyTextures.SPRITES));
             float rx = AX[0];
             float ry = AX[1];
             float rz = AX[2];
@@ -729,7 +727,7 @@ public final class DeathFx {
       }
    }
 
-   static void cameraAxes(class_310 mc, Matrix4f base, float pt) {
+   static void cameraAxes(Minecraft mc, Matrix4f base, float pt) {
       boolean identity = Math.abs(base.m00() - 1.0F) + Math.abs(base.m11() - 1.0F) + Math.abs(base.m22() - 1.0F) < 1.0E-4F;
       if (!identity) {
          AX[0] = base.m00();
@@ -739,9 +737,9 @@ public final class DeathFx {
          AX[4] = base.m11();
          AX[5] = base.m21();
       } else {
-         double y = Math.toRadians(mc.field_1724.method_5705(pt));
-         double p = Math.toRadians(mc.field_1724.method_5695(pt));
-         if (mc.field_1690.method_31044().method_31035()) {
+         double y = Math.toRadians(mc.player.getViewYRot(pt));
+         double p = Math.toRadians(mc.player.getViewXRot(pt));
+         if (mc.options.getCameraType().isMirrored()) {
             y += Math.PI;
             p = -p;
          }
@@ -766,7 +764,7 @@ public final class DeathFx {
       return l < 1.0E-6F ? new Quaternionf() : new Quaternionf().rotationTo(0.0F, 1.0F, 0.0F, x / l, y / l, z / l);
    }
 
-   static void link(class_4588 w, Matrix4f m, int col, int light) {
+   static void link(VertexConsumer w, Matrix4f m, int col, int light) {
       float L = 0.25F;
       float W = 0.13F;
       float T = 0.034F;
@@ -776,7 +774,7 @@ public final class DeathFx {
       cube(w, m, -W + 2.0F * T, -L, -T, W - 2.0F * T, -L + 2.0F * T, T, col, light);
    }
 
-   static void spear(class_4588 w, Matrix4f m, int light, int edge) {
+   static void spear(VertexConsumer w, Matrix4f m, int light, int edge) {
       int dark = -14408660;
       cube(w, m, -0.09F, -0.12F, -0.09F, 0.09F, 0.1F, 0.09F, dark, light);
       float by = 0.12F;
@@ -801,7 +799,7 @@ public final class DeathFx {
       }
    }
 
-   static void body(class_4588 v, Matrix4f mb, DeathFx.Pose o, int tint, int light) {
+   static void body(VertexConsumer v, Matrix4f mb, DeathFx.Pose o, int tint, int light) {
       skinBox(v, mb, 8.0F, 12.0F, 4.0F, 0.0F, 16, 16, tint, light);
       skinBox(v, mb, 8.0F, 12.0F, 4.0F, 0.25F, 16, 32, tint, light);
       Matrix4f mh = new Matrix4f(mb).translate(0.0F, 0.3515625F, 0.0F).rotateX(o.head).translate(0.0F, 0.234375F, 0.0F);
@@ -821,7 +819,7 @@ public final class DeathFx {
       skinBox(v, ll, 4.0F, 12.0F, 4.0F, 0.25F, 0, 48, tint, light);
    }
 
-   static void skinBox(class_4588 vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, int col, int light) {
+   static void skinBox(VertexConsumer vc, Matrix4f m, float w, float h, float d, float infl, int u, int v, int col, int light) {
       float hx = (w / 2.0F + infl) * 0.05859375F;
       float hy = (h / 2.0F + infl) * 0.05859375F;
       float hz = (d / 2.0F + infl) * 0.05859375F;
@@ -907,7 +905,7 @@ public final class DeathFx {
    }
 
    static void face(
-      class_4588 vc,
+      VertexConsumer vc,
       Matrix4f m,
       float x0,
       float y0,
@@ -938,11 +936,11 @@ public final class DeathFx {
       vert(vc, m, x3, y3, z3, u0, v1, col, light, n);
    }
 
-   static void vert(class_4588 vc, Matrix4f m, float x, float y, float z, float u, float v, int col, int light, Vector3f n) {
-      vc.method_22918(m, x, y, z).method_39415(col).method_22913(u, v).method_22922(class_4608.field_21444).method_60803(light).method_22914(n.x, n.y, n.z);
+   static void vert(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, int col, int light, Vector3f n) {
+      vc.addVertex(m, x, y, z).setColor(col).setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(n.x, n.y, n.z);
    }
 
-   static void cube(class_4588 vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int col, int light) {
+   static void cube(VertexConsumer vc, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int col, int light) {
       float u = 0.5F;
       face(vc, m, x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1, u, u, u, u, 0.0F, 0.0F, 1.0F, col, light);
       face(vc, m, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, u, u, u, u, 0.0F, 0.0F, -1.0F, col, light);
@@ -952,7 +950,7 @@ public final class DeathFx {
       face(vc, m, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, u, u, u, u, 0.0F, -1.0F, 0.0F, col, light);
    }
 
-   static void tri(class_4588 vc, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, int col, int light) {
+   static void tri(VertexConsumer vc, Matrix4f m, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, int col, int light) {
       float e1x = bx - ax;
       float e1y = by - ay;
       float e1z = bz - az;
@@ -967,7 +965,7 @@ public final class DeathFx {
    }
 
    static void quadW(
-      class_4588 vc,
+      VertexConsumer vc,
       Matrix4f m,
       float ax,
       float ay,
@@ -991,11 +989,11 @@ public final class DeathFx {
       vert(vc, m, dx, dy, dz, 0.5F, 0.5F, col, light, n);
    }
 
-   static void gv(class_4588 g, Matrix4f m, float x, float y, float z, int argb) {
-      g.method_22918(m, x, y, z).method_39415(argb);
+   static void gv(VertexConsumer g, Matrix4f m, float x, float y, float z, int argb) {
+      g.addVertex(m, x, y, z).setColor(argb);
    }
 
-   static void gquad(class_4588 g, Matrix4f m, float[] p, int c0, int c1, int c2, int c3) {
+   static void gquad(VertexConsumer g, Matrix4f m, float[] p, int c0, int c1, int c2, int c3) {
       gv(g, m, p[0], p[1], p[2], c0);
       gv(g, m, p[3], p[4], p[5], c1);
       gv(g, m, p[6], p[7], p[8], c2);
@@ -1006,7 +1004,7 @@ public final class DeathFx {
       gv(g, m, p[0], p[1], p[2], c0);
    }
 
-   static void disc(class_4588 g, Matrix4f m, float cx, float y, float cz, float r0, float r1, int cIn, float aIn, int cOut, float aOut, int seg) {
+   static void disc(VertexConsumer g, Matrix4f m, float cx, float y, float cz, float r0, float r1, int cIn, float aIn, int cOut, float aOut, int seg) {
       if (!(aIn <= 0.003F) || !(aOut <= 0.003F)) {
          int ci = argb(cIn, aIn);
          int co = argb(cOut, aOut);
@@ -1035,7 +1033,7 @@ public final class DeathFx {
       }
    }
 
-   static void strip(class_4588 g, Matrix4f m, float x0, float z0, float x1, float z1, float y, float w, int rgb, float a) {
+   static void strip(VertexConsumer g, Matrix4f m, float x0, float z0, float x1, float z1, float y, float w, int rgb, float a) {
       float dx = x1 - x0;
       float dz = z1 - z0;
       float l = (float)Math.sqrt(dx * dx + dz * dz);
@@ -1059,7 +1057,7 @@ public final class DeathFx {
       }
    }
 
-   static void ringAround(class_4588 g, Matrix4f m, float cx, float cy, float cz, float dx, float dy, float dz, float r, float width, int rgb, float a) {
+   static void ringAround(VertexConsumer g, Matrix4f m, float cx, float cy, float cz, float dx, float dy, float dz, float r, float width, int rgb, float a) {
       float l = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (!(l < 1.0E-6F)) {
          dx /= l;
@@ -1117,10 +1115,10 @@ public final class DeathFx {
    }
 
    static void sprite(
-      class_4588 vc,
+      VertexConsumer vc,
       Matrix4f base,
       DeathFx.Fx f,
-      class_243 cam,
+      Vec3 cam,
       float lx,
       float ly,
       float lz,
@@ -1138,9 +1136,9 @@ public final class DeathFx {
       if (!(a <= 0.02F)) {
          float c = (float)Math.cos(-f.yaw);
          float s = (float)Math.sin(-f.yaw);
-         float wx = (float)(f.ox - cam.field_1352) + lx * c + lz * s;
-         float wy = (float)(f.oy - cam.field_1351) + ly;
-         float wz = (float)(f.oz - cam.field_1350) - lx * s + lz * c;
+         float wx = (float)(f.ox - cam.x) + lx * c + lz * s;
+         float wy = (float)(f.oy - cam.y) + ly;
+         float wz = (float)(f.oz - cam.z) - lx * s + lz * c;
          float h = size / 2.0F;
          int col = argb(rgb, a);
          float u0 = k * 0.25F;
@@ -1171,20 +1169,20 @@ public final class DeathFx {
       }
    }
 
-   static void sv(class_4588 vc, Matrix4f base, float[] p, int i, float[][] uv, int col) {
-      vc.method_22918(base, p[i * 3], p[i * 3 + 1], p[i * 3 + 2])
-         .method_39415(col)
-         .method_22913(uv[i][0], uv[i][1])
-         .method_22922(class_4608.field_21444)
-         .method_60803(15728880)
-         .method_22914(0.0F, 1.0F, 0.0F);
+   static void sv(VertexConsumer vc, Matrix4f base, float[] p, int i, float[][] uv, int col) {
+      vc.addVertex(base, p[i * 3], p[i * 3 + 1], p[i * 3 + 2])
+         .setColor(col)
+         .setUv(uv[i][0], uv[i][1])
+         .setOverlay(OverlayTexture.NO_OVERLAY)
+         .setLight(15728880)
+         .setNormal(0.0F, 1.0F, 0.0F);
    }
 
-   static int light(class_310 mc, double x, double y, double z) {
+   static int light(Minecraft mc, double x, double y, double z) {
       try {
-         class_2338 bp = class_2338.method_49637(x, y, z);
-         return class_765.method_23687(mc.field_1687.method_8314(class_1944.field_9282, bp), mc.field_1687.method_8314(class_1944.field_9284, bp));
-      } catch (Throwable var8) {
+         BlockPos bp = BlockPos.containing(x, y, z);
+         return LightTexture.pack(mc.level.getBrightness(LightLayer.BLOCK, bp), mc.level.getBrightness(LightLayer.SKY, bp));
+      } catch (Throwable var81) {
          return 15728880;
       }
    }
@@ -1342,7 +1340,7 @@ public final class DeathFx {
       double oy;
       double oz;
       float yaw;
-      class_2960 skin;
+      Identifier skin;
       int kind = 1;
       Object extra;
       long start;

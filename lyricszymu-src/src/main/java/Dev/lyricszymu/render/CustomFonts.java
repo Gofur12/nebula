@@ -18,15 +18,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
-import net.minecraft.class_2561;
-import net.minecraft.class_3264;
-import net.minecraft.class_3285;
-import net.minecraft.class_3288;
-import net.minecraft.class_5352;
-import net.minecraft.class_9224;
-import net.minecraft.class_9225;
-import net.minecraft.class_3259.class_8619;
-import net.minecraft.class_3288.class_3289;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackSelectionConfig;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources.PathResourcesSupplier;
+import net.minecraft.server.packs.repository.Pack;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.RepositorySource;
+import net.minecraft.server.packs.repository.Pack.Position;
 
 public final class CustomFonts {
    private static final List<Fonts.LyricFont> FONTS = new ArrayList<>();
@@ -165,11 +165,13 @@ public final class CustomFonts {
       }
    }
 
-   public static class_3285 source() {
+   public static RepositorySource source() {
       return var0 -> {
          rebuild();
-         class_9224 var1 = new class_9224("lyricszymu_fonts", class_2561.method_43470("LyricsZymu fonts"), class_5352.field_25348, Optional.empty());
-         class_3288 var2 = class_3288.method_45275(var1, new class_8619(packDir()), class_3264.field_14188, new class_9225(true, class_3289.field_14280, false));
+         PackLocationInfo var1 = new PackLocationInfo("lyricszymu_fonts", Component.literal("LyricsZymu fonts"), PackSource.BUILT_IN, Optional.empty());
+         Pack var2 = Pack.readMetaAndCreate(
+            var1, new PathResourcesSupplier(packDir()), PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Position.TOP, false)
+         );
          if (var2 != null) {
             var0.accept(var2);
          }

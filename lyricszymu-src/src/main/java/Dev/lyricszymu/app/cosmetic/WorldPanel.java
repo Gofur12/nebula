@@ -22,29 +22,29 @@ import Dev.lyricszymu.render.Fonts;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.render.Themes;
 import Dev.lyricszymu.render.WorldLyrics;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import net.minecraft.class_10799;
-import net.minecraft.class_1109;
-import net.minecraft.class_12247;
-import net.minecraft.class_12249;
-import net.minecraft.class_1921;
-import net.minecraft.class_243;
-import net.minecraft.class_2561;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_327;
-import net.minecraft.class_3414;
-import net.minecraft.class_3417;
-import net.minecraft.class_4184;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
-import net.minecraft.class_327.class_6415;
-import net.minecraft.class_4597.class_4598;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
@@ -65,8 +65,8 @@ final class WorldPanel {
    private static final int TOP = 1448742;
    private static final int BOTTOM = 724500;
    private static final int LIGHT = 15728880;
-   private static class_1921 flat;
-   private final class_243 pos;
+   private static RenderType flat;
+   private final Vec3 pos;
    private final float rx;
    private final float rz;
    private final float nx;
@@ -92,7 +92,7 @@ final class WorldPanel {
    private Matrix4f m;
    private float ox;
    private float oy;
-   private class_4588 q;
+   private VertexConsumer q;
    private final List<Runnable> late = new ArrayList<>();
    private int fontPage;
 
@@ -121,34 +121,34 @@ final class WorldPanel {
       }
    }
 
-   private static class_1921 flat() {
+   private static RenderType flat() {
       if (flat == null) {
-         flat = class_1921.method_75940("lyricszymu_panel", class_12247.method_75927(class_10799.field_56865).method_75938());
+         flat = RenderType.create("lyricszymu_panel", RenderSetup.builder(RenderPipelines.DEBUG_QUADS).createRenderSetup());
       }
 
       return flat;
    }
 
    private static String tr(String var0) {
-      return class_2561.method_43471("lyricszymu.wp." + var0).getString();
+      return Component.translatable("lyricszymu.wp." + var0).getString();
    }
 
-   WorldPanel(class_310 var1) {
-      class_4184 var2 = var1.field_1773.method_19418();
-      Vector3fc var3 = var2.method_19335();
+   WorldPanel(Minecraft var1) {
+      Camera var2 = var1.gameRenderer.getMainCamera();
+      Vector3fc var3 = var2.forwardVector();
       double var4 = Math.sqrt(var3.x() * var3.x() + var3.z() * var3.z());
       float var6 = var4 < 1.0E-4 ? 0.0F : (float)(var3.x() / var4);
       float var7 = var4 < 1.0E-4 ? 1.0F : (float)(var3.z() / var4);
-      class_243 var8 = var2.method_71156();
-      this.pos = new class_243(var8.field_1352 + var6 * 3.2, var8.field_1351 - 0.05, var8.field_1350 + var7 * 3.2);
+      Vec3 var8 = var2.position();
+      this.pos = new Vec3(var8.x + var6 * 3.2, var8.y - 0.05, var8.z + var7 * 3.2);
       this.nx = -var6;
       this.nz = -var7;
       this.rx = -var7;
       this.rz = var6;
-      play(var1, class_3417.field_26980, 1.3F, 0.8F);
+      play(var1, SoundEvents.AMETHYST_BLOCK_CHIME, 1.3F, 0.8F);
    }
 
-   class_243 pos() {
+   Vec3 pos() {
       return this.pos;
    }
 
@@ -178,38 +178,36 @@ final class WorldPanel {
       return this.closing < 0L ? -1.0F : (float)(System.currentTimeMillis() - this.closing);
    }
 
-   void tick(class_310 var1) {
+   void tick(Minecraft var1) {
       if (!this.sndLand && this.age() > 860.0F) {
          this.sndLand = true;
-         play(var1, class_3417.field_14891, 1.8F, 0.3F);
+         play(var1, SoundEvents.BEACON_POWER_SELECT, 1.8F, 0.3F);
       }
 
       if (!this.sndClose && this.closing >= 0L && this.closeAge() > 360.0F) {
          this.sndClose = true;
-         play(var1, class_3417.field_26980, 1.0F, 0.7F);
+         play(var1, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0F, 0.7F);
       }
    }
 
-   private static void play(class_310 var0, class_3414 var1, float var2, float var3) {
+   private static void play(Minecraft var0, SoundEvent var1, float var2, float var3) {
       try {
-         var0.method_1483().method_4873(class_1109.method_4757(var1, var2, var3));
+         var0.getSoundManager().play(SimpleSoundInstance.forUI(var1, var2, var3));
       } catch (Throwable var5) {
       }
    }
 
-   private void aim(class_4184 var1) {
+   private void aim(Camera var1) {
       this.hovered = false;
       if (!(this.age() < 1200.0F) && this.closing < 0L) {
-         class_243 var4 = var1.method_71156();
-         Vector3fc var5 = var1.method_19335();
+         Vec3 var4 = var1.position();
+         Vector3fc var5 = var1.forwardVector();
          double var6 = var5.x() * this.nx + var5.z() * this.nz;
          double var2;
-         if (!(var6 > -1.0E-4)
-            && !((var2 = ((this.pos.field_1352 - var4.field_1352) * this.nx + (this.pos.field_1350 - var4.field_1350) * this.nz) / var6) <= 0.0)
-            && !(var2 > 14.0)) {
-            double var8 = var4.field_1352 + var5.x() * var2 - this.pos.field_1352;
-            double var10 = var4.field_1351 + var5.y() * var2 - this.pos.field_1351;
-            double var12 = var4.field_1350 + var5.z() * var2 - this.pos.field_1350;
+         if (!(var6 > -1.0E-4) && !((var2 = ((this.pos.x - var4.x) * this.nx + (this.pos.z - var4.z) * this.nz) / var6) <= 0.0) && !(var2 > 14.0)) {
+            double var8 = var4.x + var5.x() * var2 - this.pos.x;
+            double var10 = var4.y + var5.y() * var2 - this.pos.y;
+            double var12 = var4.z + var5.z() * var2 - this.pos.z;
             float var14 = (float)((var8 * this.rx + var12 * this.rz) / 0.0105F) + 190.0F;
             float var15 = 111.0F - (float)(var10 / 0.0105F);
             if (!(var14 < 14.0F) && !(var15 < 0.0F) && !(var14 > 380.0F) && !(var15 > 222.0F)) {
@@ -254,8 +252,8 @@ final class WorldPanel {
       }
    }
 
-   void render(class_310 var1, class_4597 var2, Matrix4f var3) {
-      class_4184 var10 = var1.field_1773.method_19418();
+   void render(Minecraft var1, MultiBufferSource var2, Matrix4f var3) {
+      Camera var10 = var1.gameRenderer.getMainCamera();
       this.aim(var10);
       long var11 = System.nanoTime();
       this.dt = Math.min(0.1F, (float)(var11 - this.lastNs) / 1.0E9F);
@@ -280,17 +278,13 @@ final class WorldPanel {
 
       float var15 = 3.5F + 16.5F * (float)Math.exp(-var13 / 420.0F) + (var14 >= 0.0F ? 10.0F * clamp(var14 / 600.0F) : 0.0F);
       this.spin = this.spin + var15 * this.dt;
-      class_243 var16 = var10.method_71156();
+      Vec3 var16 = var10.position();
       float var17 = (float)Math.sin(System.currentTimeMillis() / 1200.0) * 0.012F * var8;
       Matrix4f var18 = new Matrix4f(this.rx, 0.0F, this.rz, 0.0F, 0.0F, 1.0F, 0.0F, 0.0F, this.nx, 0.0F, this.nz, 0.0F, 0.0F, 0.0F, 0.0F, 1.0F);
       Matrix4f var19 = new Matrix4f(var3)
-         .translate(
-            (float)(this.pos.field_1352 - var16.field_1352),
-            (float)(this.pos.field_1351 - var16.field_1351) + var17,
-            (float)(this.pos.field_1350 - var16.field_1350)
-         )
+         .translate((float)(this.pos.x - var16.x), (float)(this.pos.y - var16.y) + var17, (float)(this.pos.z - var16.z))
          .mul(var18);
-      this.q = var2.method_73477(flat());
+      this.q = var2.getBuffer(flat());
       this.hits.clear();
       this.late.clear();
       Config var20 = Core.cfg();
@@ -348,9 +342,9 @@ final class WorldPanel {
       float var45 = -0.96599996F;
       float var44 = 0.0735F;
       Vector3f var46 = new Vector3f(this.rx * var45, var44 + var17, this.rz * var45)
-         .add((float)(this.pos.field_1352 - var16.field_1352), (float)(this.pos.field_1351 - var16.field_1351), (float)(this.pos.field_1350 - var16.field_1350));
-      Vector3fc var47 = var10.method_19335();
-      Vector3fc var48 = var10.method_19336();
+         .add((float)(this.pos.x - var16.x), (float)(this.pos.y - var16.y), (float)(this.pos.z - var16.z));
+      Vector3fc var47 = var10.forwardVector();
+      Vector3fc var48 = var10.upVector();
       Vector3f var49 = new Vector3f(var47).mul(0.9F).add(new Vector3f(var48).mul(-0.3F));
       Vector3f var50 = new Vector3f(var49).lerp(var46, var9).add(0.0F, (float)Math.sin(Math.PI * var9) * 0.45F, 0.0F);
       float var39 = 0.12F + 0.88F * outCubic(var9);
@@ -372,8 +366,8 @@ final class WorldPanel {
          this.ring(this.hx, this.hy, 2.2F, 5.5F, 0.0F, 360.0F, var42, 0.35F, var42, 0.0F, 0.02F, 12);
       }
 
-      if (var2 instanceof class_4598 var51) {
-         var51.method_22994(flat());
+      if (var2 instanceof BufferSource var51) {
+         var51.endBatch(flat());
       }
 
       for (Runnable var43 : this.late) {
@@ -512,7 +506,7 @@ final class WorldPanel {
       if (var1.hasTrack()) {
          this.textAt(this.m, fmt(var29), var26, 75.5F, 0.5F, var19, 0.8F * var2, false);
          String var41 = fmt(var1.durationMs);
-         this.textAt(this.m, var41, var26 + var25 - class_310.method_1551().field_1772.method_1727(var41) * 0.5F, 75.5F, 0.5F, var19, 0.8F * var2, false);
+         this.textAt(this.m, var41, var26 + var25 - Minecraft.getInstance().font.width(var41) * 0.5F, 75.5F, 0.5F, var19, 0.8F * var2, false);
       }
 
       Track var4;
@@ -521,7 +515,7 @@ final class WorldPanel {
          String var42 = var36 ? "Spotify" : ("Browser".equals(var4.sourceApp) ? "YouTube" : var4.sourceApp);
          boolean var32 = "YT Music".equals(var4.sourceApp);
          boolean var33 = var36 || var32 || "Browser".equals(var4.sourceApp);
-         float var34 = class_310.method_1551().field_1772.method_1727(var42) * 0.6F;
+         float var34 = Minecraft.getInstance().font.width(var42) * 0.6F;
          float var35 = -(var34 + (var33 ? 15.0F : 0.0F)) / 2.0F;
          if (var33) {
             this.image(
@@ -543,7 +537,7 @@ final class WorldPanel {
       return var2 / 60L + ":" + String.format("%02d", var2 % 60L);
    }
 
-   private void body(class_310 var1, Config var2, NowPlaying var3, float var4) {
+   private void body(Minecraft var1, Config var2, NowPlaying var3, float var4) {
       boolean var8 = ThemeRenderer.isReGlass();
       UiTheme var9 = ThemeRenderer.getTheme();
       int var10 = ThemeRenderer.getAccent() & 16777215;
@@ -577,7 +571,7 @@ final class WorldPanel {
             MediaManager.get().seek((long)(var2x * (float)var1x.durationMs));
          }
       }));
-      class_327 var21 = class_310.method_1551().field_1772;
+      Font var21 = Minecraft.getInstance().font;
       this.text("Lyrics Zymu", 206.0F, 10.0F, 0.85F, var16, var4);
       float var22 = this.hv("x", this.over(351.0F, 6.0F, 15.0F, 15.0F));
       if (var8) {
@@ -616,7 +610,7 @@ final class WorldPanel {
       this.text("\u2715", 355.5F, 10.5F, 0.7F, var16, var4);
       this.hits.add(new WorldPanel.Hit(351.0F, 6.0F, 15.0F, 15.0F, this::close));
       String var23 = tr("normal");
-      float var24 = var21.method_1727(var23) * 0.62F + 12.0F;
+      float var24 = var21.width(var23) * 0.62F + 12.0F;
       float var25 = this.hv("nrm", this.over(346.0F - var24, 6.0F, var24, 15.0F));
       if (var8) {
          this.roundV(
@@ -656,7 +650,7 @@ final class WorldPanel {
       this.hits.add(new WorldPanel.Hit(346.0F - var24, 6.0F, var24, 15.0F, () -> {
          var2.menuMode = 0;
          PhoneMenu.closeNow();
-         var1.method_1507(new LyricsZymuScreen());
+         var1.setScreen(new LyricsZymuScreen());
       }));
       float var26 = (160.0F - 3.0F * (TABS.length - 1)) / TABS.length;
 
@@ -709,9 +703,7 @@ final class WorldPanel {
          }
 
          String var30 = ellip(tr(TABS[var27]), var26 - 6.0F, 0.62F);
-         this.text(
-            var30, var6 + (var26 - var21.method_1727(var30) * 0.62F) / 2.0F, 207.0F, 0.62F, var5 ? var17 : var16, (var5 ? 1.0F : 0.75F + 0.25F * var28) * var4
-         );
+         this.text(var30, var6 + (var26 - var21.width(var30) * 0.62F) / 2.0F, 207.0F, 0.62F, var5 ? var17 : var16, (var5 ? 1.0F : 0.75F + 0.25F * var28) * var4);
          this.hits.add(new WorldPanel.Hit(var6, 203.0F, var26, 14.0F, () -> this.go(var29)));
       }
 
@@ -791,7 +783,7 @@ final class WorldPanel {
             this.round(var13 - 1.5F, var14 - 1.5F - var17, var9 + 3.0F, var10 + 3.0F, 5.5F, 16777215, 16777215, 0.5F * var16 * var2, 0.002F);
          }
 
-         class_2960 var18 = SkyThumbs.texture(var12);
+         Identifier var18 = SkyThumbs.texture(var12);
          if (var18 != null) {
             this.image(var18, var13, var14 - var17, var9, var10, var2);
          } else {
@@ -799,7 +791,7 @@ final class WorldPanel {
          }
 
          this.text(
-            ellip(class_2561.method_43471(var12.key()).getString(), var9, 0.56F),
+            ellip(Component.translatable(var12.key()).getString(), var9, 0.56F),
             var13 + 1.0F,
             var14 + var10 + 3.0F,
             0.56F,
@@ -840,12 +832,12 @@ final class WorldPanel {
 
    private void offset(float var1, float var2) {
       LZConfig var3 = lf();
-      class_327 var4 = class_310.method_1551().field_1772;
+      Font var4 = Minecraft.getInstance().font;
       boolean var5 = ThemeRenderer.isReGlass();
       int var6 = var5 ? ThemeRenderer.getTextPrimary() & 16777215 : 16777215;
       this.text(tr("offset"), 206.0F, var1, 0.66F, var6, 0.85F * var2);
       String var7 = (var3.syncOffsetMs > 0 ? "+" : "") + var3.syncOffsetMs + " ms";
-      float var8 = var4.method_1727(var7) * 0.66F;
+      float var8 = var4.width(var7) * 0.66F;
       this.text(var7, 330.0F - var8 / 2.0F, var1, 0.66F, var6, var2);
       float var9 = this.hv("offl", this.over(294.0F, var1 - 4.0F, 14.0F, 14.0F));
       float var10 = this.hv("offr", this.over(352.0F, var1 - 4.0F, 14.0F, 14.0F));
@@ -975,7 +967,7 @@ final class WorldPanel {
             54 + var5 / 2 * 18,
             78.0F,
             15.0F,
-            class_2561.method_43471("lyricszymu.cosmetic." + var10).getString(),
+            Component.translatable("lyricszymu.cosmetic." + var10).getString(),
             lf().worn().contains(var10) || "none".equals(var10) && lf().worn().isEmpty(),
             () -> wear(var10),
             var2
@@ -991,16 +983,15 @@ final class WorldPanel {
 
       int var3;
       for (int var11 = 0; var11 < var13 && (var3 = this.deathPage * var13 + var11) < 7; var11++) {
-         int var12 = var3;
          this.option(
             "de" + var3,
             206.0F + var11 % 2 * 82,
             134 + var11 / 2 * 18,
             78.0F,
             15.0F,
-            class_2561.method_43471("lyricszymu.ui.death." + var3).getString(),
+            Component.translatable("lyricszymu.ui.death." + var3).getString(),
             var1.deathFx == var3,
-            () -> var1.deathFx = var12,
+            () -> var1.deathFx = var3,
             var2
          );
       }
@@ -1010,14 +1001,14 @@ final class WorldPanel {
          206.0F,
          174.0F,
          160.0F,
-         class_2561.method_43471("lyricszymu.ui.style.deathothers").getString(),
+         Component.translatable("lyricszymu.ui.style.deathothers").getString(),
          var1.deathOthers,
          () -> var1.deathOthers = !var1.deathOthers,
          var2
       );
    }
 
-   private void more(class_310 var1, Config var2, float var3) {
+   private void more(Minecraft var1, Config var2, float var3) {
       LZConfig var4 = lf();
       this.toggle(0, tr("island"), var4.showTopBar || var4.showTopbarIsland, () -> {
          boolean var1x = !var4.showTopBar && !var4.showTopbarIsland;
@@ -1031,7 +1022,7 @@ final class WorldPanel {
       this.toggle2("snd", 288.0F, 107.0F, 78.0F, tr("sounds"), var4.uiSounds, () -> var4.uiSounds = !var4.uiSounds, var3);
       this.option("m0", 206.0F, 128.0F, 160.0F, 15.0F, "\u2197  " + tr("bigmenu"), false, () -> {
          PhoneMenu.closeNow();
-         var1.method_1507(new LyricsZymuScreen());
+         var1.setScreen(new LyricsZymuScreen());
       }, var3);
       this.toggle2("m1", 206.0F, 145.0F, 160.0F, tr("random"), var2.skyShuffle, () -> {
          boolean var1x = var2.skyShuffle = !var2.skyShuffle;
@@ -1259,7 +1250,7 @@ final class WorldPanel {
          );
       }
 
-      float var16 = class_310.method_1551().field_1772.method_1727(var5) * 0.75F;
+      float var16 = Minecraft.getInstance().font.width(var5) * 0.75F;
       this.text(var5, var2 - var16 / 2.0F, var3 - 3.0F, 0.75F, var8, var6);
       this.hits.add(new WorldPanel.Hit(var2 - var4, var3 - var4, 2.0F * var4, 2.0F * var4, var7));
    }
@@ -1334,7 +1325,7 @@ final class WorldPanel {
    }
 
    private void vert(float var1, float var2, float var3, int var4) {
-      this.q.method_22918(this.m, this.lx(var1), this.ly(var2), var3).method_39415(var4);
+      this.q.addVertex(this.m, this.lx(var1), this.ly(var2), var3).setColor(var4);
    }
 
    private void quad(float var1, float var2, float var3, float var4, int var5, float var6, int var7, float var8, float var9) {
@@ -1456,7 +1447,7 @@ final class WorldPanel {
       }
    }
 
-   private void image(class_2960 var1, float var2, float var3, float var4, float var5, float var6) {
+   private void image(Identifier var1, float var2, float var3, float var4, float var5, float var6) {
       Matrix4f var7 = new Matrix4f(this.m);
       float var8 = this.lx(var2);
       float var9 = this.lx(var2 + var4);
@@ -1465,11 +1456,11 @@ final class WorldPanel {
       float var12 = 0.005F;
       int var13 = Dev.lyricszymu.app.hud.Gfx.argbRaw(16777215, var6);
       this.late.add(() -> {
-         class_4588 var8x = class_310.method_1551().method_22940().method_23000().method_73477(class_12249.method_76022(var1));
-         var8x.method_22918(var7, var8, var10, var12).method_39415(var13).method_22913(0.0F, 0.0F).method_60803(15728880);
-         var8x.method_22918(var7, var8, var11, var12).method_39415(var13).method_22913(0.0F, 1.0F).method_60803(15728880);
-         var8x.method_22918(var7, var9, var11, var12).method_39415(var13).method_22913(1.0F, 1.0F).method_60803(15728880);
-         var8x.method_22918(var7, var9, var10, var12).method_39415(var13).method_22913(1.0F, 0.0F).method_60803(15728880);
+         VertexConsumer var8x = Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(RenderTypes.text(var1));
+         var8x.addVertex(var7, var8, var10, var12).setColor(var13).setUv(0.0F, 0.0F).setLight(15728880);
+         var8x.addVertex(var7, var8, var11, var12).setColor(var13).setUv(0.0F, 1.0F).setLight(15728880);
+         var8x.addVertex(var7, var9, var11, var12).setColor(var13).setUv(1.0F, 1.0F).setLight(15728880);
+         var8x.addVertex(var7, var9, var10, var12).setColor(var13).setUv(1.0F, 0.0F).setLight(15728880);
       });
    }
 
@@ -1479,26 +1470,17 @@ final class WorldPanel {
 
    private void textAt(Matrix4f var1, String var2, float var3, float var4, float var5, int var6, float var7, boolean var8) {
       if (!(var7 <= 0.01F) && !var2.isEmpty()) {
-         class_327 var9 = class_310.method_1551().field_1772;
-         float var10 = var8 ? var3 - var9.method_1727(var2) * var5 / 2.0F : var3;
+         Font var9 = Minecraft.getInstance().font;
+         float var10 = var8 ? var3 - var9.width(var2) * var5 / 2.0F : var3;
          Matrix4f var11 = new Matrix4f(var1).translate(var10 * 0.0105F, -var4 * 0.0105F, 0.012F).scale(0.0105F * var5, -0.0105F * var5, 0.0105F);
          int var12 = Dev.lyricszymu.app.hud.Gfx.argbRaw(var6, var7);
          this.late
             .add(
                () -> {
-                  class_310 var3x = class_310.method_1551();
-                  var3x.field_1772
-                     .method_27522(
-                        class_2561.method_43470(var2),
-                        0.0F,
-                        0.0F,
-                        var12,
-                        false,
-                        var11,
-                        var3x.method_22940().method_23000(),
-                        class_6415.field_33993,
-                        0,
-                        15728880
+                  Minecraft var3x = Minecraft.getInstance();
+                  var3x.font
+                     .drawInBatch(
+                        Component.literal(var2), 0.0F, 0.0F, var12, false, var11, var3x.renderBuffers().bufferSource(), DisplayMode.NORMAL, 0, 15728880
                      );
                }
             );
@@ -1506,18 +1488,18 @@ final class WorldPanel {
    }
 
    private static String ellip(String var0, float var1, float var2) {
-      class_327 var3 = class_310.method_1551().field_1772;
-      if (var3.method_1727(var0) * var2 <= var1) {
+      Font var3 = Minecraft.getInstance().font;
+      if (var3.width(var0) * var2 <= var1) {
          return var0;
+      } else {
+         String var4 = var0;
+
+         while (var4.length() > 1 && var3.width(var4 + "...") * var2 > var1) {
+            var4 = var4.substring(0, var4.length() - 1);
+         }
+
+         return var4 + "...";
       }
-
-      String var4 = var0;
-
-      while (var4.length() > 1 && var3.method_1727(var4 + "...") * var2 > var1) {
-         var4 = var4.substring(0, var4.length() - 1);
-      }
-
-      return var4 + "...";
    }
 
    private static float clamp(float var0) {

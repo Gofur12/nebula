@@ -24,66 +24,64 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseClic
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseDrag;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseRelease;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.AllowMouseScroll;
-import net.minecraft.class_1074;
-import net.minecraft.class_1131;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_2561;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_315;
-import net.minecraft.class_32;
-import net.minecraft.class_332;
-import net.minecraft.class_339;
-import net.minecraft.class_34;
-import net.minecraft.class_342;
-import net.minecraft.class_350;
-import net.minecraft.class_357;
-import net.minecraft.class_364;
-import net.minecraft.class_404;
-import net.minecraft.class_4069;
-import net.minecraft.class_4185;
-import net.minecraft.class_4189;
-import net.minecraft.class_420;
-import net.minecraft.class_422;
-import net.minecraft.class_426;
-import net.minecraft.class_4267;
-import net.minecraft.class_4288;
-import net.minecraft.class_429;
-import net.minecraft.class_437;
-import net.minecraft.class_442;
-import net.minecraft.class_443;
-import net.minecraft.class_446;
-import net.minecraft.class_458;
-import net.minecraft.class_4667;
-import net.minecraft.class_500;
-import net.minecraft.class_521;
-import net.minecraft.class_524;
-import net.minecraft.class_525;
-import net.minecraft.class_5250;
-import net.minecraft.class_526;
-import net.minecraft.class_528;
-import net.minecraft.class_5375;
-import net.minecraft.class_641;
-import net.minecraft.class_642;
-import net.minecraft.class_6599;
-import net.minecraft.class_7842;
-import net.minecraft.class_8019;
-import net.minecraft.class_8130;
-import net.minecraft.class_8573;
-import net.minecraft.class_350.class_351;
-import net.minecraft.class_353.class_12143;
-import net.minecraft.class_353.class_12292;
-import net.minecraft.class_353.class_354;
-import net.minecraft.class_4185.class_4241;
-import net.minecraft.class_4267.class_4269;
-import net.minecraft.class_4267.class_4270;
-import net.minecraft.class_4267.class_504;
-import net.minecraft.class_459.class_460;
-import net.minecraft.class_459.class_462;
-import net.minecraft.class_528.class_4272;
-import net.minecraft.class_642.class_9083;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractStringWidget;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.FocusableTextWidget;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.Button.OnPress;
+import net.minecraft.client.gui.components.OptionsList.Entry;
+import net.minecraft.client.gui.components.OptionsList.HeaderEntry;
+import net.minecraft.client.gui.components.OptionsList.OptionInstanceWidget;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.DirectJoinServerScreen;
+import net.minecraft.client.gui.screens.FaviconTexture;
+import net.minecraft.client.gui.screens.ManageServerScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.NetworkServerEntry;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
+import net.minecraft.client.gui.screens.options.AccessibilityOptionsScreen;
+import net.minecraft.client.gui.screens.options.ChatOptionsScreen;
+import net.minecraft.client.gui.screens.options.LanguageSelectScreen;
+import net.minecraft.client.gui.screens.options.MouseSettingsScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.OptionsSubScreen;
+import net.minecraft.client.gui.screens.options.SoundOptionsScreen;
+import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
+import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList.CategoryEntry;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsList.KeyEntry;
+import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
+import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerList;
+import net.minecraft.client.multiplayer.ServerData.State;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.server.LanServer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraft.world.level.storage.LevelSummary;
 
 public final class ZymuMenuRenderer {
    private static final String[] SIDEBAR_LABELS = new String[]{
@@ -105,15 +103,15 @@ public final class ZymuMenuRenderer {
    private static final int PAL_HUB = 3;
    private static final ZymuMenuRenderer.MenuLayout L = new ZymuMenuRenderer.MenuLayout();
    private static final ZymuMenuRenderer.OverlayInput INPUT_LISTENER = new ZymuMenuRenderer.OverlayInput();
-   private static WeakReference<class_437> activeScreenRef = new WeakReference<>(null);
+   private static WeakReference<Screen> activeScreenRef = new WeakReference<>(null);
    private static ZymuMenuRenderer.ScreenKind activeKind = ZymuMenuRenderer.ScreenKind.NONE;
-   private static WeakReference<class_437> lastLayoutScreenRef = new WeakReference<>(null);
+   private static WeakReference<Screen> lastLayoutScreenRef = new WeakReference<>(null);
    private static int lastLayoutW = -1;
    private static int lastLayoutH = -1;
    private static boolean bgDrawnThisFrame;
    private static boolean panesDrawnThisFrame;
    private static boolean fgDrawnThisFrame;
-   private static class_11909 lastMouseClick;
+   private static MouseButtonEvent lastMouseClick;
    private static long screenOpenNanos;
    private static boolean screenOpenPending;
    private static long optTabSwitchNanos;
@@ -149,8 +147,8 @@ public final class ZymuMenuRenderer {
    private static final int PANE_RIGHT = 1;
    private static final int PANE_RIGHT_FOOTER = 2;
    private static final int MAX_PANE_WIDGETS = 96;
-   private static final class_339[] PANE_WIDGETS = new class_339[96];
-   private static final class_350<?>[] PANE_LISTS = new class_350[96];
+   private static final AbstractWidget[] PANE_WIDGETS = new AbstractWidget[96];
+   private static final AbstractSelectionList<?>[] PANE_LISTS = new AbstractSelectionList[96];
    private static final int[] PANE_REST_X = new int[96];
    private static final int[] PANE_REST_Y = new int[96];
    private static final int[] PANE_REST_W = new int[96];
@@ -159,66 +157,68 @@ public final class ZymuMenuRenderer {
    private static final boolean[] PANE_IS_LIST = new boolean[96];
    private static int paneWidgetCount;
    private static boolean widgetsOffsetActive;
-   private static class_437 rootMenuParent;
-   private static class_4185 cachedVideoButton;
-   private static class_4185 cachedDoneButton;
-   private static class_528 cachedWorldList;
-   private static class_342 cachedWorldSearch;
-   private static class_4185 worldPlayButton;
-   private static class_4185 worldNewButton;
-   private static class_4185 worldEditButton;
-   private static class_4185 worldRecreateButton;
-   private static class_4185 worldDeleteButton;
-   private static class_4185 worldCancelButton;
-   private static class_4267 cachedMpList;
-   private static class_4185 mpJoinButton;
-   private static class_4185 mpAddButton;
-   private static class_4185 mpEditButton;
-   private static class_4185 mpDirectButton;
-   private static class_4185 mpRefreshButton;
-   private static class_4185 mpDelButton;
-   private static class_4185 mpCancelButton;
-   private static final Field F_SW_PARENT = findField(class_526.class, "field_3221");
-   private static final Field F_SW_SEARCH = findField(class_526.class, "field_3220");
-   private static final Field F_SW_LIST = findField(class_526.class, "field_3218");
-   private static final Field F_SW_PLAY = findField(class_526.class, "field_3224");
-   private static final Field F_SW_EDIT = findField(class_526.class, "field_3215");
-   private static final Field F_SW_RECREATE = findField(class_526.class, "field_3216");
-   private static final Field F_SW_DELETE = findField(class_526.class, "field_3219");
-   private static final Field F_MP_PARENT = findField(class_500.class, "field_3049");
-   private static final Field F_MP_LIST = findField(class_500.class, "field_3043");
-   private static final Field F_MP_JOIN = findField(class_500.class, "field_3050");
-   private static final Field F_MP_EDIT = findField(class_500.class, "field_3041");
-   private static final Field F_MP_DEL = findField(class_500.class, "field_3047");
-   private static final Field F_OPT_PARENT = findField(class_429.class, "field_2501");
-   private static final Field F_OPT_DIFF = findField(class_429.class, "field_2500");
-   private static final Field F_OPT_LOCK = findField(class_429.class, "field_2503");
-   private static final Field F_GOPT_PARENT = findField(class_4667.class, "field_21335");
-   private static final Field F_GOPT_BODY = findField(class_4667.class, "field_51824");
-   private static final Field F_PACK_SEARCH = findField(class_5375.class, "field_62928");
-   private static final Field F_PACK_DONE = findField(class_5375.class, "field_25475");
-   private static final Field F_PACK_AVAIL = findField(class_5375.class, "field_25472");
-   private static final Field F_PACK_SEL = findField(class_5375.class, "field_25473");
-   private static final Field F_LANG_SEARCH = findField(class_426.class, "field_64430");
-   private static final Field F_LANG_LIST = findField(class_426.class, "field_2486");
-   private static final Field F_KEY_LIST = findField(class_6599.class, "field_34801");
-   private static final Field F_LIST_CHILDREN = findField(class_350.class, "field_22739");
-   private static final Field F_WE_WIDGETS = findField(class_354.class, "field_18214");
-   private static final Field F_KE_RESET = findField(class_462.class, "field_2743");
-   private static final Field F_KE_EDIT = findField(class_462.class, "field_2739");
-   private static final Field F_WORLD_LEVEL = findField(class_4272.class, "field_19138");
-   private static final Field F_WORLD_ICON = findField(class_4272.class, "field_19141");
-   private static final Field F_SRV_INFO = findField(class_4270.class, "field_19120");
-   private static final Field F_SRV_ICON = findField(class_4270.class, "field_19123");
-   private static final Field F_LAN_INFO = findField(class_4269.class, "field_19114");
-   private static final Field F_HDR_TEXT = findField(class_12143.class, "field_63516");
-   private static final Field F_HDR_YOFF = findField(class_12143.class, "field_63515");
-   private static final Field F_CAT_TEXT = findField(class_460.class, "field_62179");
-   private static final Field F_BTN_ONPRESS = findField(class_4185.class, "field_22767");
-   private static final Method M_LIST_CENTER = findMethod(class_350.class, "method_25324", class_351.class);
-   private static final Method M_SRVLIST_UPDATE = findMethod(class_4267.class, "method_20131");
-   private static final Method M_MP_REFRESH = findMethod(class_500.class, "method_2534");
-   private static final Method M_LVL_VER = findMethod(class_34.class, "method_258");
+   private static Screen rootMenuParent;
+   private static Button cachedVideoButton;
+   private static Button cachedDoneButton;
+   private static WorldSelectionList cachedWorldList;
+   private static EditBox cachedWorldSearch;
+   private static Button worldPlayButton;
+   private static Button worldNewButton;
+   private static Button worldEditButton;
+   private static Button worldRecreateButton;
+   private static Button worldDeleteButton;
+   private static Button worldCancelButton;
+   private static ServerSelectionList cachedMpList;
+   private static Button mpJoinButton;
+   private static Button mpAddButton;
+   private static Button mpEditButton;
+   private static Button mpDirectButton;
+   private static Button mpRefreshButton;
+   private static Button mpDelButton;
+   private static Button mpCancelButton;
+   private static final Field F_SW_PARENT = findField(SelectWorldScreen.class, "field_3221");
+   private static final Field F_SW_SEARCH = findField(SelectWorldScreen.class, "field_3220");
+   private static final Field F_SW_LIST = findField(SelectWorldScreen.class, "field_3218");
+   private static final Field F_SW_PLAY = findField(SelectWorldScreen.class, "field_3224");
+   private static final Field F_SW_EDIT = findField(SelectWorldScreen.class, "field_3215");
+   private static final Field F_SW_RECREATE = findField(SelectWorldScreen.class, "field_3216");
+   private static final Field F_SW_DELETE = findField(SelectWorldScreen.class, "field_3219");
+   private static final Field F_MP_PARENT = findField(JoinMultiplayerScreen.class, "field_3049");
+   private static final Field F_MP_LIST = findField(JoinMultiplayerScreen.class, "field_3043");
+   private static final Field F_MP_JOIN = findField(JoinMultiplayerScreen.class, "field_3050");
+   private static final Field F_MP_EDIT = findField(JoinMultiplayerScreen.class, "field_3041");
+   private static final Field F_MP_DEL = findField(JoinMultiplayerScreen.class, "field_3047");
+   private static final Field F_OPT_PARENT = findField(OptionsScreen.class, "field_2501");
+   private static final Field F_OPT_DIFF = findField(OptionsScreen.class, "field_2500");
+   private static final Field F_OPT_LOCK = findField(OptionsScreen.class, "field_2503");
+   private static final Field F_GOPT_PARENT = findField(OptionsSubScreen.class, "field_21335");
+   private static final Field F_GOPT_BODY = findField(OptionsSubScreen.class, "field_51824");
+   private static final Field F_PACK_SEARCH = findField(PackSelectionScreen.class, "field_62928");
+   private static final Field F_PACK_DONE = findField(PackSelectionScreen.class, "field_25475");
+   private static final Field F_PACK_AVAIL = findField(PackSelectionScreen.class, "field_25472");
+   private static final Field F_PACK_SEL = findField(PackSelectionScreen.class, "field_25473");
+   private static final Field F_LANG_SEARCH = findField(LanguageSelectScreen.class, "field_64430");
+   private static final Field F_LANG_LIST = findField(LanguageSelectScreen.class, "field_2486");
+   private static final Field F_KEY_LIST = findField(KeyBindsScreen.class, "field_34801");
+   private static final Field F_LIST_CHILDREN = findField(AbstractSelectionList.class, "field_22739");
+   private static final Field F_WE_WIDGETS = findField(Entry.class, "field_18214");
+   private static final Field F_KE_RESET = findField(KeyEntry.class, "field_2743");
+   private static final Field F_KE_EDIT = findField(KeyEntry.class, "field_2739");
+   private static final Field F_WORLD_LEVEL = findField(WorldListEntry.class, "field_19138");
+   private static final Field F_WORLD_ICON = findField(WorldListEntry.class, "field_19141");
+   private static final Field F_SRV_INFO = findField(OnlineServerEntry.class, "field_19120");
+   private static final Field F_SRV_ICON = findField(OnlineServerEntry.class, "field_19123");
+   private static final Field F_LAN_INFO = findField(NetworkServerEntry.class, "field_19114");
+   private static final Field F_HDR_TEXT = findField(HeaderEntry.class, "field_63516");
+   private static final Field F_HDR_YOFF = findField(HeaderEntry.class, "field_63515");
+   private static final Field F_CAT_TEXT = findField(CategoryEntry.class, "field_62179");
+   private static final Field F_BTN_ONPRESS = findField(Button.class, "field_22767");
+   private static final Method M_LIST_CENTER = findMethod(
+      AbstractSelectionList.class, "method_25324", net.minecraft.client.gui.components.AbstractSelectionList.Entry.class
+   );
+   private static final Method M_SRVLIST_UPDATE = findMethod(ServerSelectionList.class, "method_20131");
+   private static final Method M_MP_REFRESH = findMethod(JoinMultiplayerScreen.class, "method_2534");
+   private static final Method M_LVL_VER = findMethod(LevelSummary.class, "method_258");
    private static String mpSearchText = "";
    private static boolean mpSearchFocused;
    private static boolean paletteOpen;
@@ -232,14 +232,14 @@ public final class ZymuMenuRenderer {
    private static final List<ZymuMenuRenderer.PaletteItem> PALETTE_ALL = new ArrayList<>(64);
    private static final int[] PALETTE_MATCHES = new int[256];
    private static int paletteMatchCount;
-   private static final List<class_34> CACHED_WORLDS = new ArrayList<>(32);
+   private static final List<LevelSummary> CACHED_WORLDS = new ArrayList<>(32);
    private static boolean worldsLoading;
    private static String pendingWorldSelect;
    private static String pendingServerSelect;
    private static final Map<Long, String> DATE_CACHE = new HashMap<>(128);
    private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd MMM yy, HH:mm", Locale.ENGLISH);
-   private static final List<class_339> TEMP_WIDGETS = new ArrayList<>(24);
-   private static final List<class_339> TEMP_ENTRY_WIDGETS = new ArrayList<>(4);
+   private static final List<AbstractWidget> TEMP_WIDGETS = new ArrayList<>(24);
+   private static final List<AbstractWidget> TEMP_ENTRY_WIDGETS = new ArrayList<>(4);
    private static final float SIDEBAR_START_OFFSET = 18.0F;
 
    private static Field findField(Class<?> var0, String var1) {
@@ -280,15 +280,15 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void setWidgetBounds(class_339 var0, int var1, int var2, int var3, int var4) {
+   private static void setWidgetBounds(AbstractWidget var0, int var1, int var2, int var3, int var4) {
       if (var0 != null) {
-         var0.method_55444(Math.max(1, var3), Math.max(1, var4), var1, var2);
+         var0.setRectangle(Math.max(1, var3), Math.max(1, var4), var1, var2);
       }
    }
 
-   private static void setListBounds(class_350<?> var0, int var1, int var2, int var3, int var4) {
+   private static void setListBounds(AbstractSelectionList<?> var0, int var1, int var2, int var3, int var4) {
       if (var0 != null) {
-         var0.method_73369(Math.max(20, var3), Math.max(20, var4), var1, var2);
+         var0.updateSizeAndPosition(Math.max(20, var3), Math.max(20, var4), var1, var2);
       }
    }
 
@@ -302,7 +302,7 @@ public final class ZymuMenuRenderer {
       widgetsOffsetActive = false;
    }
 
-   private static void recordPaneWidget(class_339 var0, int var1, int var2, int var3, int var4, int var5) {
+   private static void recordPaneWidget(AbstractWidget var0, int var1, int var2, int var3, int var4, int var5) {
       if (var0 != null && paneWidgetCount < 96) {
          int var6 = paneWidgetCount++;
          PANE_WIDGETS[var6] = var0;
@@ -316,7 +316,7 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void recordPaneList(class_350<?> var0, int var1, int var2, int var3, int var4, int var5) {
+   private static void recordPaneList(AbstractSelectionList<?> var0, int var1, int var2, int var3, int var4, int var5) {
       if (var0 != null && paneWidgetCount < 96) {
          int var6 = paneWidgetCount++;
          PANE_WIDGETS[var6] = null;
@@ -363,9 +363,7 @@ public final class ZymuMenuRenderer {
    private static float animProgress(long var0, float var2, float var3) {
       if (var0 < 0L) {
          return 0.0F;
-      }
-
-      if (var0 != 0L && !(var3 <= 0.0F)) {
+      } else if (var0 != 0L && !(var3 <= 0.0F)) {
          float var4 = (float)(System.nanoTime() - var0) * 1.0E-6F - var2;
          if (var4 <= 0.0F) {
             return 0.0F;
@@ -418,33 +416,33 @@ public final class ZymuMenuRenderer {
       bgHoverAnim = 0.0F;
    }
 
-   private static void pressButton(class_4185 var0) {
+   private static void pressButton(Button var0) {
       pressButton(var0, lastMouseClick);
    }
 
-   private static void pressButton(class_4185 var0, class_11909 var1) {
+   private static void pressButton(Button var0, MouseButtonEvent var1) {
       if (var0 != null) {
-         class_4241 var2 = getFieldVal(F_BTN_ONPRESS, var0);
+         OnPress var2 = getFieldVal(F_BTN_ONPRESS, var0);
          if (var2 != null) {
             var2.onPress(var0);
          } else {
             if (var1 != null) {
-               boolean var3 = var0.field_22764;
-               boolean var4 = var0.field_22763;
-               int var5 = var0.method_46426();
-               int var6 = var0.method_46427();
-               int var7 = var0.method_25368();
-               int var8 = var0.method_25364();
-               var0.field_22764 = true;
-               var0.field_22763 = true;
-               setWidgetBounds(var0, (int)var1.comp_4798() - 4, (int)var1.comp_4799() - 4, Math.max(20, var7), Math.max(20, var8));
+               boolean var3 = var0.visible;
+               boolean var4 = var0.active;
+               int var5 = var0.getX();
+               int var6 = var0.getY();
+               int var7 = var0.getWidth();
+               int var8 = var0.getHeight();
+               var0.visible = true;
+               var0.active = true;
+               setWidgetBounds(var0, (int)var1.x() - 4, (int)var1.y() - 4, Math.max(20, var7), Math.max(20, var8));
 
                try {
                   var0.method_25348(var1, false);
                } finally {
                   setWidgetBounds(var0, var5, var6, var7, var8);
-                  var0.field_22764 = var3;
-                  var0.field_22763 = var4;
+                  var0.visible = var3;
+                  var0.active = var4;
                }
             }
          }
@@ -457,104 +455,102 @@ public final class ZymuMenuRenderer {
    public static void init() {
    }
 
-   public static boolean isZymuThreePaneScreen(class_437 var0) {
+   public static boolean isZymuThreePaneScreen(Screen var0) {
       if (var0 != null && !ZymuVanillaThemeRenderer.isIncompatibleScreen(var0)) {
          String var1 = var0.getClass().getName();
          return !var1.startsWith("net.minecraft.")
             ? false
-            : var0 instanceof class_526
-               || var0 instanceof class_525
-               || var0 instanceof class_524
-               || var0 instanceof class_500
-               || var0 instanceof class_422
-               || var0 instanceof class_420;
+            : var0 instanceof SelectWorldScreen
+               || var0 instanceof CreateWorldScreen
+               || var0 instanceof EditWorldScreen
+               || var0 instanceof JoinMultiplayerScreen
+               || var0 instanceof ManageServerScreen
+               || var0 instanceof DirectJoinServerScreen;
       } else {
          return false;
       }
    }
 
-   public static boolean isZymuOptionsScreen(class_437 var0) {
+   public static boolean isZymuOptionsScreen(Screen var0) {
       if (var0 != null && !ZymuVanillaThemeRenderer.isIncompatibleScreen(var0)) {
          String var1 = var0.getClass().getName();
-         return !var1.startsWith("net.minecraft.") ? false : var0 instanceof class_429 || var0 instanceof class_4667 || var0 instanceof class_5375;
+         return !var1.startsWith("net.minecraft.")
+            ? false
+            : var0 instanceof OptionsScreen || var0 instanceof OptionsSubScreen || var0 instanceof PackSelectionScreen;
       } else {
          return false;
       }
    }
 
-   public static ZymuMenuRenderer.ScreenKind classify(class_437 var0) {
-      if (var0 == null || var0 instanceof class_442) {
+   public static ZymuMenuRenderer.ScreenKind classify(Screen var0) {
+      if (var0 == null || var0 instanceof TitleScreen) {
          return ZymuMenuRenderer.ScreenKind.NONE;
-      }
-
-      if (isZymuThreePaneScreen(var0)) {
-         if (var0 instanceof class_526) {
+      } else if (isZymuThreePaneScreen(var0)) {
+         if (var0 instanceof SelectWorldScreen) {
             return ZymuMenuRenderer.ScreenKind.SELECT_WORLD;
          } else {
-            return var0 instanceof class_500 ? ZymuMenuRenderer.ScreenKind.MULTIPLAYER : ZymuMenuRenderer.ScreenKind.CHILD_FORM;
+            return var0 instanceof JoinMultiplayerScreen ? ZymuMenuRenderer.ScreenKind.MULTIPLAYER : ZymuMenuRenderer.ScreenKind.CHILD_FORM;
          }
       } else if (isZymuOptionsScreen(var0)) {
-         return var0 instanceof class_429 ? ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT : ZymuMenuRenderer.ScreenKind.OPTIONS_SUB;
+         return var0 instanceof OptionsScreen ? ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT : ZymuMenuRenderer.ScreenKind.OPTIONS_SUB;
       } else {
          return ZymuMenuRenderer.ScreenKind.NONE;
       }
    }
 
-   public static boolean shouldRenderOverlay(class_437 var0) {
+   public static boolean shouldRenderOverlay(Screen var0) {
       return isActiveVanillaScreen(var0);
    }
 
-   private static boolean isActiveVanillaScreen(class_437 var0) {
+   private static boolean isActiveVanillaScreen(Screen var0) {
       ZymuMenuRenderer.ScreenKind var1 = classify(var0);
       if (var1 == ZymuMenuRenderer.ScreenKind.NONE) {
          return false;
-      }
-
-      if ((var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT || var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) && !isZymuOptionsScreen(var0)) {
+      } else if ((var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT || var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) && !isZymuOptionsScreen(var0)) {
          return false;
-      }
+      } else {
+         Minecraft var2 = Minecraft.getInstance();
+         if (var2 != null && var2.screen != null) {
+            if (var2.screen != var0) {
+               return false;
+            }
 
-      class_310 var2 = class_310.method_1551();
-      if (var2 != null && var2.field_1755 != null) {
-         if (var2.field_1755 != var0) {
-            return false;
+            if (!var2.screen.getClass().getName().startsWith("net.minecraft.") || ZymuVanillaThemeRenderer.isIncompatibleScreen(var2.screen)) {
+               return false;
+            }
          }
 
-         if (!var2.field_1755.getClass().getName().startsWith("net.minecraft.") || ZymuVanillaThemeRenderer.isIncompatibleScreen(var2.field_1755)) {
-            return false;
-         }
+         return true;
       }
-
-      return true;
    }
 
    public static boolean shouldStyleCurrentScreen() {
-      class_310 var0 = class_310.method_1551();
-      return var0 == null ? false : isActiveVanillaScreen(var0.field_1755);
+      Minecraft var0 = Minecraft.getInstance();
+      return var0 == null ? false : isActiveVanillaScreen(var0.screen);
    }
 
    public static boolean isThreePaneActive() {
-      class_310 var0 = class_310.method_1551();
-      if (var0 == null) {
-         return false;
-      }
-
-      ZymuMenuRenderer.ScreenKind var1 = classify(var0.field_1755);
-      return var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD || var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER;
-   }
-
-   public static boolean shouldStyleList(class_350<?> var0) {
-      return var0 == null ? false : shouldStyleCurrentScreen();
-   }
-
-   public static boolean shouldStyleTextField(class_342 var0) {
+      Minecraft var0 = Minecraft.getInstance();
       if (var0 == null) {
          return false;
       } else {
-         class_310 var1 = class_310.method_1551();
+         ZymuMenuRenderer.ScreenKind var1 = classify(var0.screen);
+         return var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD || var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER;
+      }
+   }
+
+   public static boolean shouldStyleList(AbstractSelectionList<?> var0) {
+      return var0 == null ? false : shouldStyleCurrentScreen();
+   }
+
+   public static boolean shouldStyleTextField(EditBox var0) {
+      if (var0 == null) {
+         return false;
+      } else {
+         Minecraft var1 = Minecraft.getInstance();
          if (var1 == null
-            || var1.field_1755 == null
-            || var1.field_1755.getClass().getName().startsWith("net.minecraft.") && !ZymuVanillaThemeRenderer.isIncompatibleScreen(var1.field_1755)) {
+            || var1.screen == null
+            || var1.screen.getClass().getName().startsWith("net.minecraft.") && !ZymuVanillaThemeRenderer.isIncompatibleScreen(var1.screen)) {
             return shouldStyleCurrentScreen() ? true : ZymuVanillaThemeRenderer.isEnabled();
          } else {
             return false;
@@ -562,19 +558,19 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static int getStyledRowWidth(class_350<?> var0) {
-      return var0 == null ? 220 : Math.max(110, var0.method_25368() - 16);
+   public static int getStyledRowWidth(AbstractSelectionList<?> var0) {
+      return var0 == null ? 220 : Math.max(110, var0.getWidth() - 16);
    }
 
-   public static int getStyledRowLeft(class_350<?> var0) {
-      return var0 == null ? 0 : var0.method_46426() + 5;
+   public static int getStyledRowLeft(AbstractSelectionList<?> var0) {
+      return var0 == null ? 0 : var0.getX() + 5;
    }
 
-   public static int getStyledScrollbarX(class_350<?> var0) {
-      return var0 == null ? 0 : var0.method_46426() + var0.method_25368() - 7;
+   public static int getStyledScrollbarX(AbstractSelectionList<?> var0) {
+      return var0 == null ? 0 : var0.getX() + var0.getWidth() - 7;
    }
 
-   public static void onScreenInit(class_437 var0) {
+   public static void onScreenInit(Screen var0) {
       ZymuMenuRenderer.ScreenKind var1 = classify(var0);
       if (var1 == ZymuMenuRenderer.ScreenKind.NONE) {
          activeKind = ZymuMenuRenderer.ScreenKind.NONE;
@@ -647,43 +643,43 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void applyLayoutToScreen(class_437 var0, ZymuMenuRenderer.ScreenKind var1) {
-      computeLayout(var0.field_22789, var0.field_22790, var1, var0);
+   private static void applyLayoutToScreen(Screen var0, ZymuMenuRenderer.ScreenKind var1) {
+      computeLayout(var0.width, var0.height, var1, var0);
       lastLayoutScreenRef = new WeakReference<>(var0);
-      lastLayoutW = var0.field_22789;
-      lastLayoutH = var0.field_22790;
+      lastLayoutW = var0.width;
+      lastLayoutH = var0.height;
       clearPaneWidgets();
       if (var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-         initSelectWorld((class_526)var0);
+         initSelectWorld((SelectWorldScreen)var0);
       } else if (var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-         initMultiplayer((class_500)var0);
+         initMultiplayer((JoinMultiplayerScreen)var0);
       } else if (var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT) {
-         initOptionsRoot((class_429)var0);
+         initOptionsRoot((OptionsScreen)var0);
       } else if (var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) {
          initOptionsSub(var0);
       }
    }
 
-   private static void ensureScreenLayoutApplied(class_437 var0, ZymuMenuRenderer.ScreenKind var1) {
+   private static void ensureScreenLayoutApplied(Screen var0, ZymuMenuRenderer.ScreenKind var1) {
       if (var0 != null && var1 != ZymuMenuRenderer.ScreenKind.NONE) {
-         boolean var2 = lastLayoutScreenRef.get() != var0 || lastLayoutW != var0.field_22789 || lastLayoutH != var0.field_22790;
+         boolean var2 = lastLayoutScreenRef.get() != var0 || lastLayoutW != var0.width || lastLayoutH != var0.height;
          if (!var2) {
-            computeLayout(var0.field_22789, var0.field_22790, var1, var0);
+            computeLayout(var0.width, var0.height, var1, var0);
             if (var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-               class_528 var3 = getWorldList((class_526)var0);
-               if (var3 != null && var3.method_46426() != (int)L.centerX + 4) {
+               WorldSelectionList var3 = getWorldList((SelectWorldScreen)var0);
+               if (var3 != null && var3.getX() != (int)L.centerX + 4) {
                   var2 = true;
                }
             } else if (var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-               class_4267 var4 = getMultiplayerList((class_500)var0);
-               if (var4 != null && var4.method_46426() != (int)L.centerX + 4) {
+               ServerSelectionList var4 = getMultiplayerList((JoinMultiplayerScreen)var0);
+               if (var4 != null && var4.getX() != (int)L.centerX + 4) {
                   var2 = true;
                }
             } else if (var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT) {
-               if (cachedDoneButton != null && cachedDoneButton.field_22764) {
+               if (cachedDoneButton != null && cachedDoneButton.visible) {
                   var2 = true;
                }
-            } else if (var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB && cachedDoneButton != null && cachedDoneButton.field_22764) {
+            } else if (var1 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB && cachedDoneButton != null && cachedDoneButton.visible) {
                var2 = true;
             }
          }
@@ -694,17 +690,17 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void ensureInputListener(class_437 var0) {
-      List var1 = var0.method_25396();
+   private static void ensureInputListener(Screen var0) {
+      List var1 = var0.children();
       if (var1 != null && !var1.contains(INPUT_LISTENER)) {
          var1.add(0, INPUT_LISTENER);
       }
    }
 
-   private static void computeLayout(int var0, int var1, ZymuMenuRenderer.ScreenKind var2, class_437 var3) {
+   private static void computeLayout(int var0, int var1, ZymuMenuRenderer.ScreenKind var2, Screen var3) {
       L.sw = var0;
       L.sh = var1;
-      boolean var4 = var3 instanceof class_525;
+      boolean var4 = var3 instanceof CreateWorldScreen;
       L.headerH = 28.0F;
       String var5 = ZymuTitleScreenRenderer.getBgPillLabel();
       L.bgW = Math.max(58.0F, Gfx.textWidth(var5, Ui.FB, 6.2F) + 16.0F);
@@ -783,62 +779,58 @@ public final class ZymuMenuRenderer {
       L.palListH = Math.max(40.0F, L.palY + L.palH - L.palListY - 10.0F);
    }
 
-   private static class_528 getWorldList(class_526 var0) {
+   private static WorldSelectionList getWorldList(SelectWorldScreen var0) {
       if (var0 == null) {
          return null;
-      }
-
-      class_528 var1 = getFieldVal(F_SW_LIST, var0);
-      if (var1 != null) {
-         return var1;
-      }
-
-      if (cachedWorldList != null) {
-         return cachedWorldList;
-      }
-
-      List var2 = var0.method_25396();
-      if (var2 != null) {
-         for (class_364 var4 : var2) {
-            if (var4 instanceof class_528) {
-               cachedWorldList = (class_528)var4;
-               return cachedWorldList;
+      } else {
+         WorldSelectionList var1 = getFieldVal(F_SW_LIST, var0);
+         if (var1 != null) {
+            return var1;
+         } else if (cachedWorldList != null) {
+            return cachedWorldList;
+         } else {
+            List var2 = var0.children();
+            if (var2 != null) {
+               for (GuiEventListener var4 : var2) {
+                  if (var4 instanceof WorldSelectionList) {
+                     cachedWorldList = (WorldSelectionList)var4;
+                     return cachedWorldList;
+                  }
+               }
             }
+
+            return null;
          }
       }
-
-      return null;
    }
 
-   private static class_4267 getMultiplayerList(class_500 var0) {
+   private static ServerSelectionList getMultiplayerList(JoinMultiplayerScreen var0) {
       if (var0 == null) {
          return null;
-      }
-
-      class_4267 var1 = getFieldVal(F_MP_LIST, var0);
-      if (var1 != null) {
-         return var1;
-      }
-
-      if (cachedMpList != null) {
-         return cachedMpList;
-      }
-
-      List var2 = var0.method_25396();
-      if (var2 != null) {
-         for (class_364 var4 : var2) {
-            if (var4 instanceof class_4267) {
-               cachedMpList = (class_4267)var4;
-               return cachedMpList;
+      } else {
+         ServerSelectionList var1 = getFieldVal(F_MP_LIST, var0);
+         if (var1 != null) {
+            return var1;
+         } else if (cachedMpList != null) {
+            return cachedMpList;
+         } else {
+            List var2 = var0.children();
+            if (var2 != null) {
+               for (GuiEventListener var4 : var2) {
+                  if (var4 instanceof ServerSelectionList) {
+                     cachedMpList = (ServerSelectionList)var4;
+                     return cachedMpList;
+                  }
+               }
             }
+
+            return null;
          }
       }
-
-      return null;
    }
 
-   private static void initSelectWorld(class_526 var0) {
-      class_437 var1 = getFieldVal(F_SW_PARENT, var0);
+   private static void initSelectWorld(SelectWorldScreen var0) {
+      Screen var1 = getFieldVal(F_SW_PARENT, var0);
       if (var1 != null && classify(var1) == ZymuMenuRenderer.ScreenKind.NONE) {
          rootMenuParent = var1;
       }
@@ -858,21 +850,21 @@ public final class ZymuMenuRenderer {
       String var6 = safeTr("selectWorld.delete");
       String var7 = safeTr("gui.cancel");
       String var8 = safeTr("gui.back");
-      List var9 = var0.method_25396();
+      List var9 = var0.children();
       if (var9 != null) {
-         for (class_364 var11 : var9) {
-            if (var11 instanceof class_7842 || var11 instanceof class_8019) {
-               class_339 var19 = (class_339)var11;
-               if (var19.method_46427() < 32) {
-                  var19.field_22764 = false;
+         for (GuiEventListener var11 : var9) {
+            if (var11 instanceof StringWidget || var11 instanceof FocusableTextWidget) {
+               AbstractWidget var19 = (AbstractWidget)var11;
+               if (var19.getY() < 32) {
+                  var19.visible = false;
                }
-            } else if (var11 instanceof class_342 && cachedWorldSearch == null) {
-               cachedWorldSearch = (class_342)var11;
-            } else if (var11 instanceof class_528 && cachedWorldList == null) {
-               cachedWorldList = (class_528)var11;
-            } else if (var11 instanceof class_4185 var12) {
-               var12.field_22764 = false;
-               String var13 = var12.method_25369() == null ? "" : var12.method_25369().getString();
+            } else if (var11 instanceof EditBox && cachedWorldSearch == null) {
+               cachedWorldSearch = (EditBox)var11;
+            } else if (var11 instanceof WorldSelectionList && cachedWorldList == null) {
+               cachedWorldList = (WorldSelectionList)var11;
+            } else if (var11 instanceof Button var12) {
+               var12.visible = false;
+               String var13 = var12.getMessage() == null ? "" : var12.getMessage().getString();
                String var14 = var13.toLowerCase(Locale.ROOT);
                if (worldPlayButton != null || !var13.equals(var2) && !var14.contains("play selected")) {
                   if (worldNewButton != null || !var13.equals(var3) && !var14.contains("create")) {
@@ -908,7 +900,7 @@ public final class ZymuMenuRenderer {
          int var20 = (int)L.mpSearchW;
          int var22 = (int)L.mpSearchH;
          setWidgetBounds(cachedWorldSearch, var15, var17, var20, var22);
-         cachedWorldSearch.method_47404(lit("Search worlds..."));
+         cachedWorldSearch.setHint(lit("Search worlds..."));
          recordPaneWidget(cachedWorldSearch, var15, var17, var20, var22, 0);
       }
 
@@ -922,8 +914,8 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void initMultiplayer(class_500 var0) {
-      class_437 var1 = getFieldVal(F_MP_PARENT, var0);
+   private static void initMultiplayer(JoinMultiplayerScreen var0) {
+      Screen var1 = getFieldVal(F_MP_PARENT, var0);
       if (var1 != null && classify(var1) == ZymuMenuRenderer.ScreenKind.NONE) {
          rootMenuParent = var1;
       }
@@ -944,19 +936,19 @@ public final class ZymuMenuRenderer {
       String var7 = safeTr("selectServer.delete");
       String var8 = safeTr("gui.cancel");
       String var9 = safeTr("gui.back");
-      List var10 = var0.method_25396();
+      List var10 = var0.children();
       if (var10 != null) {
-         for (class_364 var12 : var10) {
-            if (var12 instanceof class_7842 || var12 instanceof class_8019) {
-               class_339 var18 = (class_339)var12;
-               if (var18.method_46427() < 32) {
-                  var18.field_22764 = false;
+         for (GuiEventListener var12 : var10) {
+            if (var12 instanceof StringWidget || var12 instanceof FocusableTextWidget) {
+               AbstractWidget var18 = (AbstractWidget)var12;
+               if (var18.getY() < 32) {
+                  var18.visible = false;
                }
-            } else if (var12 instanceof class_4267 && cachedMpList == null) {
-               cachedMpList = (class_4267)var12;
-            } else if (var12 instanceof class_4185 var13) {
-               var13.field_22764 = false;
-               String var14 = var13.method_25369() == null ? "" : var13.method_25369().getString();
+            } else if (var12 instanceof ServerSelectionList && cachedMpList == null) {
+               cachedMpList = (ServerSelectionList)var12;
+            } else if (var12 instanceof Button var13) {
+               var13.visible = false;
+               String var14 = var13.getMessage() == null ? "" : var13.getMessage().getString();
                String var15 = var14.toLowerCase(Locale.ROOT);
                if (mpJoinButton != null || !var14.equals(var2) && !var15.contains("join server")) {
                   if (mpAddButton != null || !var14.equals(var3) && !var15.contains("add server")) {
@@ -1003,8 +995,8 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void initOptionsRoot(class_429 var0) {
-      class_437 var1 = getFieldVal(F_OPT_PARENT, var0);
+   private static void initOptionsRoot(OptionsScreen var0) {
+      Screen var1 = getFieldVal(F_OPT_PARENT, var0);
       if (var1 != null && classify(var1) == ZymuMenuRenderer.ScreenKind.NONE) {
          rootMenuParent = var1;
       }
@@ -1018,31 +1010,31 @@ public final class ZymuMenuRenderer {
       String var7 = safeTr("options.chat");
       String var8 = safeTr("options.accessibility");
       String var9 = safeTr("gui.done");
-      String var10 = var0.method_25440() != null ? var0.method_25440().getString() : "";
+      String var10 = var0.getTitle() != null ? var0.getTitle().getString() : "";
       TEMP_WIDGETS.clear();
-      class_339 var11 = null;
-      class_339 var12 = getFieldVal(F_OPT_DIFF, var0);
-      class_339 var13 = getFieldVal(F_OPT_LOCK, var0);
-      List var14 = var0.method_25396();
+      AbstractWidget var11 = null;
+      AbstractWidget var12 = getFieldVal(F_OPT_DIFF, var0);
+      AbstractWidget var13 = getFieldVal(F_OPT_LOCK, var0);
+      List var14 = var0.children();
       if (var14 != null) {
-         for (class_364 var16 : var14) {
-            if (var16 instanceof class_8130) {
-               if (var16 instanceof class_339) {
-                  ((class_339)var16).field_22764 = false;
+         for (GuiEventListener var16 : var14) {
+            if (var16 instanceof AbstractStringWidget) {
+               if (var16 instanceof AbstractWidget) {
+                  ((AbstractWidget)var16).visible = false;
                }
-            } else if (var16 instanceof class_339 var17) {
-               String var18 = var17.method_25369() == null ? "" : var17.method_25369().getString();
-               if (!(var17 instanceof class_7842) && (!(var17 instanceof class_8019) || var17.method_46427() >= 32 && !var18.equals(var10))) {
-                  if (var17 instanceof class_4185 var19) {
+            } else if (var16 instanceof AbstractWidget var17) {
+               String var18 = var17.getMessage() == null ? "" : var17.getMessage().getString();
+               if (!(var17 instanceof StringWidget) && (!(var17 instanceof FocusableTextWidget) || var17.getY() >= 32 && !var18.equals(var10))) {
+                  if (var17 instanceof Button var19) {
                      if (var18.equals(var3) || var18.equalsIgnoreCase("Video Settings...") || var18.equalsIgnoreCase("Video Settings")) {
                         cachedVideoButton = var19;
-                        var19.field_22764 = false;
+                        var19.visible = false;
                         continue;
                      }
 
                      if (var18.equals(var9) || var18.equalsIgnoreCase("Done")) {
                         cachedDoneButton = var19;
-                        var19.field_22764 = false;
+                        var19.visible = false;
                         continue;
                      }
 
@@ -1058,20 +1050,20 @@ public final class ZymuMenuRenderer {
                         || var18.equalsIgnoreCase("Chat Settings...")
                         || var18.equals(var8)
                         || var18.equalsIgnoreCase("Accessibility Settings...")) {
-                        var19.field_22764 = false;
+                        var19.visible = false;
                         continue;
                      }
                   }
 
                   if (var17 != var13) {
-                     if (var11 != null || !(var17 instanceof class_357) && !var18.toLowerCase(Locale.ROOT).contains("fov")) {
+                     if (var11 != null || !(var17 instanceof AbstractSliderButton) && !var18.toLowerCase(Locale.ROOT).contains("fov")) {
                         TEMP_WIDGETS.add(var17);
                      } else {
                         var11 = var17;
                      }
                   }
                } else {
-                  var17.field_22764 = false;
+                  var17.visible = false;
                }
             }
          }
@@ -1098,8 +1090,8 @@ public final class ZymuMenuRenderer {
       byte var27 = 0;
 
       for (int var28 = 0; var28 < var20; var28++) {
-         class_339 var29 = TEMP_WIDGETS.get(var28);
-         if (var29 == var12 && var13 != null && var13.field_22764) {
+         AbstractWidget var29 = TEMP_WIDGETS.get(var28);
+         if (var29 == var12 && var13 != null && var13.visible) {
             if (var27 == 1) {
                var35 += var23;
                boolean var37 = false;
@@ -1128,74 +1120,74 @@ public final class ZymuMenuRenderer {
       TEMP_WIDGETS.clear();
    }
 
-   private static void initOptionsSub(class_437 var0) {
+   private static void initOptionsSub(Screen var0) {
       cachedDoneButton = null;
       String var1 = safeTr("gui.done");
-      String var2 = var0.method_25440() != null ? var0.method_25440().getString() : "";
-      class_350 var3 = null;
-      class_342 var4 = null;
-      class_521 var5 = null;
-      class_521 var6 = null;
+      String var2 = var0.getTitle() != null ? var0.getTitle().getString() : "";
+      AbstractSelectionList var3 = null;
+      EditBox var4 = null;
+      TransferableSelectionList var5 = null;
+      TransferableSelectionList var6 = null;
       TEMP_WIDGETS.clear();
-      if (var0 instanceof class_5375) {
+      if (var0 instanceof PackSelectionScreen) {
          var4 = getFieldVal(F_PACK_SEARCH, var0);
          cachedDoneButton = getFieldVal(F_PACK_DONE, var0);
          var5 = getFieldVal(F_PACK_AVAIL, var0);
          var6 = getFieldVal(F_PACK_SEL, var0);
-      } else if (var0 instanceof class_426) {
+      } else if (var0 instanceof LanguageSelectScreen) {
          var4 = getFieldVal(F_LANG_SEARCH, var0);
          var3 = getFieldVal(F_LANG_LIST, var0);
-      } else if (var0 instanceof class_6599) {
+      } else if (var0 instanceof KeyBindsScreen) {
          var3 = getFieldVal(F_KEY_LIST, var0);
-      } else if (var0 instanceof class_4667) {
+      } else if (var0 instanceof OptionsSubScreen) {
          var3 = getFieldVal(F_GOPT_BODY, var0);
       }
 
-      List var7 = var0.method_25396();
+      List var7 = var0.children();
       if (var7 != null) {
-         for (class_364 var9 : var7) {
-            if (var9 instanceof class_8130) {
-               if (var9 instanceof class_339) {
-                  ((class_339)var9).field_22764 = false;
+         for (GuiEventListener var9 : var7) {
+            if (var9 instanceof AbstractStringWidget) {
+               if (var9 instanceof AbstractWidget) {
+                  ((AbstractWidget)var9).visible = false;
                }
-            } else if (var9 instanceof class_342) {
+            } else if (var9 instanceof EditBox) {
                if (var4 == null) {
-                  var4 = (class_342)var9;
+                  var4 = (EditBox)var9;
                }
-            } else if (var9 instanceof class_350) {
-               if (var0 instanceof class_5375) {
-                  if (var9 instanceof class_521) {
+            } else if (var9 instanceof AbstractSelectionList) {
+               if (var0 instanceof PackSelectionScreen) {
+                  if (var9 instanceof TransferableSelectionList) {
                      if (var5 == null && var9 != var6) {
-                        var5 = (class_521)var9;
+                        var5 = (TransferableSelectionList)var9;
                      } else if (var6 == null && var9 != var5) {
-                        var6 = (class_521)var9;
+                        var6 = (TransferableSelectionList)var9;
                      }
                   }
                } else if (var3 == null) {
-                  var3 = (class_350)var9;
+                  var3 = (AbstractSelectionList)var9;
                }
-            } else if (var9 instanceof class_7842 || var9 instanceof class_8019) {
-               class_339 var26 = (class_339)var9;
-               String var28 = var26.method_25369() == null ? "" : var26.method_25369().getString();
-               if (var26.method_46427() >= 32 && !var28.equals(var2) && (!(var0 instanceof class_5375) || var26.method_46427() >= 48)) {
-                  var26.field_22764 = false;
+            } else if (var9 instanceof StringWidget || var9 instanceof FocusableTextWidget) {
+               AbstractWidget var26 = (AbstractWidget)var9;
+               String var28 = var26.getMessage() == null ? "" : var26.getMessage().getString();
+               if (var26.getY() >= 32 && !var28.equals(var2) && (!(var0 instanceof PackSelectionScreen) || var26.getY() >= 48)) {
+                  var26.visible = false;
                } else {
-                  var26.field_22764 = false;
+                  var26.visible = false;
                }
-            } else if (var9 instanceof class_4185 var10) {
-               String var11 = var10.method_25369() == null ? "" : var10.method_25369().getString();
+            } else if (var9 instanceof Button var10) {
+               String var11 = var10.getMessage() == null ? "" : var10.getMessage().getString();
                if (cachedDoneButton != null || !var11.equals(var1) && !var11.equalsIgnoreCase("Done")) {
                   if (var10 == cachedDoneButton) {
-                     var10.field_22764 = false;
+                     var10.visible = false;
                   } else {
                      TEMP_WIDGETS.add(var10);
                   }
                } else {
                   cachedDoneButton = var10;
-                  var10.field_22764 = false;
+                  var10.visible = false;
                }
-            } else if (var9 instanceof class_339 && var9 != var4) {
-               TEMP_WIDGETS.add((class_339)var9);
+            } else if (var9 instanceof AbstractWidget && var9 != var4) {
+               TEMP_WIDGETS.add((AbstractWidget)var9);
             }
          }
       }
@@ -1211,7 +1203,7 @@ public final class ZymuMenuRenderer {
       }
 
       int var12 = Math.max(40, var29 - var27);
-      if (var0 instanceof class_5375) {
+      if (var0 instanceof PackSelectionScreen) {
          byte var13 = 8;
          int var14 = Math.max(70, (var25 - var13) / 2);
          if (var5 != null) {
@@ -1240,7 +1232,7 @@ public final class ZymuMenuRenderer {
 
          for (int var21 = 0; var21 < var30; var21++) {
             int var22 = var19 + var21 * (var17 + var16);
-            class_339 var23 = TEMP_WIDGETS.get(var21);
+            AbstractWidget var23 = TEMP_WIDGETS.get(var21);
             setWidgetBounds(var23, var22, var20, var17, 20);
             recordPaneWidget(var23, var22, var20, var17, 20, 2);
          }
@@ -1249,7 +1241,7 @@ public final class ZymuMenuRenderer {
       TEMP_WIDGETS.clear();
    }
 
-   public static void onBeforeRender(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void onBeforeRender(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       bgDrawnThisFrame = false;
       panesDrawnThisFrame = false;
       fgDrawnThisFrame = false;
@@ -1270,34 +1262,32 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static boolean onVanillaRenderBackgroundHead(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static boolean onVanillaRenderBackgroundHead(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (!isActiveVanillaScreen(var0) || var1 == null) {
          return false;
-      }
-
-      if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
+      } else if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
          return false;
-      }
+      } else {
+         if (!bgDrawnThisFrame && renderScreenBackground(var0, var1, var2, var3, var4)) {
+            bgDrawnThisFrame = true;
+         }
 
-      if (!bgDrawnThisFrame && renderScreenBackground(var0, var1, var2, var3, var4)) {
-         bgDrawnThisFrame = true;
-      }
+         if (!panesDrawnThisFrame) {
+            renderScreenPanes(var0, var1, var2, var3, var4);
+            panesDrawnThisFrame = true;
+         }
 
-      if (!panesDrawnThisFrame) {
-         renderScreenPanes(var0, var1, var2, var3, var4);
-         panesDrawnThisFrame = true;
+         return true;
       }
-
-      return true;
    }
 
-   public static void onVanillaRenderBackgroundTail(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void onVanillaRenderBackgroundTail(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (isActiveVanillaScreen(var0) && var1 != null) {
          if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
             if (ThemeRenderer.isFoxGlass()) {
-               var1.method_25296(0, 0, var0.field_22789, var0.field_22790, 1443434782, 1778847000);
-               FoxCollabArt.renderSnowParticles(var1, var0.field_22789, var0.field_22790, 0.85F);
-               FoxCollabArt.drawFoxCornerTail(var1, var0.field_22789, var0.field_22790, 0.85F);
+               var1.fillGradient(0, 0, var0.width, var0.height, 1443434782, 1778847000);
+               FoxCollabArt.renderSnowParticles(var1, var0.width, var0.height, 0.85F);
+               FoxCollabArt.drawFoxCornerTail(var1, var0.width, var0.height, 0.85F);
             }
 
             if (!panesDrawnThisFrame) {
@@ -1308,15 +1298,15 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void onAfterRender(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void onAfterRender(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (isActiveVanillaScreen(var0) && var1 != null) {
          latchPendingAnims();
          ZymuMenuRenderer.ScreenKind var5 = classify(var0);
-         computeLayout(var0.field_22789, var0.field_22790, var5, var0);
+         computeLayout(var0.width, var0.height, var5, var0);
          UiTheme var6 = ThemeRenderer.getTheme();
          float var7 = animProgress(screenOpenNanos, 0.0F, 280.0F);
          float var8 = -12.0F * (1.0F - var7);
-         if (!(var0 instanceof class_525) && var7 > 0.02F) {
+         if (!(var0 instanceof CreateWorldScreen) && var7 > 0.02F) {
             int var9 = var6 == UiTheme.FOX_GLASS
                ? Col.alpha(-16183010, 0.38F * var7)
                : (
@@ -1327,13 +1317,13 @@ public final class ZymuMenuRenderer {
             int var10 = Math.max(0, Math.round(var8));
             int var11 = Math.max(0, Math.round(L.headerH + var8));
             if (var11 > var10) {
-               var1.method_25294(0, var10, L.sw, var11, var9);
+               var1.fill(0, var10, L.sw, var11, var9);
             }
 
             if (var6 == UiTheme.FOX_GLASS) {
                Gfx.gradientH(var1, 0.0F, var11, L.sw, 1.0F, Col.alpha(-285250790, var7), Col.alpha(-587662596, var7));
             } else {
-               var1.method_25294(0, var11, L.sw, var11 + 1, Col.alpha(ThemeRenderer.getDividerColor(), 0.9F * var7));
+               var1.fill(0, var11, L.sw, var11 + 1, Col.alpha(ThemeRenderer.getDividerColor(), 0.9F * var7));
             }
          }
 
@@ -1343,53 +1333,51 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void onVanillaRenderWithTooltipTail(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void onVanillaRenderWithTooltipTail(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (!fgDrawnThisFrame && isActiveVanillaScreen(var0) && var1 != null) {
          onAfterRender(var0, var1, var2, var3, var4);
       }
    }
 
-   public static boolean renderScreenBackground(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static boolean renderScreenBackground(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (!isActiveVanillaScreen(var0) || var1 == null) {
          return false;
-      }
-
-      if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
+      } else if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
          return false;
-      }
-
-      Anim.frame();
-      UiTheme var5 = ThemeRenderer.getTheme();
-      class_310 var6 = class_310.method_1551();
-      if (var6 != null && var6.field_1687 != null) {
-         if (var5 == UiTheme.FOX_GLASS) {
-            var1.method_25296(0, 0, var0.field_22789, var0.field_22790, 1476989214, 1778847258);
-            FoxCollabArt.renderSnowParticles(var1, var0.field_22789, var0.field_22790, 0.88F);
-            FoxCollabArt.drawFoxCornerTail(var1, var0.field_22789, var0.field_22790, 0.86F);
-         } else {
-            int var7 = Col.alpha(-16315630, 0.86F);
-            int var8 = Col.alpha(Col.lerp(-15920094, ThemeRenderer.getAccent(), 0.08F), 0.9F);
-            var1.method_25296(0, 0, var0.field_22789, var0.field_22790, var7, var8);
-         }
-      } else if (ZymuTitleScreenRenderer.isAmbientMusicActive()) {
-         AmbientMusicBackground.render(var1, var0.field_22789, var0.field_22790, 1.0F);
-         if (var5 == UiTheme.FOX_GLASS) {
-            FoxCollabArt.renderSnowParticles(var1, var0.field_22789, var0.field_22790, 0.9F);
-            FoxCollabArt.drawFoxCornerTail(var1, var0.field_22789, var0.field_22790, 0.88F);
-         }
       } else {
-         ZymuTitleScreenRenderer.drawThemeBackdrop(var1, var0.field_22789, var0.field_22790, 1.0F, var5);
-      }
+         Anim.frame();
+         UiTheme var5 = ThemeRenderer.getTheme();
+         Minecraft var6 = Minecraft.getInstance();
+         if (var6 != null && var6.level != null) {
+            if (var5 == UiTheme.FOX_GLASS) {
+               var1.fillGradient(0, 0, var0.width, var0.height, 1476989214, 1778847258);
+               FoxCollabArt.renderSnowParticles(var1, var0.width, var0.height, 0.88F);
+               FoxCollabArt.drawFoxCornerTail(var1, var0.width, var0.height, 0.86F);
+            } else {
+               int var7 = Col.alpha(-16315630, 0.86F);
+               int var8 = Col.alpha(Col.lerp(-15920094, ThemeRenderer.getAccent(), 0.08F), 0.9F);
+               var1.fillGradient(0, 0, var0.width, var0.height, var7, var8);
+            }
+         } else if (ZymuTitleScreenRenderer.isAmbientMusicActive()) {
+            AmbientMusicBackground.render(var1, var0.width, var0.height, 1.0F);
+            if (var5 == UiTheme.FOX_GLASS) {
+               FoxCollabArt.renderSnowParticles(var1, var0.width, var0.height, 0.9F);
+               FoxCollabArt.drawFoxCornerTail(var1, var0.width, var0.height, 0.88F);
+            }
+         } else {
+            ZymuTitleScreenRenderer.drawThemeBackdrop(var1, var0.width, var0.height, 1.0F, var5);
+         }
 
-      return true;
+         return true;
+      }
    }
 
-   public static void renderScreenPanes(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void renderScreenPanes(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (isActiveVanillaScreen(var0) && var1 != null) {
          latchPendingAnims();
          ZymuMenuRenderer.ScreenKind var5 = classify(var0);
          Anim.frame();
-         computeLayout(var0.field_22789, var0.field_22790, var5, var0);
+         computeLayout(var0.width, var0.height, var5, var0);
          UiTheme var6 = ThemeRenderer.getTheme();
          float var7 = animProgress(screenOpenNanos, 0.0F, 280.0F);
          float var8 = animProgress(screenOpenNanos, 20.0F, 300.0F);
@@ -1408,18 +1396,18 @@ public final class ZymuMenuRenderer {
             int var18 = Math.max(0, Math.round(L.headerH + var12));
             if (var18 > var17) {
                if (var6 == UiTheme.FOX_GLASS) {
-                  var1.method_25294(0, var17, L.sw, var18, Col.alpha(-16183010, 0.38F * var7));
+                  var1.fill(0, var17, L.sw, var18, Col.alpha(-16183010, 0.38F * var7));
                } else if (!ZymuTitleScreenRenderer.isZymuBackgroundActive()) {
-                  var1.method_25294(0, var17, L.sw, var18, Col.alpha(-16315630, 0.68F * var7));
+                  var1.fill(0, var17, L.sw, var18, Col.alpha(-16315630, 0.68F * var7));
                } else {
-                  var1.method_25294(0, var17, L.sw, var18, Col.alpha(ThemeRenderer.getPanelBg(), 0.56F * var7));
+                  var1.fill(0, var17, L.sw, var18, Col.alpha(ThemeRenderer.getPanelBg(), 0.56F * var7));
                }
             }
 
             if (var6 == UiTheme.FOX_GLASS) {
                Gfx.gradientH(var1, 0.0F, var18, L.sw, 1.0F, Col.alpha(-285250790, var7), Col.alpha(-587662596, var7));
             } else {
-               var1.method_25294(0, var18, L.sw, var18 + 1, Col.alpha(ThemeRenderer.getDividerColor(), 0.85F * var7));
+               var1.fill(0, var18, L.sw, var18 + 1, Col.alpha(ThemeRenderer.getDividerColor(), 0.85F * var7));
             }
          }
 
@@ -1428,7 +1416,7 @@ public final class ZymuMenuRenderer {
          if (var5 != ZymuMenuRenderer.ScreenKind.SELECT_WORLD && var5 != ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
             if (var5 != ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT && var5 != ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) {
                if (var5 == ZymuMenuRenderer.ScreenKind.CHILD_FORM && var9 > 0.02F) {
-                  float var19 = var0 instanceof class_525 ? Math.min(430.0F, L.sw - 24.0F) : Math.min(360.0F, L.sw - 24.0F);
+                  float var19 = var0 instanceof CreateWorldScreen ? Math.min(430.0F, L.sw - 24.0F) : Math.min(360.0F, L.sw - 24.0F);
                   float var20 = Math.max(120.0F, L.contentH - 8.0F);
                   float var21 = (L.sw - var19) * 0.5F;
                   float var22 = L.contentTop + 4.0F + var14;
@@ -1480,15 +1468,15 @@ public final class ZymuMenuRenderer {
          }
 
          if (var5 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-            syncWorldCache((class_526)var0);
+            syncWorldCache((SelectWorldScreen)var0);
          }
       }
    }
 
-   public static void renderScreenForeground(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void renderScreenForeground(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (isActiveVanillaScreen(var0) && var1 != null) {
          ZymuMenuRenderer.ScreenKind var5 = classify(var0);
-         computeLayout(var0.field_22789, var0.field_22790, var5, var0);
+         computeLayout(var0.width, var0.height, var5, var0);
          UiTheme var6 = ThemeRenderer.getTheme();
          int var7 = paletteOpen ? -9999 : var2;
          int var8 = paletteOpen ? -9999 : var3;
@@ -1516,7 +1504,7 @@ public final class ZymuMenuRenderer {
                   if (var21 > var19 && var22 > var20) {
                      int var23 = ZymuTitleScreenRenderer.isZymuBackgroundActive() ? Col.lerp(-16117732, ThemeRenderer.getPanelBg(), 0.72F) : -16249836;
                      float var24 = (1.0F - var18) * (ZymuTitleScreenRenderer.isZymuBackgroundActive() ? 0.78F : 0.65F);
-                     var1.method_25294(var19, var20, var21, var22, Col.alpha(var23, var24));
+                     var1.fill(var19, var20, var21, var22, Col.alpha(var23, var24));
                   }
                }
 
@@ -1548,10 +1536,10 @@ public final class ZymuMenuRenderer {
                }
 
                if (var12 > 0.02F) {
-                  drawMultiplayerInspector((class_500)var0, var1, var7, var8, var6, var16, var12);
+                  drawMultiplayerInspector((JoinMultiplayerScreen)var0, var1, var7, var8, var6, var16, var12);
                }
             } else if (var12 > 0.02F) {
-               drawSingleplayerInspector((class_526)var0, var1, var7, var8, var6, var16, var12);
+               drawSingleplayerInspector((SelectWorldScreen)var0, var1, var7, var8, var6, var16, var12);
             }
 
             if (var6 == UiTheme.FOX_GLASS && var11 > 0.02F) {
@@ -1570,21 +1558,21 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void renderTopOverlay(class_437 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void renderTopOverlay(Screen var0, GuiGraphics var1, int var2, int var3, float var4) {
       paletteAnim = Anim.approach(paletteAnim, paletteOpen ? 1.0F : 0.0F, 16.0F);
       if ((paletteOpen || !(paletteAnim <= 0.015F)) && isActiveVanillaScreen(var0) && var1 != null) {
-         computeLayout(var0.field_22789, var0.field_22790, classify(var0), var0);
+         computeLayout(var0.width, var0.height, classify(var0), var0);
          drawCommandPalette(var1, var2, var3, ThemeRenderer.getTheme(), easeOutQuint(paletteAnim));
       }
    }
 
-   private static void drawHeaderBar(class_437 var0, class_332 var1, int var2, int var3, ZymuMenuRenderer.ScreenKind var4, UiTheme var5, float var6, float var7) {
-      var1.method_44379(0, 0, L.sw, (int)L.headerH + 4);
+   private static void drawHeaderBar(Screen var0, GuiGraphics var1, int var2, int var3, ZymuMenuRenderer.ScreenKind var4, UiTheme var5, float var6, float var7) {
+      var1.enableScissor(0, 0, L.sw, (int)L.headerH + 4);
 
       try {
          int var8 = ThemeRenderer.getAccent();
          int var9 = ThemeRenderer.getTextPrimary();
-         if (!(var0 instanceof class_525)) {
+         if (!(var0 instanceof CreateWorldScreen)) {
             String var10 = screenTitleLabel(var0, var4);
             Gfx.text(var1, "ZYMU", Ui.FB, 10.0F, 11.5F + var6, 7.2F, Col.alpha(var8, var7));
             Gfx.rect(var1, 36.0F, 10.0F + var6, 1.0F, 12.0F, Col.alpha(ThemeRenderer.getDividerColor(), var7));
@@ -1604,7 +1592,7 @@ public final class ZymuMenuRenderer {
          boolean var19 = Ui.inside(var2, var3, L.jumpX, L.jumpY + var6, L.jumpW, L.jumpH);
          jumpHoverAnim = Anim.approach(jumpHoverAnim, var19 ? 1.0F : 0.0F, 14.0F);
          ThemeRenderer.drawPill(var1, L.jumpX, L.jumpY + var6, L.jumpW, L.jumpH, ThemeRenderer.radius(8.5F, 2.5F), paletteOpen, var19, 0.96F * var7);
-         String var20 = var0 instanceof class_525 ? "Jump" : "Search / Jump";
+         String var20 = var0 instanceof CreateWorldScreen ? "Jump" : "Search / Jump";
          int var22 = paletteOpen ? ThemeRenderer.getOnAccentText() : Col.lerp(var9, var8, jumpHoverAnim * 0.45F);
          Gfx.textCentered(var1, var20, Ui.FB, L.jumpX + L.jumpW * 0.5F, L.jumpY + var6 + 6.5F, 6.4F, Col.alpha(var22, var7));
          boolean var13 = Ui.inside(var2, var3, L.bgX, L.bgY + var6, L.bgW, L.bgH);
@@ -1614,54 +1602,54 @@ public final class ZymuMenuRenderer {
          int var15 = Col.lerp(var9, var8, bgHoverAnim * 0.45F);
          Gfx.textCentered(var1, var14, Ui.FB, L.bgX + L.bgW * 0.5F, L.bgY + var6 + 6.5F, 6.2F, Col.alpha(var15, var7));
       } finally {
-         var1.method_44380();
+         var1.disableScissor();
       }
    }
 
-   private static String screenTitleLabel(class_437 var0, ZymuMenuRenderer.ScreenKind var1) {
+   private static String screenTitleLabel(Screen var0, ZymuMenuRenderer.ScreenKind var1) {
       if (var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
          return "SINGLEPLAYER";
       } else if (var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
          return "MULTIPLAYER";
-      } else if (var0 instanceof class_524) {
+      } else if (var0 instanceof EditWorldScreen) {
          return "EDIT WORLD";
-      } else if (var0 instanceof class_422) {
+      } else if (var0 instanceof ManageServerScreen) {
          return "ADD SERVER";
-      } else if (var0 instanceof class_420) {
+      } else if (var0 instanceof DirectJoinServerScreen) {
          return "DIRECT CONNECT";
-      } else if (var0 instanceof class_429) {
+      } else if (var0 instanceof OptionsScreen) {
          return "OPTIONS  /  GENERAL";
-      } else if (var0 instanceof class_446) {
+      } else if (var0 instanceof VideoSettingsScreen) {
          return "OPTIONS  /  VIDEO";
-      } else if (var0 instanceof class_443) {
+      } else if (var0 instanceof SoundOptionsScreen) {
          return "OPTIONS  /  AUDIO";
-      } else if (var0 instanceof class_458) {
+      } else if (var0 instanceof ControlsScreen) {
          return "OPTIONS  /  CONTROLS";
-      } else if (var0 instanceof class_6599) {
+      } else if (var0 instanceof KeyBindsScreen) {
          return "OPTIONS  /  KEYBINDS";
-      } else if (var0 instanceof class_4288) {
+      } else if (var0 instanceof MouseSettingsScreen) {
          return "OPTIONS  /  MOUSE";
-      } else if (var0 instanceof class_426) {
+      } else if (var0 instanceof LanguageSelectScreen) {
          return "OPTIONS  /  LANGUAGE";
-      } else if (var0 instanceof class_5375) {
+      } else if (var0 instanceof PackSelectionScreen) {
          return "OPTIONS  /  RESOURCE PACKS";
-      } else if (var0 instanceof class_404) {
+      } else if (var0 instanceof ChatOptionsScreen) {
          return "OPTIONS  /  CHAT";
-      } else if (var0 instanceof class_4189) {
+      } else if (var0 instanceof AccessibilityOptionsScreen) {
          return "OPTIONS  /  ACCESSIBILITY";
       } else {
-         return var0.method_25440() != null ? var0.method_25440().getString().toUpperCase(Locale.ROOT) : "OPTIONS";
+         return var0.getTitle() != null ? var0.getTitle().getString().toUpperCase(Locale.ROOT) : "OPTIONS";
       }
    }
 
-   private static void drawLeftRail(class_437 var0, class_332 var1, int var2, int var3, ZymuMenuRenderer.ScreenKind var4, UiTheme var5, float var6, float var7) {
+   private static void drawLeftRail(Screen var0, GuiGraphics var1, int var2, int var3, ZymuMenuRenderer.ScreenKind var4, UiTheme var5, float var6, float var7) {
       float var8 = 5.0F;
       float var9 = L.railW - var8 * 2.0F;
       float var10 = 34.0F;
       int var11 = ThemeRenderer.getAccent();
       int var12 = ThemeRenderer.getTextPrimary();
       int var13 = ThemeRenderer.getTextMuted();
-      var1.method_44379((int)Math.floor(L.railX + var6), (int)Math.floor(L.railY), (int)Math.ceil(L.railX + var6 + L.railW), (int)Math.ceil(L.railY + L.railH));
+      var1.enableScissor((int)Math.floor(L.railX + var6), (int)Math.floor(L.railY), (int)Math.ceil(L.railX + var6 + L.railW), (int)Math.ceil(L.railY + L.railH));
 
       try {
          int var14 = var4 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD ? 0 : (var4 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER ? 1 : -1);
@@ -1711,16 +1699,16 @@ public final class ZymuMenuRenderer {
             Gfx.textCentered(var1, "Back", Ui.FB, var29 + var9 * 0.5F, var31 + 8.0F, 6.8F, Col.alpha(var33, var28));
          }
       } finally {
-         var1.method_44380();
+         var1.disableScissor();
       }
    }
 
-   private static void drawMultiplayerSearchBox(class_332 var0, int var1, int var2, UiTheme var3, float var4, float var5) {
+   private static void drawMultiplayerSearchBox(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4, float var5) {
       int var6 = (int)L.mpSearchX;
       int var7 = (int)(L.mpSearchY + var4);
       int var8 = (int)L.mpSearchW;
       int var9 = (int)L.mpSearchH;
-      var0.method_44379(
+      var0.enableScissor(
          (int)Math.floor(L.centerX), (int)Math.floor(L.centerY + var4), (int)Math.ceil(L.centerX + L.centerW), (int)Math.ceil(L.centerY + var4 + L.centerH)
       );
 
@@ -1738,13 +1726,13 @@ public final class ZymuMenuRenderer {
 
          int var13 = Col.alpha(var10, var5);
          int var14 = Col.alpha(var11, var5);
-         var0.method_25294(var6 + 1, var7 + 1, var6 + var8 - 1, var7 + var9 - 1, var13);
-         var0.method_25294(var6 + 1, var7, var6 + var8 - 1, var7 + 1, var14);
-         var0.method_25294(var6 + 1, var7 + var9 - 1, var6 + var8 - 1, var7 + var9, var14);
-         var0.method_25294(var6, var7 + 1, var6 + 1, var7 + var9 - 1, var14);
-         var0.method_25294(var6 + var8 - 1, var7 + 1, var6 + var8, var7 + var9 - 1, var14);
+         var0.fill(var6 + 1, var7 + 1, var6 + var8 - 1, var7 + var9 - 1, var13);
+         var0.fill(var6 + 1, var7, var6 + var8 - 1, var7 + 1, var14);
+         var0.fill(var6 + 1, var7 + var9 - 1, var6 + var8 - 1, var7 + var9, var14);
+         var0.fill(var6, var7 + 1, var6 + 1, var7 + var9 - 1, var14);
+         var0.fill(var6 + var8 - 1, var7 + 1, var6 + var8, var7 + var9 - 1, var14);
          if (mpSearchFocused && var8 > 8) {
-            var0.method_25294(var6 + 2, var7 + var9 - 2, var6 + var8 - 2, var7 + var9 - 1, Col.alpha(var12, var5));
+            var0.fill(var6 + 2, var7 + var9 - 2, var6 + var8 - 2, var7 + var9 - 1, Col.alpha(var12, var5));
          }
 
          String var15 = mpSearchText.isEmpty() ? (mpSearchFocused ? "|" : "Search servers...") : (mpSearchFocused ? mpSearchText + "|" : mpSearchText);
@@ -1753,7 +1741,7 @@ public final class ZymuMenuRenderer {
             var0, Gfx.ellipsize(var15, Ui.F, 7.2F, L.mpSearchW - 14.0F), Ui.F, L.mpSearchX + 7.0F, L.mpSearchY + var4 + 6.0F, 7.2F, Col.alpha(var16, var5)
          );
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
@@ -1763,20 +1751,20 @@ public final class ZymuMenuRenderer {
          lastInspectorKey = var1;
          inspectorSwitchNanos = 0L;
          return 1.0F;
-      }
+      } else {
+         if (!var1.equals(lastInspectorKey)) {
+            lastInspectorKey = var1;
+            inspectorSwitchNanos = System.nanoTime();
+         }
 
-      if (!var1.equals(lastInspectorKey)) {
-         lastInspectorKey = var1;
-         inspectorSwitchNanos = System.nanoTime();
+         return inspectorSwitchNanos > 0L ? animProgress(inspectorSwitchNanos, 0.0F, 210.0F) : 1.0F;
       }
-
-      return inspectorSwitchNanos > 0L ? animProgress(inspectorSwitchNanos, 0.0F, 210.0F) : 1.0F;
    }
 
-   private static void drawSingleplayerInspector(class_526 var0, class_332 var1, int var2, int var3, UiTheme var4, float var5, float var6) {
-      class_4272 var7 = getSelectedWorldEntry(var0);
-      class_34 var8 = var7 != null ? getFieldVal(F_WORLD_LEVEL, var7) : null;
-      String var9 = var7 != null && var8 != null ? "W:" + var8.method_248() : "W:NONE";
+   private static void drawSingleplayerInspector(SelectWorldScreen var0, GuiGraphics var1, int var2, int var3, UiTheme var4, float var5, float var6) {
+      WorldListEntry var7 = getSelectedWorldEntry(var0);
+      LevelSummary var8 = var7 != null ? getFieldVal(F_WORLD_LEVEL, var7) : null;
+      String var9 = var7 != null && var8 != null ? "W:" + var8.getLevelId() : "W:NONE";
       float var10 = updateInspectorTransition(var9);
       float var11 = 9.0F * (1.0F - var10);
       float var12 = var6 * var10;
@@ -1784,13 +1772,13 @@ public final class ZymuMenuRenderer {
       float var14 = L.rightX + var5 + var13;
       float var15 = L.rightY + var13 + var11;
       float var16 = L.rightW - var13 * 2.0F;
-      var1.method_44379(
+      var1.enableScissor(
          (int)Math.floor(L.rightX + var5), (int)Math.floor(L.rightY), (int)Math.ceil(L.rightX + var5 + L.rightW), (int)Math.ceil(L.rightY + L.rightH)
       );
 
       try {
          if (var12 > 0.02F) {
-            var1.method_44379(
+            var1.enableScissor(
                (int)Math.floor(L.rightX + var5 + 2.0F),
                (int)Math.floor(L.rightY + 2.0F),
                (int)Math.ceil(L.rightX + var5 + L.rightW - 2.0F),
@@ -1801,8 +1789,8 @@ public final class ZymuMenuRenderer {
                if (var7 != null && var8 != null) {
                   float var38 = 38.0F;
                   ThemeRenderer.drawCard(var1, var14, var15, var38, var38, ThemeRenderer.radius(7.0F, 2.0F), false, 0.9F * var12);
-                  class_8573 var18 = getFieldVal(F_WORLD_ICON, var7);
-                  class_2960 var19 = var18 != null ? var18.method_52201() : null;
+                  FaviconTexture var18 = getFieldVal(F_WORLD_ICON, var7);
+                  Identifier var19 = var18 != null ? var18.textureLocation() : null;
                   if (var19 != null) {
                      Gfx.image(var1, var19, 64, 64, var14 + 2.0F, var15 + 2.0F, var38 - 4.0F, var38 - 4.0F, Col.alpha(-1, var12));
                   }
@@ -1814,8 +1802,10 @@ public final class ZymuMenuRenderer {
                   int var24 = ThemeRenderer.getAccent();
                   String var25 = safeWorldName(var8);
                   Gfx.text(var1, Gfx.ellipsize(var25, Ui.FB, 8.6F, var21), Ui.FB, var20, var15 + 3.0F, 8.6F, Col.alpha(var22, var12));
-                  String var26 = var8.method_257() ? "Hardcore" : (var8.method_247() != null ? var8.method_247().method_8383().getString() : "Survival");
-                  if (var8.method_259()) {
+                  String var26 = var8.isHardcore()
+                     ? "Hardcore"
+                     : (var8.getGameMode() != null ? var8.getGameMode().getLongDisplayName().getString() : "Survival");
+                  if (var8.hasCommands()) {
                      var26 = var26 + " \u2022 Cheats";
                   }
 
@@ -1831,7 +1821,7 @@ public final class ZymuMenuRenderer {
                   ThemeRenderer.drawCard(var1, var14, var28, var16, var29, ThemeRenderer.radius(7.0F, 2.0F), false, 0.72F * var12);
                   Gfx.text(
                      var1,
-                     "Folder: " + Gfx.ellipsize(var8.method_248(), Ui.F, 6.5F, var16 - 12.0F),
+                     "Folder: " + Gfx.ellipsize(var8.getLevelId(), Ui.F, 6.5F, var16 - 12.0F),
                      Ui.F,
                      var14 + 6.0F,
                      var28 + 6.0F,
@@ -1839,13 +1829,13 @@ public final class ZymuMenuRenderer {
                      Col.alpha(var23, var12)
                   );
                   if (var29 >= 38.0F) {
-                     Gfx.text(var1, "Played: " + formatLastPlayed(var8.method_249()), Ui.F, var14 + 6.0F, var28 + 17.0F, 6.5F, Col.alpha(var22, var12));
+                     Gfx.text(var1, "Played: " + formatLastPlayed(var8.getLastPlayed()), Ui.F, var14 + 6.0F, var28 + 17.0F, 6.5F, Col.alpha(var22, var12));
                   }
 
-                  if (var29 >= 52.0F && var8.method_27429() != null) {
+                  if (var29 >= 52.0F && var8.getInfo() != null) {
                      Gfx.text(
                         var1,
-                        Gfx.ellipsize(var8.method_27429().getString(), Ui.F, 6.2F, var16 - 12.0F),
+                        Gfx.ellipsize(var8.getInfo().getString(), Ui.F, 6.2F, var16 - 12.0F),
                         Ui.F,
                         var14 + 6.0F,
                         var28 + 28.0F,
@@ -1861,11 +1851,11 @@ public final class ZymuMenuRenderer {
                   );
                }
             } finally {
-               var1.method_44380();
+               var1.disableScissor();
             }
          }
 
-         boolean var39 = var8 != null && var8.method_54552();
+         boolean var39 = var8 != null && var8.primaryActionActive();
          float var40 = L.primaryBtnX + var5;
          boolean var41 = var39 && Ui.inside(var2, var3, var40, L.primaryBtnY, L.primaryBtnW, L.primaryBtnH);
          primaryHoverAnim = Anim.approach(primaryHoverAnim, var41 ? 1.0F : 0.0F, 14.0F);
@@ -1892,26 +1882,26 @@ public final class ZymuMenuRenderer {
             7.6F,
             Col.alpha(var39 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextMuted(), var6)
          );
-         boolean var42 = var8 != null && var8.method_54553();
-         boolean var43 = var8 != null && var8.method_54554();
-         boolean var44 = var8 != null && var8.method_54555();
+         boolean var42 = var8 != null && var8.canEdit();
+         boolean var43 = var8 != null && var8.canRecreate();
+         boolean var44 = var8 != null && var8.canDelete();
          drawSecondaryThumbBtn(var1, 0, "New", true, false, var2, var3, var4, var5, var6);
          drawSecondaryThumbBtn(var1, 1, "Edit", var42, false, var2, var3, var4, var5, var6);
          drawSecondaryThumbBtn(var1, 2, "Re-Create", var43, false, var2, var3, var4, var5, var6);
          drawSecondaryThumbBtn(var1, 3, "Delete", var44, true, var2, var3, var4, var5, var6);
       } finally {
-         var1.method_44380();
+         var1.disableScissor();
       }
    }
 
-   private static void drawMultiplayerInspector(class_500 var0, class_332 var1, int var2, int var3, UiTheme var4, float var5, float var6) {
-      class_4267 var7 = getMultiplayerList(var0);
-      class_504 var8 = var7 != null ? (class_504)var7.method_25334() : null;
-      class_642 var9 = var8 instanceof class_4270 ? getFieldVal(F_SRV_INFO, var8) : null;
-      class_1131 var10 = var8 instanceof class_4269 ? getFieldVal(F_LAN_INFO, var8) : null;
-      String var11 = var9 != null
-         ? "S:" + (var9.field_3761 != null ? var9.field_3761 : var9.field_3752)
-         : (var10 != null ? "L:" + var10.method_4812() : "S:NONE");
+   private static void drawMultiplayerInspector(JoinMultiplayerScreen var0, GuiGraphics var1, int var2, int var3, UiTheme var4, float var5, float var6) {
+      ServerSelectionList var7 = getMultiplayerList(var0);
+      net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry var8 = var7 != null
+         ? (net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry)var7.getSelected()
+         : null;
+      ServerData var9 = var8 instanceof OnlineServerEntry ? getFieldVal(F_SRV_INFO, var8) : null;
+      LanServer var10 = var8 instanceof NetworkServerEntry ? getFieldVal(F_LAN_INFO, var8) : null;
+      String var11 = var9 != null ? "S:" + (var9.ip != null ? var9.ip : var9.name) : (var10 != null ? "L:" + var10.getAddress() : "S:NONE");
       float var12 = updateInspectorTransition(var11);
       float var13 = 9.0F * (1.0F - var12);
       float var14 = var6 * var12;
@@ -1919,13 +1909,13 @@ public final class ZymuMenuRenderer {
       float var16 = L.rightX + var5 + var15;
       float var17 = L.rightY + var15 + var13;
       float var18 = L.rightW - var15 * 2.0F;
-      var1.method_44379(
+      var1.enableScissor(
          (int)Math.floor(L.rightX + var5), (int)Math.floor(L.rightY), (int)Math.ceil(L.rightX + var5 + L.rightW), (int)Math.ceil(L.rightY + L.rightH)
       );
 
       try {
          if (var14 > 0.02F) {
-            var1.method_44379(
+            var1.enableScissor(
                (int)Math.floor(L.rightX + var5 + 2.0F),
                (int)Math.floor(L.rightY + 2.0F),
                (int)Math.ceil(L.rightX + var5 + L.rightW - 2.0F),
@@ -1936,8 +1926,8 @@ public final class ZymuMenuRenderer {
                if (var9 != null) {
                   float var43 = 38.0F;
                   ThemeRenderer.drawCard(var1, var16, var17, var43, var43, ThemeRenderer.radius(7.0F, 2.0F), false, 0.9F * var14);
-                  class_8573 var45 = getFieldVal(F_SRV_ICON, var8);
-                  class_2960 var47 = var45 != null ? var45.method_52201() : null;
+                  FaviconTexture var45 = getFieldVal(F_SRV_ICON, var8);
+                  Identifier var47 = var45 != null ? var45.textureLocation() : null;
                   if (var47 != null) {
                      Gfx.image(var1, var47, 64, 64, var16 + 2.0F, var17 + 2.0F, var43 - 4.0F, var43 - 4.0F, Col.alpha(-1, var14));
                   }
@@ -1949,22 +1939,14 @@ public final class ZymuMenuRenderer {
                   int var26 = ThemeRenderer.getAccent();
                   Gfx.text(
                      var1,
-                     Gfx.ellipsize(var9.field_3752 != null ? var9.field_3752 : "Server", Ui.FB, 8.6F, var23),
+                     Gfx.ellipsize(var9.name != null ? var9.name : "Server", Ui.FB, 8.6F, var23),
                      Ui.FB,
                      var22,
                      var17 + 3.0F,
                      8.6F,
                      Col.alpha(var24, var14)
                   );
-                  Gfx.text(
-                     var1,
-                     Gfx.ellipsize(var9.field_3761 != null ? var9.field_3761 : "", Ui.F, 6.5F, var23),
-                     Ui.F,
-                     var22,
-                     var17 + 15.0F,
-                     6.5F,
-                     Col.alpha(var25, var14)
-                  );
+                  Gfx.text(var1, Gfx.ellipsize(var9.ip != null ? var9.ip : "", Ui.F, 6.5F, var23), Ui.F, var22, var17 + 15.0F, 6.5F, Col.alpha(var25, var14));
                   int var27 = serverStatusColor(var9);
                   Gfx.circle(var1, var22 + 3.0F, var17 + 28.0F, 2.5F, Col.alpha(var27, var14));
                   String var28 = serverStatusSummary(var9);
@@ -1972,7 +1954,7 @@ public final class ZymuMenuRenderer {
                   float var29 = var17 + var43 + 8.0F;
                   float var30 = Math.max(26.0F, L.primaryBtnY - 8.0F - (L.rightY + var15 + var43 + 8.0F));
                   ThemeRenderer.drawCard(var1, var16, var29, var18, var30, ThemeRenderer.radius(7.0F, 2.0F), false, 0.72F * var14);
-                  String var31 = var9.field_3757 != null ? var9.field_3757.getString() : "Pinging server...";
+                  String var31 = var9.motd != null ? var9.motd.getString() : "Pinging server...";
                   List var32 = Ui.wrap(var31, Ui.F, 6.4F, var18 - 12.0F);
                   int var33 = Math.max(1, (int)((var30 - 10.0F) / 9.5F));
 
@@ -1982,14 +1964,14 @@ public final class ZymuMenuRenderer {
                } else if (var10 != null) {
                   Gfx.text(
                      var1,
-                     Gfx.ellipsize(var10.method_4813(), Ui.FB, 8.4F, var18),
+                     Gfx.ellipsize(var10.getMotd(), Ui.FB, 8.4F, var18),
                      Ui.FB,
                      var16,
                      var17 + 4.0F,
                      8.4F,
                      Col.alpha(ThemeRenderer.getTextPrimary(), var14)
                   );
-                  Gfx.text(var1, "LAN World \u2022 " + var10.method_4812(), Ui.F, var16, var17 + 18.0F, 6.6F, Col.alpha(ThemeRenderer.getAccent(), var14));
+                  Gfx.text(var1, "LAN World \u2022 " + var10.getAddress(), Ui.F, var16, var17 + 18.0F, 6.6F, Col.alpha(ThemeRenderer.getAccent(), var14));
                } else {
                   float var19 = L.rightX + var5 + L.rightW * 0.5F;
                   float var20 = Math.max(60.0F, L.rightW - 16.0F);
@@ -2015,7 +1997,7 @@ public final class ZymuMenuRenderer {
                   );
                }
             } finally {
-               var1.method_44380();
+               var1.disableScissor();
             }
          }
 
@@ -2052,12 +2034,12 @@ public final class ZymuMenuRenderer {
          drawSecondaryThumbBtn(var1, 2, "Direct", true, false, var2, var3, var4, var5, var6);
          drawSecondaryThumbBtn(var1, 3, "Refresh / Del", true, false, var2, var3, var4, var5, var6);
       } finally {
-         var1.method_44380();
+         var1.disableScissor();
       }
    }
 
    private static void drawSecondaryThumbBtn(
-      class_332 var0, int var1, String var2, boolean var3, boolean var4, int var5, int var6, UiTheme var7, float var8, float var9
+      GuiGraphics var0, int var1, String var2, boolean var3, boolean var4, int var5, int var6, UiTheme var7, float var8, float var9
    ) {
       int var10 = var1 % 2;
       int var11 = var1 / 2;
@@ -2073,10 +2055,10 @@ public final class ZymuMenuRenderer {
          ThemeRenderer.drawGlassActionPill(var0, var12, var13, var23, L.secBtnH, ThemeRenderer.radius(5.0F, 2.0F), false, var24, false, var14, 0.95F * var9);
          Gfx.textCentered(var0, "Ref", Ui.FB, var12 + var23 * 0.5F, var13 + 6.5F, 6.2F, Col.alpha(Col.lerp(var15, var14, SEC_HOVER[3] * 0.45F), var9));
          boolean var19 = false;
-         class_437 var20 = activeScreenRef.get();
-         if (var20 instanceof class_500) {
-            class_4267 var21 = getMultiplayerList((class_500)var20);
-            var19 = var21 != null && var21.method_25334() instanceof class_4270;
+         Screen var20 = activeScreenRef.get();
+         if (var20 instanceof JoinMultiplayerScreen) {
+            ServerSelectionList var21 = getMultiplayerList((JoinMultiplayerScreen)var20);
+            var19 = var21 != null && var21.getSelected() instanceof OnlineServerEntry;
          }
 
          float var25 = var12 + var23 + 3.0F;
@@ -2097,11 +2079,11 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void drawStickySidebar(class_437 var0, class_332 var1, int var2, int var3, UiTheme var4, float var5, float var6) {
+   private static void drawStickySidebar(Screen var0, GuiGraphics var1, int var2, int var3, UiTheme var4, float var5, float var6) {
       int var7 = ThemeRenderer.getAccent();
       int var8 = ThemeRenderer.getTextPrimary();
       int var9 = ThemeRenderer.getTextMuted();
-      var1.method_44379((int)Math.floor(L.sideX + var5), (int)Math.floor(L.sideY), (int)Math.ceil(L.sideX + var5 + L.sideW), (int)Math.ceil(L.sideY + L.sideH));
+      var1.enableScissor((int)Math.floor(L.sideX + var5), (int)Math.floor(L.sideY), (int)Math.ceil(L.sideX + var5 + L.sideW), (int)Math.ceil(L.sideY + L.sideH));
 
       try {
          Gfx.text(var1, "CATEGORIES", Ui.FB, L.sideX + var5 + 8.0F, L.sideY + 6.0F, 6.0F, Col.alpha(var9, var6));
@@ -2159,40 +2141,40 @@ public final class ZymuMenuRenderer {
             );
          }
       } finally {
-         var1.method_44380();
+         var1.disableScissor();
       }
    }
 
-   private static int activeCategoryIndex(class_437 var0) {
-      if (var0 instanceof class_429) {
+   private static int activeCategoryIndex(Screen var0) {
+      if (var0 instanceof OptionsScreen) {
          return 0;
-      } else if (var0 instanceof class_446) {
+      } else if (var0 instanceof VideoSettingsScreen) {
          return 1;
-      } else if (var0 instanceof class_443) {
+      } else if (var0 instanceof SoundOptionsScreen) {
          return 2;
-      } else if (var0 instanceof class_458 || var0 instanceof class_4288) {
+      } else if (var0 instanceof ControlsScreen || var0 instanceof MouseSettingsScreen) {
          return 3;
-      } else if (var0 instanceof class_6599) {
+      } else if (var0 instanceof KeyBindsScreen) {
          return 4;
-      } else if (var0 instanceof class_426) {
+      } else if (var0 instanceof LanguageSelectScreen) {
          return 5;
-      } else if (var0 instanceof class_5375) {
+      } else if (var0 instanceof PackSelectionScreen) {
          return 6;
-      } else if (var0 instanceof class_404) {
+      } else if (var0 instanceof ChatOptionsScreen) {
          return 7;
       } else {
-         return var0 instanceof class_4189 ? 8 : 0;
+         return var0 instanceof AccessibilityOptionsScreen ? 8 : 0;
       }
    }
 
-   private static void drawCommandPalette(class_332 var0, int var1, int var2, UiTheme var3, float var4) {
+   private static void drawCommandPalette(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4) {
       paletteScrollSmooth = Anim.approach(paletteScrollSmooth, paletteScroll, 18.0F);
       if (Math.abs(paletteScrollSmooth - paletteScroll) < 0.08F) {
          paletteScrollSmooth = paletteScroll;
       }
 
       float var5 = 12.0F * (1.0F - var4);
-      var0.method_25294(0, 0, L.sw, L.sh, Col.alpha(-16579061, 0.6F * var4));
+      var0.fill(0, 0, L.sw, L.sh, Col.alpha(-16579061, 0.6F * var4));
       float var6 = L.palY + var5;
       ThemeRenderer.drawPanel(var0, L.palX, var6, L.palW, L.palH, ThemeRenderer.radius(14.0F, 4.0F), 0.98F * var4);
       int var7 = ThemeRenderer.getAccent();
@@ -2217,7 +2199,7 @@ public final class ZymuMenuRenderer {
       int var14 = Math.round(L.palListY + var5);
       int var15 = (int)(L.palListX + L.palListW);
       int var16 = Math.round(L.palListY + var5 + L.palListH);
-      var0.method_44379(var13, var14, var15, var16);
+      var0.enableScissor(var13, var14, var15, var16);
 
       try {
          if (paletteMatchCount == 0) {
@@ -2254,11 +2236,11 @@ public final class ZymuMenuRenderer {
             Gfx.round(var0, L.palListX + 1.0F, paletteSelBarY, 2.0F, var11 - 6.0F, 1.0F, Col.alpha(var7, var4));
          }
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
-   private static void drawAnimatedListBar(class_332 var0, Object var1, float var2, float var3, int var4, int var5) {
+   private static void drawAnimatedListBar(GuiGraphics var0, Object var1, float var2, float var3, int var4, int var5) {
       if (var1 != lastSelEntryForBar) {
          if (lastSelEntryForBar != null) {
             float var6 = lastSelEntryY - var3;
@@ -2284,22 +2266,22 @@ public final class ZymuMenuRenderer {
       Gfx.round(var0, var2 + 1.0F, var3 + 4.0F + listBarAnimOffset, 2.0F, Math.max(4.0F, var4 - 8.0F), 1.0F, var5);
    }
 
-   public static void drawEntrySelection(class_332 var0, class_350<?> var1, class_351<?> var2) {
+   public static void drawEntrySelection(
+      GuiGraphics var0, AbstractSelectionList<?> var1, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var2
+   ) {
       if (var0 != null && var2 != null) {
-         if (!(var2 instanceof class_4272) && !(var2 instanceof class_4270) && !(var2 instanceof class_4269)) {
+         if (!(var2 instanceof WorldListEntry) && !(var2 instanceof OnlineServerEntry) && !(var2 instanceof NetworkServerEntry)) {
             float var3 = animProgress(screenOpenNanos, 75.0F, 320.0F);
             float var4 = optTabSwitchNanos != 0L ? animProgress(optTabSwitchNanos, 0.0F, 220.0F) : 1.0F;
             float var5 = var3 * var4;
             if (!(var5 <= 0.02F)) {
                UiTheme var6 = ThemeRenderer.getTheme();
-               int var7 = var2.method_46426();
-               int var8 = var2.method_46427();
-               int var9 = var2.method_25368();
-               int var10 = var2.method_25364();
+               int var7 = var2.getX();
+               int var8 = var2.getY();
+               int var9 = var2.getWidth();
+               int var10 = var2.getHeight();
                if (var1 != null) {
-                  var0.method_44379(
-                     var1.method_46426(), var1.method_46427(), var1.method_46426() + var1.method_25368(), var1.method_46427() + var1.method_25364()
-                  );
+                  var0.enableScissor(var1.getX(), var1.getY(), var1.getX() + var1.getWidth(), var1.getY() + var1.getHeight());
                }
 
                try {
@@ -2310,7 +2292,7 @@ public final class ZymuMenuRenderer {
                   drawAnimatedListBar(var0, var2, var7, var8, var10, Col.alpha(var11, var5));
                } finally {
                   if (var1 != null) {
-                     var0.method_44380();
+                     var0.disableScissor();
                   }
                }
             }
@@ -2318,61 +2300,65 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void prepareAndDrawOptionEntry(class_332 var0, class_350<?> var1, class_351<?> var2, int var3, int var4) {
+   public static void prepareAndDrawOptionEntry(
+      GuiGraphics var0, AbstractSelectionList<?> var1, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var2, int var3, int var4
+   ) {
       if (var0 != null && var1 != null && var2 != null) {
-         int var5 = var1.method_46426() + 5;
-         int var6 = Math.max(110, var1.method_25368() - 16);
-         var2.method_46421(var5);
-         var2.method_73381(var6);
-         if (var2 instanceof class_462) {
+         int var5 = var1.getX() + 5;
+         int var6 = Math.max(110, var1.getWidth() - 16);
+         var2.setX(var5);
+         var2.setWidth(var6);
+         if (var2 instanceof KeyEntry) {
             int var7 = Math.min(46, Math.max(34, var6 / 5));
             int var8 = Math.min(72, Math.max(48, var6 / 4));
-            class_4185 var9 = getFieldVal(F_KE_RESET, var2);
-            class_4185 var10 = getFieldVal(F_KE_EDIT, var2);
+            Button var9 = getFieldVal(F_KE_RESET, var2);
+            Button var10 = getFieldVal(F_KE_EDIT, var2);
             if (var9 != null) {
-               var9.method_25358(var7);
+               var9.setWidth(var7);
             }
 
             if (var10 != null) {
-               var10.method_25358(var8);
+               var10.setWidth(var8);
             }
          }
       }
    }
 
-   public static void renderStyledOptionEntry(class_332 var0, class_351<?> var1, int var2, int var3, float var4) {
+   public static void renderStyledOptionEntry(
+      GuiGraphics var0, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var1, int var2, int var3, float var4
+   ) {
       if (var0 != null && var1 != null) {
-         int var5 = var1.method_73380();
-         int var6 = var1.method_73382();
-         int var7 = Math.max(40, var1.method_73387());
-         int var8 = Math.max(14, var1.method_73384());
-         if (var1 instanceof class_12143) {
-            class_7842 var18 = getFieldVal(F_HDR_TEXT, var1);
+         int var5 = var1.getContentX();
+         int var6 = var1.getContentY();
+         int var7 = Math.max(40, var1.getContentWidth());
+         int var8 = Math.max(14, var1.getContentHeight());
+         if (var1 instanceof HeaderEntry) {
+            StringWidget var18 = getFieldVal(F_HDR_TEXT, var1);
             if (var18 != null) {
                Integer var22 = getFieldVal(F_HDR_YOFF, var1);
                int var26 = var22 != null ? var22 : 0;
                setWidgetBounds(var18, var5, var6 + var26, var7, Math.max(12, var8 - var26));
-               var18.method_25394(var0, var2, var3, var4);
+               var18.render(var0, var2, var3, var4);
             }
-         } else if (var1 instanceof class_460) {
-            class_8019 var17 = getFieldVal(F_CAT_TEXT, var1);
+         } else if (var1 instanceof CategoryEntry) {
+            FocusableTextWidget var17 = getFieldVal(F_CAT_TEXT, var1);
             if (var17 != null) {
-               int var21 = Math.max(20, Math.min(var7, var17.method_25368()));
-               int var25 = Math.max(10, Math.min(var8, var17.method_25364()));
+               int var21 = Math.max(20, Math.min(var7, var17.getWidth()));
+               int var25 = Math.max(10, Math.min(var8, var17.getHeight()));
                setWidgetBounds(var17, var5 + Math.max(0, (var7 - var21) / 2), var6 + Math.max(0, (var8 - var25) / 2), var21, var25);
-               var17.method_25394(var0, var2, var3, var4);
+               var17.render(var0, var2, var3, var4);
             }
          } else {
-            if (var1 instanceof class_354) {
+            if (var1 instanceof Entry) {
                TEMP_ENTRY_WIDGETS.clear();
                List var9 = getFieldVal(F_WE_WIDGETS, var1);
                if (var9 != null) {
                   for (int var10 = 0; var10 < var9.size(); var10++) {
                      Object var11 = var9.get(var10);
-                     if (var11 instanceof class_339) {
-                        TEMP_ENTRY_WIDGETS.add((class_339)var11);
-                     } else if (var11 instanceof class_12292) {
-                        class_339 var12 = ((class_12292)var11).comp_5179();
+                     if (var11 instanceof AbstractWidget) {
+                        TEMP_ENTRY_WIDGETS.add((AbstractWidget)var11);
+                     } else if (var11 instanceof OptionInstanceWidget) {
+                        AbstractWidget var12 = ((OptionInstanceWidget)var11).widget();
                         if (var12 != null) {
                            TEMP_ENTRY_WIDGETS.add(var12);
                         }
@@ -2380,13 +2366,13 @@ public final class ZymuMenuRenderer {
                   }
                }
 
-               if (TEMP_ENTRY_WIDGETS.isEmpty() && var1 instanceof class_4069) {
-                  List var19 = ((class_4069)var1).method_25396();
+               if (TEMP_ENTRY_WIDGETS.isEmpty() && var1 instanceof ContainerEventHandler) {
+                  List var19 = ((ContainerEventHandler)var1).children();
                   if (var19 != null) {
                      for (int var23 = 0; var23 < var19.size(); var23++) {
                         Object var27 = var19.get(var23);
-                        if (var27 instanceof class_339) {
-                           TEMP_ENTRY_WIDGETS.add((class_339)var27);
+                        if (var27 instanceof AbstractWidget) {
+                           TEMP_ENTRY_WIDGETS.add((AbstractWidget)var27);
                         }
                      }
                   }
@@ -2396,17 +2382,17 @@ public final class ZymuMenuRenderer {
                int var24 = Math.min(20, Math.max(16, var8));
                int var28 = var6 + Math.max(0, (var8 - var24) / 2);
                if (var20 == 1) {
-                  class_339 var29 = TEMP_ENTRY_WIDGETS.get(0);
+                  AbstractWidget var29 = TEMP_ENTRY_WIDGETS.get(0);
                   setWidgetBounds(var29, var5, var28, var7, var24);
-                  var29.method_25394(var0, var2, var3, var4);
+                  var29.render(var0, var2, var3, var4);
                } else if (var20 > 1) {
                   byte var13 = 6;
                   int var14 = Math.max(36, (var7 - var13 * (var20 - 1)) / var20);
 
                   for (int var15 = 0; var15 < var20; var15++) {
-                     class_339 var16 = TEMP_ENTRY_WIDGETS.get(var15);
+                     AbstractWidget var16 = TEMP_ENTRY_WIDGETS.get(var15);
                      setWidgetBounds(var16, var5 + var15 * (var14 + var13), var28, var14, var24);
-                     var16.method_25394(var0, var2, var3, var4);
+                     var16.render(var0, var2, var3, var4);
                   }
                }
 
@@ -2416,16 +2402,16 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void renderWorldEntry(class_332 var0, class_4272 var1, int var2, int var3, boolean var4) {
+   public static void renderWorldEntry(GuiGraphics var0, WorldListEntry var1, int var2, int var3, boolean var4) {
       if (var0 != null && var1 != null) {
          float var5 = animProgress(screenOpenNanos, 45.0F, 300.0F);
          if (!(var5 <= 0.02F)) {
             float var6 = 14.0F * (1.0F - var5);
             float var7 = var6 - Math.round(var6);
-            int var8 = var1.method_46426();
-            int var9 = var1.method_46427();
-            int var10 = var1.method_25368();
-            int var11 = var1.method_25364();
+            int var8 = var1.getX();
+            int var9 = var1.getY();
+            int var10 = var1.getWidth();
+            int var11 = var1.getHeight();
             float var12 = L.centerY + var6 + 32.0F;
             int var13 = Math.max(0, Math.min(7, (int)((var9 + var7 - var12) / Math.max(18, var11))));
             float var14 = animProgress(screenOpenNanos, 45.0F + var13 * 14.0F, 290.0F);
@@ -2438,7 +2424,7 @@ public final class ZymuMenuRenderer {
                int var20 = (int)Math.ceil(L.centerX + L.centerW - 2.0F);
                int var21 = (int)Math.ceil(L.centerY + var6 + L.centerH - 4.0F);
                if (var20 > var18 && var21 > var19) {
-                  var0.method_44379(var18, var19, var20, var21);
+                  var0.enableScissor(var18, var19, var20, var21);
                }
 
                try {
@@ -2453,19 +2439,21 @@ public final class ZymuMenuRenderer {
                   int var23 = Math.min(28, Math.max(18, var11 - 6));
                   float var24 = var8 + 6.0F;
                   float var25 = var15 + ((float)var11 - var23) * 0.5F;
-                  class_8573 var26 = getFieldVal(F_WORLD_ICON, var1);
-                  class_2960 var27 = var26 != null ? var26.method_52201() : null;
+                  FaviconTexture var26 = getFieldVal(F_WORLD_ICON, var1);
+                  Identifier var27 = var26 != null ? var26.textureLocation() : null;
                   if (var27 != null) {
                      Gfx.image(var0, var27, 64, 64, var24, var25, var23, var23, Col.alpha(-1, var14));
                   }
 
-                  class_34 var28 = getFieldVal(F_WORLD_LEVEL, var1);
+                  LevelSummary var28 = getFieldVal(F_WORLD_LEVEL, var1);
                   float var29 = var24 + var23 + 7.0F;
                   float var30 = Math.max(30.0F, var10 - (var29 - var8) - 6.0F);
                   String var31 = safeWorldName(var28);
                   Gfx.text(var0, Gfx.ellipsize(var31, Ui.FB, 7.6F, var30), Ui.FB, var29, var15 + 5.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var14));
                   if (var28 != null) {
-                     String var32 = var28.method_257() ? "Hardcore" : (var28.method_247() != null ? var28.method_247().method_8383().getString() : "Survival");
+                     String var32 = var28.isHardcore()
+                        ? "Hardcore"
+                        : (var28.getGameMode() != null ? var28.getGameMode().getLongDisplayName().getString() : "Survival");
                      String var33 = safeWorldVersion(var28);
                      String var34 = var33.isEmpty() ? var32 : var32 + " \u2022 " + var33;
                      Gfx.text(
@@ -2480,7 +2468,7 @@ public final class ZymuMenuRenderer {
                   }
                } finally {
                   if (var20 > var18 && var21 > var19) {
-                     var0.method_44380();
+                     var0.disableScissor();
                   }
                }
             }
@@ -2488,30 +2476,30 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void renderServerEntry(class_332 var0, class_4270 var1, int var2, int var3, boolean var4) {
+   public static void renderServerEntry(GuiGraphics var0, OnlineServerEntry var1, int var2, int var3, boolean var4) {
       if (var0 != null && var1 != null) {
          float var5 = animProgress(screenOpenNanos, 45.0F, 300.0F);
          if (!(var5 <= 0.02F)) {
             float var6 = 14.0F * (1.0F - var5);
             float var7 = var6 - Math.round(var6);
-            int var8 = var1.method_46426();
-            int var9 = var1.method_46427();
-            int var10 = var1.method_25368();
-            int var11 = var1.method_25364();
+            int var8 = var1.getX();
+            int var9 = var1.getY();
+            int var10 = var1.getWidth();
+            int var11 = var1.getHeight();
             float var12 = L.centerY + var6 + 32.0F;
             int var13 = Math.max(0, Math.min(7, (int)((var9 + var7 - var12) / Math.max(18, var11))));
             float var14 = animProgress(screenOpenNanos, 45.0F + var13 * 14.0F, 290.0F);
             if (!(var14 <= 0.02F)) {
                float var15 = var9 + var7 + 6.0F * (1.0F - var14);
                UiTheme var16 = ThemeRenderer.getTheme();
-               class_642 var17 = getFieldVal(F_SRV_INFO, var1);
+               ServerData var17 = getFieldVal(F_SRV_INFO, var1);
                boolean var18 = isServerSelected(var1);
                int var19 = (int)Math.floor(L.centerX + 2.0F);
                int var20 = (int)Math.floor(L.centerY + var6 + 30.0F);
                int var21 = (int)Math.ceil(L.centerX + L.centerW - 2.0F);
                int var22 = (int)Math.ceil(L.centerY + var6 + L.centerH - 4.0F);
                if (var21 > var19 && var22 > var20) {
-                  var0.method_44379(var19, var20, var21, var22);
+                  var0.enableScissor(var19, var20, var21, var22);
                }
 
                try {
@@ -2526,15 +2514,15 @@ public final class ZymuMenuRenderer {
                   int var24 = Math.min(28, Math.max(18, var11 - 6));
                   float var25 = var8 + 6.0F;
                   float var26 = var15 + ((float)var11 - var24) * 0.5F;
-                  class_8573 var27 = getFieldVal(F_SRV_ICON, var1);
-                  class_2960 var28 = var27 != null ? var27.method_52201() : null;
+                  FaviconTexture var27 = getFieldVal(F_SRV_ICON, var1);
+                  Identifier var28 = var27 != null ? var27.textureLocation() : null;
                   if (var28 != null) {
                      Gfx.image(var0, var28, 64, 64, var25, var26, var24, var24, Col.alpha(-1, var14));
                   }
 
                   float var29 = var25 + var24 + 7.0F;
                   float var30 = Math.max(30.0F, var10 - (var29 - var8) - 6.0F);
-                  String var31 = var17 != null && var17.field_3752 != null ? var17.field_3752 : "Minecraft Server";
+                  String var31 = var17 != null && var17.name != null ? var17.name : "Minecraft Server";
                   Gfx.text(var0, Gfx.ellipsize(var31, Ui.FB, 7.6F, var30), Ui.FB, var29, var15 + 5.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var14));
                   if (var17 != null) {
                      int var32 = serverStatusColor(var17);
@@ -2552,7 +2540,7 @@ public final class ZymuMenuRenderer {
                   }
                } finally {
                   if (var21 > var19 && var22 > var20) {
-                     var0.method_44380();
+                     var0.disableScissor();
                   }
                }
             }
@@ -2560,16 +2548,16 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void renderLanServerEntry(class_332 var0, class_4269 var1, int var2, int var3, boolean var4) {
+   public static void renderLanServerEntry(GuiGraphics var0, NetworkServerEntry var1, int var2, int var3, boolean var4) {
       if (var0 != null && var1 != null) {
          float var5 = animProgress(screenOpenNanos, 45.0F, 300.0F);
          if (!(var5 <= 0.02F)) {
             float var6 = 14.0F * (1.0F - var5);
             float var7 = var6 - Math.round(var6);
-            int var8 = var1.method_46426();
-            int var9 = var1.method_46427();
-            int var10 = var1.method_25368();
-            int var11 = var1.method_25364();
+            int var8 = var1.getX();
+            int var9 = var1.getY();
+            int var10 = var1.getWidth();
+            int var11 = var1.getHeight();
             float var12 = L.centerY + var6 + 32.0F;
             int var13 = Math.max(0, Math.min(7, (int)((var9 + var7 - var12) / Math.max(18, var11))));
             float var14 = animProgress(screenOpenNanos, 45.0F + var13 * 14.0F, 290.0F);
@@ -2582,7 +2570,7 @@ public final class ZymuMenuRenderer {
                int var20 = (int)Math.ceil(L.centerX + L.centerW - 2.0F);
                int var21 = (int)Math.ceil(L.centerY + var6 + L.centerH - 4.0F);
                if (var20 > var18 && var21 > var19) {
-                  var0.method_44379(var18, var19, var20, var21);
+                  var0.enableScissor(var18, var19, var20, var21);
                }
 
                try {
@@ -2596,9 +2584,9 @@ public final class ZymuMenuRenderer {
 
                   float var23 = var8 + 10.0F;
                   float var24 = Math.max(30.0F, var10 - 16.0F);
-                  class_1131 var25 = getFieldVal(F_LAN_INFO, var1);
-                  String var26 = var25 != null ? var25.method_4813() : "LAN World";
-                  String var27 = var25 != null ? var25.method_4812() : "";
+                  LanServer var25 = getFieldVal(F_LAN_INFO, var1);
+                  String var26 = var25 != null ? var25.getMotd() : "LAN World";
+                  String var27 = var25 != null ? var25.getAddress() : "";
                   Gfx.text(var0, Gfx.ellipsize(var26, Ui.FB, 7.6F, var24), Ui.FB, var23, var15 + 5.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var14));
                   Gfx.circle(var0, var23 + 2.5F, var15 + 20.0F, 2.2F, Col.alpha(-13058568, var14));
                   Gfx.text(
@@ -2612,7 +2600,7 @@ public final class ZymuMenuRenderer {
                   );
                } finally {
                   if (var20 > var18 && var21 > var19) {
-                     var0.method_44380();
+                     var0.disableScissor();
                   }
                }
             }
@@ -2620,16 +2608,16 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public static void filterServerEntries(class_4267 var0) {
+   public static void filterServerEntries(ServerSelectionList var0) {
       if (var0 != null) {
          List var1 = getFieldVal(F_LIST_CHILDREN, var0);
          if (var1 != null) {
             if (pendingServerSelect != null) {
                for (Object var3 : var1) {
-                  if (var3 instanceof class_4270 var4) {
-                     class_642 var5 = getFieldVal(F_SRV_INFO, var4);
-                     if (var5 != null && pendingServerSelect.equals(var5.field_3761)) {
-                        var0.method_20122(var4);
+                  if (var3 instanceof OnlineServerEntry var4) {
+                     ServerData var5 = getFieldVal(F_SRV_INFO, var4);
+                     if (var5 != null && pendingServerSelect.equals(var5.ip)) {
+                        var0.setSelected(var4);
                         pendingServerSelect = null;
                         break;
                      }
@@ -2640,81 +2628,81 @@ public final class ZymuMenuRenderer {
             String var6 = mpSearchText.trim().toLowerCase(Locale.ROOT);
             if (!var6.isEmpty()) {
                var1.removeIf(var1x -> {
-                  if (!(var1x instanceof class_4270)) {
-                     if (var1x instanceof class_4269) {
-                        class_1131 var5x = getFieldVal(F_LAN_INFO, var1x);
+                  if (!(var1x instanceof OnlineServerEntry)) {
+                     if (var1x instanceof NetworkServerEntry) {
+                        LanServer var5x = getFieldVal(F_LAN_INFO, var1x);
                         if (var5x == null) {
                            return true;
+                        } else {
+                           String var6x = var5x.getMotd() == null ? "" : var5x.getMotd().toLowerCase(Locale.ROOT);
+                           return !var6x.contains(var6);
                         }
-
-                        String var6x = var5x.method_4813() == null ? "" : var5x.method_4813().toLowerCase(Locale.ROOT);
-                        return !var6x.contains(var6);
                      } else {
                         return false;
                      }
                   } else {
-                     class_642 var2 = getFieldVal(F_SRV_INFO, var1x);
+                     ServerData var2 = getFieldVal(F_SRV_INFO, var1x);
                      if (var2 == null) {
                         return true;
+                     } else {
+                        String var3x = var2.name == null ? "" : var2.name.toLowerCase(Locale.ROOT);
+                        String var4x = var2.ip == null ? "" : var2.ip.toLowerCase(Locale.ROOT);
+                        return !var3x.contains(var6) && !var4x.contains(var6);
                      }
-
-                     String var3x = var2.field_3752 == null ? "" : var2.field_3752.toLowerCase(Locale.ROOT);
-                     String var4x = var2.field_3761 == null ? "" : var2.field_3761.toLowerCase(Locale.ROOT);
-                     return !var3x.contains(var6) && !var4x.contains(var6);
                   }
                });
-               var0.method_65506();
+               var0.refreshScrollAmount();
             }
          }
       }
    }
 
-   private static boolean isWorldSelected(class_4272 var0) {
-      class_437 var1 = activeScreenRef.get();
-      if (!(var1 instanceof class_526)) {
+   private static boolean isWorldSelected(WorldListEntry var0) {
+      Screen var1 = activeScreenRef.get();
+      if (!(var1 instanceof SelectWorldScreen)) {
          return false;
+      } else {
+         WorldSelectionList var2 = getWorldList((SelectWorldScreen)var1);
+         return var2 != null && var2.getSelected() == var0;
       }
-
-      class_528 var2 = getWorldList((class_526)var1);
-      return var2 != null && var2.method_25334() == var0;
    }
 
-   private static boolean isServerSelected(class_504 var0) {
-      class_437 var1 = activeScreenRef.get();
-      if (!(var1 instanceof class_500)) {
+   private static boolean isServerSelected(net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry var0) {
+      Screen var1 = activeScreenRef.get();
+      if (!(var1 instanceof JoinMultiplayerScreen)) {
          return false;
+      } else {
+         ServerSelectionList var2 = getMultiplayerList((JoinMultiplayerScreen)var1);
+         return var2 != null && var2.getSelected() == var0;
       }
-
-      class_4267 var2 = getMultiplayerList((class_500)var1);
-      return var2 != null && var2.method_25334() == var0;
    }
 
-   private static class_4272 getSelectedWorldEntry(class_526 var0) {
+   private static WorldListEntry getSelectedWorldEntry(SelectWorldScreen var0) {
       if (var0 == null) {
          return null;
+      } else {
+         WorldSelectionList var1 = getWorldList(var0);
+         if (var1 == null) {
+            return null;
+         } else {
+            net.minecraft.client.gui.components.AbstractSelectionList.Entry var2 = var1.getSelected();
+            return var2 instanceof WorldListEntry ? (WorldListEntry)var2 : null;
+         }
       }
-
-      class_528 var1 = getWorldList(var0);
-      if (var1 == null) {
-         return null;
-      }
-
-      class_351 var2 = var1.method_25334();
-      return var2 instanceof class_4272 ? (class_4272)var2 : null;
    }
 
-   private static void syncWorldCache(class_526 var0) {
+   private static void syncWorldCache(SelectWorldScreen var0) {
       if (var0 != null) {
-         class_528 var1 = getWorldList(var0);
+         WorldSelectionList var1 = getWorldList(var0);
          if (var1 != null) {
             List var2 = getFieldVal(F_LIST_CHILDREN, var1);
             if (var2 != null) {
                if (pendingWorldSelect != null) {
                   for (Object var4 : var2) {
-                     if (var4 instanceof class_4272 var5) {
-                        class_34 var6 = getFieldVal(F_WORLD_LEVEL, var5);
-                        if (var6 != null && pendingWorldSelect.equals(var6.method_248())) {
-                           var1.method_20157(var5);
+                     if (var4 instanceof WorldListEntry var5) {
+                        LevelSummary var6 = getFieldVal(F_WORLD_LEVEL, var5);
+                        if (var6 != null && pendingWorldSelect.equals(var6.getLevelId())) {
+                           var1.setSelected(var5);
                            if (M_LIST_CENTER != null) {
                               try {
                                  M_LIST_CENTER.invoke(var1, var5);
@@ -2733,8 +2721,8 @@ public final class ZymuMenuRenderer {
                   CACHED_WORLDS.clear();
 
                   for (Object var10 : var2) {
-                     if (var10 instanceof class_4272) {
-                        class_34 var11 = getFieldVal(F_WORLD_LEVEL, var10);
+                     if (var10 instanceof WorldListEntry) {
+                        LevelSummary var11 = getFieldVal(F_WORLD_LEVEL, var10);
                         if (var11 != null) {
                            CACHED_WORLDS.add(var11);
                         }
@@ -2746,20 +2734,20 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static int serverStatusColor(class_642 var0) {
-      class_9083 var1 = var0.method_55825();
-      if (var1 == class_9083.field_47884) {
-         return var0.field_3758 < 120L ? -14490264 : -673470;
+   private static int serverStatusColor(ServerData var0) {
+      State var1 = var0.state();
+      if (var1 == State.SUCCESSFUL) {
+         return var0.ping < 120L ? -14490264 : -673470;
       } else {
-         return var1 != class_9083.field_47881 && var1 != class_9083.field_47880 ? -1096636 : -673470;
+         return var1 != State.PINGING && var1 != State.INITIAL ? -1096636 : -673470;
       }
    }
 
-   private static String serverStatusSummary(class_642 var0) {
-      class_9083 var1 = var0.method_55825();
-      if (var1 == class_9083.field_47884) {
-         String var2 = var0.field_3753 != null ? var0.field_3753.getString() : "";
-         String var3 = var0.field_3758 >= 0L ? var0.field_3758 + "ms" : "";
+   private static String serverStatusSummary(ServerData var0) {
+      State var1 = var0.state();
+      if (var1 == State.SUCCESSFUL) {
+         String var2 = var0.status != null ? var0.status.getString() : "";
+         String var3 = var0.ping >= 0L ? var0.ping + "ms" : "";
          if (!var2.isEmpty() && !var3.isEmpty()) {
             return var2 + " \u2022 " + var3;
          } else if (!var2.isEmpty()) {
@@ -2767,37 +2755,37 @@ public final class ZymuMenuRenderer {
          } else {
             return var3.isEmpty() ? "Online" : var3;
          }
-      } else if (var1 == class_9083.field_47881 || var1 == class_9083.field_47880) {
+      } else if (var1 == State.PINGING || var1 == State.INITIAL) {
          return "Pinging...";
       } else {
-         return var1 == class_9083.field_47883 ? "Incompatible" : "Offline";
+         return var1 == State.INCOMPATIBLE ? "Incompatible" : "Offline";
       }
    }
 
    private static String formatLastPlayed(long var0) {
       if (var0 <= 0L) {
          return "Unknown";
-      }
+      } else {
+         String var2 = DATE_CACHE.get(var0);
+         if (var2 != null) {
+            return var2;
+         } else {
+            if (DATE_CACHE.size() > 192) {
+               DATE_CACHE.clear();
+            }
 
-      String var2 = DATE_CACHE.get(var0);
-      if (var2 != null) {
-         return var2;
-      }
+            String var3;
+            synchronized (DATE_FMT) {
+               var3 = DATE_FMT.format(new Date(var0));
+            }
 
-      if (DATE_CACHE.size() > 192) {
-         DATE_CACHE.clear();
+            DATE_CACHE.put(var0, var3);
+            return var3;
+         }
       }
-
-      String var3;
-      synchronized (DATE_FMT) {
-         var3 = DATE_FMT.format(new Date(var0));
-      }
-
-      DATE_CACHE.put(var0, var3);
-      return var3;
    }
 
-   private static void openCommandPalette(class_437 var0) {
+   private static void openCommandPalette(Screen var0) {
       paletteOpen = true;
       paletteQuery = "";
       paletteScroll = 0.0F;
@@ -2805,7 +2793,7 @@ public final class ZymuMenuRenderer {
       paletteSelBarY = -1.0F;
       paletteSelectedIdx = 0;
       mpSearchFocused = false;
-      var0.method_25395(INPUT_LISTENER);
+      var0.setFocused(INPUT_LISTENER);
       rebuildPaletteItems();
       filterPalette();
    }
@@ -2827,13 +2815,13 @@ public final class ZymuMenuRenderer {
       PALETTE_ALL.add(new ZymuMenuRenderer.PaletteItem(3, "LyricsZymu Hub", "Music & Lyrics", 200, null, null));
       PALETTE_ALL.add(new ZymuMenuRenderer.PaletteItem(0, "Singleplayer Worlds", "World list", 201, null, null));
       PALETTE_ALL.add(new ZymuMenuRenderer.PaletteItem(0, "Multiplayer Servers", "Server list", 202, null, null));
-      class_310 var0 = class_310.method_1551();
-      if (CACHED_WORLDS.isEmpty() && !worldsLoading && var0 != null && var0.method_1586() != null) {
+      Minecraft var0 = Minecraft.getInstance();
+      if (CACHED_WORLDS.isEmpty() && !worldsLoading && var0 != null && var0.getLevelSource() != null) {
          worldsLoading = true;
 
          try {
-            class_32 var1 = var0.method_1586();
-            var1.method_43417(var1.method_235()).thenAccept(var0x -> {
+            LevelStorageSource var1 = var0.getLevelSource();
+            var1.loadLevelSummaries(var1.findLevelCandidates()).thenAccept(var0x -> {
                if (var0x != null) {
                   CACHED_WORLDS.clear();
                   CACHED_WORLDS.addAll(var0x);
@@ -2851,23 +2839,21 @@ public final class ZymuMenuRenderer {
       }
 
       for (int var6 = 0; var6 < CACHED_WORLDS.size(); var6++) {
-         class_34 var2 = CACHED_WORLDS.get(var6);
+         LevelSummary var2 = CACHED_WORLDS.get(var6);
          String var3 = safeWorldName(var2);
          PALETTE_ALL.add(new ZymuMenuRenderer.PaletteItem(1, var3, "World", 0, var2, null));
       }
 
       if (var0 != null) {
          try {
-            class_641 var7 = new class_641(var0);
-            var7.method_2981();
+            ServerList var7 = new ServerList(var0);
+            var7.load();
 
-            for (int var8 = 0; var8 < var7.method_2984(); var8++) {
-               class_642 var9 = var7.method_2982(var8);
+            for (int var8 = 0; var8 < var7.size(); var8++) {
+               ServerData var9 = var7.get(var8);
                if (var9 != null) {
                   PALETTE_ALL.add(
-                     new ZymuMenuRenderer.PaletteItem(
-                        2, var9.field_3752 != null ? var9.field_3752 : var9.field_3761, var9.field_3761 != null ? var9.field_3761 : "Server", 0, null, var9
-                     )
+                     new ZymuMenuRenderer.PaletteItem(2, var9.name != null ? var9.name : var9.ip, var9.ip != null ? var9.ip : "Server", 0, null, var9)
                   );
                }
             }
@@ -2891,38 +2877,38 @@ public final class ZymuMenuRenderer {
       paletteScroll = Math.max(0.0F, Math.min(var2, paletteScroll));
    }
 
-   private static void executePaletteItem(class_437 var0, ZymuMenuRenderer.PaletteItem var1) {
+   private static void executePaletteItem(Screen var0, ZymuMenuRenderer.PaletteItem var1) {
       paletteOpen = false;
-      class_310 var2 = class_310.method_1551();
+      Minecraft var2 = Minecraft.getInstance();
       if (var2 != null && var1 != null) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
          if (var1.kind == 3) {
-            var2.method_1507(new LyricsZymuScreen(var0));
+            var2.setScreen(new LyricsZymuScreen(var0));
          } else if (var1.kind == 1 && var1.worldSummary != null) {
-            pendingWorldSelect = var1.worldSummary.method_248();
-            if (var0 instanceof class_526) {
-               syncWorldCache((class_526)var0);
+            pendingWorldSelect = var1.worldSummary.getLevelId();
+            if (var0 instanceof SelectWorldScreen) {
+               syncWorldCache((SelectWorldScreen)var0);
             } else {
-               var2.method_1507(new class_526(resolveMenuParent(var0)));
+               var2.setScreen(new SelectWorldScreen(resolveMenuParent(var0)));
             }
          } else if (var1.kind == 2 && var1.serverInfo != null) {
-            pendingServerSelect = var1.serverInfo.field_3761;
-            if (var0 instanceof class_500) {
-               class_4267 var3 = getFieldVal(F_MP_LIST, var0);
+            pendingServerSelect = var1.serverInfo.ip;
+            if (var0 instanceof JoinMultiplayerScreen) {
+               ServerSelectionList var3 = getFieldVal(F_MP_LIST, var0);
                if (var3 != null) {
                   filterServerEntries(var3);
                   return;
                }
             }
 
-            var2.method_1507(new class_500(resolveMenuParent(var0)));
+            var2.setScreen(new JoinMultiplayerScreen(resolveMenuParent(var0)));
          } else {
             if (var1.targetId == 100) {
-               var2.method_1507(new class_4288(resolveOptionsParent(var0), var2.field_1690));
+               var2.setScreen(new MouseSettingsScreen(resolveOptionsParent(var0), var2.options));
             } else if (var1.targetId == 201) {
-               var2.method_1507(new class_526(resolveMenuParent(var0)));
+               var2.setScreen(new SelectWorldScreen(resolveMenuParent(var0)));
             } else if (var1.targetId == 202) {
-               var2.method_1507(new class_500(resolveMenuParent(var0)));
+               var2.setScreen(new JoinMultiplayerScreen(resolveMenuParent(var0)));
             } else {
                openOptionCategory(var1.targetId, var0);
             }
@@ -2930,76 +2916,76 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void openOptionCategory(int var0, class_437 var1) {
-      class_310 var2 = class_310.method_1551();
-      if (var2 != null && var2.field_1690 != null) {
-         class_315 var3 = var2.field_1690;
-         class_437 var4 = resolveOptionsParent(var1);
+   private static void openOptionCategory(int var0, Screen var1) {
+      Minecraft var2 = Minecraft.getInstance();
+      if (var2 != null && var2.options != null) {
+         Options var3 = var2.options;
+         Screen var4 = resolveOptionsParent(var1);
          switch (var0) {
             case 0:
-               var2.method_1507(new class_429(resolveMenuParent(var1), var3));
+               var2.setScreen(new OptionsScreen(resolveMenuParent(var1), var3));
                break;
             case 1:
                if (cachedVideoButton != null) {
                   pressButton(cachedVideoButton);
                } else {
-                  var2.method_1507(new class_446(var4, var2, var3));
+                  var2.setScreen(new VideoSettingsScreen(var4, var2, var3));
                }
                break;
             case 2:
-               var2.method_1507(new class_443(var4, var3));
+               var2.setScreen(new SoundOptionsScreen(var4, var3));
                break;
             case 3:
-               var2.method_1507(new class_458(var4, var3));
+               var2.setScreen(new ControlsScreen(var4, var3));
                break;
             case 4:
-               var2.method_1507(new class_6599(var4, var3));
+               var2.setScreen(new KeyBindsScreen(var4, var3));
                break;
             case 5:
-               var2.method_1507(new class_426(var4, var3, var2.method_1526()));
+               var2.setScreen(new LanguageSelectScreen(var4, var3, var2.getLanguageManager()));
                break;
             case 6:
-               var2.method_1507(new class_5375(var2.method_1520(), var3x -> {
-                  var3.method_49598(var3x);
-                  var2.method_1507(var4);
-               }, var2.method_1479(), tr("resourcePack.title")));
+               var2.setScreen(new PackSelectionScreen(var2.getResourcePackRepository(), var3x -> {
+                  var3.updateResourcePacks(var3x);
+                  var2.setScreen(var4);
+               }, var2.getResourcePackDirectory(), tr("resourcePack.title")));
                break;
             case 7:
-               var2.method_1507(new class_404(var4, var3));
+               var2.setScreen(new ChatOptionsScreen(var4, var3));
                break;
             case 8:
-               var2.method_1507(new class_4189(var4, var3));
+               var2.setScreen(new AccessibilityOptionsScreen(var4, var3));
          }
       }
    }
 
-   private static class_437 resolveMenuParent(class_437 var0) {
-      return (class_437)(rootMenuParent != null ? rootMenuParent : new class_442(false));
+   private static Screen resolveMenuParent(Screen var0) {
+      return (Screen)(rootMenuParent != null ? rootMenuParent : new TitleScreen(false));
    }
 
-   private static class_437 resolveOptionsParent(class_437 var0) {
-      if (var0 instanceof class_429) {
+   private static Screen resolveOptionsParent(Screen var0) {
+      if (var0 instanceof OptionsScreen) {
          return var0;
-      }
-
-      if (var0 instanceof class_4667) {
-         class_437 var1 = getFieldVal(F_GOPT_PARENT, var0);
-         if (var1 instanceof class_429) {
-            return var1;
+      } else {
+         if (var0 instanceof OptionsSubScreen) {
+            Screen var1 = getFieldVal(F_GOPT_PARENT, var0);
+            if (var1 instanceof OptionsScreen) {
+               return var1;
+            }
          }
-      }
 
-      class_310 var2 = class_310.method_1551();
-      return (class_437)(var2 != null ? new class_429(resolveMenuParent(var0), var2.field_1690) : var0);
+         Minecraft var2 = Minecraft.getInstance();
+         return (Screen)(var2 != null ? new OptionsScreen(resolveMenuParent(var0), var2.options) : var0);
+      }
    }
 
-   private static boolean onMouseClicked(class_437 var0, class_11909 var1) {
-      if (isActiveVanillaScreen(var0) && var1 != null && var1.method_74245() == 0) {
+   private static boolean onMouseClicked(Screen var0, MouseButtonEvent var1) {
+      if (isActiveVanillaScreen(var0) && var1 != null && var1.button() == 0) {
          lastMouseClick = var1;
          ZymuMenuRenderer.ScreenKind var2 = classify(var0);
-         double var3 = var1.comp_4798();
-         double var5 = var1.comp_4799();
-         computeLayout(var0.field_22789, var0.field_22790, var2, var0);
+         double var3 = var1.x();
+         double var5 = var1.y();
+         computeLayout(var0.width, var0.height, var2, var0);
          if (paletteOpen) {
             if (!Ui.inside(var3, var5, L.palX, L.palY, L.palW, L.palH)) {
                paletteOpen = false;
@@ -3010,24 +2996,20 @@ public final class ZymuMenuRenderer {
                paletteDragMoved = false;
                paletteDragStartY = var5;
                paletteDragStartScroll = paletteScroll;
-               var0.method_25398(true);
+               var0.setDragging(true);
                return true;
             } else {
                return true;
             }
+         } else if (Ui.inside(var3, var5, L.jumpX, L.jumpY, L.jumpW, L.jumpH)) {
+            UiSounds.play(UiSounds.CLICK, 1.1F);
+            openCommandPalette(var0);
+            return true;
+         } else if (Ui.inside(var3, var5, L.bgX, L.bgY, L.bgW, L.bgH)) {
+            UiSounds.play(UiSounds.TAB, 1.1F);
+            ZymuTitleScreenRenderer.toggleZymuBackground();
+            return true;
          } else {
-            if (Ui.inside(var3, var5, L.jumpX, L.jumpY, L.jumpW, L.jumpH)) {
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-               openCommandPalette(var0);
-               return true;
-            }
-
-            if (Ui.inside(var3, var5, L.bgX, L.bgY, L.bgW, L.bgH)) {
-               UiSounds.play(UiSounds.TAB, 1.1F);
-               ZymuTitleScreenRenderer.toggleZymuBackground();
-               return true;
-            }
-
             if (var2 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD || var2 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
                float var7 = 5.0F;
                float var8 = L.railW - var7 * 2.0F;
@@ -3038,12 +3020,12 @@ public final class ZymuMenuRenderer {
                   float var12 = L.railY + 8.0F + var11 * (var9 + 5.0F);
                   if (Ui.inside(var3, var5, var10, var12, var8, var9)) {
                      UiSounds.play(UiSounds.TAB, 1.08F);
-                     class_310 var13 = class_310.method_1551();
+                     Minecraft var13 = Minecraft.getInstance();
                      if (var13 != null) {
                         if (var11 == 0 && var2 != ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-                           var13.method_1507(new class_526(resolveMenuParent(var0)));
+                           var13.setScreen(new SelectWorldScreen(resolveMenuParent(var0)));
                         } else if (var11 == 1 && var2 != ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-                           var13.method_1507(new class_500(resolveMenuParent(var0)));
+                           var13.setScreen(new JoinMultiplayerScreen(resolveMenuParent(var0)));
                         }
                      }
 
@@ -3055,15 +3037,15 @@ public final class ZymuMenuRenderer {
                float var21 = L.railY + L.railH - var19 - 6.0F;
                if (Ui.inside(var3, var5, var10, var21, var8, var19)) {
                   UiSounds.play(UiSounds.CLOSE, 1.0F);
-                  class_4185 var22 = var2 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD ? worldCancelButton : mpCancelButton;
+                  Button var22 = var2 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD ? worldCancelButton : mpCancelButton;
                   if (var22 != null) {
                      pressButton(var22, var1);
                   } else {
-                     class_310 var14 = class_310.method_1551();
+                     Minecraft var14 = Minecraft.getInstance();
                      if (var14 != null) {
-                        var14.method_1507(resolveMenuParent(var0));
+                        var14.setScreen(resolveMenuParent(var0));
                      } else {
-                        var0.method_25419();
+                        var0.onClose();
                      }
                   }
 
@@ -3073,7 +3055,7 @@ public final class ZymuMenuRenderer {
                if (var2 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER && Ui.inside(var3, var5, L.mpSearchX, L.mpSearchY, L.mpSearchW, L.mpSearchH)) {
                   UiSounds.play(UiSounds.CLICK, 1.1F);
                   mpSearchFocused = true;
-                  var0.method_25395(INPUT_LISTENER);
+                  var0.setFocused(INPUT_LISTENER);
                   return true;
                }
 
@@ -3111,13 +3093,13 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void handleRightPaneClick(class_437 var0, ZymuMenuRenderer.ScreenKind var1, double var2, double var4, class_11909 var6) {
+   private static void handleRightPaneClick(Screen var0, ZymuMenuRenderer.ScreenKind var1, double var2, double var4, MouseButtonEvent var6) {
       if (var1 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-         class_526 var21 = (class_526)var0;
-         class_4272 var22 = getSelectedWorldEntry(var21);
-         class_34 var23 = var22 != null ? getFieldVal(F_WORLD_LEVEL, var22) : null;
+         SelectWorldScreen var21 = (SelectWorldScreen)var0;
+         WorldListEntry var22 = getSelectedWorldEntry(var21);
+         LevelSummary var23 = var22 != null ? getFieldVal(F_WORLD_LEVEL, var22) : null;
          if (Ui.inside(var2, var4, L.primaryBtnX, L.primaryBtnY, L.primaryBtnW, L.primaryBtnH)) {
-            if (var22 != null && var23 != null && var23.method_54552()) {
+            if (var22 != null && var23 != null && var23.primaryActionActive()) {
                pressedControl = 1;
             }
          } else {
@@ -3130,26 +3112,26 @@ public final class ZymuMenuRenderer {
                   if (var24 == 0 && worldNewButton != null) {
                      UiSounds.play(UiSounds.CLICK, 1.05F);
                      pressButton(worldNewButton, var6);
-                  } else if (var24 == 1 && var22 != null && var23 != null && var23.method_54553()) {
+                  } else if (var24 == 1 && var22 != null && var23 != null && var23.canEdit()) {
                      UiSounds.play(UiSounds.CLICK, 1.05F);
                      if (worldEditButton != null) {
                         pressButton(worldEditButton, var6);
                      } else {
-                        var22.method_20171();
+                        var22.editWorld();
                      }
-                  } else if (var24 == 2 && var22 != null && var23 != null && var23.method_54554()) {
+                  } else if (var24 == 2 && var22 != null && var23 != null && var23.canRecreate()) {
                      UiSounds.play(UiSounds.CLICK, 1.05F);
                      if (worldRecreateButton != null) {
                         pressButton(worldRecreateButton, var6);
                      } else {
-                        var22.method_20173();
+                        var22.recreateWorld();
                      }
-                  } else if (var24 == 3 && var22 != null && var23 != null && var23.method_54555()) {
+                  } else if (var24 == 3 && var22 != null && var23 != null && var23.canDelete()) {
                      UiSounds.play(UiSounds.CLICK, 0.95F);
                      if (worldDeleteButton != null) {
                         pressButton(worldDeleteButton, var6);
                      } else {
-                        var22.method_33685();
+                        var22.doDeleteWorld();
                      }
                   }
 
@@ -3159,12 +3141,14 @@ public final class ZymuMenuRenderer {
          }
       } else {
          if (var1 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-            class_500 var7 = (class_500)var0;
-            class_4267 var8 = getMultiplayerList(var7);
-            class_504 var9 = var8 != null ? (class_504)var8.method_25334() : null;
-            class_4185 var10 = mpJoinButton != null ? mpJoinButton : getFieldVal(F_MP_JOIN, var7);
-            class_4185 var11 = mpEditButton != null ? mpEditButton : getFieldVal(F_MP_EDIT, var7);
-            class_4185 var12 = mpDelButton != null ? mpDelButton : getFieldVal(F_MP_DEL, var7);
+            JoinMultiplayerScreen var7 = (JoinMultiplayerScreen)var0;
+            ServerSelectionList var8 = getMultiplayerList(var7);
+            net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry var9 = var8 != null
+               ? (net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry)var8.getSelected()
+               : null;
+            Button var10 = mpJoinButton != null ? mpJoinButton : getFieldVal(F_MP_JOIN, var7);
+            Button var11 = mpEditButton != null ? mpEditButton : getFieldVal(F_MP_EDIT, var7);
+            Button var12 = mpDelButton != null ? mpDelButton : getFieldVal(F_MP_DEL, var7);
             if (Ui.inside(var2, var4, L.primaryBtnX, L.primaryBtnY, L.primaryBtnW, L.primaryBtnH)) {
                if (var9 != null && var10 != null) {
                   pressedControl = 1;
@@ -3182,7 +3166,7 @@ public final class ZymuMenuRenderer {
                   if (var13 == 0 && mpAddButton != null) {
                      UiSounds.play(UiSounds.CLICK, 1.05F);
                      pressButton(mpAddButton, var6);
-                  } else if (var13 == 1 && var11 != null && var11.field_22763) {
+                  } else if (var13 == 1 && var11 != null && var11.active) {
                      UiSounds.play(UiSounds.CLICK, 1.05F);
                      pressButton(var11, var6);
                   } else if (var13 == 2 && mpDirectButton != null) {
@@ -3200,7 +3184,7 @@ public final class ZymuMenuRenderer {
                            } catch (Throwable var20) {
                            }
                         }
-                     } else if (var12 != null && var12.field_22763) {
+                     } else if (var12 != null && var12.active) {
                         UiSounds.play(UiSounds.CLICK, 0.95F);
                         pressButton(var12, var6);
                      }
@@ -3213,13 +3197,11 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static boolean onMouseDragged(class_437 var0, class_11909 var1, double var2, double var4) {
+   private static boolean onMouseDragged(Screen var0, MouseButtonEvent var1, double var2, double var4) {
       if (!paletteOpen) {
          return pressedControl != 0;
-      }
-
-      if (paletteDragActive && var1 != null) {
-         double var6 = var1.comp_4799();
+      } else if (paletteDragActive && var1 != null) {
+         double var6 = var1.y();
          if (Math.abs(var6 - paletteDragStartY) > 4.0) {
             paletteDragMoved = true;
          }
@@ -3235,83 +3217,83 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static boolean onMouseReleased(class_437 var0, class_11909 var1) {
+   private static boolean onMouseReleased(Screen var0, MouseButtonEvent var1) {
       if (!paletteOpen) {
          if (pressedControl == 0) {
             return false;
-         }
-
-         int var13 = pressedControl;
-         int var14 = pressedCatIdx;
-         pressedControl = 0;
-         pressedCatIdx = -1;
-         if (isActiveVanillaScreen(var0) && var1 != null) {
-            lastMouseClick = var1;
-            double var4 = var1.comp_4798();
-            double var6 = var1.comp_4799();
-            ZymuMenuRenderer.ScreenKind var8 = classify(var0);
-            computeLayout(var0.field_22789, var0.field_22790, var8, var0);
-            if (var13 == 1 && Ui.inside(var4, var6, L.primaryBtnX, L.primaryBtnY, L.primaryBtnW, L.primaryBtnH)) {
-               if (var8 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
-                  class_4272 var15 = getSelectedWorldEntry((class_526)var0);
-                  class_34 var17 = var15 != null ? getFieldVal(F_WORLD_LEVEL, var15) : null;
-                  if (var15 != null && var17 != null && var17.method_54552()) {
-                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-                     if (worldPlayButton != null) {
-                        pressButton(worldPlayButton, var1);
-                     } else {
-                        var15.method_20164();
-                     }
-                  }
-               } else if (var8 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-                  class_500 var16 = (class_500)var0;
-                  class_4267 var18 = getMultiplayerList(var16);
-                  class_504 var19 = var18 != null ? (class_504)var18.method_25334() : null;
-                  class_4185 var12 = mpJoinButton != null ? mpJoinButton : getFieldVal(F_MP_JOIN, var16);
-                  if (var19 != null && var12 != null) {
-                     UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-                     pressButton(var12, var1);
-                  }
-               }
-            } else if (var13 != 2 || var8 != ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT && var8 != ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) {
-               if (var13 == 3
-                  && (var8 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT || var8 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB)
-                  && var14 >= 0
-                  && var14 < SIDEBAR_LABELS.length) {
-                  float var9 = L.sideX + 6.0F;
-                  float var10 = L.sideW - 12.0F;
-                  float var11 = L.sideY + 18.0F + var14 * (L.sideItemH + 2.0F);
-                  if (Ui.inside(var4, var6, var9, var11, var10, L.sideItemH)) {
-                     UiSounds.play(UiSounds.TAB, 1.08F);
-                     if (var14 != activeCategoryIndex(var0)) {
-                        openOptionCategory(var14, var0);
-                     }
-                  }
-               }
-            } else if (Ui.inside(var4, var6, L.sideDoneX, L.sideDoneY, L.sideDoneW, L.sideDoneH)) {
-               UiSounds.play(UiSounds.CLOSE, 1.0F);
-               if (cachedDoneButton != null) {
-                  pressButton(cachedDoneButton, var1);
-               } else {
-                  var0.method_25419();
-               }
-            }
-
-            return true;
          } else {
-            return true;
-         }
-      } else {
-         if (!paletteDragActive) {
-            return true;
-         }
+            int var13 = pressedControl;
+            int var14 = pressedCatIdx;
+            pressedControl = 0;
+            pressedCatIdx = -1;
+            if (isActiveVanillaScreen(var0) && var1 != null) {
+               lastMouseClick = var1;
+               double var4 = var1.x();
+               double var6 = var1.y();
+               ZymuMenuRenderer.ScreenKind var8 = classify(var0);
+               computeLayout(var0.width, var0.height, var8, var0);
+               if (var13 == 1 && Ui.inside(var4, var6, L.primaryBtnX, L.primaryBtnY, L.primaryBtnW, L.primaryBtnH)) {
+                  if (var8 == ZymuMenuRenderer.ScreenKind.SELECT_WORLD) {
+                     WorldListEntry var15 = getSelectedWorldEntry((SelectWorldScreen)var0);
+                     LevelSummary var17 = var15 != null ? getFieldVal(F_WORLD_LEVEL, var15) : null;
+                     if (var15 != null && var17 != null && var17.primaryActionActive()) {
+                        UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                        if (worldPlayButton != null) {
+                           pressButton(worldPlayButton, var1);
+                        } else {
+                           var15.joinWorld();
+                        }
+                     }
+                  } else if (var8 == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
+                     JoinMultiplayerScreen var16 = (JoinMultiplayerScreen)var0;
+                     ServerSelectionList var18 = getMultiplayerList(var16);
+                     net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry var19 = var18 != null
+                        ? (net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.Entry)var18.getSelected()
+                        : null;
+                     Button var12 = mpJoinButton != null ? mpJoinButton : getFieldVal(F_MP_JOIN, var16);
+                     if (var19 != null && var12 != null) {
+                        UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                        pressButton(var12, var1);
+                     }
+                  }
+               } else if (var13 != 2 || var8 != ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT && var8 != ZymuMenuRenderer.ScreenKind.OPTIONS_SUB) {
+                  if (var13 == 3
+                     && (var8 == ZymuMenuRenderer.ScreenKind.OPTIONS_ROOT || var8 == ZymuMenuRenderer.ScreenKind.OPTIONS_SUB)
+                     && var14 >= 0
+                     && var14 < SIDEBAR_LABELS.length) {
+                     float var9 = L.sideX + 6.0F;
+                     float var10 = L.sideW - 12.0F;
+                     float var11 = L.sideY + 18.0F + var14 * (L.sideItemH + 2.0F);
+                     if (Ui.inside(var4, var6, var9, var11, var10, L.sideItemH)) {
+                        UiSounds.play(UiSounds.TAB, 1.08F);
+                        if (var14 != activeCategoryIndex(var0)) {
+                           openOptionCategory(var14, var0);
+                        }
+                     }
+                  }
+               } else if (Ui.inside(var4, var6, L.sideDoneX, L.sideDoneY, L.sideDoneW, L.sideDoneH)) {
+                  UiSounds.play(UiSounds.CLOSE, 1.0F);
+                  if (cachedDoneButton != null) {
+                     pressButton(cachedDoneButton, var1);
+                  } else {
+                     var0.onClose();
+                  }
+               }
 
+               return true;
+            } else {
+               return true;
+            }
+         }
+      } else if (!paletteDragActive) {
+         return true;
+      } else {
          boolean var2 = paletteDragMoved;
          paletteDragActive = false;
          paletteDragMoved = false;
-         var0.method_25398(false);
-         if (!var2 && var1 != null && Ui.inside(var1.comp_4798(), var1.comp_4799(), L.palListX, L.palListY, L.palListW, L.palListH)) {
-            int var3 = (int)Math.floor((var1.comp_4799() - L.palListY + paletteScroll) / 24.0);
+         var0.setDragging(false);
+         if (!var2 && var1 != null && Ui.inside(var1.x(), var1.y(), L.palListX, L.palListY, L.palListW, L.palListH)) {
+            int var3 = (int)Math.floor((var1.y() - L.palListY + paletteScroll) / 24.0);
             if (var3 >= 0 && var3 < paletteMatchCount) {
                executePaletteItem(var0, PALETTE_ALL.get(PALETTE_MATCHES[var3]));
             }
@@ -3321,80 +3303,80 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static boolean onMouseScrolled(class_437 var0, double var1, double var3, double var5, double var7) {
+   private static boolean onMouseScrolled(Screen var0, double var1, double var3, double var5, double var7) {
       if (!paletteOpen) {
          return false;
+      } else {
+         if (Ui.inside(var1, var3, L.palListX, L.palListY, L.palListW, L.palListH)) {
+            float var9 = Math.max(0.0F, paletteMatchCount * 24.0F - L.palListH + 4.0F);
+            paletteScroll = Math.max(0.0F, Math.min(var9, paletteScroll - (float)var7 * 22.0F));
+         }
+
+         return true;
       }
-
-      if (Ui.inside(var1, var3, L.palListX, L.palListY, L.palListW, L.palListH)) {
-         float var9 = Math.max(0.0F, paletteMatchCount * 24.0F - L.palListH + 4.0F);
-         paletteScroll = Math.max(0.0F, Math.min(var9, paletteScroll - (float)var7 * 22.0F));
-      }
-
-      return true;
    }
 
-   private static class_2561 lit(String var0) {
-      return class_2561.method_43470(var0 == null ? "" : var0);
+   private static Component lit(String var0) {
+      return Component.literal(var0 == null ? "" : var0);
    }
 
-   private static class_2561 tr(String var0) {
-      return class_2561.method_43471(var0 == null ? "" : var0);
+   private static Component tr(String var0) {
+      return Component.translatable(var0 == null ? "" : var0);
    }
 
-   private static String safeWorldName(class_34 var0) {
+   private static String safeWorldName(LevelSummary var0) {
       if (var0 == null) {
          return "World";
-      }
-
-      try {
-         String var1 = var0.method_252();
-         if (var1 != null && !var1.isEmpty()) {
-            return var1;
-         }
-      } catch (Throwable var3) {
-      }
-
-      try {
-         String var4 = var0.method_248();
-         if (var4 != null && !var4.isEmpty()) {
-            return var4;
-         }
-      } catch (Throwable var2) {
-      }
-
-      return "World";
-   }
-
-   private static String safeWorldVersion(class_34 var0) {
-      if (var0 == null) {
-         return "";
-      }
-
-      try {
-         class_5250 var1 = var0.method_258();
-         if (var1 != null) {
-            return var1.getString();
-         }
-      } catch (Throwable var3) {
-      }
-
-      if (M_LVL_VER != null) {
+      } else {
          try {
-            Object var4 = M_LVL_VER.invoke(var0);
-            if (var4 instanceof class_2561) {
-               return ((class_2561)var4).getString();
+            String var1 = var0.getLevelName();
+            if (var1 != null && !var1.isEmpty()) {
+               return var1;
+            }
+         } catch (Throwable var3) {
+         }
+
+         try {
+            String var4 = var0.getLevelId();
+            if (var4 != null && !var4.isEmpty()) {
+               return var4;
             }
          } catch (Throwable var2) {
          }
-      }
 
-      return "";
+         return "World";
+      }
+   }
+
+   private static String safeWorldVersion(LevelSummary var0) {
+      if (var0 == null) {
+         return "";
+      } else {
+         try {
+            MutableComponent var1 = var0.getWorldVersionName();
+            if (var1 != null) {
+               return var1.getString();
+            }
+         } catch (Throwable var3) {
+         }
+
+         if (M_LVL_VER != null) {
+            try {
+               Object var4 = M_LVL_VER.invoke(var0);
+               if (var4 instanceof Component) {
+                  return ((Component)var4).getString();
+               }
+            } catch (Throwable var2) {
+            }
+         }
+
+         return "";
+      }
    }
 
    private static String safeTr(String var0) {
       try {
-         return class_1074.method_4662(var0, new Object[0]);
+         return I18n.get(var0, new Object[0]);
       } catch (Throwable var2) {
          return var0;
       }
@@ -3409,9 +3391,9 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   private static void refreshMultiplayerFilter(class_437 var0) {
-      if (var0 instanceof class_500) {
-         class_4267 var1 = getMultiplayerList((class_500)var0);
+   private static void refreshMultiplayerFilter(Screen var0) {
+      if (var0 instanceof JoinMultiplayerScreen) {
+         ServerSelectionList var1 = getMultiplayerList((JoinMultiplayerScreen)var0);
          if (var1 != null && M_SRVLIST_UPDATE != null) {
             try {
                M_SRVLIST_UPDATE.invoke(var1);
@@ -3422,9 +3404,9 @@ public final class ZymuMenuRenderer {
    }
 
    private static String getClipboard() {
-      class_310 var0 = class_310.method_1551();
-      if (var0 != null && var0.field_1774 != null) {
-         String var1 = var0.field_1774.method_1460();
+      Minecraft var0 = Minecraft.getInstance();
+      if (var0 != null && var0.keyboardHandler != null) {
+         String var1 = var0.keyboardHandler.getClipboard();
          if (var1 != null) {
             return var1.trim().replaceAll("[\\r\\n]", "");
          }
@@ -3521,96 +3503,80 @@ public final class ZymuMenuRenderer {
       float palListH;
    }
 
-   private static final class OverlayInput implements class_364 {
+   private static final class OverlayInput implements GuiEventListener {
       private boolean focused;
 
-      public boolean method_25405(double var1, double var3) {
+      public boolean isMouseOver(double var1, double var3) {
          return ZymuMenuRenderer.paletteOpen
             || ZymuMenuRenderer.activeKind == ZymuMenuRenderer.ScreenKind.MULTIPLAYER
                && Ui.inside(var1, var3, ZymuMenuRenderer.L.mpSearchX, ZymuMenuRenderer.L.mpSearchY, ZymuMenuRenderer.L.mpSearchW, ZymuMenuRenderer.L.mpSearchH);
       }
 
-      public boolean method_25401(double var1, double var3, double var5, double var7) {
+      public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
          return false;
       }
 
-      public boolean method_25403(class_11909 var1, double var2, double var4) {
+      public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
          return false;
       }
 
-      public boolean method_25406(class_11909 var1) {
+      public boolean mouseReleased(MouseButtonEvent var1) {
          return false;
       }
 
-      public boolean method_25404(class_11908 var1) {
+      public boolean keyPressed(KeyEvent var1) {
          if (var1 == null) {
             return false;
-         }
-
-         int var2 = var1.comp_4795();
-         boolean var3 = (var1.comp_4797() & 10) != 0;
-         class_437 var4 = ZymuMenuRenderer.activeScreenRef.get();
-         if (!ZymuMenuRenderer.paletteOpen && var3 && var2 == 75 && var4 != null && ZymuMenuRenderer.classify(var4) != ZymuMenuRenderer.ScreenKind.NONE) {
-            ZymuMenuRenderer.openCommandPalette(var4);
-            return true;
-         }
-
-         if (ZymuMenuRenderer.paletteOpen) {
-            if (var2 == 256) {
-               ZymuMenuRenderer.paletteOpen = false;
-               return true;
-            }
-
-            if (var2 == 264 && ZymuMenuRenderer.paletteMatchCount > 0) {
-               ZymuMenuRenderer.paletteSelectedIdx = Math.min(ZymuMenuRenderer.paletteMatchCount - 1, ZymuMenuRenderer.paletteSelectedIdx + 1);
-               ZymuMenuRenderer.ensurePaletteSelVisible();
-               return true;
-            }
-
-            if (var2 == 265 && ZymuMenuRenderer.paletteMatchCount > 0) {
-               ZymuMenuRenderer.paletteSelectedIdx = Math.max(0, ZymuMenuRenderer.paletteSelectedIdx - 1);
-               ZymuMenuRenderer.ensurePaletteSelVisible();
-               return true;
-            }
-
-            if ((var2 == 257 || var2 == 335) && ZymuMenuRenderer.paletteMatchCount > 0 && var4 != null) {
-               ZymuMenuRenderer.executePaletteItem(
-                  var4, ZymuMenuRenderer.PALETTE_ALL.get(ZymuMenuRenderer.PALETTE_MATCHES[ZymuMenuRenderer.paletteSelectedIdx])
-               );
-               return true;
-            }
-
-            if (var2 == 86 && var3) {
-               String var6 = ZymuMenuRenderer.getClipboard();
-               if (!var6.isEmpty()) {
-                  ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.paletteQuery + var6, 60);
-                  ZymuMenuRenderer.filterPalette();
-               }
-
-               return true;
-            } else if (var2 == 259) {
-               if (var3) {
-                  ZymuMenuRenderer.paletteQuery = "";
-               } else if (!ZymuMenuRenderer.paletteQuery.isEmpty()) {
-                  ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.paletteQuery.substring(0, ZymuMenuRenderer.paletteQuery.length() - 1);
-               }
-
-               ZymuMenuRenderer.filterPalette();
-               return true;
-            } else {
-               return true;
-            }
          } else {
-            if (!ZymuMenuRenderer.mpSearchFocused || ZymuMenuRenderer.activeKind != ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-               return false;
-            }
+            int var2 = var1.key();
+            boolean var3 = (var1.modifiers() & 10) != 0;
+            Screen var4 = ZymuMenuRenderer.activeScreenRef.get();
+            if (!ZymuMenuRenderer.paletteOpen && var3 && var2 == 75 && var4 != null && ZymuMenuRenderer.classify(var4) != ZymuMenuRenderer.ScreenKind.NONE) {
+               ZymuMenuRenderer.openCommandPalette(var4);
+               return true;
+            } else if (ZymuMenuRenderer.paletteOpen) {
+               if (var2 == 256) {
+                  ZymuMenuRenderer.paletteOpen = false;
+                  return true;
+               } else if (var2 == 264 && ZymuMenuRenderer.paletteMatchCount > 0) {
+                  ZymuMenuRenderer.paletteSelectedIdx = Math.min(ZymuMenuRenderer.paletteMatchCount - 1, ZymuMenuRenderer.paletteSelectedIdx + 1);
+                  ZymuMenuRenderer.ensurePaletteSelVisible();
+                  return true;
+               } else if (var2 == 265 && ZymuMenuRenderer.paletteMatchCount > 0) {
+                  ZymuMenuRenderer.paletteSelectedIdx = Math.max(0, ZymuMenuRenderer.paletteSelectedIdx - 1);
+                  ZymuMenuRenderer.ensurePaletteSelVisible();
+                  return true;
+               } else if ((var2 == 257 || var2 == 335) && ZymuMenuRenderer.paletteMatchCount > 0 && var4 != null) {
+                  ZymuMenuRenderer.executePaletteItem(
+                     var4, ZymuMenuRenderer.PALETTE_ALL.get(ZymuMenuRenderer.PALETTE_MATCHES[ZymuMenuRenderer.paletteSelectedIdx])
+                  );
+                  return true;
+               } else if (var2 == 86 && var3) {
+                  String var6 = ZymuMenuRenderer.getClipboard();
+                  if (!var6.isEmpty()) {
+                     ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.paletteQuery + var6, 60);
+                     ZymuMenuRenderer.filterPalette();
+                  }
 
-            if (var2 == 256 || var2 == 257 || var2 == 335) {
+                  return true;
+               } else if (var2 == 259) {
+                  if (var3) {
+                     ZymuMenuRenderer.paletteQuery = "";
+                  } else if (!ZymuMenuRenderer.paletteQuery.isEmpty()) {
+                     ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.paletteQuery.substring(0, ZymuMenuRenderer.paletteQuery.length() - 1);
+                  }
+
+                  ZymuMenuRenderer.filterPalette();
+                  return true;
+               } else {
+                  return true;
+               }
+            } else if (!ZymuMenuRenderer.mpSearchFocused || ZymuMenuRenderer.activeKind != ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
+               return false;
+            } else if (var2 == 256 || var2 == 257 || var2 == 335) {
                ZymuMenuRenderer.mpSearchFocused = false;
                return true;
-            }
-
-            if (var2 == 86 && var3) {
+            } else if (var2 == 86 && var3) {
                String var5 = ZymuMenuRenderer.getClipboard();
                if (!var5.isEmpty()) {
                   ZymuMenuRenderer.mpSearchText = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.mpSearchText + var5, 60);
@@ -3633,37 +3599,37 @@ public final class ZymuMenuRenderer {
          }
       }
 
-      public boolean method_25400(class_11905 var1) {
+      public boolean charTyped(CharacterEvent var1) {
          if (var1 == null) {
             return false;
-         }
-
-         String var2 = var1.method_74226();
-         if (var2 != null && !var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
-            if (ZymuMenuRenderer.paletteOpen) {
-               ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.paletteQuery + var2, 60);
-               ZymuMenuRenderer.filterPalette();
-               return true;
-            } else if (ZymuMenuRenderer.mpSearchFocused && ZymuMenuRenderer.activeKind == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
-               ZymuMenuRenderer.mpSearchText = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.mpSearchText + var2, 60);
-               ZymuMenuRenderer.refreshMultiplayerFilter(ZymuMenuRenderer.activeScreenRef.get());
-               return true;
-            } else {
-               return false;
-            }
          } else {
-            return ZymuMenuRenderer.paletteOpen || ZymuMenuRenderer.mpSearchFocused;
+            String var2 = var1.codepointAsString();
+            if (var2 != null && !var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
+               if (ZymuMenuRenderer.paletteOpen) {
+                  ZymuMenuRenderer.paletteQuery = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.paletteQuery + var2, 60);
+                  ZymuMenuRenderer.filterPalette();
+                  return true;
+               } else if (ZymuMenuRenderer.mpSearchFocused && ZymuMenuRenderer.activeKind == ZymuMenuRenderer.ScreenKind.MULTIPLAYER) {
+                  ZymuMenuRenderer.mpSearchText = ZymuMenuRenderer.limitStr(ZymuMenuRenderer.mpSearchText + var2, 60);
+                  ZymuMenuRenderer.refreshMultiplayerFilter(ZymuMenuRenderer.activeScreenRef.get());
+                  return true;
+               } else {
+                  return false;
+               }
+            } else {
+               return ZymuMenuRenderer.paletteOpen || ZymuMenuRenderer.mpSearchFocused;
+            }
          }
       }
 
-      public void method_25365(boolean var1) {
+      public void setFocused(boolean var1) {
          this.focused = var1;
          if (!var1) {
             ZymuMenuRenderer.mpSearchFocused = false;
          }
       }
 
-      public boolean method_25370() {
+      public boolean isFocused() {
          return this.focused;
       }
    }
@@ -3674,10 +3640,10 @@ public final class ZymuMenuRenderer {
       final String subtitle;
       final String searchKey;
       final int targetId;
-      final class_34 worldSummary;
-      final class_642 serverInfo;
+      final LevelSummary worldSummary;
+      final ServerData serverInfo;
 
-      PaletteItem(int var1, String var2, String var3, int var4, class_34 var5, class_642 var6) {
+      PaletteItem(int var1, String var2, String var3, int var4, LevelSummary var5, ServerData var6) {
          this.kind = var1;
          this.title = var2;
          this.subtitle = var3;
@@ -3688,7 +3654,7 @@ public final class ZymuMenuRenderer {
       }
    }
 
-   public enum ScreenKind {
+   public static enum ScreenKind {
       NONE,
       SELECT_WORLD,
       MULTIPLAYER,

@@ -3,6 +3,7 @@ package Dev.lyricszymu.gui;
 import Dev.lyricszymu.LyricsZymu;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Col;
+import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,13 +31,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import javax.imageio.ImageIO;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_1060;
-import net.minecraft.class_10799;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.resources.Identifier;
 
 public final class HubThumbCache {
    public static final int MAX_TEXTURES = 18;
@@ -152,7 +152,7 @@ public final class HubThumbCache {
       }
    }
 
-   public static boolean drawOrRequest(class_332 var0, String var1, float var2, float var3, float var4, float var5) {
+   public static boolean drawOrRequest(GuiGraphics var0, String var1, float var2, float var3, float var4, float var5) {
       if (var1 != null && !var1.isBlank() && var0 != null) {
          String var6 = var1.trim();
          long var7 = FRAME_SEQ.get();
@@ -161,26 +161,26 @@ public final class HubThumbCache {
          if (var9 != null) {
             drawEntry(var0, var9, var2, var3, var4, var5);
             return true;
-         }
-
-         if (uploadsThisFrame < 8) {
-            int[] var10 = READY_PIXELS.remove(var6);
-            if (var10 != null) {
-               var9 = uploadTexture(var6, var10);
-               if (var9 != null) {
-                  uploadsThisFrame++;
-                  drawEntry(var0, var9, var2, var3, var4, var5);
-                  return true;
+         } else {
+            if (uploadsThisFrame < 8) {
+               int[] var10 = READY_PIXELS.remove(var6);
+               if (var10 != null) {
+                  var9 = uploadTexture(var6, var10);
+                  if (var9 != null) {
+                     uploadsThisFrame++;
+                     drawEntry(var0, var9, var2, var3, var4, var5);
+                     return true;
+                  }
                }
             }
-         }
 
-         if (!READY_PIXELS.containsKey(var6) && !isRecentlyFailed(var6) && IN_FLIGHT.size() < 16 && IN_FLIGHT.add(var6)) {
-            int var12 = EPOCH.get();
-            EXEC.submit(() -> loadTask(var6, var7, var12));
-         }
+            if (!READY_PIXELS.containsKey(var6) && !isRecentlyFailed(var6) && IN_FLIGHT.size() < 16 && IN_FLIGHT.add(var6)) {
+               int var12 = EPOCH.get();
+               EXEC.submit(() -> loadTask(var6, var7, var12));
+            }
 
-         return false;
+            return false;
+         }
       } else {
          return false;
       }
@@ -293,19 +293,19 @@ public final class HubThumbCache {
    private static HubThumbCache.ThumbEntry uploadTexture(String var0, int[] var1) {
       try {
          int var2 = SLOT_GEN.incrementAndGet();
-         class_2960 var3 = LyricsZymu.id("dynamic/hub_thumb_" + var2);
-         class_1011 var4 = new class_1011(48, 48, false);
+         Identifier var3 = LyricsZymu.id("dynamic/hub_thumb_" + var2);
+         NativeImage var4 = new NativeImage(48, 48, false);
 
          for (int var5 = 0; var5 < 48; var5++) {
             int var6 = var5 * 48;
 
             for (int var7 = 0; var7 < 48; var7++) {
-               var4.method_61941(var7, var5, var1[var6 + var7]);
+               var4.setPixel(var7, var5, var1[var6 + var7]);
             }
          }
 
-         class_1060 var10 = class_310.method_1551().method_1531();
-         var10.method_4616(var3, new class_1043(() -> "lyricszymu hub thumb " + var2, var4));
+         TextureManager var10 = Minecraft.getInstance().getTextureManager();
+         var10.register(var3, new DynamicTexture(() -> "lyricszymu hub thumb " + var2, var4));
          HubThumbCache.ThumbEntry var11 = new HubThumbCache.ThumbEntry(var3, 48);
          TEXTURES.put(var0, var11);
 
@@ -326,20 +326,20 @@ public final class HubThumbCache {
       }
    }
 
-   private static void drawEntry(class_332 var0, HubThumbCache.ThumbEntry var1, float var2, float var3, float var4, float var5) {
+   private static void drawEntry(GuiGraphics var0, HubThumbCache.ThumbEntry var1, float var2, float var3, float var4, float var5) {
       float var6 = Gfx.scale();
       int var7 = Math.max(2, Math.round(var4 * var6));
-      var0.method_51448().pushMatrix();
-      var0.method_51448().translate(var2, var3);
-      var0.method_51448().scale(1.0F / var6, 1.0F / var6);
-      var0.method_25293(class_10799.field_56883, var1.id, 0, 0, 0.0F, 0.0F, var7, var7, var1.size, var1.size, var1.size, var1.size, Col.alpha(-1, var5));
-      var0.method_51448().popMatrix();
+      var0.pose().pushMatrix();
+      var0.pose().translate(var2, var3);
+      var0.pose().scale(1.0F / var6, 1.0F / var6);
+      var0.blit(RenderPipelines.GUI_TEXTURED, var1.id, 0, 0, 0.0F, 0.0F, var7, var7, var1.size, var1.size, var1.size, var1.size, Col.alpha(-1, var5));
+      var0.pose().popMatrix();
    }
 
-   private static void destroyEntry(class_1060 var0, HubThumbCache.ThumbEntry var1) {
+   private static void destroyEntry(TextureManager var0, HubThumbCache.ThumbEntry var1) {
       if (var1 != null) {
          try {
-            var0.method_4615(var1.id);
+            var0.release(var1.id);
          } catch (Throwable var3) {
          }
       }
@@ -353,7 +353,7 @@ public final class HubThumbCache {
       FAILED.clear();
 
       try {
-         class_1060 var0 = class_310.method_1551().method_1531();
+         TextureManager var0 = Minecraft.getInstance().getTextureManager();
 
          for (HubThumbCache.ThumbEntry var2 : TEXTURES.values()) {
             destroyEntry(var0, var2);
@@ -378,9 +378,9 @@ public final class HubThumbCache {
             long var36 = var3.headers().firstValueAsLong("content-length").orElse(-1L);
             if (var36 > var1 * 2L) {
                try {
-                  InputStream var39 = (InputStream)var3.body();
-                  if (var39 != null) {
-                     var39.close();
+                  InputStream var41 = (InputStream)var3.body();
+                  if (var41 != null) {
+                     var41.close();
                   }
                } catch (Throwable var25) {
                }
@@ -388,29 +388,32 @@ public final class HubThumbCache {
                return null;
             }
 
-            try (InputStream var38 = (InputStream)var3.body()) {
-               if (var38 != null) {
-                  ByteArrayOutputStream var41 = new ByteArrayOutputStream(4096);
-                  byte[] var42 = new byte[4096];
-                  int var43 = 0;
+            Object var42;
+            try (InputStream var40 = (InputStream)var3.body()) {
+               if (var40 != null) {
+                  ByteArrayOutputStream var43 = new ByteArrayOutputStream(4096);
+                  byte[] var44 = new byte[4096];
+                  int var45 = 0;
 
-                  int var45;
-                  while ((var45 = var38.read(var42)) >= 0) {
-                     if (var45 != 0) {
-                        if (var43 + var45 > var1) {
+                  int var47;
+                  while ((var47 = var40.read(var44)) >= 0) {
+                     if (var47 != 0) {
+                        if (var45 + var47 > var1) {
                            return null;
                         }
 
-                        var41.write(var42, 0, var45);
-                        var43 += var45;
+                        var43.write(var44, 0, var47);
+                        var45 += var47;
                      }
                   }
 
-                  return var41.toByteArray();
+                  return var43.toByteArray();
                }
 
-               return null;
+               var42 = null;
             }
+
+            return (byte[])var42;
          }
 
          try {
@@ -444,7 +447,7 @@ public final class HubThumbCache {
                }
 
                try (InputStream var37 = var32.getInputStream()) {
-                  ByteArrayOutputStream var7 = new ByteArrayOutputStream(4096);
+                  ByteArrayOutputStream var39 = new ByteArrayOutputStream(4096);
                   byte[] var8 = new byte[4096];
                   int var9 = 0;
 
@@ -455,12 +458,12 @@ public final class HubThumbCache {
                            return null;
                         }
 
-                        var7.write(var8, 0, var10);
+                        var39.write(var8, 0, var10);
                         var9 += var10;
                      }
                   }
 
-                  return var7.toByteArray();
+                  return var39.toByteArray();
                }
             }
 
@@ -473,21 +476,22 @@ public final class HubThumbCache {
 
             var33 = new URL(new URL(var33), var6).toString();
          }
+
+         return null;
       } catch (Throwable var28) {
+         return null;
       } finally {
          if (var32 != null) {
             var32.disconnect();
          }
       }
-
-      return null;
    }
 
    private static final class ThumbEntry {
-      final class_2960 id;
+      final Identifier id;
       final int size;
 
-      ThumbEntry(class_2960 var1, int var2) {
+      ThumbEntry(Identifier var1, int var2) {
          this.id = var1;
          this.size = var2;
       }

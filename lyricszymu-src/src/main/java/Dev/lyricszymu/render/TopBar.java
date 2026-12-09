@@ -23,16 +23,16 @@ import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import java.time.LocalTime;
 import java.util.List;
-import net.minecraft.class_1074;
-import net.minecraft.class_10799;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.resources.Identifier;
 
 public final class TopBar {
-   private static final class_2960 SPOTIFY = LyricsZymu.id("textures/gui/logos/spotify.png");
-   private static final class_2960 YOUTUBE = LyricsZymu.id("textures/gui/logos/youtube.png");
-   private static final class_2960 YTMUSIC = LyricsZymu.id("textures/gui/logos/ytmusic.png");
+   private static final Identifier SPOTIFY = LyricsZymu.id("textures/gui/logos/spotify.png");
+   private static final Identifier YOUTUBE = LyricsZymu.id("textures/gui/logos/youtube.png");
+   private static final Identifier YTMUSIC = LyricsZymu.id("textures/gui/logos/ytmusic.png");
    private static final int OBSIDIAN_BG_TOP = -267645419;
    private static final int OBSIDIAN_BG_BOT = -367913438;
    private static final int OBSIDIAN_GOLD_RIM = -858215352;
@@ -173,11 +173,11 @@ public final class TopBar {
       long var0 = foxEventGlowUntilMs - System.currentTimeMillis();
       if (var0 <= 0L) {
          return 0.0F;
+      } else {
+         float var2 = Math.min(1.0F, (float)var0 / 1200.0F);
+         float var3 = 0.62F + 0.38F * (float)Math.sin(Anim.seconds() * 12.0);
+         return Math.max(0.0F, Math.min(1.0F, var2 * var3));
       }
-
-      float var2 = Math.min(1.0F, (float)var0 / 1200.0F);
-      float var3 = 0.62F + 0.38F * (float)Math.sin(Anim.seconds() * 12.0);
-      return Math.max(0.0F, Math.min(1.0F, var2 * var3));
    }
 
    private TopBar() {
@@ -205,7 +205,7 @@ public final class TopBar {
       return (float)(System.nanoTime() - phaseStart) / 1.0E9F;
    }
 
-   public static void drawConnectingRing(class_332 var0, float var1, float var2, float var3, int var4, float var5) {
+   public static void drawConnectingRing(GuiGraphics var0, float var1, float var2, float var3, int var4, float var5) {
       if (!(var5 < 0.02F) && !(var3 <= 0.5F)) {
          double var6 = Anim.seconds();
          int var8 = ThemeRenderer.isReGlass() ? ThemeRenderer.getAccent() : -10496;
@@ -237,7 +237,7 @@ public final class TopBar {
       }
    }
 
-   public static void render(class_332 var0, boolean var1) {
+   public static void render(GuiGraphics var0, boolean var1) {
       renderInternal(var0, var1, false, -1.0, -1.0);
    }
 
@@ -245,7 +245,7 @@ public final class TopBar {
       return chatHookVerified;
    }
 
-   public static void renderInChat(class_332 var0, int var1, int var2) {
+   public static void renderInChat(GuiGraphics var0, int var1, int var2) {
       chatHookVerified = true;
       LZConfig var3 = ConfigManager.get();
       if (var3.enabled && (var3.showTopBar || var3.showTopbarIsland) && !Hud.hideForScreenshot) {
@@ -264,16 +264,14 @@ public final class TopBar {
          if (!Ui.inside(var0, var2, lastX - 3.0F, Math.max(0.0F, lastY - 2.0F), lastW + 6.0F, lastH + 5.0F)) {
             touchExpanded = false;
             return false;
-         }
-
-         if (!(streamMetricsVis > 0.05F)
+         } else if (!(streamMetricsVis > 0.05F)
             || (!(leftWingW > 8.0F) || !(var0 <= lastX + leftWingW + 3.0F)) && (!(rightWingW > 8.0F) || !(var0 >= lastX + lastW - rightWingW - 3.0F))) {
             if (expandT > 0.25F) {
                if (streamBtnW > 0.0F && Ui.inside(var0, var2, streamBtnX - 2.0F, streamBtnY - 2.0F, streamBtnW + 4.0F, streamBtnH + 4.0F)) {
                   touchExpanded = false;
-                  class_310 var11 = class_310.method_1551();
-                  if (var11 != null && var11.field_1687 != null) {
-                     var11.method_1507(new DynamicNotchStreamScreen());
+                  Minecraft var11 = Minecraft.getInstance();
+                  if (var11 != null && var11.level != null) {
+                     var11.setScreen(new DynamicNotchStreamScreen());
                      UiSounds.play(UiSounds.CLICK, 1.1F);
                   }
 
@@ -314,9 +312,9 @@ public final class TopBar {
 
                if (var2 <= lastY + 19.0F * var4.topBarScale) {
                   touchExpanded = false;
-                  class_310 var9 = class_310.method_1551();
-                  if (var9 != null && var9.field_1687 != null) {
-                     var9.method_1507(new DynamicNotchStreamScreen());
+                  Minecraft var9 = Minecraft.getInstance();
+                  if (var9 != null && var9.level != null) {
+                     var9.setScreen(new DynamicNotchStreamScreen());
                      UiSounds.play(UiSounds.CLICK, 1.1F);
                   }
 
@@ -328,9 +326,9 @@ public final class TopBar {
             return true;
          } else {
             touchExpanded = false;
-            class_310 var5 = class_310.method_1551();
-            if (var5 != null && var5.field_1687 != null) {
-               var5.method_1507(new DynamicNotchStreamScreen());
+            Minecraft var5 = Minecraft.getInstance();
+            if (var5 != null && var5.level != null) {
+               var5.setScreen(new DynamicNotchStreamScreen());
                UiSounds.play(UiSounds.CLICK, 1.1F);
             }
 
@@ -342,7 +340,7 @@ public final class TopBar {
       }
    }
 
-   private static void renderInternal(class_332 var0, boolean var1, boolean var2, double var3, double var5) {
+   private static void renderInternal(GuiGraphics var0, boolean var1, boolean var2, double var3, double var5) {
       Anim.frame();
       LZConfig var21 = ConfigManager.get();
       MediaManager var22 = MediaManager.get();
@@ -439,8 +437,8 @@ public final class TopBar {
          String var50 = var48 ? "minecraft" : (var21.font != null && !var21.font.isEmpty() ? var21.font : var21.topBarFont);
          float var51 = (var50.equals("minecraft") ? 9.0F : 8.6F) * var46;
          float var52 = var50.equals("minecraft") ? (var47 - var51 * 0.78F) * 0.5F + 0.5F * var46 : (var47 - var51) * 0.5F - 0.3F * var46;
-         int var53 = var0.method_51421();
-         int var54 = var0.method_51443();
+         int var53 = var0.guiWidth();
+         int var54 = var0.guiHeight();
          Lyrics.Line var55 = null;
          Lyrics.Line var56 = null;
          int var57 = -1;
@@ -474,7 +472,7 @@ public final class TopBar {
          String var60 = var23 != null && var23.sourceApp != null && !var23.sourceApp.isEmpty() ? var23.sourceApp : var22.connectingSource();
          String var61 = var23 != null && var23.title != null && !var23.title.isEmpty()
             ? var23.title
-            : (!var30.isEmpty() ? var30 : class_1074.method_4662("lyricszymu.topbar.preview_title", NO_ARGS));
+            : (!var30.isEmpty() ? var30 : I18n.get("lyricszymu.topbar.preview_title", NO_ARGS));
          String var62 = var37 ? var34.requests().currentRequesterName() : "";
          if (!var62.equals(cachedRawReqName)) {
             cachedRawReqName = var62;
@@ -488,9 +486,7 @@ public final class TopBar {
          }
 
          String var63 = cachedReqTag;
-         String var64 = var23 != null && var23.artist != null && !var23.artist.isEmpty()
-            ? var23.artist
-            : class_1074.method_4662("lyricszymu.topbar.no_artist", NO_ARGS);
+         String var64 = var23 != null && var23.artist != null && !var23.artist.isEmpty() ? var23.artist : I18n.get("lyricszymu.topbar.no_artist", NO_ARGS);
          if (!var64.equals(cachedArtistBase) || !var63.equals(cachedArtistReqTag)) {
             cachedArtistBase = var64;
             cachedArtistReqTag = var63;
@@ -512,9 +508,9 @@ public final class TopBar {
          } else if (var27 && !var67) {
             var70 = var23 != null && !NativeAudioPlayer.get().isActive() ? "Buffering " + var60 : "Memuat audio...";
          } else if (!var66 && phase == TopBar.Phase.PAUSED) {
-            var70 = class_1074.method_4662("lyricszymu.topbar.paused", NO_ARGS);
+            var70 = I18n.get("lyricszymu.topbar.paused", NO_ARGS);
          } else if (!var66 && phase == TopBar.Phase.RESUMED) {
-            var70 = class_1074.method_4662("lyricszymu.topbar.resumed", NO_ARGS);
+            var70 = I18n.get("lyricszymu.topbar.resumed", NO_ARGS);
          }
 
          String var71;
@@ -720,11 +716,11 @@ public final class TopBar {
             float var132 = var106 * (0.88F + 0.1F * var126);
             float var148 = Gfx.scale();
             int var10 = Math.max(1, Math.round(var132 * 2.0F * var148));
-            var0.method_51448().pushMatrix();
-            var0.method_51448().translate(var129, var128);
-            var0.method_51448().scale(1.0F / var148, 1.0F / var148);
-            var0.method_25293(
-               class_10799.field_56883,
+            var0.pose().pushMatrix();
+            var0.pose().translate(var129, var128);
+            var0.pose().scale(1.0F / var148, 1.0F / var148);
+            var0.blit(
+               RenderPipelines.GUI_TEXTURED,
                var144 ? YTMUSIC : (var123 ? YOUTUBE : SPOTIFY),
                -var10 / 2,
                -var10 / 2,
@@ -738,7 +734,7 @@ public final class TopBar {
                128,
                Col.alpha(-1, var139)
             );
-            var0.method_51448().popMatrix();
+            var0.pose().popMatrix();
          } else if (!var32 && !var68) {
             if (var66) {
                if (var102) {
@@ -775,11 +771,11 @@ public final class TopBar {
                boolean var11 = !"Spotify".equals(var60);
                float var131 = Gfx.scale();
                int var147 = Math.max(1, Math.round(var143 * 2.15F * var131));
-               var0.method_51448().pushMatrix();
-               var0.method_51448().translate(var129, var128);
-               var0.method_51448().scale(1.0F / var131, 1.0F / var131);
-               var0.method_25293(
-                  class_10799.field_56883,
+               var0.pose().pushMatrix();
+               var0.pose().translate(var129, var128);
+               var0.pose().scale(1.0F / var131, 1.0F / var131);
+               var0.blit(
+                  RenderPipelines.GUI_TEXTURED,
                   "YT Music".equals(var60) ? YTMUSIC : (var11 ? YOUTUBE : SPOTIFY),
                   -var147 / 2,
                   -var147 / 2,
@@ -793,7 +789,7 @@ public final class TopBar {
                   128,
                   Col.alpha(-1, var139)
                );
-               var0.method_51448().popMatrix();
+               var0.pose().popMatrix();
             }
          } else {
             int var107 = !var32 && !streamNoticeError ? -20448 : -41364;
@@ -814,7 +810,7 @@ public final class TopBar {
          int var109 = (int)Math.ceil(var127 + var145);
          int var122 = (int)Math.ceil(var16 + var47);
          if (var145 > 4.0F && var109 > var124 && var122 > var149) {
-            var0.method_44379(var124, var149, var109, var122);
+            var0.enableScissor(var124, var149, var109, var122);
             float var9 = (1.0F - Anim.easeOutCubic(swap)) * 6.0F * var46;
             float var8 = var139 * Anim.easeOutCubic(swap);
             if (var67) {
@@ -878,7 +874,7 @@ public final class TopBar {
                      if (var152 > var145 + 4.0F) {
                         float var156 = var152 - var145 + 14.0F * var46;
                         double var115 = Anim.seconds() * 26.0 % (var156 + 48.0F);
-                        float var117 = (float)Math.max(0.0, Math.min(var156, var115 - 24.0));
+                        float var117 = (float)Math.max(0.0, Math.min((double)var156, var115 - 24.0));
                         float var118 = Gfx.text(
                            var0, var61, var50, var127 - var117, var111, var51, Col.alpha(var101 ? ThemeRenderer.getTextPrimary() : -1, var8)
                         );
@@ -928,7 +924,7 @@ public final class TopBar {
                }
             }
 
-            var0.method_44380();
+            var0.disableScissor();
          }
 
          float var121 = var104 + var105 - var78 - var79 + 3.0F * var46;
@@ -994,7 +990,18 @@ public final class TopBar {
    }
 
    private static void drawStreamStatsWings(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, String var7, float var8, String var9, String var10, float var11
+      GuiGraphics var0,
+      float var1,
+      float var2,
+      float var3,
+      float var4,
+      float var5,
+      boolean var6,
+      String var7,
+      float var8,
+      String var9,
+      String var10,
+      float var11
    ) {
       UiTheme var12 = ThemeRenderer.getTheme();
       float var13 = var2 + var4 * 0.5F;
@@ -1025,7 +1032,7 @@ public final class TopBar {
    }
 
    private static void drawIslandShell(
-      class_332 var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9, float var10
+      GuiGraphics var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9, float var10
    ) {
       float var11 = ThemeRenderer.isFoxGlass() ? foxEventPulse() : 0.0F;
       if (var8) {
@@ -1089,7 +1096,7 @@ public final class TopBar {
    }
 
    private static void drawNotchShell(
-      class_332 var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, boolean var7, boolean var8, float var9
+      GuiGraphics var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, boolean var7, boolean var8, float var9
    ) {
       float var19 = Gfx.scale();
       int var20 = Math.round(var2 * var19);
@@ -1100,7 +1107,7 @@ public final class TopBar {
       int var25 = var23 - var21;
       if (var24 > 4 && var25 > 3) {
          int var26 = var5 < 0.4F ? 0 : Math.max(2, Math.min(Math.round(var5 * var19), Math.min(var24 / 2 - 1, var25 - 2)));
-         int var27 = Math.max(2, Math.min(Math.round(3.6F * var6 * var19), Math.min(var20, Math.max(0, Math.round(var0.method_51421() * var19) - var22))));
+         int var27 = Math.max(2, Math.min(Math.round(3.6F * var6 * var19), Math.min(var20, Math.max(0, Math.round(var0.guiWidth() * var19) - var22))));
          var27 = Math.min(var27, Math.max(2, var25 - var26));
          float var28 = ThemeRenderer.isFoxGlass() ? foxEventPulse() : 0.0F;
          int var15;
@@ -1142,8 +1149,8 @@ public final class TopBar {
 
          int var47 = Math.max(1, Math.round(0.85F * var19));
          int var49 = var23 - var26;
-         var0.method_51448().pushMatrix();
-         var0.method_51448().scale(1.0F / var19, 1.0F / var19);
+         var0.pose().pushMatrix();
+         var0.pose().scale(1.0F / var19, 1.0F / var19);
          if (var27 >= 2) {
             int var50 = 0;
             int var53 = -1;
@@ -1154,16 +1161,16 @@ public final class TopBar {
                double var62 = (double)(var27 - var14) / var27;
                int var65 = Math.max(1, (int)Math.round(var27 * (1.0 - Math.sqrt(Math.max(0.0, 1.0 - var62 * var62)))));
                if (var53 >= 0 && var65 != var53) {
-                  var0.method_25294(var20 - var53, var50, var20, var14, var18);
-                  var0.method_25294(var22, var50, var22 + var53, var14, var18);
+                  var0.fill(var20 - var53, var50, var20, var14, var18);
+                  var0.fill(var22, var50, var22 + var53, var14, var18);
                   var50 = var14;
                }
 
                var53 = var65;
                if (var14 > 0) {
                   if (var59 >= 0 && var65 != var59) {
-                     var0.method_25294(var20 - var59 - var47, var56, var20 - var59, var14, var16);
-                     var0.method_25294(var22 + var59, var56, var22 + var59 + var47, var14, var16);
+                     var0.fill(var20 - var59 - var47, var56, var20 - var59, var14, var16);
+                     var0.fill(var22 + var59, var56, var22 + var59 + var47, var14, var16);
                      var56 = var14;
                   }
 
@@ -1172,19 +1179,19 @@ public final class TopBar {
             }
 
             if (var53 >= 0) {
-               var0.method_25294(var20 - var53, var50, var20, var27, var18);
-               var0.method_25294(var22, var50, var22 + var53, var27, var18);
+               var0.fill(var20 - var53, var50, var20, var27, var18);
+               var0.fill(var22, var50, var22 + var53, var27, var18);
             }
 
             if (var59 >= 0 && var56 < var27) {
-               var0.method_25294(var20 - var59 - var47, var56, var20 - var59, var27, var16);
-               var0.method_25294(var22 + var59, var56, var22 + var59 + var47, var27, var16);
+               var0.fill(var20 - var59 - var47, var56, var20 - var59, var27, var16);
+               var0.fill(var22 + var59, var56, var22 + var59 + var47, var27, var16);
             }
          }
 
          int var44 = Col.lerp(var18, var17, (float)Math.max(0, var49) / var25);
          if (var49 > var21) {
-            var0.method_25296(var20, var21, var22, var49, var18, var44);
+            var0.fillGradient(var20, var21, var22, var49, var18, var44);
          }
 
          if (var26 > 0) {
@@ -1198,7 +1205,7 @@ public final class TopBar {
                int var63 = var49 + var13;
                int var10 = Col.lerp(var18, var17, (float)var63 / var25);
                if (var54 >= 0 && (var60 != var54 || var10 != var57)) {
-                  var0.method_25294(var20 + var54, var51, var22 - var54, var63, var57);
+                  var0.fill(var20 + var54, var51, var22 - var54, var63, var57);
                   var51 = var63;
                }
 
@@ -1207,13 +1214,13 @@ public final class TopBar {
             }
 
             if (var54 >= 0) {
-               var0.method_25294(var20 + var54, var51, var22 - var54, var49 + var26, var57);
+               var0.fill(var20 + var54, var51, var22 - var54, var49 + var26, var57);
             }
          }
 
          if (var49 > var21) {
-            var0.method_25294(var20, var21, var20 + var47, var49, var16);
-            var0.method_25294(var22 - var47, var21, var22, var49, var16);
+            var0.fill(var20, var21, var20 + var47, var49, var16);
+            var0.fill(var22 - var47, var21, var22, var49, var16);
          }
 
          if (var26 > 0) {
@@ -1231,8 +1238,8 @@ public final class TopBar {
                int var39 = var49 + var43;
                int var40 = Col.lerp(var16, var15, (float)(var43 + 1) / var26);
                if (var55 >= 0 && (var41 != var55 || var38 != var58 || var40 != var61)) {
-                  var0.method_25294(var20 + var55, var52, Math.min(var22, var20 + var55 + var58), var39, var61);
-                  var0.method_25294(Math.max(var20, var22 - var55 - var58), var52, var22 - var55, var39, var61);
+                  var0.fill(var20 + var55, var52, Math.min(var22, var20 + var55 + var58), var39, var61);
+                  var0.fill(Math.max(var20, var22 - var55 - var58), var52, var22 - var55, var39, var61);
                   var52 = var39;
                }
 
@@ -1242,18 +1249,18 @@ public final class TopBar {
             }
 
             if (var55 >= 0) {
-               var0.method_25294(var20 + var55, var52, Math.min(var22, var20 + var55 + var58), var49 + var26, var61);
-               var0.method_25294(Math.max(var20, var22 - var55 - var58), var52, var22 - var55, var49 + var26, var61);
+               var0.fill(var20 + var55, var52, Math.min(var22, var20 + var55 + var58), var49 + var26, var61);
+               var0.fill(Math.max(var20, var22 - var55 - var58), var52, var22 - var55, var49 + var26, var61);
             }
          }
 
-         var0.method_25294(var20 + var26, var23 - var47, var22 - var26, var23, var15);
-         var0.method_51448().popMatrix();
+         var0.fill(var20 + var26, var23 - var47, var22 - var26, var23, var15);
+         var0.pose().popMatrix();
       }
    }
 
    private static void renderExpandedPanel(
-      class_332 var0,
+      GuiGraphics var0,
       float var1,
       float var2,
       float var3,
@@ -1281,7 +1288,7 @@ public final class TopBar {
          int var27 = (int)Math.ceil(var1 + var3 - 2.0F);
          int var28 = (int)Math.ceil(var2 + var4 - 1.0F);
          if (var27 > var25 && var28 > var26) {
-            var0.method_44379(var25, var26, var27, var28);
+            var0.enableScissor(var25, var26, var27, var28);
             int var29 = var14 ? ThemeRenderer.getDividerColor() : 822073461;
             Gfx.rect(var0, var1 + var23, var2 + 0.5F, var24, Math.max(0.6F, 0.7F * var5), Col.alpha(var29, var16));
             float var30 = 7.6F * var5;
@@ -1437,13 +1444,13 @@ public final class TopBar {
                Icons.draw(var0, var59, var64 + var52 * 0.5F, var70 + var52 * 0.5F, var74, var72);
             }
 
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
 
    private static void drawKaraoke(
-      class_332 var0, Lyrics.Line var1, int var2, long var3, String var5, float var6, float var7, float var8, float var9, float var10, int var11
+      GuiGraphics var0, Lyrics.Line var1, int var2, long var3, String var5, float var6, float var7, float var8, float var9, float var10, int var11
    ) {
       List var16 = var1.words;
       int var17 = var16.size();
@@ -1502,7 +1509,7 @@ public final class TopBar {
             long var24;
             long var26;
             if (var2 + 1 < var18 && (var26 = ((Lyrics.Word)var16.get(var2 + 1)).start) > (var24 = ((Lyrics.Word)var16.get(var2)).start)) {
-               var31 = Math.min(var31, var26 - var24);
+               var31 = Math.min(var13, var26 - var24);
             }
 
             if (!(hlW <= 0.0F) && var31 > 180L) {
@@ -1573,9 +1580,9 @@ public final class TopBar {
       return cachedClockStr;
    }
 
-   private static void drawChips(class_332 var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, String var7, float var8) {
+   private static void drawChips(GuiGraphics var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, String var7, float var8) {
       if (!(var8 < 0.02F)) {
-         class_310 var13 = class_310.method_1551();
+         Minecraft var13 = Minecraft.getInstance();
          float var14 = var5 * 0.82F;
          float var15 = var3 + (var5 - var14) * 0.5F;
          float var16 = var15 + (var14 - var6) * 0.5F - 0.3F;
@@ -1595,7 +1602,7 @@ public final class TopBar {
          }
 
          float var29 = var2 + var4 + 10.0F;
-         if (var1.ping && var13.method_1562() != null && var13.field_1724 != null) {
+         if (var1.ping && var13.getConnection() != null && var13.player != null) {
             int var12 = LivePing.get(var13);
             int var11 = var12 <= 0 ? 0 : (var12 < 60 ? 4 : (var12 < 120 ? 3 : (var12 < 250 ? 2 : 1)));
             float var19 = var6 / 8.0F;
@@ -1641,7 +1648,7 @@ public final class TopBar {
          }
 
          if (var1.fps) {
-            int var28 = var13.method_47599();
+            int var28 = var13.getFps();
             if (var28 != cachedFps) {
                cachedFps = var28;
                cachedFpsStr = var28 + " fps";
@@ -1681,7 +1688,7 @@ public final class TopBar {
       cachedClippedArtist = "";
    }
 
-   private enum Phase {
+   private static enum Phase {
       TITLE,
       LYRICS,
       PAUSED,

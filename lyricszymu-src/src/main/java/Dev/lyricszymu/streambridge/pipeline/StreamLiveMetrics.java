@@ -200,21 +200,21 @@ public final class StreamLiveMetrics {
    public static String formatRupiah(long var0) {
       if (var0 <= 0L) {
          return "Rp 0";
-      }
+      } else {
+         String var2 = Long.toString(var0);
+         StringBuilder var3 = new StringBuilder(var2.length() + 6);
+         var3.append("Rp ");
+         int var4 = var2.length();
 
-      String var2 = Long.toString(var0);
-      StringBuilder var3 = new StringBuilder(var2.length() + 6);
-      var3.append("Rp ");
-      int var4 = var2.length();
-
-      for (int var5 = 0; var5 < var4; var5++) {
-         var3.append(var2.charAt(var5));
-         int var6 = var4 - 1 - var5;
-         if (var6 > 0 && var6 % 3 == 0) {
-            var3.append('.');
+         for (int var5 = 0; var5 < var4; var5++) {
+            var3.append(var2.charAt(var5));
+            int var6 = var4 - 1 - var5;
+            if (var6 > 0 && var6 % 3 == 0) {
+               var3.append('.');
+            }
          }
-      }
 
-      return var3.toString();
+         return var3.toString();
+      }
    }
 }

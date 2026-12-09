@@ -9,13 +9,13 @@ import Dev.lyricszymu.render.StreamHudRenderer;
 import Dev.lyricszymu.render.TopBar;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_2561;
-import net.minecraft.class_332;
-import net.minecraft.class_437;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 
-public class HudEditorScreen extends class_437 {
+public class HudEditorScreen extends Screen {
    private static final String HEADER_TEXT = "Tata letak lirik 2D  \u00b7  seret untuk memindahkan";
    private static final String HINT_TOP = "Geser dan atur ukurannya di sini";
    private static final String SAMPLE_LINE = "Baris berikutnya muncul di bawah";
@@ -33,7 +33,7 @@ public class HudEditorScreen extends class_437 {
    private static final int C_GOLD = -7542;
    private static final int C_ICE = -1116673;
    private static final int C_TEXT_MUTED = -6311215;
-   private final class_437 parent;
+   private final Screen parent;
    private int dragging;
    private double grabDx;
    private double grabDy;
@@ -47,24 +47,24 @@ public class HudEditorScreen extends class_437 {
    private float opacityPillHover;
    private static final String[] STREAM_LABELS = new String[]{"Chat Stream", "Alert Donasi", "Badge !sr"};
 
-   public HudEditorScreen(class_437 var1) {
-      super(class_2561.method_43471("lyricszymu.editor.title"));
+   public HudEditorScreen(Screen var1) {
+      super(Component.translatable("lyricszymu.editor.title"));
       this.parent = var1;
    }
 
-   protected void method_25426() {
+   protected void init() {
       UiSounds.play(UiSounds.OPEN, 1.15F);
    }
 
-   public boolean method_25421() {
+   public boolean isPauseScreen() {
       return false;
    }
 
-   public void method_25420(class_332 var1, int var2, int var3, float var4) {
+   public void renderBackground(GuiGraphics var1, int var2, int var3, float var4) {
    }
 
    private float dockW() {
-      return Math.min(this.field_22789 - 20.0F, 412.0F);
+      return Math.min(this.width - 20.0F, 412.0F);
    }
 
    private float dockH() {
@@ -72,11 +72,11 @@ public class HudEditorScreen extends class_437 {
    }
 
    private float dockX() {
-      return (this.field_22789 - this.dockW()) * 0.5F;
+      return (this.width - this.dockW()) * 0.5F;
    }
 
    private float dockY() {
-      return this.field_22790 - this.dockH() - 12.0F;
+      return this.height - this.dockH() - 12.0F;
    }
 
    private boolean inDock(double var1, double var3) {
@@ -108,14 +108,14 @@ public class HudEditorScreen extends class_437 {
       return Math.max(var1, Math.min(var2, var0));
    }
 
-   public void method_25394(class_332 var1, int var2, int var3, float var4) {
+   public void render(GuiGraphics var1, int var2, int var3, float var4) {
       Anim.frame();
       this.openT = Anim.approach(this.openT, 1.0F, 9.0F);
       float var5 = Anim.easeOutCubic(this.openT);
       LZConfig var6 = ConfigManager.get();
-      Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1677985552, var5));
-      float var7 = this.field_22789 * 0.5F;
-      float var8 = this.field_22790 * 0.5F;
+      Gfx.rect(var1, 0.0F, 0.0F, this.width, this.height, Col.alpha(1677985552, var5));
+      float var7 = this.width * 0.5F;
+      float var8 = this.height * 0.5F;
       boolean var9 = this.dragging != 0 && Math.abs(this.centerX(this.dragging) - var7) < 6.0F;
       boolean var10 = this.dragging != 0 && Math.abs(this.centerY(this.dragging) - var8) < 6.0F;
       this.guideX = Anim.approach(this.guideX, var9 ? 1.0F : 0.0F, 14.0F);
@@ -123,12 +123,12 @@ public class HudEditorScreen extends class_437 {
       int var11 = Col.alpha(Col.lerp(922746879, -9964072, this.guideX), var5);
       int var12 = Col.alpha(Col.lerp(922746879, -9964072, this.guideY), var5);
 
-      for (float var13 = 2.0F; var13 < this.field_22790; var13 += 8.0F) {
-         Gfx.rect(var1, var7 - 0.4F, var13, 0.8F, Math.min(4.0F, this.field_22790 - var13), var11);
+      for (float var13 = 2.0F; var13 < this.height; var13 += 8.0F) {
+         Gfx.rect(var1, var7 - 0.4F, var13, 0.8F, Math.min(4.0F, this.height - var13), var11);
       }
 
-      for (float var74 = 2.0F; var74 < this.field_22789; var74 += 8.0F) {
-         Gfx.rect(var1, var74, var8 - 0.4F, Math.min(4.0F, this.field_22789 - var74), 0.8F, var12);
+      for (float var74 = 2.0F; var74 < this.width; var74 += 8.0F) {
+         Gfx.rect(var1, var74, var8 - 0.4F, Math.min(4.0F, this.width - var74), 0.8F, var12);
       }
 
       ExtraHud.renderPreview(var1, var2, var3);
@@ -193,7 +193,7 @@ public class HudEditorScreen extends class_437 {
       );
       String var19 = "Opasitas Stream: " + Math.round(var6.streamHudOpacity * 100.0F) + "%";
       float var20 = Gfx.textWidth(var19, Ui.FB, 6.8F) + 18.0F;
-      float var21 = this.field_22789 - var20 - 8.0F;
+      float var21 = this.width - var20 - 8.0F;
       float var22 = 22.0F;
       boolean var23 = Ui.inside(var2, var3, var21, var22, var20, var76);
       this.opacityPillHover = Anim.approach(this.opacityPillHover, var23 ? 1.0F : 0.0F, 14.0F);
@@ -208,8 +208,8 @@ public class HudEditorScreen extends class_437 {
          6.8F,
          Col.alpha(Col.lerp(-2299905, var14, this.opacityPillHover * 0.65F), var5)
       );
-      float var24 = clamp(var6.screenLyricsX, 0.05F, 0.95F) * this.field_22789;
-      float var25 = clamp(var6.screenLyricsY, 0.05F, 0.95F) * this.field_22790;
+      float var24 = clamp(var6.screenLyricsX, 0.05F, 0.95F) * this.width;
+      float var25 = clamp(var6.screenLyricsY, 0.05F, 0.95F) * this.height;
       float var26 = this.lyrBoxW();
       float var27 = this.lyrBoxH();
       float var28 = var24 - var26 * 0.5F;
@@ -235,10 +235,10 @@ public class HudEditorScreen extends class_437 {
       int var44 = (int)Math.ceil(var37 + var41);
       int var45 = (int)Math.ceil(var34 + var32);
       if (var44 > var42 && var45 > var43) {
-         var1.method_44379(var42, var43, var44, var45);
+         var1.enableScissor(var42, var43, var44, var45);
          Gfx.text(var1, "Baris berikutnya muncul di bawah", Ui.FB, var37, var38, var35, Col.alpha(-7542, var5));
          Gfx.rect(var1, var37, var38 + var35 + 1.1F, var41, 1.1F, Col.alpha(-7542, var5 * 0.95F));
-         var1.method_44380();
+         var1.disableScissor();
       }
 
       Gfx.textCentered(var1, "Selesai", Ui.F, var24, var29 + var27 - 9.0F, 6.2F, Col.alpha(-6311215, var5));
@@ -299,7 +299,7 @@ public class HudEditorScreen extends class_437 {
       }
    }
 
-   private void drawCornerBrackets(class_332 var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
+   private void drawCornerBrackets(GuiGraphics var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
       Gfx.rect(var1, var2, var3, var6, var7, var8);
       Gfx.rect(var1, var2, var3, var7, var6, var8);
       Gfx.rect(var1, var2 + var4 - var6, var3, var6, var7, var8);
@@ -311,11 +311,11 @@ public class HudEditorScreen extends class_437 {
    }
 
    private float centerX(int var1) {
-      return var1 == 1 ? TopBar.lastX + TopBar.lastW * 0.5F : ConfigManager.get().screenLyricsX * this.field_22789;
+      return var1 == 1 ? TopBar.lastX + TopBar.lastW * 0.5F : ConfigManager.get().screenLyricsX * this.width;
    }
 
    private float centerY(int var1) {
-      return var1 == 1 ? TopBar.lastY + TopBar.lastH * 0.5F : ConfigManager.get().screenLyricsY * this.field_22790;
+      return var1 == 1 ? TopBar.lastY + TopBar.lastH * 0.5F : ConfigManager.get().screenLyricsY * this.height;
    }
 
    private void applyScaleFromMouse(double var1) {
@@ -325,9 +325,9 @@ public class HudEditorScreen extends class_437 {
       ConfigManager.get().lyricsScale = (float)(0.4 + var5 * 2.1);
    }
 
-   public boolean method_25402(class_11909 var1, boolean var2) {
-      double var3 = var1.comp_4798();
-      double var5 = var1.comp_4799();
+   public boolean mouseClicked(MouseButtonEvent var1, boolean var2) {
+      double var3 = var1.x();
+      double var5 = var1.y();
       LZConfig var7 = ConfigManager.get();
       if (this.inDock(var3, var5)) {
          float var17 = this.dockX() + 10.0F;
@@ -338,34 +338,34 @@ public class HudEditorScreen extends class_437 {
             this.applyScaleFromMouse(var3);
             UiSounds.play(UiSounds.SLIDER, 1.0F);
             return true;
-         }
+         } else {
+            float var21 = 6.0F;
+            float var22 = (var18 - var21 * 4.0F) / 5.0F;
+            float var23 = 18.0F;
+            float var24 = var19 + 30.0F;
 
-         float var21 = 6.0F;
-         float var22 = (var18 - var21 * 4.0F) / 5.0F;
-         float var23 = 18.0F;
-         float var24 = var19 + 30.0F;
+            for (int var15 = 0; var15 < 5; var15++) {
+               float var16 = var17 + var15 * (var22 + var21);
+               if (Ui.inside(var3, var5, var16, var24, var22, var23)) {
+                  if (var15 < 4) {
+                     var7.screenLyricsX = PRESET_X[var15];
+                     var7.screenLyricsY = PRESET_Y[var15];
+                     ConfigManager.save();
+                     UiSounds.play(UiSounds.CLICK, 1.05F + var15 * 0.04F);
+                  } else {
+                     this.onClose();
+                  }
 
-         for (int var15 = 0; var15 < 5; var15++) {
-            float var16 = var17 + var15 * (var22 + var21);
-            if (Ui.inside(var3, var5, var16, var24, var22, var23)) {
-               if (var15 < 4) {
-                  var7.screenLyricsX = PRESET_X[var15];
-                  var7.screenLyricsY = PRESET_Y[var15];
-                  ConfigManager.save();
-                  UiSounds.play(UiSounds.CLICK, 1.05F + var15 * 0.04F);
-               } else {
-                  this.method_25419();
+                  return true;
                }
-
-               return true;
             }
-         }
 
-         return true;
+            return true;
+         }
       } else {
          String var8 = "Opasitas Stream: " + Math.round(var7.streamHudOpacity * 100.0F) + "%";
          float var9 = Gfx.textWidth(var8, Ui.FB, 6.8F) + 18.0F;
-         float var10 = this.field_22789 - var9 - 8.0F;
+         float var10 = this.width - var9 - 8.0F;
          if (Ui.inside(var3, var5, var10, 22.0F, var9, 16.0F)) {
             float var20 = var7.streamHudOpacity + 0.1F;
             if (var20 > 1.02F) {
@@ -376,17 +376,17 @@ public class HudEditorScreen extends class_437 {
             ConfigManager.save();
             UiSounds.play(UiSounds.SLIDER, 1.08F);
             return true;
-         } else if (ExtraHud.press(var3, var5, var1.method_74245())) {
+         } else if (ExtraHud.press(var3, var5, var1.button())) {
             return true;
          } else if (Ui.inside(var3, var5, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH)) {
             this.dragging = 1;
-            this.grabDx = var3 - var7.topBarX * this.field_22789;
-            this.grabDy = var5 - var7.topBarY * this.field_22790;
+            this.grabDx = var3 - var7.topBarX * this.width;
+            this.grabDy = var5 - var7.topBarY * this.height;
             UiSounds.play(UiSounds.CLICK, 1.2F);
             return true;
          } else {
-            float var11 = clamp(var7.screenLyricsX, 0.05F, 0.95F) * this.field_22789;
-            float var12 = clamp(var7.screenLyricsY, 0.05F, 0.95F) * this.field_22790;
+            float var11 = clamp(var7.screenLyricsX, 0.05F, 0.95F) * this.width;
+            float var12 = clamp(var7.screenLyricsY, 0.05F, 0.95F) * this.height;
             float var13 = this.lyrBoxW();
             float var14 = this.lyrBoxH();
             if (Ui.inside(var3, var5, var11 - var13 * 0.5F, var12 - var14 * 0.5F, var13, var14)) {
@@ -399,8 +399,8 @@ public class HudEditorScreen extends class_437 {
                this.dragging = 2;
                this.grabDx = 0.0;
                this.grabDy = 0.0;
-               var7.screenLyricsX = (float)Math.max(0.05, Math.min(0.95, var3 / this.field_22789));
-               var7.screenLyricsY = (float)Math.max(0.05, Math.min(0.95, var5 / this.field_22790));
+               var7.screenLyricsX = (float)Math.max(0.05, Math.min(0.95, var3 / this.width));
+               var7.screenLyricsY = (float)Math.max(0.05, Math.min(0.95, var5 / this.height));
                UiSounds.play(UiSounds.CLICK, 1.15F);
                return true;
             }
@@ -408,86 +408,84 @@ public class HudEditorScreen extends class_437 {
       }
    }
 
-   public boolean method_25403(class_11909 var1, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
       if (this.dragging == 3) {
-         this.applyScaleFromMouse(var1.comp_4798());
+         this.applyScaleFromMouse(var1.x());
+         return true;
+      } else if (ExtraHud.drag(var1.x(), var1.y())) {
+         return true;
+      } else {
+         LZConfig var6 = ConfigManager.get();
+         double var7 = var1.x() - this.grabDx;
+         double var9 = var1.y() - this.grabDy;
+         if (this.dragging == 1) {
+            if (Math.abs(var7 - this.width * 0.5) < 6.0) {
+               var7 = this.width * 0.5;
+            }
+
+            var6.topBarX = (float)Math.max(0.0, Math.min(1.0, var7 / this.width));
+            var6.topBarY = (float)Math.max(0.0, Math.min(0.95, var9 / this.height));
+         } else if (this.dragging == 2) {
+            if (Math.abs(var7 - this.width * 0.5) < 6.0) {
+               var7 = this.width * 0.5;
+            }
+
+            if (Math.abs(var9 - this.height * 0.5) < 6.0) {
+               var9 = this.height * 0.5;
+            }
+
+            var6.screenLyricsX = (float)Math.max(0.05, Math.min(0.95, var7 / this.width));
+            var6.screenLyricsY = (float)Math.max(0.05, Math.min(0.95, var9 / this.height));
+         }
+
          return true;
       }
-
-      if (ExtraHud.drag(var1.comp_4798(), var1.comp_4799())) {
-         return true;
-      }
-
-      LZConfig var6 = ConfigManager.get();
-      double var7 = var1.comp_4798() - this.grabDx;
-      double var9 = var1.comp_4799() - this.grabDy;
-      if (this.dragging == 1) {
-         if (Math.abs(var7 - this.field_22789 * 0.5) < 6.0) {
-            var7 = this.field_22789 * 0.5;
-         }
-
-         var6.topBarX = (float)Math.max(0.0, Math.min(1.0, var7 / this.field_22789));
-         var6.topBarY = (float)Math.max(0.0, Math.min(0.95, var9 / this.field_22790));
-      } else if (this.dragging == 2) {
-         if (Math.abs(var7 - this.field_22789 * 0.5) < 6.0) {
-            var7 = this.field_22789 * 0.5;
-         }
-
-         if (Math.abs(var9 - this.field_22790 * 0.5) < 6.0) {
-            var9 = this.field_22790 * 0.5;
-         }
-
-         var6.screenLyricsX = (float)Math.max(0.05, Math.min(0.95, var7 / this.field_22789));
-         var6.screenLyricsY = (float)Math.max(0.05, Math.min(0.95, var9 / this.field_22790));
-      }
-
-      return true;
    }
 
-   public boolean method_25406(class_11909 var1) {
+   public boolean mouseReleased(MouseButtonEvent var1) {
       if (ExtraHud.release()) {
          return true;
-      }
+      } else {
+         if (this.dragging != 0) {
+            this.dragging = 0;
+            ConfigManager.save();
+            UiSounds.play(UiSounds.TOGGLE_ON, 1.0F);
+         }
 
-      if (this.dragging != 0) {
-         this.dragging = 0;
-         ConfigManager.save();
-         UiSounds.play(UiSounds.TOGGLE_ON, 1.0F);
+         return true;
       }
-
-      return true;
    }
 
-   public boolean method_25401(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
       if (ExtraHud.scroll(var1, var3, var7)) {
          UiSounds.play(UiSounds.SLIDER, 1.0F);
          return true;
-      }
-
-      LZConfig var9 = ConfigManager.get();
-      if (!this.inDock(var1, var3) && Ui.inside(var1, var3, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH)) {
-         var9.topBarScale = (float)Math.max(0.6, Math.min(1.8, var9.topBarScale + var7 * 0.05));
       } else {
-         var9.lyricsScale = (float)Math.max(0.4, Math.min(2.5, var9.lyricsScale + var7 * 0.05));
-      }
+         LZConfig var9 = ConfigManager.get();
+         if (!this.inDock(var1, var3) && Ui.inside(var1, var3, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH)) {
+            var9.topBarScale = (float)Math.max(0.6, Math.min(1.8, var9.topBarScale + var7 * 0.05));
+         } else {
+            var9.lyricsScale = (float)Math.max(0.4, Math.min(2.5, var9.lyricsScale + var7 * 0.05));
+         }
 
-      UiSounds.play(UiSounds.SLIDER, 1.0F);
-      ConfigManager.save();
-      return true;
+         UiSounds.play(UiSounds.SLIDER, 1.0F);
+         ConfigManager.save();
+         return true;
+      }
    }
 
-   public boolean method_25404(class_11908 var1) {
-      if (var1.comp_4795() != 256 && var1.comp_4795() != 257) {
-         return super.method_25404(var1);
+   public boolean keyPressed(KeyEvent var1) {
+      if (var1.key() != 256 && var1.key() != 257) {
+         return super.keyPressed(var1);
+      } else {
+         this.onClose();
+         return true;
       }
-
-      this.method_25419();
-      return true;
    }
 
-   public void method_25419() {
+   public void onClose() {
       ConfigManager.save();
       UiSounds.play(UiSounds.CLOSE, 1.1F);
-      this.field_22787.method_1507(this.parent instanceof LyricsZymuScreen ? new LyricsZymuScreen() : this.parent);
+      this.minecraft.setScreen((Screen)(this.parent instanceof LyricsZymuScreen ? new LyricsZymuScreen() : this.parent));
    }
 }

@@ -129,7 +129,9 @@ public final class SpotifyClient {
    }
 
    public static SpotifyClient.Status status() {
-      return switch (SpotifyWeb.state()) {
+      String var0 = SpotifyWeb.state();
+
+      return switch (var0) {
          case "on" -> SpotifyClient.Status.CONNECTED;
          case "waiting" -> SpotifyClient.Status.WAITING_LOGIN;
          case "error" -> SpotifyClient.Status.ERROR;
@@ -203,7 +205,7 @@ public final class SpotifyClient {
       }
    }
 
-   public enum Cmd {
+   public static enum Cmd {
       NEXT,
       PREVIOUS,
       PLAYPAUSE;
@@ -212,7 +214,7 @@ public final class SpotifyClient {
    public record Played(String title, String artist, long at) {
    }
 
-   public enum Status {
+   public static enum Status {
       NOT_CONFIGURED,
       DISCONNECTED,
       WAITING_LOGIN,

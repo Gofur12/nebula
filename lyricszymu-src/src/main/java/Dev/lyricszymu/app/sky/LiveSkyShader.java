@@ -6,37 +6,37 @@ import Dev.lyricszymu.app.config.Storage;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderPipeline.Snippet;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat.class_5596;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
-import net.minecraft.class_1011;
-import net.minecraft.class_1043;
-import net.minecraft.class_10789;
-import net.minecraft.class_12247;
-import net.minecraft.class_1921;
-import net.minecraft.class_290;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 public final class LiveSkyShader {
-   private static final class_2960 TEX = class_2960.method_60655("lyricszymu", "live_sky_params");
+   private static final Identifier TEX = Identifier.fromNamespaceAndPath("lyricszymu", "live_sky_params");
    private static final RenderPipeline PIPE = RenderPipeline.builder(new Snippet[0])
-      .withLocation(class_2960.method_60655("lyricszymu", "pipeline/live_sky"))
-      .withUniform("DynamicTransforms", class_10789.field_60031)
-      .withUniform("Projection", class_10789.field_60031)
-      .withVertexShader(class_2960.method_60655("lyricszymu", "core/live_sky"))
-      .withFragmentShader(class_2960.method_60655("lyricszymu", "core/live_sky"))
+      .withLocation(Identifier.fromNamespaceAndPath("lyricszymu", "pipeline/live_sky"))
+      .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
+      .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+      .withVertexShader(Identifier.fromNamespaceAndPath("lyricszymu", "core/live_sky"))
+      .withFragmentShader(Identifier.fromNamespaceAndPath("lyricszymu", "core/live_sky"))
       .withSampler("Sampler0")
       .withBlend(BlendFunction.TRANSLUCENT)
       .withDepthWrite(false)
       .withCull(false)
-      .withVertexFormat(class_290.field_1575, class_5596.field_27382)
+      .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, Mode.QUADS)
       .build();
-   private static class_1921 type;
-   private static class_1043 tex;
+   private static RenderType type;
+   private static DynamicTexture tex;
    private static int state = 0;
    private static final int[] last = new int[16];
    private static final int[] next = new int[16];
@@ -49,28 +49,28 @@ public final class LiveSkyShader {
    public static boolean ready() {
       if (state != 0) {
          return state > 0;
-      }
+      } else {
+         try {
+            if (!RenderSystem.getDevice().precompilePipeline(PIPE).isValid()) {
+               Core.LOG.warn("Himmel-Shader laesst sich nicht kompilieren - nehme den alten Himmel");
+               state = -1;
+               return false;
+            }
 
-      try {
-         if (!RenderSystem.getDevice().precompilePipeline(PIPE).isValid()) {
-            Core.LOG.warn("Himmel-Shader laesst sich nicht kompilieren - nehme den alten Himmel");
+            NativeImage var0 = new NativeImage(16, 1, false);
+            tex = new DynamicTexture(() -> "lyricszymu_live_sky", var0);
+            Minecraft.getInstance().getTextureManager().register(TEX, tex);
+            type = RenderType.create("lyricszymu_live_sky", RenderSetup.builder(PIPE).withTexture("Sampler0", TEX).createRenderSetup());
+            state = 1;
+            Core.LOG.info("Himmel-Shader aktiv");
+         } catch (Throwable var1) {
+            Core.LOG.warn("Himmel-Shader nicht verfuegbar - nehme den alten Himmel", var1);
             state = -1;
-            return false;
          }
 
-         class_1011 var0 = new class_1011(16, 1, false);
-         tex = new class_1043(() -> "lyricszymu_live_sky", var0);
-         class_310.method_1551().method_1531().method_4616(TEX, tex);
-         type = class_1921.method_75940("lyricszymu_live_sky", class_12247.method_75927(PIPE).method_75934("Sampler0", TEX).method_75938());
-         state = 1;
-         Core.LOG.info("Himmel-Shader aktiv");
-      } catch (Throwable var1) {
-         Core.LOG.warn("Himmel-Shader nicht verfuegbar - nehme den alten Himmel", var1);
-         state = -1;
+         status(state > 0 ? "aktiv" : "aus (alter Himmel)");
+         return state > 0;
       }
-
-      status(state > 0 ? "aktiv" : "aus (alter Himmel)");
-      return state > 0;
    }
 
    private static void status(String var0) {
@@ -93,7 +93,7 @@ public final class LiveSkyShader {
       status("Fehler beim Zeichnen: " + var0);
    }
 
-   public static class_1921 type() {
+   public static RenderType type() {
       return type;
    }
 
@@ -142,12 +142,12 @@ public final class LiveSkyShader {
             last[var15] = next[var15];
             var17 = true;
             int var16 = next[var15];
-            tex.method_4525().method_61941(var15, 0, (var16 & 0xFF) << 24 | var16 >>> 8);
+            tex.getPixels().setPixel(var15, 0, (var16 & 0xFF) << 24 | var16 >>> 8);
          }
       }
 
       if (var17) {
-         tex.method_4524();
+         tex.upload();
       }
    }
 

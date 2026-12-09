@@ -45,13 +45,13 @@ import java.util.Locale;
 import java.util.Map.Entry;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
-import net.minecraft.class_156;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_315;
-import net.minecraft.class_332;
-import net.minecraft.class_4063;
-import net.minecraft.class_4066;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.util.Util;
 
 final class Pages {
    private static int skyPage;
@@ -173,10 +173,10 @@ final class Pages {
                (var0x, var2x, var4, var5, var6, var7) -> {
                   if (!Ui.inside(var0x, var2x, var4, var5, var6, var7)) {
                      return false;
+                  } else {
+                     NowPlaying.click(var0x, var2x);
+                     return true;
                   }
-
-                  NowPlaying.click(var0x, var2x);
-                  return true;
                }
             )
          );
@@ -191,7 +191,7 @@ final class Pages {
                   () -> Ui.tr("lyricszymu.button.open"),
                   "music",
                   true,
-                  () -> class_310.method_1551().method_1507(new PlayerScreen())
+                  () -> Minecraft.getInstance().setScreen(new PlayerScreen())
                )
             )
       );
@@ -279,7 +279,7 @@ final class Pages {
                () -> Ui.tr("lyricszymu.button.open"),
                "move",
                true,
-               () -> class_310.method_1551().method_1507(new HudEditorScreen(var1))
+               () -> Minecraft.getInstance().setScreen(new HudEditorScreen(var1))
             )
          )
          .add(new Ui.Slider("lyricszymu.opt.scale", 0.4, 2.5, 0.05, () -> c().lyricsScale, var0x -> c().lyricsScale = (float)var0x, Pages::mult));
@@ -540,7 +540,7 @@ final class Pages {
          c().customTheme = true;
       }, var0x -> Math.round(var0x) + "\u00b0") {
          @Override
-         public void render(class_332 var1x, float var2x, float var3x, double var4x, double var6, float var8) {
+         public void render(GuiGraphics var1x, float var2x, float var3x, double var4x, double var6, float var8) {
             super.render(var1x, var2x, var3x, var4x, var6, var8);
             Gfx.circle(
                var1x, var2x + this.x + Gfx.textWidth(Ui.tr(this.label), Ui.FB, 8.4F) + 10.0F, var3x + this.y + 9.5F, 3.6F, Col.alpha(var1.getAsInt(), var8)
@@ -822,7 +822,7 @@ final class Pages {
             .add(
                new Ui.Button(
                   "lyricszymu.ui.style.deathtest", "lyricszymu.ui.style.deathtest.sub", () -> Ui.tr("lyricszymu.ui.style.deathtest"), "play", true, () -> {
-                     class_310.method_1551().method_1507(null);
+                     Minecraft.getInstance().setScreen(null);
                      DeathFx.test();
                   }
                )
@@ -908,7 +908,7 @@ final class Pages {
                () -> Ui.tr("lyricszymu.button.open"),
                "move",
                true,
-               () -> class_310.method_1551().method_1507(new HudEditorScreen(var1))
+               () -> Minecraft.getInstance().setScreen(new HudEditorScreen(var1))
             )
          );
       var0.add(var3);
@@ -1017,7 +1017,9 @@ final class Pages {
                      : Ui.tr("lyricszymu.spotify.redirect", "http://127.0.0.1:8789/callback");
                },
                () -> {
-                  return switch (SpotifyWeb.state()) {
+                  String var0x = SpotifyWeb.state();
+
+                  return switch (var0x) {
                      case "on" -> -11870592;
                      case "waiting" -> -11414;
                      case "error" -> -495247;
@@ -1033,7 +1035,7 @@ final class Pages {
                () -> Ui.tr("lyricszymu.button.open"),
                "music",
                false,
-               () -> class_156.method_668().method_670("https://developer.spotify.com/dashboard")
+               () -> Util.method_668().method_670("https://developer.spotify.com/dashboard")
             )
          )
          .add(
@@ -1044,7 +1046,7 @@ final class Pages {
                "copy",
                false,
                () -> {
-                  class_310.method_1551().field_1774.method_1455("http://127.0.0.1:8789/callback");
+                  Minecraft.getInstance().keyboardHandler.setClipboard("http://127.0.0.1:8789/callback");
                   note("lyricszymu.opt.spotify_copied");
                }
             )
@@ -1179,12 +1181,12 @@ final class Pages {
                   (var0x, var2, var4, var5, var6, var7) -> {
                      if (!Ui.inside(var0x, var2, var4, var5, var6, var7)) {
                         return false;
+                     } else {
+                        c().extraHubUiFrame = c().extraHubFrame().next();
+                        ConfigManager.save();
+                        UiSounds.play(UiSounds.CLICK, 1.05F);
+                        return true;
                      }
-
-                     c().extraHubUiFrame = c().extraHubFrame().next();
-                     ConfigManager.save();
-                     UiSounds.play(UiSounds.CLICK, 1.05F);
-                     return true;
                   }
                )
             )
@@ -1202,7 +1204,7 @@ final class Pages {
                   () -> Ui.tr("lyricszymu.button.open"),
                   "move",
                   true,
-                  () -> class_310.method_1551().method_1507(new HudEditorScreen(var1))
+                  () -> Minecraft.getInstance().setScreen(new HudEditorScreen(var1))
                )
             )
             .add(new Ui.Button("lyricszymu.opt.hud_reset", null, () -> Ui.tr("lyricszymu.button.reset"), "refresh", false, () -> {
@@ -1297,7 +1299,7 @@ final class Pages {
                   () -> Ui.tr("lyricszymu.button.open"),
                   "move",
                   true,
-                  () -> class_310.method_1551().method_1507(new HudEditorScreen(var1))
+                  () -> Minecraft.getInstance().setScreen(new HudEditorScreen(var1))
                )
             )
             .add(new Ui.Button("lyricszymu.opt.hud_reset", null, () -> Ui.tr("lyricszymu.button.reset"), "refresh", false, () -> {
@@ -1454,7 +1456,7 @@ final class Pages {
                   () -> Ui.tr("lyricszymu.button.open"),
                   "stream",
                   true,
-                  () -> class_310.method_1551().method_1507(new StreamBridgeScreen(var1))
+                  () -> Minecraft.getInstance().setScreen(new StreamBridgeScreen(var1))
                )
             )
       );
@@ -1566,12 +1568,12 @@ final class Pages {
                   (var0x, var2x, var4, var5, var6, var7) -> {
                      if (!Ui.inside(var0x, var2x, var4, var5, var6, var7)) {
                         return false;
+                     } else {
+                        c().streamUiFrame = c().streamFrame().next();
+                        ConfigManager.save();
+                        UiSounds.play(UiSounds.CLICK, 1.05F);
+                        return true;
                      }
-
-                     c().streamUiFrame = c().streamFrame().next();
-                     ConfigManager.save();
-                     UiSounds.play(UiSounds.CLICK, 1.05F);
-                     return true;
                   }
                )
             )
@@ -1650,7 +1652,7 @@ final class Pages {
                   () -> Ui.tr("lyricszymu.button.open"),
                   "move",
                   false,
-                  () -> class_310.method_1551().method_1507(new HudEditorScreen(var1))
+                  () -> Minecraft.getInstance().setScreen(new HudEditorScreen(var1))
                )
             )
       );
@@ -1721,7 +1723,7 @@ final class Pages {
             .add(
                new Ui.Button(
                   "lyricszymu.opt.paste_profile", "lyricszymu.opt.paste_profile.desc", () -> Ui.tr("lyricszymu.button.paste"), "paste", false, () -> {
-                     String var1x = ConfigManager.importCode(class_310.method_1551().field_1774.method_1460());
+                     String var1x = ConfigManager.importCode(Minecraft.getInstance().keyboardHandler.getClipboard());
                      if (var1x == null) {
                         pasteStatus = Ui.tr("lyricszymu.profile.paste_bad");
                         UiSounds.play(UiSounds.TOGGLE_OFF, 0.8F);
@@ -1767,7 +1769,7 @@ final class Pages {
                new Ui.Button("lyricszymu.opt.copy_profile", "lyricszymu.opt.copy_profile.desc", () -> Ui.tr("lyricszymu.button.copy"), "copy", false, () -> {
                   String var2x = c().profiles.get(var5[0]);
                   if (var2x != null) {
-                     class_310.method_1551().field_1774.method_1455(ConfigManager.exportCode(var2x));
+                     Minecraft.getInstance().keyboardHandler.setClipboard(ConfigManager.exportCode(var2x));
                      pasteStatus = Ui.tr("lyricszymu.profile.copied", var5[0]);
                      var1.rebuildSoon();
                   }
@@ -1936,27 +1938,27 @@ final class Pages {
             .add(new Ui.Toggle("lyricszymu.perf.boost", "lyricszymu.perf.boost.desc", () -> c().fpsBoost, FpsBoost::apply))
             .add(new Ui.Toggle("lyricszymu.perf.ultra", "lyricszymu.perf.ultra.desc", () -> c().ultraPerf, var0x -> c().ultraPerf = var0x))
       );
-      class_315 var4 = class_310.method_1551().field_1690;
+      Options var4 = Minecraft.getInstance().options;
       var0.add(new Ui.Section("lyricszymu.section.perf_game"));
       var0.add(
          new Ui.Card()
-            .add(new Ui.Slider("lyricszymu.perf.render_distance", 2.0, 32.0, 1.0, () -> ((Integer)var4.method_42503().method_41753()).intValue(), var1x -> {
-               var4.method_42503().method_41748((int)Math.round(var1x));
-               var4.method_1640();
+            .add(new Ui.Slider("lyricszymu.perf.render_distance", 2.0, 32.0, 1.0, () -> ((Integer)var4.renderDistance().get()).intValue(), var1x -> {
+               var4.renderDistance().set((int)Math.round(var1x));
+               var4.save();
             }, var0x -> Math.round(var0x) + " " + Ui.tr("lyricszymu.perf.chunks")))
-            .add(new Ui.Slider("lyricszymu.perf.max_fps", 30.0, 260.0, 10.0, () -> ((Integer)var4.method_42524().method_41753()).intValue(), var1x -> {
-               var4.method_42524().method_41748((int)Math.round(var1x));
-               var4.method_1640();
+            .add(new Ui.Slider("lyricszymu.perf.max_fps", 30.0, 260.0, 10.0, () -> ((Integer)var4.framerateLimit().get()).intValue(), var1x -> {
+               var4.framerateLimit().set((int)Math.round(var1x));
+               var4.save();
             }, var0x -> var0x >= 260.0 ? Ui.tr("lyricszymu.perf.unlimited") : Math.round(var0x) + " FPS"))
             .add(
                new Ui.Choice(
                   "lyricszymu.perf.clouds",
                   null,
                   new String[]{"lyricszymu.perf.off", "lyricszymu.perf.fast", "lyricszymu.perf.fancy"},
-                  () -> ((class_4063)var4.method_42528().method_41753()).ordinal(),
+                  () -> ((CloudStatus)var4.cloudStatus().get()).ordinal(),
                   var1x -> {
-                     var4.method_42528().method_41748(class_4063.values()[var1x]);
-                     var4.method_1640();
+                     var4.cloudStatus().set(CloudStatus.values()[var1x]);
+                     var4.save();
                   }
                )
             )
@@ -1965,20 +1967,20 @@ final class Pages {
                   "lyricszymu.perf.particles",
                   null,
                   new String[]{"lyricszymu.perf.all", "lyricszymu.perf.decreased", "lyricszymu.perf.minimal"},
-                  () -> ((class_4066)var4.method_42475().method_41753()).ordinal(),
+                  () -> ((ParticleStatus)var4.particles().get()).ordinal(),
                   var1x -> {
-                     var4.method_42475().method_41748(class_4066.values()[var1x]);
-                     var4.method_1640();
+                     var4.particles().set(ParticleStatus.values()[var1x]);
+                     var4.save();
                   }
                )
             )
-            .add(new Ui.Toggle("lyricszymu.perf.shadows", null, () -> (Boolean)var4.method_42435().method_41753(), var1x -> {
-               var4.method_42435().method_41748(var1x);
-               var4.method_1640();
+            .add(new Ui.Toggle("lyricszymu.perf.shadows", null, () -> (Boolean)var4.entityShadows().get(), var1x -> {
+               var4.entityShadows().set(var1x);
+               var4.save();
             }))
-            .add(new Ui.Toggle("lyricszymu.perf.vsync", "lyricszymu.perf.vsync.desc", () -> (Boolean)var4.method_42433().method_41753(), var1x -> {
-               var4.method_42433().method_41748(var1x);
-               var4.method_1640();
+            .add(new Ui.Toggle("lyricszymu.perf.vsync", "lyricszymu.perf.vsync.desc", () -> (Boolean)var4.enableVsync().get(), var1x -> {
+               var4.enableVsync().set(var1x);
+               var4.save();
             }))
       );
       var0.add(new Ui.Section("lyricszymu.section.perf_effects"));
@@ -2017,9 +2019,9 @@ final class Pages {
    }
 
    private static void note(String var0) {
-      class_310 var1 = class_310.method_1551();
-      if (var1.field_1705 != null) {
-         var1.field_1705.method_1758(class_2561.method_43470(Ui.tr(var0)), false);
+      Minecraft var1 = Minecraft.getInstance();
+      if (var1.gui != null) {
+         var1.gui.setOverlayMessage(Component.literal(Ui.tr(var0)), false);
       }
    }
 
@@ -2807,43 +2809,41 @@ final class Pages {
          (var3x, var5, var7, var8, var9, var10) -> {
             if (!Ui.inside(var3x, var5, var7, var8, var9, var10)) {
                return false;
-            }
-
-            int var11 = styleToChoice(c().lyricsStyle);
-            String var12 = Ui.tr(STYLE_KEYS[var11]);
-            float var13 = 16.0F;
-            float var14 = 17.0F;
-            float var15 = Math.max(78.0F, Math.min(116.0F, Gfx.textWidth(var12, Ui.FB, 7.1F) + 14.0F));
-            float var16 = var14 * 2.0F + var15 + 4.0F;
-            float var17 = var7 + var9 - var16 - 2.0F;
-            float var18 = var8 + 3.0F;
-            if (Ui.inside(var3x, var5, var17, var18 - 2.0F, var14, var13 + 4.0F)) {
-               applyLyricsStyle(Math.floorMod(var11 - 1, STYLE_KEYS.length), var0);
-               return true;
-            }
-
-            if (Ui.inside(var3x, var5, var17 + var14, var18 - 2.0F, var15 + 4.0F + var14, var13 + 4.0F)) {
-               applyLyricsStyle(Math.floorMod(var11 + 1, STYLE_KEYS.length), var0);
-               return true;
-            }
-
-            float var19 = var8 + var2;
-            float var20 = (var9 - 4.0F - 10.0F) / 3.0F;
-
-            for (int var21 = 0; var21 < STYLE_KEYS.length; var21++) {
-               int var22 = var21 % 3;
-               int var23 = var21 / 3;
-               boolean var24 = var23 == var3 - 1 && STYLE_KEYS.length % 3 == 1 && var21 == STYLE_KEYS.length - 1;
-               float var25 = var24 ? Math.min(var9 - 4.0F, var20 * 1.48F) : var20;
-               float var26 = var24 ? var7 + (var9 - var25) * 0.5F : var7 + 2.0F + var22 * (var20 + 5.0F);
-               float var27 = var19 + var23 * 25.0F;
-               if (Ui.inside(var3x, var5, var26, var27, var25, 20.0F)) {
-                  applyLyricsStyle(var21, var0);
+            } else {
+               int var11 = styleToChoice(c().lyricsStyle);
+               String var12 = Ui.tr(STYLE_KEYS[var11]);
+               float var13 = 16.0F;
+               float var14 = 17.0F;
+               float var15 = Math.max(78.0F, Math.min(116.0F, Gfx.textWidth(var12, Ui.FB, 7.1F) + 14.0F));
+               float var16 = var14 * 2.0F + var15 + 4.0F;
+               float var17 = var7 + var9 - var16 - 2.0F;
+               float var18 = var8 + 3.0F;
+               if (Ui.inside(var3x, var5, var17, var18 - 2.0F, var14, var13 + 4.0F)) {
+                  applyLyricsStyle(Math.floorMod(var11 - 1, STYLE_KEYS.length), var0);
                   return true;
+               } else if (Ui.inside(var3x, var5, var17 + var14, var18 - 2.0F, var15 + 4.0F + var14, var13 + 4.0F)) {
+                  applyLyricsStyle(Math.floorMod(var11 + 1, STYLE_KEYS.length), var0);
+                  return true;
+               } else {
+                  float var19 = var8 + var2;
+                  float var20 = (var9 - 4.0F - 10.0F) / 3.0F;
+
+                  for (int var21 = 0; var21 < STYLE_KEYS.length; var21++) {
+                     int var22 = var21 % 3;
+                     int var23 = var21 / 3;
+                     boolean var24 = var23 == var3 - 1 && STYLE_KEYS.length % 3 == 1 && var21 == STYLE_KEYS.length - 1;
+                     float var25 = var24 ? Math.min(var9 - 4.0F, var20 * 1.48F) : var20;
+                     float var26 = var24 ? var7 + (var9 - var25) * 0.5F : var7 + 2.0F + var22 * (var20 + 5.0F);
+                     float var27 = var19 + var23 * 25.0F;
+                     if (Ui.inside(var3x, var5, var26, var27, var25, 20.0F)) {
+                        applyLyricsStyle(var21, var0);
+                        return true;
+                     }
+                  }
+
+                  return false;
                }
             }
-
-            return false;
          }
       );
    }

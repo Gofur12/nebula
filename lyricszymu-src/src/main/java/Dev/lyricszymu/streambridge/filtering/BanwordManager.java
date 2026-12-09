@@ -52,50 +52,50 @@ public final class BanwordManager {
    public synchronized boolean addBanword(String var1) {
       if (var1 == null) {
          return false;
-      }
+      } else {
+         String var2 = var1.trim().toLowerCase(Locale.ROOT);
+         if (var2.isEmpty()) {
+            return false;
+         } else {
+            LZConfig var3 = ConfigManager.get();
+            if (var3 != null) {
+               if (var3.streamBanwords == null) {
+                  var3.streamBanwords = new ArrayList<>();
+               }
 
-      String var2 = var1.trim().toLowerCase(Locale.ROOT);
-      if (var2.isEmpty()) {
-         return false;
-      }
+               for (String var5 : var3.streamBanwords) {
+                  if (var5 != null && var5.trim().equalsIgnoreCase(var2)) {
+                     return false;
+                  }
+               }
 
-      LZConfig var3 = ConfigManager.get();
-      if (var3 != null) {
-         if (var3.streamBanwords == null) {
-            var3.streamBanwords = new ArrayList<>();
-         }
-
-         for (String var5 : var3.streamBanwords) {
-            if (var5 != null && var5.trim().equalsIgnoreCase(var2)) {
-               return false;
+               var3.streamBanwords.add(var2);
+               ConfigManager.save();
             }
+
+            this.reloadFromConfig();
+            return true;
          }
-
-         var3.streamBanwords.add(var2);
-         ConfigManager.save();
       }
-
-      this.reloadFromConfig();
-      return true;
    }
 
    public synchronized boolean removeBanword(String var1) {
       if (var1 == null) {
          return false;
-      }
-
-      String var2 = var1.trim().toLowerCase(Locale.ROOT);
-      LZConfig var3 = ConfigManager.get();
-      boolean var4 = false;
-      if (var3 != null && var3.streamBanwords != null) {
-         var4 = var3.streamBanwords.removeIf(var1x -> var1x != null && var1x.trim().equalsIgnoreCase(var2));
-         if (var4) {
-            ConfigManager.save();
+      } else {
+         String var2 = var1.trim().toLowerCase(Locale.ROOT);
+         LZConfig var3 = ConfigManager.get();
+         boolean var4 = false;
+         if (var3 != null && var3.streamBanwords != null) {
+            var4 = var3.streamBanwords.removeIf(var1x -> var1x != null && var1x.trim().equalsIgnoreCase(var2));
+            if (var4) {
+               ConfigManager.save();
+            }
          }
-      }
 
-      this.reloadFromConfig();
-      return var4;
+         this.reloadFromConfig();
+         return var4;
+      }
    }
 
    public synchronized void clearBanwords() {
@@ -118,17 +118,17 @@ public final class BanwordManager {
          List var2 = this.compiledPatterns;
          if (var2.isEmpty()) {
             return false;
-         }
+         } else {
+            int var3 = 0;
 
-         int var3 = 0;
-
-         for (int var4 = var2.size(); var3 < var4; var3++) {
-            if (((Pattern)var2.get(var3)).matcher(var1).find()) {
-               return true;
+            for (int var4 = var2.size(); var3 < var4; var3++) {
+               if (((Pattern)var2.get(var3)).matcher(var1).find()) {
+                  return true;
+               }
             }
-         }
 
-         return false;
+            return false;
+         }
       } else {
          return false;
       }
@@ -139,42 +139,42 @@ public final class BanwordManager {
          List var2 = this.compiledPatterns;
          if (var2.isEmpty()) {
             return BanwordManager.FilterResult.pass(var1);
-         }
+         } else {
+            LZConfig var3 = ConfigManager.get();
+            boolean var4 = var3 != null && var3.streamFilterBlockWholeMessage;
+            String var5 = var1;
+            boolean var6 = false;
+            int var7 = 0;
 
-         LZConfig var3 = ConfigManager.get();
-         boolean var4 = var3 != null && var3.streamFilterBlockWholeMessage;
-         String var5 = var1;
-         boolean var6 = false;
-         int var7 = 0;
-
-         for (int var8 = var2.size(); var7 < var8; var7++) {
-            Matcher var9 = ((Pattern)var2.get(var7)).matcher(var5);
-            if (var9.find()) {
-               var6 = true;
-               if (var4) {
-                  return BanwordManager.FilterResult.dropped();
-               }
-
-               StringBuilder var10 = new StringBuilder(var5.length());
-               int var11 = 0;
-
-               do {
-                  var10.append(var5, var11, var9.start());
-                  int var12 = Math.max(3, var9.end() - var9.start());
-
-                  for (int var13 = 0; var13 < var12; var13++) {
-                     var10.append('*');
+            for (int var8 = var2.size(); var7 < var8; var7++) {
+               Matcher var9 = ((Pattern)var2.get(var7)).matcher(var5);
+               if (var9.find()) {
+                  var6 = true;
+                  if (var4) {
+                     return BanwordManager.FilterResult.dropped();
                   }
 
-                  var11 = var9.end();
-               } while (var9.find());
+                  StringBuilder var10 = new StringBuilder(var5.length());
+                  int var11 = 0;
 
-               var10.append(var5, var11, var5.length());
-               var5 = var10.toString();
+                  do {
+                     var10.append(var5, var11, var9.start());
+                     int var12 = Math.max(3, var9.end() - var9.start());
+
+                     for (int var13 = 0; var13 < var12; var13++) {
+                        var10.append('*');
+                     }
+
+                     var11 = var9.end();
+                  } while (var9.find());
+
+                  var10.append(var5, var11, var5.length());
+                  var5 = var10.toString();
+               }
             }
-         }
 
-         return var6 ? BanwordManager.FilterResult.masked(var5) : BanwordManager.FilterResult.pass(var1);
+            return var6 ? BanwordManager.FilterResult.masked(var5) : BanwordManager.FilterResult.pass(var1);
+         }
       } else {
          return BanwordManager.FilterResult.pass("");
       }

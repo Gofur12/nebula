@@ -28,25 +28,25 @@ public final class ZymuKeyValidator {
    public static String extractTiktokTargetUsername(String var0) {
       if (var0 == null) {
          return "";
-      }
+      } else {
+         String var1 = var0.trim();
+         if (var1.isEmpty()) {
+            return "";
+         } else {
+            Matcher var2 = HANDLE_URL_PATTERN.matcher(var1);
+            if (var2.find()) {
+               return normalizeTiktokUsername(var2.group(1));
+            } else {
+               String var3 = var1;
+               int var4 = var1.indexOf(47);
+               if (var4 > 0 && !var1.startsWith("http://") && !var1.startsWith("https://") && !var1.startsWith("ws://") && !var1.startsWith("wss://")) {
+                  var3 = var1.substring(0, var4);
+               }
 
-      String var1 = var0.trim();
-      if (var1.isEmpty()) {
-         return "";
+               return normalizeTiktokUsername(var3);
+            }
+         }
       }
-
-      Matcher var2 = HANDLE_URL_PATTERN.matcher(var1);
-      if (var2.find()) {
-         return normalizeTiktokUsername(var2.group(1));
-      }
-
-      String var3 = var1;
-      int var4 = var3.indexOf(47);
-      if (var4 > 0 && !var3.startsWith("http://") && !var3.startsWith("https://") && !var3.startsWith("ws://") && !var3.startsWith("wss://")) {
-         var3 = var3.substring(0, var4);
-      }
-
-      return normalizeTiktokUsername(var3);
    }
 
    public static String normalizeKeyInput(String var0) {
@@ -77,10 +77,10 @@ public final class ZymuKeyValidator {
       LZConfig var1 = ConfigManager.get();
       if (var1 == null) {
          return false;
+      } else {
+         String var2 = extractTiktokTargetUsername(var0);
+         return var2.isEmpty() ? false : validate(var2, var1.zymuKey);
       }
-
-      String var2 = extractTiktokTargetUsername(var0);
-      return var2.isEmpty() ? false : validate(var2, var1.zymuKey);
    }
 
    public static boolean isValidForCurrentConfig() {

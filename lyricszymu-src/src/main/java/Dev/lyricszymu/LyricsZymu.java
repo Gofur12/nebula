@@ -1,6 +1,6 @@
 package Dev.lyricszymu;
 
-import net.minecraft.class_2960;
+import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,7 +16,7 @@ public final class LyricsZymu {
    private LyricsZymu() {
    }
 
-   public static class_2960 id(String var0) {
-      return class_2960.method_60655("lyricszymu", var0);
+   public static Identifier id(String var0) {
+      return Identifier.fromNamespaceAndPath("lyricszymu", var0);
    }
 }

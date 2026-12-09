@@ -25,33 +25,31 @@ public final class WinSmtcBackend implements MediaBackend {
    private boolean ensureManager() {
       if (this.manager != null) {
          return true;
-      }
-
-      if (this.failed) {
+      } else if (this.failed) {
          return false;
-      }
-
-      try {
-         Com.init();
-         Pointer var1 = Com.activationFactory("Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager", IID_MANAGER_STATICS);
-         if (var1 == null) {
-            this.failed = true;
-            return false;
-         } else {
-            Pointer var2 = Com.outPtr(var1, 6);
-            Com.release(var1);
-            this.manager = Com.await(var2, 5000L);
-            if (this.manager == null) {
+      } else {
+         try {
+            Com.init();
+            Pointer var1 = Com.activationFactory("Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager", IID_MANAGER_STATICS);
+            if (var1 == null) {
                this.failed = true;
                return false;
             } else {
-               return true;
+               Pointer var2 = Com.outPtr(var1, 6);
+               Com.release(var1);
+               this.manager = Com.await(var2, 5000L);
+               if (this.manager == null) {
+                  this.failed = true;
+                  return false;
+               } else {
+                  return true;
+               }
             }
+         } catch (Throwable var3) {
+            LyricsZymu.LOG.warn("Windows media controls unavailable", var3);
+            this.failed = true;
+            return false;
          }
-      } catch (Throwable var3) {
-         LyricsZymu.LOG.warn("Windows media controls unavailable", var3);
-         this.failed = true;
-         return false;
       }
    }
 
@@ -86,15 +84,15 @@ public final class WinSmtcBackend implements MediaBackend {
    private boolean matches(LZConfig.Source var1, String var2) {
       if (var1 == null) {
          return true;
+      } else {
+         return switch (var1) {
+            case SPOTIFY -> isSpotify(var2);
+            case YOUTUBE -> isBrowser(var2) || var2.toLowerCase(Locale.ROOT).contains("youtube") && !isYtMusic(var2);
+            case YTMUSIC -> isYtMusic(var2) || isBrowser(var2);
+            case SOUNDCLOUD -> isBrowser(var2);
+            case ANY -> true;
+         };
       }
-
-      return switch (var1) {
-         case SPOTIFY -> isSpotify(var2);
-         case YOUTUBE -> isBrowser(var2) || var2.toLowerCase(Locale.ROOT).contains("youtube") && !isYtMusic(var2);
-         case YTMUSIC -> isYtMusic(var2) || isBrowser(var2);
-         case SOUNDCLOUD -> isBrowser(var2);
-         case ANY -> true;
-      };
    }
 
    @Override
@@ -102,132 +100,137 @@ public final class WinSmtcBackend implements MediaBackend {
       if (!this.ensureManager()) {
          this.status = "lyricszymu.status.unsupported";
          return null;
-      }
+      } else {
+         Pointer var2 = null;
+         int var3 = -1;
+         String var4 = "";
+         Pointer var5 = Com.outPtr(this.manager, 7);
+         if (var5 == null) {
+            return null;
+         } else {
+            try {
+               int var6 = Com.outInt(var5, 7);
 
-      Pointer var2 = null;
-      int var3 = -1;
-      String var4 = "";
-      Pointer var5 = Com.outPtr(this.manager, 7);
-      if (var5 == null) {
-         return null;
-      }
+               for (int var7 = 0; var7 < var6; var7++) {
+                  PointerByReference var8 = new PointerByReference();
+                  if (Com.call(var5, 6, var7, var8) >= 0 && var8.getValue() != null) {
+                     Pointer var9 = var8.getValue();
+                     String var10 = Com.hstringProp(var9, 6);
+                     if (!this.matches(var1, var10)) {
+                        Com.release(var9);
+                     } else {
+                        int var11 = playbackStatus(var9);
+                        if (var2 != null && (var11 != 4 || var3 == 4)) {
+                           Com.release(var9);
+                        } else {
+                           Com.release(var2);
+                           var2 = var9;
+                           var3 = var11;
+                           var4 = var10;
+                        }
+                     }
+                  }
+               }
+            } finally {
+               Com.release(var5);
+            }
 
-      try {
-         int var6 = Com.outInt(var5, 7);
-
-         for (int var7 = 0; var7 < var6; var7++) {
-            PointerByReference var8 = new PointerByReference();
-            if (Com.call(var5, 6, var7, var8) >= 0 && var8.getValue() != null) {
-               Pointer var9 = var8.getValue();
-               String var10 = Com.hstringProp(var9, 6);
-               if (!this.matches(var1, var10)) {
-                  Com.release(var9);
+            Com.release(this.session);
+            this.session = var2;
+            if (var2 == null) {
+               this.status = var1 == LZConfig.Source.SPOTIFY ? "lyricszymu.status.open_spotify" : "lyricszymu.status.nothing";
+               return null;
+            } else {
+               this.repeat = repeatOf(var2);
+               Pointer var44 = Com.await(Com.outPtr(var2, 7), 1500L);
+               if (var44 == null) {
+                  return null;
                } else {
-                  int var11 = playbackStatus(var9);
-                  if (var2 != null && (var11 != 4 || var3 == 4)) {
-                     Com.release(var9);
+                  String var45;
+                  String var46;
+                  String var47;
+                  try {
+                     var45 = Com.hstringProp(var44, 6);
+                     var46 = Com.hstringProp(var44, 9);
+                     var47 = Com.hstringProp(var44, 10);
+                     if (var46.isEmpty()) {
+                        var46 = Com.hstringProp(var44, 8);
+                     }
+                  } finally {
+                     Com.release(var44);
+                  }
+
+                  if (var45.isEmpty()) {
+                     this.status = "lyricszymu.status.nothing";
+                     return null;
                   } else {
-                     Com.release(var2);
-                     var2 = var9;
-                     var3 = var11;
-                     var4 = var10;
+                     long var48 = 0L;
+                     long var12 = 0L;
+                     long var14 = -1L;
+                     long var16 = -1L;
+                     Pointer var18 = Com.outPtr(var2, 8);
+                     if (var18 != null) {
+                        try {
+                           long var19 = Com.outLong(var18, 6);
+                           long var21 = Com.outLong(var18, 7);
+                           long var23 = Com.outLong(var18, 10);
+                           long var25 = Com.outLong(var18, 11);
+                           if (var21 > 0L && var21 != Long.MIN_VALUE) {
+                              var48 = (var21 - Math.max(0L, var19)) / 10000L;
+                           }
+
+                           if (var23 != Long.MIN_VALUE) {
+                              var14 = var12 = var23 / 10000L;
+                           }
+
+                           if (var25 > 0L && var25 != Long.MIN_VALUE) {
+                              var16 = var25;
+                           }
+
+                           if (var3 == 4 && var25 > 0L && var25 != Long.MIN_VALUE) {
+                              long var27 = (System.currentTimeMillis() + 11644473600000L) * 10000L;
+                              long var29 = (var27 - var25) / 10000L;
+                              if (var29 > 0L && var29 < 21600000L) {
+                                 var12 += var29;
+                              }
+                           }
+                        } finally {
+                           Com.release(var18);
+                        }
+                     }
+
+                     boolean var49 = var3 == 4;
+                     this.status = var49 ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
+                     String var20 = isSpotify(var4)
+                        ? "Spotify"
+                        : (!isYtMusic(var4) && var1 != LZConfig.Source.YTMUSIC ? (isBrowser(var4) ? "Browser" : var4) : "YT Music");
+                     if (!isSpotify(var4)) {
+                        String[] var50 = TitleCleaner.splitYoutube(var45, var46);
+                        var46 = var50[0];
+                        var45 = var50[1];
+                     }
+
+                     return new Track(var45, var46, var47, var48, var12, var49, var20, var14, var16, System.nanoTime());
                   }
                }
             }
          }
-      } finally {
-         Com.release(var5);
       }
-
-      Com.release(this.session);
-      this.session = var2;
-      if (var2 == null) {
-         this.status = var1 == LZConfig.Source.SPOTIFY ? "lyricszymu.status.open_spotify" : "lyricszymu.status.nothing";
-         return null;
-      }
-
-      this.repeat = repeatOf(var2);
-      Pointer var44 = Com.await(Com.outPtr(var2, 7), 1500L);
-      if (var44 == null) {
-         return null;
-      }
-
-      String var45;
-      String var46;
-      String var47;
-      try {
-         var45 = Com.hstringProp(var44, 6);
-         var46 = Com.hstringProp(var44, 9);
-         var47 = Com.hstringProp(var44, 10);
-         if (var46.isEmpty()) {
-            var46 = Com.hstringProp(var44, 8);
-         }
-      } finally {
-         Com.release(var44);
-      }
-
-      if (var45.isEmpty()) {
-         this.status = "lyricszymu.status.nothing";
-         return null;
-      }
-
-      long var48 = 0L;
-      long var12 = 0L;
-      long var14 = -1L;
-      long var16 = -1L;
-      Pointer var18 = Com.outPtr(var2, 8);
-      if (var18 != null) {
-         try {
-            long var19 = Com.outLong(var18, 6);
-            long var21 = Com.outLong(var18, 7);
-            long var23 = Com.outLong(var18, 10);
-            long var25 = Com.outLong(var18, 11);
-            if (var21 > 0L && var21 != Long.MIN_VALUE) {
-               var48 = (var21 - Math.max(0L, var19)) / 10000L;
-            }
-
-            if (var23 != Long.MIN_VALUE) {
-               var14 = var12 = var23 / 10000L;
-            }
-
-            if (var25 > 0L && var25 != Long.MIN_VALUE) {
-               var16 = var25;
-            }
-
-            if (var3 == 4 && var25 > 0L && var25 != Long.MIN_VALUE) {
-               long var27 = (System.currentTimeMillis() + 11644473600000L) * 10000L;
-               long var29 = (var27 - var25) / 10000L;
-               if (var29 > 0L && var29 < 21600000L) {
-                  var12 += var29;
-               }
-            }
-         } finally {
-            Com.release(var18);
-         }
-      }
-
-      boolean var49 = var3 == 4;
-      this.status = var49 ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
-      String var20 = isSpotify(var4) ? "Spotify" : (!isYtMusic(var4) && var1 != LZConfig.Source.YTMUSIC ? (isBrowser(var4) ? "Browser" : var4) : "YT Music");
-      if (!isSpotify(var4)) {
-         String[] var50 = TitleCleaner.splitYoutube(var45, var46);
-         var46 = var50[0];
-         var45 = var50[1];
-      }
-
-      return new Track(var45, var46, var47, var48, var12, var49, var20, var14, var16, System.nanoTime());
    }
 
    private static int playbackStatus(Pointer var0) {
       Pointer var1 = Com.outPtr(var0, 9);
       if (var1 == null) {
          return -1;
-      }
+      } else {
+         int var2;
+         try {
+            var2 = Com.outInt(var1, 7);
+         } finally {
+            Com.release(var1);
+         }
 
-      try {
-         return Com.outInt(var1, 7);
-      } finally {
-         Com.release(var1);
+         return var2;
       }
    }
 
@@ -235,23 +238,26 @@ public final class WinSmtcBackend implements MediaBackend {
       Pointer var1 = Com.outPtr(var0, 9);
       if (var1 == null) {
          return -1;
-      }
-
-      try {
-         Pointer var2 = Com.outPtr(var1, 9);
-         if (var2 == null) {
-            return -1;
-         }
-
+      } else {
+         int var3;
          try {
-            return Com.outInt(var2, 6);
-         } catch (Throwable var13) {
-            return -1;
+            Pointer var2 = Com.outPtr(var1, 9);
+            if (var2 == null) {
+               return -1;
+            }
+
+            try {
+               var3 = Com.outInt(var2, 6);
+            } catch (Throwable var13) {
+               return -1;
+            } finally {
+               Com.release(var2);
+            }
          } finally {
-            Com.release(var2);
+            Com.release(var1);
          }
-      } finally {
-         Com.release(var1);
+
+         return var3;
       }
    }
 
@@ -274,41 +280,44 @@ public final class WinSmtcBackend implements MediaBackend {
    public byte[] cover() {
       if (this.session == null) {
          return null;
-      }
+      } else {
+         Pointer var1 = Com.await(Com.outPtr(this.session, 7), 1500L);
+         if (var1 == null) {
+            return null;
+         } else {
+            Pointer var2;
+            try {
+               var2 = Com.outPtr(var1, 15);
+            } finally {
+               Com.release(var1);
+            }
 
-      Pointer var1 = Com.await(Com.outPtr(this.session, 7), 1500L);
-      if (var1 == null) {
-         return null;
-      }
+            if (var2 == null) {
+               return null;
+            } else {
+               Pointer var3;
+               try {
+                  var3 = Com.await(Com.outPtr(var2, 6), 3000L);
+               } finally {
+                  Com.release(var2);
+               }
 
-      Pointer var2;
-      try {
-         var2 = Com.outPtr(var1, 15);
-      } finally {
-         Com.release(var1);
-      }
+               if (var3 == null) {
+                  return null;
+               } else {
+                  Object var5;
+                  try {
+                     return Com.readRandomAccessStream(var3, 8388608);
+                  } catch (Throwable var21) {
+                     var5 = null;
+                  } finally {
+                     Com.release(var3);
+                  }
 
-      if (var2 == null) {
-         return null;
-      }
-
-      Pointer var3;
-      try {
-         var3 = Com.await(Com.outPtr(var2, 6), 3000L);
-      } finally {
-         Com.release(var2);
-      }
-
-      if (var3 == null) {
-         return null;
-      }
-
-      try {
-         return Com.readRandomAccessStream(var3, 8388608);
-      } catch (Throwable var19) {
-         return null;
-      } finally {
-         Com.release(var3);
+                  return (byte[])var5;
+               }
+            }
+         }
       }
    }
 

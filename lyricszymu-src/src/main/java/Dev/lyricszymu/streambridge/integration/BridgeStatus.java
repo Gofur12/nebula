@@ -9,7 +9,7 @@ public enum BridgeStatus {
 
    public final String label;
 
-   BridgeStatus(String nullxx) {
+   private BridgeStatus(String nullxx) {
       this.label = nullxx;
    }
 }

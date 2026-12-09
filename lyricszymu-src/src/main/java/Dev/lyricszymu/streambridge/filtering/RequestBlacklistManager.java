@@ -54,45 +54,45 @@ public final class RequestBlacklistManager {
       String var3 = var2.toLowerCase(Locale.ROOT);
       if (var3.isEmpty()) {
          return false;
-      }
-
-      LZConfig var4 = ConfigManager.get();
-      if (var4 != null) {
-         if (var4.requestBlacklist == null) {
-            var4.requestBlacklist = new ArrayList<>();
-         }
-
-         for (String var6 : var4.requestBlacklist) {
-            if (normalizeSearch(var6).equals(var3)) {
-               return false;
+      } else {
+         LZConfig var4 = ConfigManager.get();
+         if (var4 != null) {
+            if (var4.requestBlacklist == null) {
+               var4.requestBlacklist = new ArrayList<>();
             }
+
+            for (String var6 : var4.requestBlacklist) {
+               if (normalizeSearch(var6).equals(var3)) {
+                  return false;
+               }
+            }
+
+            var4.requestBlacklist.add(var2);
+            ConfigManager.save();
          }
 
-         var4.requestBlacklist.add(var2);
-         ConfigManager.save();
+         this.reloadFromConfig();
+         return true;
       }
-
-      this.reloadFromConfig();
-      return true;
    }
 
    public synchronized boolean removeKeyword(String var1) {
       String var2 = normalizeSearch(var1);
       if (var2.isEmpty()) {
          return false;
-      }
-
-      LZConfig var3 = ConfigManager.get();
-      boolean var4 = false;
-      if (var3 != null && var3.requestBlacklist != null) {
-         var4 = var3.requestBlacklist.removeIf(var1x -> normalizeSearch(var1x).equals(var2));
-         if (var4) {
-            ConfigManager.save();
+      } else {
+         LZConfig var3 = ConfigManager.get();
+         boolean var4 = false;
+         if (var3 != null && var3.requestBlacklist != null) {
+            var4 = var3.requestBlacklist.removeIf(var1x -> normalizeSearch(var1x).equals(var2));
+            if (var4) {
+               ConfigManager.save();
+            }
          }
-      }
 
-      this.reloadFromConfig();
-      return var4;
+         this.reloadFromConfig();
+         return var4;
+      }
    }
 
    public synchronized void clearKeywords() {
@@ -119,23 +119,23 @@ public final class RequestBlacklistManager {
          List var2 = this.compiledEntries;
          if (var2.isEmpty()) {
             return null;
-         }
+         } else {
+            String var3 = normalizeSearch(var1);
+            if (var3.isEmpty()) {
+               return null;
+            } else {
+               int var4 = 0;
 
-         String var3 = normalizeSearch(var1);
-         if (var3.isEmpty()) {
-            return null;
-         }
+               for (int var5 = var2.size(); var4 < var5; var4++) {
+                  RequestBlacklistManager.Entry var6 = (RequestBlacklistManager.Entry)var2.get(var4);
+                  if (var3.contains(var6.lower)) {
+                     return var6.display;
+                  }
+               }
 
-         int var4 = 0;
-
-         for (int var5 = var2.size(); var4 < var5; var4++) {
-            RequestBlacklistManager.Entry var6 = (RequestBlacklistManager.Entry)var2.get(var4);
-            if (var3.contains(var6.lower)) {
-               return var6.display;
+               return null;
             }
          }
-
-         return null;
       } else {
          return null;
       }
@@ -145,37 +145,35 @@ public final class RequestBlacklistManager {
       List var3 = this.compiledEntries;
       if (var3.isEmpty()) {
          return null;
-      }
+      } else {
+         String var4 = this.findMatch(var1);
+         if (var4 != null) {
+            return var4;
+         } else if (var2 == null) {
+            return null;
+         } else {
+            String var5 = normalizeSearch(var2.title);
+            String var6 = normalizeSearch(var2.artist);
+            String var7 = !var5.isEmpty() && !var6.isEmpty() ? var5 + " " + var6 : "";
+            String var8 = !var5.isEmpty() && !var6.isEmpty() ? var6 + " " + var5 : "";
+            String var9 = !var5.isEmpty() && !var6.isEmpty() ? var6 + " - " + var5 : "";
+            int var10 = 0;
 
-      String var4 = this.findMatch(var1);
-      if (var4 != null) {
-         return var4;
-      }
+            for (int var11 = var3.size(); var10 < var11; var10++) {
+               RequestBlacklistManager.Entry var12 = (RequestBlacklistManager.Entry)var3.get(var10);
+               String var13 = var12.lower;
+               if (!var5.isEmpty() && var5.contains(var13)
+                  || !var6.isEmpty() && var6.contains(var13)
+                  || !var7.isEmpty() && var7.contains(var13)
+                  || !var8.isEmpty() && var8.contains(var13)
+                  || !var9.isEmpty() && var9.contains(var13)) {
+                  return var12.display;
+               }
+            }
 
-      if (var2 == null) {
-         return null;
-      }
-
-      String var5 = normalizeSearch(var2.title);
-      String var6 = normalizeSearch(var2.artist);
-      String var7 = !var5.isEmpty() && !var6.isEmpty() ? var5 + " " + var6 : "";
-      String var8 = !var5.isEmpty() && !var6.isEmpty() ? var6 + " " + var5 : "";
-      String var9 = !var5.isEmpty() && !var6.isEmpty() ? var6 + " - " + var5 : "";
-      int var10 = 0;
-
-      for (int var11 = var3.size(); var10 < var11; var10++) {
-         RequestBlacklistManager.Entry var12 = (RequestBlacklistManager.Entry)var3.get(var10);
-         String var13 = var12.lower;
-         if (!var5.isEmpty() && var5.contains(var13)
-            || !var6.isEmpty() && var6.contains(var13)
-            || !var7.isEmpty() && var7.contains(var13)
-            || !var8.isEmpty() && var8.contains(var13)
-            || !var9.isEmpty() && var9.contains(var13)) {
-            return var12.display;
+            return null;
          }
       }
-
-      return null;
    }
 
    private static final class Entry {

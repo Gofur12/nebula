@@ -1,23 +1,23 @@
 package Dev.lyricszymu.app.cosmetic;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
-import net.minecraft.class_12249;
-import net.minecraft.class_1299;
-import net.minecraft.class_1538;
-import net.minecraft.class_243;
-import net.minecraft.class_2960;
-import net.minecraft.class_310;
-import net.minecraft.class_3414;
-import net.minecraft.class_3417;
-import net.minecraft.class_3419;
-import net.minecraft.class_3730;
-import net.minecraft.class_4587;
-import net.minecraft.class_4588;
-import net.minecraft.class_4597;
-import net.minecraft.class_4608;
-import net.minecraft.class_9944;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.object.chest.ChestModel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
@@ -55,8 +55,8 @@ final class DeathMore {
    static final int VEIN = 12095615;
    static final int SLEEVE = 2828339;
    static final int CUFF = 1841698;
-   static final class_2960 CHEST_TEX = class_2960.method_60656("textures/entity/chest/normal.png");
-   private static class_9944 chestModel;
+   static final Identifier CHEST_TEX = Identifier.withDefaultNamespace("textures/entity/chest/normal.png");
+   private static ChestModel chestModel;
 
    private DeathMore() {
    }
@@ -69,7 +69,7 @@ final class DeathMore {
       return new DeathMore.S(f.kind, r);
    }
 
-   static void draw(class_310 mc, class_4597 buffers, Matrix4f base, class_243 cam, DeathFx.Fx f, float t) {
+   static void draw(Minecraft mc, MultiBufferSource buffers, Matrix4f base, Vec3 cam, DeathFx.Fx f, float t) {
       if (f.extra instanceof DeathMore.S s && Accessories.whiteTex()) {
          DeathMore.C c = new DeathMore.C();
          c.mc = mc;
@@ -77,9 +77,9 @@ final class DeathMore {
          c.f = f;
          c.s = s;
          c.t = t;
-         c.m = new Matrix4f(base).translate((float)(f.ox - cam.field_1352), (float)(f.oy - cam.field_1351), (float)(f.oz - cam.field_1350)).rotateY(-f.yaw);
+         c.m = new Matrix4f(base).translate((float)(f.ox - cam.x), (float)(f.oy - cam.y), (float)(f.oz - cam.z)).rotateY(-f.yaw);
          c.light = DeathFx.light(mc, f.ox, f.oy + 1.0, f.oz);
-         c.fp = f.self && mc.field_1690.method_31044().method_31034();
+         c.fp = f.self && mc.options.getCameraType().isFirstPerson();
          float dt = s.lastT < 0.0F ? 0.0F : t - s.lastT;
          if (dt < 0.0F || dt > 0.25F) {
             dt = 0.0F;
@@ -107,19 +107,19 @@ final class DeathMore {
       float t = c.t;
       if (s.once(0, true)) {
          try {
-            class_1538 lb = (class_1538)class_1299.field_6112.method_5883(c.mc.field_1687, class_3730.field_16461);
+            LightningBolt lb = (LightningBolt)EntityType.LIGHTNING_BOLT.create(c.mc.level, EntitySpawnReason.TRIGGERED);
             if (lb != null) {
-               lb.method_5838(-1000000 - s.r.nextInt(1000000));
-               lb.method_29498(true);
-               lb.method_5814(c.f.ox, c.f.oy, c.f.oz);
-               c.mc.field_1687.method_53875(lb);
+               lb.setId(-1000000 - s.r.nextInt(1000000));
+               lb.setVisualOnly(true);
+               lb.setPos(c.f.ox, c.f.oy, c.f.oz);
+               c.mc.level.addEntity(lb);
             }
          } catch (Throwable var20) {
          }
 
-         c.sound(class_3417.field_14865, 3.0F, 0.9F);
-         c.sound(class_3417.field_14956, 2.0F, 0.8F);
-         c.sound((class_3414)class_3417.field_15152.comp_349(), 1.0F, 1.2F);
+         c.sound(SoundEvents.LIGHTNING_BOLT_THUNDER, 3.0F, 0.9F);
+         c.sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 2.0F, 0.8F);
+         c.sound((SoundEvent)SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 1.2F);
 
          for (int i = 0; i < 300; i++) {
             int part = pickPart(s.r);
@@ -138,16 +138,16 @@ final class DeathMore {
       }
 
       if (s.once(5, t > 0.35F)) {
-         c.sound(class_3417.field_14956, 2.0F, 1.1F);
+         c.sound(SoundEvents.LIGHTNING_BOLT_IMPACT, 2.0F, 1.1F);
       }
 
       if (s.once(1, t > 1.15F)) {
-         c.sound(class_3417.field_15102, 1.0F, 0.6F);
+         c.sound(SoundEvents.FIRE_EXTINGUISH, 1.0F, 0.6F);
       }
 
       if (s.once(2, t > 1.6F)) {
-         c.sound(class_3417.field_15074, 1.0F, 0.6F);
-         c.sound(class_3417.field_21949, 1.0F, 0.5F);
+         c.sound(SoundEvents.SAND_BREAK, 1.0F, 0.6F);
+         c.sound(SoundEvents.SOUL_SAND_BREAK, 1.0F, 0.5F);
       }
 
       float fade = 1.0F - DeathFx.sm(end(4) - 1.5F, end(4) - 0.2F, t);
@@ -181,7 +181,7 @@ final class DeathMore {
          g.armRZ = 0.45F * shock + jit;
          g.armLZ = 0.45F * shock - jit;
          g.headX = -0.35F * shock;
-         class_4588 v = c.skin();
+         VertexConsumer v = c.skin();
          Matrix4f[] pm = g.mats(new Matrix4f(c.m).translate(0.0F, 0.703F, 0.0F));
 
          for (int i = 0; i < 6; i++) {
@@ -195,13 +195,13 @@ final class DeathMore {
          }
 
          if (burn > 0.3F) {
-            class_4588 w = c.white();
+            VertexConsumer w = c.white();
 
-            for (int i = 0; i < 14; i++) {
-               float hy = 0.15F + DeathFx.hashF(i * 7 + 1) * 1.7F;
+            for (int ix = 0; ix < 14; ix++) {
+               float hy = 0.15F + DeathFx.hashF(ix * 7 + 1) * 1.7F;
                if (!(hy > front)) {
-                  float hx = (DeathFx.hashF(i * 7 + 2) - 0.5F) * 0.42F;
-                  float pulse = 0.6F + 0.4F * (float)Math.sin(t * 9.0F + i);
+                  float hx = (DeathFx.hashF(ix * 7 + 2) - 0.5F) * 0.42F;
+                  float pulse = 0.6F + 0.4F * (float)Math.sin(t * 9.0F + ix);
                   int col = 0xFF000000 | DeathFx.mix(16734740, 16760896, pulse);
                   DeathFx.cube(w, c.m, hx - 0.012F, hy - 0.06F, 0.118F, hx + 0.012F, hy + 0.06F, 0.128F, col, 15728880);
                }
@@ -229,7 +229,7 @@ final class DeathMore {
    }
 
    static void drawBolt(DeathMore.C c, float[][] p) {
-      class_4588 g = c.glow();
+      VertexConsumer g = c.glow();
 
       for (int i = 0; i + 1 < p.length; i++) {
          DeathHard.gline(g, c.m, p[i][0], p[i][1], p[i][2], p[i + 1][0], p[i + 1][1], p[i + 1][2], 1.1F, 8363263, 0.25F);
@@ -237,7 +237,7 @@ final class DeathMore {
          DeathHard.gline(g, c.m, p[i][0], p[i][1], p[i][2], p[i + 1][0], p[i + 1][1], p[i + 1][2], 0.1F, 16777215, 1.0F);
       }
 
-      class_4588 v = c.buf.method_73477(class_12249.method_76003());
+      VertexConsumer v = c.buf.getBuffer(RenderTypes.lightning());
 
       for (int i = 0; i + 1 < p.length; i++) {
          for (int layer = 0; layer < 3; layer++) {
@@ -248,16 +248,16 @@ final class DeathMore {
       }
    }
 
-   static void beam(class_4588 v, Matrix4f m, float[] a, float[] b, float w, int argb) {
+   static void beam(VertexConsumer v, Matrix4f m, float[] a, float[] b, float w, int argb) {
       float h = w / 2.0F;
-      v.method_22918(m, a[0] - h, a[1], a[2]).method_39415(argb);
-      v.method_22918(m, a[0] + h, a[1], a[2]).method_39415(argb);
-      v.method_22918(m, b[0] + h, b[1], b[2]).method_39415(argb);
-      v.method_22918(m, b[0] - h, b[1], b[2]).method_39415(argb);
-      v.method_22918(m, a[0], a[1], a[2] - h).method_39415(argb);
-      v.method_22918(m, a[0], a[1], a[2] + h).method_39415(argb);
-      v.method_22918(m, b[0], b[1], b[2] + h).method_39415(argb);
-      v.method_22918(m, b[0], b[1], b[2] - h).method_39415(argb);
+      v.addVertex(m, a[0] - h, a[1], a[2]).setColor(argb);
+      v.addVertex(m, a[0] + h, a[1], a[2]).setColor(argb);
+      v.addVertex(m, b[0] + h, b[1], b[2]).setColor(argb);
+      v.addVertex(m, b[0] - h, b[1], b[2]).setColor(argb);
+      v.addVertex(m, a[0], a[1], a[2] - h).setColor(argb);
+      v.addVertex(m, a[0], a[1], a[2] + h).setColor(argb);
+      v.addVertex(m, b[0], b[1], b[2] + h).setColor(argb);
+      v.addVertex(m, b[0], b[1], b[2] - h).setColor(argb);
    }
 
    static float handY(float t) {
@@ -281,19 +281,19 @@ final class DeathMore {
       boolean hit = t >= 2.24F;
       float press = hit ? 1.0F - DeathFx.sm(3.4F, 3.9F, t) : 0.0F;
       if (s.once(0, t > 0.05F)) {
-         c.sound(class_3417.field_38831, 1.0F, 0.45F);
+         c.sound(SoundEvents.WARDEN_SONIC_CHARGE, 1.0F, 0.45F);
       }
 
       if (s.once(1, t > 1.8F)) {
-         c.sound(class_3417.field_38068, 1.0F, 0.6F);
+         c.sound(SoundEvents.WARDEN_HEARTBEAT, 1.0F, 0.6F);
       }
 
       if (s.once(2, hit)) {
-         c.sound(class_3417.field_14833, 1.0F, 0.45F);
-         c.sound((class_3414)class_3417.field_15152.comp_349(), 0.7F, 1.5F);
-         c.sound(class_3417.field_21872, 1.0F, 0.5F);
-         c.sound(class_3417.field_15194, 1.0F, 0.5F);
-         c.sound(class_3417.field_15115, 1.0F, 0.6F);
+         c.sound(SoundEvents.ANVIL_LAND, 1.0F, 0.45F);
+         c.sound((SoundEvent)SoundEvents.GENERIC_EXPLODE.value(), 0.7F, 1.5F);
+         c.sound(SoundEvents.BONE_BLOCK_BREAK, 1.0F, 0.5F);
+         c.sound(SoundEvents.SLIME_BLOCK_BREAK, 1.0F, 0.5F);
+         c.sound(SoundEvents.PLAYER_HURT, 1.0F, 0.6F);
 
          for (int i = 0; i < 230; i++) {
             double a = s.r.nextDouble() * Math.PI * 2.0;
@@ -316,15 +316,15 @@ final class DeathMore {
       }
 
       if (s.once(3, t > 3.4F)) {
-         c.sound(class_3417.field_21070, 1.0F, 0.5F);
+         c.sound(SoundEvents.HONEY_BLOCK_BREAK, 1.0F, 0.5F);
       }
 
       if (s.once(4, t > 4.4F)) {
-         c.sound(class_3417.field_38831, 0.6F, 0.7F);
+         c.sound(SoundEvents.WARDEN_SONIC_CHARGE, 0.6F, 0.7F);
       }
 
       float fade = 1.0F - DeathFx.sm(end(5) - 1.2F, end(5) - 0.1F, t);
-      class_4588 g = c.glow();
+      VertexConsumer g = c.glow();
       float near = DeathFx.cl(1.0F - hy / 22.0F);
       DeathFx.disc(g, c.m, 0.0F, 0.014F, 0.2F, 0.0F, 1.0F + 1.3F * near, 0, 0.6F * near * near, 0, 0.0F, 28);
       if (hit) {
@@ -359,27 +359,27 @@ final class DeathMore {
          if (t < 2.1F) {
             DeathFx.sm(1.8F, 2.1F, t);
          } else {
-            float spread = 1.0F - 0.6F * press;
+            float var10000 = 1.0F - 0.6F * press;
          }
 
          if (t < 2.1F) {
-            float curl = 0.55F - 0.4F * DeathFx.sm(1.8F, 2.1F, t);
+            float var40 = 0.55F - 0.4F * DeathFx.sm(1.8F, 2.1F, t);
          } else if (hit) {
-            float curl = 0.12F + 0.25F * press;
+            float var41 = 0.12F + 0.25F * press;
          } else {
-            float curl = 0.15F;
+            float var42 = 0.15F;
          }
 
          int hl = DeathFx.light(c.mc, c.f.ox, c.f.oy + 1.0 + Math.min(hy, 6.0F), c.f.oz);
          float K = 7.0F;
          float len = 12.0F * K * 0.05859375F;
          Matrix4f am = new Matrix4f(c.m).translate(tremble, hy + len / 2.0F, 0.0F).rotateY(grind).scale(K);
-         class_4588 sk = c.skin();
+         VertexConsumer sk = c.skin();
          int tint = c.skinTint(16777215);
          DeathFx.skinBox(sk, am, 4.0F, 12.0F, 4.0F, 0.0F, 40, 16, tint, hl);
          DeathFx.skinBox(sk, am, 4.0F, 12.0F, 4.0F, 0.25F, 40, 32, tint, hl);
          if (hit) {
-            class_4588 w = c.white();
+            VertexConsumer w = c.white();
             float hw = 2.0F * K * 0.05859375F;
 
             for (int i = 0; i < 12; i++) {
@@ -407,7 +407,7 @@ final class DeathMore {
       }
    }
 
-   static void drawHand(class_4588 w, Matrix4f m, float spread, float curl, float t, int li, boolean bloody) {
+   static void drawHand(VertexConsumer w, Matrix4f m, float spread, float curl, float t, int li, boolean bloody) {
       int sk = -1857150;
       int sd = -3568022;
       int sl = -998492;
@@ -514,27 +514,27 @@ final class DeathMore {
 
       boolean cutOff = t >= 2.18F;
       if (s.once(0, true)) {
-         c.sound(class_3417.field_28601, 1.0F, 0.8F);
+         c.sound(SoundEvents.ROOTED_DIRT_BREAK, 1.0F, 0.8F);
          dirt(s, 0.0F, cz, 26, 0.9F);
       }
 
       if (s.once(1, t > 1.25F)) {
-         c.sound(class_3417.field_14982, 1.0F, 0.7F);
-         c.sound(class_3417.field_38831, 0.5F, 1.6F);
+         c.sound(SoundEvents.CHEST_OPEN, 1.0F, 0.7F);
+         c.sound(SoundEvents.WARDEN_SONIC_CHARGE, 0.5F, 1.6F);
       }
 
       if (s.once(2, t > 1.6F)) {
-         c.sound(class_3417.field_14879, 1.0F, 0.5F);
+         c.sound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 0.5F);
       }
 
       if (s.once(3, t > 2.1F)) {
-         c.sound(class_3417.field_14823, 1.0F, 0.55F);
+         c.sound(SoundEvents.CHEST_CLOSE, 1.0F, 0.55F);
       }
 
       if (s.once(4, cutOff)) {
-         c.sound(class_3417.field_14742, 0.6F, 1.2F);
-         c.sound(class_3417.field_15194, 1.0F, 0.6F);
-         c.sound(class_3417.field_15115, 1.0F, 0.7F);
+         c.sound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.6F, 1.2F);
+         c.sound(SoundEvents.SLIME_BLOCK_BREAK, 1.0F, 0.6F);
+         c.sound(SoundEvents.PLAYER_HURT, 1.0F, 0.7F);
 
          for (int i = 0; i < 2; i++) {
             DeathMore.P p = new DeathMore.P();
@@ -557,7 +557,7 @@ final class DeathMore {
       }
 
       if (s.once(5, t > 3.0F)) {
-         c.sound(class_3417.field_28601, 1.0F, 0.6F);
+         c.sound(SoundEvents.ROOTED_DIRT_BREAK, 1.0F, 0.6F);
          dirt(s, 0.0F, cz, 30, 0.8F);
       }
 
@@ -607,28 +607,28 @@ final class DeathMore {
 
          try {
             if (chestModel == null) {
-               chestModel = new class_9944(class_9944.method_62070().method_32109());
+               chestModel = new ChestModel(ChestModel.createSingleBodyLayer().bakeRoot());
             }
 
-            chestModel.method_62069(open);
-            class_4587 ps = new class_4587();
-            ps.method_23760().method_23761().set(new Matrix4f(cm).translate(-0.5F, 0.0F, -0.5F));
-            ps.method_23760().method_23762().set(new Matrix3f(cm).normal());
-            chestModel.method_60879(ps, c.buf.method_73477(class_12249.method_75994(CHEST_TEX)), li, class_4608.field_21444);
-         } catch (Throwable e) {
-            class_4588 w = c.white();
+            chestModel.setupAnim(open);
+            PoseStack ps = new PoseStack();
+            ps.last().pose().set(new Matrix4f(cm).translate(-0.5F, 0.0F, -0.5F));
+            ps.last().normal().set(new Matrix3f(cm).normal());
+            chestModel.renderToBuffer(ps, c.buf.getBuffer(RenderTypes.entityCutoutNoCull(CHEST_TEX)), li, OverlayTexture.NO_OVERLAY);
+         } catch (Throwable var24) {
+            VertexConsumer w = c.white();
             DeathFx.cube(w, cm, -0.44F, 0.0F, -0.44F, 0.44F, 0.62F, 0.44F, -6658766, li);
          }
 
          if (open > 0.02F || t > 1.25F && t < 2.2F) {
-            class_4588 w = c.white();
+            VertexConsumer w = c.white();
             DeathFx.cube(w, cm, -0.375F, 0.627F, -0.375F, 0.375F, 0.633F, 0.375F, -16777216, 0);
             DeathFx.disc(c.glow(), cm, 0.0F, 0.64F, 0.0F, 0.0F, 0.4F, 2755130, 0.5F * open, 0, 0.0F, 16);
          }
       }
    }
 
-   static void part(class_4588 v, Matrix4f m, int i, int tint, int light) {
+   static void part(VertexConsumer v, Matrix4f m, int i, int tint, int light) {
       int[] p = PT[i];
       DeathFx.skinBox(v, m, p[0], p[1], p[2], 0.0F, p[3], p[4], tint, light);
       DeathFx.skinBox(v, m, p[0], p[1], p[2], INFL[i], p[5], p[6], tint, light);
@@ -720,7 +720,7 @@ final class DeathMore {
       float t = c.t;
       float dt = c.dt;
       if (!s.pools.isEmpty()) {
-         class_4588 g = c.glow();
+         VertexConsumer g = c.glow();
          float a = 1.0F - DeathFx.sm(fadeAt, fadeAt + 1.3F, t);
 
          for (float[] p : s.pools) {
@@ -730,7 +730,7 @@ final class DeathMore {
       }
 
       if (!s.ps.isEmpty()) {
-         class_4588 w = c.white();
+         VertexConsumer w = c.white();
          int extraPools = 0;
 
          for (DeathMore.P p : s.ps) {
@@ -772,33 +772,33 @@ final class DeathMore {
 
          boolean any = false;
 
-         for (DeathMore.P p : s.ps) {
-            if (p.part >= 0 && p.alive) {
+         for (DeathMore.P px : s.ps) {
+            if (px.part >= 0 && px.alive) {
                any = true;
                break;
             }
          }
 
          if (any && !c.fp) {
-            class_4588 v = c.skin();
+            VertexConsumer v = c.skin();
 
-            for (DeathMore.P p : s.ps) {
-               if (p.part >= 0 && p.alive) {
-                  float half = p.part == 0 ? 0.24F : 0.12F;
-                  stepPart(p, dt, half);
+            for (DeathMore.P pxx : s.ps) {
+               if (pxx.part >= 0 && pxx.alive) {
+                  float half = pxx.part == 0 ? 0.24F : 0.12F;
+                  stepPart(pxx, dt, half);
                   float sink = DeathFx.sm(fadeAt + 0.2F, fadeAt + 1.4F, t) * 0.5F;
-                  Matrix4f pm = new Matrix4f(c.m).translate(p.x, p.y - sink, p.z).rotateXYZ(p.rx, p.ry, p.rz);
-                  part(v, pm, p.part, c.skinTint(DeathFx.mix(p.col, 16777215, 0.0F)), c.light);
+                  Matrix4f pm = new Matrix4f(c.m).translate(pxx.x, pxx.y - sink, pxx.z).rotateXYZ(pxx.rx, pxx.ry, pxx.rz);
+                  part(v, pm, pxx.part, c.skinTint(DeathFx.mix(pxx.col, 16777215, 0.0F)), c.light);
                }
             }
 
-            class_4588 w2 = c.white();
+            VertexConsumer w2 = c.white();
 
-            for (DeathMore.P p : s.ps) {
-               if (p.part >= 0 && p.alive && p.part != 0) {
+            for (DeathMore.P pxxx : s.ps) {
+               if (pxxx.part >= 0 && pxxx.alive && pxxx.part != 0) {
                   float sink = DeathFx.sm(fadeAt + 0.2F, fadeAt + 1.4F, t) * 0.5F;
-                  Matrix4f pm = new Matrix4f(c.m).translate(p.x, p.y - sink, p.z).rotateXYZ(p.rx, p.ry, p.rz);
-                  float hy = PT[p.part][1] * 0.05859375F / 2.0F;
+                  Matrix4f pm = new Matrix4f(c.m).translate(pxxx.x, pxxx.y - sink, pxxx.z).rotateXYZ(pxxx.rx, pxxx.ry, pxxx.rz);
+                  float hy = PT[pxxx.part][1] * 0.05859375F / 2.0F;
                   DeathFx.cube(w2, pm, -0.115F, hy, -0.115F, 0.115F, hy + 0.02F, 0.115F, -8780539, c.light);
                }
             }
@@ -866,8 +866,8 @@ final class DeathMore {
    }
 
    static final class C {
-      class_310 mc;
-      class_4597 buf;
+      Minecraft mc;
+      MultiBufferSource buf;
       Matrix4f m;
       DeathFx.Fx f;
       DeathMore.S s;
@@ -876,25 +876,25 @@ final class DeathMore {
       int light;
       boolean fp;
 
-      class_4588 white() {
-         return this.buf.method_73477(class_12249.method_75994(Accessories.WHITE));
+      VertexConsumer white() {
+         return this.buf.getBuffer(RenderTypes.entityCutoutNoCull(Accessories.WHITE));
       }
 
-      class_4588 skin() {
-         return this.buf.method_73477(class_12249.method_75994(this.f.skin != null ? this.f.skin : Accessories.WHITE));
+      VertexConsumer skin() {
+         return this.buf.getBuffer(RenderTypes.entityCutoutNoCull(this.f.skin != null ? this.f.skin : Accessories.WHITE));
       }
 
       int skinTint(int rgb) {
          return this.f.skin != null ? 0xFF000000 | rgb : 0xFF000000 | DeathMore.mul(rgb, 9079434);
       }
 
-      class_4588 glow() {
-         return this.buf.method_73477(class_12249.method_76023());
+      VertexConsumer glow() {
+         return this.buf.getBuffer(RenderTypes.debugQuads());
       }
 
-      void sound(class_3414 e, float vol, float pitch) {
+      void sound(SoundEvent e, float vol, float pitch) {
          try {
-            this.mc.field_1687.method_8486(this.f.ox, this.f.oy + 1.0, this.f.oz, e, class_3419.field_15248, vol, pitch, false);
+            this.mc.level.playLocalSound(this.f.ox, this.f.oy + 1.0, this.f.oz, e, SoundSource.PLAYERS, vol, pitch, false);
          } catch (Throwable var5) {
          }
       }
@@ -923,7 +923,7 @@ final class DeathMore {
          };
       }
 
-      void draw(class_4588 v, Matrix4f hip, int tint, int light) {
+      void draw(VertexConsumer v, Matrix4f hip, int tint, int light) {
          Matrix4f[] o = this.mats(hip);
 
          for (int i = 0; i < 6; i++) {

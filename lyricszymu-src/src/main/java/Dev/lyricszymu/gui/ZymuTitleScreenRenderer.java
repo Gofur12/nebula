@@ -20,23 +20,23 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.class_1074;
-import net.minecraft.class_11905;
-import net.minecraft.class_11908;
-import net.minecraft.class_11909;
-import net.minecraft.class_156;
-import net.minecraft.class_2561;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_339;
-import net.minecraft.class_364;
-import net.minecraft.class_4185;
-import net.minecraft.class_429;
-import net.minecraft.class_437;
-import net.minecraft.class_442;
-import net.minecraft.class_500;
-import net.minecraft.class_526;
-import net.minecraft.class_4185.class_4241;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Button.OnPress;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 public final class ZymuTitleScreenRenderer {
    private static final float INTRO_DURATION_MS = 400.0F;
@@ -53,7 +53,7 @@ public final class ZymuTitleScreenRenderer {
    private static long lastCodeFadeNanos = System.nanoTime();
    private static long lastCodeFadeFrameId = -1L;
    private static long openStartNanos = System.nanoTime();
-   private static WeakReference<class_442> lastScreenRef = new WeakReference<>(null);
+   private static WeakReference<TitleScreen> lastScreenRef = new WeakReference<>(null);
    private static final ZymuTitleScreenRenderer.OverlayInputListener INPUT_LISTENER = new ZymuTitleScreenRenderer.OverlayInputListener();
    private static float bgToggleHover;
    private static float splitToggleHover;
@@ -100,7 +100,7 @@ public final class ZymuTitleScreenRenderer {
    private static final int VBTN_QUIT = 4;
    private static final Field F_BTN_ONPRESS = findBtnOnPressField();
    private static final Constructor<?> MODS_SCREEN_CTOR = findModsScreenCtor();
-   private static class_11909 lastHandledClickRef;
+   private static MouseButtonEvent lastHandledClickRef;
    private static long lastHandledClickNanos;
    private static boolean lastHandledClickResult;
    private static final List<ZymuTitleScreenRenderer.VanillaEntry> vanillaEntries = new ArrayList<>(5);
@@ -111,7 +111,7 @@ public final class ZymuTitleScreenRenderer {
    private static final ZymuTitleScreenRenderer.Layout L = new ZymuTitleScreenRenderer.Layout();
 
    private static Field findBtnOnPressField() {
-      for (Class<class_4185> var0 = class_4185.class; var0 != null && var0 != Object.class; var0 = var0.getSuperclass()) {
+      for (Class<Button> var0 = Button.class; var0 != null && var0 != Object.class; var0 = var0.getSuperclass()) {
          try {
             Field var1 = var0.getDeclaredField("field_22767");
             var1.setAccessible(true);
@@ -126,7 +126,7 @@ public final class ZymuTitleScreenRenderer {
    private static Constructor<?> findModsScreenCtor() {
       try {
          Class var0 = Class.forName("com.terraformersmc.modmenu.gui.ModsScreen", false, ZymuTitleScreenRenderer.class.getClassLoader());
-         Constructor var1 = var0.getConstructor(class_437.class);
+         Constructor var1 = var0.getConstructor(Screen.class);
          var1.setAccessible(true);
          return var1;
       } catch (Throwable var2) {
@@ -231,7 +231,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static void onInit(class_442 var0) {
+   public static void onInit(TitleScreen var0) {
       if (var0 != null) {
          openStartNanos = System.nanoTime();
          lastScreenRef = new WeakReference<>(var0);
@@ -256,9 +256,9 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void ensureInputListener(class_442 var0) {
+   private static void ensureInputListener(TitleScreen var0) {
       if (var0 != null) {
-         List var1 = var0.method_25396();
+         List var1 = var0.children();
          if (var1 != null && !var1.contains(INPUT_LISTENER)) {
             var1.add(INPUT_LISTENER);
          }
@@ -276,9 +276,9 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void refreshVanillaEntries(class_442 var0) {
+   private static void refreshVanillaEntries(TitleScreen var0) {
       if (var0 != null) {
-         List var1 = var0.method_25396();
+         List var1 = var0.children();
          int var2 = var1 == null ? 0 : var1.size();
          if (var2 != lastChildCount || vanillaEntries.isEmpty()) {
             lastChildCount = var2;
@@ -288,15 +288,15 @@ public final class ZymuTitleScreenRenderer {
             String var5 = safeTr("modmenu.title");
             String var6 = safeTr("menu.options");
             String var7 = safeTr("menu.quit");
-            class_339 var8 = null;
-            class_339 var9 = null;
-            class_339 var10 = null;
-            class_339 var11 = null;
-            class_339 var12 = null;
+            AbstractWidget var8 = null;
+            AbstractWidget var9 = null;
+            AbstractWidget var10 = null;
+            AbstractWidget var11 = null;
+            AbstractWidget var12 = null;
             if (var1 != null) {
-               for (class_364 var14 : var1) {
-                  if (var14 instanceof class_339 var15) {
-                     class_2561 var16 = var15.method_25369();
+               for (GuiEventListener var14 : var1) {
+                  if (var14 instanceof AbstractWidget var15) {
+                     Component var16 = var15.getMessage();
                      String var17 = var16 == null ? "" : var16.getString();
                      if (var17 != null && !var17.isEmpty()) {
                         String var18 = var17.toLowerCase(Locale.ROOT);
@@ -339,7 +339,7 @@ public final class ZymuTitleScreenRenderer {
 
    private static String safeTr(String var0) {
       try {
-         return class_1074.method_4662(var0, new Object[0]);
+         return I18n.get(var0, new Object[0]);
       } catch (Throwable var2) {
          return var0;
       }
@@ -377,7 +377,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawActiveTitleBackdrop(class_332 var0, int var1, int var2, float var3, UiTheme var4, boolean var5) {
+   private static void drawActiveTitleBackdrop(GuiGraphics var0, int var1, int var2, float var3, UiTheme var4, boolean var5) {
       float var6 = Anim.easeInOut(codeFadeRaw);
       float var7 = Anim.easeInOut(ambientFadeRaw);
       float var8;
@@ -423,18 +423,18 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static void renderZymuBackground(class_442 var0, class_332 var1) {
+   public static void renderZymuBackground(TitleScreen var0, GuiGraphics var1) {
       if (var0 != null && var1 != null) {
          Anim.frame();
          tickCodeLyricsFade();
          float var2 = stagger(0L);
          UiTheme var3 = ThemeRenderer.getTheme();
-         computeLayout(var0.field_22789, var0.field_22790, true);
-         drawActiveTitleBackdrop(var1, var0.field_22789, var0.field_22790, Math.max(0.35F, var2), var3, false);
+         computeLayout(var0.width, var0.height, true);
+         drawActiveTitleBackdrop(var1, var0.width, var0.height, Math.max(0.35F, var2), var3, false);
       }
    }
 
-   public static void drawThemeBackdrop(class_332 var0, int var1, int var2, float var3, UiTheme var4) {
+   public static void drawThemeBackdrop(GuiGraphics var0, int var1, int var2, float var3, UiTheme var4) {
       if (var0 != null && var1 > 0 && var2 > 0) {
          if (var4 == null) {
             var4 = UiTheme.OBSIDIAN_GOLD;
@@ -461,7 +461,7 @@ public final class ZymuTitleScreenRenderer {
 
          int var7 = Col.alpha(var4 == UiTheme.FOX_GLASS ? -16249059 : -16315630, var3);
          int var8 = Col.alpha(Col.lerp(var4 == UiTheme.FOX_GLASS ? -15853782 : -15920094, var5, var4 == UiTheme.FOX_GLASS ? 0.11F : 0.08F), var3);
-         var0.method_25296(0, 0, var1, var2, var7, var8);
+         var0.fillGradient(0, 0, var1, var2, var7, var8);
          boolean var9 = Gfx.isUltraPerf();
          if (!var9) {
             int var10 = Col.alpha(Col.lerp(-1, var6, 0.35F), var3 * 0.085F);
@@ -470,7 +470,7 @@ public final class ZymuTitleScreenRenderer {
 
                for (byte var12 = 9; var12 < var2; var12 += var11) {
                   for (byte var13 = 9; var13 < var1; var13 += var11) {
-                     var0.method_25294(var13, var12, var13 + 1, var12 + 1, var10);
+                     var0.fill(var13, var12, var13 + 1, var12 + 1, var10);
                   }
                }
             }
@@ -480,7 +480,7 @@ public final class ZymuTitleScreenRenderer {
             float var21 = (var1 - var20) * 0.5F;
             float var14 = var2 - var19 * 0.62F;
             float var15 = var20 * 0.46F;
-            var0.method_44379(0, Math.max(0, (int)(var2 - var19)), var1, var2);
+            var0.enableScissor(0, Math.max(0, (int)(var2 - var19)), var1, var2);
 
             try {
                Gfx.blob(var0, var1 * 0.5F, var2 + var19 * 0.12F, var1 * 0.48F, Col.alpha(var5, var3 * 0.16F));
@@ -488,7 +488,7 @@ public final class ZymuTitleScreenRenderer {
                Gfx.roundGradient(var0, var21, var14, var20, var19 * 1.4F, var15, Col.alpha(var5, var3 * 0.14F), Col.alpha(var6, 0.0F));
                Gfx.roundOutline(var0, var21, var14, var20, var19 * 1.4F, var15, 1.1F, Col.alpha(var6, var3 * 0.28F));
             } finally {
-               var0.method_44380();
+               var0.disableScissor();
             }
 
             if (var4 == UiTheme.FOX_GLASS) {
@@ -499,15 +499,15 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static void renderFullDashboard(class_442 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void renderFullDashboard(TitleScreen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (var0 != null && var1 != null) {
          Anim.frame();
          tickCodeLyricsFade();
          ensureChannel();
          ensureInputListener(var0);
          refreshVanillaEntries(var0);
-         int var5 = var0.field_22789;
-         int var6 = var0.field_22790;
+         int var5 = var0.width;
+         int var6 = var0.height;
          UiTheme var7 = ThemeRenderer.getTheme();
          splitCtxSearchT = Anim.approach(splitCtxSearchT, searchMode && isAmbientSplitViewActive() ? 1.0F : 0.0F, 12.0F);
          computeLayout(var5, var6, true);
@@ -538,13 +538,13 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static void renderPanoramaOverlay(class_442 var0, class_332 var1, int var2, int var3, float var4) {
+   public static void renderPanoramaOverlay(TitleScreen var0, GuiGraphics var1, int var2, int var3, float var4) {
       if (var0 != null && var1 != null) {
          Anim.frame();
          ensureChannel();
          ensureInputListener(var0);
-         int var5 = var0.field_22789;
-         int var6 = var0.field_22790;
+         int var5 = var0.width;
+         int var6 = var0.height;
          UiTheme var7 = ThemeRenderer.getTheme();
          computeLayout(var5, var6, false);
          drawBgTogglePill(var1, var2, var3, var7);
@@ -556,7 +556,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawWatermark(class_332 var0, int var1, int var2, UiTheme var3, float var4) {
+   private static void drawWatermark(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4) {
       float var5 = stagger(0L) * var4;
       if (!(var5 <= 0.01F)) {
          float var6 = (1.0F - stagger(0L)) * 18.0F;
@@ -837,7 +837,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawBgTogglePill(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawBgTogglePill(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       float var4 = stagger(40L);
       if (!(var4 <= 0.01F)) {
          float var5 = (1.0F - var4) * -6.0F;
@@ -860,7 +860,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawSplitTogglePill(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawSplitTogglePill(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       float var4 = stagger(55L);
       if (!(var4 <= 0.01F)) {
          float var5 = (1.0F - var4) * -6.0F;
@@ -961,13 +961,13 @@ public final class ZymuTitleScreenRenderer {
       L.spLyrViewH = Math.max(60.0F, L.spRightH - 30.0F);
    }
 
-   private static void drawAmbientBokehParticles(class_332 var0, int var1, int var2, float var3) {
+   private static void drawAmbientBokehParticles(GuiGraphics var0, int var1, int var2, float var3) {
       if (!(var3 <= 0.01F)) {
          int var4 = Col.brighten(AmbientMusicBackground.currentPrimary(), 0.25F);
          int var5 = Col.brighten(AmbientMusicBackground.currentSecondary(), 0.22F);
          double var6 = Anim.seconds();
          float var8 = Math.min((float)var1, (float)var2);
-         var0.method_44379(0, 0, var1, var2);
+         var0.enableScissor(0, 0, var1, var2);
 
          try {
             for (int var9 = 0; var9 < 15; var9++) {
@@ -985,12 +985,12 @@ public final class ZymuTitleScreenRenderer {
                Gfx.circle(var0, var15, var16, var17 * 0.36F, Col.alpha(Col.brighten(var19, 0.35F), var3 * 0.065F * var18));
             }
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
 
-   private static void drawAmbientSplitScreen(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawAmbientSplitScreen(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       float var4 = stagger(60L);
       if (!(var4 <= 0.01F)) {
          MediaManager var5 = MediaManager.get();
@@ -1040,7 +1040,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawTopDynamicPill(class_332 var0, Track var1, int var2, float var3) {
+   private static void drawTopDynamicPill(GuiGraphics var0, Track var1, int var2, float var3) {
       float var4 = L.dynPillX;
       float var5 = L.dynPillY - (1.0F - var3) * 8.0F;
       float var6 = L.dynPillW;
@@ -1088,7 +1088,9 @@ public final class ZymuTitleScreenRenderer {
       Gfx.text(var0, var32, Ui.FB, var30, var5 + (var7 - 6.4F) * 0.5F - 0.2F, 6.4F, Col.alpha(-460036, var3));
    }
 
-   private static void drawSplitNowPlayingCard(class_332 var0, int var1, int var2, UiTheme var3, MediaManager var4, Track var5, long var6, int var8, float var9) {
+   private static void drawSplitNowPlayingCard(
+      GuiGraphics var0, int var1, int var2, UiTheme var3, MediaManager var4, Track var5, long var6, int var8, float var9
+   ) {
       float var10 = L.spLeftX;
       float var11 = L.spNpY + (1.0F - var9) * 10.0F;
       float var12 = L.spLeftW;
@@ -1238,8 +1240,8 @@ public final class ZymuTitleScreenRenderer {
          float var50 = var22;
          float var51 = var48 == 2 ? var44 : var21;
          if (var48 == 2) {
-            var49 -= 1.5F;
-            var50 -= 1.5F;
+            var49--;
+            var50 = var22 - 1.5F;
          }
 
          boolean var52 = isPointInRect(var1, var2, var49, var50, var51, var51);
@@ -1278,7 +1280,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawShuffleIcon2D(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawShuffleIcon2D(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       float var5 = var3 * 0.44F;
       float var6 = var3 * 0.54F;
       Gfx.line(var0, var1 - var6, var2 + var5 * 0.65F, var1 + var6 * 0.85F, var2 - var5 * 0.65F, 1.1F, var4);
@@ -1290,7 +1292,7 @@ public final class ZymuTitleScreenRenderer {
    }
 
    private static void drawSplitDynamicContextCard(
-      class_332 var0,
+      GuiGraphics var0,
       int var1,
       int var2,
       UiTheme var3,
@@ -1329,7 +1331,7 @@ public final class ZymuTitleScreenRenderer {
             var28 = Anim.clamp01((float)(var11 - var7.start) / (float)var29);
          }
 
-         var0.method_44379((int)var17, (int)var18, (int)(var17 + var19), (int)(var18 + var20));
+         var0.enableScissor((int)var17, (int)var18, (int)(var17 + var19), (int)(var18 + var20));
 
          try {
             float var53 = var18 + var25 * 0.72F + var23 * 0.5F;
@@ -1370,13 +1372,13 @@ public final class ZymuTitleScreenRenderer {
                Gfx.text(var0, var49, Ui.F, var41, var47 + var48 * 8.5F, 6.1F, Col.alpha(var26 ? -920071 : -7035976, var24));
             }
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
 
    private static void drawSplitSearchCardBody(
-      class_332 var0, int var1, int var2, UiTheme var3, Track var4, int var5, float var6, float var7, float var8, float var9, float var10, float var11
+      GuiGraphics var0, int var1, int var2, UiTheme var3, Track var4, int var5, float var6, float var7, float var8, float var9, float var10, float var11
    ) {
       L.lirikHitY = L.lirikY + var7;
       L.chTabHitY = L.chTabY + var7;
@@ -1430,7 +1432,7 @@ public final class ZymuTitleScreenRenderer {
          float var30 = Math.max(0.0F, var26.size() * var29 - var51 + 4.0F);
          searchScroll = Math.max(0.0F, Math.min(var30, searchScroll));
          HubThumbCache.beginFrame();
-         var0.method_44379((int)var48, (int)var49, (int)(var48 + var50), (int)(var49 + var51));
+         var0.enableScissor((int)var48, (int)var49, (int)(var48 + var50), (int)(var49 + var51));
 
          try {
             if (var27 && var26.isEmpty()) {
@@ -1493,12 +1495,12 @@ public final class ZymuTitleScreenRenderer {
                Col.alpha(-7035976, var6)
             );
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
 
-   private static void drawCircularProgressRing2D(class_332 var0, float var1, float var2, float var3, float var4, int var5, int var6, float var7) {
+   private static void drawCircularProgressRing2D(GuiGraphics var0, float var1, float var2, float var3, float var4, int var5, int var6, float var7) {
       byte var8 = 24;
       float var9 = 2.0F;
       int var10 = Col.alpha(922746879, var7);
@@ -1538,7 +1540,7 @@ public final class ZymuTitleScreenRenderer {
       Gfx.textCentered(var0, var20, Ui.FB, var1, var2 - 2.6F, 5.2F, Col.alpha(-1, var7));
    }
 
-   private static void drawDynamicVectorSymbol2D(class_332 var0, float var1, float var2, float var3, boolean var4, int var5, int var6, float var7) {
+   private static void drawDynamicVectorSymbol2D(GuiGraphics var0, float var1, float var2, float var3, boolean var4, int var5, int var6, float var7) {
       Gfx.circle(var0, var1, var2, var3 * 1.05F, Col.alpha(520093695, var7));
       double var8 = Anim.seconds();
       float var10 = Math.max(2.6F, var3 * 0.42F);
@@ -1552,7 +1554,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawSparkle2D(class_332 var0, float var1, float var2, float var3, int var4) {
+   private static void drawSparkle2D(GuiGraphics var0, float var1, float var2, float var3, int var4) {
       if (Col.a(var4) >= 4) {
          Gfx.line(var0, var1 - var3, var2, var1 + var3, var2, 0.9F, var4);
          Gfx.line(var0, var1, var2 - var3, var1, var2 + var3, 0.9F, var4);
@@ -1561,7 +1563,18 @@ public final class ZymuTitleScreenRenderer {
    }
 
    private static void drawSplitKineticLyrics(
-      class_332 var0, int var1, int var2, MediaManager var3, Lyrics var4, Lyrics.Line var5, int var6, String var7, long var8, int var10, int var11, float var12
+      GuiGraphics var0,
+      int var1,
+      int var2,
+      MediaManager var3,
+      Lyrics var4,
+      Lyrics.Line var5,
+      int var6,
+      String var7,
+      long var8,
+      int var10,
+      int var11,
+      float var12
    ) {
       float var13 = L.spRightX;
       float var14 = L.spRightY + (1.0F - var12) * 10.0F;
@@ -1583,7 +1596,7 @@ public final class ZymuTitleScreenRenderer {
       float var26 = L.spLyrViewW;
       float var27 = L.spLyrViewH;
       splitLineHitCount = 0;
-      var0.method_44379((int)var24, (int)var25, (int)(var24 + var26), (int)(var25 + var27));
+      var0.enableScissor((int)var24, (int)var25, (int)(var24 + var26), (int)(var25 + var27));
 
       try {
          if (var4 == null || var4.lines == null || var4.lines.isEmpty()) {
@@ -1594,9 +1607,9 @@ public final class ZymuTitleScreenRenderer {
 
          List var28 = var4.lines;
          int var29 = var6;
-         if (var29 < 0) {
+         if (var6 < 0) {
             var29 = 0;
-         } else if (var29 >= var28.size()) {
+         } else if (var6 >= var28.size()) {
             var29 = var28.size() - 1;
          }
 
@@ -1657,12 +1670,23 @@ public final class ZymuTitleScreenRenderer {
             var38 += var35;
          }
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
    private static float drawKineticWordByWordLine(
-      class_332 var0, Lyrics.Line var1, String var2, String var3, float var4, float var5, float var6, float var7, long var8, int var10, int var11, float var12
+      GuiGraphics var0,
+      Lyrics.Line var1,
+      String var2,
+      String var3,
+      float var4,
+      float var5,
+      float var6,
+      float var7,
+      long var8,
+      int var10,
+      int var11,
+      float var12
    ) {
       List var13 = var1.words;
       if (var13 != null && !var13.isEmpty()) {
@@ -1886,7 +1910,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawGlassyRightSidebar(class_332 var0, int var1, int var2, UiTheme var3, boolean var4) {
+   private static void drawGlassyRightSidebar(GuiGraphics var0, int var1, int var2, UiTheme var3, boolean var4) {
       float var5 = stagger(60L);
       if (!(var5 <= 0.01F)) {
          sidebarExpandT = Anim.approach(sidebarExpandT, sidebarExpanded ? 1.0F : 0.0F, 13.0F);
@@ -1924,7 +1948,7 @@ public final class ZymuTitleScreenRenderer {
          float var21 = 18.0F;
          String var22 = null;
          int var23 = var12;
-         var0.method_44379((int)var7, (int)var8, (int)(var7 + var9), (int)(var8 + var10));
+         var0.enableScissor((int)var7, (int)var8, (int)(var7 + var9), (int)(var8 + var10));
 
          try {
             float var24 = var8 + 6.0F;
@@ -1942,26 +1966,26 @@ public final class ZymuTitleScreenRenderer {
                }
             }
 
-            float var69 = L.searchX + var6;
-            float var71 = L.searchY;
+            float var68 = L.searchX + var6;
+            float var70 = L.searchY;
             float var30 = L.searchW;
             float var31 = L.searchH;
-            L.searchHitY = var71;
-            L.searchSubmitX = var69 + var30 - L.searchSubmitW - 2.5F;
-            L.searchSubmitY = var71 + (var31 - L.searchSubmitH) * 0.5F;
-            boolean var32 = isPointInRect(var1, var2, var69, var71, var30, var31);
+            L.searchHitY = var70;
+            L.searchSubmitX = var68 + var30 - L.searchSubmitW - 2.5F;
+            L.searchSubmitY = var70 + (var31 - L.searchSubmitH) * 0.5F;
+            boolean var32 = isPointInRect(var1, var2, var68, var70, var30, var31);
             searchHover = Anim.approach(searchHover, !var32 && !searchFocused ? 0.0F : 1.0F, 14.0F);
             float var33 = Math.min(var31 * 0.5F, 9.0F);
-            Gfx.round(var0, var69, var71, var30, var31, var33, Col.alpha(searchFocused ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getInputBg(), var5));
+            Gfx.round(var0, var68, var70, var30, var31, var33, Col.alpha(searchFocused ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getInputBg(), var5));
             int var34 = searchFocused ? var12 : (var32 ? ThemeRenderer.getBorderHover() : var15);
-            Gfx.roundOutline(var0, var69, var71, var30, var31, var33, searchFocused ? 0.9F : 0.6F, Col.alpha(var34, var5));
-            float var35 = var19 ? var69 + var30 * 0.5F - 0.8F : var69 + 10.5F;
-            float var36 = var71 + var31 * 0.5F - 0.6F;
+            Gfx.roundOutline(var0, var68, var70, var30, var31, var33, searchFocused ? 0.9F : 0.6F, Col.alpha(var34, var5));
+            float var35 = var19 ? var68 + var30 * 0.5F - 0.8F : var68 + 10.5F;
+            float var36 = var70 + var31 * 0.5F - 0.6F;
             int var37 = Col.alpha(!searchFocused && !var32 ? var13 : var12, var5);
             Gfx.roundOutline(var0, var35 - 2.8F, var36 - 2.8F, 5.6F, 5.6F, 2.8F, 1.1F, var37);
             Gfx.line(var0, var35 + 1.9F, var36 + 1.9F, var35 + 4.0F, var36 + 4.0F, 1.15F, var37);
             if (var19 && var32) {
-               var20 = var71;
+               var20 = var70;
                var21 = var31;
                var22 = "Cari Musik";
                var23 = var12;
@@ -1983,173 +2007,173 @@ public final class ZymuTitleScreenRenderer {
                   5.4F,
                   Col.alpha(!searchText.isEmpty() ? ThemeRenderer.getOnAccentText() : var13, var5 * var18)
                );
-               float var43 = var69 + 18.5F;
+               float var43 = var68 + 18.5F;
                float var44 = Math.max(16.0F, var39 - var43 - 3.0F);
                boolean var45 = searchText.isEmpty();
                String var46 = var45 ? "Cari musik..." : searchText;
                float var47 = Gfx.textWidth(var46, Ui.F, 6.2F);
                float var48 = var45 ? 0.0F : Math.max(0.0F, var47 - var44 + 3.0F);
-               var0.method_44379((int)var43, (int)var71, (int)(var39 - 2.0F), (int)(var71 + var31));
+               var0.enableScissor((int)var43, (int)var70, (int)(var39 - 2.0F), (int)(var70 + var31));
 
                try {
-                  Gfx.text(var0, var46, Ui.F, var43 - var48, var71 + (var31 - 6.2F) * 0.5F - 0.2F, 6.2F, Col.alpha(var45 ? var14 : var13, var5 * var18));
+                  Gfx.text(var0, var46, Ui.F, var43 - var48, var70 + (var31 - 6.2F) * 0.5F - 0.2F, 6.2F, Col.alpha(var45 ? var14 : var13, var5 * var18));
                   if (searchFocused && System.currentTimeMillis() / 500L % 2L == 0L) {
                      float var49 = var43 - var48 + (var45 ? 0.0F : var47) + 0.8F;
-                     Gfx.rect(var0, var49, var71 + 4.5F, 0.9F, var31 - 9.0F, Col.alpha(var12, var5 * var18));
+                     Gfx.rect(var0, var49, var70 + 4.5F, 0.9F, var31 - 9.0F, Col.alpha(var12, var5 * var18));
                   }
                } finally {
-                  var0.method_44380();
+                  var0.disableScissor();
                }
             }
 
-            for (int var74 = 0; var74 < 4; var74++) {
-               float var76 = L.dockBtnX[var74] + var6;
-               float var78 = L.dockBtnY[var74];
-               float var80 = L.dockBtnW[var74];
-               float var82 = L.dockBtnH[var74];
-               L.dockBtnX[var74] = var76;
-               if (var74 == 3) {
+            for (int var73 = 0; var73 < 4; var73++) {
+               float var75 = L.dockBtnX[var73] + var6;
+               float var77 = L.dockBtnY[var73];
+               float var79 = L.dockBtnW[var73];
+               float var81 = L.dockBtnH[var73];
+               L.dockBtnX[var73] = var75;
+               if (var73 == 3) {
                   L.dcHitX = L.dcX + var6;
                   L.dcHitY = L.dcY;
                }
 
-               boolean var84 = var74 == 3 && !var19 && var18 > 0.3F && isPointInRect(var1, var2, L.dcHitX, L.dcHitY, L.dcW, L.dcH);
-               boolean var86 = !var84 && isPointInRect(var1, var2, var76, var78, var80, var82);
-               dockHover[var74] = Anim.approach(dockHover[var74], var86 ? 1.0F : 0.0F, 14.0F);
-               float var88 = Math.min(8.0F, var82 * 0.45F);
-               if (dockHover[var74] > 0.02F) {
+               boolean var83 = var73 == 3 && !var19 && var18 > 0.3F && isPointInRect(var1, var2, L.dcHitX, L.dcHitY, L.dcW, L.dcH);
+               boolean var85 = !var83 && isPointInRect(var1, var2, var75, var77, var79, var81);
+               dockHover[var73] = Anim.approach(dockHover[var73], var85 ? 1.0F : 0.0F, 14.0F);
+               float var87 = Math.min(8.0F, var81 * 0.45F);
+               if (dockHover[var73] > 0.02F) {
                   Gfx.round(
-                     var0, var76, var78, var80, var82, var88, Col.alpha(Col.lerp(ThemeRenderer.getSurfaceHoverBg(), var12, 0.26F), var5 * dockHover[var74])
+                     var0, var75, var77, var79, var81, var87, Col.alpha(Col.lerp(ThemeRenderer.getSurfaceHoverBg(), var12, 0.26F), var5 * dockHover[var73])
                   );
-                  Gfx.roundOutline(var0, var76, var78, var80, var82, var88, 0.6F, Col.alpha(var12, var5 * dockHover[var74] * 0.55F));
+                  Gfx.roundOutline(var0, var75, var77, var79, var81, var87, 0.6F, Col.alpha(var12, var5 * dockHover[var73] * 0.55F));
                }
 
-               float var90 = Anim.lerp(var76 + var80 * 0.5F, var76 + 11.5F, sidebarExpandT);
-               float var92 = var78 + var82 * 0.5F;
-               float var94 = Math.min(10.0F, var82 * 0.54F);
-               int var96 = Col.alpha(var86 ? var12 : var13, var5);
-               Icons.draw(var0, DOCK_ICONS[var74], var90, var92, var94, var96);
-               if (var19 && var86) {
-                  var20 = var78;
-                  var21 = var82;
-                  var22 = var74 == 3 ? "Themes & Sky (" + getShortBgTag() + ")" : DOCK_TITLES[var74];
+               float var89 = Anim.lerp(var75 + var79 * 0.5F, var75 + 11.5F, sidebarExpandT);
+               float var91 = var77 + var81 * 0.5F;
+               float var93 = Math.min(10.0F, var81 * 0.54F);
+               int var95 = Col.alpha(var85 ? var12 : var13, var5);
+               Icons.draw(var0, DOCK_ICONS[var73], var89, var91, var93, var95);
+               if (var19 && var85) {
+                  var20 = var77;
+                  var21 = var81;
+                  var22 = var73 == 3 ? "Themes & Sky (" + getShortBgTag() + ")" : DOCK_TITLES[var73];
                   var23 = var12;
                }
 
                if (var18 > 0.02F) {
-                  float var50 = var76 + 22.0F;
-                  float var51 = var74 == 3 ? Math.max(18.0F, L.dcHitX - var50 - 4.0F) : Math.max(18.0F, var76 + var80 - var50 - 5.0F);
-                  if (var74 == 3 && var82 >= 20.0F) {
+                  float var50 = var75 + 22.0F;
+                  float var51 = var73 == 3 ? Math.max(18.0F, L.dcHitX - var50 - 4.0F) : Math.max(18.0F, var75 + var79 - var50 - 5.0F);
+                  if (var73 == 3 && var81 >= 20.0F) {
                      Gfx.text(
                         var0,
-                        Gfx.ellipsize(DOCK_TITLES[var74], Ui.FB, 6.7F, var51),
+                        Gfx.ellipsize(DOCK_TITLES[var73], Ui.FB, 6.7F, var51),
                         Ui.FB,
                         var50,
-                        var78 + 2.6F,
+                        var77 + 2.6F,
                         6.7F,
-                        Col.alpha(var86 ? var12 : var13, var5 * var18)
+                        Col.alpha(var85 ? var12 : var13, var5 * var18)
                      );
-                     String var100 = getShortBgTag() + " \u2022 " + var3.displayName;
-                     Gfx.text(var0, Gfx.ellipsize(var100, Ui.F, 5.1F, var51), Ui.F, var50, var78 + 11.8F, 5.1F, Col.alpha(var12, var5 * var18 * 0.92F));
-                  } else if (var74 == 3) {
-                     String var52 = DOCK_TITLES[var74] + " (" + getShortBgTag() + ")";
+                     String var99 = getShortBgTag() + " \u2022 " + var3.displayName;
+                     Gfx.text(var0, Gfx.ellipsize(var99, Ui.F, 5.1F, var51), Ui.F, var50, var77 + 11.8F, 5.1F, Col.alpha(var12, var5 * var18 * 0.92F));
+                  } else if (var73 == 3) {
+                     String var52 = DOCK_TITLES[var73] + " (" + getShortBgTag() + ")";
                      Gfx.text(
                         var0,
                         Gfx.ellipsize(var52, Ui.FB, 6.5F, var51),
                         Ui.FB,
                         var50,
-                        var78 + (var82 - 6.5F) * 0.5F - 0.2F,
+                        var77 + (var81 - 6.5F) * 0.5F - 0.2F,
                         6.5F,
-                        Col.alpha(var86 ? var12 : var13, var5 * var18)
+                        Col.alpha(var85 ? var12 : var13, var5 * var18)
                      );
                   } else {
                      Gfx.text(
                         var0,
-                        Gfx.ellipsize(DOCK_TITLES[var74], Ui.FB, 6.8F, var51),
+                        Gfx.ellipsize(DOCK_TITLES[var73], Ui.FB, 6.8F, var51),
                         Ui.FB,
                         var50,
-                        var78 + (var82 - 6.8F) * 0.5F - 0.2F,
+                        var77 + (var81 - 6.8F) * 0.5F - 0.2F,
                         6.8F,
-                        Col.alpha(var86 ? var12 : var13, var5 * var18)
+                        Col.alpha(var85 ? var12 : var13, var5 * var18)
                      );
                   }
 
-                  if (var74 == 3) {
-                     discordHover = Anim.approach(discordHover, var84 ? 1.0F : 0.0F, 14.0F);
-                     ThemeRenderer.drawPill(var0, L.dcHitX, L.dcY, L.dcW, L.dcH, L.dcH * 0.5F, false, var84, var5 * var18);
+                  if (var73 == 3) {
+                     discordHover = Anim.approach(discordHover, var83 ? 1.0F : 0.0F, 14.0F);
+                     ThemeRenderer.drawPill(var0, L.dcHitX, L.dcY, L.dcW, L.dcH, L.dcH * 0.5F, false, var83, var5 * var18);
                      Gfx.textCentered(
-                        var0, "DC", Ui.FB, L.dcHitX + L.dcW * 0.5F, L.dcY + (L.dcH - 5.2F) * 0.5F - 0.1F, 5.2F, Col.alpha(var84 ? var12 : var14, var5 * var18)
+                        var0, "DC", Ui.FB, L.dcHitX + L.dcW * 0.5F, L.dcY + (L.dcH - 5.2F) * 0.5F - 0.1F, 5.2F, Col.alpha(var83 ? var12 : var14, var5 * var18)
                      );
                   }
                }
             }
 
-            int var75 = var4 ? Math.min(5, L.vBtnCount) : 0;
-            if (var75 > 0) {
-               float var77 = var7 + 8.0F;
-               float var79 = Math.max(10.0F, var9 - 16.0F);
-               Gfx.rect(var0, var77, L.sbDivY, var79, 0.6F, Col.alpha(ThemeRenderer.getDividerColor(), var5));
+            int var74 = var4 ? Math.min(5, L.vBtnCount) : 0;
+            if (var74 > 0) {
+               float var76 = var7 + 8.0F;
+               float var78 = Math.max(10.0F, var9 - 16.0F);
+               Gfx.rect(var0, var76, L.sbDivY, var78, 0.6F, Col.alpha(ThemeRenderer.getDividerColor(), var5));
                if (var18 > 0.02F) {
                   Gfx.text(var0, "MINECRAFT", Ui.FB, var7 + 9.0F, L.sbDivY + 3.0F, 5.0F, Col.alpha(var14, var5 * var18 * 0.88F));
                }
 
-               for (int var81 = 0; var81 < var75; var81++) {
-                  float var83 = L.vBtnX[var81] + var6;
-                  float var85 = L.vBtnY[var81];
-                  float var87 = L.vBtnW[var81];
-                  float var89 = L.vBtnH[var81];
-                  L.vBtnX[var81] = var83;
-                  class_339 var91 = L.vBtnWidgets[var81];
-                  boolean var93 = var91 == null || var91.field_22763;
-                  boolean var95 = var93 && isPointInRect(var1, var2, var83, var85, var87, var89);
-                  vanillaHover[var81] = Anim.approach(vanillaHover[var81], var95 ? 1.0F : 0.0F, 14.0F);
-                  int var97 = getMcIndicatorColor(L.vBtnType[var81]);
-                  String var98 = getMcFullLabel(L.vBtnType[var81], L.vBtnLabels[var81]);
-                  float var99 = Math.min(7.5F, var89 * 0.45F);
-                  if (vanillaHover[var81] > 0.02F) {
+               for (int var80 = 0; var80 < var74; var80++) {
+                  float var82 = L.vBtnX[var80] + var6;
+                  float var84 = L.vBtnY[var80];
+                  float var86 = L.vBtnW[var80];
+                  float var88 = L.vBtnH[var80];
+                  L.vBtnX[var80] = var82;
+                  AbstractWidget var90 = L.vBtnWidgets[var80];
+                  boolean var92 = var90 == null || var90.active;
+                  boolean var94 = var92 && isPointInRect(var1, var2, var82, var84, var86, var88);
+                  vanillaHover[var80] = Anim.approach(vanillaHover[var80], var94 ? 1.0F : 0.0F, 14.0F);
+                  int var96 = getMcIndicatorColor(L.vBtnType[var80]);
+                  String var97 = getMcFullLabel(L.vBtnType[var80], L.vBtnLabels[var80]);
+                  float var98 = Math.min(7.5F, var88 * 0.45F);
+                  if (vanillaHover[var80] > 0.02F) {
                      Gfx.round(
                         var0,
-                        var83,
-                        var85,
-                        var87,
-                        var89,
-                        var99,
-                        Col.alpha(Col.lerp(ThemeRenderer.getSurfaceHoverBg(), var97, 0.24F), var5 * vanillaHover[var81])
+                        var82,
+                        var84,
+                        var86,
+                        var88,
+                        var98,
+                        Col.alpha(Col.lerp(ThemeRenderer.getSurfaceHoverBg(), var96, 0.24F), var5 * vanillaHover[var80])
                      );
-                     Gfx.roundOutline(var0, var83, var85, var87, var89, var99, 0.55F, Col.alpha(var97, var5 * vanillaHover[var81] * 0.5F));
+                     Gfx.roundOutline(var0, var82, var84, var86, var88, var98, 0.55F, Col.alpha(var96, var5 * vanillaHover[var80] * 0.5F));
                   }
 
-                  float var101 = Anim.lerp(var83 + var87 * 0.5F, var83 + 11.0F, sidebarExpandT);
-                  float var53 = var85 + var89 * 0.5F;
+                  float var100 = Anim.lerp(var82 + var86 * 0.5F, var82 + 11.0F, sidebarExpandT);
+                  float var53 = var84 + var88 * 0.5F;
                   float var54 = var19 ? 3.0F : 2.3F;
-                  if (var95 && !Gfx.isUltraPerf()) {
-                     Gfx.blob(var0, var101, var53, var54 * 2.2F, Col.alpha(var97, var5 * 0.42F));
+                  if (var94 && !Gfx.isUltraPerf()) {
+                     Gfx.blob(var0, var100, var53, var54 * 2.2F, Col.alpha(var96, var5 * 0.42F));
                   }
 
                   if (var19) {
                      Gfx.roundOutline(
-                        var0, var101 - 5.2F, var53 - 5.2F, 10.4F, 10.4F, 3.2F, 0.65F, Col.alpha(var95 ? var97 : var15, var5 * (var93 ? 1.0F : 0.45F))
+                        var0, var100 - 5.2F, var53 - 5.2F, 10.4F, 10.4F, 3.2F, 0.65F, Col.alpha(var94 ? var96 : var15, var5 * (var92 ? 1.0F : 0.45F))
                      );
                   }
 
-                  Gfx.circle(var0, var101, var53, var54, Col.alpha(var93 ? var97 : var14, var5));
-                  if (var19 && var95) {
-                     var20 = var85;
-                     var21 = var89;
-                     var22 = var98;
-                     var23 = var97;
+                  Gfx.circle(var0, var100, var53, var54, Col.alpha(var92 ? var96 : var14, var5));
+                  if (var19 && var94) {
+                     var20 = var84;
+                     var21 = var88;
+                     var22 = var97;
+                     var23 = var96;
                   }
 
                   if (var18 > 0.02F) {
-                     float var55 = var83 + 20.0F;
-                     float var56 = Math.max(18.0F, var83 + var87 - var55 - 5.0F);
-                     int var57 = !var93 ? var14 : (var95 ? (var16 ? Col.darken(var97, 0.22F) : Col.brighten(var97, 0.25F)) : var13);
+                     float var55 = var82 + 20.0F;
+                     float var56 = Math.max(18.0F, var82 + var86 - var55 - 5.0F);
+                     int var57 = !var92 ? var14 : (var94 ? (var16 ? Col.darken(var96, 0.22F) : Col.brighten(var96, 0.25F)) : var13);
                      Gfx.text(
                         var0,
-                        Gfx.ellipsize(var98, Ui.FB, 6.4F, var56),
+                        Gfx.ellipsize(var97, Ui.FB, 6.4F, var56),
                         Ui.FB,
                         var55,
-                        var85 + (var89 - 6.4F) * 0.5F - 0.2F,
+                        var84 + (var88 - 6.4F) * 0.5F - 0.2F,
                         6.4F,
                         Col.alpha(var57, var5 * var18)
                      );
@@ -2157,45 +2181,44 @@ public final class ZymuTitleScreenRenderer {
                }
             }
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
 
-         float var65 = var7;
-         float var66 = L.sbToggleCy;
-         float var67 = 9.5F;
-         L.sbToggleCx = var65;
-         L.sbToggleHitX = var65 - L.sbToggleHitSize * 0.5F;
-         L.sbToggleHitY = var66 - L.sbToggleHitSize * 0.5F;
-         boolean var68 = isPointInRect(var1, var2, L.sbToggleHitX, L.sbToggleHitY, L.sbToggleHitSize, L.sbToggleHitSize);
-         sidebarToggleHover = Anim.approach(sidebarToggleHover, var68 ? 1.0F : 0.0F, 14.0F);
-         if (var19 && !var68 && var22 != null) {
+         float var65 = L.sbToggleCy;
+         float var66 = 9.5F;
+         L.sbToggleCx = var7;
+         L.sbToggleHitX = var7 - L.sbToggleHitSize * 0.5F;
+         L.sbToggleHitY = var65 - L.sbToggleHitSize * 0.5F;
+         boolean var67 = isPointInRect(var1, var2, L.sbToggleHitX, L.sbToggleHitY, L.sbToggleHitSize, L.sbToggleHitSize);
+         sidebarToggleHover = Anim.approach(sidebarToggleHover, var67 ? 1.0F : 0.0F, 14.0F);
+         if (var19 && !var67 && var22 != null) {
             drawSidebarTooltip(var0, var7, var20, var21, var22, var23, var5);
          }
 
          Gfx.round(
             var0,
-            var65 - var67,
-            var66 - var67,
-            var67 * 2.0F,
-            var67 * 2.0F,
-            var67,
-            Col.alpha(var68 ? ThemeRenderer.getCardBgHover() : ThemeRenderer.getPanelBg(), var5 * 0.94F)
+            var7 - var66,
+            var65 - var66,
+            var66 * 2.0F,
+            var66 * 2.0F,
+            var66,
+            Col.alpha(var67 ? ThemeRenderer.getCardBgHover() : ThemeRenderer.getPanelBg(), var5 * 0.94F)
          );
-         Gfx.roundOutline(var0, var65 - var67, var66 - var67, var67 * 2.0F, var67 * 2.0F, var67, 0.85F, Col.alpha(var68 ? var12 : var15, var5));
-         int var70 = Col.alpha(var68 ? var12 : var13, var5);
-         float var72 = 2.6F;
-         float var73 = 3.6F;
+         Gfx.roundOutline(var0, var7 - var66, var65 - var66, var66 * 2.0F, var66 * 2.0F, var66, 0.85F, Col.alpha(var67 ? var12 : var15, var5));
+         int var69 = Col.alpha(var67 ? var12 : var13, var5);
+         float var71 = 2.6F;
+         float var72 = 3.6F;
          if (sidebarExpanded) {
-            Gfx.line(var0, var65 - var72 * 0.45F, var66 - var73, var65 + var72 * 0.65F, var66, 1.35F, var70);
-            Gfx.line(var0, var65 + var72 * 0.65F, var66, var65 - var72 * 0.45F, var66 + var73, 1.35F, var70);
+            Gfx.line(var0, var7 - var71 * 0.45F, var65 - var72, var7 + var71 * 0.65F, var65, 1.35F, var69);
+            Gfx.line(var0, var7 + var71 * 0.65F, var65, var7 - var71 * 0.45F, var65 + var72, 1.35F, var69);
          } else {
-            Gfx.line(var0, var65 + var72 * 0.45F, var66 - var73, var65 - var72 * 0.65F, var66, 1.35F, var70);
-            Gfx.line(var0, var65 - var72 * 0.65F, var66, var65 + var72 * 0.45F, var66 + var73, 1.35F, var70);
+            Gfx.line(var0, var7 + var71 * 0.45F, var65 - var72, var7 - var71 * 0.65F, var65, 1.35F, var69);
+            Gfx.line(var0, var7 - var71 * 0.65F, var65, var7 + var71 * 0.45F, var65 + var72, 1.35F, var69);
          }
       }
    }
 
-   private static void drawSidebarTooltip(class_332 var0, float var1, float var2, float var3, String var4, int var5, float var6) {
+   private static void drawSidebarTooltip(GuiGraphics var0, float var1, float var2, float var3, String var4, int var5, float var6) {
       float var7 = Math.max(46.0F, Gfx.textWidth(var4, Ui.FB, 6.2F) + 14.0F);
       float var8 = 16.0F;
       float var9 = Math.max(6.0F, var1 - 15.0F - var7);
@@ -2205,7 +2228,7 @@ public final class ZymuTitleScreenRenderer {
       Gfx.textCentered(var0, var4, Ui.FB, var9 + var7 * 0.5F, var10 + (var8 - 6.2F) * 0.5F - 0.2F, 6.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var6));
    }
 
-   private static void drawBottomLeftPlayer(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawBottomLeftPlayer(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       float var4 = stagger(120L);
       if (!(var4 <= 0.01F)) {
          boolean var5 = isPointInRect(var1, var2, L.playerX, L.playerHitY, L.playerW, L.playerH);
@@ -2227,7 +2250,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawLeftDock(class_332 var0, int var1, int var2, UiTheme var3, boolean var4) {
+   private static void drawLeftDock(GuiGraphics var0, int var1, int var2, UiTheme var3, boolean var4) {
       for (int var5 = 0; var5 < 4; var5++) {
          float var6 = stagger(60L + var5 * 45L);
          if (!(var6 <= 0.01F)) {
@@ -2283,7 +2306,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawCompactVanillaBar(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawCompactVanillaBar(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       if (L.vBtnCount > 0) {
          float var4 = stagger(240L);
          if (!(var4 <= 0.01F)) {
@@ -2299,8 +2322,8 @@ public final class ZymuTitleScreenRenderer {
                float var13 = L.vBtnW[var10];
                float var14 = L.vBtnH[var10];
                L.vBtnY[var10] = var12;
-               class_339 var15 = L.vBtnWidgets[var10];
-               boolean var16 = var15 == null || var15.field_22763;
+               AbstractWidget var15 = L.vBtnWidgets[var10];
+               boolean var16 = var15 == null || var15.active;
                boolean var17 = var16 && isPointInRect(var1, var2, var11, var12, var13, var14);
                vanillaHover[var10] = Anim.approach(vanillaHover[var10], var17 ? 1.0F : 0.0F, 14.0F);
                boolean var18 = L.vBtnType[var10] == 4;
@@ -2322,7 +2345,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawRightPlayerAndSearch(class_332 var0, int var1, int var2, UiTheme var3) {
+   private static void drawRightPlayerAndSearch(GuiGraphics var0, int var1, int var2, UiTheme var3) {
       float var4 = stagger(120L);
       if (!(var4 <= 0.01F)) {
          boolean var5 = isPointInRect(var1, var2, L.playerX, L.playerHitY, L.playerW, L.playerH)
@@ -2348,7 +2371,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawFloatingSearchBar(class_332 var0, int var1, int var2, UiTheme var3, float var4, float var5) {
+   private static void drawFloatingSearchBar(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4, float var5) {
       float var6 = L.searchX;
       float var7 = L.searchHitY;
       float var8 = L.searchW;
@@ -2388,7 +2411,7 @@ public final class ZymuTitleScreenRenderer {
       String var26 = var25 ? "Cari musik..." : searchText;
       float var27 = Gfx.textWidth(var26, Ui.F, 7.0F);
       float var28 = var25 ? 0.0F : Math.max(0.0F, var27 - var24 + 4.0F);
-      var0.method_44379((int)var23, (int)var7, (int)(var19 - 2.0F), (int)(var7 + var9));
+      var0.enableScissor((int)var23, (int)var7, (int)(var19 - 2.0F), (int)(var7 + var9));
 
       try {
          Gfx.text(var0, var26, Ui.F, var23 - var28, var7 + (var9 - 7.0F) * 0.5F - 0.2F, 7.0F, Col.alpha(var25 ? var13 : var12, var4));
@@ -2397,11 +2420,11 @@ public final class ZymuTitleScreenRenderer {
             Gfx.rect(var0, var29, var7 + 5.5F, 0.9F, var9 - 11.0F, Col.alpha(var11, var4));
          }
       } finally {
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
-   private static void drawMusicPlayerCard(class_332 var0, int var1, int var2, UiTheme var3, float var4, float var5) {
+   private static void drawMusicPlayerCard(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4, float var5) {
       float var6 = L.playerX;
       float var7 = L.playerY + var5;
       float var8 = L.playerW;
@@ -2523,7 +2546,7 @@ public final class ZymuTitleScreenRenderer {
    }
 
    private static void drawExpandedBody(
-      class_332 var0, int var1, int var2, UiTheme var3, float var4, float var5, MediaManager var6, Track var7, long var8, long var10
+      GuiGraphics var0, int var1, int var2, UiTheme var3, float var4, float var5, MediaManager var6, Track var7, long var8, long var10
    ) {
       float var12 = L.playerX;
       float var13 = L.playerW;
@@ -2579,7 +2602,7 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void drawLyricsViewport(class_332 var0, UiTheme var1, float var2, float var3, MediaManager var4, long var5) {
+   private static void drawLyricsViewport(GuiGraphics var0, UiTheme var1, float var2, float var3, MediaManager var4, long var5) {
       float var7 = L.listX;
       float var8 = L.listY + var3;
       float var9 = L.listW;
@@ -2597,7 +2620,7 @@ public final class ZymuTitleScreenRenderer {
             Gfx.round(var0, var7, var8, var9, var10, ThemeRenderer.radius(7.0F, 2.5F), Col.alpha(ThemeRenderer.getSubPanelBg(), var2 * 0.72F));
          }
 
-         var0.method_44379((int)var7, (int)var8, (int)(var7 + var9), (int)(var8 + var10));
+         var0.enableScissor((int)var7, (int)var8, (int)(var7 + var9), (int)(var8 + var10));
 
          try {
             Lyrics var16 = var4.lyrics();
@@ -2667,12 +2690,12 @@ public final class ZymuTitleScreenRenderer {
                Gfx.textCentered(var0, var34, var25, var7 + var9 * 0.5F, var35, var40, Col.alpha(var32, var33));
             }
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
 
-   private static void drawSearchResultsViewport(class_332 var0, int var1, int var2, UiTheme var3, float var4, float var5) {
+   private static void drawSearchResultsViewport(GuiGraphics var0, int var1, int var2, UiTheme var3, float var4, float var5) {
       int var6 = ThemeRenderer.getAccent();
       int var7 = ThemeRenderer.getTextPrimary();
       int var8 = ThemeRenderer.getTextMuted();
@@ -2708,7 +2731,7 @@ public final class ZymuTitleScreenRenderer {
          float var19 = Math.max(0.0F, var15.size() * var18 - var38 + 4.0F);
          searchScroll = Math.max(0.0F, Math.min(var19, searchScroll));
          HubThumbCache.beginFrame();
-         var0.method_44379((int)var35, (int)var36, (int)(var35 + var37), (int)(var36 + var38));
+         var0.enableScissor((int)var35, (int)var36, (int)(var35 + var37), (int)(var36 + var38));
 
          try {
             if (var16 && var15.isEmpty()) {
@@ -2752,7 +2775,7 @@ public final class ZymuTitleScreenRenderer {
                }
             }
          } finally {
-            var0.method_44380();
+            var0.disableScissor();
          }
       }
    }
@@ -2776,43 +2799,40 @@ public final class ZymuTitleScreenRenderer {
       NativeMusicHub.search(activeChannel, var1, null);
    }
 
-   public static boolean onMouseClicked(class_442 var0, class_11909 var1, boolean var2) {
-      return var0 != null && var1 != null ? handleMouseClicked(var0, var1.comp_4798(), var1.comp_4799(), var1.method_74245(), var1) : false;
+   public static boolean onMouseClicked(TitleScreen var0, MouseButtonEvent var1, boolean var2) {
+      return var0 != null && var1 != null ? handleMouseClicked(var0, var1.x(), var1.y(), var1.button(), var1) : false;
    }
 
-   public static boolean handleMouseClicked(class_442 var0, double var1, double var3, int var5) {
+   public static boolean handleMouseClicked(TitleScreen var0, double var1, double var3, int var5) {
       return handleMouseClicked(var0, var1, var3, var5, null);
    }
 
-   public static boolean handleMouseClicked(class_442 var0, double var1, double var3, int var5, class_11909 var6) {
+   public static boolean handleMouseClicked(TitleScreen var0, double var1, double var3, int var5, MouseButtonEvent var6) {
       if (var0 != null && var5 == 0) {
          long var7 = System.nanoTime();
          if (var6 != null && var6 == lastHandledClickRef && var7 - lastHandledClickNanos < 50000000L) {
             return lastHandledClickResult;
-         }
+         } else {
+            boolean var9 = dispatchMouseClicked(var0, var1, var3);
+            if (var6 != null) {
+               lastHandledClickRef = var6;
+               lastHandledClickNanos = var7;
+               lastHandledClickResult = var9;
+            }
 
-         boolean var9 = dispatchMouseClicked(var0, var1, var3);
-         if (var6 != null) {
-            lastHandledClickRef = var6;
-            lastHandledClickNanos = var7;
-            lastHandledClickResult = var9;
+            return var9;
          }
-
-         return var9;
       } else {
          return false;
       }
    }
 
-   private static boolean dispatchMouseClicked(class_442 var0, double var1, double var3) {
+   private static boolean dispatchMouseClicked(TitleScreen var0, double var1, double var3) {
       ensureChannel();
       refreshVanillaEntries(var0);
       boolean var5 = useZymuBackground && isAmbientMenuModeActive();
-      if (L.sw != var0.field_22789
-         || L.sh != var0.field_22790
-         || L.wasAmbientMenu != var5
-         || useZymuBackground && L.vBtnCount != Math.min(5, vanillaEntries.size())) {
-         computeLayout(var0.field_22789, var0.field_22790, useZymuBackground);
+      if (L.sw != var0.width || L.sh != var0.height || L.wasAmbientMenu != var5 || useZymuBackground && L.vBtnCount != Math.min(5, vanillaEntries.size())) {
+         computeLayout(var0.width, var0.height, useZymuBackground);
       }
 
       if (isPointInRect(var1, var3, L.bgPillX, L.bgPillHitY, L.bgPillW, L.bgPillH)) {
@@ -2820,169 +2840,163 @@ public final class ZymuTitleScreenRenderer {
          toggleZymuBackground();
          searchFocused = false;
          return true;
-      }
-
-      if (isAmbientMusicActive() && isPointInRect(var1, var3, L.splitPillX, L.splitPillHitY, L.splitPillW, L.splitPillH)) {
+      } else if (isAmbientMusicActive() && isPointInRect(var1, var3, L.splitPillX, L.splitPillHitY, L.splitPillW, L.splitPillH)) {
          UiSounds.play(UiSounds.TAB, 1.1F);
          toggleAmbientSplitMode();
          return true;
-      }
+      } else {
+         if (isAmbientMusicActive()) {
+            if (isPointInRect(var1, var3, L.sbToggleHitX, L.sbToggleHitY, L.sbToggleHitSize, L.sbToggleHitSize)) {
+               UiSounds.play(UiSounds.TAB, 1.08F);
+               sidebarExpanded = !sidebarExpanded;
+               if (!sidebarExpanded) {
+                  searchFocused = false;
+               }
 
-      if (isAmbientMusicActive()) {
-         if (isPointInRect(var1, var3, L.sbToggleHitX, L.sbToggleHitY, L.sbToggleHitSize, L.sbToggleHitSize)) {
-            UiSounds.play(UiSounds.TAB, 1.08F);
-            sidebarExpanded = !sidebarExpanded;
-            if (!sidebarExpanded) {
-               searchFocused = false;
+               return true;
             }
 
-            return true;
-         }
+            if (isPointInRect(var1, var3, L.sbX, L.sbHitY, L.sbW, L.sbH)) {
+               if (isPointInRect(var1, var3, L.searchX, L.searchHitY, L.searchW, L.searchH)) {
+                  if (sidebarExpanded && !(sidebarExpandT < 0.5F)) {
+                     if (isPointInRect(var1, var3, L.searchSubmitX, L.searchSubmitY, L.searchSubmitW, L.searchSubmitH)) {
+                        UiSounds.play(UiSounds.CLICK, 1.1F);
+                        performSearch(searchText);
+                        return true;
+                     }
 
-         if (isPointInRect(var1, var3, L.sbX, L.sbHitY, L.sbW, L.sbH)) {
-            if (isPointInRect(var1, var3, L.searchX, L.searchHitY, L.searchW, L.searchH)) {
-               if (sidebarExpanded && !(sidebarExpandT < 0.5F)) {
-                  if (isPointInRect(var1, var3, L.searchSubmitX, L.searchSubmitY, L.searchSubmitW, L.searchSubmitH)) {
-                     UiSounds.play(UiSounds.CLICK, 1.1F);
-                     performSearch(searchText);
+                     UiSounds.play(UiSounds.CLICK, 1.15F);
+                     searchFocused = true;
+                     var0.setFocused(INPUT_LISTENER);
                      return true;
                   }
 
-                  UiSounds.play(UiSounds.CLICK, 1.15F);
+                  UiSounds.play(UiSounds.CLICK, 1.1F);
+                  sidebarExpanded = true;
                   searchFocused = true;
-                  var0.method_25395(INPUT_LISTENER);
+                  var0.setFocused(INPUT_LISTENER);
                   return true;
                }
 
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-               sidebarExpanded = true;
-               searchFocused = true;
-               var0.method_25395(INPUT_LISTENER);
-               return true;
-            }
-
-            searchFocused = false;
-            if (sidebarExpandT >= 0.45F && isPointInRect(var1, var3, L.dcHitX, L.dcHitY, L.dcW, L.dcH)) {
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-               class_156.method_668().method_670("https://discord.gg/LyricsZymu");
-               return true;
-            }
-
-            for (int var15 = 0; var15 < 4; var15++) {
-               if (isPointInRect(var1, var3, L.dockBtnX[var15], L.dockBtnY[var15], L.dockBtnW[var15], L.dockBtnH[var15])) {
-                  triggerDockAction(var0, var15);
+               searchFocused = false;
+               if (sidebarExpandT >= 0.45F && isPointInRect(var1, var3, L.dcHitX, L.dcHitY, L.dcW, L.dcH)) {
+                  UiSounds.play(UiSounds.CLICK, 1.1F);
+                  Util.method_668().method_670("https://discord.gg/LyricsZymu");
                   return true;
                }
-            }
 
-            int var16 = Math.min(5, L.vBtnCount);
-
-            for (int var18 = 0; var18 < var16; var18++) {
-               if (isPointInRect(var1, var3, L.vBtnX[var18], L.vBtnY[var18], L.vBtnW[var18], L.vBtnH[var18])) {
-                  class_339 var20 = L.vBtnWidgets[var18];
-                  if (var20 == null || var20.field_22763) {
-                     UiSounds.play(UiSounds.CLICK, 1.0F);
-                     triggerBottomButton(var0, L.vBtnType[var18], var20);
+               for (int var15 = 0; var15 < 4; var15++) {
+                  if (isPointInRect(var1, var3, L.dockBtnX[var15], L.dockBtnY[var15], L.dockBtnW[var15], L.dockBtnH[var15])) {
+                     triggerDockAction(var0, var15);
+                     return true;
                   }
-
-                  return true;
-               }
-            }
-
-            return true;
-         }
-      }
-
-      searchFocused = false;
-      if (isAmbientSplitViewActive()) {
-         if (isPointInRect(var1, var3, L.spProgX, L.spProgY, L.spProgW, L.spProgH)) {
-            Track var14 = MediaManager.get().track();
-            if (var14 != null && var14.durationMs > 0L) {
-               spProgDragActive = true;
-               spProgPreviewFrac = Anim.clamp01((float)(var1 - L.spProgX) / Math.max(1.0F, L.spProgW));
-               var0.method_25395(INPUT_LISTENER);
-               var0.method_25398(true);
-            }
-
-            return true;
-         } else {
-            for (int var11 = 0; var11 < 5; var11++) {
-               float var17 = var11 == 2 ? L.spCtrlSize + 3.0F : L.spCtrlSize;
-               float var19 = L.spCtrlX[var11] - (var11 == 2 ? 1.5F : 0.0F);
-               float var9 = L.spCtrlY - (var11 == 2 ? 1.5F : 0.0F);
-               if (isPointInRect(var1, var3, var19, var9, var17, var17)) {
-                  UiSounds.play(UiSounds.CLICK, 1.08F);
-                  if (var11 == 0) {
-                     toggleSplitShuffle();
-                  } else if (var11 == 1) {
-                     MediaManager.get().previous();
-                  } else if (var11 == 2) {
-                     MediaManager.get().playPause();
-                  } else if (var11 == 3) {
-                     MediaManager.get().next();
-                  } else {
-                     MediaManager.get().cycleRepeat();
-                  }
-
-                  return true;
-               }
-            }
-
-            if (searchMode && isPointInRect(var1, var3, L.spLeftX, L.spCtxY, L.spLeftW, L.spCtxH)) {
-               if (isPointInRect(var1, var3, L.lirikX, L.lirikHitY, L.lirikW, L.lirikH)) {
-                  UiSounds.play(UiSounds.TAB, 1.05F);
-                  searchMode = false;
-                  listDragActive = false;
-                  listDragMoved = false;
-                  return true;
                }
 
-               for (int var13 = 0; var13 < 3; var13++) {
-                  if (isPointInRect(var1, var3, L.chTabX[var13], L.chTabHitY, L.chTabW, L.chTabH)) {
-                     UiSounds.play(UiSounds.TAB, 1.1F);
-                     activeChannel = CHANNELS[var13];
-                     searchScroll = 0.0F;
-                     NativeMusicHub.ensureInitial(activeChannel, null);
-                     if (!searchText.trim().isEmpty()) {
-                        NativeMusicHub.search(activeChannel, searchText.trim(), null);
+               int var16 = Math.min(5, L.vBtnCount);
+
+               for (int var18 = 0; var18 < var16; var18++) {
+                  if (isPointInRect(var1, var3, L.vBtnX[var18], L.vBtnY[var18], L.vBtnW[var18], L.vBtnH[var18])) {
+                     AbstractWidget var20 = L.vBtnWidgets[var18];
+                     if (var20 == null || var20.active) {
+                        UiSounds.play(UiSounds.CLICK, 1.0F);
+                        triggerBottomButton(var0, L.vBtnType[var18], var20);
                      }
 
                      return true;
                   }
                }
 
-               if (isPointInRect(var1, var3, L.listX, L.listHitY, L.listW, L.listH)) {
-                  listDragActive = true;
-                  listDragMoved = false;
-                  listDragStartY = var3;
-                  listDragStartScroll = searchScroll;
-                  var0.method_25395(INPUT_LISTENER);
-                  var0.method_25398(true);
-                  return true;
-               } else {
-                  return true;
+               return true;
+            }
+         }
+
+         searchFocused = false;
+         if (isAmbientSplitViewActive()) {
+            if (isPointInRect(var1, var3, L.spProgX, L.spProgY, L.spProgW, L.spProgH)) {
+               Track var14 = MediaManager.get().track();
+               if (var14 != null && var14.durationMs > 0L) {
+                  spProgDragActive = true;
+                  spProgPreviewFrac = Anim.clamp01((float)(var1 - L.spProgX) / Math.max(1.0F, L.spProgW));
+                  var0.setFocused(INPUT_LISTENER);
+                  var0.setDragging(true);
                }
+
+               return true;
             } else {
-               if (isPointInRect(var1, var3, L.spLyrViewX, L.spLyrViewY, L.spLyrViewW, L.spLyrViewH)) {
-                  for (int var12 = 0; var12 < splitLineHitCount; var12++) {
-                     if (var3 >= splitLineHitY0[var12] && var3 <= splitLineHitY1[var12]) {
-                        UiSounds.play(UiSounds.CLICK, 1.0F);
-                        MediaManager.get().seek(Math.max(0L, splitLineStartMs[var12]));
+               for (int var11 = 0; var11 < 5; var11++) {
+                  float var17 = var11 == 2 ? L.spCtrlSize + 3.0F : L.spCtrlSize;
+                  float var19 = L.spCtrlX[var11] - (var11 == 2 ? 1.5F : 0.0F);
+                  float var9 = L.spCtrlY - (var11 == 2 ? 1.5F : 0.0F);
+                  if (isPointInRect(var1, var3, var19, var9, var17, var17)) {
+                     UiSounds.play(UiSounds.CLICK, 1.08F);
+                     if (var11 == 0) {
+                        toggleSplitShuffle();
+                     } else if (var11 == 1) {
+                        MediaManager.get().previous();
+                     } else if (var11 == 2) {
+                        MediaManager.get().playPause();
+                     } else if (var11 == 3) {
+                        MediaManager.get().next();
+                     } else {
+                        MediaManager.get().cycleRepeat();
+                     }
+
+                     return true;
+                  }
+               }
+
+               if (searchMode && isPointInRect(var1, var3, L.spLeftX, L.spCtxY, L.spLeftW, L.spCtxH)) {
+                  if (isPointInRect(var1, var3, L.lirikX, L.lirikHitY, L.lirikW, L.lirikH)) {
+                     UiSounds.play(UiSounds.TAB, 1.05F);
+                     searchMode = false;
+                     listDragActive = false;
+                     listDragMoved = false;
+                     return true;
+                  } else {
+                     for (int var13 = 0; var13 < 3; var13++) {
+                        if (isPointInRect(var1, var3, L.chTabX[var13], L.chTabHitY, L.chTabW, L.chTabH)) {
+                           UiSounds.play(UiSounds.TAB, 1.1F);
+                           activeChannel = CHANNELS[var13];
+                           searchScroll = 0.0F;
+                           NativeMusicHub.ensureInitial(activeChannel, null);
+                           if (!searchText.trim().isEmpty()) {
+                              NativeMusicHub.search(activeChannel, searchText.trim(), null);
+                           }
+
+                           return true;
+                        }
+                     }
+
+                     if (isPointInRect(var1, var3, L.listX, L.listHitY, L.listW, L.listH)) {
+                        listDragActive = true;
+                        listDragMoved = false;
+                        listDragStartY = var3;
+                        listDragStartScroll = searchScroll;
+                        var0.setFocused(INPUT_LISTENER);
+                        var0.setDragging(true);
+                        return true;
+                     } else {
                         return true;
                      }
                   }
-               }
+               } else {
+                  if (isPointInRect(var1, var3, L.spLyrViewX, L.spLyrViewY, L.spLyrViewW, L.spLyrViewH)) {
+                     for (int var12 = 0; var12 < splitLineHitCount; var12++) {
+                        if (var3 >= splitLineHitY0[var12] && var3 <= splitLineHitY1[var12]) {
+                           UiSounds.play(UiSounds.CLICK, 1.0F);
+                           MediaManager.get().seek(Math.max(0L, splitLineStartMs[var12]));
+                           return true;
+                        }
+                     }
+                  }
 
-               return true;
+                  return true;
+               }
             }
-         }
-      } else {
-         if (isAmbientMenuModeActive()) {
+         } else if (isAmbientMenuModeActive()) {
             handlePlayerCardClick(var0, var1, var3);
             return true;
-         }
-
-         if (isPointInRect(var1, var3, L.searchX, L.searchHitY, L.searchW, L.searchH)) {
+         } else if (isPointInRect(var1, var3, L.searchX, L.searchHitY, L.searchW, L.searchH)) {
             if (isPointInRect(var1, var3, L.searchSubmitX, L.searchSubmitY, L.searchSubmitW, L.searchSubmitH)) {
                UiSounds.play(UiSounds.CLICK, 1.1F);
                performSearch(searchText);
@@ -2990,67 +3004,65 @@ public final class ZymuTitleScreenRenderer {
             } else {
                UiSounds.play(UiSounds.CLICK, 1.15F);
                searchFocused = true;
-               var0.method_25395(INPUT_LISTENER);
+               var0.setFocused(INPUT_LISTENER);
                return true;
             }
          } else {
             searchFocused = false;
             if (handlePlayerCardClick(var0, var1, var3)) {
                return true;
-            }
-
-            if (isPointInRect(var1, var3, L.dcHitX, L.dcY, L.dcW, L.dcH)) {
+            } else if (isPointInRect(var1, var3, L.dcHitX, L.dcY, L.dcW, L.dcH)) {
                UiSounds.play(UiSounds.CLICK, 1.1F);
-               class_156.method_668().method_670("https://discord.gg/LyricsZymu");
+               Util.method_668().method_670("https://discord.gg/LyricsZymu");
                return true;
-            }
-
-            for (int var6 = 0; var6 < 4; var6++) {
-               if (isPointInRect(var1, var3, L.dockBtnX[var6], L.dockBtnY[var6], L.dockBtnW[var6], L.dockBtnH[var6])) {
-                  triggerDockAction(var0, var6);
-                  return true;
+            } else {
+               for (int var6 = 0; var6 < 4; var6++) {
+                  if (isPointInRect(var1, var3, L.dockBtnX[var6], L.dockBtnY[var6], L.dockBtnW[var6], L.dockBtnH[var6])) {
+                     triggerDockAction(var0, var6);
+                     return true;
+                  }
                }
-            }
 
-            if (!useZymuBackground) {
-               return false;
-            }
+               if (!useZymuBackground) {
+                  return false;
+               } else {
+                  int var10 = Math.min(5, L.vBtnCount);
 
-            int var10 = Math.min(5, L.vBtnCount);
+                  for (int var7 = 0; var7 < var10; var7++) {
+                     if (isPointInRect(var1, var3, L.vBtnX[var7], L.vBtnY[var7], L.vBtnW[var7], L.vBtnH[var7])) {
+                        AbstractWidget var8 = L.vBtnWidgets[var7];
+                        if (var8 == null || var8.active) {
+                           UiSounds.play(UiSounds.CLICK, 1.0F);
+                           triggerBottomButton(var0, L.vBtnType[var7], var8);
+                        }
 
-            for (int var7 = 0; var7 < var10; var7++) {
-               if (isPointInRect(var1, var3, L.vBtnX[var7], L.vBtnY[var7], L.vBtnW[var7], L.vBtnH[var7])) {
-                  class_339 var8 = L.vBtnWidgets[var7];
-                  if (var8 == null || var8.field_22763) {
-                     UiSounds.play(UiSounds.CLICK, 1.0F);
-                     triggerBottomButton(var0, L.vBtnType[var7], var8);
+                        return true;
+                     }
                   }
 
                   return true;
                }
             }
-
-            return true;
          }
       }
    }
 
-   private static void triggerDockAction(class_442 var0, int var1) {
-      class_310 var2 = class_310.method_1551();
+   private static void triggerDockAction(TitleScreen var0, int var1) {
+      Minecraft var2 = Minecraft.getInstance();
       if (var1 == 0) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
          if (var2 != null) {
-            var2.method_1507(new LyricsZymuScreen(var0));
+            var2.setScreen(new LyricsZymuScreen(var0));
          }
       } else if (var1 == 1) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
          if (var2 != null) {
-            var2.method_1507(new StreamBridgeScreen(var0));
+            var2.setScreen(new StreamBridgeScreen(var0));
          }
       } else if (var1 == 2) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
          if (var2 != null) {
-            var2.method_1507(new HudEditorScreen(var0));
+            var2.setScreen(new HudEditorScreen(var0));
          }
       } else {
          UiSounds.play(UiSounds.TAB, 1.1F);
@@ -3063,12 +3075,10 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static boolean handlePlayerCardClick(class_442 var0, double var1, double var3) {
+   private static boolean handlePlayerCardClick(TitleScreen var0, double var1, double var3) {
       if (!isPointInRect(var1, var3, L.playerX, L.playerHitY, L.playerW, L.playerH)) {
          return false;
-      }
-
-      if (isPointInRect(var1, var3, L.toggleBtnX, L.toggleBtnHitY, L.toggleBtnSize, L.toggleBtnSize)) {
+      } else if (isPointInRect(var1, var3, L.toggleBtnX, L.toggleBtnHitY, L.toggleBtnSize, L.toggleBtnSize)) {
          UiSounds.play(UiSounds.CLICK, 1.05F);
          if (expandT > 0.5F) {
             pinExpanded = false;
@@ -3080,13 +3090,11 @@ public final class ZymuTitleScreenRenderer {
          }
 
          return true;
+      } else if (isPointInRect(var1, var3, L.playBtnX, L.playBtnHitY, L.playBtnSize, L.playBtnSize)) {
+         UiSounds.play(UiSounds.CLICK, 1.1F);
+         MediaManager.get().playPause();
+         return true;
       } else {
-         if (isPointInRect(var1, var3, L.playBtnX, L.playBtnHitY, L.playBtnSize, L.playBtnSize)) {
-            UiSounds.play(UiSounds.CLICK, 1.1F);
-            MediaManager.get().playPause();
-            return true;
-         }
-
          if (expandT > 0.45F) {
             if (isPointInRect(var1, var3, L.trPrevX, L.trHitY, L.trSize, L.trSize)) {
                UiSounds.play(UiSounds.CLICK, 1.0F);
@@ -3133,8 +3141,8 @@ public final class ZymuTitleScreenRenderer {
                   listDragMoved = false;
                   listDragStartY = var3;
                   listDragStartScroll = searchScroll;
-                  var0.method_25395(INPUT_LISTENER);
-                  var0.method_25398(true);
+                  var0.setFocused(INPUT_LISTENER);
+                  var0.setDragging(true);
                   return true;
                }
             }
@@ -3147,38 +3155,38 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void triggerBottomButton(class_442 var0, int var1, class_339 var2) {
-      class_310 var3 = class_310.method_1551();
+   private static void triggerBottomButton(TitleScreen var0, int var1, AbstractWidget var2) {
+      Minecraft var3 = Minecraft.getInstance();
       if (var3 != null) {
          switch (var1) {
             case 0:
-               var3.method_1507(new class_526(var0));
+               var3.setScreen(new SelectWorldScreen(var0));
                break;
             case 1:
-               var3.method_1507(new class_500(var0));
+               var3.setScreen(new JoinMultiplayerScreen(var0));
                break;
             case 2:
                openModsScreen(var0, var2);
                break;
             case 3:
-               var3.method_1507(new class_429(var0, var3.field_1690));
+               var3.setScreen(new OptionsScreen(var0, var3.options));
                break;
             case 4:
-               var3.method_1592();
+               var3.stop();
          }
       }
    }
 
-   private static void openModsScreen(class_442 var0, class_339 var1) {
-      class_310 var2 = class_310.method_1551();
+   private static void openModsScreen(TitleScreen var0, AbstractWidget var1) {
+      Minecraft var2 = Minecraft.getInstance();
       if (var2 != null) {
-         class_339 var3 = var1 != null ? var1 : findModsWidget(var0);
-         if (var3 == null || !triggerButtonDirect(var3) || var2.field_1755 == var0) {
+         AbstractWidget var3 = var1 != null ? var1 : findModsWidget(var0);
+         if (var3 == null || !triggerButtonDirect(var3) || var2.screen == var0) {
             if (MODS_SCREEN_CTOR != null) {
                try {
                   Object var4 = MODS_SCREEN_CTOR.newInstance(var0);
-                  if (var4 instanceof class_437) {
-                     var2.method_1507((class_437)var4);
+                  if (var4 instanceof Screen) {
+                     var2.setScreen((Screen)var4);
                   }
                } catch (Throwable var5) {
                }
@@ -3187,40 +3195,40 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static class_339 findModsWidget(class_442 var0) {
+   private static AbstractWidget findModsWidget(TitleScreen var0) {
       if (var0 == null) {
          return null;
-      }
+      } else {
+         List var1 = var0.children();
+         if (var1 == null) {
+            return null;
+         } else {
+            String var2 = safeTr("modmenu.title");
 
-      List var1 = var0.method_25396();
-      if (var1 == null) {
-         return null;
-      }
-
-      String var2 = safeTr("modmenu.title");
-
-      for (class_364 var4 : var1) {
-         if (var4 instanceof class_339 var5) {
-            class_2561 var6 = var5.method_25369();
-            String var7 = var6 == null ? "" : var6.getString();
-            if (var7 != null && !var7.isEmpty()) {
-               String var8 = var7.toLowerCase(Locale.ROOT);
-               if (var7.equals(var2) || var7.equalsIgnoreCase("Mods") || var7.equalsIgnoreCase("Mod") || var8.startsWith("mods")) {
-                  return var5;
+            for (GuiEventListener var4 : var1) {
+               if (var4 instanceof AbstractWidget var5) {
+                  Component var6 = var5.getMessage();
+                  String var7 = var6 == null ? "" : var6.getString();
+                  if (var7 != null && !var7.isEmpty()) {
+                     String var8 = var7.toLowerCase(Locale.ROOT);
+                     if (var7.equals(var2) || var7.equalsIgnoreCase("Mods") || var7.equalsIgnoreCase("Mod") || var8.startsWith("mods")) {
+                        return var5;
+                     }
+                  }
                }
             }
+
+            return null;
          }
       }
-
-      return null;
    }
 
-   private static boolean triggerButtonDirect(class_339 var0) {
-      if (var0 instanceof class_4185 && F_BTN_ONPRESS != null) {
+   private static boolean triggerButtonDirect(AbstractWidget var0) {
+      if (var0 instanceof Button && F_BTN_ONPRESS != null) {
          try {
             Object var1 = F_BTN_ONPRESS.get(var0);
-            if (var1 instanceof class_4241) {
-               ((class_4241)var1).onPress((class_4185)var0);
+            if (var1 instanceof OnPress) {
+               ((OnPress)var1).onPress((Button)var0);
                return true;
             }
          } catch (Throwable var2) {
@@ -3235,20 +3243,20 @@ public final class ZymuTitleScreenRenderer {
          List var4 = NativeMusicHub.tracks(activeChannel);
          if (var4.isEmpty()) {
             return true;
-         }
-
-         float var5 = 24.0F;
-         float var6 = 22.0F;
-         int var7 = (int)Math.floor((var2 - (L.listHitY + 2.0F) + searchScroll) / var5);
-         if (var7 >= 0 && var7 < var4.size()) {
-            float var8 = L.listHitY + 2.0F + var7 * var5 - searchScroll;
-            if (var2 >= var8 && var2 <= var8 + var6) {
-               UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
-               NativeMusicHub.play((NativeAudioPlayer.NativeTrack)var4.get(var7), activeChannel);
+         } else {
+            float var5 = 24.0F;
+            float var6 = 22.0F;
+            int var7 = (int)Math.floor((var2 - (L.listHitY + 2.0F) + searchScroll) / var5);
+            if (var7 >= 0 && var7 < var4.size()) {
+               float var8 = L.listHitY + 2.0F + var7 * var5 - searchScroll;
+               if (var2 >= var8 && var2 <= var8 + var6) {
+                  UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
+                  NativeMusicHub.play((NativeAudioPlayer.NativeTrack)var4.get(var7), activeChannel);
+               }
             }
-         }
 
-         return true;
+            return true;
+         }
       } else {
          return false;
       }
@@ -3270,14 +3278,12 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static boolean onMouseDragged(class_11909 var0, double var1, double var3) {
+   public static boolean onMouseDragged(MouseButtonEvent var0, double var1, double var3) {
       if (spProgDragActive && var0 != null) {
-         spProgPreviewFrac = Anim.clamp01((float)(var0.comp_4798() - L.spProgX) / Math.max(1.0F, L.spProgW));
+         spProgPreviewFrac = Anim.clamp01((float)(var0.x() - L.spProgX) / Math.max(1.0F, L.spProgW));
          return true;
-      }
-
-      if (listDragActive && var0 != null) {
-         double var5 = var0.comp_4799();
+      } else if (listDragActive && var0 != null) {
+         double var5 = var0.y();
          if (Math.abs(var5 - listDragStartY) > 4.0) {
             listDragMoved = true;
          }
@@ -3294,16 +3300,16 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   public static boolean onMouseReleased(class_11909 var0) {
+   public static boolean onMouseReleased(MouseButtonEvent var0) {
       if (spProgDragActive) {
          spProgDragActive = false;
-         class_442 var4 = lastScreenRef.get();
+         TitleScreen var4 = lastScreenRef.get();
          if (var4 != null) {
-            var4.method_25398(false);
+            var4.setDragging(false);
          }
 
          if (var0 != null) {
-            float var5 = Anim.clamp01((float)(var0.comp_4798() - L.spProgX) / Math.max(1.0F, L.spProgW));
+            float var5 = Anim.clamp01((float)(var0.x() - L.spProgX) / Math.max(1.0F, L.spProgW));
             Track var3 = MediaManager.get().track();
             if (var3 != null && var3.durationMs > 0L) {
                MediaManager.get().seek(Math.round((double)var5 * var3.durationMs));
@@ -3311,20 +3317,18 @@ public final class ZymuTitleScreenRenderer {
          }
 
          return true;
+      } else if (!listDragActive) {
+         return false;
       } else {
-         if (!listDragActive) {
-            return false;
-         }
-
          boolean var1 = listDragMoved;
          listDragActive = false;
          listDragMoved = false;
-         class_442 var2 = lastScreenRef.get();
+         TitleScreen var2 = lastScreenRef.get();
          if (var2 != null) {
-            var2.method_25398(false);
+            var2.setDragging(false);
          }
 
-         return !var1 && var0 != null ? handleTrackTap(var0.comp_4798(), var0.comp_4799()) : true;
+         return !var1 && var0 != null ? handleTrackTap(var0.x(), var0.y()) : true;
       }
    }
 
@@ -3376,7 +3380,7 @@ public final class ZymuTitleScreenRenderer {
       final float[] vBtnH = new float[5];
       final int[] vBtnType = new int[5];
       final String[] vBtnLabels = new String[5];
-      final class_339[] vBtnWidgets = new class_339[5];
+      final AbstractWidget[] vBtnWidgets = new AbstractWidget[5];
       float playerX;
       float playerY;
       float playerW;
@@ -3452,10 +3456,10 @@ public final class ZymuTitleScreenRenderer {
       float spLyrViewH;
    }
 
-   private static final class OverlayInputListener implements class_364 {
+   private static final class OverlayInputListener implements GuiEventListener {
       private boolean focused;
 
-      public boolean method_25405(double var1, double var3) {
+      public boolean isMouseOver(double var1, double var3) {
          if (ZymuTitleScreenRenderer.isAmbientSplitViewActive()) {
             return true;
          } else {
@@ -3498,70 +3502,68 @@ public final class ZymuTitleScreenRenderer {
          }
       }
 
-      public boolean method_25401(double var1, double var3, double var5, double var7) {
+      public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
          return ZymuTitleScreenRenderer.onMouseScrolled(var1, var3, var5, var7);
       }
 
-      public boolean method_25403(class_11909 var1, double var2, double var4) {
+      public boolean mouseDragged(MouseButtonEvent var1, double var2, double var4) {
          return ZymuTitleScreenRenderer.onMouseDragged(var1, var2, var4);
       }
 
-      public boolean method_25406(class_11909 var1) {
+      public boolean mouseReleased(MouseButtonEvent var1) {
          return ZymuTitleScreenRenderer.onMouseReleased(var1);
       }
 
-      public boolean method_25404(class_11908 var1) {
+      public boolean keyPressed(KeyEvent var1) {
          if (var1 == null) {
             return false;
-         }
-
-         int var2 = var1.comp_4795();
-         if (!ZymuTitleScreenRenderer.searchFocused) {
-            if (var2 == 256 && ZymuTitleScreenRenderer.isAmbientSplitViewActive()) {
-               UiSounds.play(UiSounds.TAB, 1.05F);
-               ZymuTitleScreenRenderer.toggleAmbientSplitMode();
-               return true;
-            } else {
-               return false;
-            }
          } else {
-            boolean var3 = (var1.comp_4797() & 10) != 0;
-            if (var2 == 257 || var2 == 335) {
-               ZymuTitleScreenRenderer.performSearch(ZymuTitleScreenRenderer.searchText);
-               return true;
-            }
-
-            if (var2 == 86 && var3) {
-               class_310 var4 = class_310.method_1551();
-               if (var4 != null && var4.field_1774 != null) {
-                  String var5 = var4.field_1774.method_1460();
-                  if (var5 != null) {
-                     String var6 = (ZymuTitleScreenRenderer.searchText + var5.trim()).replaceAll("[\\r\\n]", "");
-                     ZymuTitleScreenRenderer.searchText = var6.length() > 80 ? var6.substring(0, 80) : var6;
-                  }
+            int var2 = var1.key();
+            if (!ZymuTitleScreenRenderer.searchFocused) {
+               if (var2 == 256 && ZymuTitleScreenRenderer.isAmbientSplitViewActive()) {
+                  UiSounds.play(UiSounds.TAB, 1.05F);
+                  ZymuTitleScreenRenderer.toggleAmbientSplitMode();
+                  return true;
+               } else {
+                  return false;
                }
-
-               return true;
-            } else if (var2 == 259) {
-               if (var3) {
-                  ZymuTitleScreenRenderer.searchText = "";
-               } else if (!ZymuTitleScreenRenderer.searchText.isEmpty()) {
-                  ZymuTitleScreenRenderer.searchText = ZymuTitleScreenRenderer.searchText.substring(0, ZymuTitleScreenRenderer.searchText.length() - 1);
-               }
-
-               return true;
-            } else if (var2 == 256) {
-               ZymuTitleScreenRenderer.searchFocused = false;
-               return true;
             } else {
-               return true;
+               boolean var3 = (var1.modifiers() & 10) != 0;
+               if (var2 == 257 || var2 == 335) {
+                  ZymuTitleScreenRenderer.performSearch(ZymuTitleScreenRenderer.searchText);
+                  return true;
+               } else if (var2 == 86 && var3) {
+                  Minecraft var4 = Minecraft.getInstance();
+                  if (var4 != null && var4.keyboardHandler != null) {
+                     String var5 = var4.keyboardHandler.getClipboard();
+                     if (var5 != null) {
+                        String var6 = (ZymuTitleScreenRenderer.searchText + var5.trim()).replaceAll("[\\r\\n]", "");
+                        ZymuTitleScreenRenderer.searchText = var6.length() > 80 ? var6.substring(0, 80) : var6;
+                     }
+                  }
+
+                  return true;
+               } else if (var2 == 259) {
+                  if (var3) {
+                     ZymuTitleScreenRenderer.searchText = "";
+                  } else if (!ZymuTitleScreenRenderer.searchText.isEmpty()) {
+                     ZymuTitleScreenRenderer.searchText = ZymuTitleScreenRenderer.searchText.substring(0, ZymuTitleScreenRenderer.searchText.length() - 1);
+                  }
+
+                  return true;
+               } else if (var2 == 256) {
+                  ZymuTitleScreenRenderer.searchFocused = false;
+                  return true;
+               } else {
+                  return true;
+               }
             }
          }
       }
 
-      public boolean method_25400(class_11905 var1) {
+      public boolean charTyped(CharacterEvent var1) {
          if (ZymuTitleScreenRenderer.searchFocused && var1 != null) {
-            String var2 = var1.method_74226();
+            String var2 = var1.codepointAsString();
             if (var2 != null && !var2.isEmpty() && !Character.isISOControl(var2.charAt(0)) && ZymuTitleScreenRenderer.searchText.length() < 80) {
                ZymuTitleScreenRenderer.searchText = ZymuTitleScreenRenderer.searchText + var2;
             }
@@ -3572,14 +3574,14 @@ public final class ZymuTitleScreenRenderer {
          }
       }
 
-      public void method_25365(boolean var1) {
+      public void setFocused(boolean var1) {
          this.focused = var1;
          if (!var1) {
             ZymuTitleScreenRenderer.searchFocused = false;
          }
       }
 
-      public boolean method_25370() {
+      public boolean isFocused() {
          return this.focused;
       }
    }
@@ -3587,9 +3589,9 @@ public final class ZymuTitleScreenRenderer {
    private static final class VanillaEntry {
       final int type;
       final String label;
-      final class_339 widget;
+      final AbstractWidget widget;
 
-      VanillaEntry(int var1, String var2, class_339 var3) {
+      VanillaEntry(int var1, String var2, AbstractWidget var3) {
          this.type = var1;
          this.label = var2;
          this.widget = var3;

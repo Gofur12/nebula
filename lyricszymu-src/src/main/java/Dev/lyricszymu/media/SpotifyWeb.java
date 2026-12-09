@@ -42,7 +42,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import net.minecraft.class_156;
+import net.minecraft.util.Util;
 
 public final class SpotifyWeb {
    public static final String REDIRECT = "http://127.0.0.1:8789/callback";
@@ -178,10 +178,10 @@ public final class SpotifyWeb {
    public static float volumeFloat() {
       if (!connected()) {
          return -1.0F;
+      } else {
+         int var0 = sVolumePercent;
+         return var0 < 0 ? 0.8F : Math.max(0.0F, Math.min(1.0F, var0 / 100.0F));
       }
-
-      int var0 = sVolumePercent;
-      return var0 < 0 ? 0.8F : Math.max(0.0F, Math.min(1.0F, var0 / 100.0F));
    }
 
    public static boolean muted() {
@@ -357,7 +357,7 @@ public final class SpotifyWeb {
                )
             );
          lastAuthUrl = var7;
-         class_156.method_668().method_670(var7);
+         Util.method_668().method_670(var7);
          String var8 = null;
          String var9 = null;
 
@@ -488,15 +488,15 @@ public final class SpotifyWeb {
       );
       if (var2.code() != 200) {
          throw new IllegalStateException("token " + var2.code() + " " + var2.body());
+      } else {
+         takeTokens(var2.body());
+         state = "on";
+         error = "";
+         fails = 0;
+         nextPoll = 0L;
+         uiMessage = "Spotify terhubung!";
+         LyricsZymu.LOG.info("[LyricsZymu] Connected to Spotify.");
       }
-
-      takeTokens(var2.body());
-      state = "on";
-      error = "";
-      fails = 0;
-      nextPoll = 0L;
-      uiMessage = "Spotify terhubung!";
-      LyricsZymu.LOG.info("[LyricsZymu] Connected to Spotify.");
    }
 
    private static synchronized void takeTokens(String var0) {
@@ -516,9 +516,7 @@ public final class SpotifyWeb {
       synchronized (SpotifyWeb.class) {
          if (!access.isEmpty() && System.currentTimeMillis() < accessUntil) {
             return access;
-         }
-
-         if (!refresh.isEmpty() && !clientId.isEmpty()) {
+         } else if (!refresh.isEmpty() && !clientId.isEmpty()) {
             Http.Response var3 = Http.send(
                "POST",
                "https://accounts.spotify.com/api/token",
@@ -532,14 +530,12 @@ public final class SpotifyWeb {
                state = "error";
                error = "expired";
                return null;
-            }
-
-            if (var3.code() != 200) {
+            } else if (var3.code() != 200) {
                return null;
+            } else {
+               takeTokens(var3.body());
+               return access;
             }
-
-            takeTokens(var3.body());
-            return access;
          } else {
             return null;
          }
@@ -572,19 +568,19 @@ public final class SpotifyWeb {
       load();
       if (refresh.isEmpty()) {
          return false;
-      }
-
-      try {
-         String var1 = token();
-         if (var1 == null) {
+      } else {
+         try {
+            String var1 = token();
+            if (var1 == null) {
+               return false;
+            } else {
+               String var2 = var0 == 1 ? "track" : (var0 == 2 ? "context" : "off");
+               Http.Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/repeat?state=" + var2 + bestDeviceParam(), var1, null);
+               return var3.code() / 100 == 2;
+            }
+         } catch (Throwable var4) {
             return false;
          }
-
-         String var2 = var0 == 1 ? "track" : (var0 == 2 ? "context" : "off");
-         Http.Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/repeat?state=" + var2 + bestDeviceParam(), var1, null);
-         return var3.code() / 100 == 2;
-      } catch (Throwable var4) {
-         return false;
       }
    }
 
@@ -617,7 +613,7 @@ public final class SpotifyWeb {
 
                   return;
                }
-            } catch (HttpTimeoutException | SocketTimeoutException var8) {
+            } catch (SocketTimeoutException | HttpTimeoutException var8) {
                sShuffle = !var1;
                uiMessage = "Timeout koneksi Spotify (5s). Coba lagi.";
                return;
@@ -812,7 +808,7 @@ public final class SpotifyWeb {
                   }
 
                   uiMessage = friendlyApiError(var5.code(), var5.body(), "Pencarian");
-               } catch (HttpTimeoutException | SocketTimeoutException var16) {
+               } catch (SocketTimeoutException | HttpTimeoutException var16) {
                   uiMessage = "Pencarian Spotify timeout (5s). Coba lagi.";
                   return;
                } catch (Throwable var17) {
@@ -877,7 +873,7 @@ public final class SpotifyWeb {
                   }
 
                   uiMessage = friendlyApiError(var3.code(), var3.body(), "Liked Songs");
-               } catch (HttpTimeoutException | SocketTimeoutException var15) {
+               } catch (SocketTimeoutException | HttpTimeoutException var15) {
                   uiMessage = "Liked Songs timeout (5s). Coba lagi.";
                   return;
                } catch (Throwable var16) {
@@ -950,7 +946,7 @@ public final class SpotifyWeb {
 
          items = var5;
          uiMessage = var5.isEmpty() ? "Belum ada playlist." : "Playlist (" + var5.size() + ") siap diputar.";
-      } catch (HttpTimeoutException | SocketTimeoutException var9) {
+      } catch (SocketTimeoutException | HttpTimeoutException var9) {
          uiMessage = "Playlist Spotify timeout (5s). Coba lagi.";
       } catch (Throwable var10) {
          uiMessage = "Gagal memuat Playlist: " + var10.getMessage();
@@ -1000,7 +996,7 @@ public final class SpotifyWeb {
                   }
 
                   uiMessage = friendlyApiError(var2.code(), var2.body(), "Riwayat");
-               } catch (HttpTimeoutException | SocketTimeoutException var14) {
+               } catch (SocketTimeoutException | HttpTimeoutException var14) {
                   uiMessage = "Riwayat Spotify timeout (5s). Coba lagi.";
                   return;
                } catch (Throwable var15) {
@@ -1077,7 +1073,7 @@ public final class SpotifyWeb {
 
                   return;
                }
-            } catch (HttpTimeoutException | SocketTimeoutException var9) {
+            } catch (SocketTimeoutException | HttpTimeoutException var9) {
                uiMessage = "Pindah perangkat timeout (5s).";
                return;
             } catch (Throwable var10) {
@@ -1123,22 +1119,22 @@ public final class SpotifyWeb {
                            Thread.sleep(320L);
                            poll();
                            return;
-                        }
-
-                        if (var5.code() == 403 && var5.body() != null && var5.body().toUpperCase(Locale.ROOT).contains("PREMIUM")) {
-                           uiMessage = "Akun Spotify Free: membuka lagu langsung di Spotify...";
-                           openUriInSpotify(var0.uri);
                         } else {
-                           uiMessage = var5.code() == 404
-                              ? "Spotify belum bangun di HP. Tekan 'Buka Spotify' sekali lalu ketuk lagu ini lagi."
-                              : friendlyApiError(var5.code(), var5.body(), "Putar lagu");
-                        }
+                           if (var5.code() == 403 && var5.body() != null && var5.body().toUpperCase(Locale.ROOT).contains("PREMIUM")) {
+                              uiMessage = "Akun Spotify Free: membuka lagu langsung di Spotify...";
+                              openUriInSpotify(var0.uri);
+                           } else {
+                              uiMessage = var5.code() == 404
+                                 ? "Spotify belum bangun di HP. Tekan 'Buka Spotify' sekali lalu ketuk lagu ini lagi."
+                                 : friendlyApiError(var5.code(), var5.body(), "Putar lagu");
+                           }
 
-                        return;
+                           return;
+                        }
                      }
 
                      uiMessage = "Token Spotify habis. Silakan Connect ulang.";
-                  } catch (HttpTimeoutException | SocketTimeoutException var10) {
+                  } catch (SocketTimeoutException | HttpTimeoutException var10) {
                      uiMessage = "Putar Spotify timeout (5s). Membuka app Spotify...";
                      return;
                   } catch (Throwable var11) {
@@ -1176,7 +1172,7 @@ public final class SpotifyWeb {
                      uiMessage = var5.code() / 100 == 2 ? "Masuk antrean: " + var0.title : friendlyApiError(var5.code(), var5.body(), "Antrean");
                      return;
                   }
-               } catch (HttpTimeoutException | SocketTimeoutException var11) {
+               } catch (SocketTimeoutException | HttpTimeoutException var11) {
                   uiMessage = "Antrean Spotify timeout (5s).";
                   return;
                } catch (Throwable var12) {
@@ -1199,7 +1195,7 @@ public final class SpotifyWeb {
    public static void openUriInSpotify(String var0) {
       if (var0 != null && !var0.isEmpty()) {
          try {
-            class_156.method_668().method_670(var0);
+            Util.method_668().method_670(var0);
          } catch (Throwable var2) {
          }
 
@@ -1225,25 +1221,25 @@ public final class SpotifyWeb {
       devices = var1;
       if (var1.isEmpty()) {
          return false;
-      }
+      } else {
+         SpotifyWeb.Device var2 = (SpotifyWeb.Device)var1.get(0);
 
-      SpotifyWeb.Device var2 = (SpotifyWeb.Device)var1.get(0);
+         for (SpotifyWeb.Device var4 : var1) {
+            if (var4.active) {
+               var2 = var4;
+               break;
+            }
 
-      for (SpotifyWeb.Device var4 : var1) {
-         if (var4.active) {
-            var2 = var4;
-            break;
+            if ("Smartphone".equalsIgnoreCase(var4.type)) {
+               var2 = var4;
+            }
          }
 
-         if ("Smartphone".equalsIgnoreCase(var4.type)) {
-            var2 = var4;
-         }
+         selectedDeviceId = var2.id;
+         sDeviceId = var2.id;
+         sDeviceName = var2.name;
+         return !var2.id.isEmpty();
       }
-
-      selectedDeviceId = var2.id;
-      sDeviceId = var2.id;
-      sDeviceName = var2.name;
-      return !var2.id.isEmpty();
    }
 
    private static List<SpotifyWeb.Device> fetchDevices(String var0) {
@@ -1447,7 +1443,7 @@ public final class SpotifyWeb {
                   state = "on";
                   error = "";
                }
-            } catch (HttpTimeoutException | SocketTimeoutException var20) {
+            } catch (SocketTimeoutException | HttpTimeoutException var20) {
                nextPoll = var0 + Math.min(12000L, 2000L * ++fails);
             } catch (Throwable var21) {
                nextPoll = var0 + Math.min(30000L, 2000L * ++fails);
@@ -1481,10 +1477,10 @@ public final class SpotifyWeb {
          long var2 = (System.nanoTime() - sAt) / 1000000L;
          if (var2 > 6000L) {
             return null;
+         } else {
+            long var4 = sPlaying ? var0 + var2 : var0;
+            return new Track(sTitle, sArtist, sAlbum, sDur, var4, sPlaying, "Spotify", var4);
          }
-
-         long var4 = sPlaying ? var0 + var2 : var0;
-         return new Track(sTitle, sArtist, sAlbum, sDur, var4, sPlaying, "Spotify", var4);
       } else {
          return null;
       }
@@ -1564,39 +1560,39 @@ public final class SpotifyWeb {
    private static String jsonQuote(String var0) {
       if (var0 == null) {
          return "\"\"";
-      }
+      } else {
+         StringBuilder var1 = new StringBuilder("\"");
 
-      StringBuilder var1 = new StringBuilder("\"");
-
-      for (int var2 = 0; var2 < var0.length(); var2++) {
-         char var3 = var0.charAt(var2);
-         switch (var3) {
-            case '\t':
-               var1.append("\\t");
-               break;
-            case '\n':
-               var1.append("\\n");
-               break;
-            case '\r':
-               var1.append("\\r");
-               break;
-            case '"':
-               var1.append("\\\"");
-               break;
-            case '\\':
-               var1.append("\\\\");
-               break;
-            default:
-               if (var3 < ' ') {
-                  var1.append(String.format("\\u%04x", var3));
-               } else {
-                  var1.append(var3);
-               }
+         for (int var2 = 0; var2 < var0.length(); var2++) {
+            char var3 = var0.charAt(var2);
+            switch (var3) {
+               case '\t':
+                  var1.append("\\t");
+                  break;
+               case '\n':
+                  var1.append("\\n");
+                  break;
+               case '\r':
+                  var1.append("\\r");
+                  break;
+               case '"':
+                  var1.append("\\\"");
+                  break;
+               case '\\':
+                  var1.append("\\\\");
+                  break;
+               default:
+                  if (var3 < ' ') {
+                     var1.append(String.format("\\u%04x", var3));
+                  } else {
+                     var1.append(var3);
+                  }
+            }
          }
-      }
 
-      var1.append("\"");
-      return var1.toString();
+         var1.append("\"");
+         return var1.toString();
+      }
    }
 
    private static boolean same(String var0, String var1) {

@@ -4,9 +4,9 @@ import Dev.lyricszymu.gui.Ui;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_10799;
-import net.minecraft.class_2960;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public final class FoxCollabArt {
    public static final int FOX_ORANGE = -38118;
@@ -15,8 +15,8 @@ public final class FoxCollabArt {
    public static final int SNOW_WHITE = -460036;
    public static final int DARK_SLATE = -14800581;
    public static final int DEEP_SLATE = -15788246;
-   private static final class_2960 VANILLA_FOX_TEX = class_2960.method_60656("textures/entity/fox/fox.png");
-   private static final class_2960 VANILLA_FOX_SLEEP_TEX = class_2960.method_60656("textures/entity/fox/fox_sleep.png");
+   private static final Identifier VANILLA_FOX_TEX = Identifier.withDefaultNamespace("textures/entity/fox/fox.png");
+   private static final Identifier VANILLA_FOX_SLEEP_TEX = Identifier.withDefaultNamespace("textures/entity/fox/fox_sleep.png");
    private static final int FOX_TEX_W = 48;
    private static final int FOX_TEX_H = 32;
    private static final int SNOW_COUNT = 26;
@@ -24,45 +24,45 @@ public final class FoxCollabArt {
    private FoxCollabArt() {
    }
 
-   private static void drawSubTexPx(class_332 var0, class_2960 var1, int var2, int var3, int var4, int var5, int var6, int var7, int var8, int var9, int var10) {
+   private static void drawSubTexPx(
+      GuiGraphics var0, Identifier var1, int var2, int var3, int var4, int var5, int var6, int var7, int var8, int var9, int var10
+   ) {
       if (var0 != null && var4 > 0 && var5 > 0 && Col.a(var10) > 0) {
          float var11 = Gfx.scale();
-         var0.method_51448().pushMatrix();
+         var0.pose().pushMatrix();
 
          try {
-            var0.method_51448().scale(1.0F / var11, 1.0F / var11);
-            var0.method_25293(class_10799.field_56883, var1, var2, var3, var6, var7, var4, var5, var8, var9, 48, 32, var10);
+            var0.pose().scale(1.0F / var11, 1.0F / var11);
+            var0.blit(RenderPipelines.GUI_TEXTURED, var1, var2, var3, var6, var7, var4, var5, var8, var9, 48, 32, var10);
          } finally {
-            var0.method_51448().popMatrix();
+            var0.pose().popMatrix();
          }
       }
    }
 
-   private static void drawVanillaFoxHead(class_332 var0, class_2960 var1, float var2, float var3, float var4, float var5, float var6, float var7) {
+   private static void drawVanillaFoxHead(GuiGraphics var0, Identifier var1, float var2, float var3, float var4, float var5, float var6, float var7) {
       if (var0 != null && !(var4 <= 2.0F) && !(var7 <= 0.02F)) {
          float var8 = Gfx.scale();
          int var9 = Math.max(8, Math.round(var4 * var8));
          int var10 = Math.round(var2 * var8) - var9 / 2;
          int var11 = Math.round(var3 * var8) - var9 / 2;
-         int var12 = var10;
          int var13 = var10 + Math.round(var9 * 2.0F / 8.0F);
          int var14 = var10 + Math.round(var9 * 6.0F / 8.0F);
          int var15 = var10 + var9;
-         int var16 = var11;
          int var17 = var11 + Math.round(var9 * 2.0F / 8.0F);
          int var18 = var11 + Math.round(var9 * 6.0F / 8.0F);
          int var19 = var11 + var9;
          int var20 = Math.round(var5 * var8);
          int var21 = Math.round(var6 * var8);
          int var22 = Col.alpha(-1, var7);
-         drawSubTexPx(var0, var1, var12, var16 - var20, Math.max(1, var13 - var12), Math.max(1, var17 - var16), 8, 1, 2, 2, var22);
-         drawSubTexPx(var0, var1, var14, var16 - var21, Math.max(1, var15 - var14), Math.max(1, var17 - var16), 15, 1, 2, 2, var22);
-         drawSubTexPx(var0, var1, var12, var17, Math.max(1, var15 - var12), Math.max(1, var19 - var17), 8, 11, 8, 6, var22);
+         drawSubTexPx(var0, var1, var10, var11 - var20, Math.max(1, var13 - var10), Math.max(1, var17 - var11), 8, 1, 2, 2, var22);
+         drawSubTexPx(var0, var1, var14, var11 - var21, Math.max(1, var15 - var14), Math.max(1, var17 - var11), 15, 1, 2, 2, var22);
+         drawSubTexPx(var0, var1, var10, var17, Math.max(1, var15 - var10), Math.max(1, var19 - var17), 8, 11, 8, 6, var22);
          drawSubTexPx(var0, var1, var13, var18, Math.max(1, var14 - var13), Math.max(1, var19 - var18), 10, 21, 4, 2, var22);
       }
    }
 
-   public static void renderSnowParticles(class_332 var0, float var1, float var2, float var3) {
+   public static void renderSnowParticles(GuiGraphics var0, float var1, float var2, float var3) {
       if (var0 != null && !(var1 <= 0.0F) && !(var2 <= 0.0F) && !(var3 <= 0.02F) && !Gfx.isUltraPerf()) {
          double var4 = Anim.seconds();
 
@@ -85,7 +85,7 @@ public final class FoxCollabArt {
       }
    }
 
-   public static void drawFoxPanelEars(class_332 var0, float var1, float var2, float var3, float var4) {
+   public static void drawFoxPanelEars(GuiGraphics var0, float var1, float var2, float var3, float var4) {
       if (var0 != null && !(var4 <= 0.02F) && !(var3 < 54.0F)) {
          float var5 = Math.min(18.0F, Math.max(10.0F, var3 * 0.075F));
          float var6 = var3 >= 180.0F ? 6.0F : 5.0F;
@@ -100,7 +100,7 @@ public final class FoxCollabArt {
       }
    }
 
-   public static void drawFoxCornerTail(class_332 var0, float var1, float var2, float var3) {
+   public static void drawFoxCornerTail(GuiGraphics var0, float var1, float var2, float var3) {
       if (var0 != null && !(var1 < 140.0F) && !(var2 < 100.0F) && !(var3 <= 0.02F)) {
          float var4 = Math.max(12.0F, Math.min(16.0F, Math.min(var1, var2) * 0.048F));
          float var5 = var1 - var4 * 0.5F - 10.0F;
@@ -109,7 +109,7 @@ public final class FoxCollabArt {
       }
    }
 
-   public static void drawFoxHeadIcon(class_332 var0, float var1, float var2, float var3, float var4, int var5, float var6) {
+   public static void drawFoxHeadIcon(GuiGraphics var0, float var1, float var2, float var3, float var4, int var5, float var6) {
       if (var0 != null && !(var3 <= 2.0F) && !(var6 <= 0.02F)) {
          float var7 = 0.0F;
          float var8 = 0.0F;
@@ -129,7 +129,7 @@ public final class FoxCollabArt {
       }
    }
 
-   public static void drawSleepingFoxCover(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6) {
+   public static void drawSleepingFoxCover(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6) {
       if (var0 != null && !(var3 <= 4.0F) && !(var5 <= 0.02F)) {
          Gfx.roundGradient(var0, var1, var2, var3, var3, var4, Col.alpha(2014254890, var5), Col.alpha(-1744236258, var5));
          Gfx.roundOutlineSpecular(
@@ -158,7 +158,7 @@ public final class FoxCollabArt {
       }
    }
 
-   public static void drawFoxTailVisualizer(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, boolean var7, float var8) {
+   public static void drawFoxTailVisualizer(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6, boolean var7, float var8) {
       if (var0 != null && !(var3 < 24.0F) && !(var4 < 8.0F) && !(var8 <= 0.02F)) {
          byte var9 = 18;
          float var10 = 1.6F;
@@ -195,7 +195,7 @@ public final class FoxCollabArt {
       return Gfx.textWidth(var1, Ui.FB, 5.8F) + 21.0F;
    }
 
-   public static void drawCollabBadge(class_332 var0, float var1, float var2, float var3, String var4, float var5) {
+   public static void drawCollabBadge(GuiGraphics var0, float var1, float var2, float var3, String var4, float var5) {
       if (var0 != null && !(var5 <= 0.02F)) {
          String var6 = var4 == null ? "LyricsZymu \u00d7 Ozy" : var4;
          float var7 = measureCollabBadgeW(var6);

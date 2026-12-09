@@ -14,10 +14,10 @@ import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.Track;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_408;
-import net.minecraft.class_433;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
 
 public final class CornerLzBadge {
    public static final float[] BOX = new float[4];
@@ -33,19 +33,19 @@ public final class CornerLzBadge {
    private CornerLzBadge() {
    }
 
-   public static void render(class_332 var0, LZConfig var1, boolean var2, double var3, double var5) {
+   public static void render(GuiGraphics var0, LZConfig var1, boolean var2, double var3, double var5) {
       if (var0 != null && var1 != null && var1.lzCornerBadge) {
-         class_310 var7 = class_310.method_1551();
-         if (!var2 && var7 != null && var7.field_1755 instanceof LyricsZymuScreen) {
-            computeAnchorRect(var1, var0.method_51421(), var0.method_51443(), TEMP_RECT);
+         Minecraft var7 = Minecraft.getInstance();
+         if (!var2 && var7 != null && var7.screen instanceof LyricsZymuScreen) {
+            computeAnchorRect(var1, var0.guiWidth(), var0.guiHeight(), TEMP_RECT);
             BOX[0] = TEMP_RECT[0];
             BOX[1] = TEMP_RECT[1];
             BOX[2] = TEMP_RECT[2];
             BOX[3] = TEMP_RECT[3];
             lastRadius = TEMP_RECT[4];
          } else {
-            int var8 = var0.method_51421();
-            int var9 = var0.method_51443();
+            int var8 = var0.guiWidth();
+            int var9 = var0.guiHeight();
             computeAnchorRect(var1, var8, var9, TEMP_RECT);
             float var10 = TEMP_RECT[0];
             float var11 = TEMP_RECT[1];
@@ -57,7 +57,7 @@ public final class CornerLzBadge {
             BOX[2] = var12;
             BOX[3] = var13;
             lastRadius = var14;
-            boolean var15 = var2 || var7 != null && (var7.field_1755 instanceof class_408 || var7.field_1755 instanceof class_433);
+            boolean var15 = var2 || var7 != null && (var7.screen instanceof ChatScreen || var7.screen instanceof PauseScreen);
             boolean var16 = var15 && Ui.inside(var3, var5, var10 - 3.0F, var11 - 3.0F, var12 + 6.0F, var13 + 6.0F);
             hoverAnim = Anim.approach(hoverAnim, var16 ? 1.0F : 0.0F, 14.0F);
             drawBadgeShell(var0, var1, var10, var11, var12, var13, var14, hoverAnim, 1.0F);
@@ -68,11 +68,11 @@ public final class CornerLzBadge {
       }
    }
 
-   public static void renderPauseOverlay(class_332 var0, int var1, int var2) {
+   public static void renderPauseOverlay(GuiGraphics var0, int var1, int var2) {
       LZConfig var3 = ConfigManager.get();
       if (var0 != null && var3 != null && var3.enabled && var3.lzCornerBadge && !Hud.hideForScreenshot) {
-         class_310 var4 = class_310.method_1551();
-         if (var4 != null && var4.field_1687 != null && var4.field_1755 instanceof class_433) {
+         Minecraft var4 = Minecraft.getInstance();
+         if (var4 != null && var4.level != null && var4.screen instanceof PauseScreen) {
             Anim.frame();
             if (Anim.frameId() != lastPauseOverlayFrame) {
                lastPauseOverlayFrame = Anim.frameId();
@@ -85,37 +85,33 @@ public final class CornerLzBadge {
    public static boolean handleClick(double var0, double var2, int var4) {
       if (var4 != 0) {
          return false;
-      }
+      } else {
+         LZConfig var5 = ConfigManager.get();
+         if (var5 != null && var5.enabled && var5.lzCornerBadge) {
+            Minecraft var6 = Minecraft.getInstance();
+            if (var6 == null || var6.screen instanceof HudEditorScreen || var6.screen instanceof LyricsZymuScreen) {
+               return false;
+            } else if (!(var6.screen instanceof ChatScreen) && !(var6.screen instanceof PauseScreen)) {
+               return false;
+            } else if (!(BOX[2] <= 1.0F) && !(BOX[3] <= 1.0F)) {
+               if (!Ui.inside(var0, var2, BOX[0] - 3.0F, BOX[1] - 3.0F, BOX[2] + 6.0F, BOX[3] + 6.0F)) {
+                  return false;
+               } else {
+                  UiSounds.play(UiSounds.CLICK, 1.08F);
+                  if (var6.screen instanceof PauseScreen) {
+                     var6.setScreen(new LyricsZymuScreen());
+                  } else {
+                     PhoneMenu.open(var6);
+                  }
 
-      LZConfig var5 = ConfigManager.get();
-      if (var5 != null && var5.enabled && var5.lzCornerBadge) {
-         class_310 var6 = class_310.method_1551();
-         if (var6 == null || var6.field_1755 instanceof HudEditorScreen || var6.field_1755 instanceof LyricsZymuScreen) {
-            return false;
-         }
-
-         if (!(var6.field_1755 instanceof class_408) && !(var6.field_1755 instanceof class_433)) {
-            return false;
-         }
-
-         if (!(BOX[2] <= 1.0F) && !(BOX[3] <= 1.0F)) {
-            if (!Ui.inside(var0, var2, BOX[0] - 3.0F, BOX[1] - 3.0F, BOX[2] + 6.0F, BOX[3] + 6.0F)) {
+                  return true;
+               }
+            } else {
                return false;
             }
-
-            UiSounds.play(UiSounds.CLICK, 1.08F);
-            if (var6.field_1755 instanceof class_433) {
-               var6.method_1507(new LyricsZymuScreen());
-            } else {
-               PhoneMenu.open(var6);
-            }
-
-            return true;
          } else {
             return false;
          }
-      } else {
-         return false;
       }
    }
 
@@ -132,7 +128,7 @@ public final class CornerLzBadge {
       }
    }
 
-   public static void drawBadgeContent(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   public static void drawBadgeContent(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       if (!(var5 <= 0.02F)) {
          LZConfig var7 = ConfigManager.get();
          float var8 = badgeScale(var7);
@@ -187,7 +183,7 @@ public final class CornerLzBadge {
       }
    }
 
-   private static void drawBadgeShell(class_332 var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, float var7, float var8) {
+   private static void drawBadgeShell(GuiGraphics var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, float var7, float var8) {
       if (var1 != null && DimensionUiFrames.isThemed(var1.extraHubFrame())) {
          int var18 = var7 > 0.02F ? Col.lerp(0, DimensionUiFrames.secondaryColor(var1.extraHubFrame()), var7) : 0;
          DimensionUiFrames.drawFramedBox(var0, var1.extraHubFrame(), var2, var3, var4, var5, var6, badgeScale(var1), var8, var18, ExtraHud.round(), false);
@@ -267,8 +263,8 @@ public final class CornerLzBadge {
       float var10 = 17.5F * var4;
       UiTheme var11 = ThemeRenderer.getTheme();
       float var12 = ExtraHud.rad(var11 == UiTheme.TERMINAL ? 2.8F * var4 : var10 * 0.5F);
-      float var13 = Math.max(40.0F, var1);
-      float var14 = Math.max(40.0F, var2);
+      float var13 = Math.max(40.0F, (float)var1);
+      float var14 = Math.max(40.0F, (float)var2);
       if (var0 != null && var0.lzBadgeX >= 0.0F && var0.lzBadgeY >= 0.0F) {
          float var21 = Math.max(2.0F, Math.min(var13 - var9 - 2.0F, var0.lzBadgeX * var13));
          float var22 = Math.max(2.0F, Math.min(var14 - var10 - 2.0F, var0.lzBadgeY * var14));

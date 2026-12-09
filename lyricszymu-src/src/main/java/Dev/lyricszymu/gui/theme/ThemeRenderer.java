@@ -7,7 +7,7 @@ import Dev.lyricszymu.gui.Ui;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Col;
 import java.util.Locale;
-import net.minecraft.class_332;
+import net.minecraft.client.gui.GuiGraphics;
 
 public final class ThemeRenderer {
    public static final String DEFAULT_TINT_HEX = "#0F172A";
@@ -163,23 +163,23 @@ public final class ThemeRenderer {
       String var2 = var1 != null && isValidHex(var1) ? "#" + stripHash(var1).toUpperCase(Locale.ROOT) : "#0F172A";
       if (var0 == null) {
          return var2;
-      }
+      } else {
+         String var3 = stripHash(var0);
+         if (var3.length() == 8 && isHexDigits(var3)) {
+            var3 = var3.substring(2);
+         }
 
-      String var3 = stripHash(var0);
-      if (var3.length() == 8 && isHexDigits(var3)) {
-         var3 = var3.substring(2);
+         return var3.length() == 6 && isHexDigits(var3) ? "#" + var3.toUpperCase(Locale.ROOT) : var2;
       }
-
-      return var3.length() == 6 && isHexDigits(var3) ? "#" + var3.toUpperCase(Locale.ROOT) : var2;
    }
 
    public static boolean isValidHex(String var0) {
       if (var0 == null) {
          return false;
+      } else {
+         String var1 = stripHash(var0);
+         return var1.length() == 6 && isHexDigits(var1);
       }
-
-      String var1 = stripHash(var0);
-      return var1.length() == 6 && isHexDigits(var1);
    }
 
    private static String stripHash(String var0) {
@@ -206,21 +206,21 @@ public final class ThemeRenderer {
    public static int parseRgb(String var0, int var1) {
       if (var0 == null) {
          return var1 & 16777215;
-      }
+      } else {
+         String var2 = stripHash(var0);
+         if (var2.length() == 8) {
+            var2 = var2.substring(2);
+         }
 
-      String var2 = stripHash(var0);
-      if (var2.length() == 8) {
-         var2 = var2.substring(2);
-      }
-
-      if (var2.length() == 6 && isHexDigits(var2)) {
-         try {
-            return Integer.parseInt(var2, 16) & 16777215;
-         } catch (NumberFormatException var4) {
+         if (var2.length() == 6 && isHexDigits(var2)) {
+            try {
+               return Integer.parseInt(var2, 16) & 16777215;
+            } catch (NumberFormatException var4) {
+               return var1 & 16777215;
+            }
+         } else {
             return var1 & 16777215;
          }
-      } else {
-         return var1 & 16777215;
       }
    }
 
@@ -250,23 +250,21 @@ public final class ThemeRenderer {
       float var7 = var4[2];
       if (var6 < 0.14F) {
          return var7 > 0.65F ? 959977 : 3718648;
-      }
-
-      if (var1 <= 24 && var2 <= 32 && var3 >= 34 && var3 <= 56) {
+      } else if (var1 <= 24 && var2 <= 32 && var3 >= 34 && var3 <= 56) {
          return 3718648;
-      }
-
-      float var8;
-      float var9;
-      if (var7 > 0.72F) {
-         var8 = Math.max(0.68F, var6);
-         var9 = 0.8F;
       } else {
-         var8 = Math.min(0.88F, Math.max(0.58F, var6 * 0.92F));
-         var9 = 0.96F;
-      }
+         float var8;
+         float var9;
+         if (var7 > 0.72F) {
+            var8 = Math.max(0.68F, var6);
+            var9 = 0.8F;
+         } else {
+            var8 = Math.min(0.88F, Math.max(0.58F, var6 * 0.92F));
+            var9 = 0.96F;
+         }
 
-      return Col.hsv(var5, var8, var9) & 16777215;
+         return Col.hsv(var5, var8, var9) & 16777215;
+      }
    }
 
    public static void syncReGlassCache() {
@@ -815,7 +813,7 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   public static void drawReGlassPanel(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       ensureReGlassCache();
       float var7 = Math.max(var5, 13.0F);
       if (Gfx.isUltraPerf()) {
@@ -844,11 +842,11 @@ public final class ThemeRenderer {
    }
 
    @Deprecated
-   public static void drawLiquidGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   public static void drawLiquidGlassPanel(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       drawReGlassPanel(var0, var1, var2, var3, var4, var5, var6);
    }
 
-   public static void drawPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   public static void drawPanel(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       UiTheme var7 = getTheme();
       boolean var8 = Gfx.isUltraPerf();
       if (var8 && var7 != UiTheme.TERMINAL) {
@@ -915,11 +913,11 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawCard(class_332 var0, float var1, float var2, float var3, float var4, boolean var5, float var6) {
+   public static void drawCard(GuiGraphics var0, float var1, float var2, float var3, float var4, boolean var5, float var6) {
       drawCard(var0, var1, var2, var3, var4, 8.0F, var5, var6);
    }
 
-   public static void drawCard(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, float var7) {
+   public static void drawCard(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6, float var7) {
       UiTheme var9 = getTheme();
       int var10 = var6 ? getCardBgHover() : getCardBg();
       int var11 = var6 ? getBorderHover() : getBorder();
@@ -984,7 +982,7 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+   public static void drawPill(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
       UiTheme var10 = getTheme();
       boolean var9 = Gfx.isUltraPerf() || var10.isFlat;
       if (var10 == UiTheme.TERMINAL) {
@@ -1021,7 +1019,7 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawReGlassPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+   public static void drawReGlassPill(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
       ensureReGlassCache();
       if (Gfx.isUltraPerf()) {
          int var12 = var6 ? cPillActBg : (var7 ? cPillHoverBg : cPillIdleBg);
@@ -1066,7 +1064,7 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawGlassContainer(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+   public static void drawGlassContainer(GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       UiTheme var7 = getTheme();
       if (var7 == UiTheme.TERMINAL) {
          float var10 = Math.min(var5, 3.0F);
@@ -1119,7 +1117,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawGlassRowCard(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, int var8, float var9
+      GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, int var8, float var9
    ) {
       UiTheme var10 = getTheme();
       if (var10 == UiTheme.TERMINAL) {
@@ -1208,7 +1206,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawGlassActionPill(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, boolean var8, int var9, float var10
+      GuiGraphics var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, boolean var8, int var9, float var10
    ) {
       UiTheme var11 = getTheme();
       if (var11 == UiTheme.TERMINAL) {
@@ -1299,7 +1297,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawButton(
-      class_332 var0, float var1, float var2, float var3, float var4, String var5, String var6, boolean var7, boolean var8, float var9, float var10
+      GuiGraphics var0, float var1, float var2, float var3, float var4, String var5, String var6, boolean var7, boolean var8, float var9, float var10
    ) {
       UiTheme var14 = getTheme();
       boolean var13 = Gfx.isUltraPerf() || var14.isFlat;
@@ -1360,24 +1358,24 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawRipple(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, double var9, float var11) {
+   public static void drawRipple(GuiGraphics var0, float var1, float var2, float var3, float var4, double var5, double var7, double var9, float var11) {
       UiTheme var12 = getTheme();
       if (var12.supportsRipple && !Gfx.isUltraPerf() && !(var9 < 0.0) && !(var9 >= 0.55)) {
          float var13 = (float)(var9 / 0.55);
          float var14 = 6.0F + var13 * (Math.max(var3, var4) * 1.15F);
          float var15 = 1.0F - var13;
-         var0.method_44379((int)var1, (int)var2, (int)Math.ceil(var1 + var3), (int)Math.ceil(var2 + var4));
+         var0.enableScissor((int)var1, (int)var2, (int)Math.ceil(var1 + var3), (int)Math.ceil(var2 + var4));
          Gfx.circle(var0, (float)var5, (float)var7, var14, Col.alpha(getAccent(), var11 * 0.22F * var15));
          int var16 = getSpecularRim();
          if (var16 != 0) {
             Gfx.circle(var0, (float)var5, (float)var7, Math.max(1.0F, var14 - 3.5F), Col.alpha(var16, var11 * 0.18F * var15));
          }
 
-         var0.method_44380();
+         var0.disableScissor();
       }
    }
 
-   public static void drawThemeBadge(class_332 var0, float var1, float var2, float var3, float var4, boolean var5, float var6) {
+   public static void drawThemeBadge(GuiGraphics var0, float var1, float var2, float var3, float var4, boolean var5, float var6) {
       UiTheme var8 = getTheme();
       boolean var9 = Gfx.isUltraPerf() || var8.isFlat;
       float var7 = var8 == UiTheme.TERMINAL ? 2.5F : var4 / 2.0F;

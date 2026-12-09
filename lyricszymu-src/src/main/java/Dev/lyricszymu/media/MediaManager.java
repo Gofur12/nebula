@@ -139,10 +139,10 @@ public final class MediaManager {
       Track var1 = this.track;
       if (var1 == null) {
          return false;
+      } else {
+         NativeAudioPlayer var2 = NativeAudioPlayer.get();
+         return var2.isActive() ? var2.isAudioStarted() && !var2.isBuffering() && var1.playing && this.playbackStarted : var1.playing && this.playbackStarted;
       }
-
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      return var2.isActive() ? var2.isAudioStarted() && !var2.isBuffering() && var1.playing && this.playbackStarted : var1.playing && this.playbackStarted;
    }
 
    public boolean isBuffering() {
@@ -162,19 +162,17 @@ public final class MediaManager {
       if (var1.isActive() && var1.activeTrack() != null) {
          String var4 = var1.activeTrack().platform;
          return var4 != null && !var4.isEmpty() ? var4 : "Spotify";
+      } else {
+         Track var2 = this.track;
+         if (var2 != null && var2.sourceApp != null && !var2.sourceApp.isEmpty()) {
+            return "Browser".equals(var2.sourceApp) ? "YouTube" : var2.sourceApp;
+         } else if (SpotifyWeb.busy()) {
+            return "Spotify";
+         } else {
+            LZConfig var3 = ConfigManager.get();
+            return var3 != null && var3.source == LZConfig.Source.YOUTUBE ? "YT Music" : "Spotify";
+         }
       }
-
-      Track var2 = this.track;
-      if (var2 != null && var2.sourceApp != null && !var2.sourceApp.isEmpty()) {
-         return "Browser".equals(var2.sourceApp) ? "YouTube" : var2.sourceApp;
-      }
-
-      if (SpotifyWeb.busy()) {
-         return "Spotify";
-      }
-
-      LZConfig var3 = ConfigManager.get();
-      return var3 != null && var3.source == LZConfig.Source.YOUTUBE ? "YT Music" : "Spotify";
    }
 
    private void updateSyncAnchor(long var1, boolean var3) {
@@ -221,27 +219,27 @@ public final class MediaManager {
       Track var1 = this.track;
       if (var1 == null) {
          return -1L;
-      }
-
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      long var3;
-      if (var2.isActive()) {
-         if (!var2.isAudioStarted()) {
-            return 0L;
-         }
-
-         var3 = var2.lyricPositionMs();
       } else {
-         if (!this.playbackStarted) {
-            return 0L;
+         NativeAudioPlayer var2 = NativeAudioPlayer.get();
+         long var3;
+         if (var2.isActive()) {
+            if (!var2.isAudioStarted()) {
+               return 0L;
+            }
+
+            var3 = var2.lyricPositionMs();
+         } else {
+            if (!this.playbackStarted) {
+               return 0L;
+            }
+
+            var3 = this.interpolatedPositionMs(var1);
          }
 
-         var3 = this.interpolatedPositionMs(var1);
+         LZConfig var5 = ConfigManager.get();
+         Integer var6 = var5.songOffsets == null ? null : var5.songOffsets.get(var1.key());
+         return Math.max(0L, var3 + var5.syncOffsetMs + var5.lyricOffsetMs + (var6 == null ? 0 : var6));
       }
-
-      LZConfig var5 = ConfigManager.get();
-      Integer var6 = var5.songOffsets == null ? null : var5.songOffsets.get(var1.key());
-      return Math.max(0L, var3 + var5.syncOffsetMs + var5.lyricOffsetMs + (var6 == null ? 0 : var6));
    }
 
    public int songLyricOffsetMs() {
@@ -915,43 +913,41 @@ public final class MediaManager {
          Path var1 = cacheFile(var0);
          if (!Files.exists(var1)) {
             return null;
-         }
+         } else {
+            MediaManager.CacheEntry var2 = (MediaManager.CacheEntry)GSON.fromJson(Files.readString(var1, StandardCharsets.UTF_8), MediaManager.CacheEntry.class);
+            if (var2 != null && !var2.texts.isEmpty()) {
+               if (var0.durationMs > 0L && var2.duration > 0L && Math.abs(var0.durationMs - var2.duration) > 3000L) {
+                  return null;
+               } else if (var0.durationMs > 0L && var2.matchedDuration > 0L && Math.abs(var0.durationMs - var2.matchedDuration) > 3000L) {
+                  return null;
+               } else {
+                  ArrayList var3 = new ArrayList();
 
-         MediaManager.CacheEntry var2 = (MediaManager.CacheEntry)GSON.fromJson(Files.readString(var1, StandardCharsets.UTF_8), MediaManager.CacheEntry.class);
-         if (var2 != null && !var2.texts.isEmpty()) {
-            if (var0.durationMs > 0L && var2.duration > 0L && Math.abs(var0.durationMs - var2.duration) > 3000L) {
-               return null;
-            }
-
-            if (var0.durationMs > 0L && var2.matchedDuration > 0L && Math.abs(var0.durationMs - var2.matchedDuration) > 3000L) {
-               return null;
-            }
-
-            ArrayList var3 = new ArrayList();
-
-            for (int var4 = 0; var4 < var2.texts.size(); var4++) {
-               var3.add(new long[]{var2.starts.get(var4), var2.ends.get(var4)});
-            }
-
-            ArrayList var9 = null;
-            if (var2.words != null && var2.words.size() == var2.texts.size()) {
-               var9 = new ArrayList();
-
-               for (int var5 = 0; var5 < var2.words.size(); var5++) {
-                  ArrayList var6 = new ArrayList();
-
-                  for (int var7 = 0; var7 < var2.words.get(var5).size(); var7++) {
-                     var6.add(Lyrics.Word.of(var2.words.get(var5).get(var7), var2.wordStarts.get(var5).get(var7), var2.wordEnds.get(var5).get(var7)));
+                  for (int var4 = 0; var4 < var2.texts.size(); var4++) {
+                     var3.add(new long[]{var2.starts.get(var4), var2.ends.get(var4)});
                   }
 
-                  var9.add(var6);
-               }
-            }
+                  ArrayList var9 = null;
+                  if (var2.words != null && var2.words.size() == var2.texts.size()) {
+                     var9 = new ArrayList();
 
-            long var10 = var2.matchedDuration > 0L ? var2.matchedDuration : var2.duration;
-            return new Lyrics(var3, var2.texts, var2.synced, var2.source, var2.duration, var9).withMatchedDurationMs(var10);
-         } else {
-            return null;
+                     for (int var5 = 0; var5 < var2.words.size(); var5++) {
+                        ArrayList var6 = new ArrayList();
+
+                        for (int var7 = 0; var7 < var2.words.get(var5).size(); var7++) {
+                           var6.add(Lyrics.Word.of(var2.words.get(var5).get(var7), var2.wordStarts.get(var5).get(var7), var2.wordEnds.get(var5).get(var7)));
+                        }
+
+                        var9.add(var6);
+                     }
+                  }
+
+                  long var10 = var2.matchedDuration > 0L ? var2.matchedDuration : var2.duration;
+                  return new Lyrics(var3, var2.texts, var2.synced, var2.source, var2.duration, var9).withMatchedDurationMs(var10);
+               }
+            } else {
+               return null;
+            }
          }
       } catch (Exception var8) {
          return null;
@@ -1013,14 +1009,14 @@ public final class MediaManager {
    public record Event(MediaManager.EventType type, Track track, long atNanos) {
    }
 
-   public enum EventType {
+   public static enum EventType {
       SONG,
       PAUSE,
       RESUME,
       STOP;
    }
 
-   public enum LyricsState {
+   public static enum LyricsState {
       NONE,
       SEARCHING,
       FOUND,
