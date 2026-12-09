@@ -30,6 +30,7 @@ public final class MusicHubController implements AutoCloseable {
     private final SpotifyApiClient spotify = new SpotifyApiClient(spotifySession);
     private final MusicPlaylistStore playlists = new MusicPlaylistStore();
     private final LyricsService lyrics = new LyricsService();
+    private final MusicPlaybackClock playbackClock = new MusicPlaybackClock();
     private final AtomicLong youtubeSearchGeneration = new AtomicLong();
     private final AtomicLong spotifySearchGeneration = new AtomicLong();
     private final AtomicLong lyricsRequestGeneration = new AtomicLong();
@@ -56,6 +57,11 @@ public final class MusicHubController implements AutoCloseable {
 
     public YouTubeMusicQueue youtubeQueue() {
         return youtubeQueue;
+    }
+
+    /** Shared monotonic playback timeline; YouTube queue selection alone never starts it. */
+    public MusicPlaybackClock playbackClock() {
+        return playbackClock;
     }
 
     public LyricsStyleSettings lyricsStyle() {
@@ -213,6 +219,7 @@ public final class MusicHubController implements AutoCloseable {
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
+        playbackClock.clear();
         invalidateLyrics();
         publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
                 .withSpotifyPlayback(null, "")
@@ -249,13 +256,16 @@ public final class MusicHubController implements AutoCloseable {
         return spotify.currentPlayback().thenApply(result -> {
             if (!closed && result.success() && result.value() != null
                     && result.value().track() != null) {
-                publish(old -> old.withSpotifyPlayback(result.value(), ""));
                 SpotifyApiClient.Track track = result.value().track();
+                playbackClock.update(MusicPlaybackClock.Provider.SPOTIFY, track.id(),
+                        track.durationMs(), result.value().progressMs(), result.value().playing());
+                publish(old -> old.withSpotifyPlayback(result.value(), ""));
                 requestLyricsForTrack(track);
                 if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
                     MusicTextureCache.request(track.coverUrl());
                 }
             } else if (!closed) {
+                playbackClock.clear();
                 invalidateLyrics();
                 publish(old -> old.withSpotifyPlayback(null, result.error()));
             }
@@ -445,6 +455,7 @@ public final class MusicHubController implements AutoCloseable {
             if (closed) return;
             closed = true;
         }
+        playbackClock.clear();
         youtubeSearch.close();
         spotify.close();
         spotifySession.close();
