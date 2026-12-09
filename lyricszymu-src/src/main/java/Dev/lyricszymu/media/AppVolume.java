@@ -264,7 +264,8 @@ public final class AppVolume {
             lastRead = System.currentTimeMillis();
             return;
          } finally {
-            for (Pointer var21 : var6) {
+            for (Object var21x : var6) {
+                Pointer var21 = (Pointer)var21x;
                Com.release(var21);
             }
 
