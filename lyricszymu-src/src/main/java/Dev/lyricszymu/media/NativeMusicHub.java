@@ -1447,13 +1447,13 @@ public final class NativeMusicHub {
       int var4 = var3 ? Math.min(var2, 20) : Math.min(var2, 40);
       int var5 = var3 ? 1 : 2;
       int var6 = var3 ? 3 : 2;
-      CompletableFuture var7 = CompletableFuture.supplyAsync(() -> collectYoutubeMusicRaw(var0, var4, var5), HUB_IO_POOL);
-      CompletableFuture var8 = CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var2, var6), HUB_IO_POOL);
+      CompletableFuture<List<NativeAudioPlayer.NativeTrack>> var7 = CompletableFuture.supplyAsync(() -> collectYoutubeMusicRaw(var0, var4, var5), HUB_IO_POOL);
+      CompletableFuture<List<NativeAudioPlayer.NativeTrack>> var8 = CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var2, var6), HUB_IO_POOL);
       List<NativeAudioPlayer.NativeTrack> var9 = Collections.emptyList();
       List<NativeAudioPlayer.NativeTrack> var10 = Collections.emptyList();
 
       try {
-         var9 = (List)var7.join();
+         var9 = var7.join();
       } catch (Throwable var15) {
       }
 
