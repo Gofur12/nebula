@@ -172,7 +172,8 @@ public final class LyricsMobileBridge implements AutoCloseable {
     /** Clears persisted mobile playback history without affecting the active track. */
     public void clearHistory() {
         synchronized (history) { history.clear(); }
-        lastHistoryKey = "";
+        LyricsTrack current = latest;
+        lastHistoryKey = current == null ? "" : current.identityKey();
         saveHistory();
     }
 
