@@ -469,6 +469,27 @@ public final class LyricsPage {
             localPlaylistView = true;
         }
         int listY = playlistY + 28;
+        int playbackY = listY;
+        if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
+            ui.card(x + 2, playbackY, w - 4, 36, 6, false);
+            ui.text(ui.fit(AndroidYoutubePlayer.title() + " · " + AndroidYoutubePlayer.artist(),
+                    Math.max(48, w - 126)), x + 9, playbackY + 13, Ui.TEXT);
+            int transportX = x + w - 116;
+            if (ui.button("lyrics.ytmusic.previous", transportX, playbackY + 7, 34, 22, "Prev", false)) AndroidYoutubePlayer.seekTo(0L);
+            if (ui.button("lyrics.ytmusic.toggle", transportX + 37, playbackY + 7, 42, 22,
+                    AndroidYoutubePlayer.playing() ? "Pause" : "Play", true)) {
+                if (AndroidYoutubePlayer.playing()) AndroidYoutubePlayer.pause();
+                else AndroidYoutubePlayer.resume();
+            }
+            if (ui.button("lyrics.ytmusic.next", transportX + 82, playbackY + 7, 30, 22, "Next", false)) AndroidYoutubePlayer.skipCurrent();
+            listY += 40;
+            int modeW = Math.min(94, Math.max(66, (w - 8) / 2));
+            if (ui.button("lyrics.ytmusic.shuffle", x + 2, listY, modeW, 20,
+                    AndroidYoutubePlayer.shuffleEnabled() ? "Shuffle ON" : "Shuffle", false)) AndroidYoutubePlayer.toggleShuffle();
+            if (ui.button("lyrics.ytmusic.repeat", x + 6 + modeW, listY, modeW, 20,
+                    "Repeat " + AndroidYoutubePlayer.repeatMode(), false)) AndroidYoutubePlayer.cycleRepeatMode();
+            listY += 25;
+        }
         if (selected != null) {
             int actionW = Math.max(64, (w - 10) / 3);
             if (ui.button("lyrics.ytmusic.playlist.tracks", x + 2, listY, actionW, 20,
