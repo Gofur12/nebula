@@ -431,9 +431,9 @@ public final class LyricsPage {
         int deviceX = x + 2;
         for (int i = 0; i < devices.size() && i < 3; i++) {
             var device = devices.get(i);
-            int chipW = Math.max(58, (w - 8) / Math.min(3, devices.size()));
-            if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, chipW, 20, ui.fit(device.name(), chipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
-            deviceX += chipW + 3;
+            int deviceChipW = Math.max(58, (w - 8) / Math.min(3, devices.size()));
+            if (ui.button("lyrics.spotify.device." + i, deviceX, deviceY, deviceChipW, 20, ui.fit(device.name(), deviceChipW - 8), device.id().equals(SpotifyPlaybackBridge.selectedDeviceId()))) SpotifyPlaybackBridge.selectDevice(device);
+            deviceX += deviceChipW + 3;
         }
         int nowY = deviceY + 25;
         ui.card(x + 2, nowY, w - 4, 39, 6, false);
