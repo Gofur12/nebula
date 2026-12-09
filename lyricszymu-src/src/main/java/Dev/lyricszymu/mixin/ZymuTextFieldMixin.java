@@ -23,7 +23,7 @@ public abstract class ZymuTextFieldMixin {
       require = 0
    )
    private void lyricszymu$preRenderTextField(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
-      EditBox var6 = (EditBox)this;
+      EditBox var6 = (EditBox)(Object)this;
       this.lyricszymu$overrodeBg = false;
       if (var6.visible && ZymuMenuRenderer.shouldStyleTextField(var6)) {
          if (this.field_2095) {
