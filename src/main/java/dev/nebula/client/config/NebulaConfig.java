@@ -80,48 +80,6 @@ public final class NebulaConfig {
     public int hudAccentColor = 0x9C8BFF;
     public int hudX = 12;
     public int hudY = 42;
-    // LyricsZymu Extra HUD controls integrated with Nebula's live status renderer.
-    public boolean lyricsExtraHudEnabled = true;
-    public boolean lyricsExtraHudCoords = true;
-    public boolean lyricsExtraHudHeldItem = true;
-    public boolean lyricsExtraHudPlayerStatus = true;
-    public boolean lyricsExtraHudXp = true;
-    public boolean lyricsExtraHudArmor = true;
-    // ---- LyricsZymu-compatible visual style selection ----
-    public String lyricsStyle = "SKY";
-    public int lyricsAccentColor = 0xB69CFF;
-    public int lyricsTextScale = 100; // 60..160 percent
-    public boolean lyricsStyleAnimation = true;
-    /** Sync lyric animation accents and glow intensity to detected song beats. */
-    public boolean lyricsBeatPulse = true;
-    /** Show floating notes when a playing track has no lyrics available. */
-    public boolean lyricsMusicNotes = true;
-    /** Enable LyricsZymu-style orbiting fox wisps around WORLD_3D lyrics. */
-    public boolean lyricsFoxWisps = false;
-    /** Use per-character falling exit animation for WORLD_3D lyric transitions. */
-    public boolean lyricsCascadeExit = true;
-    /** Brighten WORLD_3D lyric and neon glow colors on detected beats. */
-    public boolean lyricsBeatGlow = false;
-    /** Fade lyric visuals in when a new song starts, matching LyricsZymu song-intro FX. */
-    public boolean lyricsSongIntroFx = true;
-    /** LyricsZymu all-caps display preference. */
-    public boolean lyricsAllCaps = false;
-    /** Selected Nebula font family for the lyrics HUD; mirrors LyricsZymu lyricsFont. */
-    public String lyricsFontId = "poppins";
-    /** LyricsZymu text opacity, 20..100 percent. */
-    public int lyricsOpacity = 100;
-    /** Enables the soft halo around world lyrics. */
-    public boolean lyricsGlow = true;
-    /** LyricsZymu glow strength, 20..250 percent. */
-    public int lyricsGlowStrength = 100;
-    /** Custom glow tint; -1 follows the active lyrics accent. */
-    public int lyricsGlowColor = -1;
-    /** WORLD_3D anchor yaw: PLAYER follows body rotation; CAMERA follows view rotation. */
-    public String lyricsWorldOrientation = "PLAYER";
-    /** Distance of the WORLD_3D lyric anchor from the player, in blocks. */
-    public int lyricsWorldDistance = 4;
-    /** Per-track lyric timing correction in milliseconds, keyed by normalized artist/title identity. */
-    public Map<String, Integer> lyricsSongOffsets = new LinkedHashMap<>();
     public int hitColor = 0xFF5D86;
     public int blockOutlineColor = 0x79DFFF;
     public int containerHighlightColor = 0xA78BFA;
@@ -304,19 +262,6 @@ public final class NebulaConfig {
         hudAccentColor = d.hudAccentColor;
         hudX = d.hudX;
         hudY = d.hudY;
-        lyricsWorldOrientation = d.lyricsWorldOrientation;
-        lyricsWorldDistance = d.lyricsWorldDistance;
-        lyricsBeatPulse = d.lyricsBeatPulse;
-        lyricsMusicNotes = d.lyricsMusicNotes;
-        lyricsFoxWisps = d.lyricsFoxWisps;
-        lyricsCascadeExit = d.lyricsCascadeExit;
-        lyricsBeatGlow = d.lyricsBeatGlow;
-        lyricsSongIntroFx = d.lyricsSongIntroFx;
-        lyricsOpacity = d.lyricsOpacity;
-        lyricsGlow = d.lyricsGlow;
-        lyricsGlowStrength = d.lyricsGlowStrength;
-        lyricsGlowColor = d.lyricsGlowColor;
-        lyricsSongOffsets = new LinkedHashMap<>();
         hitColor = d.hitColor;
         blockOutlineColor = d.blockOutlineColor;
         containerHighlightColor = d.containerHighlightColor;
@@ -427,15 +372,6 @@ public final class NebulaConfig {
         hudAccentColor = p.hudAccentColor;
         hudX = p.hudX;
         hudY = p.hudY;
-        lyricsWorldOrientation = p.lyricsWorldOrientation;
-        lyricsWorldDistance = p.lyricsWorldDistance;
-        lyricsBeatPulse = p.lyricsBeatPulse;
-        lyricsMusicNotes = p.lyricsMusicNotes;
-        lyricsFoxWisps = p.lyricsFoxWisps;
-        lyricsCascadeExit = p.lyricsCascadeExit;
-        lyricsBeatGlow = p.lyricsBeatGlow;
-        lyricsSongIntroFx = p.lyricsSongIntroFx;
-        lyricsSongOffsets = p.lyricsSongOffsets == null ? new LinkedHashMap<>() : new LinkedHashMap<>(p.lyricsSongOffsets);
         hitColor = p.hitColor;
         blockOutlineColor = p.blockOutlineColor;
         containerHighlightColor = p.containerHighlightColor;
@@ -519,15 +455,6 @@ public final class NebulaConfig {
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
-        lyricsOpacity = clamp(lyricsOpacity, 20, 100);
-        lyricsWorldDistance = clamp(lyricsWorldDistance, 2, 8);
-        lyricsGlowStrength = clamp(lyricsGlowStrength, 20, 250);
-        if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
-                && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
-        lyricsWorldOrientation = lyricsWorldOrientation.toUpperCase(java.util.Locale.ROOT);
-        if (lyricsSongOffsets == null) lyricsSongOffsets = new LinkedHashMap<>();
-        lyricsSongOffsets.entrySet().removeIf(entry -> entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null);
-        lyricsSongOffsets.replaceAll((key, value) -> clamp(value, -15000, 15000));
         cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
