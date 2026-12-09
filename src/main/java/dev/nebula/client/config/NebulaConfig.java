@@ -80,6 +80,17 @@ public final class NebulaConfig {
     public int hudAccentColor = 0x9C8BFF;
     public int hudX = 12;
     public int hudY = 42;
+    // LyricsZymu Stream HUD preferences; runtime bridge is integrated separately.
+    public boolean lyricsStreamHudEnabled = true;
+    public boolean lyricsStreamChatHud = true;
+    public boolean lyricsStreamAlertBanner = true;
+    public boolean lyricsStreamChat3dMode = false;
+    public boolean lyricsStreamNotifSoundEnabled = true;
+    public boolean lyricsStreamRequesterBadge = true;
+    public boolean lyricsStreamQuickToggle = true;
+    public int lyricsStreamChatDurationSec = 90;
+    public int lyricsStreamHudOpacity = 85;
+    public int lyricsStreamNotifVolume = 70;
     // LyricsZymu Extra HUD controls integrated with Nebula's live status renderer.
     public boolean lyricsExtraHudEnabled = true;
     public boolean lyricsExtraHudCoords = true;
@@ -522,6 +533,9 @@ public final class NebulaConfig {
         lyricsOpacity = clamp(lyricsOpacity, 20, 100);
         lyricsWorldDistance = clamp(lyricsWorldDistance, 2, 8);
         lyricsGlowStrength = clamp(lyricsGlowStrength, 20, 250);
+        lyricsStreamChatDurationSec = clamp(lyricsStreamChatDurationSec, 15, 180);
+        lyricsStreamHudOpacity = clamp(lyricsStreamHudOpacity, 25, 100);
+        lyricsStreamNotifVolume = clamp(lyricsStreamNotifVolume, 0, 100);
         if (lyricsWorldOrientation == null || (!lyricsWorldOrientation.equalsIgnoreCase("PLAYER")
                 && !lyricsWorldOrientation.equalsIgnoreCase("CAMERA"))) lyricsWorldOrientation = "PLAYER";
         lyricsWorldOrientation = lyricsWorldOrientation.toUpperCase(java.util.Locale.ROOT);
