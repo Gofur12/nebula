@@ -2881,7 +2881,7 @@ public final class ZymuTitleScreenRenderer {
                searchFocused = false;
                if (sidebarExpandT >= 0.45F && isPointInRect(var1, var3, L.dcHitX, L.dcHitY, L.dcW, L.dcH)) {
                   UiSounds.play(UiSounds.CLICK, 1.1F);
-                  Util.method_668().method_670("https://discord.gg/LyricsZymu");
+                  Util.getPlatform().openUri(java.net.URI.create("https://discord.gg/LyricsZymu"));
                   return true;
                }
 
