@@ -16,7 +16,7 @@ public abstract class ZymuSubListLayoutMixin {
       require = 0
    )
    private void lyricszymu$subListRowWidth(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledRowWidth(var2));
       }
@@ -29,7 +29,7 @@ public abstract class ZymuSubListLayoutMixin {
       require = 0
    )
    private void lyricszymu$subListRowLeft(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledRowLeft(var2));
       }
@@ -42,7 +42,7 @@ public abstract class ZymuSubListLayoutMixin {
       require = 0
    )
    private void lyricszymu$subListScrollbarX(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledScrollbarX(var2));
       }
