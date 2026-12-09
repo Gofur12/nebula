@@ -677,7 +677,6 @@ public final class ConfigManager {
             "accentColor"
          }
       );
-      );
       GROUPS.put(
          "topBar",
          new String[]{
@@ -706,7 +705,6 @@ public final class ConfigManager {
          }
       );
       GROUPS.put("positions", new String[]{"topBarX", "topBarY", "screenLyricsX", "screenLyricsY"});
-      );
       GROUPS.put(
          "extraHud",
          new String[]{
