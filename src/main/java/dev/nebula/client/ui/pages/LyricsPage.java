@@ -686,29 +686,7 @@ public final class LyricsPage {
                             || (track.streamUrl != null && !track.streamUrl.isBlank())));
             if (spotifyOnly || youtubeOnly || localOnly) {
                 if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, "Play All", true)) {
-                    if (spotifyOnly) {
-                        java.util.ArrayList<SpotifyPlaybackBridge.SpotifyTrack> queue = new java.util.ArrayList<>();
-                        for (var savedTrack : selected.tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
-                                savedTrack.spotifyUri, savedTrack.title, savedTrack.artist, 0L));
-                        SpotifyPlaybackBridge.playTracks(queue);
-                    } else if (youtubeOnly) {
-                        var first = selected.tracks.get(0);
-                        AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(first.videoId, first.title, first.artist,
-                                "", 0L, "", "https://www.youtube.com/watch?v=" + first.videoId, "YouTube Music"));
-                        for (int queueIndex = 1; queueIndex < selected.tracks.size(); queueIndex++) {
-                            var queued = selected.tracks.get(queueIndex);
-                            AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(queued.videoId, queued.title, queued.artist,
-                                    "", 0L, "", "https://www.youtube.com/watch?v=" + queued.videoId, "YouTube Music"));
-                        }
-                    } else {
-                        java.util.ArrayList<AndroidYoutubePlayer.LocalTrack> localTracks = new java.util.ArrayList<>();
-                        for (var savedTrack : selected.tracks) {
-                            String source = savedTrack.localPath == null || savedTrack.localPath.isBlank()
-                                    ? savedTrack.streamUrl : savedTrack.localPath;
-                            localTracks.add(new AndroidYoutubePlayer.LocalTrack(source, savedTrack.title, savedTrack.artist));
-                        }
-                        AndroidYoutubePlayer.playLocalPlaylist(localTracks, 0);
-                    }
+                    playlists.playPlaylist(selected.id, 0);
                 }
                 listY += 24;
             } else if (!selected.tracks.isEmpty()) {

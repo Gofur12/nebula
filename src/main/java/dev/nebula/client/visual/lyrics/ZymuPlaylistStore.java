@@ -263,6 +263,55 @@ public final class ZymuPlaylistStore {
         return true;
     }
 
+    /** Plays a saved playlist through its matching Nebula provider, following LyricsZymu's playPlaylist flow. */
+    public synchronized boolean playPlaylist(String playlistId, int startIndex) {
+        Playlist playlist = find(playlistId);
+        if (playlist == null || playlist.tracks.isEmpty()) {
+            statusNotice = "Playlist masih kosong";
+            return false;
+        }
+        int start = Math.max(0, Math.min(playlist.tracks.size() - 1, startIndex));
+        List<PlaylistTrack> tracks = new ArrayList<>(playlist.tracks);
+        boolean spotifyOnly = tracks.stream().allMatch(track -> track != null
+                && "spotify".equals(track.provider) && track.spotifyUri != null
+                && track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}"));
+        boolean youtubeOnly = tracks.stream().allMatch(track -> track != null
+                && track.videoId != null && track.videoId.matches("[A-Za-z0-9_-]{11}"));
+        boolean localOnly = tracks.stream().allMatch(track -> track != null
+                && "local".equals(track.provider)
+                && ((track.localPath != null && !track.localPath.isBlank())
+                || (track.streamUrl != null && !track.streamUrl.isBlank())));
+        if (spotifyOnly) {
+            List<SpotifyPlaybackBridge.SpotifyTrack> queue = new ArrayList<>();
+            for (PlaylistTrack track : tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
+                    track.spotifyUri, track.title, track.artist, 0L));
+            SpotifyPlaybackBridge.playTracks(queue);
+        } else if (youtubeOnly) {
+            PlaylistTrack first = tracks.get(start);
+            AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(first.videoId, first.title, first.artist,
+                    "", 0L, "", "https://www.youtube.com/watch?v=" + first.videoId, "YouTube Music"));
+            for (int i = start + 1; i < tracks.size(); i++) {
+                PlaylistTrack queued = tracks.get(i);
+                AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(queued.videoId, queued.title, queued.artist,
+                        "", 0L, "", "https://www.youtube.com/watch?v=" + queued.videoId, "YouTube Music"));
+            }
+        } else if (localOnly) {
+            List<AndroidYoutubePlayer.LocalTrack> localTracks = new ArrayList<>();
+            for (PlaylistTrack track : tracks) {
+                String source = track.localPath == null || track.localPath.isBlank() ? track.streamUrl : track.localPath;
+                localTracks.add(new AndroidYoutubePlayer.LocalTrack(source, track.title, track.artist));
+            }
+            AndroidYoutubePlayer.playLocalPlaylist(localTracks, start);
+        } else {
+            statusNotice = "Playlist campuran: putar track satu per satu.";
+            return false;
+        }
+        selectedId = playlist.id;
+        statusNotice = "Memutar playlist: " + playlist.name;
+        save();
+        return true;
+    }
+
     public synchronized boolean rename(String playlistId, String name) {
         Playlist playlist = find(playlistId);
         if (playlist == null || name == null || name.isBlank()) return false;
