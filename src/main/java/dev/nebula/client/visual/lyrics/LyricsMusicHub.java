@@ -14,6 +14,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -35,6 +37,12 @@ public final class LyricsMusicHub {
     private static volatile String continuationToken = "";
     private static volatile String activeQuery = "";
     private static String pendingQuery = "";
+    // LyricsZymu NativeMusicHub parity: five-minute, access-ordered, bounded search cache.
+    private static final long SEARCH_CACHE_TTL_MS = 300_000L;
+    private static final int SEARCH_CACHE_MAX_ENTRIES = 24;
+    private static final Map<String, CachedYoutubeSearch> SEARCH_CACHE =
+            new LinkedHashMap<>(32, 0.75f, true);
+
     private static final String[] STRICT_ALT_KEYWORDS = {
             "dj", "remix", "rmx", "flip", "remake", "re make", "extended", "live", "cover",
             "nightcore", "slowed", "sped up", "speed up", "acoustic", "akustik", "karaoke",
@@ -82,12 +90,18 @@ public final class LyricsMusicHub {
     }
 
     private static void runSearches(String firstQuery) {
+        
         String query = firstQuery;
         while (!query.isBlank()) {
             List<CatalogTrack> parsed = List.of();
             String nextToken = "";
             String resultStatus;
-            try {
+            CachedYoutubeSearch cached = getCachedSearch(query);
+            if (cached != null) {
+                parsed = cached.tracks();
+                nextToken = cached.continuationToken();
+                resultStatus = parsed.size() + " results · cached YouTube catalog";
+            } else try {
                 JsonObject client = new JsonObject();
                 client.addProperty("clientName", "WEB_REMIX");
                 client.addProperty("clientVersion", "1.20240101.01.00");
@@ -139,6 +153,7 @@ public final class LyricsMusicHub {
                 }
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
                         : parsed.size() + " results · YouTube catalog";
+                if (!parsed.isEmpty()) putCachedSearch(query, parsed, nextToken);
             } catch (Exception error) {
                 resultStatus = "YouTube Music search failed: " + safeMessage(error);
             }
@@ -284,6 +299,7 @@ public final class LyricsMusicHub {
                 youtubeResults = Collections.unmodifiableList(merged);
                 continuationToken = nextToken;
                 hasMore = !nextToken.isBlank() && merged.size() < 100;
+                if (!merged.isEmpty()) putCachedSearch(query, merged, nextToken);
                 loadingMore = false;
                 if (!failure.isBlank()) status = "Load more failed: " + failure;
                 else if (merged.size() == 0) status = "No additional YouTube Music results";
@@ -345,6 +361,35 @@ public final class LyricsMusicHub {
         String needle = " " + normalizeKeywordText(keyword) + " ";
         return haystack.contains(needle);
     }
+
+    private static synchronized CachedYoutubeSearch getCachedSearch(String query) {
+        String key = normalizeCacheKey(query);
+        CachedYoutubeSearch cached = SEARCH_CACHE.get(key);
+        if (cached == null) return null;
+        if (System.currentTimeMillis() - cached.cachedAtMs() > SEARCH_CACHE_TTL_MS) {
+            SEARCH_CACHE.remove(key);
+            return null;
+        }
+        return cached;
+    }
+
+    private static synchronized void putCachedSearch(String query, List<CatalogTrack> tracks,
+                                                       String token) {
+        if (tracks == null || tracks.isEmpty()) return;
+        SEARCH_CACHE.put(normalizeCacheKey(query), new CachedYoutubeSearch(
+                List.copyOf(tracks), token == null ? "" : token, System.currentTimeMillis()));
+        while (SEARCH_CACHE.size() > SEARCH_CACHE_MAX_ENTRIES) {
+            String eldest = SEARCH_CACHE.keySet().iterator().next();
+            SEARCH_CACHE.remove(eldest);
+        }
+    }
+
+    private static String normalizeCacheKey(String query) {
+        return query == null ? "" : query.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    private record CachedYoutubeSearch(List<CatalogTrack> tracks, String continuationToken,
+                                       long cachedAtMs) { }
 
     private static String extractContinuationToken(String json) {
         if (json == null || json.isBlank()) return "";
