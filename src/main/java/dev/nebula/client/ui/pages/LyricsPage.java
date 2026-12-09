@@ -641,6 +641,35 @@ public final class LyricsPage {
         int rowH = 32;
         int visible = Math.max(0, (y + h - listY) / rowH);
         if (localPlaylistView && selected != null) {
+            boolean spotifyOnly = !selected.tracks.isEmpty() && selected.tracks.stream()
+                    .allMatch(track -> track != null && "spotify".equals(track.provider)
+                            && track.spotifyUri != null && track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}"));
+            boolean youtubeOnly = !selected.tracks.isEmpty() && selected.tracks.stream()
+                    .allMatch(track -> track != null && !"spotify".equals(track.provider)
+                            && track.videoId != null && track.videoId.matches("[A-Za-z0-9_-]{11}"));
+            if (spotifyOnly || youtubeOnly) {
+                if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, "Play All", true)) {
+                    if (spotifyOnly) {
+                        java.util.ArrayList<SpotifyPlaybackBridge.SpotifyTrack> queue = new java.util.ArrayList<>();
+                        for (var savedTrack : selected.tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
+                                savedTrack.spotifyUri, savedTrack.title, savedTrack.artist, 0L));
+                        SpotifyPlaybackBridge.playTracks(queue);
+                    } else {
+                        var first = selected.tracks.get(0);
+                        AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(first.videoId, first.title, first.artist,
+                                "", 0L, "", "https://www.youtube.com/watch?v=" + first.videoId, "YouTube Music"));
+                        for (int queueIndex = 1; queueIndex < selected.tracks.size(); queueIndex++) {
+                            var queued = selected.tracks.get(queueIndex);
+                            AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(queued.videoId, queued.title, queued.artist,
+                                    "", 0L, "", "https://www.youtube.com/watch?v=" + queued.videoId, "YouTube Music"));
+                        }
+                    }
+                }
+                listY += 24;
+            } else if (!selected.tracks.isEmpty()) {
+                ui.text("Playlist campuran: putar track satu per satu.", x + 2, listY + 4, Ui.DIM);
+                listY += 20;
+            }
             String[] filterLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
             int filterGap = 3;
             int filterW = Math.max(30, (w - 8 - filterGap * 3) / 4);

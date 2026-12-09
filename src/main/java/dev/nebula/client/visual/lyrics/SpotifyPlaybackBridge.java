@@ -192,6 +192,41 @@ public final class SpotifyPlaybackBridge {
         });
     }
 
+    /** Play a local Spotify-only playlist in its saved order, matching LyricsZymu playlist playback. */
+    public static void playTracks(List<SpotifyTrack> tracks) {
+        if (tracks == null || tracks.isEmpty() || busy || !connected()) return;
+        if (tracks.size() > 100) {
+            status = "Spotify membatasi sekali putar playlist hingga 100 lagu";
+            return;
+        }
+        JsonArray uris = new JsonArray();
+        java.util.HashSet<String> unique = new java.util.HashSet<>();
+        for (SpotifyTrack track : tracks) {
+            if (track == null || track.uri() == null
+                    || !track.uri().matches("spotify:track:[A-Za-z0-9]{22}")
+                    || !unique.add(track.uri())) continue;
+            uris.add(track.uri());
+        }
+        if (uris.isEmpty()) { status = "Playlist tidak memiliki track Spotify valid"; return; }
+        JsonObject body = new JsonObject();
+        body.add("uris", uris);
+        String endpoint = API + "/me/player/play";
+        if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
+        long session = ACCOUNT_SESSION.get();
+        busy = true;
+        status = "Memutar playlist lokal · " + uris.size() + " lagu";
+        request("PUT", endpoint, body).whenComplete((ignored, error) -> {
+            try {
+                if (session != ACCOUNT_SESSION.get()) return;
+                status = error == null ? "Playlist Spotify diputar · " + uris.size() + " lagu"
+                        : "Gagal memutar playlist lokal: " + playbackError(error);
+            } finally {
+                if (session == ACCOUNT_SESSION.get()) busy = false;
+                if (session == ACCOUNT_SESSION.get() && error == null) refreshPlaybackState();
+            }
+        });
+    }
+
     public static void playPlaylist(SpotifyPlaylist playlist) {
         if (playlist == null || busy || !connected() || !playlist.id().matches("[A-Za-z0-9]+")) return;
         JsonObject body = new JsonObject();
