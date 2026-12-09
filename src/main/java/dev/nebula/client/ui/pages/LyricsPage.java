@@ -27,6 +27,7 @@ public final class LyricsPage {
     private static int lyricsSubTab;
     private static boolean localPlaylistView;
     private static int youtubeGenreIndex;
+    private static int playlistGenreFilterIndex;
     private static String youtubeDiscoveryQuery = "";
     private static int spotifyGenreIndex;
     private static String spotifyDiscoveryQuery = "";
@@ -569,26 +570,64 @@ public final class LyricsPage {
         int rowH = 32;
         int visible = Math.max(0, (y + h - listY) / rowH);
         if (localPlaylistView && selected != null) {
-            for (int i = 0; i < Math.min(selected.tracks.size(), visible); i++) {
+            String[] filterLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
+            int filterGap = 3;
+            int filterW = Math.max(30, (w - 8 - filterGap * 3) / 4);
+            int filterY = listY;
+            for (int i = 0; i < filterLabels.length; i++) {
+                int col = i % 4;
+                int line = i / 4;
+                if (ui.button("lyrics.ytmusic.saved.filter." + i,
+                        x + 2 + col * (filterW + filterGap), filterY + line * 21,
+                        filterW, 19, filterLabels[i], playlistGenreFilterIndex == i)) {
+                    playlistGenreFilterIndex = i;
+                }
+            }
+            listY += 44;
+            java.util.ArrayList<Integer> visibleTrackIndices = new java.util.ArrayList<>();
+            String activeFilter = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_CHIPS[
+                    Math.max(0, Math.min(playlistGenreFilterIndex,
+                            dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_CHIPS.length - 1))];
+            for (int i = 0; i < selected.tracks.size(); i++) {
                 var saved = selected.tracks.get(i);
-                int ry = listY + i * rowH;
-                ui.card(x + 2, ry, w - 4, 28, 6, false);
-                ui.text(ui.fit(saved.title, w - 116), x + 9, ry + 4, Ui.TEXT);
-                ui.text(ui.fit(saved.artist, w - 116), x + 9, ry + 16, Ui.DIM);
-                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.play." + i, x + w - 160, ry + 3, 48, 21, "Play", true)) {
+                if (dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.matchesGenreFilter(saved.genre, activeFilter)) {
+                    visibleTrackIndices.add(i);
+                }
+            }
+            int trackRowH = 43;
+            int trackVisible = Math.max(0, (y + h - listY) / trackRowH);
+            for (int row = 0; row < Math.min(visibleTrackIndices.size(), trackVisible); row++) {
+                int trackIndex = visibleTrackIndices.get(row);
+                var saved = selected.tracks.get(trackIndex);
+                int ry = listY + row * trackRowH;
+                ui.card(x + 2, ry, w - 4, 39, 6, false);
+                ui.text(ui.fit(saved.title, w - 16), x + 9, ry + 5, Ui.TEXT);
+                ui.text(ui.fit(saved.artist + " · " +
+                        dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(saved.genre),
+                        Math.max(40, w - 16)), x + 9, ry + 17, Ui.DIM);
+                int controlsX = x + w - 181;
+                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.play." + trackIndex,
+                        controlsX, ry + 23, 37, 15, "Play", true)) {
                     AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
                             "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
                 }
-                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.queue." + i, x + w - 108, ry + 3, 48, 21, "+Q", false)) {
+                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.queue." + trackIndex,
+                        controlsX + 40, ry + 23, 34, 15, "+Q", false)) {
                     AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
                             "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
                 }
-                if (ui.button("lyrics.ytmusic.saved.remove." + i, x + w - 56, ry + 3, 48, 21, "Remove", false)) {
-                    playlists.remove(selected.id, i);
+                if (ui.button("lyrics.ytmusic.saved.genre." + trackIndex,
+                        controlsX + 77, ry + 23, 52, 15, "Genre ↻", false)) {
+                    playlists.cycleTrackGenre(selected.id, trackIndex);
+                }
+                if (ui.button("lyrics.ytmusic.saved.remove." + trackIndex,
+                        controlsX + 132, ry + 23, 46, 15, "Remove", false)) {
+                    playlists.remove(selected.id, trackIndex);
                     break;
                 }
             }
             if (selected.tracks.isEmpty()) ui.text("Playlist ini masih kosong. Simpan lagu dengan +PL.", x + 2, listY + 5, Ui.DIM);
+            else if (visibleTrackIndices.isEmpty()) ui.text("Tidak ada lagu untuk genre " + activeFilter + ".", x + 2, listY + 5, Ui.DIM);
             return;
         }
         var results = LyricsMusicHub.youtubeResults();
