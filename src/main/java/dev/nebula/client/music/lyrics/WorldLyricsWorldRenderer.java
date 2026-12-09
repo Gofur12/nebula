@@ -93,7 +93,7 @@ public final class WorldLyricsWorldRenderer {
                 String glyph = character.text();
                 if (!glyph.isEmpty() && character.opacity() > 0.01f) {
                     int color = withAlpha(settings.activeColor(),
-                            character.opacity() * settings.opacity());
+                            character.opacity());
                     font.drawInBatch(glyph, x, line.verticalOffset() + character.verticalOffset(),
                             color, settings.glow() > 0.05f, pose.last().pose(), buffers,
                             Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
