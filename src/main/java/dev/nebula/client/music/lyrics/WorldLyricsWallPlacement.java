@@ -32,7 +32,9 @@ final class WorldLyricsWallPlacement {
                              float width, float height, long tick, long key) {
         Cached cached = CACHE.get(key);
         if (cached != null && tick - cached.tick < REFRESH_TICKS
-                && cached.camera.distanceToSqr(camera) < 0.25) return cached.placement;
+                && cached.camera.distanceToSqr(camera) < 0.25
+                && Math.abs(wrap(cached.yaw - yaw)) < 5f
+                && Math.abs(cached.pitch - pitch) < 5f) return cached.placement;
 
         Placement best = null;
         float bestScore = -Float.MAX_VALUE;
@@ -78,7 +80,7 @@ final class WorldLyricsWallPlacement {
             best = new Placement(fallback,
                     new Quaternionf().rotationY((float)Math.toRadians(yaw)), 0.5f, null);
         }
-        CACHE.put(key, new Cached(tick, camera, best));
+        CACHE.put(key, new Cached(tick, camera, yaw, pitch, best));
         if (CACHE.size() > MAX_CACHE_ENTRIES) {
             Iterator<Long> it = CACHE.keySet().iterator();
             while (CACHE.size() > MAX_CACHE_ENTRIES / 2 && it.hasNext()) {
@@ -147,5 +149,5 @@ final class WorldLyricsWallPlacement {
     }
 
     record Placement(Vec3 position, Quaternionf facing, float fit, Direction face) {}
-    private record Cached(long tick, Vec3 camera, Placement placement) {}
+    private record Cached(long tick, Vec3 camera, float yaw, float pitch, Placement placement) {}
 }

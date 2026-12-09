@@ -151,7 +151,7 @@ public final class WorldLyricsWorldRenderer {
     private static void renderWall(WorldRenderContext context, Minecraft client, Camera camera,
                                    Font font, MultiBufferSource buffers, LyricsTimeline timeline,
                                    LyricsStyleSettings settings) {
-        LyricsTimeline.Line active = timeline.active();
+        LyricsLine active = timeline.active();
         if (active == null) return;
         Vec3 cameraPos = camera.getPosition();
         String line = active.text();
