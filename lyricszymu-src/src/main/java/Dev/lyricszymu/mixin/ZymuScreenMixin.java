@@ -20,7 +20,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$onScreenInit(CallbackInfo var1) {
-      ZymuMenuRenderer.onScreenInit((Screen)this);
+      ZymuMenuRenderer.onScreenInit((Screen)(Object)this);
    }
 
    @Inject(
@@ -30,7 +30,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$onScreenMouseClicked(MouseButtonEvent var1, boolean var2, CallbackInfoReturnable<Boolean> var3) {
-      Screen var4 = (Screen)this;
+      Screen var4 = (Screen)(Object)this;
       if (var4 instanceof TitleScreen && var1 != null && ZymuTitleScreenRenderer.handleMouseClicked((TitleScreen)var4, var1.x(), var1.y(), var1.button(), var1)
          )
        {
@@ -44,7 +44,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$onScreenClearAndInit(CallbackInfo var1) {
-      ZymuMenuRenderer.onScreenInit((Screen)this);
+      ZymuMenuRenderer.onScreenInit((Screen)(Object)this);
    }
 
    @Inject(
@@ -53,7 +53,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$onScreenRefreshPositions(CallbackInfo var1) {
-      ZymuMenuRenderer.onScreenInit((Screen)this);
+      ZymuMenuRenderer.onScreenInit((Screen)(Object)this);
    }
 
    @Inject(
@@ -63,7 +63,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$renderZymuScreenBg(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
-      Screen var6 = (Screen)this;
+      Screen var6 = (Screen)(Object)this;
       if (ZymuMenuRenderer.onVanillaRenderBackgroundHead(var6, var1, var2, var3, var4)) {
          var5.cancel();
       }
@@ -75,7 +75,7 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$renderZymuPanesOnPanorama(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
-      ZymuMenuRenderer.onVanillaRenderBackgroundTail((Screen)this, var1, var2, var3, var4);
+      ZymuMenuRenderer.onVanillaRenderBackgroundTail((Screen)(Object)this, var1, var2, var3, var4);
    }
 
    @Inject(
@@ -84,6 +84,6 @@ public abstract class ZymuScreenMixin {
       require = 0
    )
    private void lyricszymu$renderZymuTooltipFallback(GuiGraphics var1, int var2, int var3, float var4, CallbackInfo var5) {
-      ZymuMenuRenderer.onVanillaRenderWithTooltipTail((Screen)this, var1, var2, var3, var4);
+      ZymuMenuRenderer.onVanillaRenderWithTooltipTail((Screen)(Object)this, var1, var2, var3, var4);
    }
 }
