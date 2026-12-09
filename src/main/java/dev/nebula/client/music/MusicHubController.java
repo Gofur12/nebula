@@ -354,7 +354,8 @@ public final class MusicHubController implements AutoCloseable {
     }
 
     public CompletableFuture<Integer> enqueueSpotifyPlaylist(String playlistId, String deviceId) {
-        if (closed || !spotifySession.connected()) return CompletabletableFailed();
+        if (closed || !spotifySession.connected()) return CompletableFuture.failedFuture(
+                new IllegalStateException("Spotify is not connected."));
         return resolveSpotifyDevice(deviceId).thenCompose(target -> {
             if (!target.success() || target.value() == null) {
                 return CompletableFuture.failedFuture(new IllegalStateException(target.error()));
@@ -379,9 +380,6 @@ public final class MusicHubController implements AutoCloseable {
         });
     }
 
-    private static CompletableFuture<Integer> CompletabletableFailed() {
-        return CompletableFuture.failedFuture(new IllegalStateException("Spotify is not connected."));
-    }
 
     private CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyCommand(
             java.util.function.Supplier<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> action) {
