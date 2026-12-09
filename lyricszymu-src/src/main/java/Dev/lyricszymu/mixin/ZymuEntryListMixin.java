@@ -44,7 +44,7 @@ public abstract class ZymuEntryListMixin {
       cancellable = true,
       require = 0
    )
-   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, Object var2, int var3, CallbackInfo var4) {
+   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, AbstractSelectionList.Entry<?> var2, int var3, CallbackInfo var4) {
       AbstractSelectionList var5 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var5)) {
          ZymuMenuRenderer.drawEntrySelection(var1, var5, var2);
