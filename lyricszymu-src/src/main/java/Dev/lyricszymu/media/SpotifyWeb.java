@@ -357,7 +357,7 @@ public final class SpotifyWeb {
                )
             );
          lastAuthUrl = var7;
-         Util.method_668().method_670(var7);
+         Util.getPlatform().openUri(URI.create(var7));
          String var8 = null;
          String var9 = null;
 
@@ -1195,7 +1195,7 @@ public final class SpotifyWeb {
    public static void openUriInSpotify(String var0) {
       if (var0 != null && !var0.isEmpty()) {
          try {
-            Util.method_668().method_670(var0);
+            Util.getPlatform().openUri(URI.create(var0));
          } catch (Throwable var2) {
          }
 
