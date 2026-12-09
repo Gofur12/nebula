@@ -216,26 +216,32 @@ public final class MusicHubController implements AutoCloseable {
     /** Adds a visible search result to the one shared queue; it does not start playback. */
     public boolean enqueueYouTube(YouTubeMusicSearch.Track track) {
         boolean added = youtubeQueue.add(track);
-        if (added) publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
-                youtubeQueue.currentIndex()));
+        if (added) {
+            if (track != null) requestArtwork(List.of(track.thumbnailUrl()));
+            publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
+                    youtubeQueue.currentIndex()));
+        }
         return added;
     }
 
     /** Selects a queued YouTube catalog entry for the future player adapter. */
     public YouTubeMusicSearch.Track selectYouTubeQueueEntry(int index) {
         YouTubeMusicSearch.Track track = youtubeQueue.select(index);
+        if (track != null) requestArtwork(List.of(track.thumbnailUrl()));
         publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
         return track;
     }
 
     public YouTubeMusicSearch.Track nextYouTubeQueueEntry() {
         YouTubeMusicSearch.Track track = youtubeQueue.next();
+        if (track != null) requestArtwork(List.of(track.thumbnailUrl()));
         publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
         return track;
     }
 
     public YouTubeMusicSearch.Track previousYouTubeQueueEntry() {
         YouTubeMusicSearch.Track track = youtubeQueue.previous();
+        if (track != null) requestArtwork(List.of(track.thumbnailUrl()));
         publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
         return track;
     }
@@ -247,6 +253,8 @@ public final class MusicHubController implements AutoCloseable {
     public CompletableFuture<Integer> restoreYouTubeQueue(String playlistId) {
         return MusicPlaylistBridge.restoreYouTubePlaylist(playlists, playlistId, youtubeQueue)
                 .thenApply(count -> {
+                    requestArtwork(youtubeQueue.snapshot().stream()
+                            .map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
                     publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
                             youtubeQueue.currentIndex()));
                     return count;
@@ -323,7 +331,13 @@ public final class MusicHubController implements AutoCloseable {
             return CompletableFuture.completedFuture(
                     SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         }
-        return spotify.playlistItems(playlistId, limit, nextUrl);
+        return spotify.playlistItems(playlistId, limit, nextUrl).thenApply(result -> {
+            if (result.success() && result.value() != null) {
+                requestArtwork(result.value().tracks().stream()
+                        .map(SpotifyApiClient.Track::coverUrl).toList());
+            }
+            return result;
+        });
     }
 
     /** Fetches the current user's playlists, including cover art and pagination URL. */
@@ -333,7 +347,13 @@ public final class MusicHubController implements AutoCloseable {
             return CompletableFuture.completedFuture(
                     SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         }
-        return spotify.playlists(limit, nextUrl);
+        return spotify.playlists(limit, nextUrl).thenApply(result -> {
+            if (result.success() && result.value() != null) {
+                requestArtwork(result.value().stream()
+                        .map(SpotifyApiClient.Playlist::coverUrl).toList());
+            }
+            return result;
+        });
     }
 
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
