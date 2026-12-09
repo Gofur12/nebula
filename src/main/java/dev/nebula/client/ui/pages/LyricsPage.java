@@ -693,7 +693,7 @@ public final class LyricsPage {
                             && ((track.localPath != null && !track.localPath.isBlank())
                             || (track.streamUrl != null && !track.streamUrl.isBlank())));
             if (spotifyOnly || youtubeOnly || localOnly) {
-                if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, localOnly ? "Play First" : "Play All", true)) {
+                if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, "Play All", true)) {
                     if (spotifyOnly) {
                         java.util.ArrayList<SpotifyPlaybackBridge.SpotifyTrack> queue = new java.util.ArrayList<>();
                         for (var savedTrack : selected.tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
@@ -709,10 +709,13 @@ public final class LyricsPage {
                                     "", 0L, "", "https://www.youtube.com/watch?v=" + queued.videoId, "YouTube Music"));
                         }
                     } else {
-                        var first = selected.tracks.get(0);
-                        String source = first.localPath == null || first.localPath.isBlank()
-                                ? first.streamUrl : first.localPath;
-                        AndroidYoutubePlayer.playLocal(source, first.title, first.artist);
+                        java.util.ArrayList<AndroidYoutubePlayer.LocalTrack> localTracks = new java.util.ArrayList<>();
+                        for (var savedTrack : selected.tracks) {
+                            String source = savedTrack.localPath == null || savedTrack.localPath.isBlank()
+                                    ? savedTrack.streamUrl : savedTrack.localPath;
+                            localTracks.add(new AndroidYoutubePlayer.LocalTrack(source, savedTrack.title, savedTrack.artist));
+                        }
+                        AndroidYoutubePlayer.playLocalPlaylist(localTracks, 0);
                     }
                 }
                 listY += 24;
@@ -768,6 +771,11 @@ public final class LyricsPage {
                         String source = saved.localPath == null || saved.localPath.isBlank()
                                 ? saved.streamUrl : saved.localPath;
                         AndroidYoutubePlayer.playLocal(source, saved.title, saved.artist);
+                    }
+                    if (ui.button("lyrics.saved.local.queue." + trackIndex, controlsX + 40, ry + 23, 34, 15, "+Q", false)) {
+                        String source = saved.localPath == null || saved.localPath.isBlank()
+                                ? saved.streamUrl : saved.localPath;
+                        AndroidYoutubePlayer.enqueueLocal(new AndroidYoutubePlayer.LocalTrack(source, saved.title, saved.artist));
                     }
                     ui.text("LOCAL", x + 9, ry + 29, Ui.DIM);
                 } else if ("spotify".equals(saved.provider) && !saved.spotifyUri.isBlank()) {
@@ -876,8 +884,23 @@ public final class LyricsPage {
         if (ui.button("lyrics.queue.yt.repeat", x + 88, nativeY + 17, 82, 21, "Repeat " + AndroidYoutubePlayer.repeatMode(), false)) AndroidYoutubePlayer.cycleRepeatMode();
         if (ui.button("lyrics.queue.yt.clear", x + 174, nativeY + 17, 58, 21, "Clear", false)) AndroidYoutubePlayer.clearQueue();
         if (ui.button("lyrics.queue.yt.stop", x + 236, nativeY + 17, 58, 21, "Stop", false)) AndroidYoutubePlayer.stopPlayback();
+        var localQueuedTracks = AndroidYoutubePlayer.localQueueTracks();
+        ui.text("AUDIO LOKAL · " + localQueuedTracks.size() + " lagu", x + 2, nativeY + 43, Ui.TEXT);
+        if (ui.button("lyrics.queue.local.previous", x + 2, nativeY + 59, 52, 18, "Previous", false)) AndroidYoutubePlayer.previousLocal();
+        if (ui.button("lyrics.queue.local.next", x + 58, nativeY + 59, 52, 18, "Next", false)) AndroidYoutubePlayer.nextLocal();
+        if (ui.button("lyrics.queue.local.clear", x + 114, nativeY + 59, 52, 18, "Clear", false)) AndroidYoutubePlayer.clearLocalQueue();
+        int localRowY = nativeY + 81;
+        int localRows = Math.min(2, localQueuedTracks.size());
+        for (int i = 0; i < localRows; i++) {
+            var queued = localQueuedTracks.get(i);
+            int ry = localRowY + i * 22;
+            ui.card(x + 2, ry, w - 4, 20, 5, false);
+            ui.text(ui.fit("L" + (i + 1) + ". " + queued.title() + " · " + queued.artist(), w - 108), x + 8, ry + 6, Ui.TEXT);
+            if (ui.button("lyrics.queue.local.play." + i, x + w - 98, ry + 1, 44, 18, "Play", true)) AndroidYoutubePlayer.playLocalQueueIndex(i);
+            if (ui.button("lyrics.queue.local.remove." + i, x + w - 50, ry + 1, 44, 18, "X", false)) AndroidYoutubePlayer.removeLocalQueueIndex(i);
+        }
         var queuedTracks = AndroidYoutubePlayer.queueTracks();
-        int queueRowY = nativeY + 43;
+        int queueRowY = localRowY + Math.max(1, localRows) * 22 + 5;
         int queueRows = Math.min(4, queuedTracks.size());
         for (int i = 0; i < queueRows; i++) {
             var queued = queuedTracks.get(i);

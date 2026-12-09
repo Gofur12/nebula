@@ -20,6 +20,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class AndroidYoutubePlayer {
     private static final AtomicLong GENERATION = new AtomicLong();
     private static final Queue<LyricsMusicHub.CatalogTrack> QUEUE = new ArrayDeque<>();
+    private static final List<LocalTrack> LOCAL_QUEUE = new ArrayList<>();
+    private static volatile int localQueueIndex = -1;
     private static volatile Object player;
     private static volatile String title = "";
     private static volatile String artist = "";
@@ -385,8 +387,113 @@ public final class AndroidYoutubePlayer {
         }
     }
 
-    /** Play an imported local file or direct audio URL using Android's native decoder. */
+    public record LocalTrack(String source, String title, String artist) {
+        public LocalTrack {
+            source = source == null ? "" : source.trim();
+            title = title == null ? "" : title.trim();
+            artist = artist == null ? "" : artist.trim();
+        }
+    }
+
+    public static synchronized List<LocalTrack> localQueueTracks() { return List.copyOf(LOCAL_QUEUE); }
+    public static synchronized int localQueueSize() { return LOCAL_QUEUE.size(); }
+    public static synchronized void removeLocalQueueIndex(int index) {
+        if (index < 0 || index >= LOCAL_QUEUE.size()) return;
+        boolean removingCurrent = index == localQueueIndex;
+        LOCAL_QUEUE.remove(index);
+        if (LOCAL_QUEUE.isEmpty()) localQueueIndex = -1;
+        else if (index < localQueueIndex) localQueueIndex--;
+        else if (removingCurrent) localQueueIndex = Math.min(index, LOCAL_QUEUE.size() - 1);
+        status = "Track lokal dihapus dari antrean";
+        if (removingCurrent && localQueueIndex >= 0) playLocalEntry(localQueueIndex);
+    }
+    public static synchronized void enqueueLocal(LocalTrack track) {
+        if (!validLocalTrack(track)) { status = "Sumber audio lokal tidak valid"; return; }
+        if (LOCAL_QUEUE.size() >= 500) { status = "Antrean lokal mencapai batas 500 track"; return; }
+        LOCAL_QUEUE.add(track);
+        status = "Audio lokal ditambahkan · " + LOCAL_QUEUE.size() + " track";
+        if (!playing && currentTrack == null && player == null && localQueueIndex < 0) playLocalEntry(LOCAL_QUEUE.size() - 1);
+    }
+    public static void playLocalPlaylist(List<LocalTrack> tracks, int startIndex) {
+        if (tracks == null || tracks.isEmpty()) { status = "Playlist audio lokal kosong"; return; }
+        List<LocalTrack> safeTracks = tracks.stream().filter(AndroidYoutubePlayer::validLocalTrack).limit(500).toList();
+        if (safeTracks.isEmpty()) { status = "Tidak ada sumber audio lokal yang valid"; return; }
+        synchronized (AndroidYoutubePlayer.class) {
+            LOCAL_QUEUE.clear();
+            LOCAL_QUEUE.addAll(safeTracks);
+            localQueueIndex = Math.max(0, Math.min(LOCAL_QUEUE.size() - 1, startIndex));
+        }
+        playLocalEntry(localQueueIndex);
+    }
+    public static void playLocalQueueIndex(int index) {
+        synchronized (AndroidYoutubePlayer.class) {
+            if (index < 0 || index >= LOCAL_QUEUE.size()) return;
+            localQueueIndex = index;
+        }
+        playLocalEntry(index);
+    }
+    public static void nextLocal() {
+        int next;
+        synchronized (AndroidYoutubePlayer.class) {
+            if (LOCAL_QUEUE.isEmpty()) return;
+            if (shuffle && LOCAL_QUEUE.size() > 1) {
+                do { next = ThreadLocalRandom.current().nextInt(LOCAL_QUEUE.size()); }
+                while (next == localQueueIndex);
+            } else next = localQueueIndex + 1;
+            if (next >= LOCAL_QUEUE.size()) {
+                if (repeatMode == 2) next = 0;
+                else { status = "Antrean audio lokal selesai"; stopPlayback(); return; }
+            }
+            localQueueIndex = next;
+        }
+        playLocalEntry(next);
+    }
+    public static void previousLocal() {
+        int previous;
+        synchronized (AndroidYoutubePlayer.class) {
+            if (LOCAL_QUEUE.isEmpty()) return;
+            if (positionMs() > 3500L) { seekTo(0L); return; }
+            previous = localQueueIndex <= 0 ? LOCAL_QUEUE.size() - 1 : localQueueIndex - 1;
+            localQueueIndex = previous;
+        }
+        playLocalEntry(previous);
+    }
+    public static synchronized void clearLocalQueue() {
+        LOCAL_QUEUE.clear();
+        localQueueIndex = -1;
+        status = "Antrean lokal dibersihkan";
+    }
+    private static boolean validLocalTrack(LocalTrack track) {
+        if (track == null || track.source().isBlank() || track.source().length() > 4096
+                || track.source().indexOf('\\n') >= 0 || track.source().indexOf('\\r') >= 0) return false;
+        return track.source().startsWith("/") || track.source().startsWith("file:")
+                || track.source().startsWith("content:") || track.source().startsWith("https://")
+                || track.source().startsWith("http://");
+    }
+    private static void playLocalEntry(int index) {
+        LocalTrack selected;
+        synchronized (AndroidYoutubePlayer.class) {
+            if (index < 0 || index >= LOCAL_QUEUE.size()) return;
+            localQueueIndex = index;
+            selected = LOCAL_QUEUE.get(index);
+        }
+        startLocalTrack(selected);
+    }
+
+    /** Play one imported local file or direct audio URL using Android's native decoder. */
     public static void playLocal(String source, String trackTitle, String trackArtist) {
+        LocalTrack track = new LocalTrack(source, trackTitle, trackArtist);
+        if (!validLocalTrack(track)) { status = "Sumber audio lokal tidak valid"; return; }
+        synchronized (AndroidYoutubePlayer.class) {
+            LOCAL_QUEUE.clear();
+            localQueueIndex = -1;
+        }
+        startLocalTrack(track);
+    }
+
+    private static void startLocalTrack(LocalTrack track) {
+        String mediaSource = track.source();
+
         String mediaSource = source == null ? "" : source.trim();
         if (mediaSource.isBlank() || mediaSource.length() > 4096
                 || mediaSource.indexOf('\n') >= 0 || mediaSource.indexOf('\r') >= 0) {
@@ -400,8 +507,8 @@ public final class AndroidYoutubePlayer {
             previous = player;
             player = null;
             currentTrack = null;
-            title = safeLabel(trackTitle, "Local audio");
-            artist = safeLabel(trackArtist, "Unknown artist");
+            title = safeLabel(track.title(), "Local audio");
+            artist = safeLabel(track.artist(), "Unknown artist");
             playing = false;
             available = false;
             status = "Membuka audio lokal…";
@@ -463,6 +570,18 @@ public final class AndroidYoutubePlayer {
                             playing = false;
                             status = "Finished · Audio lokal";
                             invoke(mediaPlayer, "release");
+                            if (repeatMode == 1 && localQueueIndex >= 0 && localQueueIndex < LOCAL_QUEUE.size()) {
+                                playLocalEntry(localQueueIndex);
+                            } else if (localQueueIndex >= 0 && !LOCAL_QUEUE.isEmpty()) {
+                                if (localQueueIndex + 1 < LOCAL_QUEUE.size()) {
+                                    playLocalEntry(localQueueIndex + 1);
+                                } else if (repeatMode == 2) {
+                                    playLocalEntry(0);
+                                } else {
+                                    localQueueIndex = -1;
+                                    status = "Finished · Antrean lokal selesai";
+                                }
+                            }
                         }
                         return null;
                     }));
