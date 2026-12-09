@@ -88,6 +88,32 @@ public final class MusicHubController implements AutoCloseable {
                 key, url, texture, MusicTextureCache.isLoaded(url));
     }
 
+    /** Returns a stable artwork handle for a Spotify playlist tile or list row. */
+    public dev.nebula.client.music.art.MusicArtworkRef spotifyPlaylistArtwork(
+            SpotifyApiClient.Playlist playlist) {
+        if (playlist == null) return dev.nebula.client.music.art.MusicArtworkRef.empty("spotify:playlist:empty");
+        String key = dev.nebula.client.music.art.MusicArtworkRef.key(
+                "spotify-playlist", playlist.id(), playlist.name() + "|" + playlist.owner());
+        String url = playlist.coverUrl();
+        if (url == null || url.isBlank()) {
+            return dev.nebula.client.music.art.MusicArtworkRef.empty(key);
+        }
+        var texture = MusicTextureCache.request(url);
+        return new dev.nebula.client.music.art.MusicArtworkRef(
+                key, url, texture, MusicTextureCache.isLoaded(url));
+    }
+
+    /**
+     * Refreshes an existing row-bound handle after its asynchronous download may have completed.
+     * The item identity is preserved, so sorting or scrolling cannot bind another row's cover.
+     */
+    public dev.nebula.client.music.art.MusicArtworkRef refreshArtwork(
+            dev.nebula.client.music.art.MusicArtworkRef artwork) {
+        return artwork == null
+                ? dev.nebula.client.music.art.MusicArtworkRef.empty("music:artwork:empty")
+                : artwork.refresh();
+    }
+
     /** Shared monotonic playback timeline; YouTube queue selection alone never starts it. */
     public MusicPlaybackClock playbackClock() {
         return playbackClock;

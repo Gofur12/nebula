@@ -20,6 +20,18 @@ public record MusicArtworkRef(
         imageUrl = imageUrl == null ? "" : imageUrl;
     }
 
+    /**
+     * Re-requests this row's image if needed and returns a fresh immutable state snapshot.
+     * Call from the UI render/update loop: network and decode work remain asynchronous, and
+     * loaded becomes true on a later refresh after render-thread texture registration.
+     */
+    public MusicArtworkRef refresh() {
+        if (imageUrl.isBlank()) return this;
+        Identifier currentId = MusicTextureCache.request(imageUrl);
+        return new MusicArtworkRef(itemKey, imageUrl, currentId,
+                MusicTextureCache.isLoaded(imageUrl));
+    }
+
     /** True while the UI should draw its normal music-art placeholder. */
     public boolean showPlaceholder() {
         return imageUrl.isBlank() || !loaded;
