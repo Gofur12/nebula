@@ -128,7 +128,10 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             int bitrate = integer(format, "bitrate");
             long length = longValue(format, "contentLength");
             Candidate candidate = new Candidate(url, mime, bitrate, length);
-            if (best == null || candidate.bitrate > best.bitrate) best = candidate;
+            // The current Nebula streaming pipeline has a verified JLayer MP3 decoder only.
+            // Prefer MP3 over AAC/Vorbis rather than selecting a higher-bitrate format that
+            // cannot yet be decoded by the active pipeline.
+            if (best == null || candidateScore(candidate) > candidateScore(best)) best = candidate;
         }
         return best;
     }
@@ -155,6 +158,12 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             return codecs.isEmpty() || codecs.contains("vorbis");
         }
         return false;
+    }
+
+    private static long candidateScore(Candidate candidate) {
+        String mime = candidate.mimeType.toLowerCase(java.util.Locale.ROOT);
+        boolean mp3 = mime.startsWith("audio/mpeg") || mime.startsWith("audio/mp3");
+        return (mp3 ? 1_000_000_000L : 0L) + Math.max(0, candidate.bitrate);
     }
 
     private static boolean isHttps(String value) {

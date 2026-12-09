@@ -27,6 +27,8 @@ public final class MusicHubController implements AutoCloseable {
     private static final MusicHubController INSTANCE = new MusicHubController();
 
     private final YouTubeMusicSearch youtubeSearch = new YouTubeMusicSearch();
+    private final dev.nebula.client.music.youtube.YouTubePcmPipeline youtubePcmPipeline =
+            new dev.nebula.client.music.youtube.YouTubePcmPipeline();
     private final YouTubeMusicQueue youtubeQueue = new YouTubeMusicQueue();
     private final SpotifyOAuthSession spotifySession = new SpotifyOAuthSession();
     private final SpotifyApiClient spotify = new SpotifyApiClient(spotifySession);
@@ -189,6 +191,26 @@ public final class MusicHubController implements AutoCloseable {
             }
             return page;
         });
+    }
+
+    /**
+     * Resolves and decodes a selected YouTube track into a bounded PCM queue.
+     * This prepares audio data only; audible playback still requires a Minecraft-owned output.
+     */
+    public CompletableFuture<dev.nebula.client.music.youtube.YouTubePcmPipeline.SessionInfo>
+    prepareYouTubeAudio(YouTubeMusicSearch.Track track) {
+        if (closed || track == null) return CompletableFuture.failedFuture(
+                new IllegalStateException("Music Hub is closed or no track was selected."));
+        return youtubePcmPipeline.start(track.videoId());
+    }
+
+    /** Retrieves the next decoded PCM chunk for the eventual Minecraft audio consumer. */
+    public dev.nebula.client.music.youtube.YouTubePcmPipeline.PcmChunk pollYouTubePcm() {
+        return youtubePcmPipeline.poll();
+    }
+
+    public dev.nebula.client.music.youtube.YouTubePcmPipeline.Status youtubeAudioStatus() {
+        return youtubePcmPipeline.status();
     }
 
     /** Adds a visible search result to the one shared queue; it does not start playback. */
@@ -610,6 +632,7 @@ public final class MusicHubController implements AutoCloseable {
         spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = 0L;
         playbackClock.clear();
+        youtubePcmPipeline.close();
         youtubeSearch.close();
         spotify.close();
         spotifySession.close();
