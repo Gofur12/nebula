@@ -4,7 +4,6 @@ import Dev.lyricszymu.LyricsZymu;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.CoverArt;
-import Dev.lyricszymu.gui.DynamicNotchStreamScreen;
 import Dev.lyricszymu.gui.Icons;
 import Dev.lyricszymu.gui.Ui;
 import Dev.lyricszymu.gui.UiSounds;
@@ -17,8 +16,6 @@ import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.NativeAudioPlayer;
 import Dev.lyricszymu.media.NativeMusicHub;
 import Dev.lyricszymu.media.Track;
-import Dev.lyricszymu.streambridge.StreamBridgeManager;
-import Dev.lyricszymu.streambridge.pipeline.StreamLiveMetrics;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
 import java.time.LocalTime;
@@ -44,10 +41,6 @@ public final class TopBar {
    private static final float[] PING_COS = new float[9];
    private static final float[] PING_SIN = new float[9];
    private static volatile long foxEventGlowUntilMs = 0L;
-   private static volatile String streamNoticeText = "";
-   private static volatile boolean streamNoticeError = false;
-   private static volatile long streamNoticeUntilMs = 0L;
-   private static volatile boolean streamNoticeDisplayedInNotch = false;
    private static final float[] KARAOKE_X = new float[64];
    private static final float[] KARAOKE_W = new float[64];
    private static final float[] RING_X = new float[14];
@@ -141,33 +134,12 @@ public final class TopBar {
    public static float lastY;
    public static float lastW;
    public static float lastH;
-   private static float streamMetricsVis;
-   private static float leftWingW;
-   private static float rightWingW;
-   private static float streamBtnX;
-   private static float streamBtnY;
-   private static float streamBtnW;
-   private static float streamBtnH;
-   private static float streamBtnHover;
 
    public static void triggerFoxEventGlow() {
       foxEventGlowUntilMs = System.currentTimeMillis() + 3500L;
    }
 
-   public static void pushStreamNotice(String var0, boolean var1) {
-      if (var0 != null && !var0.isBlank()) {
-         streamNoticeText = var0.trim();
-         streamNoticeError = var1;
-         streamNoticeUntilMs = System.currentTimeMillis() + 3800L;
-      }
-   }
 
-   public static boolean isShowingStreamNotice() {
-      LZConfig var0 = ConfigManager.get();
-      return var0 != null && var0.enabled && (var0.showTopBar || var0.showTopbarIsland) && !Hud.hideForScreenshot
-         ? streamNoticeDisplayedInNotch && !streamNoticeText.isEmpty() && System.currentTimeMillis() < streamNoticeUntilMs
-         : false;
-   }
 
    public static float foxEventPulse() {
       long var0 = foxEventGlowUntilMs - System.currentTimeMillis();
@@ -258,86 +230,41 @@ public final class TopBar {
       }
    }
 
-   public static boolean handleChatClick(double var0, double var2) {
-      LZConfig var4 = ConfigManager.get();
-      if (var4.enabled && (var4.showTopBar || var4.showTopbarIsland) && !(vis < 0.05F) && !(lastW <= 1.0F) && !(lastH <= 1.0F)) {
-         if (!Ui.inside(var0, var2, lastX - 3.0F, Math.max(0.0F, lastY - 2.0F), lastW + 6.0F, lastH + 5.0F)) {
-            touchExpanded = false;
-            return false;
-         } else if (!(streamMetricsVis > 0.05F)
-            || (!(leftWingW > 8.0F) || !(var0 <= lastX + leftWingW + 3.0F)) && (!(rightWingW > 8.0F) || !(var0 >= lastX + lastW - rightWingW - 3.0F))) {
-            if (expandT > 0.25F) {
-               if (streamBtnW > 0.0F && Ui.inside(var0, var2, streamBtnX - 2.0F, streamBtnY - 2.0F, streamBtnW + 4.0F, streamBtnH + 4.0F)) {
-                  touchExpanded = false;
-                  Minecraft var11 = Minecraft.getInstance();
-                  if (var11 != null && var11.level != null) {
-                     var11.setScreen(new DynamicNotchStreamScreen());
-                     UiSounds.play(UiSounds.CLICK, 1.1F);
-                  }
 
-                  return true;
-               }
-
-               for (int var8 = 0; var8 < 4; var8++) {
-                  if (BTN_W[var8] > 0.0F && Ui.inside(var0, var2, BTN_X[var8], BTN_Y[var8], BTN_W[var8], BTN_H[var8])) {
-                     MediaManager var6 = MediaManager.get();
-                     if (var8 == 0) {
-                        var6.previous();
-                        UiSounds.play(UiSounds.CLICK, 0.95F);
-                     } else if (var8 == 1) {
-                        var6.playPause();
-                        UiSounds.play(UiSounds.CLICK, 1.15F);
-                     } else if (var8 == 2) {
-                        var6.next();
-                        UiSounds.play(UiSounds.CLICK, 1.05F);
-                     } else {
-                        AppVolume.toggleMute();
-                        UiSounds.play(UiSounds.CLICK, 1.1F);
-                     }
-
-                     return true;
-                  }
-               }
-
-               if (progActive && progW > 4.0F && Ui.inside(var0, var2, progX - 2.0F, progY - 4.0F, progW + 4.0F, progH + 8.0F)) {
-                  Track var10 = MediaManager.get().track();
-                  if (var10 != null && var10.durationMs > 0L) {
-                     double var12 = Math.max(0.0, Math.min(1.0, (var0 - progX) / progW));
-                     MediaManager.get().seek((long)(var12 * var10.durationMs));
-                     UiSounds.play(UiSounds.SLIDER, 1.05F);
-                  }
-
-                  return true;
-               }
-
-               if (var2 <= lastY + 19.0F * var4.topBarScale) {
-                  touchExpanded = false;
-                  Minecraft var9 = Minecraft.getInstance();
-                  if (var9 != null && var9.level != null) {
-                     var9.setScreen(new DynamicNotchStreamScreen());
-                     UiSounds.play(UiSounds.CLICK, 1.1F);
-                  }
-
-                  return true;
-               }
-            }
-
-            touchExpanded = true;
-            return true;
-         } else {
-            touchExpanded = false;
-            Minecraft var5 = Minecraft.getInstance();
-            if (var5 != null && var5.level != null) {
-               var5.setScreen(new DynamicNotchStreamScreen());
-               UiSounds.play(UiSounds.CLICK, 1.1F);
-            }
-
-            return true;
-         }
-      } else {
+   public static boolean handleChatClick(double x, double y) {
+      LZConfig config = ConfigManager.get();
+      if (config == null || !config.enabled || (!config.showTopBar && !config.showTopbarIsland)
+         || vis < 0.05F || lastW <= 1.0F || lastH <= 1.0F) {
          touchExpanded = false;
          return false;
       }
+      if (!Ui.inside(x, y, lastX - 3.0F, Math.max(0.0F, lastY - 2.0F), lastW + 6.0F, lastH + 5.0F)) {
+         touchExpanded = false;
+         return false;
+      }
+      if (expandT > 0.25F) {
+         for (int i = 0; i < 4; i++) {
+            if (BTN_W[i] > 0.0F && Ui.inside(x, y, BTN_X[i], BTN_Y[i], BTN_W[i], BTN_H[i])) {
+               MediaManager media = MediaManager.get();
+               if (i == 0) { media.previous(); UiSounds.play(UiSounds.CLICK, 0.95F); }
+               else if (i == 1) { media.playPause(); UiSounds.play(UiSounds.CLICK, 1.15F); }
+               else if (i == 2) { media.next(); UiSounds.play(UiSounds.CLICK, 1.05F); }
+               else { AppVolume.toggleMute(); UiSounds.play(UiSounds.CLICK, 1.1F); }
+               return true;
+            }
+         }
+         if (progActive && progW > 4.0F && Ui.inside(x, y, progX - 2.0F, progY - 4.0F, progW + 4.0F, progH + 8.0F)) {
+            Track track = MediaManager.get().track();
+            if (track != null && track.durationMs > 0L) {
+               double progress = Math.max(0.0, Math.min(1.0, (x - progX) / progW));
+               MediaManager.get().seek((long)(progress * track.durationMs));
+               UiSounds.play(UiSounds.SLIDER, 1.05F);
+            }
+            return true;
+         }
+      }
+      touchExpanded = true;
+      return true;
    }
 
    private static void renderInternal(GuiGraphics var0, boolean var1, boolean var2, double var3, double var5) {
@@ -365,17 +292,10 @@ public final class TopBar {
          setPhase(TopBar.Phase.RESUMED);
       }
 
-      StreamBridgeManager var34 = StreamBridgeManager.get();
-      StreamLiveMetrics var35 = var34.metrics();
-      boolean var36 = var34.isAnyRunning() || var34.isAnyConnected();
-      boolean var37 = var34.requests() != null && var34.requests().hasActiveRequest();
-      boolean var38 = var34.isActivated() && (var21.streamBridgeEnabled || var36 || var37 || var35.likeCount() > 0L || var35.viewerCount() > 0L);
-      streamMetricsVis = Anim.approach(streamMetricsVis, var38 ? 1.0F : 0.0F, var38 ? 9.0F : 7.0F);
-      String var39 = streamNoticeText;
-      boolean var40 = !var39.isEmpty() && System.currentTimeMillis() < streamNoticeUntilMs;
-      if (!var40 && !var39.isEmpty()) {
-         streamNoticeText = "";
-      }
+      boolean var37 = false;
+      boolean var38 = false;
+      String var39 = "";
+      boolean var40 = false;
 
       boolean var41 = var21.topBarStyle == LZConfig.TopBarStyle.SIMPLE;
       boolean var42 = var23 != null || var27 || var29 || var32 || var40;
@@ -398,7 +318,6 @@ public final class TopBar {
       if ((vis = Anim.approach(vis, var20 ? 1.0F : 0.0F, var20 ? 7.0F : 5.0F)) < 0.01F) {
          chatHovered = false;
          expandT = 0.0F;
-         streamNoticeDisplayedInNotch = false;
       } else {
          if (var2 && lastW > 1.0F && lastH > 1.0F) {
             boolean var44 = Ui.inside(var3, var5, lastX - 3.0F, Math.max(0.0F, lastY - 2.0F), lastW + 6.0F, lastH + 5.0F);
@@ -473,7 +392,7 @@ public final class TopBar {
          String var61 = var23 != null && var23.title != null && !var23.title.isEmpty()
             ? var23.title
             : (!var30.isEmpty() ? var30 : I18n.get("lyricszymu.topbar.preview_title", NO_ARGS));
-         String var62 = var37 ? var34.requests().currentRequesterName() : "";
+         String var62 = "";
          if (!var62.equals(cachedRawReqName)) {
             cachedRawReqName = var62;
             if (var62.isEmpty()) {
@@ -498,7 +417,6 @@ public final class TopBar {
          boolean var66 = !var29 && !var27 && !var32 && var23 == null && !var1;
          boolean var67 = var21.lyricsOn && !var41 && !var66 && phase == TopBar.Phase.LYRICS && var55 != null && var28 && !var27 && !var29 && !var32;
          boolean var68 = var40 && !var67;
-         streamNoticeDisplayedInNotch = var68 && vis >= 0.25F;
          boolean var69 = var67 && var134 < 800L;
          String var70 = null;
          if (var29) {
@@ -521,7 +439,7 @@ public final class TopBar {
                cachedIdleStats = var38;
                cachedIdleFox = var73;
                cachedIdleClock = var72;
-               cachedIdleText = (var73 ? "LyricsZymu \u00d7 Ozy" : (var38 ? "Stream Live" : "LyricsZymu")) + "  \u00b7  " + var72;
+               cachedIdleText = (var73 ? "LyricsZymu \u00d7 Ozy" : "LyricsZymu") + "  \u00b7  " + var72;
             }
 
             var71 = cachedIdleText;
@@ -608,33 +526,10 @@ public final class TopBar {
          float var77 = var47 + var76;
          float var78 = 14.0F * var46;
          float var79 = (var18 ? 9.5F : 7.0F) * var46;
-         String var80 = var35.likeText();
-         String var81 = var35.viewerText();
          float var82 = 7.0F * var46;
          float var83 = 0.0F;
          float var84 = 0.0F;
-         if (var38) {
-            if (!var80.equals(cachedLikeStr) || !var50.equals(cachedLikeFont) || Math.abs(var82 - cachedLikeFs) > 1.0E-4F) {
-               cachedLikeStr = var80;
-               cachedLikeFont = var50;
-               cachedLikeFs = var82;
-               cachedLikeW = Gfx.textWidth(var80, var50, var82);
-            }
-
-            if (!var81.equals(cachedViewStr) || !var50.equals(cachedViewFont) || Math.abs(var82 - cachedViewFs) > 1.0E-4F) {
-               cachedViewStr = var81;
-               cachedViewFont = var50;
-               cachedViewFs = var82;
-               cachedViewW = Gfx.textWidth(var81, var50, var82);
-            }
-
-            var83 = 13.0F * var46 + cachedLikeW + 6.5F * var46;
-            var84 = 13.5F * var46 + cachedViewW + 6.5F * var46;
-         }
-
-         leftWingW = Anim.approach(leftWingW, var83 * streamMetricsVis, 10.0F);
-         rightWingW = Anim.approach(rightWingW, var84 * streamMetricsVis, 10.0F);
-         float var85 = leftWingW + rightWingW;
+         float var85 = 0.0F;
          float var86 = var66 ? 116.0F * var46 : 150.0F * var46;
          float var87 = Math.min(310.0F * var46, var53 * 0.56F);
          float var88 = Math.max(var86, var53 - (var18 ? 44.0F : 32.0F) * var46);
@@ -699,12 +594,9 @@ public final class TopBar {
             );
          }
 
-         if (streamMetricsVis > 0.05F && leftWingW > 8.0F && rightWingW > 8.0F) {
-            drawStreamStatsWings(var0, var94, var16, var92, var47, var46, var18, var50, var82, var80, var81, var139 * streamMetricsVis);
-         }
 
-         float var104 = var94 + leftWingW;
-         float var105 = Math.max(40.0F * var46, var92 - leftWingW - rightWingW);
+         float var104 = var94;
+         float var105 = Math.max(40.0F * var46, var92);
          float var129 = var104 + var47 * 0.5F + (var18 ? 3.2F : 1.0F) * var46;
          float var128 = var16 + var47 * 0.5F;
          float var106 = var47 * 0.34F;
@@ -792,7 +684,7 @@ public final class TopBar {
                var0.pose().popMatrix();
             }
          } else {
-            int var107 = !var32 && !streamNoticeError ? -20448 : -41364;
+            int var107 = !var32 ? -20448 : -41364;
             Gfx.circle(var0, var129, var128, var106 * 0.95F, Col.alpha(var107, var139 * 0.25F));
             Gfx.circle(var0, var129, var128, var106 * 0.48F, Col.alpha(var107, var139));
          }
@@ -819,12 +711,12 @@ public final class TopBar {
                float var111 = var16 + var52 + var9;
                int var110 = var101 ? ThemeRenderer.getAccentSecondary() : ThemeRenderer.getAccent();
                if (var68) {
-                  int var154 = streamNoticeError ? -34171 : ThemeRenderer.getAccentSecondary();
+                  int var154 = ThemeRenderer.getAccentSecondary();
                   Gfx.text(var0, Gfx.ellipsize(var39, var50, var51, var145), var50, var127, var111, var51, Col.alpha(var154, var8));
                } else if (var32) {
                   Gfx.text(var0, Gfx.ellipsize(var31, var50, var51, var145), var50, var127, var111, var51, Col.alpha(-34171, var8));
                } else if (var66) {
-                  String var153 = var102 ? "LyricsZymu \u00d7 Ozy" : (var38 ? "Stream Live" : "LyricsZymu");
+                  String var153 = var102 ? "LyricsZymu \u00d7 Ozy" : "LyricsZymu";
                   float var158 = Gfx.text(
                      var0,
                      Gfx.ellipsize(var153, var50, var51, var145),
@@ -976,8 +868,6 @@ public final class TopBar {
             );
          } else {
             progActive = false;
-            streamBtnW = 0.0F;
-            streamBtnHover = Anim.approach(streamBtnHover, 0.0F, 12.0F);
 
             for (int var119 = 0; var119 < 4; var119++) {
                BTN_W[var119] = 0.0F;
@@ -989,47 +879,6 @@ public final class TopBar {
       }
    }
 
-   private static void drawStreamStatsWings(
-      GuiGraphics var0,
-      float var1,
-      float var2,
-      float var3,
-      float var4,
-      float var5,
-      boolean var6,
-      String var7,
-      float var8,
-      String var9,
-      String var10,
-      float var11
-   ) {
-      UiTheme var12 = ThemeRenderer.getTheme();
-      float var13 = var2 + var4 * 0.5F;
-      float var14 = var2 + (var4 - var8) * 0.5F - (var7.equals("minecraft") ? 0.0F : 0.25F * var5);
-      int var15 = Col.alpha(ThemeRenderer.getDividerColor(), var11 * 0.85F);
-      int var16 = Col.alpha(ThemeRenderer.getTextPrimary(), var11);
-      int var17 = Col.alpha(var12 == UiTheme.TERMINAL ? ThemeRenderer.getAccent() : Col.lerp(-45715, ThemeRenderer.getAccent(), 0.22F), var11);
-      float var18 = var1 + (var6 ? 9.5F : 8.5F) * var5;
-      float var19 = var5 * 0.95F;
-      Gfx.circle(var0, var18 - 1.35F * var19, var13 - 0.75F * var19, 1.55F * var19, var17);
-      Gfx.circle(var0, var18 + 1.35F * var19, var13 - 0.75F * var19, 1.55F * var19, var17);
-      Gfx.circle(var0, var18, var13 + 0.1F * var19, 1.25F * var19, var17);
-      Gfx.line(var0, var18 - 2.6F * var19, var13 - 0.2F * var19, var18, var13 + 2.35F * var19, 1.3F * var19, var17);
-      Gfx.line(var0, var18 + 2.6F * var19, var13 - 0.2F * var19, var18, var13 + 2.35F * var19, 1.3F * var19, var17);
-      Gfx.text(var0, var9, var7, var18 + 5.0F * var5, var14, var8, var16);
-      Gfx.rect(var0, var1 + leftWingW - 2.0F * var5, var2 + var4 * 0.25F, Math.max(0.6F, 0.65F * var5), var4 * 0.5F, var15);
-      float var20 = var1 + var3 - rightWingW;
-      Gfx.rect(var0, var20 + 1.5F * var5, var2 + var4 * 0.25F, Math.max(0.6F, 0.65F * var5), var4 * 0.5F, var15);
-      int var21 = Col.alpha(var12 == UiTheme.TERMINAL ? ThemeRenderer.getAccent() : ThemeRenderer.getAccentSecondary(), var11);
-      float var22 = var20 + 8.5F * var5;
-      Gfx.line(var0, var22 - 3.4F * var19, var13, var22, var13 - 2.0F * var19, 0.95F * var19, var21);
-      Gfx.line(var0, var22, var13 - 2.0F * var19, var22 + 3.4F * var19, var13, 0.95F * var19, var21);
-      Gfx.line(var0, var22 - 3.4F * var19, var13, var22, var13 + 2.0F * var19, 0.95F * var19, var21);
-      Gfx.line(var0, var22, var13 + 2.0F * var19, var22 + 3.4F * var19, var13, 0.95F * var19, var21);
-      Gfx.circle(var0, var22, var13, 1.3F * var19, var21);
-      Gfx.circle(var0, var22, var13, 0.52F * var19, var16);
-      Gfx.text(var0, var10, var7, var22 + 5.6F * var5, var14, var8, var16);
-   }
 
    private static void drawIslandShell(
       GuiGraphics var0, LZConfig var1, float var2, float var3, float var4, float var5, float var6, float var7, boolean var8, boolean var9, float var10
@@ -1295,44 +1144,7 @@ public final class TopBar {
             float var31 = 6.0F * var5;
             float var32 = 5.4F * var5;
             float var33 = 11.5F * var5;
-            float var34 = Gfx.textWidth("Stream", Ui.FB, var32) + 12.0F * var5;
-            float var35 = var1 + var3 - var23 - var34;
-            float var36 = var2 + 4.0F * var5;
-            float var37 = Math.max(20.0F, var24 - var34 - 5.0F * var5);
-            if (!var7.equals(cachedRawTitle) || Math.abs(var37 - cachedTitleMaxW) > 0.5F) {
-               cachedRawTitle = var7;
-               cachedTitleMaxW = var37;
-               cachedClippedTitle = Gfx.ellipsize(var7, Ui.FB, var30, var37);
-            }
-
-            if (!var8.equals(cachedRawArtist) || Math.abs(var37 - cachedArtistMaxW) > 0.5F) {
-               cachedRawArtist = var8;
-               cachedArtistMaxW = var37;
-               cachedClippedArtist = Gfx.ellipsize(var8, Ui.F, var31, var37);
-            }
-
-            float var38 = var2 + 4.5F * var5;
-            float var39 = var38 + 10.0F * var5;
-            Gfx.text(var0, cachedClippedTitle, Ui.FB, var1 + var23, var38, var30, Col.alpha(var14 ? ThemeRenderer.getTextPrimary() : -1, var16));
-            Gfx.text(var0, cachedClippedArtist, Ui.F, var1 + var23, var39, var31, Col.alpha(var14 ? ThemeRenderer.getTextMuted() : -5195063, var16));
-            streamBtnX = var35;
-            streamBtnY = var36;
-            streamBtnW = var34;
-            streamBtnH = var33;
-            boolean var40 = var21 && Ui.inside(var17, var19, var35, var36, var34, var33);
-            streamBtnHover = Anim.approach(streamBtnHover, var40 ? 1.0F : 0.0F, 15.0F);
-            boolean var41 = ConfigManager.get().streamBridgeEnabled;
-            float var42 = var15 ? 0.0F : var33 * 0.5F;
-            ThemeRenderer.drawPill(var0, var35, var36, var34, var33, var42, var41, var40, var16);
-            Gfx.textCentered(
-               var0,
-               "Stream",
-               Ui.FB,
-               var35 + var34 * 0.5F,
-               var36 + (var33 - var32) * 0.5F - 0.1F,
-               var32,
-               Col.alpha(var41 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary(), var16)
-            );
+            float var37 = var24;
             float var43 = var39 + 10.5F * var5;
             float var44 = (2.4F + progHover * 1.1F) * var5;
             progX = var1 + var23;
