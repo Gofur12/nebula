@@ -221,6 +221,18 @@ public final class ZymuPlaylistStore {
     }
 
     /** Updates the genre label for a saved playlist, matching LyricsZymu's genre picker. */
+    /** Sets a saved track genre directly, matching LyricsZymu's PlaylistManager.setTrackGenre. */
+    public synchronized boolean setTrackGenre(String playlistId, int index, String genre) {
+        Playlist playlist = find(playlistId);
+        if (playlist == null || index < 0 || index >= playlist.tracks.size()
+                || genre == null || genre.isBlank()) return false;
+        PlaylistTrack track = playlist.tracks.get(index);
+        track.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(genre);
+        statusNotice = track.title + " · Genre: " + track.genre;
+        save();
+        return true;
+    }
+
     /** Cycles a saved track through the same genre sequence used by LyricsZymu. */
     public synchronized boolean cycleTrackGenre(String playlistId, int index) {
         Playlist playlist = find(playlistId);
