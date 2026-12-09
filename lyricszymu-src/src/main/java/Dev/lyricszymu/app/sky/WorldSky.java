@@ -250,7 +250,7 @@ public final class WorldSky {
          double var22 = skyTime = skyTime + var12 * Math.max(0.1F, Math.min(3.0F, var8.skySpeed));
          PoseStack var24 = var0 != null ? var0 : new PoseStack();
          base = BASE_MAT.set(var24.last().pose());
-         Object var25 = var1 != null ? var1 : var3.renderBuffers().bufferSource();
+         MultiBufferSource var25 = var1 != null ? var1 : var3.renderBuffers().bufferSource();
          Vec3 var26 = var2 != null ? var2 : var14.position();
          NowPlaying var27 = SpotifyClient.now();
          float var28 = 0.0F;
