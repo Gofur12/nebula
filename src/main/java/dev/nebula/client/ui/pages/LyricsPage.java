@@ -467,7 +467,17 @@ public final class LyricsPage {
             SpotifyPlaybackBridge.controlPlayback("repeat_" + nextRepeat);
         }
         ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, modeY + 22, Ui.DIM);
-        int listY = nowY + 81;
+        int volumeY = modeY + 23;
+        int volume = SpotifyPlaybackBridge.volumePercent();
+        int volumeButtonW = 36;
+        if (ui.button("lyrics.spotify.volume.down", x + 2, volumeY, volumeButtonW, 19, "-10", false)) {
+            SpotifyPlaybackBridge.setVolumePercent(Math.max(0, (volume < 0 ? 50 : volume) - 10));
+        }
+        ui.text("Volume " + (volume < 0 ? "--" : volume + "%"), x + 44, volumeY + 5, Ui.DIM);
+        if (ui.button("lyrics.spotify.volume.up", x + 108, volumeY, volumeButtonW, 19, "+10", false)) {
+            SpotifyPlaybackBridge.setVolumePercent(Math.min(100, (volume < 0 ? 50 : volume) + 10));
+        }
+        int listY = nowY + 104;
         if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
             if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 20, "← Playlists", false)) {
                 spotifyPage = 0;
