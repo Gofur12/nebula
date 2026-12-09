@@ -1,0 +1,420 @@
+package dev.nebula.client.music;
+
+import dev.nebula.client.music.art.MusicTextureCache;
+import dev.nebula.client.music.lyrics.LyricsDocument;
+import dev.nebula.client.music.lyrics.LyricsService;
+import dev.nebula.client.music.lyrics.LyricsStyleSettings;
+import dev.nebula.client.music.spotify.SpotifyApiClient;
+import dev.nebula.client.music.spotify.SpotifyOAuthSession;
+import dev.nebula.client.music.youtube.YouTubeMusicQueue;
+import dev.nebula.client.music.youtube.YouTubeMusicSearch;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
+
+/**
+ * Single native backend facade for Nebula's Music Hub.
+ *
+ * Owns one instance of each provider/service and publishes immutable snapshots for the UI.
+ * All network and playlist I/O remains in the underlying asynchronous services; callers should
+ * render snapshots on the client thread. YouTube catalog selection/queueing is deliberately
+ * separate from playback: no audio player is present in this controller yet.
+ */
+public final class MusicHubController implements AutoCloseable {
+    private static final MusicHubController INSTANCE = new MusicHubController();
+
+    private final YouTubeMusicSearch youtubeSearch = new YouTubeMusicSearch();
+    private final YouTubeMusicQueue youtubeQueue = new YouTubeMusicQueue();
+    private final SpotifyOAuthSession spotifySession = new SpotifyOAuthSession();
+    private final SpotifyApiClient spotify = new SpotifyApiClient(spotifySession);
+    private final MusicPlaylistStore playlists = new MusicPlaylistStore();
+    private final LyricsService lyrics = new LyricsService();
+    private final AtomicLong youtubeSearchGeneration = new AtomicLong();
+    private final AtomicLong spotifySearchGeneration = new AtomicLong();
+
+    private volatile Snapshot snapshot = Snapshot.empty();
+    private volatile LyricsStyleSettings lyricsStyle = LyricsStyleSettings.defaults();
+    private volatile boolean closed;
+
+    private MusicHubController() {
+        playlists.load().thenAccept(items -> publish(old -> old.withPlaylists(items,
+                playlists.selectedId())));
+        publish(old -> old.withSpotifyConnection(spotifySession.connected(),
+                spotifySession.status(), spotifySession.lastError()));
+    }
+
+    public static MusicHubController get() {
+        return INSTANCE;
+    }
+
+    public Snapshot snapshot() {
+        return snapshot;
+    }
+
+    public YouTubeMusicQueue youtubeQueue() {
+        return youtubeQueue;
+    }
+
+    public LyricsStyleSettings lyricsStyle() {
+        return lyricsStyle;
+    }
+
+    public void setLyricsStyle(LyricsStyleSettings settings) {
+        if (settings != null) lyricsStyle = settings;
+    }
+
+    /** Runs YouTube Music search asynchronously and discards stale responses. */
+    public CompletableFuture<YouTubeMusicSearch.SearchResult> searchYouTube(String query) {
+        if (closed) return CompletableFuture.completedFuture(
+                new YouTubeMusicSearch.SearchResult(List.of(), "", "Music Hub is closed."));
+        long generation = youtubeSearchGeneration.incrementAndGet();
+        publish(old -> old.withYouTubeSearch(query, true, ""));
+        return youtubeSearch.search(query).thenApply(result -> {
+            if (!closed && youtubeSearchGeneration.get() == generation) {
+                publish(old -> old.withYouTubeResults(result.tracks(), result.continuationToken(),
+                        false, result.error()));
+                requestArtwork(result.tracks().stream().map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
+            }
+            return result;
+        });
+    }
+
+    /** Appends one continuation page without replacing already visible results. */
+    public CompletableFuture<YouTubeMusicSearch.SearchResult> loadMoreYouTube() {
+        Snapshot before = snapshot;
+        if (closed || before.youtubeQuery().isBlank() || before.youtubeContinuation().isBlank()) {
+            return CompletableFuture.completedFuture(new YouTubeMusicSearch.SearchResult(
+                    List.of(), "", "No more YouTube Music results."));
+        }
+        long generation = youtubeSearchGeneration.get();
+        String query = before.youtubeQuery();
+        String token = before.youtubeContinuation();
+        publish(old -> old.withYouTubeLoading(true, ""));
+        return youtubeSearch.loadMore(query, token).thenApply(page -> {
+            if (!closed && youtubeSearchGeneration.get() == generation) {
+                java.util.ArrayList<YouTubeMusicSearch.Track> merged =
+                        new java.util.ArrayList<>(snapshot.youtubeResults());
+                java.util.HashSet<String> known = new java.util.HashSet<>();
+                for (YouTubeMusicSearch.Track track : merged) known.add(track.videoId());
+                for (YouTubeMusicSearch.Track track : page.tracks()) {
+                    if (known.add(track.videoId())) merged.add(track);
+                }
+                publish(old -> old.withYouTubeResults(merged, page.continuationToken(),
+                        false, page.error()));
+                requestArtwork(page.tracks().stream()
+                        .map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
+            }
+            return page;
+        });
+    }
+
+    /** Adds a visible search result to the one shared queue; it does not start playback. */
+    public boolean enqueueYouTube(YouTubeMusicSearch.Track track) {
+        boolean added = youtubeQueue.add(track);
+        if (added) publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
+                youtubeQueue.currentIndex()));
+        return added;
+    }
+
+    /** Selects a queued YouTube catalog entry for the future player adapter. */
+    public YouTubeMusicSearch.Track selectYouTubeQueueEntry(int index) {
+        YouTubeMusicSearch.Track track = youtubeQueue.select(index);
+        publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
+        return track;
+    }
+
+    public YouTubeMusicSearch.Track nextYouTubeQueueEntry() {
+        YouTubeMusicSearch.Track track = youtubeQueue.next();
+        publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
+        return track;
+    }
+
+    public YouTubeMusicSearch.Track previousYouTubeQueueEntry() {
+        YouTubeMusicSearch.Track track = youtubeQueue.previous();
+        publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
+        return track;
+    }
+
+    public CompletableFuture<Integer> saveYouTubeQueue(String playlistId) {
+        return MusicPlaylistQueueAdapter.saveYouTubeQueue(playlists, playlistId, youtubeQueue);
+    }
+
+    public CompletableFuture<Integer> restoreYouTubeQueue(String playlistId) {
+        return MusicPlaylistQueueAdapter.restoreYouTubeQueue(playlists, playlistId, youtubeQueue)
+                .thenApply(count -> {
+                    publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
+                            youtubeQueue.currentIndex()));
+                    return count;
+                });
+    }
+
+    public CompletableFuture<MusicPlaylistStore.Playlist> createPlaylist(String name) {
+        return playlists.create(name).thenApply(created -> {
+            publish(old -> old.withPlaylists(playlists.snapshot(), playlists.selectedId()));
+            return created;
+        });
+    }
+
+    public CompletableFuture<Boolean> selectPlaylist(String playlistId) {
+        return playlists.select(playlistId).thenApply(selected -> {
+            publish(old -> old.withPlaylists(playlists.snapshot(), playlists.selectedId()));
+            return selected;
+        });
+    }
+
+    public CompletableFuture<Boolean> deletePlaylist(String playlistId) {
+        return playlists.delete(playlistId).thenApply(deleted -> {
+            publish(old -> old.withPlaylists(playlists.snapshot(), playlists.selectedId()));
+            return deleted;
+        });
+    }
+
+    /** Configure the public Spotify Developer app ID; no secret is accepted or persisted. */
+    public void setSpotifyClientId(String clientId) {
+        spotifySession.setClientId(clientId);
+        publish(old -> old.withSpotifyConnection(spotifySession.connected(),
+                spotifySession.status(), spotifySession.lastError()));
+    }
+
+    /** Completes only after the OAuth callback and token exchange have succeeded or failed. */
+    public CompletableFuture<SpotifyOAuthSession.LoginResult> loginSpotify() {
+        if (closed) return CompletableFuture.failedFuture(
+                new IllegalStateException("Music Hub is closed."));
+        publish(old -> old.withSpotifyConnection(spotifySession.connected(), "waiting", ""));
+        return spotifySession.login().whenComplete((result, failure) ->
+                publish(old -> old.withSpotifyConnection(spotifySession.connected(),
+                        spotifySession.status(), failure == null
+                                ? spotifySession.lastError() : safeMessage(failure))));
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<List<SpotifyApiClient.Track>>>
+    searchSpotify(String query) {
+        if (closed) return CompletableFuture.completedFuture(
+                SpotifyApiClient.ApiResult.failure("Music Hub is closed."));
+        long generation = spotifySearchGeneration.incrementAndGet();
+        if (!spotifySession.connected()) {
+            publish(old -> old.withSpotifyResults(List.of(), false,
+                    "Connect Spotify before searching."));
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        publish(old -> old.withSpotifyResults(old.spotifyResults(), true, ""));
+        return spotify.searchTracks(query, 30).thenApply(result -> {
+            if (!closed && spotifySearchGeneration.get() == generation) {
+                List<SpotifyApiClient.Track> tracks = result.success() && result.value() != null
+                        ? result.value() : List.of();
+                publish(old -> old.withSpotifyResults(tracks, false, result.error()));
+                requestArtwork(tracks.stream().map(SpotifyApiClient.Track::coverUrl).toList());
+            }
+            return result;
+        });
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<SpotifyApiClient.Playback>>
+    refreshSpotifyPlayback() {
+        if (!spotifySession.connected()) return CompletableFuture.completedFuture(
+                SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        return spotify.currentPlayback().thenApply(result -> {
+            if (!closed && result.success()) {
+                publish(old -> old.withSpotifyPlayback(result.value(), ""));
+                SpotifyApiClient.Track track = result.value().track();
+                lyrics.fetch(track.title(), track.artist(), track.durationMs())
+                        .thenAccept(document -> publish(old -> old.withLyrics(document)));
+                if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
+                    MusicTextureCache.request(track.coverUrl());
+                }
+            } else if (!closed) {
+                publish(old -> old.withSpotifyPlayback(null, result.error()));
+            }
+            return result;
+        });
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPlay(
+            String deviceId, SpotifyApiClient.Track track) {
+        if (!spotifySession.connected() || track == null) return CompletableFuture.completedFuture(
+                SpotifyApiClient.ApiResult.failure("Connect Spotify and select a track first."));
+        return spotify.play(deviceId, track.uri());
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPause(String deviceId) {
+        return spotifyCommand(() -> spotify.pause(deviceId));
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyNext(String deviceId) {
+        return spotifyCommand(() -> spotify.next(deviceId));
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyPrevious(String deviceId) {
+        return spotifyCommand(() -> spotify.previous(deviceId));
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifySeek(
+            String deviceId, long positionMs) {
+        return spotifyCommand(() -> spotify.seek(deviceId, positionMs));
+    }
+
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifySetVolume(
+            String deviceId, int volumePercent) {
+        return spotifyCommand(() -> spotify.setVolume(deviceId, volumePercent));
+    }
+
+    public CompletableFuture<Integer> importSpotifyTracks(
+            String playlistId, List<SpotifyApiClient.Track> tracks) {
+        return MusicPlaylistQueueAdapter.importSpotifyTracks(playlists, playlistId, tracks);
+    }
+
+    public CompletableFuture<MusicPlaylistQueueAdapter.SpotifyQueueResult>
+    enqueueSpotifyPlaylist(String playlistId, String deviceId) {
+        if (!spotifySession.connected()) return CompletableFuture.completedFuture(
+                new MusicPlaylistQueueAdapter.SpotifyQueueResult(0, "Spotify is not connected."));
+        return MusicPlaylistQueueAdapter.enqueueSpotifyPlaylist(
+                playlists, playlistId, spotify, deviceId);
+    }
+
+    private CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyCommand(
+            java.util.function.Supplier<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> action) {
+        if (closed || !spotifySession.connected()) return CompletableFuture.completedFuture(
+                SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        return action.get();
+    }
+
+    private void requestArtwork(List<String> urls) {
+        for (String url : urls) {
+            if (url != null && !url.isBlank()) MusicTextureCache.request(url);
+        }
+    }
+
+    private void publish(java.util.function.UnaryOperator<Snapshot> update) {
+        synchronized (this) {
+            if (!closed) snapshot = update.apply(snapshot);
+        }
+    }
+
+    private static String safeMessage(Throwable failure) {
+        Throwable cause = failure.getCause() == null ? failure : failure.getCause();
+        String message = cause.getMessage();
+        return message == null || message.isBlank() ? cause.getClass().getSimpleName() : message;
+    }
+
+    @Override
+    public void close() {
+        synchronized (this) {
+            if (closed) return;
+            closed = true;
+        }
+        youtubeSearch.close();
+        spotify.close();
+        spotifySession.close();
+        lyrics.close();
+        playlists.close();
+    }
+
+    public record Snapshot(
+            String youtubeQuery,
+            List<YouTubeMusicSearch.Track> youtubeResults,
+            String youtubeContinuation,
+            boolean youtubeLoading,
+            String youtubeError,
+            List<YouTubeMusicSearch.Track> youtubeQueue,
+            int youtubeQueueIndex,
+            List<SpotifyApiClient.Track> spotifyResults,
+            boolean spotifyLoading,
+            String spotifyError,
+            boolean spotifyConnected,
+            String spotifyStatus,
+            String spotifyErrorStatus,
+            SpotifyApiClient.Playback spotifyPlayback,
+            String spotifyPlaybackError,
+            List<MusicPlaylistStore.Playlist> playlists,
+            String selectedPlaylistId,
+            LyricsDocument lyrics
+    ) {
+        public Snapshot {
+            youtubeQuery = youtubeQuery == null ? "" : youtubeQuery;
+            youtubeResults = youtubeResults == null ? List.of() : List.copyOf(youtubeResults);
+            youtubeContinuation = youtubeContinuation == null ? "" : youtubeContinuation;
+            youtubeError = youtubeError == null ? "" : youtubeError;
+            youtubeQueue = youtubeQueue == null ? List.of() : List.copyOf(youtubeQueue);
+            spotifyResults = spotifyResults == null ? List.of() : List.copyOf(spotifyResults);
+            spotifyError = spotifyError == null ? "" : spotifyError;
+            spotifyStatus = spotifyStatus == null ? "disconnected" : spotifyStatus;
+            spotifyErrorStatus = spotifyErrorStatus == null ? "" : spotifyErrorStatus;
+            spotifyPlaybackError = spotifyPlaybackError == null ? "" : spotifyPlaybackError;
+            playlists = playlists == null ? List.of() : List.copyOf(playlists);
+            selectedPlaylistId = selectedPlaylistId == null ? "" : selectedPlaylistId;
+        }
+
+        public static Snapshot empty() {
+            return new Snapshot("", List.of(), "", false, "", List.of(), -1,
+                    List.of(), false, "", false, "disconnected", "", null, "",
+                    List.of(), "", null);
+        }
+
+        private Snapshot withYouTubeSearch(String query, boolean loading, String error) {
+            return new Snapshot(query, List.of(), "", loading, error, youtubeQueue,
+                    youtubeQueueIndex, spotifyResults, spotifyLoading, spotifyError,
+                    spotifyConnected, spotifyStatus, spotifyErrorStatus, spotifyPlayback,
+                    spotifyPlaybackError, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withYouTubeLoading(boolean loading, String error) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, loading,
+                    error, youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, spotifyConnected, spotifyStatus, spotifyErrorStatus,
+                    spotifyPlayback, spotifyPlaybackError, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withYouTubeResults(List<YouTubeMusicSearch.Track> results,
+                                             String continuation, boolean loading, String error) {
+            return new Snapshot(youtubeQuery, results, continuation, loading, error,
+                    youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, spotifyConnected, spotifyStatus, spotifyErrorStatus,
+                    spotifyPlayback, spotifyPlaybackError, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withYouTubeQueue(List<YouTubeMusicSearch.Track> queue, int index) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, queue, index, spotifyResults, spotifyLoading, spotifyError,
+                    spotifyConnected, spotifyStatus, spotifyErrorStatus, spotifyPlayback,
+                    spotifyPlaybackError, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withSpotifyResults(List<SpotifyApiClient.Track> results,
+                                             boolean loading, String error) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, youtubeQueue, youtubeQueueIndex, results, loading, error,
+                    spotifyConnected, spotifyStatus, spotifyErrorStatus, spotifyPlayback,
+                    spotifyPlaybackError, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withSpotifyConnection(boolean connected, String status, String error) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, connected, status, error, spotifyPlayback, spotifyPlaybackError,
+                    playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withSpotifyPlayback(SpotifyApiClient.Playback playback, String error) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, spotifyConnected, spotifyStatus, spotifyErrorStatus, playback,
+                    error, playlists, selectedPlaylistId, lyrics);
+        }
+
+        private Snapshot withPlaylists(List<MusicPlaylistStore.Playlist> items, String selectedId) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, spotifyConnected, spotifyStatus, spotifyErrorStatus,
+                    spotifyPlayback, spotifyPlaybackError, items, selectedId, lyrics);
+        }
+
+        private Snapshot withLyrics(LyricsDocument document) {
+            return new Snapshot(youtubeQuery, youtubeResults, youtubeContinuation, youtubeLoading,
+                    youtubeError, youtubeQueue, youtubeQueueIndex, spotifyResults, spotifyLoading,
+                    spotifyError, spotifyConnected, spotifyStatus, spotifyErrorStatus,
+                    spotifyPlayback, spotifyPlaybackError, playlists, selectedPlaylistId, document);
+        }
+    }
+}
