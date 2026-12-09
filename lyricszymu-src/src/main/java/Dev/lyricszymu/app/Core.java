@@ -13,8 +13,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -29,22 +27,6 @@ public final class Core {
       return config;
    }
 
-   public static boolean skyWorld(Level var0) {
-      if (var0 == null) {
-         return false;
-      } else if (var0.dimension() == Level.OVERWORLD) {
-         return true;
-      } else if (var0.dimension() != Level.NETHER && var0.dimension() != Level.END) {
-         try {
-            DimensionType var1 = var0.dimensionType();
-            return var1.hasSkyLight() && !var1.hasCeiling();
-         } catch (Throwable var2) {
-            return true;
-         }
-      } else {
-         return false;
-      }
-   }
 
    public static void applyJson(JsonObject var0) {
       try {
