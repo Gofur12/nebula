@@ -549,7 +549,14 @@ public final class SpotifyPlaybackBridge {
                     + "&response_type=code&redirect_uri=" + enc(REDIRECT_URI)
                     + "&scope=" + enc(SCOPES) + "&code_challenge_method=S256"
                     + "&code_challenge=" + enc(challenge) + "&state=" + enc(state);
-            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 4);
+            try {
+                server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 4);
+            } catch (java.io.IOException bindError) {
+                // Zalith may already occupy the loopback callback port. Still open OAuth so
+                // the user can copy the redirected callback URL into Nebula manually.
+                openBrowser(authUrl);
+                throw new IllegalStateException("Port 8789 tidak bisa dipakai. Setelah login, salin URL callback dari browser lalu tempel di Nebula.", bindError);
+            }
             server.setSoTimeout(300_000);
             openBrowser(authUrl);
             String code = null;
