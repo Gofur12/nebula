@@ -33,12 +33,14 @@ public final class YouTubePcmPipeline implements AutoCloseable {
     private final AtomicReference<Status> status =
             new AtomicReference<>(new Status(State.IDLE, "", "", 0L, 0L, 0, 0));
     private volatile boolean closed;
+    private volatile YouTubeAudioStreamClient.StreamHandle activeStream;
 
     /** Starts a new selected track; any previous resolution, stream, or decode is invalidated. */
     public CompletableFuture<SessionInfo> start(String videoId) {
         if (closed) return CompletableFuture.failedFuture(
                 new IllegalStateException("YouTube PCM pipeline is closed."));
         long token = generation.incrementAndGet();
+        closeActiveStream();
         pcmQueue.clear();
         status.set(new Status(State.RESOLVING, videoId, "", 0L, 0L, 0, 0));
 
@@ -65,9 +67,15 @@ public final class YouTubePcmPipeline implements AutoCloseable {
                     throw new java.util.concurrent.CompletionException(
                             new IOException("YouTube audio preparation was cancelled."));
                 }
+                activeStream = open.stream();
                 status.set(new Status(State.DECODING, videoId, "", resolution.contentLength(),
                         0L, 0, 0));
-                decoder.execute(() -> decode(token, videoId, open.stream()));
+                try {
+                    decoder.execute(() -> decode(token, videoId, open.stream()));
+                } catch (java.util.concurrent.RejectedExecutionException rejected) {
+                    closeActiveStream();
+                    throw new java.util.concurrent.CompletionException(rejected);
+                }
                 return new SessionInfo(token, videoId, resolution.mimeType(),
                         resolution.bitrate(), resolution.contentLength());
             });
@@ -99,6 +107,8 @@ public final class YouTubePcmPipeline implements AutoCloseable {
             fail(token, "YouTube audio decoding was interrupted.");
         } catch (Exception failure) {
             if (isCurrent(token)) fail(token, safeMessage(failure));
+        } finally {
+            if (activeStream == stream) activeStream = null;
         }
     }
 
@@ -129,12 +139,19 @@ public final class YouTubePcmPipeline implements AutoCloseable {
     /** Invalidates the active decoder and drops buffered PCM for the previous track. */
     public void cancel() {
         generation.incrementAndGet();
+        closeActiveStream();
         pcmQueue.clear();
         status.set(new Status(State.IDLE, "", "", 0L, 0L, 0, 0));
     }
 
     public Status status() {
         return status.get();
+    }
+
+    private void closeActiveStream() {
+        YouTubeAudioStreamClient.StreamHandle stream = activeStream;
+        activeStream = null;
+        if (stream != null) stream.close();
     }
 
     private boolean isCurrent(long token) {
@@ -159,6 +176,7 @@ public final class YouTubePcmPipeline implements AutoCloseable {
         if (closed) return;
         closed = true;
         generation.incrementAndGet();
+        closeActiveStream();
         pcmQueue.clear();
         streams.close();
         resolver.close();
