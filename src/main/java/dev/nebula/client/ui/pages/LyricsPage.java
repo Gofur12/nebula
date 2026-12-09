@@ -520,10 +520,13 @@ public final class LyricsPage {
                 var track = results.get(i);
                 int ry = listY + (i - startIndex) * rowH;
                 ui.card(x + 2, ry, w - 4, 27, 6, false);
-                ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
-                ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
-                if (ui.button("lyrics.spotify.track." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) SpotifyPlaybackBridge.playTrack(track);
-                if (ui.button("lyrics.spotify.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) SpotifyPlaybackBridge.enqueueTrack(track);
+                ui.text(ui.fit(track.title(), w - 158), x + 9, ry + 4, Ui.TEXT);
+                ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 158), x + 9, ry + 16, Ui.DIM);
+                if (ui.button("lyrics.spotify.track." + i, x + w - 150, ry + 3, 44, 21, "Play", true)) SpotifyPlaybackBridge.playTrack(track);
+                if (ui.button("lyrics.spotify.queue." + i, x + w - 102, ry + 3, 44, 21, "+Q", false)) SpotifyPlaybackBridge.enqueueTrack(track);
+                if (ui.button("lyrics.spotify.save." + i, x + w - 54, ry + 3, 46, 21, "+PL", false)) {
+                    ZymuPlaylistStore.get().addSpotifyToSelected(track);
+                }
             }
         }
         if (pageCount > 1 && (playlistView || trackView)) {
@@ -670,15 +673,24 @@ public final class LyricsPage {
                         dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(saved.genre),
                         Math.max(40, w - 16)), x + 9, ry + 17, Ui.DIM);
                 int controlsX = x + w - 181;
-                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.play." + trackIndex,
-                        controlsX, ry + 23, 37, 15, "Play", true)) {
-                    AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
-                            "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
-                }
-                if (!saved.videoId.isBlank() && ui.button("lyrics.ytmusic.saved.queue." + trackIndex,
-                        controlsX + 40, ry + 23, 34, 15, "+Q", false)) {
-                    AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
-                            "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
+                if ("spotify".equals(saved.provider) && !saved.spotifyUri.isBlank()) {
+                    if (ui.button("lyrics.saved.spotify.play." + trackIndex, controlsX, ry + 23, 37, 15, "Play", true)) {
+                        SpotifyPlaybackBridge.playTrack(new SpotifyPlaybackBridge.SpotifyTrack(
+                                saved.spotifyUri, saved.title, saved.artist, 0L));
+                    }
+                    if (ui.button("lyrics.saved.spotify.queue." + trackIndex, controlsX + 40, ry + 23, 34, 15, "+Q", false)) {
+                        SpotifyPlaybackBridge.enqueueTrack(new SpotifyPlaybackBridge.SpotifyTrack(
+                                saved.spotifyUri, saved.title, saved.artist, 0L));
+                    }
+                } else if (!saved.videoId.isBlank()) {
+                    if (ui.button("lyrics.ytmusic.saved.play." + trackIndex, controlsX, ry + 23, 37, 15, "Play", true)) {
+                        AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
+                                "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
+                    }
+                    if (ui.button("lyrics.ytmusic.saved.queue." + trackIndex, controlsX + 40, ry + 23, 34, 15, "+Q", false)) {
+                        AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(saved.videoId, saved.title, saved.artist,
+                                "", 0L, "", "https://www.youtube.com/watch?v=" + saved.videoId, "YouTube Music"));
+                    }
                 }
                 if (ui.button("lyrics.ytmusic.saved.genre." + trackIndex,
                         controlsX + 77, ry + 23, 52, 15, "Genre ↻", false)) {
