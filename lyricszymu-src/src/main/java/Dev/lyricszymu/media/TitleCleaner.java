@@ -295,7 +295,8 @@ public final class TitleCleaner {
       String var15 = Normalizer.normalize(mainArtist(var7).replace('\u0131', 'i').replace('\u0130', 'I'), Form.NFD).replaceAll("\\p{M}+", "");
       var9.add(new String[]{var15, var16});
 
-      for (String[] var11 : var9) {
+      for (Object var11x : var9) {
+          String[] var11 = (String[])var11x;
          String var13 = var11[0] == null ? "" : var11[0].trim();
          String var14 = var11[1] == null ? "" : var11[1].replaceAll("\\s{2,}", " ").trim();
          if (!var14.isEmpty() && var5.add((var13 + "|" + var14).toLowerCase(Locale.ROOT))) {
