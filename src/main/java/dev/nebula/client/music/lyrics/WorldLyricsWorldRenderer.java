@@ -32,6 +32,7 @@ public final class WorldLyricsWorldRenderer {
         if (client.player == null || client.level == null || context.consumers() == null) {
             WORLD_3D_LAYOUT.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
             return;
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
@@ -77,11 +78,18 @@ public final class WorldLyricsWorldRenderer {
             double y = cameraPos.y - Math.sin(pitch) * distance
                     + chunk.verticalDrift() * settings.textSize() * 0.012;
             double z = cameraPos.z + Math.cos(yaw) * horizontal * distance;
+            Vec3 anchor = new Vec3(x, y, z);
+            float worldScale = WORLD_TEXT_UNIT * settings.scale() * chunk.scale();
+            long placementKey = (((long) chunk.text().hashCode()) << 32)
+                    ^ (chunk.ordinal() * 0x9E3779B9L);
+            anchor = WorldLyricsFloatingPlacement.resolve(client.level, cameraPos, anchor,
+                    new Quaternionf(camera.rotation()), font.width(chunk.text()) * worldScale,
+                    9.0f * worldScale, client.level.getGameTime(), placementKey);
             PoseStack pose = context.matrices();
             pose.pushPose();
             pose.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
             pose.mulPose(new Quaternionf(camera.rotation()));
-            float scale = WORLD_TEXT_UNIT * settings.scale() * chunk.scale();
+            float scale = worldScale;
             pose.scale(-scale, -scale, scale);
             int color = withAlpha(settings.activeColor(), chunk.opacity() * settings.opacity());
             float xOffset = -font.width(chunk.text()) / 2f;
