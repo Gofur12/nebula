@@ -244,17 +244,8 @@ public final class ConfigManager {
 
 
 
-               if (!var1.has("stars")) {
-                  var2.stars = true;
-               }
 
-               if (!var1.has("motes")) {
-                  var2.motes = true;
-               }
 
-               if (!var1.has("streaks")) {
-                  var2.streaks = true;
-               }
 
                if (var3 < 6) {
                   var2.songChime = false;
@@ -264,10 +255,6 @@ public final class ConfigManager {
                   moveKeys = true;
                }
 
-               if (var3 < 8) {
-                  var2.stars = true;
-                  var2.streaks = true;
-               }
 
                if (var3 < 9) {
                   var2.beatGlow = false;
@@ -282,9 +269,6 @@ public final class ConfigManager {
                }
 
                var2.viewLock = false;
-               if (var3 < 13) {
-                  var2.customWeather = 0;
-               }
 
                if (var3 < 12) {
                   var2.followView = false;

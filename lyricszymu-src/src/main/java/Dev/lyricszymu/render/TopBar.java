@@ -1145,6 +1145,20 @@ public final class TopBar {
             float var32 = 5.4F * var5;
             float var33 = 11.5F * var5;
             float var37 = var24;
+            if (!var7.equals(cachedRawTitle) || Math.abs(var37 - cachedTitleMaxW) > 0.5F) {
+               cachedRawTitle = var7;
+               cachedTitleMaxW = var37;
+               cachedClippedTitle = Gfx.ellipsize(var7, Ui.FB, var30, var37);
+            }
+            if (!var8.equals(cachedRawArtist) || Math.abs(var37 - cachedArtistMaxW) > 0.5F) {
+               cachedRawArtist = var8;
+               cachedArtistMaxW = var37;
+               cachedClippedArtist = Gfx.ellipsize(var8, Ui.F, var31, var37);
+            }
+            float var38 = var2 + 4.5F * var5;
+            float var39 = var38 + 10.0F * var5;
+            Gfx.text(var0, cachedClippedTitle, Ui.FB, var1 + var23, var38, var30, Col.alpha(var14 ? ThemeRenderer.getTextPrimary() : -1, var16));
+            Gfx.text(var0, cachedClippedArtist, Ui.F, var1 + var23, var39, var31, Col.alpha(var14 ? ThemeRenderer.getTextMuted() : -5195063, var16));
             float var43 = var39 + 10.5F * var5;
             float var44 = (2.4F + progHover * 1.1F) * var5;
             progX = var1 + var23;
