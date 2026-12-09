@@ -493,13 +493,6 @@ public final class AndroidYoutubePlayer {
 
     private static void startLocalTrack(LocalTrack track) {
         String mediaSource = track.source();
-
-        String mediaSource = source == null ? "" : source.trim();
-        if (mediaSource.isBlank() || mediaSource.length() > 4096
-                || mediaSource.indexOf('\n') >= 0 || mediaSource.indexOf('\r') >= 0) {
-            status = "Sumber audio lokal tidak valid";
-            return;
-        }
         long generation;
         Object previous;
         synchronized (AndroidYoutubePlayer.class) {
