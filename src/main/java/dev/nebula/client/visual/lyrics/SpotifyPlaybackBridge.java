@@ -215,7 +215,7 @@ public final class SpotifyPlaybackBridge {
         long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Memutar playlist lokal · " + uris.size() + " lagu";
-        request("PUT", endpoint, body).whenComplete((ignored, error) -> {
+        requestWithDeviceFallback("PUT", endpoint, body).whenComplete((ignored, error) -> {
             try {
                 if (session != ACCOUNT_SESSION.get()) return;
                 status = error == null ? "Playlist Spotify diputar · " + uris.size() + " lagu"
@@ -235,7 +235,7 @@ public final class SpotifyPlaybackBridge {
         if (!selectedDeviceId.isBlank()) endpoint += "?device_id=" + enc(selectedDeviceId);
         long session = ACCOUNT_SESSION.get();
         busy = true;
-        request("PUT", endpoint, body).whenComplete((ignored, error) -> {
+        requestWithDeviceFallback("PUT", endpoint, body).whenComplete((ignored, error) -> {
             if (session != ACCOUNT_SESSION.get()) return;
             try {
                 status = error == null ? "Memutar playlist: " + playlist.name()
@@ -325,7 +325,7 @@ public final class SpotifyPlaybackBridge {
         long session = ACCOUNT_SESSION.get();
         busy = true;
         status = "Menambahkan ke antrean: " + track.title();
-        request("POST", API + "/me/player/queue?uri=" + enc(uri)
+        requestWithDeviceFallback("POST", API + "/me/player/queue?uri=" + enc(uri)
                 + (selectedDeviceId.isBlank() ? "" : "&device_id=" + enc(selectedDeviceId)), null)
                 .whenComplete((ignored, error) -> {
                     if (session != ACCOUNT_SESSION.get()) return;
@@ -965,6 +965,31 @@ public final class SpotifyPlaybackBridge {
         } catch (IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    /** Retry playback once after selecting an available device, as in LyricsZymu. */
+    private static CompletableFuture<JsonObject> requestWithDeviceFallback(String method, String url, JsonObject body) {
+        return request(method, url, body).handle((result, error) -> {
+            if (error == null) return CompletableFuture.completedFuture(result);
+            if (!safeCause(error).contains("HTTP 404")) return CompletableFuture.<JsonObject>failedFuture(error);
+            return request("GET", API + "/me/player/devices", null).thenCompose(deviceJson -> {
+                JsonArray entries = deviceJson.has("devices") && deviceJson.get("devices").isJsonArray()
+                        ? deviceJson.getAsJsonArray("devices") : new JsonArray();
+                JsonObject chosen = null;
+                for (JsonElement element : entries) {
+                    if (!element.isJsonObject()) continue;
+                    JsonObject candidate = element.getAsJsonObject();
+                    if (value(candidate, "id").isBlank()) continue;
+                    if (booleanValue(candidate, "is_active", false)) { chosen = candidate; break; }
+                    if (chosen == null || "Smartphone".equalsIgnoreCase(value(candidate, "type"))) chosen = candidate;
+                }
+                if (chosen == null) return CompletableFuture.<JsonObject>failedFuture(error);
+                selectedDeviceId = value(chosen, "id");
+                status = "Perangkat otomatis dipilih: " + value(chosen, "name");
+                String retryUrl = url + (url.contains("?") ? "&" : "?") + "device_id=" + enc(selectedDeviceId);
+                return request(method, retryUrl, body);
+            });
+        }).thenCompose(future -> future);
     }
 
     private static CompletableFuture<JsonObject> request(String method, String url, JsonObject body) {
