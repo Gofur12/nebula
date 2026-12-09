@@ -23,44 +23,7 @@ public class Config {
    public int menuTime = 0;
    public int menuCam = 0;
    public boolean menuOwnBg = false;
-   public int sky = -1;
-   public int lastSky = -1;
-   public float skyStrength = 0.8F;
-   public float weatherAmount = 1.0F;
-   public boolean realWeather = true;
-   public boolean hideClouds = true;
-   public String cloudsBefore = "";
-   public boolean skyDay = true;
-   public boolean skyImage = false;
-   public boolean snow = false;
-   public String skyImageFile = "";
-   public boolean fxDayNight = false;
-   public boolean fxConstellations = true;
-   public boolean fxSkyMusic = true;
-   public float skySpeed = 1.0F;
-   public int skyPalette = -1;
-   public int hat = 0;
-   public boolean hatGlow = true;
-   public int crosshair = 0;
-   public int trail = 0;
-   public boolean aura = false;
-   public int deathFx = 1;
-   public boolean deathOthers = false;
    public boolean beatGlow = false;
-   public boolean skyShuffle = false;
-   public float skyPattern = 1.0F;
-   public float skyLively = 0.6F;
-   public float skyBreath = 1.0F;
-   public int customTop = 656920;
-   public int customHorizon = 2758216;
-   public int customAurora1 = 10719743;
-   public int customAurora2 = 16777215;
-   public int customWeather = 2;
-   public boolean customAurora = true;
-   public boolean customStars = true;
-   public boolean customMoon = false;
-   public boolean customShooting = true;
-   public boolean lyricsSky = true;
    public boolean lyricsIsland = true;
    public boolean lyricsFollow = true;
    public int lyricsStyle = 0;
@@ -90,11 +53,7 @@ public class Config {
    public String boostBefore = "";
    public boolean autoPerf = true;
    public int targetFps = 0;
-   public boolean fxWeather = true;
-   public boolean fxAurora = true;
-   public boolean fxStars = true;
    public boolean fxBeams = true;
-   public boolean fxSkyColor = true;
    public int profile = 0;
    public boolean demoLyrics = false;
    public String spotifyClientId = "";
@@ -103,7 +62,6 @@ public class Config {
    public int styleVersion = 0;
 
    public void clamp() {
-      this.deathFx = Math.max(0, Math.min(6, this.deathFx));
       if (this.styleVersion < 2 && this.spotifyClientId != null && !this.spotifyClientId.isBlank()) {
          this.spotifyMode = 1;
       }
@@ -113,8 +71,6 @@ public class Config {
       }
 
       if (this.styleVersion < 7) {
-         this.fxDayNight = false;
-         this.skyDay = true;
       }
 
       if (this.styleVersion < 8) {
@@ -132,8 +88,6 @@ public class Config {
       int fonts = Gfx.FONT_IDS.length;
       this.uiFont = Math.max(0, Math.min(fonts, this.uiFont));
       this.lyricsFont = Math.max(0, Math.min(fonts - 1, this.lyricsFont));
-      this.skyStrength = Math.max(0.1F, Math.min(1.0F, this.skyStrength));
-      this.weatherAmount = Math.max(0.0F, Math.min(2.0F, this.weatherAmount));
       this.lyricsSize = Math.max(0.6F, Math.min(4.0F, this.lyricsSize));
       this.lyricsOpacity = Math.max(0.2F, Math.min(1.0F, this.lyricsOpacity));
       this.lyricsGlowStrength = Math.max(0.2F, Math.min(2.5F, this.lyricsGlowStrength));
@@ -143,18 +97,10 @@ public class Config {
          this.targetFps = Math.max(30, Math.min(240, this.targetFps));
       }
 
-      this.skySpeed = Math.max(0.25F, Math.min(2.0F, this.skySpeed));
-      this.skyPattern = Math.max(0.2F, Math.min(1.5F, this.skyPattern));
-      this.skyLively = Math.max(0.0F, Math.min(1.0F, this.skyLively));
-      this.skyBreath = Math.max(0.0F, Math.min(2.0F, this.skyBreath));
       this.lyricsOffsetMs = Math.max(-5000, Math.min(5000, this.lyricsOffsetMs));
       this.lyricsStyle = Math.floorMod(this.lyricsStyle, 2);
       if (this.spotifyClientId == null) {
          this.spotifyClientId = "";
-      }
-
-      if (this.cloudsBefore == null) {
-         this.cloudsBefore = "";
       }
 
       if (this.boostBefore == null) {

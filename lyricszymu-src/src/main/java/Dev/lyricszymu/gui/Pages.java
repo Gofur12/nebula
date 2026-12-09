@@ -44,13 +44,11 @@ import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.util.Util;
 
 final class Pages {
-   private static int skyPage;
    private static final int[] DARK;
    private static final int[] BRIGHT;
    private static final int[] PLAIN_PALETTE;
    private static final int[] SKY_PALETTE;
    private static final int[] AURORA_PALETTE;
-   private static int cosSlot;
    private static String pasteStatus;
    private static final int[] TARGETS;
    private static int cachedPerfFps = -1;
@@ -72,8 +70,6 @@ final class Pages {
    private static int cachedReGlassPreviewRimPct = -1;
    private static boolean cachedReGlassPreviewSync;
    private static String cachedReGlassPreviewMeta = "";
-   private static String zymuKeyNotice = "";
-   private static boolean zymuKeyNoticeErr;
    private static final String[] STYLE_KEYS = new String[]{
       "lyricszymu.style.sky",
       "lyricszymu.style.floating",
@@ -1458,22 +1454,6 @@ final class Pages {
       var0.add(new Ui.Section("lyricszymu.section.perf_effects"));
       var0.add(
          new Ui.Card()
-            .add(new Ui.Toggle("lyricszymu.perf.sky_color", null, () -> sc().fxSkyColor, var0x -> {
-               c().fxSkyColor = var0x;
-               sc().fxSkyColor = var0x;
-            }))
-            .add(new Ui.Toggle("lyricszymu.perf.weather", null, () -> sc().fxWeather, var0x -> {
-               c().fxWeather = var0x;
-               sc().fxWeather = var0x;
-            }))
-            .add(new Ui.Toggle("lyricszymu.perf.aurora", null, () -> sc().fxAurora, var0x -> {
-               c().fxAurora = var0x;
-               sc().fxAurora = var0x;
-            }))
-            .add(new Ui.Toggle("lyricszymu.perf.stars", null, () -> sc().fxStars, var0x -> {
-               c().fxStars = var0x;
-               sc().fxStars = var0x;
-            }))
             .add(new Ui.Toggle("lyricszymu.perf.glow", "lyricszymu.perf.glow.desc", () -> c().glow, var0x -> c().glow = var0x))
             .add(new Ui.Button("lyricszymu.perf.all_off", null, () -> Ui.tr("lyricszymu.button.apply"), null, false, () -> {
                Profiles.setAll(c(), false);

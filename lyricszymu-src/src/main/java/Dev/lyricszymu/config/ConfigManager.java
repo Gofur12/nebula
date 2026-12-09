@@ -1,7 +1,6 @@
 package Dev.lyricszymu.config;
 
 import Dev.lyricszymu.LyricsZymu;
-import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.gui.theme.UiTheme;
 import com.google.gson.Gson;
@@ -497,11 +496,6 @@ public final class ConfigManager {
          var0.remove(var2);
       }
 
-      try {
-         var0.add("_sky", new Gson().toJsonTree(Core.cfg()));
-      } catch (Throwable var3) {
-      }
-
       return new Gson().toJson(var0);
    }
 
@@ -570,11 +564,6 @@ public final class ConfigManager {
    public static void applySnapshot(String var0) {
       try {
          JsonObject var1 = JsonParser.parseString(var0).getAsJsonObject();
-         JsonElement var2 = var1.remove("_sky");
-         if (var2 != null && var2.isJsonObject()) {
-            Core.applyJson(var2.getAsJsonObject());
-         }
-
          LZConfig var3 = (LZConfig)GSON.fromJson(flatten(var1), LZConfig.class);
          var3.profiles = config.profiles;
          ensureDefaults(var3);
