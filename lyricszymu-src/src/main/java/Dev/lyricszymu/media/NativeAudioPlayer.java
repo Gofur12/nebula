@@ -3045,7 +3045,7 @@ public final class NativeAudioPlayer {
          long var66 = 0L;
 
          try {
-            NativeAudioPlayer.StreamFile var73;
+            NativeAudioPlayer.StreamFile var73 = null;
             try (BufferedOutputStream var67 = new BufferedOutputStream(Files.newOutputStream(var63), 16384)) {
                byte[] var69 = new byte[8192];
 
@@ -3568,16 +3568,14 @@ public final class NativeAudioPlayer {
                }
 
                var5.closeFrame();
-               continue;
-
-               byte[] var10 = var7.toByteArray();
-               if (var10.length < 4) {
-                  throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
-               }
-
-               var11 = new NativeAudioPlayer.PcmAudio(var10, var2, var3);
-               break;
             }
+
+            byte[] var10 = var7.toByteArray();
+            if (var10.length < 4) {
+               throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
+            }
+
+            var11 = new NativeAudioPlayer.PcmAudio(var10, var2, var3);
          } finally {
             try {
                var5.close();
