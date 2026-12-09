@@ -186,31 +186,51 @@ public final class YoutubeStreamResolver {
 
     private static String postPlayer(String json, String userAgent, String clientId,
                                      String clientVersion, String visitorData) throws Exception {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) URI.create(PLAYER_ENDPOINT).toURL().openConnection();
-            connection.setConnectTimeout(4500);
-            connection.setReadTimeout(7000);
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            connection.setRequestProperty("User-Agent", userAgent);
-            connection.setRequestProperty("Origin", "https://www.youtube.com");
-            connection.setRequestProperty("Referer", "https://www.youtube.com/");
-            connection.setRequestProperty("X-YouTube-Client-Name", clientId);
-            connection.setRequestProperty("X-YouTube-Client-Version", clientVersion);
-            if (!visitorData.isBlank()) connection.setRequestProperty("X-Goog-Visitor-Id", visitorData);
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(json.getBytes(StandardCharsets.UTF_8));
+        Exception lastError = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) URI.create(PLAYER_ENDPOINT).toURL().openConnection();
+                connection.setConnectTimeout(4500);
+                connection.setReadTimeout(7000);
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setRequestProperty("User-Agent", userAgent);
+                connection.setRequestProperty("Origin", "https://www.youtube.com");
+                connection.setRequestProperty("Referer", "https://www.youtube.com/");
+                connection.setRequestProperty("X-YouTube-Client-Name", clientId);
+                connection.setRequestProperty("X-YouTube-Client-Version", clientVersion);
+                if (!visitorData.isBlank()) connection.setRequestProperty("X-Goog-Visitor-Id", visitorData);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(json.getBytes(StandardCharsets.UTF_8));
+                }
+                int status = connection.getResponseCode();
+                boolean transientFailure = status == 429 || status == 500 || status == 502
+                        || status == 503 || status == 504;
+                if (transientFailure && attempt == 0) {
+                    Thread.sleep(350L);
+                    continue;
+                }
+                if (status < 200 || status >= 300) return "";
+                try (InputStream input = connection.getInputStream()) {
+                    return new String(input.readNBytes(2_500_000), StandardCharsets.UTF_8);
+                }
+            } catch (Exception error) {
+                lastError = error;
+                if (attempt > 0) throw error;
+                try {
+                    Thread.sleep(350L);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw interrupted;
+                }
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-            int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) return "";
-            try (InputStream input = connection.getInputStream()) {
-                return new String(input.readNBytes(2_500_000), StandardCharsets.UTF_8);
-            }
-        } finally {
-            if (connection != null) connection.disconnect();
         }
+        if (lastError != null) throw lastError;
+        return "";
     }
 
     private static boolean probe(String url, String userAgent) {
