@@ -1237,10 +1237,10 @@ public class PlayerScreen extends Screen {
    }
 
    private List<NativeAudioPlayer.NativeTrack> filteredHubTracks(NativeMusicHub.Channel var1) {
-      List var2 = NativeMusicHub.tracks(var1);
+      List<NativeAudioPlayer.NativeTrack> var2 = NativeMusicHub.tracks(var1);
       if (this.hubGenreIdx > 0 && !var2.isEmpty()) {
          String var3 = this.currentFilterChip(this.hubGenreIdx);
-         ArrayList var4 = new ArrayList();
+         ArrayList<NativeAudioPlayer.NativeTrack> var4 = new ArrayList<>();
 
          for (NativeAudioPlayer.NativeTrack var6 : var2) {
             if (var6 != null && TitleCleaner.matchesGenreFilter(var6.genre, var3)) {
@@ -1260,10 +1260,10 @@ public class PlayerScreen extends Screen {
    }
 
    private List<SpotifyWeb.Item> filteredSpotifySubItems() {
-      List var1 = SpotifyWeb.items();
+      List<SpotifyWeb.Item> var1 = SpotifyWeb.items();
       if (this.spotifySubGenreIdx > 0 && !var1.isEmpty()) {
          String var2 = this.currentFilterChip(this.spotifySubGenreIdx);
-         ArrayList var3 = new ArrayList();
+         ArrayList<SpotifyWeb.Item> var3 = new ArrayList<>();
 
          for (SpotifyWeb.Item var5 : var1) {
             if (var5 != null && TitleCleaner.matchesGenreFilter(var5.genre, var2)) {
