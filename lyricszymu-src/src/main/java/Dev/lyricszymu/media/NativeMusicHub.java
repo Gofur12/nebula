@@ -1189,7 +1189,7 @@ public final class NativeMusicHub {
    }
 
    private static List<NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogMore(NativeMusicHub.SearchSession var0, int var1) {
-      ArrayList var2 = new ArrayList();
+      ArrayList<NativeAudioPlayer.NativeTrack> var2 = new ArrayList<>();
       int var3 = Math.min(100, var0.totalCollected + var1);
 
       while (!var0.spotifyOverflow.isEmpty() && var0.totalCollected < var3 && var0.totalCollected < 100) {
@@ -2765,8 +2765,8 @@ public final class NativeMusicHub {
          }
 
          long var8 = var2 != null ? var2.durationMs : 0L;
-         ArrayList var10 = new ArrayList();
-         ArrayList var11 = new ArrayList();
+         ArrayList<JsonObject> var10 = new ArrayList<>();
+         ArrayList<Integer> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var7.getAsJsonArray("collection")) {
             if (var13.isJsonObject()) {
@@ -3521,9 +3521,9 @@ public final class NativeMusicHub {
    }
 
    private static List<NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
-      ArrayList var1 = new ArrayList();
+      ArrayList<NativeAudioPlayer.NativeTrack> var1 = new ArrayList<>();
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT).trim();
-      LinkedHashSet var3 = new LinkedHashSet();
+      LinkedHashSet<Path> var3 = new LinkedHashSet<>();
 
       for (Path var5 : localMusicDirs()) {
          if (var1.size() >= 300) {
@@ -3532,7 +3532,7 @@ public final class NativeMusicHub {
 
          try {
             if (Files.isDirectory(var5)) {
-               Stream var6 = Files.walk(var5, 3);
+               Stream<Path> var6 = Files.walk(var5, 3);
 
                try {
                   var6.filter(var0x -> Files.isRegularFile(var0x)).forEach(var3x -> addLocalFile(var1, var3, var2, var3x));
