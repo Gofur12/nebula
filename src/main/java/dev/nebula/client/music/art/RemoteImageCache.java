@@ -85,42 +85,60 @@ public final class RemoteImageCache implements AutoCloseable {
     }
 
     private ImageData download(String url) {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) URI.create(url).toURL().openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(7000);
-            connection.setInstanceFollowRedirects(true);
-            connection.setRequestProperty("Accept", "image/avif,image/webp,image/png,image/jpeg,image/*;q=0.8");
-            connection.setRequestProperty("User-Agent", "NebulaClient/1.0");
-            int status = connection.getResponseCode();
-            if (status < 200 || status >= 300) return ImageData.empty();
+        String currentUrl = url;
+        for (int redirect = 0; redirect <= 3; redirect++) {
+            HttpURLConnection connection = null;
+            try {
+                // Do not let HttpURLConnection silently follow an HTTPS image URL to HTTP.
+                // Some CDN redirects are legitimate, but every hop must remain HTTPS.
+                if (!isHttpsUrl(currentUrl)) return ImageData.empty();
+                connection = (HttpURLConnection) URI.create(currentUrl).toURL().openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(7000);
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestProperty("Accept", "image/png,image/jpeg,image/*;q=0.8");
+                connection.setRequestProperty("User-Agent", "NebulaClient/1.0");
+                int status = connection.getResponseCode();
 
-            String contentType = connection.getContentType();
-            if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT).startsWith("image/")) {
-                return ImageData.empty();
-            }
-            int declaredLength = connection.getContentLength();
-            if (declaredLength > MAX_IMAGE_BYTES) return ImageData.empty();
-
-            try (InputStream input = connection.getInputStream();
-                 ByteArrayOutputStream output = new ByteArrayOutputStream(
-                         declaredLength > 0 ? declaredLength : 16 * 1024)) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    output.write(buffer, 0, count);
-                    if (output.size() > MAX_IMAGE_BYTES) return ImageData.empty();
+                if (status >= 300 && status < 400) {
+                    String location = connection.getHeaderField("Location");
+                    if (location == null || location.isBlank() || redirect == 3) {
+                        return ImageData.empty();
+                    }
+                    URI next = URI.create(currentUrl).resolve(location);
+                    currentUrl = next.toString();
+                    continue;
                 }
-                byte[] bytes = output.toByteArray();
-                return bytes.length == 0 ? ImageData.empty() : new ImageData(bytes, contentType);
+                if (status < 200 || status >= 300) return ImageData.empty();
+
+                String contentType = connection.getContentType();
+                if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT)
+                        .startsWith("image/")) {
+                    return ImageData.empty();
+                }
+                int declaredLength = connection.getContentLength();
+                if (declaredLength > MAX_IMAGE_BYTES) return ImageData.empty();
+
+                try (InputStream input = connection.getInputStream();
+                     ByteArrayOutputStream output = new ByteArrayOutputStream(
+                             declaredLength > 0 ? declaredLength : 16 * 1024)) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, count);
+                        if (output.size() > MAX_IMAGE_BYTES) return ImageData.empty();
+                    }
+                    byte[] bytes = output.toByteArray();
+                    return bytes.length == 0 ? ImageData.empty() : new ImageData(bytes, contentType);
+                }
+            } catch (Exception ignored) {
+                return ImageData.empty();
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-        } catch (Exception ignored) {
-            return ImageData.empty();
-        } finally {
-            if (connection != null) connection.disconnect();
         }
+        return ImageData.empty();
     }
 
     private static boolean isHttpsUrl(String value) {
