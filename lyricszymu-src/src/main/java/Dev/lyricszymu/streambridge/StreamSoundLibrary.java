@@ -63,7 +63,7 @@ public final class StreamSoundLibrary {
 
       for (Path var2 : candidateFolders()) {
          if (var2 != null && Files.isDirectory(var2)) {
-            try (Stream var3 = Files.list(var2)) {
+            try (Stream<Path> var3 = Files.list(var2)) {
                var3.filter(var0x -> Files.isRegularFile(var0x))
                   .filter(var0x -> isSupportedAudioFile(var0x.getFileName().toString()))
                   .sorted((var0x, var1) -> var0x.getFileName().toString().compareToIgnoreCase(var1.getFileName().toString()))
@@ -96,7 +96,7 @@ public final class StreamSoundLibrary {
                if (var3 != null && Files.isRegularFile(var3)) {
                   return var3;
                } else {
-                  for (Entry var5 : var2.entrySet()) {
+                  for (Entry var5 : (Set<Entry>)(Set)var2.entrySet()) {
                      if (((String)var5.getKey()).equalsIgnoreCase(var1) && Files.isRegularFile((Path)var5.getValue())) {
                         return (Path)var5.getValue();
                      }
