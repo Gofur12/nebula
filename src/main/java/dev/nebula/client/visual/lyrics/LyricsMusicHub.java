@@ -76,7 +76,7 @@ public final class LyricsMusicHub {
                 JsonObject body = new JsonObject();
                 body.add("context", context);
                 body.addProperty("query", query);
-                body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
+                // Keep the search unfiltered so YouTube Music renderer changes do not hide valid tracks.
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
@@ -196,7 +196,7 @@ public final class LyricsMusicHub {
         if (element == null || depth > 48 || out.size() >= 100) return;
         if (element.isJsonObject()) {
             JsonObject object = element.getAsJsonObject();
-            if (object.has("flexColumns") && (object.has("playlistItemData") || object.has("navigationEndpoint")))
+            if (object.has("flexColumns") && object.get("flexColumns").isJsonArray())
                 out.add(object);
             for (var entry : object.entrySet()) collectMusicRenderers(entry.getValue(), out, depth + 1);
         } else if (element.isJsonArray()) {
