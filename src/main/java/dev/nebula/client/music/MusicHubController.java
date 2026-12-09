@@ -37,6 +37,11 @@ public final class MusicHubController implements AutoCloseable {
     private final AtomicLong spotifySearchGeneration = new AtomicLong();
     private final AtomicLong lyricsRequestGeneration = new AtomicLong();
     private final AtomicLong spotifyPlaybackGeneration = new AtomicLong();
+    private final java.util.concurrent.atomic.AtomicBoolean spotifyPlaybackRequestInFlight =
+            new java.util.concurrent.atomic.AtomicBoolean();
+    private static final long SPOTIFY_POLL_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+    private static final long SPOTIFY_RETRY_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+    private volatile long nextSpotifyPollNanos;
     private volatile String lyricsTrackKey = "";
 
     private volatile Snapshot snapshot = Snapshot.empty();
@@ -313,6 +318,7 @@ public final class MusicHubController implements AutoCloseable {
     public void logoutSpotify() {
         spotifySession.logout();
         spotifyPlaybackGeneration.incrementAndGet();
+        nextSpotifyPollNanos = 0L;
         playbackClock.clear();
         invalidateLyrics();
         publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
@@ -343,13 +349,42 @@ public final class MusicHubController implements AutoCloseable {
         });
     }
 
+    /**
+     * Called from the existing client END tick. Polling is throttled and never blocks rendering;
+     * periodic and manual refreshes share one in-flight request gate.
+     */
+    public void tick() {
+        if (closed || !spotifySession.connected()) {
+            nextSpotifyPollNanos = 0L;
+            return;
+        }
+        long now = System.nanoTime();
+        if (now - nextSpotifyPollNanos >= 0L && !spotifyPlaybackRequestInFlight.get()) {
+            refreshSpotifyPlayback();
+        }
+    }
+
     public CompletableFuture<SpotifyApiClient.ApiResult<SpotifyApiClient.Playback>>
     refreshSpotifyPlayback() {
-        if (!spotifySession.connected()) return CompletableFuture.completedFuture(
+        if (closed || !spotifySession.connected()) return CompletableFuture.completedFuture(
                 SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        if (!spotifyPlaybackRequestInFlight.compareAndSet(false, true)) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify playback refresh is already in progress."));
+        }
         long generation = spotifyPlaybackGeneration.incrementAndGet();
-        return spotify.currentPlayback().thenApply(result -> {
-            // A slow earlier poll must never overwrite a newer playback sample.
+        nextSpotifyPollNanos = System.nanoTime() + SPOTIFY_POLL_INTERVAL_NANOS;
+        final CompletableFuture<SpotifyApiClient.ApiResult<SpotifyApiClient.Playback>> request;
+        try {
+            request = spotify.currentPlayback();
+        } catch (RuntimeException failure) {
+            spotifyPlaybackRequestInFlight.set(false);
+            nextSpotifyPollNanos = System.nanoTime() + SPOTIFY_RETRY_INTERVAL_NANOS;
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure(safeMessage(failure)));
+        }
+        return request.thenApply(result -> {
+            // Ignore responses that arrive after logout or controller shutdown.
             if (closed || spotifyPlaybackGeneration.get() != generation) return result;
             if (result.success() && result.value() != null
                     && result.value().track() != null) {
@@ -362,11 +397,15 @@ public final class MusicHubController implements AutoCloseable {
                     MusicTextureCache.request(track.coverUrl());
                 }
             } else {
-                // Keep the last authoritative sample during transient failures. The monotonic
-                // clock continues interpolating instead of snapping lyrics/progress to zero.
+                // Preserve the last authoritative sample through transient provider failures.
                 publish(old -> old.withSpotifyPlayback(old.spotifyPlayback(), result.error()));
             }
             return result;
+        }).whenComplete((result, failure) -> {
+            spotifyPlaybackRequestInFlight.set(false);
+            if (failure != null || result == null || !result.success()) {
+                nextSpotifyPollNanos = System.nanoTime() + SPOTIFY_RETRY_INTERVAL_NANOS;
+            }
         });
     }
 
@@ -567,6 +606,7 @@ public final class MusicHubController implements AutoCloseable {
             closed = true;
         }
         spotifyPlaybackGeneration.incrementAndGet();
+        nextSpotifyPollNanos = 0L;
         playbackClock.clear();
         youtubeSearch.close();
         spotify.close();

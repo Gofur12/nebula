@@ -51,6 +51,7 @@ public final class NebulaClient implements ClientModInitializer {
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            dev.nebula.client.music.MusicHubController.get().tick();
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
