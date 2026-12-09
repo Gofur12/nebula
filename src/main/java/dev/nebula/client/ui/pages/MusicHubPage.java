@@ -232,7 +232,9 @@ public final class MusicHubPage {
     private static void styles(Ui ui, MusicHubController hub, int x, int y, int w, int h) {
         LyricsStyleSettings current = hub.lyricsStyle();
         ui.text("Lyrics visual style", x + 6, y + 3, Ui.TEXT);
-        int cy = y + 22;
+        int scrollTop = y + 20;
+        int scrollHeight = Math.max(1, h - 20);
+        int cy = ui.beginScroll("scroll:music:styles", x, scrollTop, w, scrollHeight);
         int gap = 4;
         int colW = Math.max(40, (w - 18) / 2);
         LyricsStyleSettings.Style[] styles = LyricsStyleSettings.Style.values();
@@ -318,7 +320,9 @@ public final class MusicHubPage {
                 speed / 10f, scale / 100f, current.position(), current.animated(),
                 current.extraEffects(), current.activeColor(), current.inactiveColor(), current.accentColor());
         hub.setLyricsStyle(current);
-        ui.text("Active: " + current.style().sourceName(), x + 6, y + h - 15, Ui.DIM);
+        cy += 24;
+        ui.text("Active: " + current.style().sourceName(), x + 6, cy, Ui.DIM);
+        ui.endScroll("scroll:music:styles", x, scrollTop, w, scrollHeight, cy + 20);
     }
 
     private static LyricsStyleSettings copyStyle(LyricsStyleSettings base,
