@@ -35,6 +35,14 @@ public final class LyricsMusicHub {
     private static volatile String continuationToken = "";
     private static volatile String activeQuery = "";
     private static String pendingQuery = "";
+    private static final String[] STRICT_ALT_KEYWORDS = {
+            "dj", "remix", "rmx", "flip", "remake", "re make", "extended", "live", "cover",
+            "nightcore", "slowed", "sped up", "speed up", "acoustic", "akustik", "karaoke",
+            "16-bit", "16 bit", "16bit", "instrumental", "instrumen"
+    };
+    private static final java.util.regex.Pattern LONG_OR_INSTRUMENTAL_QUERY = java.util.regex.Pattern.compile(
+            "(?i)(instrumen|instrumental|bgm|backsound|back\\s*sound|relax|study|sleep|meditat|lofi|lo-fi|ambient|soundtrack|\\bost\\b|orchestra|piano|guitar|violin|sax|cello|flute|gamelan|angklung|acoustic|classical|jazz|cafe|rain|white\\s*noise|nature|healing|yoga|focus|nonstop|compilation|medley|karaoke|minus\\s*one|\\bhour\\b|\\bhours\\b|\\bjam\\b|extended|\\b\\d+\\s*(h|hr|hrs|hour|hours|j|jam|menit)\\b)"
+    );
 
     private LyricsMusicHub() { }
 
@@ -92,6 +100,7 @@ public final class LyricsMusicHub {
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
                 nextToken = extractContinuationToken(response);
+                parsed = filterCatalogResults(query, parsed);
                 if (parsed.isEmpty()) {
                     JsonObject webClient = new JsonObject();
                     webClient.addProperty("clientName", "WEB");
@@ -108,6 +117,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(webResponse));
                     nextToken = extractContinuationToken(webResponse);
+                    parsed = filterCatalogResults(query, parsed);
                 }
                 if (parsed.isEmpty()) {
                     JsonObject androidClient = new JsonObject();
@@ -125,6 +135,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(androidResponse));
                     nextToken = extractContinuationToken(androidResponse);
+                    parsed = filterCatalogResults(query, parsed);
                 }
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
                         : parsed.size() + " results · YouTube catalog";
@@ -237,7 +248,7 @@ public final class LyricsMusicHub {
                 body.add("context", context);
                 body.addProperty("continuation", token);
                 String response = postSearch(body.toString());
-                next = parseYoutubeMusic(response);
+                next = filterCatalogResults(query, parseYoutubeMusic(response));
                 nextToken = extractContinuationToken(response);
                 if (next.isEmpty()) {
                     JsonObject webClient = new JsonObject();
@@ -252,7 +263,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "https://www.youtube.com");
-                    next = parseYoutubeWeb(webResponse);
+                    next = filterCatalogResults(query, parseYoutubeWeb(webResponse));
                     nextToken = extractContinuationToken(webResponse);
                 }
             } catch (Exception error) {
@@ -279,6 +290,60 @@ public final class LyricsMusicHub {
                 else status = "Showing " + merged.size() + " results · YouTube catalog";
             }
         });
+    }
+
+    /** Ported from LyricsZymu NativeMusicHub: reject unrequested alternate versions. */
+    private static List<CatalogTrack> filterCatalogResults(String query, List<CatalogTrack> input) {
+        if (input == null || input.isEmpty()) return List.of();
+        long maxDuration = LONG_OR_INSTRUMENTAL_QUERY.matcher(query == null ? "" : query).find()
+                ? 14_400_000L : 900_000L;
+        ArrayList<CatalogTrack> accepted = new ArrayList<>(input.size());
+        for (CatalogTrack track : input) {
+            if (track == null || track.title().isBlank()) continue;
+            if (track.durationMs() > 0L && track.durationMs() > maxDuration) continue;
+            if (hasUnrequestedAlternate(query, track.title(), track.artist())) continue;
+            accepted.add(track);
+        }
+        return List.copyOf(accepted);
+    }
+
+    private static boolean hasUnrequestedAlternate(String query, String title, String artist) {
+        String wanted = normalizeKeywordText(query);
+        String candidateTitle = normalizeKeywordText(title);
+        String candidateArtist = normalizeKeywordText(artist);
+        for (String keyword : STRICT_ALT_KEYWORDS) {
+            boolean inTitle = containsKeywordToken(candidateTitle, keyword);
+            boolean inArtist = !keyword.equals("live") && !keyword.equals("cover")
+                    && !keyword.equals("dj") && containsKeywordToken(candidateArtist, keyword);
+            if ((inTitle || inArtist) && !matchesKeywordFamily(wanted, keyword)) return true;
+        }
+        return false;
+    }
+
+    private static boolean matchesKeywordFamily(String query, String keyword) {
+        return switch (keyword) {
+            case "remix", "rmx" -> containsKeywordToken(query, "remix") || containsKeywordToken(query, "rmx");
+            case "sped up", "speed up" -> containsKeywordToken(query, "sped up") || containsKeywordToken(query, "speed up");
+            case "remake", "re make" -> containsKeywordToken(query, "remake") || containsKeywordToken(query, "re make");
+            case "acoustic", "akustik" -> containsKeywordToken(query, "acoustic") || containsKeywordToken(query, "akustik");
+            case "16-bit", "16 bit", "16bit" -> containsKeywordToken(query, "16-bit")
+                    || containsKeywordToken(query, "16 bit") || containsKeywordToken(query, "16bit");
+            case "instrumental", "instrumen" -> containsKeywordToken(query, "instrumental")
+                    || containsKeywordToken(query, "instrumen");
+            default -> containsKeywordToken(query, keyword);
+        };
+    }
+
+    private static String normalizeKeywordText(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT)
+                .replaceAll("[-_/]+", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    private static boolean containsKeywordToken(String value, String keyword) {
+        if (value == null || value.isEmpty() || keyword == null || keyword.isEmpty()) return false;
+        String haystack = " " + value + " ";
+        String needle = " " + normalizeKeywordText(keyword) + " ";
+        return haystack.contains(needle);
     }
 
     private static String extractContinuationToken(String json) {
