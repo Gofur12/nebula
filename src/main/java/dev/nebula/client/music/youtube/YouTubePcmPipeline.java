@@ -89,10 +89,15 @@ public final class YouTubePcmPipeline implements AutoCloseable {
                     stream.input(), () -> !isCurrent(token), (pcm, sampleRate, channels) -> {
                         PcmChunk chunk = new PcmChunk(token, pcm, sampleRate, channels);
                         while (isCurrent(token)) {
-                            if (pcmQueue.offer(chunk, QUEUE_OFFER_TIMEOUT_MS,
-                                    TimeUnit.MILLISECONDS)) {
+                            if (pcmQueue.offer(chunk)) {
                                 updateDecoded(token, pcm.length);
                                 return;
+                            }
+                            try {
+                                Thread.sleep(QUEUE_OFFER_TIMEOUT_MS);
+                            } catch (InterruptedException interrupted) {
+                                Thread.currentThread().interrupt();
+                                throw new IOException("YouTube PCM delivery was interrupted.", interrupted);
                             }
                         }
                         throw new IOException("YouTube PCM decode was cancelled.");
@@ -102,9 +107,6 @@ public final class YouTubePcmPipeline implements AutoCloseable {
                         old.streamBytes(), old.decodedBytes(), result.sampleRate(),
                         result.channels()));
             }
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            fail(token, "YouTube audio decoding was interrupted.");
         } catch (Exception failure) {
             if (isCurrent(token)) fail(token, safeMessage(failure));
         } finally {
