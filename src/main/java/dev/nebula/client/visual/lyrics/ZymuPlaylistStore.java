@@ -125,6 +125,15 @@ public final class ZymuPlaylistStore {
         return true;
     }
 
+    /** Updates the genre label for a saved playlist, matching LyricsZymu's genre picker. */
+    public synchronized boolean setPlaylistGenre(String playlistId, String genre) {
+        Playlist playlist = find(playlistId);
+        if (playlist == null || genre == null || genre.isBlank()) return false;
+        playlist.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(genre);
+        save();
+        return true;
+    }
+
     public synchronized boolean rename(String playlistId, String name) {
         Playlist playlist = find(playlistId);
         if (playlist == null || name == null || name.isBlank()) return false;
