@@ -1,9 +1,0 @@
-.gradle/
-build/
-decompile/.gradle/
-decompile/build/
-vineflower.jar
-decompiled/
-run/
-.idea/
-*.iml
