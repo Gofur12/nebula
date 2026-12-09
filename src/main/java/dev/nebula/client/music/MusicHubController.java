@@ -188,6 +188,34 @@ public final class MusicHubController implements AutoCloseable {
                                 ? spotifySession.lastError() : safeMessage(failure))));
     }
 
+    /** Fetches the authenticated Spotify profile; no account is fabricated while disconnected. */
+    public CompletableFuture<SpotifyApiClient.ApiResult<SpotifyOAuthSession.Account>>
+    fetchSpotifyAccount() {
+        if (closed || !spotifySession.connected()) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        return spotifySession.account();
+    }
+
+    /** Lists the user's currently available Spotify Connect playback devices. */
+    public CompletableFuture<SpotifyApiClient.ApiResult<List<SpotifyApiClient.Device>>>
+    spotifyDevices() {
+        if (closed || !spotifySession.connected()) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        return spotify.devices();
+    }
+
+    /** Explicitly disconnects the local Spotify session and clears published playback state. */
+    public void logoutSpotify() {
+        spotifySession.logout();
+        publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
+                .withSpotifyPlayback(null, "")
+                .withSpotifyResults(List.of(), false, ""));
+    }
+
     public CompletableFuture<SpotifyApiClient.ApiResult<List<SpotifyApiClient.Track>>>
     searchSpotify(String query) {
         if (closed) return CompletableFuture.completedFuture(
