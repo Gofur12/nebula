@@ -72,13 +72,13 @@ public final class ConfigManager {
       JsonObject var2 = new JsonObject();
       var2.addProperty("_info", "Lyrics Zymu - Re Glass Edition. Colors: #RRGGBB or \"auto\".");
       var2.add("configVersion", var1.remove("configVersion"));
-      HashSet var3 = new HashSet();
+      HashSet<String> var3 = new HashSet<>();
 
-      for (Entry var5 : GROUPS.entrySet()) {
+      for (Entry<String, String[]> var5 : GROUPS.entrySet()) {
          JsonObject var6 = new JsonObject();
 
          for (String var10 : (String[])var5.getValue()) {
-            Object var11 = var1.get(var10);
+            JsonElement var11 = var1.get(var10);
             if (var11 != null) {
                var3.add(var10);
                if (isColor(var10) && var11.isJsonPrimitive() && var11.getAsJsonPrimitive().isNumber()) {
