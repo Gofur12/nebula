@@ -81,13 +81,15 @@ public final class WorldLyricsWorldRenderer {
             Vec3 anchor = new Vec3(x, y, z);
             float worldScale = WORLD_TEXT_UNIT * settings.scale() * chunk.scale();
             long placementKey = (((long) chunk.text().hashCode()) << 32)
-                    ^ (chunk.ordinal() * 0x9E3779B9L);
+                    ^ (chunk.ordinal() * 0x9E3779B9L)
+                    ^ (Float.floatToIntBits(chunk.yawOffsetDegrees()) * 31L)
+                    ^ Float.floatToIntBits(chunk.pitchOffsetDegrees());
             anchor = WorldLyricsFloatingPlacement.resolve(client.level, cameraPos, anchor,
                     new Quaternionf(camera.rotation()), font.width(chunk.text()) * worldScale,
                     9.0f * worldScale, client.level.getGameTime(), placementKey);
             PoseStack pose = context.matrices();
             pose.pushPose();
-            pose.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
+            pose.translate(anchor.x - cameraPos.x, anchor.y - cameraPos.y, anchor.z - cameraPos.z);
             pose.mulPose(new Quaternionf(camera.rotation()));
             float scale = worldScale;
             pose.scale(-scale, -scale, scale);
