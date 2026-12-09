@@ -258,6 +258,30 @@ public final class MusicHubController implements AutoCloseable {
         return spotify.devices();
     }
 
+    /**
+     * Loads one Spotify playlist page for Music Hub browsing.
+     * Pass the returned nextUrl unchanged to load the following page; the API adapter
+     * validates its host before attaching the user's bearer token.
+     */
+    public CompletableFuture<SpotifyApiClient.ApiResult<SpotifyApiClient.PlaylistPage>>
+    loadSpotifyPlaylistItems(String playlistId, int limit, String nextUrl) {
+        if (closed || !spotifySession.connected()) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        return spotify.playlistItems(playlistId, limit, nextUrl);
+    }
+
+    /** Fetches the current user's playlists, including cover art and pagination URL. */
+    public CompletableFuture<SpotifyApiClient.ApiResult<List<SpotifyApiClient.Playlist>>>
+    loadSpotifyPlaylists(int limit, String nextUrl) {
+        if (closed || !spotifySession.connected()) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
+        }
+        return spotify.playlists(limit, nextUrl);
+    }
+
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
