@@ -1462,7 +1462,7 @@ public final class NativeMusicHub {
       } catch (Throwable var14) {
       }
 
-      ArrayList var11 = new ArrayList();
+      ArrayList<NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
       for (NativeAudioPlayer.NativeTrack var13 : var9) {
          if (isAllowedCatalogResult(var0.query, var13)) {
@@ -2423,7 +2423,7 @@ public final class NativeMusicHub {
          return null;
       } else {
          try {
-            ArrayList var13 = new ArrayList();
+            ArrayList<NativeMusicHub.Candidate> var13 = new ArrayList<>();
             long var11 = var2 != null ? var2.durationMs : 0L;
             String var10;
             if (var2 != null && var2.id != null && var2.id.startsWith("ne-") && !(var10 = var2.id.substring(3).trim()).isEmpty()) {
