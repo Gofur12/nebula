@@ -30,6 +30,7 @@ public final class AndroidYoutubePlayer {
     // 0 = off, 1 = repeat one, 2 = repeat all.
     private static volatile int repeatMode;
     private static volatile LyricsMusicHub.CatalogTrack currentTrack;
+    private static volatile String retryAttemptedVideoId = "";
 
     private AndroidYoutubePlayer() { }
 
@@ -286,6 +287,7 @@ public final class AndroidYoutubePlayer {
                                 playing = true;
                                 status = "Playing · YouTube Music";
                                 available = true;
+                                retryAttemptedVideoId = "";
                             }
                             return null;
                         }));
@@ -294,14 +296,27 @@ public final class AndroidYoutubePlayer {
                 Class<?> errorType = Class.forName("android.media.MediaPlayer$OnErrorListener");
                 Object errorListener = Proxy.newProxyInstance(errorType.getClassLoader(),
                         new Class<?>[]{errorType}, listener((proxy, method, args) -> {
+                            boolean retry = false;
                             synchronized (AndroidYoutubePlayer.class) {
                                 if (generation != GENERATION.get()) return true;
                                 playing = false;
                                 available = false;
                                 if (player == next) player = null;
-                                status = "Android audio error";
                                 release(next);
+                                String videoId = track.videoId();
+                                int what = args != null && args.length > 1 && args[1] instanceof Number n
+                                        ? n.intValue() : -1;
+                                int extra = args != null && args.length > 2 && args[2] instanceof Number n
+                                        ? n.intValue() : -1;
+                                retry = !videoId.equals(retryAttemptedVideoId);
+                                if (retry) {
+                                    retryAttemptedVideoId = videoId;
+                                    status = "Audio error · retrying YouTube stream once…";
+                                } else {
+                                    status = "Android audio error (" + what + "/" + extra + ")";
+                                }
                             }
+                            if (retry) play(track);
                             return true;
                         }));
                 type.getMethod("setOnErrorListener", errorType).invoke(next, errorListener);
