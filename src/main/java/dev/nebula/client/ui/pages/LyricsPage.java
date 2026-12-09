@@ -702,7 +702,12 @@ public final class LyricsPage {
             int navY = y + h - 19;
             if (ui.button("lyrics.ytmusic.page.prev", x + 2, navY, 56, 18, "Prev", false) && youtubePage > 0) youtubePage--;
             ui.text("Page " + (youtubePage + 1) + "/" + pageCount + " · " + results.size(), x + 64, navY + 5, Ui.DIM);
-            if (ui.button("lyrics.ytmusic.page.next", x + w - 58, navY, 56, 18, "Next", false) && youtubePage < pageCount - 1) youtubePage++;
+            String nextLabel = youtubePage < pageCount - 1 ? "Next" :
+                    (LyricsMusicHub.loadingMore() ? "Loading" : (LyricsMusicHub.hasMore() ? "Load +" : "End"));
+            if (ui.button("lyrics.ytmusic.page.next", x + w - 58, navY, 56, 18, nextLabel, false)) {
+                if (youtubePage < pageCount - 1) youtubePage++;
+                else if (LyricsMusicHub.hasMore() && !LyricsMusicHub.loadingMore()) LyricsMusicHub.loadMoreYoutube();
+            }
         }
         if (results.isEmpty() && !LyricsMusicHub.searching()) {
             ui.text("Hasil pencarian akan muncul di sini.", x + 2, listY + 5, Ui.DIM);
