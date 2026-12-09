@@ -129,6 +129,12 @@ final class Pages {
          case STYLE:
             style(var3, var1);
             break;
+         case SKY:
+            sky(var3, var1);
+            break;
+         case COSMETICS:
+            cosmetics(var3, var1);
+            break;
          case DISPLAY:
             display(var3, var1);
             break;
@@ -140,6 +146,9 @@ final class Pages {
             break;
          case EXTRA_HUD:
             extraHud(var3, var1);
+            break;
+         case STREAM:
+            stream(var3, var1);
             break;
          case ZYMU_KEY:
             zymuKey(var3, var1);
