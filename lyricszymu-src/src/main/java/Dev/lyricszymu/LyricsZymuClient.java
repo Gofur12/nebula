@@ -6,7 +6,6 @@ import Dev.lyricszymu.gui.ZymuMenuRenderer;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.render.ExtraHud;
-import Dev.lyricszymu.render.HelmetLayer;
 import Dev.lyricszymu.render.Hud;
 import Dev.lyricszymu.render.LivePing;
 import net.fabricmc.api.ClientModInitializer;
@@ -15,11 +14,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStarted;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.ClientStopping;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.world.InteractionResult;
 
 public class LyricsZymuClient implements ClientModInitializer {
@@ -42,11 +38,6 @@ public class LyricsZymuClient implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
       ClientTickEvents.END_CLIENT_TICK.register(LivePing::tick);
       ClientTickEvents.END_CLIENT_TICK.register(AutoPerf::tick);
-      LivingEntityFeatureRendererRegistrationCallback.EVENT.register((LivingEntityFeatureRendererRegistrationCallback)(var0, var1, var2, var3) -> {
-         if (var1 instanceof AvatarRenderer var4) {
-            registerLayers(var2, var4);
-         }
-      });
       AttackEntityCallback.EVENT.register((AttackEntityCallback)(var0, var1, var2, var3, var4) -> InteractionResult.PASS);
       ClientLifecycleEvents.CLIENT_STARTED.register((ClientStarted)var0 -> {
          MediaManager.get().start();
@@ -57,7 +48,4 @@ public class LyricsZymuClient implements ClientModInitializer {
       LyricsZymu.LOG.info("LyricsZymu {} ready", "v1.5");
    }
 
-   private static void registerLayers(RegistrationHelper var0, AvatarRenderer<?> var1) {
-      var0.register(new HelmetLayer(var1));
-   }
 }
