@@ -157,7 +157,7 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
                 status = "connected";
                 lastError = "";
             }
-            return LoginResult.success();
+            return LoginResult.successResult();
         } catch (Exception error) {
             return fail(error);
         }
@@ -399,7 +399,7 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
     private record HttpResult(int status, String body) { }
     public record Account(String id, String displayName, String email, String product, String country) { }
     public record LoginResult(boolean success, String error) {
-        static LoginResult success() { return new LoginResult(true, ""); }
+        static LoginResult successResult() { return new LoginResult(true, ""); }
         static LoginResult failure(String error) { return new LoginResult(false, error); }
     }
 }
