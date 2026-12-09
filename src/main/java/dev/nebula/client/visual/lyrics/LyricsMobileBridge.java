@@ -315,6 +315,11 @@ public final class LyricsMobileBridge implements AutoCloseable {
                         + ",\"hasTrack\":" + (track != null)
                         + ",\"title\":" + quote(track == null ? "" : track.title())
                         + ",\"artist\":" + quote(track == null ? "" : track.artist())
+                        + ",\"album\":" + quote(track == null ? "" : track.album())
+                        + ",\"source\":" + quote(track == null ? "" : track.source())
+                        + ",\"coverUrl\":" + quote(track == null ? "" : track.coverUrl())
+                        + ",\"durationMs\":" + (track == null ? 0L : track.durationMs())
+                        + ",\"positionMs\":" + (track == null ? 0L : track.positionNowMs())
                         + ",\"playing\":" + (track != null && track.playing()) + "}";
                 writeResponse(socket, 200, "application/json", response);
             }
@@ -361,13 +366,14 @@ public final class LyricsMobileBridge implements AutoCloseable {
         String artist = first(params, "artist", "artistName", "text");
         String album = first(params, "album", "albumName");
         String source = first(params, "source", "sourceApp", "app", "package");
+        String coverUrl = first(params, "coverUrl", "albumArt", "cover", "artwork");
         long duration = parseTime(first(params, "durationMs", "duration", "dur"));
         long position = parseTime(first(params, "positionMs", "pos", "currentTime"));
         String playingValue = first(params, "playing", "isPlaying").toLowerCase(Locale.ROOT);
         boolean playing = playingValue.isBlank() || !(playingValue.equals("false")
                 || playingValue.equals("0") || playingValue.equals("paused"));
         return new LyricsTrack(title, artist.isBlank() ? artistFromTitle(title) : artist,
-                album, source.isBlank() ? "mobile" : source, duration, position, System.nanoTime(), playing);
+                album, source.isBlank() ? "mobile" : source, duration, position, System.nanoTime(), playing, coverUrl);
     }
 
     private static String first(Map<String, String> values, String... keys) {
@@ -482,6 +488,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
             String artist = string(object, "artist", "artistName", "author");
             String album = string(object, "album", "albumName");
             String source = string(object, "source", "sourceApp", "app", "package");
+            String coverUrl = string(object, "albumArt", "coverUrl", "cover", "artwork");
             long duration = time(object, "durationMs", "duration");
             long position = time(object, "positionMs", "currentTime", "position");
             boolean playing = bool(object, "isPlaying", "playing", true);
@@ -491,7 +498,7 @@ public final class LyricsMobileBridge implements AutoCloseable {
             if (duration > 0L) position = Math.min(position, duration);
 
             return new LyricsTrack(title, artist.isBlank() ? artistFromTitle(title) : artist,
-                    album, source, duration, position, System.nanoTime(), playing);
+                    album, source, duration, position, System.nanoTime(), playing, coverUrl);
         } catch (RuntimeException ignored) {
             return null;
         }

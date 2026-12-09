@@ -845,22 +845,36 @@ public final class LyricsPage {
         ui.text("Android / aplikasi musik eksternal", x + 12, y + 33, Ui.TEXT);
         ui.text(ui.fit(track == null ? "Menunggu data pemutar HP…" : track.title(), w - 24), x + 12, y + 51, Ui.TEXT);
         ui.text(ui.fit(track == null ? "Bridge belum menerima lagu" : track.artist() + " · " + track.source(), w - 24), x + 12, y + 68, Ui.DIM);
-        ui.text(ui.fit(track == null ? "Atur sumber di config/nebulaclient/mobile_bridge.json" : (track.playing() ? "Playing" : "Paused"), w - 24), x + 12, y + 84, Ui.DIM);
+        String albumLabel = track == null ? "Atur sumber di config/nebulaclient/mobile_bridge.json"
+                : (track.album().isBlank() ? (track.playing() ? "Playing" : "Paused") : track.album());
+        ui.text(ui.fit(albumLabel, w - 24), x + 12, y + 84, Ui.DIM);
 
         int by = y + 112;
         int bw = Math.max(54, (w - 14) / 3);
         if (ui.button("lyrics.phone.prev", x + 2, by, bw, 23, "Previous", false)) bridge.previous();
         if (ui.button("lyrics.phone.play", x + 6 + bw, by, bw, 23, "Play / Pause", true)) bridge.playPause();
         if (ui.button("lyrics.phone.next", x + 10 + bw * 2, by, bw, 23, "Next", false)) bridge.next();
-        if (ui.button("lyrics.phone.repeat", x + 2, by + 29, Math.min(120, w - 4), 22, "Repeat " + bridge.repeatMode(), false)) {
+        if (track != null) {
+            String progress = formatTime(track.positionNowMs()) + (track.durationMs() > 0L ? " / " + formatTime(track.durationMs()) : "");
+            ui.text(ui.fit(progress, w - 12), x + 4, by + 30, Ui.DIM);
+            int seekW = Math.min(76, Math.max(54, (w - 12) / 2));
+            if (ui.button("lyrics.phone.seek.back", x + 2, by + 45, seekW, 20, "−10s", false)) {
+                bridge.seek(Math.max(0L, track.positionNowMs() - 10_000L));
+            }
+            if (ui.button("lyrics.phone.seek.forward", x + 8 + seekW, by + 45, seekW, 20, "+10s", false)) {
+                bridge.seek(track.durationMs() > 0L ? Math.min(track.durationMs(), track.positionNowMs() + 10_000L)
+                        : track.positionNowMs() + 10_000L);
+            }
+        }
+        if (ui.button("lyrics.phone.repeat", x + 2, by + 69, Math.min(120, w - 4), 22, "Repeat " + bridge.repeatMode(), false)) {
             bridge.cycleRepeatMode();
         }
-        if (ui.button("lyrics.phone.history.clear", x + Math.max(126, w - 104), by + 29,
+        if (ui.button("lyrics.phone.history.clear", x + Math.max(126, w - 104), by + 69,
                 Math.min(102, Math.max(54, w - 130)), 22, "Clear History", false)) {
             bridge.clearHistory();
         }
 
-        int historyY = by + 59;
+        int historyY = by + 99;
         ui.text("RECENTLY PLAYED", x + 2, historyY, Ui.TEXT);
         var history = bridge.history();
         int rowH = 17;
