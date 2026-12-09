@@ -530,6 +530,12 @@ public final class LyricsPage {
                 playlists.setPlaylistGenre(selected.id, nextGenre);
             }
             listY += 24;
+            StringBuilder renameName = ui.textField("lyrics.ytmusic.playlist.rename.name",
+                    x + 2, listY, Math.max(60, w - 72), 20, "Nama playlist baru");
+            if (ui.button("lyrics.ytmusic.playlist.rename.apply", x + w - 64, listY, 62, 20, "Rename", true)) {
+                if (playlists.rename(selected.id, renameName.toString())) renameName.setLength(0);
+            }
+            listY += 24;
         }
         int playbackY = listY;
         if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
