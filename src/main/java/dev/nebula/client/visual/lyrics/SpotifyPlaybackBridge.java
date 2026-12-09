@@ -8,6 +8,7 @@ import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.IOException;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -826,8 +827,7 @@ public final class SpotifyPlaybackBridge {
         for (int attempt = 0; attempt < (retryableRequest ? 2 : 1); attempt++) {
             HttpURLConnection connection = null;
             try {
-                connection = new URL(url).openConnection() instanceof HttpURLConnection http ? http : null;
-                if (connection == null) throw new IOException("Spotify returned an unsupported connection");
+                connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(12000);
                 connection.setRequestMethod(method);
