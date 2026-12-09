@@ -465,7 +465,7 @@ public final class AndroidYoutubePlayer {
     }
     private static boolean validLocalTrack(LocalTrack track) {
         if (track == null || track.source().isBlank() || track.source().length() > 4096
-                || track.source().indexOf('\\n') >= 0 || track.source().indexOf('\\r') >= 0) return false;
+                || track.source().indexOf('\n') >= 0 || track.source().indexOf('\r') >= 0) return false;
         return track.source().startsWith("/") || track.source().startsWith("file:")
                 || track.source().startsWith("content:") || track.source().startsWith("https://")
                 || track.source().startsWith("http://");
