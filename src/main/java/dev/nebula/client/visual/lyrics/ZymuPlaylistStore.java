@@ -155,6 +155,7 @@ public final class ZymuPlaylistStore {
             if (Files.size(file) > MAX_FILE_BYTES) throw new IOException("Playlist file exceeds 2 MB");
             PlaylistFile stored = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), PlaylistFile.class);
             if (stored == null || stored.playlists == null) return;
+            if (stored.version < 1 || stored.version > 1) throw new IOException("Unsupported playlist data version");
             Set<String> playlistIds = new HashSet<>();
             for (Playlist p : stored.playlists.stream().limit(MAX_PLAYLISTS).toList()) {
                 if (p == null) continue;
