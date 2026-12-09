@@ -28,6 +28,7 @@ public final class NebulaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        new Dev.lyricszymu.LyricsZymuClient().onInitializeClient();
         PremiumLicense.initialize();
 
         NebulaKeybinds.register();

@@ -4,15 +4,28 @@
   "version": "${version}",
   "name": "Nebula Client",
   "description": "Nebula Client for Minecraft 1.21.11.",
-  "authors": ["devzb", "enzo", "brezze"],
+  "authors": [
+    "devzb",
+    "enzo",
+    "brezze"
+  ],
   "license": "MIT",
   "icon": "assets/nebulaclient/icon.png",
   "environment": "*",
-  "mixins": ["nebulaclient.mixins.json"],
+  "mixins": [
+    "nebulaclient.mixins.json",
+    "lyricszymu.mixins.json"
+  ],
   "entrypoints": {
-    "main": ["dev.nebula.server.NebulaServerInitializer"],
-    "client": ["dev.nebula.client.NebulaClient"],
-    "modmenu": ["dev.nebula.client.integration.NebulaModMenu"]
+    "main": [
+      "dev.nebula.server.NebulaServerInitializer"
+    ],
+    "client": [
+      "dev.nebula.client.NebulaClient"
+    ],
+    "modmenu": [
+      "dev.nebula.client.integration.NebulaModMenu"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.1",
