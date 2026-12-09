@@ -16,7 +16,7 @@ public abstract class ZymuServerListMixin {
    )
    private void lyricszymu$filterServerEntries(CallbackInfo var1) {
       if (ZymuMenuRenderer.isThreePaneActive()) {
-         ZymuMenuRenderer.filterServerEntries((ServerSelectionList)this);
+         ZymuMenuRenderer.filterServerEntries((ServerSelectionList)(Object)this);
       }
    }
 }
