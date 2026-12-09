@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.NetworkS
 import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
 import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -44,7 +45,7 @@ public abstract class ZymuEntryListMixin {
       cancellable = true,
       require = 0
    )
-   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, AbstractSelectionList.Entry<?> var2, int var3, CallbackInfo var4) {
+   private void lyricszymu$drawSelectionHighlight(GuiGraphics var1, @Coerce Object var2, int var3, CallbackInfo var4) {
       AbstractSelectionList var5 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var5)) {
          ZymuMenuRenderer.drawEntrySelection(var1, var5, var2);
