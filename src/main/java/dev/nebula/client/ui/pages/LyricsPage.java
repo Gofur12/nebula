@@ -686,16 +686,20 @@ public final class LyricsPage {
                     .allMatch(track -> track != null && "spotify".equals(track.provider)
                             && track.spotifyUri != null && track.spotifyUri.matches("spotify:track:[A-Za-z0-9]{22}"));
             boolean youtubeOnly = !selected.tracks.isEmpty() && selected.tracks.stream()
-                    .allMatch(track -> track != null && !"spotify".equals(track.provider)
-                            && track.videoId != null && track.videoId.matches("[A-Za-z0-9_-]{11}"));
-            if (spotifyOnly || youtubeOnly) {
+                    .allMatch(track -> track != null && track.videoId != null
+                            && track.videoId.matches("[A-Za-z0-9_-]{11}"));
+            boolean localOnly = !selected.tracks.isEmpty() && selected.tracks.stream()
+                    .allMatch(track -> track != null && "local".equals(track.provider)
+                            && ((track.localPath != null && !track.localPath.isBlank())
+                            || (track.streamUrl != null && !track.streamUrl.isBlank())));
+            if (spotifyOnly || youtubeOnly || localOnly) {
                 if (ui.button("lyrics.ytmusic.saved.playall", x + 2, listY, Math.min(112, w - 4), 20, "Play All", true)) {
                     if (spotifyOnly) {
                         java.util.ArrayList<SpotifyPlaybackBridge.SpotifyTrack> queue = new java.util.ArrayList<>();
                         for (var savedTrack : selected.tracks) queue.add(new SpotifyPlaybackBridge.SpotifyTrack(
                                 savedTrack.spotifyUri, savedTrack.title, savedTrack.artist, 0L));
                         SpotifyPlaybackBridge.playTracks(queue);
-                    } else {
+                    } else if (youtubeOnly) {
                         var first = selected.tracks.get(0);
                         AndroidYoutubePlayer.play(new LyricsMusicHub.CatalogTrack(first.videoId, first.title, first.artist,
                                 "", 0L, "", "https://www.youtube.com/watch?v=" + first.videoId, "YouTube Music"));
@@ -704,6 +708,12 @@ public final class LyricsPage {
                             AndroidYoutubePlayer.enqueue(new LyricsMusicHub.CatalogTrack(queued.videoId, queued.title, queued.artist,
                                     "", 0L, "", "https://www.youtube.com/watch?v=" + queued.videoId, "YouTube Music"));
                         }
+                    } else {
+                        var first = selected.tracks.get(0);
+                        String source = first.localPath == null || first.localPath.isBlank()
+                                ? first.streamUrl : first.localPath;
+                        AndroidYoutubePlayer.playLocal(source, first.title, first.artist);
+                        if (selected.tracks.size() > 1) playlists.setStatusNotice("Audio lokal: Play All memulai track pertama; antrean lokal menyusul pada batch berikutnya.");
                     }
                 }
                 listY += 24;
@@ -752,7 +762,16 @@ public final class LyricsPage {
                         dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(saved.genre),
                         Math.max(40, w - 16)), x + 9, ry + 17, Ui.DIM);
                 int controlsX = x + w - 181;
-                if ("spotify".equals(saved.provider) && !saved.spotifyUri.isBlank()) {
+                if ("local".equals(saved.provider)
+                        && ((saved.localPath != null && !saved.localPath.isBlank())
+                        || (saved.streamUrl != null && !saved.streamUrl.isBlank()))) {
+                    if (ui.button("lyrics.saved.local.play." + trackIndex, controlsX, ry + 23, 37, 15, "Play", true)) {
+                        String source = saved.localPath == null || saved.localPath.isBlank()
+                                ? saved.streamUrl : saved.localPath;
+                        AndroidYoutubePlayer.playLocal(source, saved.title, saved.artist);
+                    }
+                    ui.text("LOCAL", x + 9, ry + 29, Ui.DIM);
+                } else if ("spotify".equals(saved.provider) && !saved.spotifyUri.isBlank()) {
                     if (ui.button("lyrics.saved.spotify.play." + trackIndex, controlsX, ry + 23, 37, 15, "Play", true)) {
                         SpotifyPlaybackBridge.playTrack(new SpotifyPlaybackBridge.SpotifyTrack(
                                 saved.spotifyUri, saved.title, saved.artist, 0L));

@@ -385,6 +385,110 @@ public final class AndroidYoutubePlayer {
         }
     }
 
+    /** Play an imported local file or direct audio URL using Android's native decoder. */
+    public static void playLocal(String source, String trackTitle, String trackArtist) {
+        String mediaSource = source == null ? "" : source.trim();
+        if (mediaSource.isBlank() || mediaSource.length() > 4096
+                || mediaSource.indexOf('\n') >= 0 || mediaSource.indexOf('\r') >= 0) {
+            status = "Sumber audio lokal tidak valid";
+            return;
+        }
+        long generation;
+        Object previous;
+        synchronized (AndroidYoutubePlayer.class) {
+            generation = GENERATION.incrementAndGet();
+            previous = player;
+            player = null;
+            currentTrack = null;
+            title = safeLabel(trackTitle, "Local audio");
+            artist = safeLabel(trackArtist, "Unknown artist");
+            playing = false;
+            available = false;
+            status = "Membuka audio lokal…";
+        }
+        release(previous);
+        Object next = null;
+        try {
+            Class<?> type = Class.forName("android.media.MediaPlayer");
+            next = type.getConstructor().newInstance();
+            type.getMethod("setAudioStreamType", int.class).invoke(next, 3);
+            type.getMethod("setDataSource", String.class).invoke(next, mediaSource);
+            final Object mediaPlayer = next;
+            Class<?> preparedType = Class.forName("android.media.MediaPlayer$OnPreparedListener");
+            Object prepared = Proxy.newProxyInstance(preparedType.getClassLoader(),
+                    new Class<?>[]{preparedType}, listener((proxy, method, args) -> {
+                        synchronized (AndroidYoutubePlayer.class) {
+                            if (generation != GENERATION.get()) {
+                                if (player == mediaPlayer) player = null;
+                                release(mediaPlayer);
+                                return null;
+                            }
+                            if (!invokeNoArgs(mediaPlayer, "start")) {
+                                if (player == mediaPlayer) player = null;
+                                available = false;
+                                playing = false;
+                                status = "Android gagal memulai audio lokal";
+                                release(mediaPlayer);
+                                return null;
+                            }
+                            player = mediaPlayer;
+                            available = true;
+                            playing = true;
+                            status = "Playing · Audio lokal";
+                        }
+                        return null;
+                    }));
+            type.getMethod("setOnPreparedListener", preparedType).invoke(next, prepared);
+            Class<?> errorType = Class.forName("android.media.MediaPlayer$OnErrorListener");
+            Object errorListener = Proxy.newProxyInstance(errorType.getClassLoader(),
+                    new Class<?>[]{errorType}, listener((proxy, method, args) -> {
+                        synchronized (AndroidYoutubePlayer.class) {
+                            if (generation != GENERATION.get()) return true;
+                            if (player == mediaPlayer) player = null;
+                            available = false;
+                            playing = false;
+                            status = "Audio lokal gagal diputar";
+                            release(mediaPlayer);
+                        }
+                        return true;
+                    }));
+            type.getMethod("setOnErrorListener", errorType).invoke(next, errorListener);
+            Class<?> completionType = Class.forName("android.media.MediaPlayer$OnCompletionListener");
+            Object completion = Proxy.newProxyInstance(completionType.getClassLoader(),
+                    new Class<?>[]{completionType}, listener((proxy, method, args) -> {
+                        synchronized (AndroidYoutubePlayer.class) {
+                            if (generation != GENERATION.get()) return null;
+                            if (player == mediaPlayer) player = null;
+                            available = false;
+                            playing = false;
+                            status = "Finished · Audio lokal";
+                            invoke(mediaPlayer, "release");
+                        }
+                        return null;
+                    }));
+            type.getMethod("setOnCompletionListener", completionType).invoke(next, completion);
+            synchronized (AndroidYoutubePlayer.class) {
+                if (generation != GENERATION.get()) {
+                    release(next);
+                    return;
+                }
+                player = next;
+                status = "Buffering · " + title;
+                type.getMethod("prepareAsync").invoke(next);
+            }
+        } catch (Throwable error) {
+            synchronized (AndroidYoutubePlayer.class) {
+                if (generation == GENERATION.get()) {
+                    if (player == next) player = null;
+                    available = false;
+                    playing = false;
+                    status = "Local audio error: " + safe(error);
+                }
+            }
+            release(next);
+        }
+    }
+
     private static InvocationHandler listener(ListenerCall call) {
         return (proxy, method, args) -> {
             if (method.getDeclaringClass() == Object.class) {
