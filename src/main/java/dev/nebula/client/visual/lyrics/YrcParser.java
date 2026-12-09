@@ -73,7 +73,8 @@ public final class YrcParser {
     }
 
     private static boolean containsCjk(String value) {
-        return value.codePoints().anyMatch(c -> (c >= 0x4E00 && c <= 0x9FFF)
+        return value.codePoints().anyMatch(c -> c == 0x3000
+                || (c >= 0x4E00 && c <= 0x9FFF)
                 || (c >= 0xAC00 && c <= 0xD7AF) || (c >= 0x3040 && c <= 0x30FF));
     }
 

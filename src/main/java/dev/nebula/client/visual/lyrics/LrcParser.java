@@ -32,10 +32,13 @@ public final class LrcParser {
         }
     }
 
+    /** Matches LyricsZymu: the final valid offset tag is clamped, then subtracted. */
     private static long applyOffset(long timestamp, long offsetMs) {
-        if (offsetMs > 0L && timestamp > Long.MAX_VALUE - offsetMs) return Long.MAX_VALUE;
-        if (offsetMs < 0L && timestamp < Long.MIN_VALUE - offsetMs) return 0L;
-        return Math.max(0L, timestamp + offsetMs);
+        try {
+            return Math.max(0L, Math.subtractExact(timestamp, offsetMs));
+        } catch (ArithmeticException overflow) {
+            return offsetMs < 0L ? Long.MAX_VALUE : 0L;
+        }
     }
 
     public static LyricsDocument parse(String input, String source) {
@@ -45,13 +48,14 @@ public final class LrcParser {
 
         long offsetMs = 0L;
         Matcher offsetMatcher = OFFSET.matcher(input);
-        if (offsetMatcher.find()) {
+        while (offsetMatcher.find()) {
             try {
                 offsetMs = Long.parseLong(offsetMatcher.group(1));
             } catch (NumberFormatException ignored) {
-                offsetMs = 0L;
+                // Keep the last valid offset, as LyricsZymu does.
             }
         }
+        offsetMs = Math.max(-60_000L, Math.min(60_000L, offsetMs));
 
         List<LyricLine> result = new ArrayList<>();
         for (String rawLine : input.replace("\r", "").split("\n")) {
