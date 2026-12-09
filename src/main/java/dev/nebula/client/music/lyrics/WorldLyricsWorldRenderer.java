@@ -144,9 +144,7 @@ public final class WorldLyricsWorldRenderer {
         for (World3DLyricsLayout.LineFrame line : frame.lines()) {
             long lineKey = (((long) line.line().index()) << 32) ^ line.line().startMs();
             visibleLineKeys.add(lineKey);
-            // Capture the anchor at line creation and retain it while the line exits.
-            // Recomputing from the live player position every frame made World3D text
-            // slide through the world instead of occupying a stable spatial position.
+            // Keep each lyric line at its captured world anchor while it animates out.
             World3DLyricsPlacement.Placement placement = WORLD_3D_PLACEMENTS.computeIfAbsent(
                     lineKey, ignored -> World3DLyricsPlacement.compute(
                             client.player.getX(), client.player.getY(), client.player.getZ(),
@@ -155,30 +153,116 @@ public final class WorldLyricsWorldRenderer {
             World3DLyricsPlacement.Billboard billboard = World3DLyricsPlacement.billboard(
                     placement, cameraPos.x, cameraPos.y, cameraPos.z, true);
             if (!placement.visible() || !billboard.visible()) continue;
+
+            List<LyricsLine.WordTiming> words = line.line().words();
+            if (words.isEmpty()) {
+                drawWorld3DFallback(context, camera, buffers, font, line, settings,
+                        placement, cameraPos);
+                continue;
+            }
+
+            // LyricsZymu's default spatial composition gives the lead word a larger
+            // "hero" treatment, then distributes the remaining words over compact rows.
+            final float heroScale = 1.9f;
+            final float regularScale = 1.0f;
+            final float maxRowWidth = 240f;
+            final float gap = Math.max(3f, font.width(" "));
+            float em = Math.max(1f, font.lineHeight);
+            List<List<Integer>> rows = new java.util.ArrayList<>();
+            rows.add(new java.util.ArrayList<>());
+            float rowWidth = 0f;
+            for (int i = 1; i < words.size(); i++) {
+                float width = font.width(words.get(i).text()) * regularScale;
+                float nextWidth = rowWidth + (rows.get(rows.size() - 1).isEmpty() ? 0f : gap) + width;
+                if (nextWidth > maxRowWidth && !rows.get(rows.size() - 1).isEmpty()) {
+                    rows.add(new java.util.ArrayList<>());
+                    rowWidth = 0f;
+                }
+                List<Integer> row = rows.get(rows.size() - 1);
+                if (!row.isEmpty()) rowWidth += gap;
+                row.add(i);
+                rowWidth += width;
+            }
+
             PoseStack pose = context.matrices();
             pose.pushPose();
             pose.translate(placement.x() - cameraPos.x, placement.y() - cameraPos.y,
                     placement.z() - cameraPos.z);
             pose.mulPose(new Quaternionf(camera.rotation()));
-            float scale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
-            pose.scale(-scale, -scale, scale);
-            float totalWidth = 0f;
-            for (World3DLyricsLayout.CharacterFrame character : line.characters())
-                totalWidth += font.width(character.text());
-            float x = -totalWidth / 2f;
-            for (World3DLyricsLayout.CharacterFrame character : line.characters()) {
-                String glyph = character.text();
-                if (!glyph.isEmpty() && character.opacity() > 0.01f) {
-                    int color = withAlpha(settings.activeColor(), character.opacity());
-                    font.drawInBatch(glyph, x, line.verticalOffset() + character.verticalOffset(),
-                            color, settings.glow() > 0.05f, pose.last().pose(), buffers,
-                            Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+            float baseScale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
+            pose.scale(-baseScale, -baseScale, baseScale);
+            long now = timeline.positionMs();
+            float revealDuration = Math.max(75f, Math.min(200f,
+                    Math.max(260L, line.line().endMs() - line.line().startMs()) * 0.36f))
+                    / Math.max(0.3f, settings.transitionSpeed());
+
+            for (int i = 0; i < words.size(); i++) {
+                LyricsLine.WordTiming word = words.get(i);
+                float wordScale = i == 0 ? heroScale : regularScale;
+                float x;
+                float y;
+                if (i == 0) {
+                    x = -font.width(word.text()) * heroScale * 0.5f;
+                    y = em * 0.62f;
+                } else {
+                    int rowIndex = 0;
+                    int itemIndex = 0;
+                    for (int r = 0; r < rows.size(); r++) {
+                        int found = rows.get(r).indexOf(i);
+                        if (found >= 0) { rowIndex = r; itemIndex = found; break; }
+                    }
+                    List<Integer> row = rows.get(rowIndex);
+                    float width = 0f;
+                    for (int index : row) width += font.width(words.get(index).text());
+                    width += Math.max(0, row.size() - 1) * gap;
+                    float cursor = -width * 0.5f;
+                    for (int j = 0; j < itemIndex; j++)
+                        cursor += font.width(words.get(row.get(j)).text()) + gap;
+                    x = cursor;
+                    y = (-0.5f - rowIndex * 0.96f) * em;
                 }
-                x += font.width(glyph);
+
+                float reveal = Math.max(0f, Math.min(1f,
+                        (now - word.startMs()) / Math.max(1f, revealDuration)));
+                if (reveal <= 0f) continue;
+                float eased = 1f - (float)Math.pow(1f - reveal, 3);
+                float pop = 0.42f + 0.58f * eased;
+                float alpha = line.opacity() * settings.opacity() * eased;
+                if (alpha <= 0.01f) continue;
+                boolean active = now >= word.startMs() && now <= word.endMs() + 80L;
+                int color = withAlpha(active ? settings.activeColor() : settings.inactiveColor(), alpha);
+                pose.pushPose();
+                pose.translate(x, y + (1f - eased) * 2.2f, 0f);
+                pose.scale(wordScale * pop, wordScale * pop, wordScale * pop);
+                font.drawInBatch(word.text(), 0f, 0f, color,
+                        settings.glow() > 0.05f, pose.last().pose(), buffers,
+                        Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+                pose.popPose();
             }
             pose.popPose();
         }
         WORLD_3D_PLACEMENTS.keySet().retainAll(visibleLineKeys);
+    }
+
+    private static void drawWorld3DFallback(WorldRenderContext context, Camera camera,
+                                             MultiBufferSource buffers, Font font,
+                                             World3DLyricsLayout.LineFrame line,
+                                             LyricsStyleSettings settings,
+                                             World3DLyricsPlacement.Placement placement,
+                                             Vec3 cameraPos) {
+        PoseStack pose = context.matrices();
+        pose.pushPose();
+        pose.translate(placement.x() - cameraPos.x, placement.y() - cameraPos.y,
+                placement.z() - cameraPos.z);
+        pose.mulPose(new Quaternionf(camera.rotation()));
+        float scale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
+        pose.scale(-scale, -scale, scale);
+        String text = line.line().text();
+        int color = withAlpha(settings.activeColor(), line.opacity() * settings.opacity());
+        font.drawInBatch(text, -font.width(text) / 2f, line.verticalOffset(), color,
+                settings.glow() > 0.05f, pose.last().pose(), buffers,
+                Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+        pose.popPose();
     }
 
 
