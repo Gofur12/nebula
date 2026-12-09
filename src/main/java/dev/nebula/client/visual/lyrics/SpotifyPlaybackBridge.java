@@ -285,7 +285,7 @@ public final class SpotifyPlaybackBridge {
         selectedPlaylistName = "";
         busy = true;
         status = "Memuat riwayat Spotify…";
-        request("GET", API + "/me/player/recently-played?limit=30", null).whenComplete((json, error) -> {
+        request("GET", API + "/me/player/recently-played?limit=50", null).whenComplete((json, error) -> {
             try {
                 if (requestId != COLLECTION_REQUEST.get()) return;
                 if (error != null) { status = "Gagal memuat riwayat Spotify: " + playbackError(error); libraryTracks = List.of(); return; }
@@ -570,21 +570,55 @@ public final class SpotifyPlaybackBridge {
         });
     }
     public static void playTrack(SpotifyTrack track) {
-        if (track == null || busy || !connected()) return;
+        if (track == null || busy) return;
+        if (!connected()) {
+            openSpotifyUri(track.uri());
+            status = "Membuka lagu di aplikasi Spotify";
+            return;
+        }
         long session = ACCOUNT_SESSION.get();
         busy = true;
         playTrack(track.uri()).whenComplete((ignored, error) -> {
             if (session != ACCOUNT_SESSION.get()) return;
             try {
-                status = error == null
-                        ? "Meminta Spotify memutar: " + track.title()
-                        : "Gagal memutar: " + playbackError(error);
+                if (error == null) {
+                    status = "Meminta Spotify memutar: " + track.title();
+                } else {
+                    String detail = playbackError(error);
+                    if (detail.toLowerCase(java.util.Locale.ROOT).contains("premium")) {
+                        openSpotifyUri(track.uri());
+                        status = "Playback Web API tidak tersedia · membuka lagu di aplikasi Spotify";
+                    } else if (detail.toLowerCase(java.util.Locale.ROOT).contains("perangkat playback")) {
+                        openSpotifyUri(track.uri());
+                        status = "Membangunkan aplikasi Spotify · pilih perangkat lalu coba lagi";
+                    } else {
+                        status = "Gagal memutar: " + detail;
+                    }
+                }
             } finally {
                 busy = false;
                 if (error == null) refreshPlaybackState();
             }
         });
     }
+    /** Opens the Spotify app/deep link, following LyricsZymu mobile fallback behavior. */
+    public static void wakeSpotifyApp() {
+        openSpotifyUri("spotify:");
+        status = "Membuka aplikasi Spotify…";
+    }
+
+    private static void openSpotifyUri(String spotifyUri) {
+        if (spotifyUri == null || !spotifyUri.startsWith("spotify:")) return;
+        IO.execute(() -> {
+            try {
+                Process process = new ProcessBuilder("am", "start", "-a",
+                        "android.intent.action.VIEW", "-d", spotifyUri).redirectErrorStream(true).start();
+                if (process.waitFor() == 0) return;
+            } catch (Exception ignored) { }
+            openBrowser(spotifyUri);
+        });
+    }
+
     public static boolean connected() { load(); return !refreshToken.isBlank(); }
 
     /** Disconnect the current Spotify account while retaining its configured Client ID. */

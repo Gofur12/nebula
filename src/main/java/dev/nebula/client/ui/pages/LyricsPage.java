@@ -388,8 +388,13 @@ public final class LyricsPage {
         int rowY = y + 20;
         if (!SpotifyPlaybackBridge.connected()) {
             ui.text("Hubungkan akun Spotify untuk mencari dan mengontrol playback.", x + 2, rowY, Ui.DIM);
-            if (ui.button("lyrics.spotify.login", x + 2, rowY + 22, Math.min(140, w - 4), 24, "Connect Spotify", true)) {
+            int connectW = Math.min(132, Math.max(76, (w - 12) / 2));
+            int openW = Math.min(112, Math.max(68, w - connectW - 10));
+            if (ui.button("lyrics.spotify.login", x + 2, rowY + 22, connectW, 24, "Connect Spotify", true)) {
                 SpotifyPlaybackBridge.login();
+            }
+            if (ui.button("lyrics.spotify.open", x + 6 + connectW, rowY + 22, openW, 24, "Open Spotify", false)) {
+                SpotifyPlaybackBridge.wakeSpotifyApp();
             }
             ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, rowY + 56, Ui.DIM);
             return;
