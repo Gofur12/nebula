@@ -120,12 +120,12 @@ public final class SpotifyApiClient implements AutoCloseable {
 
     public CompletableFuture<ApiResult<Boolean>> seek(String deviceId, long positionMs) {
         long safe = Math.max(0L, positionMs);
-        return command("PUT", "/me/player/seek?position_ms=" + safe + deviceQuery(deviceId), null);
+        return command("PUT", "/me/player/seek?position_ms=" + safe + deviceQuery(deviceId, true), null);
     }
 
     public CompletableFuture<ApiResult<Boolean>> setVolume(String deviceId, int volumePercent) {
         int safe = Math.max(0, Math.min(100, volumePercent));
-        return command("PUT", "/me/player/volume?volume_percent=" + safe + deviceQuery(deviceId), null);
+        return command("PUT", "/me/player/volume?volume_percent=" + safe + deviceQuery(deviceId, true), null);
     }
 
     public CompletableFuture<ApiResult<Boolean>> addToQueue(String spotifyUri, String deviceId) {
@@ -154,7 +154,7 @@ public final class SpotifyApiClient implements AutoCloseable {
                         ? string(images.get(0).getAsJsonObject(), "url") : "";
                 results.add(new Playlist(string(playlist, "id"), string(playlist, "name"),
                         string(object(playlist, "owner"), "display_name"),
-                        integer(playlist, "tracks") , image, string(playlist, "uri")));
+                        integer(object(playlist, "tracks"), "total"), image, string(playlist, "uri")));
             }
             return ApiResult.success(List.copyOf(results));
         });
@@ -250,8 +250,10 @@ public final class SpotifyApiClient implements AutoCloseable {
                 string(album, "name"), number(item, "duration_ms"), cover);
     }
 
-    private static String deviceQuery(String deviceId) {
-        return deviceId == null || deviceId.isBlank() ? "" : "?device_id=" + encode(deviceId);
+    private static String deviceQuery(String deviceId) { return deviceQuery(deviceId, false); }
+
+    private static String deviceQuery(String deviceId, boolean hasQuery) {
+        return deviceId == null || deviceId.isBlank() ? "" : (hasQuery ? "&" : "?") + "device_id=" + encode(deviceId);
     }
 
     private static String encode(String value) {
