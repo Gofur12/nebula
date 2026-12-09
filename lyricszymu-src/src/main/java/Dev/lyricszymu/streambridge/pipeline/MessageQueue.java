@@ -52,7 +52,7 @@ public final class MessageQueue<T> {
             this.head = (this.head + 1) % this.capacity;
             this.count--;
             if (var5 != null) {
-               var1.add(var5);
+               var1.add((T)var5);
             }
          }
 
@@ -75,7 +75,7 @@ public final class MessageQueue<T> {
             int var6 = (this.head + var4 + var5) % this.capacity;
             Object var7 = this.ring[var6];
             if (var7 != null) {
-               var1.add(var7);
+               var1.add((T)var7);
             }
          }
 
