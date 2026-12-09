@@ -61,6 +61,33 @@ public final class MusicHubController implements AutoCloseable {
         return youtubeQueue;
     }
 
+    /**
+     * Returns a row-bound, non-blocking artwork handle for a YouTube result.
+     * Keep the handle with the track model; never associate textures by row index.
+     */
+    public dev.nebula.client.music.art.MusicArtworkRef youtubeArtwork(YouTubeMusicSearch.Track track) {
+        if (track == null) return dev.nebula.client.music.art.MusicArtworkRef.empty("youtube:empty");
+        String key = dev.nebula.client.music.art.MusicArtworkRef.key(
+                "youtube", track.videoId(), track.title() + "|" + track.artist());
+        String url = track.thumbnailUrl();
+        if (url == null || url.isBlank()) return dev.nebula.client.music.art.MusicArtworkRef.empty(key);
+        var texture = MusicTextureCache.request(url);
+        return new dev.nebula.client.music.art.MusicArtworkRef(
+                key, url, texture, MusicTextureCache.isLoaded(url));
+    }
+
+    /** Returns the matching asynchronous cover-art handle for a Spotify track. */
+    public dev.nebula.client.music.art.MusicArtworkRef spotifyArtwork(SpotifyApiClient.Track track) {
+        if (track == null) return dev.nebula.client.music.art.MusicArtworkRef.empty("spotify:empty");
+        String key = dev.nebula.client.music.art.MusicArtworkRef.key(
+                "spotify", track.id(), track.title() + "|" + track.artist());
+        String url = track.coverUrl();
+        if (url == null || url.isBlank()) return dev.nebula.client.music.art.MusicArtworkRef.empty(key);
+        var texture = MusicTextureCache.request(url);
+        return new dev.nebula.client.music.art.MusicArtworkRef(
+                key, url, texture, MusicTextureCache.isLoaded(url));
+    }
+
     /** Shared monotonic playback timeline; YouTube queue selection alone never starts it. */
     public MusicPlaybackClock playbackClock() {
         return playbackClock;
