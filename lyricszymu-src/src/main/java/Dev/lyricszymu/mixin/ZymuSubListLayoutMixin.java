@@ -2,17 +2,12 @@ package Dev.lyricszymu.mixin;
 
 import Dev.lyricszymu.gui.ZymuMenuRenderer;
 import net.minecraft.client.gui.components.AbstractSelectionList;
-import net.minecraft.client.gui.components.OptionsList;
-import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
-import net.minecraft.client.gui.screens.options.controls.KeyBindsList;
-import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
-import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin({WorldSelectionList.class, ServerSelectionList.class, OptionsList.class, KeyBindsList.class, TransferableSelectionList.class, "net.minecraft.client.gui.screens.options.LanguageSelectScreen$LanguageSelectionList"})
+@Mixin(targets = {"net.minecraft.client.gui.screens.worldselection.WorldSelectionList", "net.minecraft.client.gui.screens.multiplayer.ServerSelectionList", "net.minecraft.client.gui.components.OptionsList", "net.minecraft.client.gui.screens.options.controls.KeyBindsList", "net.minecraft.client.gui.screens.packs.TransferableSelectionList", "net.minecraft.client.gui.screens.options.LanguageSelectScreen$LanguageSelectionList"})
 public abstract class ZymuSubListLayoutMixin {
    @Inject(
       method = {"method_25322"},
