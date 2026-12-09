@@ -78,6 +78,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile boolean currentPlaying;
     private static volatile boolean hasCurrentTrack;
     private static volatile boolean shuffleEnabled;
+    private static volatile int volumePercent = -1;
     private static volatile String repeatMode = "off";
     private static volatile long lastPlaybackRefreshRequestedAt;
     private static final AtomicLong COLLECTION_REQUEST = new AtomicLong();
@@ -336,6 +337,7 @@ public final class SpotifyPlaybackBridge {
     public static boolean currentPlaying() { return currentPlaying; }
     public static boolean hasCurrentTrack() { return hasCurrentTrack; }
     public static boolean shuffleEnabled() { return shuffleEnabled; }
+    public static int volumePercent() { return volumePercent; }
     public static String repeatMode() { return repeatMode; }
 
     public static void refreshPlaybackState() {
@@ -378,6 +380,11 @@ public final class SpotifyPlaybackBridge {
                         ? Math.min(progress, currentDurationMs) : progress;
                 currentPlaying = booleanValue(json, "is_playing", false);
                 shuffleEnabled = booleanValue(json, "shuffle_state", shuffleEnabled);
+                JsonObject device = json.has("device") && json.get("device").isJsonObject() ? json.getAsJsonObject("device") : null;
+                if (device != null && device.has("volume_percent") && device.get("volume_percent").isJsonPrimitive()) {
+                    int reportedVolume = (int) number(device, "volume_percent", -1L);
+                    if (reportedVolume >= 0 && reportedVolume <= 100) volumePercent = reportedVolume;
+                }
                 String repeat = value(json, "repeat_state");
                 if ("off".equals(repeat) || "context".equals(repeat) || "track".equals(repeat)) repeatMode = repeat;
                 currentProgressUpdatedAt = System.currentTimeMillis();
@@ -720,6 +727,29 @@ public final class SpotifyPlaybackBridge {
             case "repeat_track" -> request("PUT", API + "/me/player/repeat?state=track", null);
             default -> CompletableFuture.failedFuture(new IllegalArgumentException("Spotify action tidak dikenal"));
         };
+    }
+
+    /** Set the active Spotify device volume, clamped to the Web API range. */
+    public static void setVolumePercent(int requestedVolume) {
+        if (!connected()) { status = "Hubungkan Spotify terlebih dahulu"; return; }
+        if (busy) return;
+        int target = Math.max(0, Math.min(100, requestedVolume));
+        long session = ACCOUNT_SESSION.get();
+        busy = true;
+        status = "Mengatur volume Spotify…";
+        request("PUT", API + "/me/player/volume?volume_percent=" + target, null).whenComplete((ignored, error) -> {
+            try {
+                if (session != ACCOUNT_SESSION.get()) return;
+                if (error == null) {
+                    volumePercent = target;
+                    status = "Volume Spotify: " + target + "%";
+                } else {
+                    status = "Gagal mengatur volume: " + playbackError(error);
+                }
+            } finally {
+                if (session == ACCOUNT_SESSION.get()) busy = false;
+            }
+        });
     }
 
     /** Fire a playback command from the Lyrics page and surface a readable result. */
