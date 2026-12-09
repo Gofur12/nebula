@@ -447,7 +447,7 @@ public final class SpotifyWeb {
                   var6 = var6.substring(0, var7);
                }
 
-               Map var8 = parseQuery(var6);
+               Map<String, String> var8 = parseQuery(var6);
                var5 = var8.getOrDefault("code", "");
             } else if (!var3.contains(" ") && var3.length() > 20) {
                var5 = var3;
@@ -1217,7 +1217,7 @@ public final class SpotifyWeb {
    }
 
    private static boolean autoSelectDevice(String var0) {
-      List var1 = fetchDevices(var0);
+      List<SpotifyWeb.Device> var1 = fetchDevices(var0);
       devices = var1;
       if (var1.isEmpty()) {
          return false;
