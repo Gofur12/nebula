@@ -31,6 +31,44 @@ public final class LyricsLookupService implements AutoCloseable {
     private static final long MAX_DURATION_MS = 15 * 60 * 1000L;
     private static final Pattern SPEED_VARIANT = Pattern.compile("(?i)\\b(sped\\s*up|speed\\s*up|slowed(?:\\s*(?:down|\\+|and|&)\\s*reverb)?|nightcore|daycore)\\b");
 
+    // LyricsZymu paired cache: reuse a verified synced result when the same media
+    // item is surfaced again by another playback provider.
+    private static final Map<String, PairedLyrics> PAIRED_CACHE =
+            java.util.Collections.synchronizedMap(new LinkedHashMap<>(64, 0.75f, true) {
+                @Override protected boolean removeEldestEntry(Map.Entry<String, PairedLyrics> eldest) {
+                    return size() > 64;
+                }
+            });
+    private static final long PAIRED_CACHE_TTL_MS = 30 * 60 * 1000L;
+    private static final long PAIRED_DURATION_TOLERANCE_MS = 3_000L;
+
+    private record PairedLyrics(LyricsDocument document, long durationMs, long savedAtMs) { }
+
+    private static String pairedKey(LyricsTrack track) {
+        return (track.artist().trim() + "\\u0000" + track.title().trim())
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private static LyricsDocument getPairedLyrics(LyricsTrack track) {
+        PairedLyrics entry = PAIRED_CACHE.get(pairedKey(track));
+        if (entry == null) return null;
+        long now = System.currentTimeMillis();
+        if (now - entry.savedAtMs() > PAIRED_CACHE_TTL_MS) {
+            PAIRED_CACHE.remove(pairedKey(track));
+            return null;
+        }
+        long requested = track.durationMs();
+        return requested > 0L && entry.durationMs() > 0L
+                && Math.abs(requested - entry.durationMs()) > PAIRED_DURATION_TOLERANCE_MS
+                ? null : entry.document();
+    }
+
+    private static void registerPairedLyrics(LyricsTrack track, LyricsDocument document) {
+        if (track == null || document == null || !document.synchronizedLyrics() || document.isEmpty()) return;
+        PAIRED_CACHE.put(pairedKey(track),
+                new PairedLyrics(document, track.durationMs(), System.currentTimeMillis()));
+    }
+
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(4))
             .followRedirects(HttpClient.Redirect.NORMAL)
@@ -93,6 +131,13 @@ public final class LyricsLookupService implements AutoCloseable {
             cached = LyricsCache.read(track);
             if (cached != null) {
                 publish(token, new LyricsLookupResult(key, cached, LyricsFetchState.FOUND_SYNCED, "Loaded from cache"));
+            } else {
+                LyricsDocument paired = getPairedLyrics(track);
+                if (paired != null) {
+                    publish(token, new LyricsLookupResult(key, paired, LyricsFetchState.FOUND_SYNCED,
+                            "Reused synced lyrics"));
+                    return;
+                }
             }
             if (!isCurrent(token)) return;
             if (track.durationMs() > MAX_DURATION_MS) {
@@ -156,7 +201,10 @@ public final class LyricsLookupService implements AutoCloseable {
 
             LyricsFetchState state = document.synchronizedLyrics()
                     ? LyricsFetchState.FOUND_SYNCED : LyricsFetchState.FOUND_PLAIN;
-            if (document.synchronizedLyrics()) LyricsCache.write(track, document);
+            if (document.synchronizedLyrics()) {
+                LyricsCache.write(track, document);
+                registerPairedLyrics(track, document);
+            }
             publish(token, new LyricsLookupResult(key, document, state, ""));
         } catch (InterruptedException ignored) {
             Thread.currentThread().interrupt();
