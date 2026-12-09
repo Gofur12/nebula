@@ -1,6 +1,6 @@
 package Dev.lyricszymu;
 
-import Dev.lyricszymu.app.cosmetic.PhoneMenu;
+import Dev.lyricszymu.gui.LyricsZymuScreen;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.PlayerScreen;
@@ -27,7 +27,6 @@ public final class Keys {
    public static KeyMapping toggle;
    public static KeyMapping lyricsEarlier;
    public static KeyMapping lyricsLater;
-   public static KeyMapping ;
    private static boolean movedKeys;
 
    private Keys() {
@@ -76,7 +75,7 @@ public final class Keys {
 
       while (openMenu.consumeClick()) {
          if (var0.screen == null) {
-            PhoneMenu.open(var0);
+            var0.setScreen(new LyricsZymuScreen());
          }
       }
 
