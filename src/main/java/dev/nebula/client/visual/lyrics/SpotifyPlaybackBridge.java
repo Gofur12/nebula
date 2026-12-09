@@ -536,8 +536,6 @@ public final class SpotifyPlaybackBridge {
         if (session != ACCOUNT_SESSION.get()) return;
         try (ServerSocket server = new ServerSocket()) {
             server.setReuseAddress(true);
-            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 2);
-            server.setSoTimeout(300_000);
             byte[] random = new byte[48];
             new SecureRandom().nextBytes(random);
             String verifier = Base64.getUrlEncoder().withoutPadding().encodeToString(random);
@@ -551,40 +549,46 @@ public final class SpotifyPlaybackBridge {
                     + "&response_type=code&redirect_uri=" + enc(REDIRECT_URI)
                     + "&scope=" + enc(SCOPES) + "&code_challenge_method=S256"
                     + "&code_challenge=" + enc(challenge) + "&state=" + enc(state);
+            server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 4);
+            server.setSoTimeout(300_000);
             openBrowser(authUrl);
             String code = null;
-            try (Socket socket = server.accept()) {
-                socket.setSoTimeout(8000);
-                BufferedReader reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-                String requestLine = reader.readLine();
-                String target = requestLine == null || requestLine.split(" ").length < 2 ? "/" : requestLine.split(" ")[1];
-                while (true) {
-                    String line = reader.readLine();
-                    if (line == null || line.isEmpty()) break;
+            String oauthError = null;
+            while (code == null && oauthError == null && session == ACCOUNT_SESSION.get()) {
+                try (Socket socket = server.accept()) {
+                    socket.setSoTimeout(8_000);
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(
+                            socket.getInputStream(), StandardCharsets.UTF_8));
+                    String requestLine = reader.readLine();
+                    String target = requestLine == null || requestLine.split(" ").length < 2
+                            ? "/" : requestLine.split(" ")[1];
+                    String line;
+                    while ((line = reader.readLine()) != null && !line.isEmpty()) { }
+                    if (!target.startsWith("/callback")) {
+                        writeCallbackResponse(socket, "404 Not Found", "Not found");
+                        continue;
+                    }
+                    Map<String, String> query = parseQuery(target);
+                    if (!state.equals(query.getOrDefault("state", ""))) {
+                        writeCallbackResponse(socket, "400 Bad Request", "Wrong state. Return to Nebula and try again.");
+                        continue;
+                    }
+                    oauthError = query.getOrDefault("error", "");
+                    code = query.get("code");
+                    if (oauthError.isBlank() && (code == null || code.isBlank())) {
+                        writeCallbackResponse(socket, "400 Bad Request", "Spotify authorization code missing.");
+                        code = null;
+                        continue;
+                    }
+                    writeCallbackResponse(socket, "200 OK", oauthError.isBlank()
+                            ? "Spotify connected. Return to Zalith Launcher / Minecraft."
+                            : "Spotify login cancelled: " + oauthError);
                 }
-                Map<String, String> query = parseQuery(target);
-                String receivedState = query.getOrDefault("state", "");
-                String oauthError = query.getOrDefault("error", "");
-                code = query.get("code");
-                boolean stateValid = receivedState.equals(state);
-                boolean accepted = stateValid && oauthError.isBlank() && code != null && !code.isBlank();
-                String response = accepted
-                        ? "Spotify login diterima. Kembali ke Minecraft."
-                        : !stateValid ? "Login Spotify gagal: state tidak cocok."
-                        : !oauthError.isBlank() ? "Login Spotify ditolak: " + oauthError
-                        : "Login Spotify gagal: authorization code tidak ditemukan.";
-                String httpStatus = accepted ? "200 OK" : "400 Bad Request";
-                byte[] responseBody = response.getBytes(StandardCharsets.UTF_8);
-                byte[] bytes = ("HTTP/1.1 " + httpStatus + "\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: "
-                        + responseBody.length + "\r\n\r\n" + response).getBytes(StandardCharsets.UTF_8);
-                OutputStream out = socket.getOutputStream();
-                out.write(bytes);
-                out.flush();
-                if (!stateValid) throw new IllegalStateException("OAuth state tidak cocok");
-                if (!oauthError.isBlank()) throw new IllegalStateException("Spotify login ditolak: " + oauthError);
-                if (code == null || code.isBlank()) throw new IllegalStateException("Authorization code Spotify tidak ditemukan");
             }
             if (session != ACCOUNT_SESSION.get()) return;
+            if (oauthError != null && !oauthError.isBlank())
+                throw new IllegalStateException("Spotify login ditolak: " + oauthError);
+            if (code == null || code.isBlank()) throw new IllegalStateException("Authorization code tidak ditemukan");
             exchangeCode(code, verifier);
             if (session == ACCOUNT_SESSION.get()) {
                 pendingVerifier = "";
@@ -598,6 +602,15 @@ public final class SpotifyPlaybackBridge {
         }
     }
 
+    private static void writeCallbackResponse(Socket socket, String httpStatus, String message) throws Exception {
+        byte[] body = message.getBytes(StandardCharsets.UTF_8);
+        String headers = "HTTP/1.1 " + httpStatus + "\r\nContent-Type: text/plain; charset=utf-8\r\n"
+                + "Connection: close\r\nContent-Length: " + body.length + "\r\n\r\n";
+        OutputStream output = socket.getOutputStream();
+        output.write(headers.getBytes(StandardCharsets.UTF_8));
+        output.write(body);
+        output.flush();
+    }
 
     /** Manual callback fallback copied from LyricsZymu for Android launchers. */
     public static void completeFromCallbackUrl(String callbackUrl) {
