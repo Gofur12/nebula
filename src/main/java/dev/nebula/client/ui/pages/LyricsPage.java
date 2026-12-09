@@ -215,23 +215,20 @@ public final class LyricsPage {
         var cfg = ui.cfg;
         ui.text("DISPLAY & ANIMATION", x + 3, y + 3, Ui.TEXT);
         int left = x + 4;
-        int right = x + Math.max(130, w / 2);
-        int row = y + 24;
+        int right = x + Math.max(132, w / 2);
+        int row = y + 25;
         int step = 25;
-        row = lyricsToggle(ui, cfg, "lyrics.display.animation", "Style animation", cfg.lyricsStyleAnimation, left, row, step, true);
-        row = lyricsToggle(ui, cfg, "lyrics.display.glow", "Glow", cfg.lyricsGlow, left, row, step, false);
-        row = lyricsToggle(ui, cfg, "lyrics.display.beat", "Beat pulse", cfg.lyricsBeatPulse, left, row, step, true);
-        row = lyricsToggle(ui, cfg, "lyrics.display.beatglow", "Beat glow", cfg.lyricsBeatGlow, left, row, step, false);
-        row = lyricsToggle(ui, cfg, "lyrics.display.intro", "Song intro FX", cfg.lyricsSongIntroFx, left, row, step, true);
-        row = lyricsToggle(ui, cfg, "lyrics.display.cascade", "Cascade exit", cfg.lyricsCascadeExit, left, row, step, false);
-        row = lyricsToggle(ui, cfg, "lyrics.display.fox", "Fox wisps", cfg.lyricsFoxWisps, left, row, step, true);
-        row = lyricsToggle(ui, cfg, "lyrics.display.notes", "Music notes", cfg.lyricsMusicNotes, left, row, step, false);
-        row = lyricsToggle(ui, cfg, "lyrics.display.caps", "All caps", cfg.lyricsAllCaps, left, row, step, true);
-        int opacityY = Math.min(y + h - 22, row + 2);
-        ui.text("Opacity " + cfg.lyricsOpacity + "%", x + 3, opacityY, Ui.DIM);
-        int opacity = ui.slider("lyrics.display.opacity", x + 94, opacityY + 2, Math.max(50, w - 102),
-                cfg.lyricsOpacity, 20, 100);
-        if (opacity != cfg.lyricsOpacity) { cfg.lyricsOpacity = opacity; NebulaConfig.save(); }
+        lyricsToggle(ui, cfg, "lyrics.display.animation", "Style animation", cfg.lyricsStyleAnimation, left, row, step);
+        lyricsToggle(ui, cfg, "lyrics.display.glow", "Glow", cfg.lyricsGlow, right, row, step);
+        lyricsToggle(ui, cfg, "lyrics.display.beat", "Beat pulse", cfg.lyricsBeatPulse, left, row + step, step);
+        lyricsToggle(ui, cfg, "lyrics.display.beatglow", "Beat glow", cfg.lyricsBeatGlow, right, row + step, step);
+        lyricsToggle(ui, cfg, "lyrics.display.intro", "Song intro FX", cfg.lyricsSongIntroFx, left, row + step * 2, step);
+        lyricsToggle(ui, cfg, "lyrics.display.cascade", "Cascade exit", cfg.lyricsCascadeExit, right, row + step * 2, step);
+        lyricsToggle(ui, cfg, "lyrics.display.fox", "Fox wisps", cfg.lyricsFoxWisps, left, row + step * 3, step);
+        lyricsToggle(ui, cfg, "lyrics.display.notes", "Music notes", cfg.lyricsMusicNotes, right, row + step * 3, step);
+        lyricsToggle(ui, cfg, "lyrics.display.caps", "All caps", cfg.lyricsAllCaps, left, row + step * 4, step);
+        int opacityY = row + step * 5 + 2;
+        if (opacityY + 22 > y + h) opacityY = y + h - 22;
         int glowY = Math.min(y + h - 2, opacityY + 24);
         if (glowY < y + h - 2) {
             ui.text("Glow strength " + cfg.lyricsGlowStrength + "%", x + 3, glowY, Ui.DIM);
@@ -241,10 +238,10 @@ public final class LyricsPage {
         }
     }
 
-    private static int lyricsToggle(Ui ui, dev.nebula.client.config.NebulaConfig cfg, String id,
-                                    String label, boolean value, int x, int y, int step, boolean leftColumn) {
+    private static void lyricsToggle(Ui ui, dev.nebula.client.config.NebulaConfig cfg, String id,
+                                      String label, boolean value, int x, int y, int step) {
         ui.text(label, x, y + 2, Ui.TEXT);
-        int toggleX = x + (leftColumn ? 105 : 92);
+        int toggleX = x + 105;
         boolean next = ui.toggle(id, toggleX, y + 2, value);
         if (next != value) {
             switch (id) {
@@ -260,7 +257,6 @@ public final class LyricsPage {
             }
             NebulaConfig.save();
         }
-        return y + step;
     }
 
     private static int nextLyricsAccent(int current, int direction) {
