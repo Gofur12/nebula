@@ -25,11 +25,13 @@ public final class LyricsStyleHudRenderer {
 
         LyricsStyleSettings settings = hub.lyricsStyle();
         if (settings == null) return;
+        LyricsTimeline renderTimeline = settings.animated()
+                ? hub.lyricsTimeline() : settledTimeline(hub.lyricsTimeline());
         switch (settings.style()) {
             case KINETIC -> KineticLyricsHudRenderer.render(graphics);
-            case COLLAGE_POP -> renderCollage(graphics, mc, hub.lyricsTimeline(), settings);
-            case SPARKLE_DRIFT -> renderSparkle(graphics, mc, hub.lyricsTimeline(), settings);
-            case STICKER_PULSE -> renderSticker(graphics, mc, hub.lyricsTimeline(), settings);
+            case COLLAGE_POP -> renderCollage(graphics, mc, renderTimeline, settings);
+            case SPARKLE_DRIFT -> renderSparkle(graphics, mc, renderTimeline, settings);
+            case STICKER_PULSE -> renderSticker(graphics, mc, renderTimeline, settings);
             // World-anchored styles are deliberately not drawn as fake HUD variants.
             case WORLD, WORLD_3D, AIR -> { }
         }
@@ -82,7 +84,7 @@ public final class LyricsStyleHudRenderer {
                         word.y() * 180f, word.scale() * s.textSize() / 22f,
                         withAlpha(color, word.opacity() * s.opacity()), true);
             }
-            if (s.extraEffects()) {
+            if (s.animated() && s.extraEffects()) {
                 for (SparkleDriftLyricsLayout.ParticleFrame particle : frame.particles()) {
                     float x = particle.x() * 520f;
                     float y = particle.y() * 180f;
@@ -100,7 +102,7 @@ public final class LyricsStyleHudRenderer {
     private static void renderSticker(GuiGraphics g, Minecraft mc, LyricsTimeline timeline,
                                       LyricsStyleSettings s) {
         StickerPulseLyricsLayout.Frame frame = StickerPulseLyricsLayout.build(
-                timeline, g.guiWidth(), s.scale(), s.opacity(), 0f,
+                timeline, g.guiWidth(), s.scale(), 1f, 0f,
                 false, 0f, false, false);
         if (frame.isEmpty()) return;
         float anchorX = anchorX(s.position(), g.guiWidth());
@@ -145,6 +147,17 @@ public final class LyricsStyleHudRenderer {
         } finally {
             g.pose().popMatrix();
         }
+    }
+
+    /**
+     * Freeze timestamp-driven word reveals at their completed state when animation is disabled.
+     * Keep the active line identity intact so the selected layout remains visible.
+     */
+    private static LyricsTimeline settledTimeline(LyricsTimeline timeline) {
+        if (timeline == null || timeline.active() == null) return timeline;
+        return new LyricsTimeline(timeline.activeIndex(), timeline.previous(), timeline.active(),
+                timeline.next(), timeline.active().endMs(), timeline.untilNextLineMs(),
+                1f, timeline.synchronizedLyrics(), timeline.hasLyrics());
     }
 
     private static float anchorX(LyricsStyleSettings.Position position, int width) {
