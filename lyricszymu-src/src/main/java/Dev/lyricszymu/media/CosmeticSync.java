@@ -139,7 +139,7 @@ public final class CosmeticSync {
                      if (var5.statusCode() == 200) {
                         live = true;
                         var2 = 2000L;
-                        ((Stream)var5.body()).forEach(var1xx -> take(var1xx, var0));
+                        ((Stream<String>)var5.body()).forEach(var1xx -> take(var1xx, var0));
                      }
                   } catch (Throwable var11) {
                   } finally {
