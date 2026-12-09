@@ -4,7 +4,7 @@ import dev.nebula.client.ui.Ui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import java.io.InputStream;
@@ -23,14 +23,14 @@ public final class LyricsThumbnailCache {
         thread.setDaemon(true);
         return thread;
     });
-    private static final Map<String, ResourceLocation> READY = new ConcurrentHashMap<>();
+    private static final Map<String, Identifier> READY = new ConcurrentHashMap<>();
     private static final Set<String> LOADING = ConcurrentHashMap.newKeySet();
     private static final Set<String> FAILED = ConcurrentHashMap.newKeySet();
 
     private LyricsThumbnailCache() { }
 
     public static void draw(Ui ui, String url, int x, int y, int size) {
-        ResourceLocation texture = texture(url);
+        Identifier texture = texture(url);
         if (texture != null) {
             ui.g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0f, 0.0f,
                     size, size, size, size);
@@ -40,9 +40,9 @@ public final class LyricsThumbnailCache {
         }
     }
 
-    private static ResourceLocation texture(String url) {
+    private static Identifier texture(String url) {
         if (url == null || url.isBlank() || FAILED.contains(url)) return null;
-        ResourceLocation cached = READY.get(url);
+        Identifier cached = READY.get(url);
         if (cached != null) return cached;
         if (LOADING.add(url)) {
             DOWNLOADS.execute(() -> load(url));
@@ -90,7 +90,7 @@ public final class LyricsThumbnailCache {
             image = null;
             Minecraft.getInstance().execute(() -> {
                 try {
-                    ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+                    Identifier id = Identifier.fromNamespaceAndPath(
                             "nebula", "lyrics/thumb/" + Integer.toHexString(url.hashCode()));
                     Minecraft.getInstance().getTextureManager().register(id,
                             new DynamicTexture(() -> "Nebula lyrics thumbnail", decoded));
