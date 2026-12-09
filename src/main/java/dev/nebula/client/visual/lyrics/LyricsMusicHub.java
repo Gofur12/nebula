@@ -44,9 +44,10 @@ public final class LyricsMusicHub {
             new LinkedHashMap<>(32, 0.75f, true);
 
     private static final String[] STRICT_ALT_KEYWORDS = {
-            "dj", "remix", "rmx", "flip", "remake", "re make", "extended", "live", "cover",
-            "nightcore", "slowed", "sped up", "speed up", "acoustic", "akustik", "karaoke",
-            "16-bit", "16 bit", "16bit", "instrumental", "instrumen"
+            "dj", "remix", "rmx", "flip", "remake", "re make", "extended", "live", "cover", "mashup",
+            "bootleg", "rework", "vip", "edit", "nightcore", "slowed", "sped up", "speed up",
+            "acoustic", "akustik", "karaoke", "minus one", "16-bit", "16 bit", "16bit",
+            "instrumental", "instrumen", "8d", "reverb", "bass boosted", "tribute", "ringtone", "loop"
     };
     private static final java.util.regex.Pattern LONG_OR_INSTRUMENTAL_QUERY = java.util.regex.Pattern.compile(
             "(?i)(instrumen|instrumental|bgm|backsound|back\\s*sound|relax|study|sleep|meditat|lofi|lo-fi|ambient|soundtrack|\\bost\\b|orchestra|piano|guitar|violin|sax|cello|flute|gamelan|angklung|acoustic|classical|jazz|cafe|rain|white\\s*noise|nature|healing|yoga|focus|nonstop|compilation|medley|karaoke|minus\\s*one|\\bhour\\b|\\bhours\\b|\\bjam\\b|extended|\\b\\d+\\s*(h|hr|hrs|hour|hours|j|jam|menit)\\b)"
@@ -192,33 +193,58 @@ public final class LyricsMusicHub {
     }
 
     private static String postSearch(String json, String endpoint, String userAgent, String origin) throws Exception {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) new URL(endpoint).openConnection();
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(15000);
-            connection.setRequestMethod("POST");
-            connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-            connection.setRequestProperty("Accept", "*/*");
-            connection.setRequestProperty("Origin", origin);
-            connection.setRequestProperty("Referer", origin + "/");
-            connection.setRequestProperty("User-Agent", userAgent);
-            try (OutputStream output = connection.getOutputStream()) {
-                output.write(json.getBytes(StandardCharsets.UTF_8));
+        Exception lastFailure = null;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(endpoint).openConnection();
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(15000);
+                connection.setRequestMethod("POST");
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setRequestProperty("Accept", "*/*");
+                connection.setRequestProperty("Origin", origin);
+                connection.setRequestProperty("Referer", origin + "/");
+                connection.setRequestProperty("User-Agent", userAgent);
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(json.getBytes(StandardCharsets.UTF_8));
+                }
+                int code = connection.getResponseCode();
+                if (code < 200 || code >= 300) {
+                    InputStream error = connection.getErrorStream();
+                    String detail = error == null ? "" : readLimited(error, 512_000);
+                    IllegalStateException failure = new IllegalStateException(
+                            "YouTube Music returned HTTP " + code + ": " + detail);
+                    if (attempt == 0 && isRetryableHttpCode(code)) {
+                        lastFailure = failure;
+                    } else {
+                        throw failure;
+                    }
+                } else {
+                    try (InputStream input = connection.getInputStream()) {
+                        return readLimited(input, 2_500_000);
+                    }
+                }
+            } catch (IOException failure) {
+                if (attempt != 0) throw failure;
+                lastFailure = failure;
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-            int code = connection.getResponseCode();
-            if (code < 200 || code >= 300) {
-                InputStream error = connection.getErrorStream();
-                String detail = error == null ? "" : readLimited(error, 512_000);
-                throw new IllegalStateException("YouTube Music returned HTTP " + code + ": " + detail);
+            try {
+                Thread.sleep(350L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw interrupted;
             }
-            try (InputStream input = connection.getInputStream()) {
-                return readLimited(input, 2_500_000);
-            }
-        } finally {
-            if (connection != null) connection.disconnect();
         }
+        if (lastFailure != null) throw lastFailure;
+        throw new IOException("YouTube Music request failed");
+    }
+
+    private static boolean isRetryableHttpCode(int code) {
+        return code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
     }
 
     private static String readLimited(InputStream input, int limit) throws Exception {
