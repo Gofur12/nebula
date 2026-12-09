@@ -114,7 +114,7 @@ public final class LyricsMusicHub {
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
                 nextToken = extractContinuationToken(response);
-                parsed = filterCatalogResults(query, parsed);
+                parsed = rankCatalogResults(query, filterCatalogResults(query, parsed));
                 if (parsed.isEmpty()) {
                     JsonObject webClient = new JsonObject();
                     webClient.addProperty("clientName", "WEB");
@@ -263,7 +263,7 @@ public final class LyricsMusicHub {
                 body.add("context", context);
                 body.addProperty("continuation", token);
                 String response = postSearch(body.toString());
-                next = filterCatalogResults(query, parseYoutubeMusic(response));
+                next = rankCatalogResults(query, filterCatalogResults(query, parseYoutubeMusic(response)));
                 nextToken = extractContinuationToken(response);
                 if (next.isEmpty()) {
                     JsonObject webClient = new JsonObject();
@@ -278,7 +278,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "https://www.youtube.com");
-                    next = filterCatalogResults(query, parseYoutubeWeb(webResponse, maxYoutubeDurationMs(query)));
+                    next = rankCatalogResults(query, filterCatalogResults(query, parseYoutubeWeb(webResponse, maxYoutubeDurationMs(query))));
                     nextToken = extractContinuationToken(webResponse);
                 }
             } catch (Exception error) {
@@ -349,6 +349,54 @@ public final class LyricsMusicHub {
                     || containsKeywordToken(query, "instrumen");
             default -> containsKeywordToken(query, keyword);
         };
+    }
+
+    /** Port of LyricsZymu NativeMusicHub.scoreMatch/tokenOverlap for stable relevance ranking. */
+    private static List<CatalogTrack> rankCatalogResults(String query, List<CatalogTrack> input) {
+        if (input == null || input.size() < 2) return input == null ? List.of() : input;
+        ArrayList<CatalogTrack> ranked = new ArrayList<>(input);
+        ranked.sort((left, right) -> Integer.compare(
+                catalogMatchScore(query, right), catalogMatchScore(query, left)));
+        return List.copyOf(ranked);
+    }
+
+    private static int catalogMatchScore(String query, CatalogTrack track) {
+        String wanted = normalizeWords(query);
+        String title = normalizeWords(track.title());
+        String artist = normalizeWords(track.artist());
+        if (title.isEmpty()) return -100;
+        int score;
+        if (title.equals(wanted)) score = 60;
+        else if (title.contains(wanted) || wanted.contains(title)) score = 40;
+        else {
+            int overlap = tokenOverlap(wanted, title);
+            score = overlap == 0 ? -50 : overlap * 18;
+        }
+        if (!artist.isEmpty()) score += Math.min(24, tokenOverlap(wanted, artist) * 8);
+        String requested = normalizeKeywordText(query);
+        String candidate = normalizeKeywordText(track.title());
+        for (String alternate : new String[]{"tribute", "ringtone", "8d", "432hz", "mashup",
+                "bootleg", "rework", "reverb", "bass boosted", "edit", "vip", "loop", "minus one"}) {
+            if (containsKeywordToken(candidate, alternate)
+                    && !containsKeywordToken(requested, alternate)) score -= 180;
+        }
+        return score;
+    }
+
+    private static String normalizeWords(String value) {
+        return value == null ? "" : value.toLowerCase(Locale.ROOT)
+                .replaceAll("\\([^)]*(feat|ft|remaster|official|audio|video|lyrics)[^)]*\\)", " ")
+                .replaceAll("[^a-z0-9\\s]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    private static int tokenOverlap(String left, String right) {
+        if (left.isEmpty() || right.isEmpty()) return 0;
+        java.util.HashSet<String> rightTokens = new java.util.HashSet<>(List.of(right.split("\\s+")));
+        int matches = 0;
+        for (String token : left.split("\\s+")) {
+            if (token.length() >= 2 && rightTokens.contains(token)) matches++;
+        }
+        return matches;
     }
 
     private static long maxYoutubeDurationMs(String query) {
