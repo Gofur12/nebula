@@ -18,7 +18,7 @@ public abstract class PressableWidgetMixin {
       require = 0
    )
    private void lyricszymu$drawZymuButton(GuiGraphics var1, CallbackInfo var2) {
-      AbstractWidget var3 = (AbstractWidget)this;
+      AbstractWidget var3 = (AbstractWidget)(Object)this;
       if (ZymuVanillaThemeRenderer.shouldStyleWidget(var3)) {
          ZymuVanillaThemeRenderer.drawButton(var1, var3);
          var2.cancel();
