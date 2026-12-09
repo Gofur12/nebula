@@ -32,6 +32,8 @@ public final class MusicHubController implements AutoCloseable {
     private final LyricsService lyrics = new LyricsService();
     private final AtomicLong youtubeSearchGeneration = new AtomicLong();
     private final AtomicLong spotifySearchGeneration = new AtomicLong();
+    private final AtomicLong lyricsRequestGeneration = new AtomicLong();
+    private volatile String lyricsTrackKey = "";
 
     private volatile Snapshot snapshot = Snapshot.empty();
     private volatile LyricsStyleSettings lyricsStyle = LyricsStyleSettings.defaults();
@@ -211,6 +213,7 @@ public final class MusicHubController implements AutoCloseable {
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
+        invalidateLyrics();
         publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
                 .withSpotifyPlayback(null, "")
                 .withSpotifyResults(List.of(), false, ""));
@@ -244,15 +247,16 @@ public final class MusicHubController implements AutoCloseable {
         if (!spotifySession.connected()) return CompletableFuture.completedFuture(
                 SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         return spotify.currentPlayback().thenApply(result -> {
-            if (!closed && result.success()) {
+            if (!closed && result.success() && result.value() != null
+                    && result.value().track() != null) {
                 publish(old -> old.withSpotifyPlayback(result.value(), ""));
                 SpotifyApiClient.Track track = result.value().track();
-                lyrics.fetch(track.title(), track.artist(), track.durationMs())
-                        .thenAccept(document -> publish(old -> old.withLyrics(document)));
+                requestLyricsForTrack(track);
                 if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
                     MusicTextureCache.request(track.coverUrl());
                 }
             } else if (!closed) {
+                invalidateLyrics();
                 publish(old -> old.withSpotifyPlayback(null, result.error()));
             }
             return result;
@@ -346,6 +350,35 @@ public final class MusicHubController implements AutoCloseable {
     public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifySetVolume(
             String deviceId, int volumePercent) {
         return spotifyCommand(() -> spotify.setVolume(deviceId, volumePercent));
+    }
+
+    /**
+     * Associates lyric results with the currently selected Spotify recording. A late response
+     * for a previous track is ignored, so it cannot replace the new track's lyrics.
+     */
+    private void requestLyricsForTrack(SpotifyApiClient.Track track) {
+        String trackKey = track.id() == null || track.id().isBlank()
+                ? (track.title() + "|" + track.artist()).toLowerCase(java.util.Locale.ROOT)
+                : track.id();
+        long generation = lyricsRequestGeneration.incrementAndGet();
+        if (!trackKey.equals(lyricsTrackKey)) {
+            lyricsTrackKey = trackKey;
+            publish(old -> old.withLyrics(null));
+        }
+        lyrics.fetch(track.title(), track.artist(), track.durationMs())
+                .whenComplete((document, failure) -> {
+                    if (!closed && lyricsRequestGeneration.get() == generation
+                            && trackKey.equals(lyricsTrackKey)) {
+                        publish(old -> old.withLyrics(failure == null ? document : null));
+                    }
+                });
+    }
+
+    /** Invalidates pending provider responses when playback is stopped or disconnected. */
+    private void invalidateLyrics() {
+        lyricsRequestGeneration.incrementAndGet();
+        lyricsTrackKey = "";
+        publish(old -> old.withLyrics(null));
     }
 
     public CompletableFuture<Integer> importSpotifyTracks(
