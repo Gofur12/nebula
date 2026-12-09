@@ -60,6 +60,7 @@ public final class SpotifyPlaybackBridge {
     private static volatile String status = "Spotify belum terhubung";
     private static volatile boolean busy;
     private static volatile String authUrl = "";
+    private static volatile String pendingVerifier = "";
     private static volatile List<SpotifyTrack> searchResults = List.of();
     private static volatile List<SpotifyTrack> libraryTracks = List.of();
     private static volatile List<SpotifyPlaylist> playlists = List.of();
@@ -545,6 +546,7 @@ public final class SpotifyPlaybackBridge {
             byte[] stateBytes = new byte[18];
             new SecureRandom().nextBytes(stateBytes);
             String state = Base64.getUrlEncoder().withoutPadding().encodeToString(stateBytes);
+            pendingVerifier = verifier;
             authUrl = "https://accounts.spotify.com/authorize?client_id=" + enc(clientId)
                     + "&response_type=code&redirect_uri=" + enc(REDIRECT_URI)
                     + "&scope=" + enc(SCOPES) + "&code_challenge_method=S256"
@@ -584,12 +586,72 @@ public final class SpotifyPlaybackBridge {
             }
             if (session != ACCOUNT_SESSION.get()) return;
             exchangeCode(code, verifier);
-            if (session == ACCOUNT_SESSION.get()) status = "Spotify terhubung";
+            if (session == ACCOUNT_SESSION.get()) {
+                pendingVerifier = "";
+                status = "Spotify terhubung";
+            }
         } catch (Exception error) {
-            if (session == ACCOUNT_SESSION.get()) status = "Login Spotify gagal: " + safe(error);
+            if (session == ACCOUNT_SESSION.get()) status = "Login Spotify gagal: " + safe(error)
+                    + " · Jika browser sudah redirect, tempel URL callback di bawah.";
         } finally {
             if (session == ACCOUNT_SESSION.get()) busy = false;
         }
+    }
+
+
+    /** Manual callback fallback copied from LyricsZymu for Android launchers. */
+    public static void completeFromCallbackUrl(String callbackUrl) {
+        load();
+        String raw = callbackUrl == null ? "" : callbackUrl.trim();
+        if (raw.isBlank()) {
+            status = "Tempel URL callback Spotify terlebih dahulu";
+            return;
+        }
+        String code = "";
+        try {
+            int queryStart = raw.indexOf('?');
+            String query = queryStart >= 0 ? raw.substring(queryStart + 1) : raw;
+            int fragment = query.indexOf('#');
+            if (fragment >= 0) query = query.substring(0, fragment);
+            for (String pair : query.split("&")) {
+                String[] parts = pair.split("=", 2);
+                if (java.net.URLDecoder.decode(parts[0], StandardCharsets.UTF_8).equals("code")) {
+                    code = parts.length > 1
+                            ? java.net.URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "";
+                    break;
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        if (code.isBlank() && !raw.contains("://") && !raw.contains("=") && raw.length() > 20) code = raw;
+        String verifier = pendingVerifier;
+        if (code.isBlank()) {
+            status = "Authorization code tidak ditemukan di URL yang ditempel";
+            return;
+        }
+        if (verifier.isBlank()) {
+            status = "Tekan Connect dulu sebelum menempel URL callback";
+            return;
+        }
+        if (!busy) busy = true;
+        status = "Menghubungkan akun Spotify dari callback…";
+        final String authCode = code;
+        final long session = ACCOUNT_SESSION.get();
+        Thread callbackWorker = new Thread(() -> {
+            try {
+                if (session != ACCOUNT_SESSION.get()) return;
+                exchangeCode(authCode, verifier);
+                if (session == ACCOUNT_SESSION.get()) {
+                    pendingVerifier = "";
+                    status = "Spotify terhubung";
+                }
+            } catch (Exception error) {
+                if (session == ACCOUNT_SESSION.get()) status = "Gagal menukar callback Spotify: " + safe(error);
+            } finally {
+                if (session == ACCOUNT_SESSION.get()) busy = false;
+            }
+        }, "Nebula-Spotify-Callback");
+        callbackWorker.setDaemon(true);
+        callbackWorker.start();
     }
 
     public static CompletableFuture<JsonObject> search(String query) {
