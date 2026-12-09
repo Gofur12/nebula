@@ -454,8 +454,20 @@ public final class LyricsPage {
             SpotifyPlaybackBridge.controlPlayback(SpotifyPlaybackBridge.currentPlaying() ? "pause" : "resume");
         }
         if (ui.button("lyrics.spotify.next", transportX + 82, nowY + 8, 30, 22, "Next", false)) SpotifyPlaybackBridge.controlPlayback("next");
-        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, nowY + 43, Ui.DIM);
-        int listY = nowY + 60;
+        int modeY = nowY + 43;
+        int modeW = Math.max(68, (w - 10) / 2);
+        if (ui.button("lyrics.spotify.shuffle", x + 2, modeY, modeW, 19,
+                SpotifyPlaybackBridge.shuffleEnabled() ? "Shuffle ON" : "Shuffle OFF", SpotifyPlaybackBridge.shuffleEnabled())) {
+            SpotifyPlaybackBridge.controlPlayback(SpotifyPlaybackBridge.shuffleEnabled() ? "shuffle_off" : "shuffle_on");
+        }
+        String repeat = SpotifyPlaybackBridge.repeatMode();
+        String nextRepeat = "off".equals(repeat) ? "context" : ("context".equals(repeat) ? "track" : "off");
+        if (ui.button("lyrics.spotify.repeat", x + 6 + modeW, modeY, modeW, 19,
+                "Repeat " + repeat.toUpperCase(java.util.Locale.ROOT), !"off".equals(repeat))) {
+            SpotifyPlaybackBridge.controlPlayback("repeat_" + nextRepeat);
+        }
+        ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, modeY + 22, Ui.DIM);
+        int listY = nowY + 81;
         if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
             if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 20, "← Playlists", false)) {
                 spotifyPage = 0;
