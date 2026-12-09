@@ -27,7 +27,7 @@ public final class Keys {
    public static KeyMapping toggle;
    public static KeyMapping lyricsEarlier;
    public static KeyMapping lyricsLater;
-   public static KeyMapping toggleStreamOverlay;
+   public static KeyMapping ;
    private static boolean movedKeys;
 
    private Keys() {
