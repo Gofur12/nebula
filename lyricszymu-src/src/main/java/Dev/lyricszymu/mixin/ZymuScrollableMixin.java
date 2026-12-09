@@ -17,7 +17,7 @@ public abstract class ZymuScrollableMixin {
       require = 0
    )
    private void lyricszymu$getScrollbarX(CallbackInfoReturnable<Integer> var1) {
-      if (this instanceof AbstractSelectionList var2 && ZymuMenuRenderer.shouldStyleList(var2)) {
+      if ((Object)this instanceof AbstractSelectionList var2 && ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledScrollbarX(var2));
       }
    }
