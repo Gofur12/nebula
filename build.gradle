@@ -22,6 +22,10 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Pure-Java MP3 decoder used by the LyricsZymu reference implementation.
+    // Nested in the mod jar; it does not use Java Sound or native audio APIs.
+    include(implementation("javazoom:jlayer:1.0.1"))
 }
 
 processResources {
