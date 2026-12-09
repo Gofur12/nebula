@@ -216,6 +216,9 @@ public final class YoutubeStreamResolver {
                 try (InputStream input = connection.getInputStream()) {
                     return new String(input.readNBytes(2_500_000), StandardCharsets.UTF_8);
                 }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw interrupted;
             } catch (Exception error) {
                 lastError = error;
                 if (attempt > 0) throw error;
