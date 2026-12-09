@@ -26,6 +26,7 @@ public final class ZymuPlaylistStore {
     private final List<Playlist> playlists = new ArrayList<>();
     private String selectedId = "";
     private volatile String persistenceStatus = "Playlist storage ready";
+    private volatile String statusNotice = "";
 
     public static ZymuPlaylistStore get() { return INSTANCE; }
 
@@ -40,6 +41,7 @@ public final class ZymuPlaylistStore {
 
     public synchronized String selectedId() { return selectedId; }
     public String persistenceStatus() { return persistenceStatus; }
+    public String statusNotice() { return statusNotice; }
 
     public synchronized Playlist selectedPlaylist() {
         Playlist playlist = find(selectedId);
@@ -53,6 +55,8 @@ public final class ZymuPlaylistStore {
             if (playlists.get(i).id.equals(selectedId)) { current = i; break; }
         }
         selectedId = playlists.get((current + 1) % playlists.size()).id;
+        Playlist selected = find(selectedId);
+        statusNotice = selected == null ? "" : "Playlist dipilih: " + selected.name;
         save();
     }
 
@@ -69,7 +73,7 @@ public final class ZymuPlaylistStore {
     }
 
     public synchronized boolean addToSelected(LyricsMusicHub.CatalogTrack track) {
-        if (track == null) return false;
+        if (track == null) { statusNotice = "Tidak ada lagu YouTube Music untuk disimpan"; return false; }
         if (find(selectedId) == null) {
             Playlist created = create("Favorites");
             if (created == null) return false;
@@ -80,7 +84,7 @@ public final class ZymuPlaylistStore {
 
     /** Save a Spotify catalog track into the same local playlist collection. */
     public synchronized boolean addSpotifyToSelected(SpotifyPlaybackBridge.SpotifyTrack track) {
-        if (track == null || track.uri() == null || !track.uri().matches("spotify:track:[A-Za-z0-9]{22}")) return false;
+        if (track == null || track.uri() == null || !track.uri().matches("spotify:track:[A-Za-z0-9]{22}")) { statusNotice = "Track Spotify tidak valid"; return false; }
         if (find(selectedId) == null) {
             Playlist created = create("Favorites");
             if (created == null) return false;
@@ -101,7 +105,7 @@ public final class ZymuPlaylistStore {
             return false;
         }
         for (PlaylistTrack existing : playlist.tracks) {
-            if (spotifyUri.equals(existing.spotifyUri)) return false;
+            if (spotifyUri.equals(existing.spotifyUri)) { statusNotice = "Track sudah ada di " + playlist.name; return false; }
         }
         PlaylistTrack saved = new PlaylistTrack();
         saved.title = cleanTitle;
@@ -109,6 +113,7 @@ public final class ZymuPlaylistStore {
         saved.provider = "spotify";
         saved.spotifyUri = spotifyUri;
         playlist.tracks.add(saved);
+        statusNotice = "Ditambahkan ke " + playlist.name + ": " + cleanTitle;
         save();
         return true;
     }
@@ -124,6 +129,7 @@ public final class ZymuPlaylistStore {
         playlist.tracks = new ArrayList<>();
         playlists.add(playlist);
         if (selectedId.isEmpty()) selectedId = playlist.id;
+        statusNotice = "Playlist dibuat: " + playlist.name;
         save();
         return playlist.copy();
     }
@@ -131,6 +137,8 @@ public final class ZymuPlaylistStore {
     public synchronized boolean select(String id) {
         if (find(id) == null) return false;
         selectedId = id;
+        Playlist selected = find(id);
+        statusNotice = "Playlist dipilih: " + (selected == null ? "" : selected.name);
         save();
         return true;
     }
@@ -152,13 +160,14 @@ public final class ZymuPlaylistStore {
             boolean sameMetadata = !"spotify".equals(existing.provider)
                     && (existing.artist + "\u0000" + existing.title)
                             .equalsIgnoreCase(cleanArtist + "\u0000" + cleanTitle);
-            if (sameVideo || sameMetadata) return false;
+            if (sameVideo || sameMetadata) { statusNotice = "Track sudah ada di " + playlist.name; return false; }
         }
         PlaylistTrack track = new PlaylistTrack();
         track.title = cleanTitle;
         track.artist = cleanArtist;
         track.videoId = cleanVideoId;
         playlist.tracks.add(track);
+        statusNotice = "Ditambahkan ke " + playlist.name + ": " + cleanTitle;
         save();
         return true;
     }
@@ -166,7 +175,8 @@ public final class ZymuPlaylistStore {
     public synchronized boolean remove(String playlistId, int index) {
         Playlist playlist = find(playlistId);
         if (playlist == null || index < 0 || index >= playlist.tracks.size()) return false;
-        playlist.tracks.remove(index);
+        PlaylistTrack removed = playlist.tracks.remove(index);
+        statusNotice = "Dihapus dari " + playlist.name + ": " + removed.title;
         save();
         return true;
     }
@@ -178,6 +188,7 @@ public final class ZymuPlaylistStore {
         if (playlist == null || index < 0 || index >= playlist.tracks.size()) return false;
         PlaylistTrack track = playlist.tracks.get(index);
         track.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.nextGenre(track.genre);
+        statusNotice = track.title + " · Genre: " + track.genre;
         save();
         return true;
     }
@@ -186,6 +197,7 @@ public final class ZymuPlaylistStore {
         Playlist playlist = find(playlistId);
         if (playlist == null || genre == null || genre.isBlank()) return false;
         playlist.genre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(genre);
+        statusNotice = playlist.name + " · Genre: " + playlist.genre;
         save();
         return true;
     }
@@ -195,14 +207,18 @@ public final class ZymuPlaylistStore {
         if (playlist == null || name == null || name.isBlank()) return false;
         playlist.name = cleanText(name, "", 48);
         if (playlist.name.isBlank()) return false;
+        statusNotice = "Playlist diubah nama: " + playlist.name;
         save();
         return true;
     }
 
     public synchronized boolean delete(String playlistId) {
+        Playlist deleting = find(playlistId);
+        String deletedName = deleting == null ? "" : deleting.name;
         boolean removed = playlists.removeIf(p -> p.id.equals(playlistId));
         if (removed) {
             if (selectedId.equals(playlistId)) selectedId = playlists.isEmpty() ? "" : playlists.get(0).id;
+            statusNotice = "Playlist dihapus: " + deletedName;
             save();
         }
         return removed;

@@ -696,6 +696,11 @@ public final class LyricsPage {
                 }
             }
             listY += 44;
+            String playlistNotice = playlists.statusNotice();
+            if (!playlistNotice.isBlank()) {
+                ui.text(ui.fit(playlistNotice, w - 8), x + 2, listY + 2, Ui.DIM);
+                listY += 17;
+            }
             java.util.ArrayList<Integer> visibleTrackIndices = new java.util.ArrayList<>();
             String activeFilter = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_CHIPS[
                     Math.max(0, Math.min(playlistGenreFilterIndex,
