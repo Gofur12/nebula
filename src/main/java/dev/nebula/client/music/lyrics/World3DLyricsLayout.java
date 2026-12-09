@@ -268,7 +268,10 @@ public final class World3DLyricsLayout {
         }
     }
 
-    private record CharacterSeed(String text, long revealAtMs) {\n    }\n\n    public record Frame(List<LineFrame> lines, boolean synchronizedLyrics) {
+    private record CharacterSeed(String text, long revealAtMs) {
+    }
+
+    public record Frame(List<LineFrame> lines, boolean synchronizedLyrics) {
         public Frame {
             lines = lines == null ? List.of() : List.copyOf(lines);
         }
