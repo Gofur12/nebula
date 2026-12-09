@@ -131,7 +131,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(webResponse, maxYoutubeDurationMs(query)));
                     nextToken = extractContinuationToken(webResponse);
-                    parsed = filterCatalogResults(query, parsed);
+                    parsed = rankCatalogResults(query, filterCatalogResults(query, parsed));
                 }
                 if (parsed.isEmpty()) {
                     JsonObject androidClient = new JsonObject();
