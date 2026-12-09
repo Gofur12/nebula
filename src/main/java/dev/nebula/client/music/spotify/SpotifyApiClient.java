@@ -160,6 +160,55 @@ public final class SpotifyApiClient implements AutoCloseable {
         });
     }
 
+    /**
+     * Loads tracks from a Spotify playlist page. The next URL is accepted only when it
+     * targets Spotify's API host, preventing a persisted/provider URL from becoming a
+     * bearer-token exfiltration target.
+     */
+    public CompletableFuture<ApiResult<PlaylistPage>> playlistItems(
+            String playlistId, int limit, String nextUrl
+    ) {
+        int safeLimit = Math.max(1, Math.min(100, limit));
+        String endpoint;
+        if (nextUrl == null || nextUrl.isBlank()) {
+            String id = playlistId == null ? "" : playlistId.trim();
+            if (!id.matches("[A-Za-z0-9]{10,64}")) {
+                return done(ApiResult.failure("Invalid Spotify playlist ID."));
+            }
+            endpoint = "/playlists/" + encode(id) + "/items?limit=" + safeLimit;
+        } else {
+            if (!isSpotifyApiUrl(nextUrl)) {
+                return done(ApiResult.failure("Rejected non-Spotify playlist pagination URL."));
+            }
+            endpoint = nextUrl;
+        }
+        return submit(() -> {
+            JsonObject root = request("GET", endpoint, null);
+            JsonArray items = array(root, "items");
+            ArrayList<Track> tracks = new ArrayList<>();
+            for (JsonElement element : items) {
+                if (!element.isJsonObject()) continue;
+                JsonObject wrapper = element.getAsJsonObject();
+                JsonObject item = object(wrapper, "item");
+                if (item.isEmpty()) item = object(wrapper, "track");
+                Track track = parseTrack(item);
+                if (track != null) tracks.add(track);
+            }
+            return ApiResult.success(new PlaylistPage(List.copyOf(tracks), string(root, "next")));
+        });
+    }
+
+    private static boolean isSpotifyApiUrl(String value) {
+        try {
+            URI uri = URI.create(value);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && "api.spotify.com".equalsIgnoreCase(uri.getHost())
+                    && uri.getPath() != null && uri.getPath().startsWith("/v1/");
+        } catch (RuntimeException invalid) {
+            return false;
+        }
+    }
+
     private CompletableFuture<ApiResult<Boolean>> command(String method, String path, String body) {
         return submit(() -> {
             request(method, path, body);
@@ -310,6 +359,7 @@ public final class SpotifyApiClient implements AutoCloseable {
                          boolean restricted, int volumePercent) { }
     public record Playlist(String id, String name, String owner, int trackCount,
                            String coverUrl, String uri) { }
+    public record PlaylistPage(List<Track> tracks, String nextUrl) { }
     public record ApiResult<T>(T value, String error) {
         public boolean success() { return error == null || error.isBlank(); }
         public static <T> ApiResult<T> success(T value) { return new ApiResult<>(value, ""); }
