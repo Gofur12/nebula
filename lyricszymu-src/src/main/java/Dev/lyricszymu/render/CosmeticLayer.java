@@ -86,7 +86,8 @@ public final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerMo
             PlayerModel var12 = (PlayerModel)this.getParentModel();
             boolean var13 = !var7.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
 
-            for (CosmeticLayer.Group var15 : var9) {
+            for (Object var15x : var9) {
+                CosmeticLayer.Group var15 = (CosmeticLayer.Group)var15x;
                ModelPart var17 = "body".equals(var15.part()) ? var12.body : var12.head;
                if (var17 != null && var17.visible) {
                   var1.pushPose();
