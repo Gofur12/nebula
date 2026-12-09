@@ -574,13 +574,32 @@ public final class LyricsLookupService implements AutoCloseable {
     }
 
     private static LyricsDocument parsePlain(String text, String source) {
-        if (text == null || text.isBlank()) {
-            return new LyricsDocument(List.of(), source, false);
+        return spreadPlainLyrics(text, 0L, source);
+    }
+
+    /**
+     * Port of LyricsZymu's LyricsFetcher.spread(): plain-text lyrics receive
+     * estimated line timestamps so the existing synchronized lyric view can
+     * advance through them at a useful pace without claiming word sync.
+     */
+    private static LyricsDocument spreadPlainLyrics(String text, long durationMs, String source) {
+        if (text == null || text.isBlank()) return new LyricsDocument(List.of(), source, false);
+        List<String> content = new ArrayList<>();
+        for (String raw : text.replace("\r", "").split("\n")) {
+            String line = raw.trim();
+            if (!line.isEmpty() && !line.startsWith("[")) content.add(line);
         }
-        List<LyricLine> lines = new ArrayList<>();
-        long timestamp = 0L;
-        for (String line : text.replace("\r", "").split("\n")) {
-            if (!line.isBlank()) lines.add(new LyricLine(timestamp++, line));
+        if (content.isEmpty()) return new LyricsDocument(List.of(), source, false);
+
+        long startMs = 9_000L;
+        long endMs = durationMs > 30_000L
+                ? Math.max(startMs, durationMs - 6_000L)
+                : startMs + content.size() * 3_600L;
+        double interval = Math.max(1_800.0, (double) (endMs - startMs) / content.size());
+        List<LyricLine> lines = new ArrayList<>(content.size());
+        for (int i = 0; i < content.size(); i++) {
+            long timestamp = startMs + (long) (i * interval);
+            lines.add(new LyricLine(timestamp, content.get(i)));
         }
         return new LyricsDocument(lines, source, false);
     }
