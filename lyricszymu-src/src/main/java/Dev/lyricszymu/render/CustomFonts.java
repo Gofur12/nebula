@@ -89,7 +89,7 @@ public final class CustomFonts {
          );
 
          List var2;
-         try (Stream var5 = Files.list(var0)) {
+         try (Stream<Path> var5 = Files.list(var0)) {
             var2 = var5.filter(var0x -> var0x.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ttf"))
                .sorted(Comparator.comparing(var0x -> var0x.getFileName().toString().toLowerCase(Locale.ROOT)))
                .toList();
@@ -157,7 +157,7 @@ public final class CustomFonts {
 
    private static void deleteTree(Path var0) throws IOException {
       if (Files.exists(var0)) {
-         try (Stream var1 = Files.walk(var0)) {
+         try (Stream<Path> var1 = Files.walk(var0)) {
             for (Path var3 : var1.sorted(Comparator.reverseOrder()).toList()) {
                Files.deleteIfExists(var3);
             }
