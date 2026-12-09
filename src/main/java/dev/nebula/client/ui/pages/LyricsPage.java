@@ -78,11 +78,12 @@ public final class LyricsPage {
     }
 
     private static void drawLyrics(Ui ui, int x, int y, int w, int h) {
-        int subW = Math.max(46, (w - 12) / 4);
+        int subW = Math.max(40, (w - 16) / 5);
         if (ui.button("lyrics.sub.live", x + 2, y, subW, 21, "Lyrics", lyricsSubTab == 0)) lyricsSubTab = 0;
         if (ui.button("lyrics.sub.style", x + 6 + subW, y, subW, 21, "Style", lyricsSubTab == 1)) lyricsSubTab = 1;
         if (ui.button("lyrics.sub.display", x + 10 + subW * 2, y, subW, 21, "Display", lyricsSubTab == 2)) lyricsSubTab = 2;
         if (ui.button("lyrics.sub.hud", x + 14 + subW * 3, y, subW, 21, "HUD", lyricsSubTab == 3)) lyricsSubTab = 3;
+        if (ui.button("lyrics.sub.stream", x + 18 + subW * 4, y, subW, 21, "Stream", lyricsSubTab == 4)) lyricsSubTab = 4;
         y += 28;
         h -= 28;
         if (lyricsSubTab == 1) {
@@ -95,6 +96,10 @@ public final class LyricsPage {
         }
         if (lyricsSubTab == 3) {
             drawLyricsExtraHudSettings(ui, x, y, w, h);
+            return;
+        }
+        if (lyricsSubTab == 4) {
+            drawLyricsStreamSettings(ui, x, y, w, h);
             return;
         }
         LyricsTrack track = currentTrack();
@@ -190,6 +195,50 @@ public final class LyricsPage {
 
     private static void hudSetting(Ui ui, String id, String label, boolean value, int x, int y,
                                    java.util.function.Consumer<Boolean> setter) {
+        ui.text(label, x, y + 2, Ui.TEXT);
+        boolean next = ui.toggle(id, x + 82, y + 2, value);
+        if (next != value) {
+            setter.accept(next);
+            NebulaConfig.save();
+        }
+    }
+
+    private static void drawLyricsStreamSettings(Ui ui, int x, int y, int w, int h) {
+        var cfg = ui.cfg;
+        ui.text("STREAM HUD · LYRICSZYMU SETTINGS", x + 3, y + 3, Ui.TEXT);
+        ui.text("Configuration is saved locally; live bridge integration is a separate step.", x + 3, y + 17, Ui.DIM);
+        int left = x + 4;
+        int right = x + Math.max(132, w / 2);
+        int row = y + 40;
+        streamSetting(ui, "lyrics.stream.enabled", "Stream HUD", cfg.lyricsStreamHudEnabled, left, row, v -> cfg.lyricsStreamHudEnabled = v);
+        streamSetting(ui, "lyrics.stream.chat", "Chat overlay", cfg.lyricsStreamChatHud, right, row, v -> cfg.lyricsStreamChatHud = v);
+        row += 25;
+        streamSetting(ui, "lyrics.stream.alert", "Alert banner", cfg.lyricsStreamAlertBanner, left, row, v -> cfg.lyricsStreamAlertBanner = v);
+        streamSetting(ui, "lyrics.stream.mode3d", "3D chat mode", cfg.lyricsStreamChat3dMode, right, row, v -> cfg.lyricsStreamChat3dMode = v);
+        row += 25;
+        streamSetting(ui, "lyrics.stream.sound", "Notification sound", cfg.lyricsStreamNotifSoundEnabled, left, row, v -> cfg.lyricsStreamNotifSoundEnabled = v);
+        streamSetting(ui, "lyrics.stream.badge", "Requester badge", cfg.lyricsStreamRequesterBadge, right, row, v -> cfg.lyricsStreamRequesterBadge = v);
+        row += 25;
+        streamSetting(ui, "lyrics.stream.quick", "Quick toggle", cfg.lyricsStreamQuickToggle, left, row, v -> cfg.lyricsStreamQuickToggle = v);
+        row += 26;
+        ui.text("Chat duration  " + cfg.lyricsStreamChatDurationSec + "s", x + 3, row, Ui.DIM);
+        int duration = ui.slider("lyrics.stream.duration", x + 122, row + 2, Math.max(55, w - 130),
+                cfg.lyricsStreamChatDurationSec, 15, 180);
+        if (duration != cfg.lyricsStreamChatDurationSec) { cfg.lyricsStreamChatDurationSec = duration; NebulaConfig.save(); }
+        row += 25;
+        ui.text("HUD opacity  " + cfg.lyricsStreamHudOpacity + "%", x + 3, row, Ui.DIM);
+        int opacity = ui.slider("lyrics.stream.opacity", x + 122, row + 2, Math.max(55, w - 130),
+                cfg.lyricsStreamHudOpacity, 25, 100);
+        if (opacity != cfg.lyricsStreamHudOpacity) { cfg.lyricsStreamHudOpacity = opacity; NebulaConfig.save(); }
+        row += 25;
+        ui.text("Notification volume  " + cfg.lyricsStreamNotifVolume + "%", x + 3, row, Ui.DIM);
+        int volume = ui.slider("lyrics.stream.volume", x + 145, row + 2, Math.max(45, w - 153),
+                cfg.lyricsStreamNotifVolume, 0, 100);
+        if (volume != cfg.lyricsStreamNotifVolume) { cfg.lyricsStreamNotifVolume = volume; NebulaConfig.save(); }
+    }
+
+    private static void streamSetting(Ui ui, String id, String label, boolean value, int x, int y,
+                                      java.util.function.Consumer<Boolean> setter) {
         ui.text(label, x, y + 2, Ui.TEXT);
         boolean next = ui.toggle(id, x + 82, y + 2, value);
         if (next != value) {
