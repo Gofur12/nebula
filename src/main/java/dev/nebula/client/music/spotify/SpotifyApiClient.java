@@ -221,11 +221,13 @@ public final class SpotifyApiClient implements AutoCloseable {
         }
     }
 
-    private <T> CompletableFuture<ApiResult<T>> submit(ThrowingSupplier<T> supplier) {
+    private <T> CompletableFuture<ApiResult<T>> submit(ThrowingSupplier<ApiResult<T>> supplier) {
         if (closed) return done(ApiResult.failure("Spotify client is closed."));
         return CompletableFuture.supplyAsync(() -> {
-            try { return ApiResult.success(supplier.get()); }
-            catch (Exception error) { return ApiResult.failure(error.getMessage() == null ? "Spotify request failed." : error.getMessage()); }
+            try { return supplier.get(); }
+            catch (Exception error) {
+                return ApiResult.failure(error.getMessage() == null ? "Spotify request failed." : error.getMessage());
+            }
         }, worker);
     }
 
