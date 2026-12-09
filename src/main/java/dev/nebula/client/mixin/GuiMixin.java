@@ -1,7 +1,7 @@
 package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
-import dev.nebula.client.music.lyrics.KineticLyricsHudRenderer;
+import dev.nebula.client.music.lyrics.LyricsStyleHudRenderer;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
@@ -19,9 +19,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiMixin {
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void nebula$renderKineticLyrics(GuiGraphics graphics, DeltaTracker tickCounter,
-                                            CallbackInfo ci) {
-        KineticLyricsHudRenderer.render(graphics);
+    private void nebula$renderLyricsStyles(GuiGraphics graphics, DeltaTracker tickCounter,
+                                           CallbackInfo ci) {
+        LyricsStyleHudRenderer.render(graphics);
     }
 
 
