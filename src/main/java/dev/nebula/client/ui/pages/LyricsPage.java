@@ -164,7 +164,15 @@ public final class LyricsPage {
                 SpotifyPlaybackBridge.setClientId(clientId.toString());
                 SpotifyPlaybackBridge.login();
             }
-            y += 34;
+            y += 33;
+            if (!SpotifyPlaybackBridge.status().isBlank())
+                y = ui.paragraph(SpotifyPlaybackBridge.status(), x + 2, y, w - 4, Ui.DIM) + 3;
+            StringBuilder callback = ui.textField("lyrics-hub:spotify-callback", x, y, w - 112, 26,
+                    "Paste Spotify callback URL");
+            if (ui.button("lyrics-hub:spotify-callback-submit", x + w - 106, y, 106, 26,
+                    "Use callback", !SpotifyPlaybackBridge.busy()))
+                SpotifyPlaybackBridge.completeFromCallbackUrl(callback.toString());
+            y += 32;
         } else {
             String status = SpotifyPlaybackBridge.status();
             if (!status.isBlank()) {
