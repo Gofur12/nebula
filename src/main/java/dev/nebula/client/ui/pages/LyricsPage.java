@@ -521,6 +521,15 @@ public final class LyricsPage {
             localPlaylistView = true;
         }
         int listY = playlistY + 28;
+        if (selected != null) {
+            int genreW = Math.min(156, w - 8);
+            if (ui.button("lyrics.ytmusic.playlist.genre", x + 2, listY, genreW, 20,
+                    "Genre: " + dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.normalizeGenreOrDefault(selected.genre), false)) {
+                String nextGenre = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.nextGenre(selected.genre);
+                playlists.setPlaylistGenre(selected.id, nextGenre);
+            }
+            listY += 24;
+        }
         int playbackY = listY;
         if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
             ui.card(x + 2, playbackY, w - 4, 36, 6, false);
