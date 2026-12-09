@@ -2011,7 +2011,7 @@ final class Pages {
             }, Pages::formatPct100))
       );
       var0.add(new Ui.Section("lyricszymu.section.presets"));
-      List var9 = List.of(
+      List<PresetItem> var9 = List.of(
          new PresetItem(
             "slate_gold",
             "Slate & Gold (Zymu)",
