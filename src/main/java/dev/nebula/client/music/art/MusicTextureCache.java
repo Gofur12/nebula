@@ -15,6 +15,9 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -28,6 +31,13 @@ public final class MusicTextureCache {
     private static final int MAX_TEXTURES = 48;
     private static final long FAILURE_RETRY_MS = TimeUnit.SECONDS.toMillis(30);
     private static final RemoteImageCache DOWNLOADS = new RemoteImageCache();
+    // NativeImage decoding is CPU work; keep it off Minecraft's render thread.
+    private static final ExecutorService DECODER = new ThreadPoolExecutor(
+            2, 2, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(32), task -> {
+                Thread thread = new Thread(task, "Nebula-Music-Art-Decode");
+                thread.setDaemon(true);
+                return thread;
+            }, new ThreadPoolExecutor.AbortPolicy());
     private static final Map<String, TextureEntry> TEXTURES = new LinkedHashMap<>(32, 0.75f, true);
     private static final Set<String> PENDING = new LinkedHashSet<>();
     private static final Map<String, Long> FAILED_UNTIL = new LinkedHashMap<>();
@@ -57,15 +67,11 @@ public final class MusicTextureCache {
         }
 
         DOWNLOADS.load(url).whenComplete((image, error) -> {
-            // A future may finish after CLIENT_STOPPING, or Minecraft may reject work
-            // once its executor has begun shutting down. Never strand the URL in PENDING.
+            // Decode on a bounded worker; only GPU texture registration uses the game thread.
             try {
-                Minecraft.getInstance().execute(
-                        () -> registerDownloaded(url, image, error, generation));
-            } catch (RuntimeException unavailable) {
-                synchronized (TEXTURES) {
-                    if (generation == lifecycleGeneration) PENDING.remove(url);
-                }
+                DECODER.execute(() -> decodeDownloaded(url, image, error, generation));
+            } catch (RuntimeException saturatedOrStopped) {
+                markFailed(url, generation);
             }
         });
         return id;
@@ -86,18 +92,10 @@ public final class MusicTextureCache {
         return Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "music/art/" + sha256(url));
     }
 
-    private static void registerDownloaded(String url, RemoteImageCache.ImageData data,
-                                            Throwable error, long generation) {
-        synchronized (TEXTURES) {
-            if (generation != lifecycleGeneration || closed) return;
-            PENDING.remove(url);
-        }
+    private static void decodeDownloaded(String url, RemoteImageCache.ImageData data,
+                                          Throwable error, long generation) {
         if (error != null || data == null || data.isEmpty()) {
-            synchronized (TEXTURES) {
-                if (generation == lifecycleGeneration && !closed) {
-                    FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
-                }
-            }
+            markFailed(url, generation);
             return;
         }
 
@@ -109,13 +107,36 @@ public final class MusicTextureCache {
             }
             if (decoded == null) throw new IOException("Unsupported or invalid cover image.");
 
-            Identifier id = identifier(url);
-            DynamicTexture texture = new DynamicTexture(() -> "Nebula Music Cover", decoded);
-            decoded = null; // DynamicTexture owns the decoded NativeImage.
-            Minecraft.getInstance().getTextureManager().register(id, texture);
+            NativeImage ready = decoded;
+            decoded = null;
+            try {
+                Minecraft.getInstance().execute(() -> registerDecoded(url, ready, generation));
+            } catch (RuntimeException unavailable) {
+                ready.close();
+                markFailed(url, generation);
+            }
+        } catch (Exception failure) {
+            if (decoded != null) decoded.close();
+            markFailed(url, generation);
+            NebulaClient.LOGGER.debug("Could not decode music cover image: {}", failure.toString());
+        }
+    }
 
+    private static void registerDecoded(String url, NativeImage decoded, long generation) {
+        synchronized (TEXTURES) {
+            if (generation != lifecycleGeneration || closed) {
+                decoded.close();
+                return;
+            }
+            PENDING.remove(url);
+        }
+
+        Identifier id = identifier(url);
+        DynamicTexture texture = null;
+        try {
+            texture = new DynamicTexture(() -> "Nebula Music Cover", decoded);
+            Minecraft.getInstance().getTextureManager().register(id, texture);
             synchronized (TEXTURES) {
-                // A shutdown can invalidate this completion while it is being decoded.
                 if (closed || generation != lifecycleGeneration) {
                     Minecraft.getInstance().getTextureManager().release(id);
                     return;
@@ -125,13 +146,19 @@ public final class MusicTextureCache {
                 evictIfNeeded();
             }
         } catch (Exception failure) {
-            if (decoded != null) decoded.close();
-            synchronized (TEXTURES) {
-                if (generation == lifecycleGeneration && !closed) {
-                    FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
-                }
+            if (texture == null) decoded.close();
+            else Minecraft.getInstance().getTextureManager().release(id);
+            markFailed(url, generation);
+            NebulaClient.LOGGER.debug("Could not register music cover texture: {}", failure.toString());
+        }
+    }
+
+    private static void markFailed(String url, long generation) {
+        synchronized (TEXTURES) {
+            if (generation == lifecycleGeneration && !closed) {
+                PENDING.remove(url);
+                FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
             }
-            NebulaClient.LOGGER.debug("Could not decode music cover image: {}", failure.toString());
         }
     }
 
@@ -160,6 +187,7 @@ public final class MusicTextureCache {
             TEXTURES.clear();
         }
         DOWNLOADS.close();
+        DECODER.shutdownNow();
     }
 
     private static String sha256(String value) {

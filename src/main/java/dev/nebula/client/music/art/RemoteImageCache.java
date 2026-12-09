@@ -9,7 +9,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -20,15 +21,17 @@ import java.util.concurrent.TimeUnit;
  * returned immutable image bytes on the appropriate game thread.
  */
 public final class RemoteImageCache implements AutoCloseable {
-    private static final int MAX_ENTRIES = 64;
-    private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+    private static final int MAX_ENTRIES = 32;
+    private static final int MAX_IMAGE_BYTES = 1 * 1024 * 1024;
+    private static final int MAX_IN_FLIGHT = 34;
     private static final long TTL_MS = TimeUnit.MINUTES.toMillis(15);
 
-    private final ExecutorService workers = Executors.newFixedThreadPool(2, task -> {
-        Thread thread = new Thread(task, "Nebula-Music-Art");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final ExecutorService workers = new ThreadPoolExecutor(
+            2, 2, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(32), task -> {
+                Thread thread = new Thread(task, "Nebula-Music-Art");
+                thread.setDaemon(true);
+                return thread;
+            }, new ThreadPoolExecutor.AbortPolicy());
     private final Map<String, CacheEntry> cache = new LinkedHashMap<>(32, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, CacheEntry> eldest) {
@@ -57,6 +60,10 @@ public final class RemoteImageCache implements AutoCloseable {
         synchronized (inFlight) {
             CompletableFuture<ImageData> existing = inFlight.get(url);
             if (existing != null) return existing;
+            // Keep active downloads and queued work bounded on mobile devices.
+            if (inFlight.size() >= MAX_IN_FLIGHT) {
+                return CompletableFuture.completedFuture(ImageData.empty());
+            }
 
             CompletableFuture<ImageData> pending = new CompletableFuture<>();
             inFlight.put(url, pending);
