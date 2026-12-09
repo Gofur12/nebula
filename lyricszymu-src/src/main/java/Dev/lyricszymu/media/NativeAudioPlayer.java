@@ -1561,6 +1561,7 @@ public final class NativeAudioPlayer {
                   boolean var23 = var10 > 0L || this.estimatedTotalMs > 0L;
                   int var24 = 0;
                   int var25 = 0;
+                  SampleBuffer var30 = null;
 
                   while (this.trackGenerationId.get() == var3 && this.active) {
                      if (this.pendingSeekMs >= 0L) {
@@ -2067,7 +2068,7 @@ public final class NativeAudioPlayer {
          }
 
          var17.close();
-         return (boolean)var44;
+         return false;
       } else {
          throw new IOException("Stream fMP4/AAC tidak memiliki konfigurasi atau sample audio");
       }
@@ -3241,6 +3242,7 @@ public final class NativeAudioPlayer {
                      ByteArrayOutputStream var9 = new ByteArrayOutputStream(Math.min(65536, var1));
                      byte[] var10 = new byte[8192];
                      int var11 = 0;
+                     int var8;
 
                      while ((var8 = var4.read(var10)) >= 0) {
                         if ((var11 += var8) > var1) {
