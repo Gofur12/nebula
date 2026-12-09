@@ -49,7 +49,7 @@ public final class LyricsStyleHudRenderer {
         try {
             g.pose().translate(anchorX, anchorY);
             for (CollagePopLyricsLayout.WordFrame word : frame.words()) {
-                float scale = word.scale() * s.scale();
+                float scale = word.scale() * (s.textSize() / 22f);
                 float x = word.x();
                 float y = word.y();
                 int color = withAlpha(word.color(), word.opacity() * s.opacity());
