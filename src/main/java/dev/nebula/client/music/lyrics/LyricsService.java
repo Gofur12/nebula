@@ -67,18 +67,214 @@ public final class LyricsService implements AutoCloseable {
         }, workers);
     }
 
+    private volatile String musixmatchToken;
+    private volatile long musixmatchTokenAt;
+
     private LyricsDocument request(String title, String artist, long durationMs) {
-        HttpURLConnection connection = null;
+        LyricsDocument lrclib = empty();
         try {
             String query = "track_name=" + encode(title) + "&artist_name=" + encode(artist);
-            connection = (HttpURLConnection) java.net.URI.create(ENDPOINT + "?" + query).toURL().openConnection();
+            String body = getText(ENDPOINT + "?" + query, Map.of(
+                    "Accept", "application/json",
+                    "User-Agent", "NebulaClient/1.0 (Minecraft lyrics)"));
+            if (body != null) {
+                lrclib = select(JsonParser.parseString(body).getAsJsonArray(), title, artist, durationMs);
+                if (!lrclib.isEmpty() && lrclib.synchronizedLyrics()) return lrclib;
+            }
+        } catch (Exception ignored) {
+            // Continue to the source providers if LRCLIB is unavailable.
+        }
+
+        LyricsDocument netease = requestNetease(title, artist, durationMs);
+        if (!netease.isEmpty()) return netease;
+
+        LyricsDocument musixmatch = requestMusixmatch(title, artist, durationMs);
+        if (!musixmatch.isEmpty()) return musixmatch;
+        return lrclib;
+    }
+
+    /** NetEase provider flow ported from LyricsZymu: match title/artist/duration, then YRC or LRC. */
+    private LyricsDocument requestNetease(String title, String artist, long durationMs) {
+        try {
+            String query = encode(title + " " + artist);
+            String searchBody = getText("https://music.163.com/api/search/get?s=" + query
+                    + "&type=1&limit=10", Map.of(
+                    "Referer", "https://music.163.com/",
+                    "Cookie", "appver=1.5.0.75771; os=pc",
+                    "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"));
+            if (searchBody == null) return empty();
+
+            JsonObject root = JsonParser.parseString(searchBody).getAsJsonObject();
+            if (!root.has("result") || !root.getAsJsonObject("result").has("songs")) return empty();
+            String wantedTitle = normalize(title).replace(" ", "");
+            String wantedArtist = normalize(artist).replace(" ", "");
+            long selectedId = -1L;
+            long selectedDuration = durationMs;
+            double bestScore = Double.POSITIVE_INFINITY;
+            for (JsonElement element : root.getAsJsonObject("result").getAsJsonArray("songs")) {
+                if (!element.isJsonObject()) continue;
+                JsonObject song = element.getAsJsonObject();
+                String candidateTitle = normalize(value(song, "name")).replace(" ", "");
+                if (candidateTitle.isEmpty() || wantedTitle.isEmpty()
+                        || !(candidateTitle.equals(wantedTitle) || candidateTitle.startsWith(wantedTitle)
+                        || wantedTitle.startsWith(candidateTitle))) continue;
+
+                StringBuilder artists = new StringBuilder();
+                if (song.has("artists") && song.get("artists").isJsonArray()) {
+                    for (JsonElement artistElement : song.getAsJsonArray("artists")) {
+                        if (artistElement.isJsonObject()) artists.append(normalize(value(artistElement.getAsJsonObject(), "name"))).append('|');
+                    }
+                }
+                boolean artistMatch = wantedArtist.isEmpty() || artists.toString().replace(" ", "").contains(wantedArtist);
+                long candidateDuration = longNumber(song, "duration");
+                long difference = durationMs > 0L && candidateDuration > 0L
+                        ? Math.abs(candidateDuration - durationMs) : 0L;
+                if (durationMs > 0L && candidateDuration > 0L && difference > 3000L) continue;
+                double score = (candidateTitle.equals(wantedTitle) ? 0.0 : 20.0)
+                        + (artistMatch ? 0.0 : 50.0) + difference / 250.0;
+                if (score < bestScore) {
+                    bestScore = score;
+                    selectedId = longNumber(song, "id");
+                    if (candidateDuration > 0L) selectedDuration = candidateDuration;
+                }
+            }
+            if (selectedId <= 0L || bestScore >= 50.0) return empty();
+
+            String lyricBody = getText("https://music.163.com/api/song/lyric/v1?id=" + selectedId
+                    + "&cp=false&tv=0&lv=1&rv=0&kv=1&yv=0&ytv=0&yrv=0", Map.of(
+                    "Referer", "https://music.163.com/",
+                    "Cookie", "appver=1.5.0.75771; os=pc",
+                    "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36"));
+            if (lyricBody == null) return empty();
+            JsonObject lyricRoot = JsonParser.parseString(lyricBody).getAsJsonObject();
+            if (lyricRoot.has("yrc") && lyricRoot.get("yrc").isJsonObject()) {
+                String yrc = value(lyricRoot.getAsJsonObject("yrc"), "lyric");
+                LyricsDocument parsed = LyricsParser.parseYrc(yrc, "NetEase YRC", selectedDuration);
+                if (parsed.lines().size() >= 3) return parsed;
+            }
+            if (lyricRoot.has("lrc") && lyricRoot.get("lrc").isJsonObject()) {
+                String lrc = value(lyricRoot.getAsJsonObject("lrc"), "lyric");
+                String cleaned = removeCreditLines(lrc);
+                LyricsDocument parsed = LyricsParser.parseLrc(cleaned, "NetEase", selectedDuration);
+                if (parsed.lines().size() >= 3) return parsed;
+            }
+        } catch (Exception ignored) {
+            // Provider errors are isolated; the next provider remains available.
+        }
+        return empty();
+    }
+
+    /** Musixmatch token -> matcher -> richsync, with synced LRC subtitle fallback. */
+    private LyricsDocument requestMusixmatch(String title, String artist, long durationMs) {
+        try {
+            JsonObject matchBody = musixmatchCall("matcher.track.get", Map.of(
+                    "q_artist", artist, "q_track", title));
+            if (matchBody == null || !matchBody.has("track")) return empty();
+            JsonObject track = matchBody.getAsJsonObject("track");
+            String candidateTitle = normalize(value(track, "track_name"));
+            String candidateArtist = normalize(value(track, "artist_name"));
+            String wantedTitle = normalize(title);
+            String wantedArtist = normalize(artist);
+            if (wantedTitle.isEmpty() || !(candidateTitle.equals(wantedTitle)
+                    || candidateTitle.startsWith(wantedTitle) || wantedTitle.startsWith(candidateTitle))
+                    || (!wantedArtist.isEmpty() && !candidateArtist.contains(wantedArtist)
+                    && !wantedArtist.contains(candidateArtist))) return empty();
+
+            long candidateDuration = Math.round(number(track, "track_length") * 1000.0);
+            if (durationMs > 0L && candidateDuration > 0L
+                    && Math.abs(durationMs - candidateDuration) > 3000L) return empty();
+            String trackId = value(track, "track_id");
+            if (trackId.isEmpty()) return empty();
+            long matchedDuration = durationMs > 0L ? durationMs : candidateDuration;
+
+            if (intValue(track, "has_richsync") == 1) {
+                JsonObject richBody = musixmatchCall("track.richsync.get", Map.of("track_id", trackId));
+                if (richBody != null && richBody.has("richsync")
+                        && richBody.get("richsync").isJsonObject()) {
+                    String richsync = value(richBody.getAsJsonObject("richsync"), "richsync_body");
+                    LyricsDocument parsed = LyricsParser.parseRichsync(richsync, "Musixmatch", matchedDuration);
+                    if (parsed.lines().size() >= 3) return parsed;
+                }
+            }
+
+            if (intValue(track, "has_subtitles") == 1) {
+                JsonObject subtitleBody = musixmatchCall("track.subtitle.get", Map.of(
+                        "track_id", trackId, "subtitle_format", "lrc"));
+                if (subtitleBody != null && subtitleBody.has("subtitle")
+                        && subtitleBody.get("subtitle").isJsonObject()) {
+                    String lrc = value(subtitleBody.getAsJsonObject("subtitle"), "subtitle_body");
+                    LyricsDocument parsed = LyricsParser.parseLrc(lrc, "Musixmatch LRC", matchedDuration);
+                    if (parsed.lines().size() >= 3) return parsed;
+                }
+            }
+        } catch (Exception ignored) {
+            // Authentication/rate-limit/provider errors must not break lyrics lookup.
+        }
+        return empty();
+    }
+
+    private JsonObject musixmatchCall(String method, Map<String, String> parameters) throws Exception {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            String token = getMusixmatchToken(attempt > 0);
+            if (token == null) return null;
+            java.util.LinkedHashMap<String, String> query = new java.util.LinkedHashMap<>(parameters);
+            query.put("app_id", "web-desktop-app-v1.0");
+            query.put("usertoken", token);
+            query.put("t", Long.toString(System.nanoTime(), 36));
+            StringBuilder url = new StringBuilder("https://apic-desktop.musixmatch.com/ws/1.1/")
+                    .append(method).append('?');
+            boolean first = true;
+            for (Map.Entry<String, String> entry : query.entrySet()) {
+                if (!first) url.append('&');
+                first = false;
+                url.append(encode(entry.getKey())).append('=').append(encode(entry.getValue()));
+            }
+            String response = getText(url.toString(), Map.of(
+                    "Accept", "application/json", "Cookie", "AWSELBCORS=0; AWSELB=0"));
+            if (response == null) return null;
+            JsonObject message = JsonParser.parseString(response).getAsJsonObject().getAsJsonObject("message");
+            if (message == null || !message.has("header")) return null;
+            int status = intValue(message.getAsJsonObject("header"), "status_code");
+            if (status == 401) {
+                musixmatchToken = null;
+                continue;
+            }
+            return status == 200 && message.has("body") && message.get("body").isJsonObject()
+                    ? message.getAsJsonObject("body") : null;
+        }
+        return null;
+    }
+
+    private String getMusixmatchToken(boolean forceRefresh) throws Exception {
+        String cached = musixmatchToken;
+        if (!forceRefresh && cached != null
+                && System.currentTimeMillis() - musixmatchTokenAt < TimeUnit.HOURS.toMillis(6)) return cached;
+        String response = getText("https://apic-desktop.musixmatch.com/ws/1.1/token.get?app_id="
+                + encode("web-desktop-app-v1.0") + "&t=" + Long.toString(System.nanoTime(), 36),
+                Map.of("Accept", "application/json", "Cookie", "AWSELBCORS=0; AWSELB=0"));
+        if (response == null) return null;
+        JsonObject message = JsonParser.parseString(response).getAsJsonObject().getAsJsonObject("message");
+        if (message == null || !message.has("header")
+                || intValue(message.getAsJsonObject("header"), "status_code") != 200
+                || !message.has("body") || !message.get("body").isJsonObject()) return null;
+        String token = value(message.getAsJsonObject("body"), "user_token");
+        if (token.isEmpty() || token.startsWith("UpgradeOnly")) return null;
+        musixmatchToken = token;
+        musixmatchTokenAt = System.currentTimeMillis();
+        return token;
+    }
+
+    private static String getText(String address, Map<String, String> headers) throws Exception {
+        HttpURLConnection connection = null;
+        try {
+            connection = (HttpURLConnection) java.net.URI.create(address).toURL().openConnection();
             connection.setRequestMethod("GET");
             connection.setConnectTimeout(4000);
             connection.setReadTimeout(5000);
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("User-Agent", "NebulaClient/1.0 (Minecraft lyrics)");
+            connection.setInstanceFollowRedirects(true);
+            headers.forEach(connection::setRequestProperty);
             int status = connection.getResponseCode();
-            if (status != HttpURLConnection.HTTP_OK) return empty();
+            if (status != HttpURLConnection.HTTP_OK) return null;
             try (InputStream stream = connection.getInputStream();
                  BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
                 StringBuilder body = new StringBuilder();
@@ -86,15 +282,33 @@ public final class LyricsService implements AutoCloseable {
                 int count;
                 while ((count = reader.read(buffer)) >= 0) {
                     body.append(buffer, 0, count);
-                    if (body.length() > 1_000_000) return empty();
+                    if (body.length() > 1_000_000) return null;
                 }
-                return select(JsonParser.parseString(body.toString()).getAsJsonArray(), title, artist, durationMs);
+                return body.toString();
             }
-        } catch (Exception ignored) {
-            return empty();
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static String removeCreditLines(String input) {
+        StringBuilder cleaned = new StringBuilder();
+        for (String line : input.replace("\r", "").split("\n")) {
+            String content = line.replaceAll("^(\\[[^\\]]*\\])+", "").trim();
+            String lower = content.toLowerCase(Locale.ROOT);
+            if (content.matches(".*[\\u4e00-\\u9fff].*[:：].*")
+                    || lower.matches("\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*")) continue;
+            cleaned.append(line).append('\n');
+        }
+        return cleaned.toString();
+    }
+
+    private static long longNumber(JsonObject object, String key) {
+        try { return object.get(key).getAsLong(); } catch (Exception ignored) { return -1L; }
+    }
+
+    private static int intValue(JsonObject object, String key) {
+        try { return object.get(key).getAsInt(); } catch (Exception ignored) { return 0; }
     }
 
     private LyricsDocument select(JsonArray results, String title, String artist, long durationMs) {
