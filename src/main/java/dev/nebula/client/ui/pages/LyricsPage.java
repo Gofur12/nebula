@@ -22,6 +22,7 @@ import dev.nebula.client.visual.lyrics.ZymuPlaylistStore;
  */
 public final class LyricsPage {
     private static int panelTab;
+    private static int lyricsSubTab;
     private static boolean localPlaylistView;
     private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
@@ -75,6 +76,20 @@ public final class LyricsPage {
     }
 
     private static void drawLyrics(Ui ui, int x, int y, int w, int h) {
+        int subW = Math.max(54, (w - 8) / 3);
+        if (ui.button("lyrics.sub.live", x + 2, y, subW, 21, "Lyrics", lyricsSubTab == 0)) lyricsSubTab = 0;
+        if (ui.button("lyrics.sub.style", x + 6 + subW, y, subW, 21, "Style", lyricsSubTab == 1)) lyricsSubTab = 1;
+        if (ui.button("lyrics.sub.display", x + 10 + subW * 2, y, subW, 21, "Display", lyricsSubTab == 2)) lyricsSubTab = 2;
+        y += 28;
+        h -= 28;
+        if (lyricsSubTab == 1) {
+            drawLyricsStyleSettings(ui, x, y, w, h);
+            return;
+        }
+        if (lyricsSubTab == 2) {
+            drawLyricsDisplaySettings(ui, x, y, w, h);
+            return;
+        }
         LyricsTrack track = currentTrack();
         if (track == null || track.isEmpty()) {
             lyricsLookup.clear();
@@ -147,6 +162,112 @@ public final class LyricsPage {
         if (window.isEmpty() && active < 0) {
             ui.text("Lirik tersinkronisasi siap; menunggu baris pertama…", x + 6, lyricY, Ui.DIM);
         }
+    }
+
+    private static void drawLyricsStyleSettings(Ui ui, int x, int y, int w, int h) {
+        var cfg = ui.cfg;
+        ui.text("LYRICS STYLE", x + 3, y + 3, Ui.TEXT);
+        String[] styles = {"FLOATING", "SKY", "WORLD_3D", "KINETIC", "COLLAGE_POP", "STICKER_PULSE", "SPARKLE_DRIFT"};
+        int columns = w < 260 ? 2 : 3;
+        int gap = 4;
+        int bw = Math.max(64, (w - gap * (columns - 1) - 4) / columns);
+        int rowY = y + 22;
+        for (int i = 0; i < styles.length; i++) {
+            int col = i % columns;
+            int row = i / columns;
+            String style = styles[i];
+            if (ui.button("lyrics.style." + style, x + 2 + col * (bw + gap), rowY + row * 25,
+                    bw, 21, style.replace('_', ' '), style.equalsIgnoreCase(cfg.lyricsStyle))) {
+                cfg.lyricsStyle = style;
+                NebulaConfig.save();
+            }
+        }
+        int controlsY = rowY + ((styles.length + columns - 1) / columns) * 25 + 5;
+        ui.text("Text scale  " + cfg.lyricsTextScale + "%", x + 3, controlsY, Ui.DIM);
+        int scale = ui.slider("lyrics.style.scale", x + 112, controlsY + 2, Math.max(60, w - 120),
+                cfg.lyricsTextScale, 60, 160);
+        if (scale != cfg.lyricsTextScale) { cfg.lyricsTextScale = scale; NebulaConfig.save(); }
+        controlsY += 25;
+        ui.text("Accent color", x + 3, controlsY + 2, Ui.DIM);
+        if (ui.button("lyrics.style.accent.prev", x + 112, controlsY - 2, 28, 20, "−", false)) {
+            cfg.lyricsAccentColor = nextLyricsAccent(cfg.lyricsAccentColor, -1); NebulaConfig.save();
+        }
+        ui.card(x + 145, controlsY, 54, 16, 5, false);
+        ui.g.fill(x + 148, controlsY + 3, x + 196, controlsY + 13, cfg.lyricsAccentColor);
+        if (ui.button("lyrics.style.accent.next", x + 203, controlsY - 2, 28, 20, "+", false)) {
+            cfg.lyricsAccentColor = nextLyricsAccent(cfg.lyricsAccentColor, 1); NebulaConfig.save();
+        }
+        controlsY += 27;
+        ui.text("World distance  " + cfg.lyricsWorldDistance + " blocks", x + 3, controlsY, Ui.DIM);
+        int distance = ui.slider("lyrics.style.distance", x + 145, controlsY + 2, Math.max(45, w - 153),
+                cfg.lyricsWorldDistance, 2, 8);
+        if (distance != cfg.lyricsWorldDistance) { cfg.lyricsWorldDistance = distance; NebulaConfig.save(); }
+        controlsY += 25;
+        if (ui.button("lyrics.style.orientation", x + 2, controlsY, Math.min(150, w - 4), 21,
+                "Anchor: " + cfg.lyricsWorldOrientation, false)) {
+            cfg.lyricsWorldOrientation = "PLAYER".equals(cfg.lyricsWorldOrientation) ? "CAMERA" : "PLAYER";
+            NebulaConfig.save();
+        }
+        ui.text("Style options save automatically.", x + 3, controlsY + 27, Ui.DIM);
+    }
+
+    private static void drawLyricsDisplaySettings(Ui ui, int x, int y, int w, int h) {
+        var cfg = ui.cfg;
+        ui.text("DISPLAY & ANIMATION", x + 3, y + 3, Ui.TEXT);
+        int left = x + 4;
+        int right = x + Math.max(130, w / 2);
+        int row = y + 24;
+        int step = 25;
+        row = lyricsToggle(ui, cfg, "lyrics.display.animation", "Style animation", cfg.lyricsStyleAnimation, left, row, step, true);
+        row = lyricsToggle(ui, cfg, "lyrics.display.glow", "Glow", cfg.lyricsGlow, left, row, step, false);
+        row = lyricsToggle(ui, cfg, "lyrics.display.beat", "Beat pulse", cfg.lyricsBeatPulse, left, row, step, true);
+        row = lyricsToggle(ui, cfg, "lyrics.display.beatglow", "Beat glow", cfg.lyricsBeatGlow, left, row, step, false);
+        row = lyricsToggle(ui, cfg, "lyrics.display.intro", "Song intro FX", cfg.lyricsSongIntroFx, left, row, step, true);
+        row = lyricsToggle(ui, cfg, "lyrics.display.cascade", "Cascade exit", cfg.lyricsCascadeExit, left, row, step, false);
+        row = lyricsToggle(ui, cfg, "lyrics.display.fox", "Fox wisps", cfg.lyricsFoxWisps, left, row, step, true);
+        row = lyricsToggle(ui, cfg, "lyrics.display.notes", "Music notes", cfg.lyricsMusicNotes, left, row, step, false);
+        row = lyricsToggle(ui, cfg, "lyrics.display.caps", "All caps", cfg.lyricsAllCaps, left, row, step, true);
+        int opacityY = Math.min(y + h - 22, row + 2);
+        ui.text("Opacity " + cfg.lyricsOpacity + "%", x + 3, opacityY, Ui.DIM);
+        int opacity = ui.slider("lyrics.display.opacity", x + 94, opacityY + 2, Math.max(50, w - 102),
+                cfg.lyricsOpacity, 20, 100);
+        if (opacity != cfg.lyricsOpacity) { cfg.lyricsOpacity = opacity; NebulaConfig.save(); }
+        int glowY = Math.min(y + h - 2, opacityY + 24);
+        if (glowY < y + h - 2) {
+            ui.text("Glow strength " + cfg.lyricsGlowStrength + "%", x + 3, glowY, Ui.DIM);
+            int strength = ui.slider("lyrics.display.glowstrength", x + 125, glowY + 2,
+                    Math.max(40, w - 133), cfg.lyricsGlowStrength, 20, 250);
+            if (strength != cfg.lyricsGlowStrength) { cfg.lyricsGlowStrength = strength; NebulaConfig.save(); }
+        }
+    }
+
+    private static int lyricsToggle(Ui ui, dev.nebula.client.config.NebulaConfig cfg, String id,
+                                    String label, boolean value, int x, int y, int step, boolean leftColumn) {
+        ui.text(label, x, y + 2, Ui.TEXT);
+        int toggleX = x + (leftColumn ? 105 : 92);
+        boolean next = ui.toggle(id, toggleX, y + 2, value);
+        if (next != value) {
+            switch (id) {
+                case "lyrics.display.animation" -> cfg.lyricsStyleAnimation = next;
+                case "lyrics.display.glow" -> cfg.lyricsGlow = next;
+                case "lyrics.display.beat" -> cfg.lyricsBeatPulse = next;
+                case "lyrics.display.beatglow" -> cfg.lyricsBeatGlow = next;
+                case "lyrics.display.intro" -> cfg.lyricsSongIntroFx = next;
+                case "lyrics.display.cascade" -> cfg.lyricsCascadeExit = next;
+                case "lyrics.display.fox" -> cfg.lyricsFoxWisps = next;
+                case "lyrics.display.notes" -> cfg.lyricsMusicNotes = next;
+                case "lyrics.display.caps" -> cfg.lyricsAllCaps = next;
+            }
+            NebulaConfig.save();
+        }
+        return y + step;
+    }
+
+    private static int nextLyricsAccent(int current, int direction) {
+        int[] colors = {0xFFB69CFF, 0xFFFF82C8, 0xFF7DEBFF, 0xFFFFD479, 0xFF9DFFB0, 0xFFFFFFFF};
+        int index = 0;
+        for (int i = 0; i < colors.length; i++) if (colors[i] == current) { index = i; break; }
+        return colors[Math.floorMod(index + direction, colors.length)];
     }
 
     /** Draws timed word tokens individually so the active syllable/word can be highlighted. */
