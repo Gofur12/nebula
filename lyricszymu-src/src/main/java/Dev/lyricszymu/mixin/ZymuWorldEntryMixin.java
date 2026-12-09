@@ -18,7 +18,7 @@ public abstract class ZymuWorldEntryMixin {
    )
    private void lyricszymu$renderWorldEntry(GuiGraphics var1, int var2, int var3, boolean var4, float var5, CallbackInfo var6) {
       if (ZymuMenuRenderer.isThreePaneActive()) {
-         ZymuMenuRenderer.renderWorldEntry(var1, (WorldListEntry)this, var2, var3, var4);
+         ZymuMenuRenderer.renderWorldEntry(var1, (WorldListEntry)(Object)this, var2, var3, var4);
          var6.cancel();
       }
    }
