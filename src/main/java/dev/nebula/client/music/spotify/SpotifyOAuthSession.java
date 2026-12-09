@@ -126,13 +126,25 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
                 try (Socket socket = server.accept()) {
                     socket.setSoTimeout(5000);
                     String requestLine = readRequestLine(socket.getInputStream());
-                    String[] parts = requestLine.split(" ");
-                    String target = parts.length > 1 ? parts[1] : "/";
-                    if (!target.startsWith("/callback")) {
+                    String[] parts = requestLine.split(" ", 3);
+                    if (parts.length != 3 || !"GET".equals(parts[0])
+                            || !("HTTP/1.0".equals(parts[2]) || "HTTP/1.1".equals(parts[2]))) {
+                        reply(socket, 400, "Invalid callback request. Return to Minecraft.");
+                        continue;
+                    }
+                    URI callbackTarget;
+                    try {
+                        callbackTarget = URI.create(parts[1]);
+                    } catch (IllegalArgumentException malformedTarget) {
+                        reply(socket, 400, "Invalid callback URL. Return to Minecraft.");
+                        continue;
+                    }
+                    if (callbackTarget.isAbsolute() || callbackTarget.getRawFragment() != null
+                            || !"/callback".equals(callbackTarget.getRawPath())) {
                         reply(socket, 404, "Not found. Return to Minecraft.");
                         continue;
                     }
-                    Map<String, String> query = parseQuery(target);
+                    Map<String, String> query = parseQuery(parts[1]);
                     String returnedState = query.getOrDefault("state", "");
                     if (!MessageDigest.isEqual(stateTag.getBytes(StandardCharsets.UTF_8),
                             returnedState.getBytes(StandardCharsets.UTF_8))) {
