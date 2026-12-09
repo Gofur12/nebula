@@ -129,7 +129,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "https://www.youtube.com");
-                    parsed = List.copyOf(parseYoutubeWeb(webResponse));
+                    parsed = List.copyOf(parseYoutubeWeb(webResponse, maxYoutubeDurationMs(query)));
                     nextToken = extractContinuationToken(webResponse);
                     parsed = filterCatalogResults(query, parsed);
                 }
@@ -147,7 +147,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
                             "com.google.android.youtube/19.29.37 (Linux; U; Android 13) gzip",
                             "https://www.youtube.com");
-                    parsed = List.copyOf(parseYoutubeWeb(androidResponse));
+                    parsed = List.copyOf(parseYoutubeWeb(androidResponse, maxYoutubeDurationMs(query)));
                     nextToken = extractContinuationToken(androidResponse);
                     parsed = filterCatalogResults(query, parsed);
                 }
@@ -278,7 +278,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
                             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
                             "https://www.youtube.com");
-                    next = filterCatalogResults(query, parseYoutubeWeb(webResponse));
+                    next = filterCatalogResults(query, parseYoutubeWeb(webResponse, maxYoutubeDurationMs(query)));
                     nextToken = extractContinuationToken(webResponse);
                 }
             } catch (Exception error) {
@@ -316,7 +316,8 @@ public final class LyricsMusicHub {
         ArrayList<CatalogTrack> accepted = new ArrayList<>(input.size());
         for (CatalogTrack track : input) {
             if (track == null || track.title().isBlank()) continue;
-            if (track.durationMs() > 0L && track.durationMs() > maxDuration) continue;
+            if (track.durationMs() > 0L
+                    && (track.durationMs() < 30_000L || track.durationMs() > maxDuration)) continue;
             if (hasUnrequestedAlternate(query, track.title(), track.artist())) continue;
             accepted.add(track);
         }
@@ -348,6 +349,11 @@ public final class LyricsMusicHub {
                     || containsKeywordToken(query, "instrumen");
             default -> containsKeywordToken(query, keyword);
         };
+    }
+
+    private static long maxYoutubeDurationMs(String query) {
+        return LONG_OR_INSTRUMENTAL_QUERY.matcher(query == null ? "" : query).find()
+                ? 14_400_000L : 900_000L;
     }
 
     private static String normalizeKeywordText(String value) {
@@ -465,7 +471,13 @@ public final class LyricsMusicHub {
 
     /** Port of LyricsZymu's WEB/ANDROID fallback parser. */
     static List<CatalogTrack> parseYoutubeWeb(String json) {
+        return parseYoutubeWeb(json, 900_000L);
+    }
+
+    /** LyricsZymu's query-aware duration window for WEB/ANDROID fallback results. */
+    static List<CatalogTrack> parseYoutubeWeb(String json, long maxDurationMs) {
         if (json == null || json.isBlank()) return List.of();
+        long durationLimit = maxDurationMs > 0L ? maxDurationMs : 900_000L;
         ArrayList<JsonObject> renderers = new ArrayList<>();
         try { collectVideoRenderers(JsonParser.parseString(json), renderers, 0); }
         catch (RuntimeException ignored) { return List.of(); }
@@ -484,7 +496,7 @@ public final class LyricsMusicHub {
             if (artist.isBlank()) artist = readRunsOrSimpleText(item.get("shortBylineText"));
             artist = artist.replaceAll("(?i)\\s*-\\s*topic$", "").trim();
             long duration = parseDuration(readRunsOrSimpleText(item.get("lengthText")));
-            if (duration > 0L && (duration < 30_000L || duration > 900_000L)) continue;
+            if (duration > 0L && (duration < 30_000L || duration > durationLimit)) continue;
             String thumbnail = "";
             JsonElement thumb = item.get("thumbnail");
             if (thumb != null && thumb.isJsonObject()) {
