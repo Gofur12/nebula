@@ -33,7 +33,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$cancelListSeparators(GuiGraphics var1, CallbackInfo var2) {
-      if (ZymuMenuRenderer.shouldStyleList((AbstractSelectionList<?>)this)) {
+      if (ZymuMenuRenderer.shouldStyleList((AbstractSelectionList<?>)(Object)this)) {
          var2.cancel();
       }
    }
@@ -58,7 +58,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$prepareEntryRender(GuiGraphics var1, int var2, int var3, float var4, Object var5, CallbackInfo var6) {
-      AbstractSelectionList var7 = (AbstractSelectionList)this;
+      AbstractSelectionList var7 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var7)
          && !(var5 instanceof WorldListEntry)
          && !(var5 instanceof OnlineServerEntry)
@@ -74,7 +74,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$getRowWidth(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledRowWidth(var2));
       }
@@ -87,7 +87,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$getRowLeft(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledRowLeft(var2));
       }
@@ -100,7 +100,7 @@ public abstract class ZymuEntryListMixin {
       require = 0
    )
    private void lyricszymu$getScrollbarX(CallbackInfoReturnable<Integer> var1) {
-      AbstractSelectionList var2 = (AbstractSelectionList)this;
+      AbstractSelectionList var2 = (AbstractSelectionList)(Object)this;
       if (ZymuMenuRenderer.shouldStyleList(var2)) {
          var1.setReturnValue(ZymuMenuRenderer.getStyledScrollbarX(var2));
       }
