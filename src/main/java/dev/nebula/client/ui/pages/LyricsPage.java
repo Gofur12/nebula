@@ -66,14 +66,25 @@ public final class LyricsPage {
 
         int contentY = tabsY + 34;
         int contentH = Math.max(48, top + h - 20 - contentY);
+        int scrollContentH = switch (panelTab) {
+            case 0 -> 440;
+            case 1 -> 500;
+            case 2 -> 500;
+            case 3 -> Math.min(900, 300 + mobileBridge().history().size() * 17);
+            case 4 -> 520;
+            default -> 440;
+        };
+        String scrollId = "lyrics.hub." + TAB_IDS[Math.max(0, Math.min(TAB_IDS.length - 1, panelTab))];
+        int scrollY = ui.beginScroll(scrollId, left + 12, contentY, width - 24, contentH);
         switch (panelTab) {
-            case 0 -> drawLyrics(ui, left + 12, contentY, width - 24, contentH);
-            case 1 -> drawSpotify(ui, state, left + 12, contentY, width - 24, contentH);
-            case 2 -> drawYoutube(ui, left + 12, contentY, width - 24, contentH);
-            case 3 -> drawPhone(ui, left + 12, contentY, width - 24, contentH);
-            case 4 -> drawQueue(ui, left + 12, contentY, width - 24, contentH);
+            case 0 -> drawLyrics(ui, left + 12, scrollY, width - 24, scrollContentH);
+            case 1 -> drawSpotify(ui, state, left + 12, scrollY, width - 24, scrollContentH);
+            case 2 -> drawYoutube(ui, left + 12, scrollY, width - 24, scrollContentH);
+            case 3 -> drawPhone(ui, left + 12, scrollY, width - 24, scrollContentH);
+            case 4 -> drawQueue(ui, left + 12, scrollY, width - 24, scrollContentH);
             default -> panelTab = 0;
         }
+        ui.endScroll(scrollId, left + 12, contentY, width - 24, contentH, scrollY + scrollContentH);
     }
 
     private static void drawLyrics(Ui ui, int x, int y, int w, int h) {
@@ -782,6 +793,7 @@ public final class LyricsPage {
             return;
         }
         var results = LyricsMusicHub.youtubeResults();
+        rowH = 43;
         int pageSize = Math.max(1, Math.min(6, (y + h - listY - 20) / rowH));
         int pageCount = Math.max(1, (results.size() + pageSize - 1) / pageSize);
         youtubePage = Math.max(0, Math.min(youtubePage, pageCount - 1));
@@ -790,12 +802,17 @@ public final class LyricsPage {
         for (int i = startIndex; i < endIndex; i++) {
             var track = results.get(i);
             int ry = listY + (i - startIndex) * rowH;
-            ui.card(x + 2, ry, w - 4, 28, 6, false);
-            ui.text(ui.fit(track.title(), w - 116), x + 9, ry + 4, Ui.TEXT);
-            ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), w - 116), x + 9, ry + 16, Ui.DIM);
-            if (ui.button("lyrics.ytmusic.play." + i, x + w - 160, ry + 3, 48, 21, "Play", true)) AndroidYoutubePlayer.play(track);
-            if (ui.button("lyrics.ytmusic.queue." + i, x + w - 108, ry + 3, 48, 21, "+Queue", false)) AndroidYoutubePlayer.enqueue(track);
-            if (ui.button("lyrics.ytmusic.save." + i, x + w - 56, ry + 3, 48, 21, "+PL", false)) {
+            ui.card(x + 2, ry, w - 4, 39, 6, false);
+            dev.nebula.client.visual.lyrics.LyricsThumbnailCache.draw(
+                    ui, track.thumbnailUrl(), x + 7, ry + 2, 35);
+            int textX = x + 49;
+            int actionStart = x + w - 158;
+            int textW = Math.max(44, actionStart - textX - 5);
+            ui.text(ui.fit(track.title(), textW), textX, ry + 8, Ui.TEXT);
+            ui.text(ui.fit(track.artist() + " · " + track.durationLabel(), textW), textX, ry + 22, Ui.DIM);
+            if (ui.button("lyrics.ytmusic.play." + i, x + w - 156, ry + 9, 46, 21, "Play", true)) AndroidYoutubePlayer.play(track);
+            if (ui.button("lyrics.ytmusic.queue." + i, x + w - 106, ry + 9, 48, 21, "+Queue", false)) AndroidYoutubePlayer.enqueue(track);
+            if (ui.button("lyrics.ytmusic.save." + i, x + w - 54, ry + 9, 46, 21, "+PL", false)) {
                 playlists.addToSelected(track);
             }
         }
