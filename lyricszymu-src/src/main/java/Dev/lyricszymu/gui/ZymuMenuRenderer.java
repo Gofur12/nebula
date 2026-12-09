@@ -813,7 +813,7 @@ public final class ZymuMenuRenderer {
          } else if (cachedWorldList != null) {
             return cachedWorldList;
          } else {
-            List<GuiEventListener> var2 = var0.children();
+            List<? extends GuiEventListener> var2 = var0.children();
             if (var2 != null) {
                for (GuiEventListener var4 : var2) {
                   if (var4 instanceof WorldSelectionList) {
@@ -838,7 +838,7 @@ public final class ZymuMenuRenderer {
          } else if (cachedMpList != null) {
             return cachedMpList;
          } else {
-            List<GuiEventListener> var2 = var0.children();
+            List<? extends GuiEventListener> var2 = var0.children();
             if (var2 != null) {
                for (GuiEventListener var4 : var2) {
                   if (var4 instanceof ServerSelectionList) {
@@ -874,7 +874,7 @@ public final class ZymuMenuRenderer {
       String var6 = safeTr("selectWorld.delete");
       String var7 = safeTr("gui.cancel");
       String var8 = safeTr("gui.back");
-      List<GuiEventListener> var9 = var0.children();
+      List<? extends GuiEventListener> var9 = var0.children();
       if (var9 != null) {
          for (GuiEventListener var11 : var9) {
             if (var11 instanceof StringWidget || var11 instanceof FocusableTextWidget) {
@@ -960,7 +960,7 @@ public final class ZymuMenuRenderer {
       String var7 = safeTr("selectServer.delete");
       String var8 = safeTr("gui.cancel");
       String var9 = safeTr("gui.back");
-      List<GuiEventListener> var10 = var0.children();
+      List<? extends GuiEventListener> var10 = var0.children();
       if (var10 != null) {
          for (GuiEventListener var12 : var10) {
             if (var12 instanceof StringWidget || var12 instanceof FocusableTextWidget) {
@@ -1039,7 +1039,7 @@ public final class ZymuMenuRenderer {
       AbstractWidget var11 = null;
       AbstractWidget var12 = getFieldVal(F_OPT_DIFF, var0);
       AbstractWidget var13 = getFieldVal(F_OPT_LOCK, var0);
-      List<GuiEventListener> var14 = var0.children();
+      List<? extends GuiEventListener> var14 = var0.children();
       if (var14 != null) {
          for (GuiEventListener var16 : var14) {
             if (var16 instanceof AbstractStringWidget) {
@@ -1167,7 +1167,7 @@ public final class ZymuMenuRenderer {
          var3 = getFieldVal(F_GOPT_BODY, var0);
       }
 
-      List<GuiEventListener> var7 = var0.children();
+      List<? extends GuiEventListener> var7 = var0.children();
       if (var7 != null) {
          for (GuiEventListener var9 : var7) {
             if (var9 instanceof AbstractStringWidget) {
