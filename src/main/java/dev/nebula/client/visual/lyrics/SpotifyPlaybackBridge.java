@@ -294,16 +294,26 @@ public final class SpotifyPlaybackBridge {
     private static SpotifyTrack parseTrack(JsonObject item) {
         String uri = value(item, "uri"), title = value(item, "name");
         if (!uri.matches("spotify:track:[A-Za-z0-9]+") || title.isBlank()) return null;
-        StringBuilder artists = new StringBuilder();
-        if (item.has("artists") && item.get("artists").isJsonArray()) {
-            for (JsonElement a : item.getAsJsonArray("artists")) {
-                if (!a.isJsonObject()) continue;
-                String name = value(a.getAsJsonObject(), "name");
-                if (!name.isBlank()) { if (!artists.isEmpty()) artists.append(", "); artists.append(name); }
-            }
-        }
+        String artists = artistNames(item);
         long duration = number(item, "duration_ms", 0L);
-        return duration <= 0L || duration > 86_400_000L ? null : new SpotifyTrack(uri, title, artists.toString(), duration);
+        return duration <= 0L || duration > 86_400_000L ? null : new SpotifyTrack(uri, title, artists, duration);
+    }
+
+    private static String artistNames(JsonObject item) {
+        if (!item.has("artists") || !item.get("artists").isJsonArray()) return "";
+        StringBuilder artists = new StringBuilder();
+        JsonArray values = item.getAsJsonArray("artists");
+        // Provider metadata is untrusted; bound both iteration and displayed text.
+        for (int i = 0; i < Math.min(values.size(), 10); i++) {
+            JsonElement element = values.get(i);
+            if (!element.isJsonObject()) continue;
+            String name = value(element.getAsJsonObject(), "name").trim();
+            if (name.isBlank()) continue;
+            if (name.length() > 80) name = name.substring(0, 80);
+            if (!artists.isEmpty()) artists.append(", ");
+            artists.append(name);
+        }
+        return artists.toString();
     }
     public static List<SpotifyDevice> devices() { return devices; }
     public static String selectedDeviceId() { return selectedDeviceId; }
@@ -352,17 +362,7 @@ public final class SpotifyPlaybackBridge {
                 }
                 JsonObject item = json.getAsJsonObject("item");
                 currentTitle = value(item, "name");
-                StringBuilder artists = new StringBuilder();
-                if (item.has("artists") && item.get("artists").isJsonArray()) {
-                    for (JsonElement artist : item.getAsJsonArray("artists")) {
-                        if (!artist.isJsonObject()) continue;
-                        String name = value(artist.getAsJsonObject(), "name");
-                        if (name.isBlank()) continue;
-                        if (!artists.isEmpty()) artists.append(", ");
-                        artists.append(name);
-                    }
-                }
-                currentArtist = artists.toString();
+                currentArtist = artistNames(item);
                 long duration = number(item, "duration_ms", 0L);
                 currentDurationMs = duration > 0L && duration <= 86_400_000L ? duration : 0L;
                 long progress = Math.max(0L, number(json, "progress_ms", 0L));
