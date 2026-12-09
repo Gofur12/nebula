@@ -2,6 +2,7 @@ package dev.nebula.client;
 
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.music.art.MusicTextureCache;
+import dev.nebula.client.music.lyrics.WorldLyricsWorldRenderer;
 import dev.nebula.client.input.NebulaKeybinds;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
@@ -40,6 +41,7 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
+        WorldLyricsWorldRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
