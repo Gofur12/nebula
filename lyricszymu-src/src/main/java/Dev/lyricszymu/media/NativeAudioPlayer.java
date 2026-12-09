@@ -539,29 +539,27 @@ public final class NativeAudioPlayer {
 
    public void next() {
       if (this.tryAcquireManualSkipPermit()) {
-
-            Object var2 = this.lock;
-            NativeAudioPlayer.NativeTrack var1;
-            synchronized (var2) {
-               if (this.queue.isEmpty()) {
-                  return;
-               }
-
-               if (this.shuffle && this.queue.size() > 1) {
-                  int var4;
-                  while ((var4 = this.rng.nextInt(this.queue.size())) == this.queueIndex) {
-                  }
-
-                  this.queueIndex = var4;
-               } else {
-                  this.queueIndex = (this.queueIndex + 1) % this.queue.size();
-               }
-
-               var1 = this.queue.get(this.queueIndex);
+         Object var2 = this.lock;
+         NativeAudioPlayer.NativeTrack var1;
+         synchronized (var2) {
+            if (this.queue.isEmpty()) {
+               return;
             }
 
-            this.startTrackInternal(var1);
+            if (this.shuffle && this.queue.size() > 1) {
+               int var4;
+               while ((var4 = this.rng.nextInt(this.queue.size())) == this.queueIndex) {
+               }
+
+               this.queueIndex = var4;
+            } else {
+               this.queueIndex = (this.queueIndex + 1) % this.queue.size();
+            }
+
+            var1 = this.queue.get(this.queueIndex);
          }
+
+         this.startTrackInternal(var1);
       }
    }
 
