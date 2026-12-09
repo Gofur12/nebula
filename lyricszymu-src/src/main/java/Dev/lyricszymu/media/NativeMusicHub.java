@@ -1095,7 +1095,7 @@ public final class NativeMusicHub {
          }
 
          try {
-            Util.method_668().method_670(var1);
+            Util.getPlatform().openUri(var1);
          } catch (Throwable var3) {
          }
 
