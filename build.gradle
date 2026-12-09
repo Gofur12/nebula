@@ -17,6 +17,8 @@ repositories {
 sourceSets {
     main {
         java.srcDir("lyricszymu-src/src/main/java")
+        // Stream Bridge is intentionally outside the Nebula LyricsZymu integration scope.
+        java.exclude("Dev/lyricszymu/streambridge/**")
     }
 }
 
