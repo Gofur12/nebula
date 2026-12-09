@@ -1,0 +1,148 @@
+package dev.nebula.client.music.lyrics;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+/**
+ * World-space adapters for the LyricsZymu World3DLyrics and AirLyrics layouts.
+ * All sampling and text submission happens on the world render thread.
+ */
+public final class WorldLyricsWorldRenderer {
+    private static final int FULL_BRIGHT = 0x00F000F0;
+    private static final float WORLD_TEXT_UNIT = 0.025f;
+    private static final World3DLyricsLayout WORLD_3D_LAYOUT = new World3DLyricsLayout();
+
+    private WorldLyricsWorldRenderer() {
+    }
+
+    /** Register once from NebulaClient's existing client initializer. */
+    public static void initialize() {
+        WorldRenderEvents.END_MAIN.register(WorldLyricsWorldRenderer::render);
+    }
+
+    private static void render(WorldRenderContext context) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.level == null || context.consumers() == null) {
+            WORLD_3D_LAYOUT.clear();
+            return;
+        }
+
+        var hub = dev.nebula.client.music.MusicHubController.get();
+        LyricsStyleSettings settings = hub.lyricsStyle();
+        if (settings == null) return;
+
+        LyricsTimeline timeline = hub.lyricsTimeline();
+        if (timeline == null || !timeline.hasLyrics()) {
+            WORLD_3D_LAYOUT.clear();
+            return;
+        }
+
+        Camera camera = client.gameRenderer.getMainCamera();
+        if (camera == null || !camera.isInitialized()) return;
+
+        if (settings.style() == LyricsStyleSettings.Style.WORLD_3D) {
+            renderWorld3D(context, client, camera, client.font, context.consumers(),
+                    timeline, settings);
+        } else if (settings.style() == LyricsStyleSettings.Style.AIR) {
+            WORLD_3D_LAYOUT.clear();
+            renderAir(context, client, camera, client.font, context.consumers(),
+                    timeline, settings);
+        } else {
+            WORLD_3D_LAYOUT.clear();
+        }
+    }
+
+    private static void renderWorld3D(WorldRenderContext context, Minecraft client,
+                                      Camera camera, Font font, MultiBufferSource buffers,
+                                      LyricsTimeline timeline, LyricsStyleSettings settings) {
+        World3DLyricsLayout.Frame frame = WORLD_3D_LAYOUT.sample(
+                timeline, settings, settings.transitionSpeed(), settings.extraEffects());
+        if (frame.isEmpty()) return;
+
+        Vec3 cameraPos = camera.getPosition();
+        for (World3DLyricsLayout.LineFrame line : frame.lines()) {
+            World3DLyricsPlacement.Placement placement = World3DLyricsPlacement.compute(
+                    client.player.getX(), client.player.getY(), client.player.getZ(),
+                    client.player.getYRot(), 1f, settings.extraEffects(),
+                    Double.POSITIVE_INFINITY, line.line().index(), 0L);
+            World3DLyricsPlacement.Billboard billboard = World3DLyricsPlacement.billboard(
+                    placement, cameraPos.x, cameraPos.y, cameraPos.z, true);
+            if (!placement.visible() || !billboard.visible()) continue;
+
+            PoseStack pose = context.matrices();
+            pose.pushPose();
+            pose.translate(placement.x() - cameraPos.x,
+                    placement.y() - cameraPos.y, placement.z() - cameraPos.z);
+            pose.mulPose(new Quaternionf(camera.rotation()));
+            float scale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
+            pose.scale(-scale, -scale, scale);
+
+            float totalWidth = 0f;
+            for (World3DLyricsLayout.CharacterFrame character : line.characters()) {
+                totalWidth += font.width(character.text());
+            }
+            float x = -totalWidth / 2f;
+            for (World3DLyricsLayout.CharacterFrame character : line.characters()) {
+                String glyph = character.text();
+                if (!glyph.isEmpty() && character.opacity() > 0.01f) {
+                    int color = withAlpha(settings.activeColor(),
+                            character.opacity() * settings.opacity());
+                    font.drawInBatch(glyph, x, line.verticalOffset() + character.verticalOffset(),
+                            color, settings.glow() > 0.05f, pose.last().pose(), buffers,
+                            Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+                }
+                x += font.width(glyph);
+            }
+            pose.popPose();
+        }
+    }
+
+    private static void renderAir(WorldRenderContext context, Minecraft client,
+                                  Camera camera, Font font, MultiBufferSource buffers,
+                                  LyricsTimeline timeline, LyricsStyleSettings settings) {
+        Vec3 cameraPos = camera.getPosition();
+        boolean skyOpen = client.level.canSeeSky(client.player.blockPosition());
+        AirLyricsLayout.Frame frame = AirLyricsLayout.sample(
+                timeline, timeline.active().startMs(), timeline.positionMs(),
+                camera.getYRot(), camera.getXRot(), skyOpen, false);
+        if (frame.isEmpty()) return;
+
+        for (AirLyricsLayout.ChunkFrame chunk : frame.chunks()) {
+            double yaw = Math.toRadians(chunk.yawOffsetDegrees());
+            double pitch = Math.toRadians(chunk.pitchOffsetDegrees());
+            double horizontal = Math.cos(pitch);
+            double distance = chunk.distance();
+            double x = cameraPos.x - Math.sin(yaw) * horizontal * distance;
+            double y = cameraPos.y - Math.sin(pitch) * distance;
+            double z = cameraPos.z + Math.cos(yaw) * horizontal * distance;
+
+            PoseStack pose = context.matrices();
+            pose.pushPose();
+            pose.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
+            pose.mulPose(new Quaternionf(camera.rotation()));
+            float scale = WORLD_TEXT_UNIT * settings.scale() * chunk.scale();
+            pose.scale(-scale, -scale, scale);
+
+            int color = withAlpha(settings.accentColor(),
+                    chunk.opacity() * settings.opacity());
+            float xOffset = -font.width(chunk.text()) / 2f;
+            font.drawInBatch(chunk.text(), xOffset, 0f, color,
+                    settings.glow() > 0.05f, pose.last().pose(), buffers,
+                    Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
+            pose.popPose();
+        }
+    }
+
+    private static int withAlpha(int argb, float opacity) {
+        int alpha = Math.max(0, Math.min(255, Math.round(((argb >>> 24) & 0xFF)
+                * Math.max(0f, Math.min(1f, opacity)))));
+        return (argb & 0x00FFFFFF) | (alpha << 24);
+    }
+}
