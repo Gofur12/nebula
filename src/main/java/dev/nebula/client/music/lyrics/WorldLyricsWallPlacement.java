@@ -10,6 +10,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -56,24 +57,17 @@ final class WorldLyricsWallPlacement {
             Vec3 tangent = new Vec3(-normal.z, 0.0, normal.x);
             Vec3 base = hit.getLocation().add(normal.scale(0.045));
             Quaternionf facing = new Quaternionf().rotationY((float) Math.atan2(normal.x, normal.z));
-            // Test a small source-inspired surface-fit offset set; keep the first
-            // valid fit closest to the ray hit rather than doing unbounded searching.
-            double[][] offsets = {{0,0},{0.5,0},{-0.5,0},{1,0},{-1,0},{0,0.5},{0,-0.5}};
-            for (double[] offset : offsets) {
-                Vec3 candidate = base.add(tangent.scale(offset[0])).add(0, offset[1], 0);
-                if (!fits(level, candidate, normal, tangent, width, height)) continue;
-                float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
-                        + Math.abs(candidatePitch - pitch) * 0.6f;
-                float crowd = crowdPenalty(candidate, key, tick);
-                float edge = edgePenalty(level, hit.getBlockPos(), normal, tangent);
-                float score = 1000f - (float)Math.abs(distance - 6.0) * 20f - anglePenalty
-                        - (float)(Math.abs(offset[0]) * 18.0 + Math.abs(offset[1]) * 22.0)
-                        - crowd - edge;
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = new Placement(candidate, facing, 1f, face);
-                }
-                break;
+            Placement fitted = fitToSurface(level, base, normal, facing, width, height, face);
+            if (fitted == null) continue;
+            float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
+                    + Math.abs(candidatePitch - pitch) * 0.6f;
+            float crowd = crowdPenalty(fitted.position(), key, tick);
+            float edge = edgePenalty(level, hit.getBlockPos(), normal, tangent);
+            float score = 1000f - (float)Math.abs(distance - 6.0) * 20f - anglePenalty
+                    - (1f - fitted.fit()) * 180f - crowd - edge;
+            if (score > bestScore) {
+                bestScore = score;
+                best = fitted;
             }
         }
 
@@ -128,15 +122,20 @@ final class WorldLyricsWallPlacement {
             if (obstruction.getType() == HitResult.Type.BLOCK
                     && obstruction.getLocation().distanceTo(anchor) <= 0.3) continue;
 
-            float score = (i == 0 ? 50f : 0f) - crowdPenalty(anchor, key, tick);
-            if (score <= bestScore) continue;
-            bestScore = score;
             float towardCamera = (float)Math.toDegrees(Math.atan2(
                     -(anchor.z - camera.z), anchor.x - camera.x));
             Quaternionf facing = new Quaternionf().rotationYXZ(
                     (float)Math.PI - (float)Math.toRadians(towardCamera),
                     -(float)(Math.PI * 0.5), 0f);
-            best = new Placement(anchor, facing, 1f, Direction.UP);
+            Placement fitted = fitToSurface(level, anchor, new Vec3(0, 1, 0),
+                    facing, 2.0f, 1.0f, Direction.UP);
+            if (fitted == null) continue;
+            float score = (i == 0 ? 50f : 0f)
+                    - (1f - fitted.fit()) * 180f
+                    - crowdPenalty(fitted.position(), key, tick);
+            if (score <= bestScore) continue;
+            bestScore = score;
+            best = fitted;
         }
         return best;
     }
@@ -173,15 +172,43 @@ final class WorldLyricsWallPlacement {
         return penalty;
     }
 
-    private static boolean fits(Level level, Vec3 anchor, Vec3 normal, Vec3 tangent,
-                                float width, float height) {
-        // Five columns by three rows: enough to reject gaps and undersized faces
-        // without reproducing the source's potentially expensive dense scan.
-        for (int ix = 0; ix < 5; ix++) {
-            double x = ((ix / 4.0) - 0.5) * width;
+    /**
+     * Source fitToSurface adaptation. Derives the text plane basis from the
+     * actual surface quaternion, then searches descending fit scales and small
+     * in-plane offsets. This also handles horizontal floor placements.
+     */
+    private static Placement fitToSurface(Level level, Vec3 anchor, Vec3 normal,
+                                          Quaternionf facing, float width, float height,
+                                          Direction face) {
+        Vector3f rightVector = facing.transform(new Vector3f(1, 0, 0));
+        Vector3f upVector = facing.transform(new Vector3f(0, 1, 0));
+        Vec3 right = new Vec3(rightVector.x, rightVector.y, rightVector.z).normalize();
+        Vec3 up = new Vec3(upVector.x, upVector.y, upVector.z).normalize();
+        float[] scales = {1f, 0.8f, 0.65f, 0.5f};
+        double[] horizontalOffsets = {0.0, 0.5, -0.5, 1.0, -1.0};
+        double[] verticalOffsets = {0.0, 0.5, -0.5};
+        for (float scale : scales) {
+            for (double yOffset : verticalOffsets) {
+                for (double xOffset : horizontalOffsets) {
+                    Vec3 candidate = anchor.add(right.scale(xOffset)).add(up.scale(yOffset));
+                    if (fitsPlane(level, candidate, normal, right, up,
+                            width * scale, height * scale)) {
+                        return new Placement(candidate, new Quaternionf(facing), scale, face);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean fitsPlane(Level level, Vec3 anchor, Vec3 normal,
+                                     Vec3 right, Vec3 up, float width, float height) {
+        // Nine samples bound the collision-shape work while checking the full text plane.
+        for (int ix = 0; ix < 3; ix++) {
+            double x = ((ix / 2.0) - 0.5) * width;
             for (int iy = 0; iy < 3; iy++) {
                 double y = ((iy / 2.0) - 0.5) * height;
-                Vec3 surface = anchor.add(tangent.scale(x)).add(0, y, 0);
+                Vec3 surface = anchor.add(right.scale(x)).add(up.scale(y));
                 if (!insideCollision(level, surface.subtract(normal.scale(0.30)))) return false;
                 if (!emptyCollision(level, surface.add(normal.scale(0.30)))) return false;
             }
