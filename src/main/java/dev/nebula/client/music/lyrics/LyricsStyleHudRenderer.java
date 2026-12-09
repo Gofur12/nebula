@@ -43,9 +43,9 @@ public final class LyricsStyleHudRenderer {
         if (frame.isEmpty()) return;
         float anchorX = anchorX(s.position(), g.guiWidth());
         float anchorY = anchorY(s.position(), g.guiHeight());
-        g.pose().pushPose();
+        g.pose().pushMatrix();
         try {
-            g.pose().translate(anchorX, anchorY, 0f);
+            g.pose().translate(anchorX, anchorY);
             for (CollagePopLyricsLayout.WordFrame word : frame.words()) {
                 float scale = word.scale() * s.scale();
                 float x = word.x();
@@ -59,7 +59,7 @@ public final class LyricsStyleHudRenderer {
                 }
             }
         } finally {
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 
@@ -72,9 +72,9 @@ public final class LyricsStyleHudRenderer {
                 + frame.slotRight() * Math.min(110f, g.guiWidth() * 0.16f);
         float centerY = anchorY(s.position(), g.guiHeight())
                 - frame.slotUp() * Math.min(42f, g.guiHeight() * 0.08f);
-        g.pose().pushPose();
+        g.pose().pushMatrix();
         try {
-            g.pose().translate(centerX, centerY, 0f);
+            g.pose().translate(centerX, centerY);
             for (SparkleDriftLyricsLayout.WordFrame word : frame.words()) {
                 if (word.opacity() <= 0.01f) continue;
                 int color = word.highlighted() ? s.activeColor() : s.inactiveColor();
@@ -93,7 +93,7 @@ public final class LyricsStyleHudRenderer {
                 }
             }
         } finally {
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 
@@ -105,9 +105,9 @@ public final class LyricsStyleHudRenderer {
         if (frame.isEmpty()) return;
         float anchorX = anchorX(s.position(), g.guiWidth());
         float anchorY = anchorY(s.position(), g.guiHeight());
-        g.pose().pushPose();
+        g.pose().pushMatrix();
         try {
-            g.pose().translate(anchorX, anchorY, 0f);
+            g.pose().translate(anchorX, anchorY);
             for (StickerPulseLyricsLayout.WordFrame word : frame.words()) {
                 if (word.opacity() <= 0.01f) continue;
                 float sx = word.scaleX() * s.textSize() / 22f;
@@ -128,7 +128,7 @@ public final class LyricsStyleHudRenderer {
                         Math.max(0.55f, sx), text, true);
             }
         } finally {
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 
@@ -136,14 +136,14 @@ public final class LyricsStyleHudRenderer {
                                      float x, float y, float scale, int color,
                                      boolean shadow) {
         if (value == null || value.isEmpty() || scale <= 0f || color >>> 24 == 0) return;
-        g.pose().pushPose();
+        g.pose().pushMatrix();
         try {
-            g.pose().translate(x, y, 0f);
-            g.pose().scale(scale, scale, 1f);
+            g.pose().translate(x, y);
+            g.pose().scale(scale, scale);
             int width = mc.font.width(value);
             g.drawString(mc.font, value, -width / 2, 0, color, shadow);
         } finally {
-            g.pose().popPose();
+            g.pose().popMatrix();
         }
     }
 

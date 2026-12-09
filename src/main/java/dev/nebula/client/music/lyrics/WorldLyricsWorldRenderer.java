@@ -74,9 +74,9 @@ public final class WorldLyricsWorldRenderer {
                                     Font font, MultiBufferSource buffers, LyricsTimeline timeline,
                                     LyricsStyleSettings settings) {
         WorldLyricsLayout.Frame frame = WORLD_LAYOUT.sample(timeline, settings,
-                camera.getYRot(), camera.getXRot());
+                client.player.getYRot(), client.player.getXRot());
         if (frame.isEmpty()) return;
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         for (WorldLyricsLayout.ChunkFrame chunk : frame.chunks()) {
             double yaw = Math.toRadians(chunk.yawOffsetDegrees());
             double pitch = Math.toRadians(chunk.pitchOffsetDegrees());
@@ -115,7 +115,7 @@ public final class WorldLyricsWorldRenderer {
         World3DLyricsLayout.Frame frame = WORLD_3D_LAYOUT.sample(
                 timeline, settings, settings.transitionSpeed(), settings.extraEffects());
         if (frame.isEmpty()) return;
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         for (World3DLyricsLayout.LineFrame line : frame.lines()) {
             World3DLyricsPlacement.Placement placement = World3DLyricsPlacement.compute(
                     client.player.getX(), client.player.getY(), client.player.getZ(),
@@ -155,7 +155,7 @@ public final class WorldLyricsWorldRenderer {
                                    LyricsStyleSettings settings) {
         LyricsLine active = timeline.active();
         if (active == null) return;
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         List<LyricsLine.WordTiming> words = active.words();
         String fullText = active.text();
         float baseScale = WORLD_TEXT_UNIT * settings.scale();
@@ -164,7 +164,7 @@ public final class WorldLyricsWorldRenderer {
         float fullWidth = renderedTextWidth * baseScale;
         long key = (((long) fullText.hashCode()) << 32) ^ active.index();
         WorldLyricsWallPlacement.Placement placement = WorldLyricsWallPlacement.resolve(
-                client.level, cameraPos, camera.getYRot(), camera.getXRot(),
+                client.level, cameraPos, client.player.getYRot(), client.player.getXRot(),
                 fullWidth, 9.0f * baseScale, client.level.getGameTime(), key);
 
         PoseStack pose = context.matrices();
@@ -243,11 +243,11 @@ public final class WorldLyricsWorldRenderer {
     private static void renderAir(WorldRenderContext context, Minecraft client, Camera camera,
                                   Font font, MultiBufferSource buffers, LyricsTimeline timeline,
                                   LyricsStyleSettings settings) {
-        Vec3 cameraPos = camera.getPosition();
+        Vec3 cameraPos = camera.position();
         boolean skyOpen = client.level.canSeeSky(client.player.blockPosition());
         AirLyricsLayout.Frame frame = AirLyricsLayout.sample(
                 timeline, timeline.active().startMs(), timeline.positionMs(),
-                camera.getYRot(), camera.getXRot(), skyOpen, false);
+                client.player.getYRot(), client.player.getXRot(), skyOpen, false);
         if (frame.isEmpty()) return;
         for (AirLyricsLayout.ChunkFrame chunk : frame.chunks()) {
             double yaw = Math.toRadians(chunk.yawOffsetDegrees());

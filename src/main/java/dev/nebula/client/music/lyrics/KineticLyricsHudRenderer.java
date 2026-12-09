@@ -33,9 +33,9 @@ public final class KineticLyricsHudRenderer {
             case BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT -> guiHeight - totalHeight - 34f;
         };
 
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         try {
-            graphics.pose().scale(scale, scale, 1f);
+            graphics.pose().scale(scale, scale);
             float inverseScale = 1f / scale;
             float scaledWidth = guiWidth * inverseScale;
             float scaledBaseY = baseY * inverseScale;
@@ -54,7 +54,7 @@ public final class KineticLyricsHudRenderer {
                         line.active() && settings.glow() > 0f, settings.accentColor());
             }
         } finally {
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 

@@ -86,7 +86,7 @@ public final class World3DLyricsLayout {
         Iterator<TrackedLine> iterator = active.iterator();
         while (iterator.hasNext()) {
             TrackedLine tracked = iterator.next();
-            float exitDuration = exitDurationMs(tracked.characterCount, speed, cascadeFall);
+            float exitDuration = exitDurationMs(tracked.characters.size(), speed, cascadeFall);
             if (tracked.exitAtMs >= 0L
                     && position > tracked.exitAtMs + (long) exitDuration + 30L) {
                 iterator.remove();

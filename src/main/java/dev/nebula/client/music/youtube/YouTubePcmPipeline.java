@@ -114,7 +114,7 @@ public final class YouTubePcmPipeline implements AutoCloseable {
 
     private void updateDecoded(long token, int bytes) {
         if (isCurrent(token)) {
-            status.updateAndGet(old -> old.generation() == token
+            status.updateAndGet(old -> isCurrent(token)
                     ? new Status(old.state(), old.videoId(), old.error(), old.streamBytes(),
                     old.decodedBytes() + bytes, old.sampleRate(), old.channels()) : old);
         }

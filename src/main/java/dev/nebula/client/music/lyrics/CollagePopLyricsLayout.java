@@ -143,7 +143,8 @@ public final class CollagePopLyricsLayout {
         for (int i = 0; i < blocks.size(); i++) {
             Block block = blocks.get(i);
             int tiersLeft = tiers - result.size();
-            float target = Math.max(60f, Math.min(maxWidth * 0.88f, blocks.stream().mapToDouble(b -> b.width + 6f).sum() / tiers));
+            float target = Math.max(60f, Math.min(maxWidth * 0.88f,
+                    (float) (blocks.stream().mapToDouble(b -> b.width + 6f).sum() / tiers)));
             if (!current.isEmpty() && (width + block.width + 6f > target || remaining == tiersLeft)) {
                 result.add(List.copyOf(current));
                 current.clear();
