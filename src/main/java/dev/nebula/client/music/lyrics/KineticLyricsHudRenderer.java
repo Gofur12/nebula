@@ -1,5 +1,7 @@
 package dev.nebula.client.music.lyrics;
 
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
 import dev.nebula.client.music.MusicHubController;
 import dev.nebula.client.music.MusicPlaybackClock;
 import net.minecraft.client.Minecraft;
@@ -42,7 +44,8 @@ public final class KineticLyricsHudRenderer {
             for (KineticLyricsLayout.LineFrame line : frame.lines()) {
                 if (line.line().text().isBlank()) continue;
                 float y = scaledBaseY + line.yOffset() * inverseScale;
-                float width = minecraft.font.width(line.line().text());
+                var styledLine = FontManager.styled(line.line().text(), NebulaFont.byId(settings.font()));
+                float width = minecraft.font.width(styledLine);
                 float x = switch (settings.position()) {
                     case TOP_LEFT, CENTER_LEFT, BOTTOM_LEFT -> 14f * inverseScale;
                     case TOP_RIGHT, CENTER_RIGHT, BOTTOM_RIGHT -> scaledWidth - width - 14f * inverseScale;
@@ -51,7 +54,7 @@ public final class KineticLyricsHudRenderer {
                 int color = line.active() ? settings.activeColor() : settings.inactiveColor();
                 drawWords(graphics, minecraft, line.words(), x, y, color,
                         settings.opacity() * line.opacity(),
-                        line.active() && settings.glow() > 0f, settings.accentColor());
+                        line.active() && settings.glow() > 0f, settings.accentColor(), settings.font());
             }
         } finally {
             graphics.pose().popMatrix();
@@ -61,16 +64,17 @@ public final class KineticLyricsHudRenderer {
     private static void drawWords(GuiGraphics graphics, Minecraft minecraft,
                                   List<KineticLyricsLayout.WordFrame> words,
                                   float x, float y, int color, float opacity,
-                                  boolean glow, int accentColor) {
+                                  boolean glow, int accentColor, String fontId) {
         if (words == null || words.isEmpty()) return;
         float cursor = x;
         for (KineticLyricsLayout.WordFrame word : words) {
             float reveal = word.revealProgress();
             if (reveal <= 0.01f) continue;
             String value = word.text();
-            int wordWidth = minecraft.font.width(value + " ");
+            var styled = FontManager.styled(value, NebulaFont.byId(fontId));
+            int wordWidth = minecraft.font.width(FontManager.styled(value + " ", NebulaFont.byId(fontId)));
             if (glow) {
-                graphics.drawString(minecraft.font, value, Math.round(cursor), Math.round(y),
+                graphics.drawString(minecraft.font, styled, Math.round(cursor), Math.round(y),
                         withAlpha(accentColor, opacity * reveal * 0.28f), false);
             }
             graphics.drawString(minecraft.font, value, Math.round(cursor), Math.round(y),

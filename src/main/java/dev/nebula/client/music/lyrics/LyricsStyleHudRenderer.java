@@ -1,5 +1,7 @@
 package dev.nebula.client.music.lyrics;
 
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
 import dev.nebula.client.music.MusicHubController;
 import dev.nebula.client.music.MusicPlaybackClock;
 import net.minecraft.client.Minecraft;
@@ -53,11 +55,11 @@ public final class LyricsStyleHudRenderer {
                 float x = word.x();
                 float y = word.y();
                 int color = withAlpha(word.color(), word.opacity() * s.opacity());
-                drawCentered(g, mc, word.text(), x, y, scale, color, true);
+                drawCentered(g, mc, word.text(), x, y, scale, color, true, s.font());
                 if (word.keyword() && s.glow() > 0f) {
                     drawCentered(g, mc, word.text(), x, y, scale * 1.025f,
                             withAlpha(s.accentColor(), word.opacity() * s.opacity()
-                                    * Math.min(0.45f, s.glow() * 0.2f)), false);
+                                    * Math.min(0.45f, s.glow() * 0.2f)), false, s.font());
                 }
             }
         } finally {
@@ -82,7 +84,7 @@ public final class LyricsStyleHudRenderer {
                 int color = word.highlighted() ? s.activeColor() : s.inactiveColor();
                 drawCentered(g, mc, word.text(), word.x() * 520f,
                         word.y() * 180f, word.scale() * s.textSize() / 22f,
-                        withAlpha(color, word.opacity() * s.opacity()), true);
+                        withAlpha(color, word.opacity() * s.opacity()), true, s.font());
             }
             if (s.animated() && s.extraEffects()) {
                 for (SparkleDriftLyricsLayout.ParticleFrame particle : frame.particles()) {
@@ -91,7 +93,7 @@ public final class LyricsStyleHudRenderer {
                     String glyph = particle.plusGlyph() ? "+" : "✦";
                     int color = withAlpha(particle.color(), particle.opacity() * s.opacity());
                     drawCentered(g, mc, glyph, x, y,
-                            Math.max(0.55f, particle.size() * 0.8f), color, false);
+                            Math.max(0.55f, particle.size() * 0.8f), color, false, s.font());
                 }
             }
         } finally {
@@ -127,7 +129,7 @@ public final class LyricsStyleHudRenderer {
                 g.fill(left - 3, top - 2, left + width + 3, top - 1,
                         withAlpha(s.accentColor(), word.opacity() * s.opacity()));
                 drawCentered(g, mc, word.text(), word.x(), word.y() - 3f,
-                        Math.max(0.55f, sx), text, true);
+                        Math.max(0.55f, sx), text, true, s.font());
             }
         } finally {
             g.pose().popMatrix();
@@ -136,14 +138,15 @@ public final class LyricsStyleHudRenderer {
 
     private static void drawCentered(GuiGraphics g, Minecraft mc, String value,
                                      float x, float y, float scale, int color,
-                                     boolean shadow) {
+                                     boolean shadow, String fontId) {
         if (value == null || value.isEmpty() || scale <= 0f || color >>> 24 == 0) return;
         g.pose().pushMatrix();
         try {
             g.pose().translate(x, y);
             g.pose().scale(scale, scale);
-            int width = mc.font.width(value);
-            g.drawString(mc.font, value, -width / 2, 0, color, shadow);
+            var styled = FontManager.styled(value, NebulaFont.byId(fontId));
+            int width = mc.font.width(styled);
+            g.drawString(mc.font, styled, -width / 2, 0, color, shadow);
         } finally {
             g.pose().popMatrix();
         }
