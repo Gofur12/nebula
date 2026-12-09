@@ -36,6 +36,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.FocusableTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Button.OnPress;
+import net.minecraft.client.gui.components.OptionsList;
 import net.minecraft.client.gui.components.OptionsList.OptionInstanceWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -199,7 +200,8 @@ public final class ZymuMenuRenderer {
    private static final Field F_LANG_LIST = findField(LanguageSelectScreen.class, "field_2486");
    private static final Field F_KEY_LIST = findField(KeyBindsScreen.class, "field_34801");
    private static final Field F_LIST_CHILDREN = findField(AbstractSelectionList.class, "field_22739");
-   private static final Field F_WE_WIDGETS = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$Entry"), "field_18214");
+   private static final Class<?> OPTIONS_ROW_ENTRY = findNestedClassByField(OptionsList.class, "field_18214");
+   private static final Field F_WE_WIDGETS = OPTIONS_ROW_ENTRY == null ? null : findField(OPTIONS_ROW_ENTRY, "field_18214");
    private static final Field F_KE_RESET = findField(KeyEntry.class, "field_2743");
    private static final Field F_KE_EDIT = findField(KeyEntry.class, "field_2739");
    private static final Field F_WORLD_LEVEL = findField(WorldListEntry.class, "field_19138");
@@ -207,8 +209,9 @@ public final class ZymuMenuRenderer {
    private static final Field F_SRV_INFO = findField(OnlineServerEntry.class, "field_19120");
    private static final Field F_SRV_ICON = findField(OnlineServerEntry.class, "field_19123");
    private static final Field F_LAN_INFO = findField(NetworkServerEntry.class, "field_19114");
-   private static final Field F_HDR_TEXT = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry"), "field_63516");
-   private static final Field F_HDR_YOFF = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry"), "field_63515");
+   private static final Class<?> OPTIONS_HEADER_ENTRY = findNestedClassByField(OptionsList.class, "field_63516");
+   private static final Field F_HDR_TEXT = OPTIONS_HEADER_ENTRY == null ? null : findField(OPTIONS_HEADER_ENTRY, "field_63516");
+   private static final Field F_HDR_YOFF = OPTIONS_HEADER_ENTRY == null ? null : findField(OPTIONS_HEADER_ENTRY, "field_63515");
    private static final Field F_CAT_TEXT = findField(CategoryEntry.class, "field_62179");
    private static final Field F_BTN_ONPRESS = findField(Button.class, "field_22767");
    private static final Method M_LIST_CENTER = findMethod(
@@ -256,6 +259,20 @@ public final class ZymuMenuRenderer {
       } catch (ReflectiveOperationException exception) {
          throw new IllegalStateException("Unable to update list entry geometry: " + methodName, exception);
       }
+   }
+
+   private static Class<?> findNestedClassByField(Class<?> owner, String fieldName) {
+      if (owner == null) {
+         return null;
+      }
+
+      for (Class<?> nested : owner.getDeclaredClasses()) {
+         if (findField(nested, fieldName) != null) {
+            return nested;
+         }
+      }
+
+      return null;
    }
 
    private static Class<?> nestedClass(String name) {
@@ -2356,7 +2373,7 @@ public final class ZymuMenuRenderer {
          int var6 = invokeEntryInt(var1, "getContentY");
          int var7 = Math.max(40, invokeEntryInt(var1, "getContentWidth"));
          int var8 = Math.max(14, invokeEntryInt(var1, "getContentHeight"));
-         if (nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry").isInstance(var1)) {
+         if (OPTIONS_HEADER_ENTRY != null && OPTIONS_HEADER_ENTRY.isInstance(var1)) {
             StringWidget var18 = getFieldVal(F_HDR_TEXT, var1);
             if (var18 != null) {
                Integer var22 = getFieldVal(F_HDR_YOFF, var1);
@@ -2373,7 +2390,7 @@ public final class ZymuMenuRenderer {
                var17.render(var0, var2, var3, var4);
             }
          } else {
-            if (nestedClass("net.minecraft.client.gui.components.OptionsList$Entry").isInstance(var1)) {
+            if (OPTIONS_ROW_ENTRY != null && OPTIONS_ROW_ENTRY.isInstance(var1)) {
                TEMP_ENTRY_WIDGETS.clear();
                List var9 = getFieldVal(F_WE_WIDGETS, var1);
                if (var9 != null) {
