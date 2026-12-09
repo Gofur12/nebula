@@ -1337,7 +1337,7 @@ public final class NativeMusicHub {
    }
 
    public static NativeMusicHub.DeezerPage parseDeezerResponse(String var0) {
-      ArrayList var1 = new ArrayList();
+      ArrayList<NativeAudioPlayer.NativeTrack> var1 = new ArrayList<>();
       String var2 = "";
       int var3 = 0;
       if (var0 != null && !var0.isBlank()) {
@@ -1732,10 +1732,10 @@ public final class NativeMusicHub {
       if (var0 != null && !var0.isBlank()) {
          try {
             JsonElement var3 = JsonParser.parseString(var0);
-            ArrayList var4 = new ArrayList();
+            ArrayList<JsonObject> var4 = new ArrayList<>();
             collectRenderers(var3, var4);
             var2 = extractContinuationToken(var3);
-            LinkedHashSet var5 = new LinkedHashSet();
+            LinkedHashSet<String> var5 = new LinkedHashSet<>();
 
             for (JsonObject var7 : var4) {
                String var9 = extractVideoId(var7);
@@ -1805,16 +1805,16 @@ public final class NativeMusicHub {
    }
 
    public static NativeMusicHub.YtBatchResult parseYoutubeWebJson(String var0, long var1) {
-      ArrayList var5 = new ArrayList();
+      ArrayList<NativeAudioPlayer.NativeTrack> var5 = new ArrayList<>();
       String var6 = "";
       long var3 = var1 > 0L ? var1 : 900000L;
       if (var0 != null && !var0.isBlank()) {
          try {
             JsonElement var9 = JsonParser.parseString(var0);
-            ArrayList var10 = new ArrayList();
+            ArrayList<JsonObject> var10 = new ArrayList<>();
             collectVideoRenderers(var9, var10);
             var6 = extractContinuationToken(var9);
-            LinkedHashSet var11 = new LinkedHashSet();
+            LinkedHashSet<String> var11 = new LinkedHashSet<>();
 
             for (JsonObject var13 : var10) {
                String var16 = str(var13, "videoId");
