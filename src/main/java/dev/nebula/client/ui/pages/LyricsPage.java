@@ -26,6 +26,8 @@ public final class LyricsPage {
     private static int panelTab;
     private static int lyricsSubTab;
     private static boolean localPlaylistView;
+    private static int youtubeGenreIndex;
+    private static String youtubeDiscoveryQuery = "";
     private static LyricsMobileBridge mobileBridge;
     private static final LyricsLookupService lyricsLookup = new LyricsLookupService();
 
@@ -454,12 +456,36 @@ public final class LyricsPage {
         int rowY = y + 20;
         StringBuilder query = ui.textField("lyrics.ytmusic.query", x + 2, rowY, Math.max(70, w - 88), 24, "Cari judul atau artis");
         if (ui.button("lyrics.ytmusic.search", x + w - 80, rowY, 78, 24, "Search", true)) {
+            youtubeDiscoveryQuery = "";
             LyricsMusicHub.searchYoutube(query.toString());
         }
-        ui.text(ui.fit(LyricsMusicHub.status(), w - 8), x + 2, rowY + 31, Ui.DIM);
+        String[] genreLabels = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_SHORT_LABELS;
+        int chipGap = 3;
+        int chipW = Math.max(34, (w - 8 - chipGap * 3) / 4);
+        int genreY = rowY + 30;
+        for (int i = 0; i < genreLabels.length; i++) {
+            int col = i % 4;
+            int line = i / 4;
+            int chipX = x + 2 + col * (chipW + chipGap);
+            int chipY = genreY + line * 21;
+            if (ui.button("lyrics.ytmusic.genre." + i, chipX, chipY, chipW, 19, genreLabels[i], youtubeGenreIndex == i)) {
+                youtubeGenreIndex = i;
+                String filter = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.GENRE_FILTER_CHIPS[i];
+                String currentQuery = query.toString().trim();
+                boolean wasDiscovery = !youtubeDiscoveryQuery.isEmpty() && currentQuery.equalsIgnoreCase(youtubeDiscoveryQuery);
+                if (i == 0) {
+                    youtubeDiscoveryQuery = "";
+                    if (wasDiscovery) LyricsMusicHub.searchYoutube("");
+                } else if (currentQuery.isEmpty() || wasDiscovery) {
+                    youtubeDiscoveryQuery = dev.nebula.client.visual.lyrics.LyricsZymuTitleCleaner.discoveryQueryForGenre(filter);
+                    LyricsMusicHub.searchYoutube(youtubeDiscoveryQuery);
+                }
+            }
+        }
+        ui.text(ui.fit(LyricsMusicHub.status(), w - 8), x + 2, genreY + 44, Ui.DIM);
         ZymuPlaylistStore playlists = ZymuPlaylistStore.get();
         ZymuPlaylistStore.Playlist selected = playlists.selectedPlaylist();
-        int playlistY = rowY + 49;
+        int playlistY = genreY + 61;
         if (ui.button("lyrics.ytmusic.playlist.cycle", x + 2, playlistY, Math.min(154, w - 8), 21,
                 selected == null ? "Playlist: none" : "Playlist: " + ui.fit(selected.name, 76), false)) {
             playlists.cycleSelected();
