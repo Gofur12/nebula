@@ -773,13 +773,15 @@ public final class SpotifyPlaybackBridge {
      */
     private static CompletableFuture<JsonArray> requestAllItems(String firstUrl, String itemsKey, int maxPages) {
         JsonArray collected = new JsonArray();
-        return requestItemsPage(firstUrl, itemsKey, Math.max(1, maxPages), collected)
+        java.util.Set<String> visited = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        return requestItemsPage(firstUrl, itemsKey, Math.max(1, Math.min(8, maxPages)), collected, visited)
                 .thenApply(ignored -> collected);
     }
 
     private static CompletableFuture<Void> requestItemsPage(String url, String itemsKey,
-                                                              int remainingPages, JsonArray collected) {
-        if (remainingPages <= 0 || url == null || !url.startsWith(API + "/")) {
+                                                              int remainingPages, JsonArray collected,
+                                                              java.util.Set<String> visited) {
+        if (remainingPages <= 0 || !isSpotifyApiUrl(url) || !visited.add(url)) {
             return CompletableFuture.completedFuture(null);
         }
         return request("GET", url, null).thenCompose(json -> {
@@ -788,8 +790,20 @@ public final class SpotifyPlaybackBridge {
                 for (JsonElement item : rawItems.getAsJsonArray()) collected.add(item.deepCopy());
             }
             String next = value(json, "next");
-            return requestItemsPage(next, itemsKey, remainingPages - 1, collected);
+            return requestItemsPage(next, itemsKey, remainingPages - 1, collected, visited);
         });
+    }
+
+    private static boolean isSpotifyApiUrl(String value) {
+        if (value == null || value.isBlank()) return false;
+        try {
+            URI uri = URI.create(value);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && "api.spotify.com".equalsIgnoreCase(uri.getHost())
+                    && uri.getPath() != null && uri.getPath().startsWith("/v1/");
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 
     private static CompletableFuture<JsonObject> request(String method, String url, JsonObject body) {
@@ -807,31 +821,56 @@ public final class SpotifyPlaybackBridge {
     }
 
     private static JsonObject httpJson(String method, String url, JsonObject body, String authorization) throws Exception {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) new URL(url).openConnection();
-            connection.setConnectTimeout(8000);
-            connection.setReadTimeout(12000);
-            connection.setRequestMethod(method);
-            connection.setRequestProperty("Authorization", authorization);
-            connection.setRequestProperty("Accept", "application/json");
-            if (body != null) {
-                connection.setDoOutput(true);
-                connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                try (OutputStream output = connection.getOutputStream()) {
-                    output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+        boolean retryableRequest = "GET".equalsIgnoreCase(method);
+        Exception lastFailure = null;
+        for (int attempt = 0; attempt < (retryableRequest ? 2 : 1); attempt++) {
+            HttpURLConnection connection = null;
+            try {
+                connection = new URL(url).openConnection() instanceof HttpURLConnection http ? http : null;
+                if (connection == null) throw new IOException("Spotify returned an unsupported connection");
+                connection.setConnectTimeout(8000);
+                connection.setReadTimeout(12000);
+                connection.setRequestMethod(method);
+                connection.setRequestProperty("Authorization", authorization);
+                connection.setRequestProperty("Accept", "application/json");
+                if (body != null) {
+                    connection.setDoOutput(true);
+                    connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                    try (OutputStream output = connection.getOutputStream()) {
+                        output.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                    }
                 }
+                int code = connection.getResponseCode();
+                if (code == 204) return new JsonObject();
+                InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
+                String response = stream == null ? "" : readText(stream, 1_000_000);
+                if (code < 200 || code >= 300) {
+                    IllegalStateException failure = new IllegalStateException(
+                            "Spotify API HTTP " + code + ": " + explainApiError(code, response));
+                    if (attempt == 0 && retryableRequest && isRetryableSpotifyCode(code)) lastFailure = failure;
+                    else throw failure;
+                } else {
+                    return response.isBlank() ? new JsonObject() : JsonParser.parseString(response).getAsJsonObject();
+                }
+            } catch (IOException error) {
+                if (attempt != 0 || !retryableRequest) throw error;
+                lastFailure = error;
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-            int code = connection.getResponseCode();
-            if (code == 204) return new JsonObject();
-            InputStream stream = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
-            String response = stream == null ? "" : readText(stream, 1_000_000);
-            if (code < 200 || code >= 300)
-                throw new IllegalStateException("Spotify API HTTP " + code + ": " + explainApiError(code, response));
-            return response.isBlank() ? new JsonObject() : JsonParser.parseString(response).getAsJsonObject();
-        } finally {
-            if (connection != null) connection.disconnect();
+            try {
+                Thread.sleep(400L);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw interrupted;
+            }
         }
+        if (lastFailure != null) throw lastFailure;
+        throw new IOException("Spotify API request failed");
+    }
+
+    private static boolean isRetryableSpotifyCode(int code) {
+        return code == 429 || code == 500 || code == 502 || code == 503 || code == 504;
     }
 
     private static String readText(InputStream input, int limit) throws Exception {
