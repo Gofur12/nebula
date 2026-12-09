@@ -4,8 +4,6 @@ import Dev.lyricszymu.LyricsZymu;
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
 import Dev.lyricszymu.gui.theme.UiTheme;
-import Dev.lyricszymu.streambridge.ZymuKeyValidator;
-import Dev.lyricszymu.streambridge.request.RequestAccessMode;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -37,7 +35,7 @@ public final class ConfigManager {
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
    private static LZConfig config = new LZConfig();
    private static final Map<String, String[]> GROUPS = new LinkedHashMap<>();
-   private static final Set<String> DROP = Set.of("connection", "spotifyClientId", "spotifyRefreshToken", "streamBridgeLicenseKey", "streamBridgeLicenseHash");
+   private static final Set<String> DROP = Set.of("connection", "spotifyClientId", "spotifyRefreshToken");
 
    private ConfigManager() {
    }
@@ -204,9 +202,6 @@ public final class ConfigManager {
          var0.codeLyricsBg = LZConfig.CodeLyricsBgMode.AUTO;
       }
 
-      if (var0.streamYoutubeTarget == null) {
-         var0.streamYoutubeTarget = "";
-      }
 
       if (var0.streamTiktokLocalUrl == null || var0.streamTiktokLocalUrl.isBlank()) {
          var0.streamTiktokLocalUrl = "ws://localhost:21213";
@@ -251,9 +246,7 @@ public final class ConfigManager {
          var0.songOffsets = new HashMap<>();
       }
 
-      if (var0.requestBlacklist == null) {
-         var0.requestBlacklist = new ArrayList<>();
-      } else {
+else {
          ArrayList var8 = new ArrayList(var0.requestBlacklist.size());
 
          for (String var3 : var0.requestBlacklist) {
@@ -335,9 +328,6 @@ public final class ConfigManager {
          var0.lzBadgeCorner = LZConfig.LzBadgeCorner.TOP_LEFT;
       }
 
-      if (var0.streamUiFrame == null) {
-         var0.streamUiFrame = LZConfig.UiFrameTheme.DEFAULT;
-      }
 
       if (var0.extraHubUiFrame == null) {
          var0.extraHubUiFrame = LZConfig.UiFrameTheme.DEFAULT;
@@ -368,9 +358,6 @@ public final class ConfigManager {
                   var2.soundStyle = 0;
                }
 
-               if (!var1.has("skyPreset")) {
-                  var2.skyPreset = "watercolor";
-               }
 
                if ("candy".equals(var2.skyPreset)) {
                   var2.skyPreset = "lilac";
@@ -505,29 +492,11 @@ public final class ConfigManager {
                   var2.showOnlyWhenPlaying = false;
                }
 
-               if (!var1.has("streamRequestEnabled")) {
-                  var2.streamRequestEnabled = true;
-               }
 
-               if (!var1.has("streamRequestAutoPlay")) {
-                  var2.streamRequestAutoPlay = true;
-               }
 
-               if (!var1.has("streamJoinNotify")) {
-                  var2.streamJoinNotify = true;
-               }
 
-               if (!var1.has("streamQuickToggleButton")) {
-                  var2.streamQuickToggleButton = true;
-               }
 
-               if (!var1.has("streamNotifSoundEnabled")) {
-                  var2.streamNotifSoundEnabled = true;
-               }
 
-               if (!var1.has("streamNotifSoundVolume")) {
-                  var2.streamNotifSoundVolume = 0.85F;
-               }
 
                if (!var1.has("extraHudEnabled")) {
                   var2.extraHudEnabled = true;
@@ -605,9 +574,6 @@ public final class ConfigManager {
                   var2.lzBadgeY = -1.0F;
                }
 
-               if (!var1.has("streamUiFrame") || var2.streamUiFrame == null) {
-                  var2.streamUiFrame = LZConfig.UiFrameTheme.DEFAULT;
-               }
 
                if (!var1.has("extraHubUiFrame") || var2.extraHubUiFrame == null) {
                   var2.extraHubUiFrame = LZConfig.UiFrameTheme.DEFAULT;
@@ -829,37 +795,6 @@ public final class ConfigManager {
             "accentColor"
          }
       );
-      GROUPS.put(
-         "sky",
-         new String[]{
-            "skyPreset",
-            "skyColor",
-            "plainSkyColor",
-            "skyAlways",
-            "chroma",
-            "chromaColor",
-            "stars",
-            "starDensity",
-            "starColor",
-            "motes",
-            "moteDensity",
-            "moteColor",
-            "streaks",
-            "streakDensity",
-            "streakColor",
-            "customTop",
-            "customHorizon",
-            "customAurora1",
-            "customAurora2",
-            "customAurora",
-            "customStars",
-            "customMoon",
-            "customShooting",
-            "customWeather",
-            "weatherRain",
-            "weatherSnow",
-            "weatherEmbers"
-         }
       );
       GROUPS.put(
          "topBar",
@@ -885,61 +820,10 @@ public final class ConfigManager {
       GROUPS.put(
          "performance",
          new String[]{
-            "autoPerf", "ultraPerf", "targetFps", "quality", "profile", "fpsBoost", "boostBefore", "fxSkyColor", "fxWeather", "fxAurora", "fxStars", "lastSky"
+            "autoPerf", "ultraPerf", "targetFps", "quality", "profile", "fpsBoost", "boostBefore"
          }
       );
       GROUPS.put("positions", new String[]{"topBarX", "topBarY", "screenLyricsX", "screenLyricsY"});
-      GROUPS.put(
-         "streamBridge",
-         new String[]{
-            "streamBridgeEnabled",
-            "streamYoutubeTarget",
-            "streamTiktokTarget",
-            "streamTiktokLocalMode",
-            "streamTiktokUsername",
-            "streamTiktokLocalUrl",
-            "streamTiktokSignKey",
-            "streamSaweriaEnabled",
-            "streamSaweriaPort",
-            "streamSaweriaKey",
-            "sociaBuzzOverlayUrl",
-            "streamFilterBlockWholeMessage",
-            "streamBanwords",
-            "streamBlockedUsers",
-            "requestBlacklist",
-            "streamBridgeActivated",
-            "zymuKey",
-            "streamRequestEnabled",
-            "streamRequestAutoPlay",
-            "streamRequestMaxQueue",
-            "streamRequestMaxPerUser",
-            "streamRequestUserCooldownSec",
-            "streamRequestGlobalCooldownSec",
-            "streamRequestAccess",
-            "streamRequestSourcePriority",
-            "streamChatHud",
-            "streamChat3dMode",
-            "streamChatUiStyle",
-            "streamUiFrame",
-            "streamAlertBanner",
-            "streamRequesterBadge",
-            "streamJoinNotify",
-            "streamChatDurationSec",
-            "streamNotifSoundEnabled",
-            "streamNotifSoundVolume",
-            "streamCustomNotifSound",
-            "streamQuickToggleButton",
-            "streamHudOpacity",
-            "streamChatX",
-            "streamChatY",
-            "streamChatScale",
-            "streamAlertX",
-            "streamAlertY",
-            "streamAlertScale",
-            "streamRequesterX",
-            "streamRequesterY",
-            "streamRequesterScale"
-         }
       );
       GROUPS.put(
          "extraHud",

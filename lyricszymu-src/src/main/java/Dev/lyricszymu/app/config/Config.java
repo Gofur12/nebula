@@ -24,7 +24,7 @@ public class Config {
    public int menuCam = 0;
    public boolean menuOwnBg = false;
    public int sky = -1;
-   public int lastSky = SkyPreset.AQUARELL.ordinal();
+   public int lastSky = -1;
    public float skyStrength = 0.8F;
    public float weatherAmount = 1.0F;
    public boolean realWeather = true;

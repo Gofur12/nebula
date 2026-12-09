@@ -40,9 +40,9 @@ import net.minecraft.util.Util;
 
 public final class ZymuTitleScreenRenderer {
    private static final float INTRO_DURATION_MS = 400.0F;
-   private static final String[] DOCK_TITLES = new String[]{"Zymu Hub", "Stream Bridge", "HUD Editor", "Themes & Sky"};
-   private static final String[] DOCK_SUBS = new String[]{"Pemutar, Playlist & Lirik", "Live Stream Bridge", "Atur Tata Letak HUD", ""};
-   private static final String[] DOCK_ICONS = new String[]{"music", "sky", "move", "themes"};
+   private static final String[] DOCK_TITLES = new String[]{"Zymu Hub", "HUD Editor", "Themes"};
+   private static final String[] DOCK_SUBS = new String[]{"Pemutar, Playlist & Lirik", "Atur Tata Letak HUD", "Tema antarmuka"};
+   private static final String[] DOCK_ICONS = new String[]{"music", "move", "themes"};
    private static final String[] CHANNEL_LABELS = new String[]{"YT Music", "Spotify", "Lokal"};
    private static final NativeMusicHub.Channel[] CHANNELS = new NativeMusicHub.Channel[]{
       NativeMusicHub.Channel.YTMUSIC, NativeMusicHub.Channel.SPOTIFY, NativeMusicHub.Channel.LOCAL
@@ -3048,28 +3048,20 @@ public final class ZymuTitleScreenRenderer {
       }
    }
 
-   private static void triggerDockAction(TitleScreen var0, int var1) {
-      Minecraft var2 = Minecraft.getInstance();
-      if (var1 == 0) {
+
+   private static void triggerDockAction(TitleScreen screen, int index) {
+      Minecraft minecraft = Minecraft.getInstance();
+      if (index == 0) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
-         if (var2 != null) {
-            var2.setScreen(new LyricsZymuScreen(var0));
-         }
-      } else if (var1 == 1) {
+         if (minecraft != null) minecraft.setScreen(new LyricsZymuScreen(screen));
+      } else if (index == 1) {
          UiSounds.play(UiSounds.CLICK, 1.1F);
-         if (var2 != null) {
-            var2.setScreen(new StreamBridgeScreen(var0));
-         }
-      } else if (var1 == 2) {
-         UiSounds.play(UiSounds.CLICK, 1.1F);
-         if (var2 != null) {
-            var2.setScreen(new HudEditorScreen(var0));
-         }
+         if (minecraft != null) minecraft.setScreen(new HudEditorScreen(screen));
       } else {
          UiSounds.play(UiSounds.TAB, 1.1F);
-         LZConfig var3 = ConfigManager.get();
-         if (var3 != null) {
-            var3.uiTheme = ThemeRenderer.getTheme().next();
+         LZConfig config = ConfigManager.get();
+         if (config != null) {
+            config.uiTheme = ThemeRenderer.getTheme().next();
             ThemeRenderer.syncReGlassCache();
             ConfigManager.save();
          }
