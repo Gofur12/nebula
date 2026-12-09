@@ -1211,7 +1211,7 @@ public final class NativeMusicHub {
          List<NativeAudioPlayer.NativeTrack> var8 = Collections.emptyList();
 
          try {
-            var7 = (List)var5.join();
+            var7 = var5.join();
          } catch (Throwable var12) {
          }
 
@@ -1532,7 +1532,7 @@ public final class NativeMusicHub {
          List<NativeAudioPlayer.NativeTrack> var11 = Collections.emptyList();
 
          try {
-            var10 = (List)var8.join();
+            var10 = var8.join();
          } catch (Throwable var15) {
          }
 
@@ -2805,8 +2805,8 @@ public final class NativeMusicHub {
          Arrays.sort(var32, (var1x, var2x) -> Integer.compare((Integer)var11.get(var2x), (Integer)var11.get(var1x)));
 
          for (int var34 = 0; var34 < Math.min(4, var32.length); var34++) {
-            JsonObject var35 = (JsonObject)var10.get(var32[var34]);
-            int var36 = (Integer)var11.get(var32[var34]);
+            JsonObject var35 = var10.get(var32[var34]);
+            int var36 = var11.get(var32[var34]);
             long var16 = longVal(var35, "duration");
             String var37 = str(var35, "track_authorization");
             JsonArray var19 = var35.getAsJsonObject("media").getAsJsonArray("transcodings");
