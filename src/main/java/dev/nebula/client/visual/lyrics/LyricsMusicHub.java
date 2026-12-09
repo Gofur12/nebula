@@ -149,7 +149,7 @@ public final class LyricsMusicHub {
                             "https://www.youtube.com");
                     parsed = List.copyOf(parseYoutubeWeb(androidResponse, maxYoutubeDurationMs(query)));
                     nextToken = extractContinuationToken(androidResponse);
-                    parsed = filterCatalogResults(query, parsed);
+                    parsed = rankCatalogResults(query, filterCatalogResults(query, parsed));
                 }
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
                         : parsed.size() + " results · YouTube catalog";
