@@ -2,13 +2,9 @@ package Dev.lyricszymu.app;
 
 import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.app.config.Storage;
-import Dev.lyricszymu.app.cosmetic.DeathFx;
-import Dev.lyricszymu.app.cosmetic.PhoneMenu;
 import Dev.lyricszymu.app.hud.Gfx;
 import Dev.lyricszymu.app.hud.GlassHotbar;
 import Dev.lyricszymu.app.lyrics.SpotifyClient;
-import Dev.lyricszymu.app.sky.SkyImage;
-import Dev.lyricszymu.app.sky.SkyRenderer;
 import Dev.lyricszymu.app.util.AutoPerf;
 import Dev.lyricszymu.config.ConfigManager;
 import com.google.gson.Gson;
@@ -17,11 +13,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.joml.Matrix4f;
@@ -68,7 +62,6 @@ public final class Core {
          var1.uiFont = Gfx.FONT_IDS.length;
          config = var1;
          saveConfig();
-         SkyImage.reload();
       } catch (Throwable var2) {
          LOG.warn("[LyricsZymu] Could not load the sky part of the profile", var2);
       }
@@ -92,47 +85,21 @@ public final class Core {
       config.clamp();
       config.uiFont = Gfx.FONT_IDS.length;
       saveConfig();
-      HudElementRegistry.addFirst(Identifier.fromNamespaceAndPath("lyricszymu", "sky_flash"), SkyRenderer::render);
       HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, var0 -> (var1, var2) -> {
          if (!PhoneMenu.pointerShown()) {
             var0.render(var1, var2);
          }
       });
       HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, GlassHotbar::wrap);
-      AttackEntityCallback.EVENT.register((AttackEntityCallback)(var0, var1, var2, var3, var4) -> {
-         DeathFx.onAttack(var3);
-         return InteractionResult.PASS;
-      });
       ClientTickEvents.END_CLIENT_TICK.register(Core::tick);
       ClientTickEvents.START_CLIENT_TICK.register(PhoneMenu::startTick);
    }
 
-   public static void renderWorldPhoneMenu(PoseStack var0) {
-      Minecraft var1 = Minecraft.getInstance();
-      if (var1.player != null && var0 != null) {
-         BufferSource var2 = var1.renderBuffers().bufferSource();
-         float var3 = var1.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-
-         try {
-            PhoneMenu.render(var1, var2, PHONE_MAT.set(var0.last().pose()), var3);
-         } catch (Throwable var5) {
-            LOG.debug("world menu draw failed", var5);
-         }
-
-         var2.endBatch();
-      }
-   }
-
    private static void tick(Minecraft var0) {
       if (!ConfigManager.get().enabled) {
-         PhoneMenu.tick(var0);
-         DeathFx.tick(var0);
       } else {
          SpotifyClient.tick();
          AutoPerf.tick(var0);
-         PhoneMenu.tick(var0);
-         DeathFx.tick(var0);
-         SkyRenderer.tick(var0);
       }
    }
 }

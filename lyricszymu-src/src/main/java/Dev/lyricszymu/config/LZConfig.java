@@ -1,7 +1,6 @@
 package Dev.lyricszymu.config;
 
 import Dev.lyricszymu.gui.theme.UiTheme;
-import Dev.lyricszymu.streambridge.request.RequestAccessMode;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -165,8 +164,6 @@ public class LZConfig {
    public int hudColorMode = 0;
    public boolean hudRound = true;
    public LZConfig.UiFrameTheme extraHubUiFrame = LZConfig.UiFrameTheme.DEFAULT;
-   public String cosmetic = "none";
-   public String[] cosmeticMore = new String[]{"none", "none", "none", "none"};
    public LZConfig.TopBarStyle topBarStyle = LZConfig.TopBarStyle.KARAOKE;
    public LZConfig.TopBarShape topBarShape = LZConfig.TopBarShape.ISLAND;
    public boolean clock = false;
@@ -184,120 +181,12 @@ public class LZConfig {
    public boolean mediaKeys = true;
    public boolean hideInScreenshots = true;
    public Map<String, String> profiles = new LinkedHashMap<>();
-   public boolean streamBridgeEnabled = false;
-   public String streamYoutubeTarget = "";
-   public String streamTiktokTarget = "";
-   public boolean streamTiktokLocalMode = false;
-   public String streamTiktokUsername = "";
-   public String streamTiktokLocalUrl = "ws://localhost:21213";
-   public String streamTiktokSignKey = "";
-   public boolean streamSaweriaEnabled = false;
-   public int streamSaweriaPort = 21214;
-   public String streamSaweriaKey = "";
-   public String sociaBuzzOverlayUrl = "";
-   public boolean streamFilterBlockWholeMessage = false;
-   public List<String> streamBanwords = new ArrayList<>();
-   public List<String> streamBlockedUsers = new ArrayList<>();
-   public List<String> requestBlacklist = new ArrayList<>();
-   public boolean streamBridgeActivated = false;
-   public String zymuKey = "";
-   public String streamBridgeLicenseKey = "";
-   public String streamBridgeLicenseHash = "";
-   public boolean streamRequestEnabled = true;
-   public boolean streamRequestAutoPlay = true;
-   public int streamRequestMaxQueue = 10;
-   public int streamRequestMaxPerUser = 2;
-   public int streamRequestUserCooldownSec = 900;
-   public int streamRequestGlobalCooldownSec = 15;
-   public RequestAccessMode streamRequestAccess = RequestAccessMode.ALL;
-   public String streamRequestSourcePriority = "YTMUSIC";
-   public boolean streamChatHud = true;
-   public boolean streamChat3dMode = false;
-   public LZConfig.StreamChatUiStyle streamChatUiStyle = LZConfig.StreamChatUiStyle.RE_GLASS_CARD;
-   public LZConfig.UiFrameTheme streamUiFrame = LZConfig.UiFrameTheme.DEFAULT;
-   public boolean streamAlertBanner = true;
-   public boolean streamRequesterBadge = true;
-   public boolean streamJoinNotify = true;
-   public int streamChatDurationSec = 90;
-   public boolean streamNotifSoundEnabled = true;
-   public float streamNotifSoundVolume = 0.85F;
-   public String streamCustomNotifSound = "";
-   public boolean streamQuickToggleButton = true;
-   public float streamHudOpacity = 0.92F;
-   public float streamChatX = -1.0F;
-   public float streamChatY = -1.0F;
-   public float streamChatScale = 1.0F;
-   public float streamAlertX = -1.0F;
-   public float streamAlertY = -1.0F;
-   public float streamAlertScale = 1.0F;
-   public float streamRequesterX = -1.0F;
-   public float streamRequesterY = -1.0F;
-   public float streamRequesterScale = 1.0F;
-
    public boolean lyricsShown() {
       return this.lyricsOn && this.showLyrics;
    }
 
-   public LZConfig.StreamChatUiStyle chatUiStyle() {
-      return this.streamChatUiStyle == null ? LZConfig.StreamChatUiStyle.RE_GLASS_CARD : this.streamChatUiStyle;
-   }
-
-   public LZConfig.UiFrameTheme streamFrame() {
-      return this.streamUiFrame == null ? LZConfig.UiFrameTheme.DEFAULT : this.streamUiFrame;
-   }
-
    public LZConfig.UiFrameTheme extraHubFrame() {
       return this.extraHubUiFrame == null ? LZConfig.UiFrameTheme.DEFAULT : this.extraHubUiFrame;
-   }
-
-   public String slot(int var1) {
-      if (var1 == 0) {
-         return this.cosmetic == null ? "none" : this.cosmetic;
-      } else {
-         if (this.cosmeticMore == null || this.cosmeticMore.length < 4) {
-            this.cosmeticMore = new String[]{"none", "none", "none", "none"};
-         }
-
-         String var2;
-         return (var2 = this.cosmeticMore[var1 - 1]) == null ? "none" : var2;
-      }
-   }
-
-   public void setSlot(int var1, String var2) {
-      if (var2 == null) {
-         var2 = "none";
-      }
-
-      for (int var3 = 0; var3 < 5; var3++) {
-         if (var3 != var1 && !"none".equals(var2) && var2.equals(this.slot(var3))) {
-            this.put(var3, "none");
-         }
-      }
-
-      this.put(var1, var2);
-   }
-
-   private void put(int var1, String var2) {
-      this.slot(0);
-      this.slot(1);
-      if (var1 == 0) {
-         this.cosmetic = var2;
-      } else {
-         this.cosmeticMore[var1 - 1] = var2;
-      }
-   }
-
-   public List<String> worn() {
-      ArrayList var1 = new ArrayList();
-
-      for (int var2 = 0; var2 < 5; var2++) {
-         String var3 = this.slot(var2);
-         if (!"none".equals(var3) && !var1.contains(var3)) {
-            var1.add(var3);
-         }
-      }
-
-      return var1;
    }
 
    public static enum CodeLyricsBgMode {
@@ -358,24 +247,6 @@ public class LZConfig {
       ANY,
       YTMUSIC,
       SOUNDCLOUD;
-   }
-
-   public static enum StreamChatUiStyle {
-      RE_GLASS_CARD("Re Glass Card"),
-      FLOATING_BUBBLE("Floating Bubble"),
-      MINIMAL_TICKER("Minimal Ticker"),
-      NEON_TERMINAL("Neon / Terminal");
-
-      public final String label;
-
-      private StreamChatUiStyle(String nullxx) {
-         this.label = nullxx;
-      }
-
-      public LZConfig.StreamChatUiStyle next() {
-         LZConfig.StreamChatUiStyle[] var1 = values();
-         return var1[(this.ordinal() + 1) % var1.length];
-      }
    }
 
    public static enum TextStyle {

@@ -1,7 +1,6 @@
 package Dev.lyricszymu.mixin;
 
 import Dev.lyricszymu.app.Core;
-import Dev.lyricszymu.app.sky.WorldSky;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.render.Chroma;
 import Dev.lyricszymu.render.Hud;
@@ -85,7 +84,6 @@ public abstract class LevelRendererMixin {
          Vec3 var5 = this.field_61737 != null && this.field_61737.cameraRenderState != null && this.field_61737.cameraRenderState.pos != null
             ? this.field_61737.cameraRenderState.pos
             : var2.gameRenderer.getMainCamera().position();
-         WorldSky.render(var3, var4, var5);
          if (!Chroma.drawsLate() && !WorldLyrics.lateForShaders()) {
             Hud.renderWorldSky(var3, var4);
             WorldLyrics.renderWorld(var3, var4);

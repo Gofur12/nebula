@@ -3,10 +3,6 @@ package Dev.lyricszymu.gui;
 import Dev.lyricszymu.Keys;
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.app.config.Config;
-import Dev.lyricszymu.app.cosmetic.DeathFx;
-import Dev.lyricszymu.app.sky.SkyImage;
-import Dev.lyricszymu.app.sky.SkyPreset;
-import Dev.lyricszymu.app.sky.WorldSky;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.theme.DimensionUiFrames;
@@ -21,7 +17,6 @@ import Dev.lyricszymu.perf.FpsBoost;
 import Dev.lyricszymu.perf.Profiles;
 import Dev.lyricszymu.render.Chroma;
 import Dev.lyricszymu.render.CollagePopLyrics;
-import Dev.lyricszymu.render.Cosmetics;
 import Dev.lyricszymu.render.ExtraHud;
 import Dev.lyricszymu.render.Fonts;
 import Dev.lyricszymu.render.Gfx;
@@ -644,177 +639,6 @@ final class Pages {
       return var1;
    }
 
-   private static void sky(List<Ui.Widget> var0, LyricsZymuScreen var1) {
-      Config var3 = sc();
-      var0.add(new Ui.Section("lyricszymu.ui.group.general"));
-      var0.add(
-         new Ui.Card()
-            .add(new Ui.Toggle("lyricszymu.ui.sky.enabled", "lyricszymu.ui.sky.enabled.sub", () -> var3.sky >= 0, var2x -> {
-               var3.sky = var2x ? Math.max(0, var3.lastSky) : -1;
-               var1.rebuildSoon();
-            }))
-            .add(new Ui.Toggle("lyricszymu.ui.sky.snow", "lyricszymu.ui.sky.snow.sub", () -> var3.snow, var1x -> var3.snow = var1x))
-            .add(new Ui.Toggle("lyricszymu.ui.sky.random", "lyricszymu.ui.sky.shuffle.sub", () -> var3.skyShuffle, var2x -> {
-               var3.skyShuffle = var2x;
-               if (var2x) {
-                  SkyPreset.shuffle();
-                  var1.rebuildSoon();
-               }
-            }))
-      );
-      var0.add(new Ui.Section("lyricszymu.ui.sky.picture"));
-      Ui.Card var4 = new Ui.Card().add(new Ui.Toggle("lyricszymu.ui.sky.picture.on", "lyricszymu.ui.sky.picture.on.sub", () -> var3.skyImage, var2x -> {
-         var3.skyImage = var2x;
-         var1.rebuildSoon();
-      }));
-      List var5 = SkyImage.files();
-      var4.add(
-         new Ui.Button("lyricszymu.ui.sky.picture.folder", null, () -> Ui.tr("lyricszymu.ui.sky.picture.folder"), "download", false, SkyImage::openFolder)
-      );
-      var4.add(new Ui.Button("lyricszymu.ui.sky.picture.reload", null, () -> Ui.tr("lyricszymu.ui.sky.picture.reload"), "refresh", false, () -> {
-         SkyImage.reload();
-         var1.rebuildSoon();
-      }));
-      var0.add(var4);
-      var0.add(new Ui.Info(() -> {
-         String var1x = Ui.tr("lyricszymu.ui.sky.picture.info", "4096 x 2048");
-         if (var3.skyImage && SkyImage.files().isEmpty()) {
-            var1x = var1x + "\n" + Ui.tr("lyricszymu.ui.sky.picture.none");
-         } else if (!SkyImage.size().isEmpty()) {
-            var1x = var1x + "\n" + Ui.tr("lyricszymu.ui.sky.picture.loaded", SkyImage.size());
-         }
-
-         return var1x;
-      }));
-      var0.add(new Ui.Section("lyricszymu.ui.sky.style"));
-      var0.add(new Ui.SkyGrid(SkyPreset.order(), () -> var3.sky >= 0 ? SkyPreset.get(var3.sky) : null, var2x -> {
-         var3.sky = var2x.ordinal();
-         var3.lastSky = var2x.ordinal();
-         var1.rebuildSoon();
-      }));
-      SkyPreset var6 = SkyPreset.get(var3.sky >= 0 ? var3.sky : var3.lastSky);
-      if (var6 == SkyPreset.CUSTOM && var3.sky >= 0) {
-         SkyPreset.Weather[] var7 = SkyPreset.Weather.values();
-         String[] var2 = Arrays.stream(var7)
-            .map(var0x -> var0x == SkyPreset.Weather.NONE ? "lyricszymu.skyed.noweather" : "lyricszymu.feat." + var0x.name().toLowerCase(Locale.ROOT))
-            .toArray(String[]::new);
-         var0.add(new Ui.Section("lyricszymu.skyed.title"));
-         var0.add(new Ui.Card().add(new Ui.Colors("lyricszymu.skyed.top", null, () -> 0xFF000000 | var3.customTop, var1x -> {
-            var3.customTop = var1x & 16777215;
-            SkyPreset.applyCustom();
-         }, DARK, false)).add(new Ui.Colors("lyricszymu.skyed.horizon", null, () -> 0xFF000000 | var3.customHorizon, var1x -> {
-            var3.customHorizon = var1x & 16777215;
-            SkyPreset.applyCustom();
-         }, DARK, false)).add(new Ui.Colors("lyricszymu.skyed.aurora1", null, () -> 0xFF000000 | var3.customAurora1, var1x -> {
-            var3.customAurora1 = var1x & 16777215;
-            SkyPreset.applyCustom();
-         }, BRIGHT, false)).add(new Ui.Colors("lyricszymu.skyed.aurora2", null, () -> 0xFF000000 | var3.customAurora2, var1x -> {
-            var3.customAurora2 = var1x & 16777215;
-            SkyPreset.applyCustom();
-         }, BRIGHT, false)).add(new Ui.Toggle("lyricszymu.feat.aurora", null, () -> var3.customAurora, var1x -> {
-            var3.customAurora = var1x;
-            SkyPreset.applyCustom();
-         })).add(new Ui.Toggle("lyricszymu.feat.stars", null, () -> var3.customStars, var1x -> {
-            var3.customStars = var1x;
-            SkyPreset.applyCustom();
-         })).add(new Ui.Toggle("lyricszymu.feat.moon", null, () -> var3.customMoon, var1x -> {
-            var3.customMoon = var1x;
-            SkyPreset.applyCustom();
-         })).add(new Ui.Toggle("lyricszymu.feat.shooting", null, () -> var3.customShooting, var1x -> {
-            var3.customShooting = var1x;
-            SkyPreset.applyCustom();
-         })).add(new Ui.Chips("lyricszymu.skyed.weather", null, var2, () -> Math.floorMod(var3.customWeather, var7.length), var1x -> {
-            var3.customWeather = var1x;
-            SkyPreset.applyCustom();
-         })));
-      }
-
-      var0.add(new Ui.Section("lyricszymu.ui.sky.tune"));
-      String[] var8 = new String[WorldSky.PALETTE_KEYS.length + 1];
-      var8[0] = "lyricszymu.ui.palette.original";
-
-      for (int var9 = 0; var9 < WorldSky.PALETTE_KEYS.length; var9++) {
-         var8[var9 + 1] = "lyricszymu.ui.palette." + WorldSky.PALETTE_KEYS[var9];
-      }
-
-      var0.add(
-         new Ui.Card()
-            .add(new Ui.Chips("lyricszymu.ui.sky.palette", null, var8, () -> var3.skyPalette + 1, var1x -> var3.skyPalette = var1x - 1))
-            .add(new Ui.Slider("lyricszymu.ui.sky.speed", 0.25, 2.0, 0.05, () -> var3.skySpeed, var1x -> var3.skySpeed = (float)var1x, Pages::mult))
-            .add(new Ui.Slider("lyricszymu.ui.sky.lively", 0.0, 1.0, 0.05, () -> var3.skyLively, var1x -> var3.skyLively = (float)var1x, Pages::pct))
-            .add(new Ui.Slider("lyricszymu.ui.sky.pattern", 0.2, 1.5, 0.05, () -> var3.skyPattern, var1x -> var3.skyPattern = (float)var1x, Pages::pct))
-            .add(new Ui.Slider("lyricszymu.opt.skystrength", 0.1, 1.0, 0.05, () -> var3.skyStrength, var1x -> var3.skyStrength = (float)var1x, Pages::pct))
-            .add(
-               new Ui.Slider("lyricszymu.opt.weatheramount", 0.0, 2.0, 0.05, () -> var3.weatherAmount, var1x -> var3.weatherAmount = (float)var1x, Pages::pct)
-            )
-      );
-      var0.add(new Ui.Section("lyricszymu.ui.sky.behaviour"));
-      var0.add(
-         new Ui.Card()
-            .add(new Ui.Toggle("lyricszymu.opt.realweather", "lyricszymu.ui.sky.realweather.sub", () -> var3.realWeather, var1x -> var3.realWeather = var1x))
-            .add(new Ui.Toggle("lyricszymu.opt.hideclouds", "lyricszymu.ui.sky.hideclouds.sub", () -> var3.hideClouds, var1x -> var3.hideClouds = var1x))
-            .add(new Ui.Toggle("lyricszymu.extras.skyday", "lyricszymu.ui.sky.skyday.sub", () -> var3.skyDay, var1x -> {
-               var3.skyDay = var1x;
-               if (var1x) {
-                  var3.fxDayNight = false;
-               }
-            }))
-            .add(new Ui.Toggle("lyricszymu.extras.const", "lyricszymu.ui.sky.const.sub", () -> var3.fxConstellations, var1x -> var3.fxConstellations = var1x))
-            .add(new Ui.Toggle("lyricszymu.extras.skymusic", "lyricszymu.ui.sky.music.sub", () -> var3.fxSkyMusic, var1x -> var3.fxSkyMusic = var1x))
-      );
-   }
-
-   private static void cosmetics(List<Ui.Widget> var0, LyricsZymuScreen var1) {
-      var0.add(new Ui.Section("lyricszymu.section.cosmetics"));
-      var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.opt.cosmetic.desc")));
-      String[] var2 = Cosmetics.IDS;
-      var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.opt.cosmetic.slots")));
-      var0.add(new Ui.CosmeticSlots(var0x -> c().slot(var0x), () -> cosSlot, var0x -> cosSlot = var0x, var0x -> c().setSlot(var0x, "none")));
-      var0.add(
-         new Ui.CosmeticGrid(var2, () -> Math.max(0, Arrays.asList(var2).indexOf(c().slot(cosSlot))), var1x -> c().setSlot(cosSlot, var2[var1x]))
-            .badge(var1x -> {
-               for (int var2x = 0; var2x < 5; var2x++) {
-                  if (var2x != cosSlot && !"none".equals(var2[var1x]) && var2[var1x].equals(c().slot(var2x))) {
-                     return var2x + 1;
-                  }
-               }
-
-               return 0;
-            })
-      );
-      var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.info.cosmetic_share")));
-      Config var3 = sc();
-      var0.add(new Ui.Section("lyricszymu.ui.style.death"));
-      String[] var4 = new String[7];
-
-      for (int var5 = 0; var5 < var4.length; var5++) {
-         var4[var5] = "lyricszymu.ui.death." + var5;
-      }
-
-      Ui.Card var6 = new Ui.Card()
-         .add(new Ui.Chips("lyricszymu.ui.style.death", "lyricszymu.ui.style.death.sub", var4, () -> Math.floorMod(var3.deathFx, var4.length), var2x -> {
-            var3.deathFx = var2x;
-            var1.rebuildSoon();
-         }));
-      if (var3.deathFx > 0) {
-         var6.add(
-               new Ui.Toggle(
-                  "lyricszymu.ui.style.deathothers", "lyricszymu.ui.style.deathothers.sub", () -> var3.deathOthers, var1x -> var3.deathOthers = var1x
-               )
-            )
-            .add(
-               new Ui.Button(
-                  "lyricszymu.ui.style.deathtest", "lyricszymu.ui.style.deathtest.sub", () -> Ui.tr("lyricszymu.ui.style.deathtest"), "play", true, () -> {
-                     Minecraft.getInstance().setScreen(null);
-                     DeathFx.test();
-                  }
-               )
-            );
-      }
-
-      var0.add(var6);
-   }
-
    private static void display(List<Ui.Widget> var0, LyricsZymuScreen var1) {
       Config var2 = sc();
       var0.add(new Ui.Section("lyricszymu.ui.display.menu"));
@@ -1316,7 +1140,6 @@ final class Pages {
             .add(new Ui.KeyBind("key.lyricszymu.menu", null, Keys.openMenu))
             .add(new Ui.KeyBind("key.lyricszymu.player", null, Keys.openPlayer))
             .add(new Ui.KeyBind("key.lyricszymu.onoff", "lyricszymu.opt.toggle_key.desc", Keys.toggle))
-            .add(new Ui.KeyBind("key.lyricszymu.stream_toggle", null, Keys.toggleStreamOverlay))
             .add(new Ui.Toggle("lyricszymu.opt.media_keys", "lyricszymu.opt.media_keys.desc", () -> c().mediaKeys, var0x -> c().mediaKeys = var0x))
             .add(new Ui.KeyBind("key.lyricszymu.play_pause", null, Keys.playPause))
             .add(new Ui.KeyBind("key.lyricszymu.next", null, Keys.next))
@@ -1445,7 +1268,6 @@ final class Pages {
 
                ConfigManager.reset();
                Core.resetConfig();
-               SkyImage.reload();
                AutoPerf.reset();
                WorldLyrics.clear();
                KineticLyrics.clear();
