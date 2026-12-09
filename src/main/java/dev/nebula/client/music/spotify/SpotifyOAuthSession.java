@@ -279,6 +279,7 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
     private synchronized void load() {
         try {
             if (!Files.isRegularFile(sessionFile)) return;
+            restrictToOwner(sessionFile);
             JsonObject json = JsonParser.parseString(Files.readString(sessionFile)).getAsJsonObject();
             clientId = string(json, "clientId");
             refreshToken = string(json, "refreshToken");
@@ -292,19 +293,38 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
     private synchronized void save() {
         try {
             Files.createDirectories(sessionFile.getParent());
+            // The directory contains only Nebula's Spotify session and is private to this user.
+            restrictToOwner(sessionFile.getParent());
             JsonObject json = new JsonObject();
             json.addProperty("clientId", clientId);
             json.addProperty("refreshToken", refreshToken);
             Path temporary = sessionFile.resolveSibling(sessionFile.getFileName() + ".tmp");
             Files.writeString(temporary, json.toString(), StandardCharsets.UTF_8);
+            restrictToOwner(temporary);
             try {
                 Files.move(temporary, sessionFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (Exception unsupportedAtomicMove) {
+            } catch (java.nio.file.AtomicMoveNotSupportedException unsupportedAtomicMove) {
                 Files.move(temporary, sessionFile, StandardCopyOption.REPLACE_EXISTING);
             }
+            restrictToOwner(sessionFile);
         } catch (Exception error) {
             lastError = "Could not persist Spotify session: " + message(error);
         }
+    }
+
+    /**
+     * Restricts persisted OAuth material to the current OS user where the filesystem supports
+     * owner permissions. Android app-private storage already provides an app sandbox; this
+     * additionally protects desktop/Linux config directories from group/other access.
+     */
+    private static void restrictToOwner(Path path) {
+        java.io.File file = path.toFile();
+        file.setReadable(false, false);
+        file.setWritable(false, false);
+        if (Files.isDirectory(path)) file.setExecutable(false, false);
+        file.setReadable(true, true);
+        file.setWritable(true, true);
+        if (Files.isDirectory(path)) file.setExecutable(true, true);
     }
 
     private static String readLimited(InputStream stream) throws Exception {
