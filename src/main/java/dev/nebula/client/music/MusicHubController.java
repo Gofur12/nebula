@@ -137,11 +137,11 @@ public final class MusicHubController implements AutoCloseable {
     }
 
     public CompletableFuture<Integer> saveYouTubeQueue(String playlistId) {
-        return MusicPlaylistQueueAdapter.saveYouTubeQueue(playlists, playlistId, youtubeQueue);
+        return MusicPlaylistBridge.saveYouTubeQueue(playlists, playlistId, youtubeQueue);
     }
 
     public CompletableFuture<Integer> restoreYouTubeQueue(String playlistId) {
-        return MusicPlaylistQueueAdapter.restoreYouTubeQueue(playlists, playlistId, youtubeQueue)
+        return MusicPlaylistBridge.restoreYouTubePlaylist(playlists, playlistId, youtubeQueue)
                 .thenApply(count -> {
                     publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
                             youtubeQueue.currentIndex()));
@@ -262,15 +262,29 @@ public final class MusicHubController implements AutoCloseable {
 
     public CompletableFuture<Integer> importSpotifyTracks(
             String playlistId, List<SpotifyApiClient.Track> tracks) {
-        return MusicPlaylistQueueAdapter.importSpotifyTracks(playlists, playlistId, tracks);
+        return MusicPlaylistBridge.saveSpotifyTracks(playlists, playlistId, tracks);
     }
 
-    public CompletableFuture<MusicPlaylistQueueAdapter.SpotifyQueueResult>
-    enqueueSpotifyPlaylist(String playlistId, String deviceId) {
-        if (!spotifySession.connected()) return CompletableFuture.completedFuture(
-                new MusicPlaylistQueueAdapter.SpotifyQueueResult(0, "Spotify is not connected."));
-        return MusicPlaylistQueueAdapter.enqueueSpotifyPlaylist(
-                playlists, playlistId, spotify, deviceId);
+    public CompletableFuture<Integer> enqueueSpotifyPlaylist(String playlistId, String deviceId) {
+        if (!spotifySession.connected()) return CompletableFuture.failedFuture(
+                new IllegalStateException("Spotify is not connected."));
+        return MusicPlaylistBridge.restoreSpotifyPlaylist(playlists, playlistId).thenCompose(tracks -> {
+            if (tracks.isEmpty()) return CompletableFuture.completedFuture(0);
+            java.util.ArrayList<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> requests =
+                    new java.util.ArrayList<>(tracks.size());
+            for (SpotifyApiClient.Track track : tracks) {
+                requests.add(spotify.addToQueue(track.uri(), deviceId));
+            }
+            return CompletableFuture.allOf(requests.toArray(CompletableFuture[]::new))
+                    .thenApply(ignored -> {
+                        int queued = 0;
+                        for (CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> request : requests) {
+                            SpotifyApiClient.ApiResult<Boolean> result = request.join();
+                            if (result.success() && Boolean.TRUE.equals(result.value())) queued++;
+                        }
+                        return queued;
+                    });
+        });
     }
 
     private CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyCommand(
