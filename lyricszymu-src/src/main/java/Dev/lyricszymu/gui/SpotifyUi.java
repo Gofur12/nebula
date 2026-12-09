@@ -326,12 +326,12 @@ public final class SpotifyUi {
    }
 
    private static List<SpotifyWeb.Item> filteredItems() {
-      List var0 = SpotifyWeb.items();
+      List<SpotifyWeb.Item> var0 = SpotifyWeb.items();
       if (selectedGenreIdx > 0 && !var0.isEmpty()) {
          String var1 = TitleCleaner.GENRE_FILTER_CHIPS[selectedGenreIdx];
          String var2 = SpotifyWeb.lastQuery() == null ? "" : SpotifyWeb.lastQuery().trim();
          boolean var3 = !lastDiscoveryQuery.isEmpty() && var2.equalsIgnoreCase(lastDiscoveryQuery) && "search".equals(SpotifyWeb.activeView());
-         ArrayList var4 = new ArrayList(var0.size());
+         ArrayList<SpotifyWeb.Item> var4 = new ArrayList<>(var0.size());
 
          for (SpotifyWeb.Item var6 : var0) {
             if (var6 != null && (TitleCleaner.matchesGenreFilter(var6.genre, var1) || var3 && "General".equals(var6.genre))) {
