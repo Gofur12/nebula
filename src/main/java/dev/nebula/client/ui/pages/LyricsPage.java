@@ -456,6 +456,13 @@ public final class LyricsPage {
         if (ui.button("lyrics.spotify.next", transportX + 82, nowY + 8, 30, 22, "Next", false)) SpotifyPlaybackBridge.controlPlayback("next");
         ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, nowY + 43, Ui.DIM);
         int listY = nowY + 60;
+        if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
+            if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 20, "← Playlists", false)) {
+                spotifyPage = 0;
+                SpotifyPlaybackBridge.loadPlaylists();
+            }
+            listY += 23;
+        }
         int rowH = 31;
         boolean playlistView = "playlists".equals(SpotifyPlaybackBridge.collectionMode());
         boolean trackView = !playlistView && !"devices".equals(SpotifyPlaybackBridge.collectionMode());
@@ -492,8 +499,6 @@ public final class LyricsPage {
                 if (ui.button("lyrics.spotify.track." + i, x + w - 108, ry + 3, 48, 21, "Play", true)) SpotifyPlaybackBridge.playTrack(track);
                 if (ui.button("lyrics.spotify.queue." + i, x + w - 56, ry + 3, 48, 21, "+Queue", false)) SpotifyPlaybackBridge.enqueueTrack(track);
             }
-        } else if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
-            if (ui.button("lyrics.spotify.playlist.back", x + 2, listY, Math.min(110, w - 4), 21, "← Playlists", false)) { spotifyPage = 0; SpotifyPlaybackBridge.loadPlaylists(); }
         }
         if (pageCount > 1 && (playlistView || trackView)) {
             int navY = y + h - 19;
