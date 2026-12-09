@@ -58,7 +58,8 @@ public final class LyricsMusicHub {
         }
         searching = true;
         status = "Searching YouTube Music…";
-        WORKER.execute(() -> runSearches(clean));
+        final String searchQuery = clean;
+        WORKER.execute(() -> runSearches(searchQuery));
     }
 
     private static void runSearches(String firstQuery) {
