@@ -841,11 +841,11 @@ public final class SpotifyPlaybackBridge {
             case "next" -> request("POST", API + "/me/player/next", null);
             case "previous" -> request("POST", API + "/me/player/previous", null);
             case "resume" -> request("PUT", API + "/me/player/play", null);
-            case "shuffle_on" -> request("PUT", API + "/me/player/shuffle?state=true", null);
-            case "shuffle_off" -> request("PUT", API + "/me/player/shuffle?state=false", null);
-            case "repeat_off" -> request("PUT", API + "/me/player/repeat?state=off", null);
-            case "repeat_context" -> request("PUT", API + "/me/player/repeat?state=context", null);
-            case "repeat_track" -> request("PUT", API + "/me/player/repeat?state=track", null);
+            case "shuffle_on" -> requestWithDeviceFallback("PUT", API + "/me/player/shuffle?state=true", null);
+            case "shuffle_off" -> requestWithDeviceFallback("PUT", API + "/me/player/shuffle?state=false", null);
+            case "repeat_off" -> requestWithDeviceFallback("PUT", API + "/me/player/repeat?state=off", null);
+            case "repeat_context" -> requestWithDeviceFallback("PUT", API + "/me/player/repeat?state=context", null);
+            case "repeat_track" -> requestWithDeviceFallback("PUT", API + "/me/player/repeat?state=track", null);
             default -> CompletableFuture.failedFuture(new IllegalArgumentException("Spotify action tidak dikenal"));
         };
     }
@@ -859,7 +859,7 @@ public final class SpotifyPlaybackBridge {
         busy = true;
         status = "Mengatur volume Spotify…";
         String deviceQuery = selectedDeviceId.isBlank() ? "" : "&device_id=" + enc(selectedDeviceId);
-        request("PUT", API + "/me/player/volume?volume_percent=" + target + deviceQuery, null).whenComplete((ignored, error) -> {
+        requestWithDeviceFallback("PUT", API + "/me/player/volume?volume_percent=" + target + deviceQuery, null).whenComplete((ignored, error) -> {
             try {
                 if (session != ACCOUNT_SESSION.get()) return;
                 if (error == null) {
