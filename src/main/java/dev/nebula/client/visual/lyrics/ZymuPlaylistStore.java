@@ -234,7 +234,7 @@ public final class ZymuPlaylistStore {
                             : (!track.videoId.isBlank()
                             ? "video:" + track.videoId
                             : "metadata:" + track.artist.toLowerCase(java.util.Locale.ROOT)
-                                    + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT);
+                                    + "\u0000" + track.title.toLowerCase(java.util.Locale.ROOT));
                     return !trackKeys.add(key);
                 });
                 playlists.add(p);
