@@ -78,10 +78,11 @@ public final class LyricsPage {
     }
 
     private static void drawLyrics(Ui ui, int x, int y, int w, int h) {
-        int subW = Math.max(54, (w - 8) / 3);
+        int subW = Math.max(46, (w - 12) / 4);
         if (ui.button("lyrics.sub.live", x + 2, y, subW, 21, "Lyrics", lyricsSubTab == 0)) lyricsSubTab = 0;
         if (ui.button("lyrics.sub.style", x + 6 + subW, y, subW, 21, "Style", lyricsSubTab == 1)) lyricsSubTab = 1;
         if (ui.button("lyrics.sub.display", x + 10 + subW * 2, y, subW, 21, "Display", lyricsSubTab == 2)) lyricsSubTab = 2;
+        if (ui.button("lyrics.sub.hud", x + 14 + subW * 3, y, subW, 21, "HUD", lyricsSubTab == 3)) lyricsSubTab = 3;
         y += 28;
         h -= 28;
         if (lyricsSubTab == 1) {
@@ -90,6 +91,10 @@ public final class LyricsPage {
         }
         if (lyricsSubTab == 2) {
             drawLyricsDisplaySettings(ui, x, y, w, h);
+            return;
+        }
+        if (lyricsSubTab == 3) {
+            drawLyricsExtraHudSettings(ui, x, y, w, h);
             return;
         }
         LyricsTrack track = currentTrack();
@@ -163,6 +168,33 @@ public final class LyricsPage {
         }
         if (window.isEmpty() && active < 0) {
             ui.text("Lirik tersinkronisasi siap; menunggu baris pertama…", x + 6, lyricY, Ui.DIM);
+        }
+    }
+
+    private static void drawLyricsExtraHudSettings(Ui ui, int x, int y, int w, int h) {
+        var cfg = ui.cfg;
+        ui.text("EXTRA HUD · LIVE GAME STATUS", x + 3, y + 3, Ui.TEXT);
+        ui.text("Controls save to Nebula config and render in-game.", x + 3, y + 17, Ui.DIM);
+        int left = x + 4;
+        int right = x + Math.max(132, w / 2);
+        int row = y + 39;
+        hudSetting(ui, "lyrics.hud.enabled", "Extra HUD", cfg.lyricsExtraHudEnabled, left, row, v -> cfg.lyricsExtraHudEnabled = v);
+        hudSetting(ui, "lyrics.hud.coords", "Coordinates", cfg.lyricsExtraHudCoords, right, row, v -> cfg.lyricsExtraHudCoords = v);
+        row += 27;
+        hudSetting(ui, "lyrics.hud.item", "Held item", cfg.lyricsExtraHudHeldItem, left, row, v -> cfg.lyricsExtraHudHeldItem = v);
+        hudSetting(ui, "lyrics.hud.status", "Player status", cfg.lyricsExtraHudPlayerStatus, right, row, v -> cfg.lyricsExtraHudPlayerStatus = v);
+        row += 27;
+        hudSetting(ui, "lyrics.hud.xp", "XP progress", cfg.lyricsExtraHudXp, left, row, v -> cfg.lyricsExtraHudXp = v);
+        hudSetting(ui, "lyrics.hud.armor", "Armor", cfg.lyricsExtraHudArmor, right, row, v -> cfg.lyricsExtraHudArmor = v);
+    }
+
+    private static void hudSetting(Ui ui, String id, String label, boolean value, int x, int y,
+                                   java.util.function.Consumer<Boolean> setter) {
+        ui.text(label, x, y + 2, Ui.TEXT);
+        boolean next = ui.toggle(id, x + 82, y + 2, value);
+        if (next != value) {
+            setter.accept(next);
+            NebulaConfig.save();
         }
     }
 
