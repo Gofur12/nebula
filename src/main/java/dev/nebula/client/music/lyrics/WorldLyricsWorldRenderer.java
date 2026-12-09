@@ -159,7 +159,9 @@ public final class WorldLyricsWorldRenderer {
         List<LyricsLine.WordTiming> words = active.words();
         String fullText = active.text();
         float baseScale = WORLD_TEXT_UNIT * settings.scale();
-        float fullWidth = font.width(fullText) * baseScale;
+        int spaceWidth = font.width(" ");
+        float renderedTextWidth = measureWallTextWidth(font, fullText, words, spaceWidth);
+        float fullWidth = renderedTextWidth * baseScale;
         long key = (((long) fullText.hashCode()) << 32) ^ active.index();
         WorldLyricsWallPlacement.Placement placement = WorldLyricsWallPlacement.resolve(
                 client.level, cameraPos, camera.getYRot(), camera.getXRot(),
@@ -184,7 +186,6 @@ public final class WorldLyricsWorldRenderer {
             // into one static line; use MC font metrics as the native font adapter.
             float[] widths = new float[words.size()];
             float totalWidth = 0f;
-            int spaceWidth = font.width(" ");
             for (int i = 0; i < words.size(); i++) {
                 widths[i] = font.width(words.get(i).text());
                 totalWidth += widths[i];
@@ -220,6 +221,18 @@ public final class WorldLyricsWorldRenderer {
             }
         }
         pose.popPose();
+    }
+
+    private static float measureWallTextWidth(Font font, String fullText,
+                                                List<LyricsLine.WordTiming> words,
+                                                int spaceWidth) {
+        if (words.isEmpty()) return font.width(fullText);
+        float width = 0f;
+        for (int i = 0; i < words.size(); i++) {
+            width += font.width(words.get(i).text());
+            if (i + 1 < words.size()) width += spaceWidth;
+        }
+        return width;
     }
 
     private static float easeOutWall(float value) {
