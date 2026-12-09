@@ -36,8 +36,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.FocusableTextWidget;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.components.Button.OnPress;
-import net.minecraft.client.gui.components.OptionsList.Entry;
-import net.minecraft.client.gui.components.OptionsList.HeaderEntry;
 import net.minecraft.client.gui.components.OptionsList.OptionInstanceWidget;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -201,7 +199,7 @@ public final class ZymuMenuRenderer {
    private static final Field F_LANG_LIST = findField(LanguageSelectScreen.class, "field_2486");
    private static final Field F_KEY_LIST = findField(KeyBindsScreen.class, "field_34801");
    private static final Field F_LIST_CHILDREN = findField(AbstractSelectionList.class, "field_22739");
-   private static final Field F_WE_WIDGETS = findField(Entry.class, "field_18214");
+   private static final Field F_WE_WIDGETS = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$Entry"), "field_18214");
    private static final Field F_KE_RESET = findField(KeyEntry.class, "field_2743");
    private static final Field F_KE_EDIT = findField(KeyEntry.class, "field_2739");
    private static final Field F_WORLD_LEVEL = findField(WorldListEntry.class, "field_19138");
@@ -209,12 +207,12 @@ public final class ZymuMenuRenderer {
    private static final Field F_SRV_INFO = findField(OnlineServerEntry.class, "field_19120");
    private static final Field F_SRV_ICON = findField(OnlineServerEntry.class, "field_19123");
    private static final Field F_LAN_INFO = findField(NetworkServerEntry.class, "field_19114");
-   private static final Field F_HDR_TEXT = findField(HeaderEntry.class, "field_63516");
-   private static final Field F_HDR_YOFF = findField(HeaderEntry.class, "field_63515");
+   private static final Field F_HDR_TEXT = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry"), "field_63516");
+   private static final Field F_HDR_YOFF = findField(nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry"), "field_63515");
    private static final Field F_CAT_TEXT = findField(CategoryEntry.class, "field_62179");
    private static final Field F_BTN_ONPRESS = findField(Button.class, "field_22767");
    private static final Method M_LIST_CENTER = findMethod(
-      AbstractSelectionList.class, "method_25324", net.minecraft.client.gui.components.AbstractSelectionList.Entry.class
+      AbstractSelectionList.class, "method_25324", nestedClass("net.minecraft.client.gui.components.AbstractSelectionList$Entry")
    );
    private static final Method M_SRVLIST_UPDATE = findMethod(ServerSelectionList.class, "method_20131");
    private static final Method M_MP_REFRESH = findMethod(JoinMultiplayerScreen.class, "method_2534");
@@ -241,6 +239,32 @@ public final class ZymuMenuRenderer {
    private static final List<AbstractWidget> TEMP_WIDGETS = new ArrayList<>(24);
    private static final List<AbstractWidget> TEMP_ENTRY_WIDGETS = new ArrayList<>(4);
    private static final float SIDEBAR_START_OFFSET = 18.0F;
+
+   private static int invokeEntryInt(Object entry, String methodName) {
+      try {
+         Method method = entry.getClass().getMethod(methodName);
+         return ((Number)method.invoke(entry)).intValue();
+      } catch (ReflectiveOperationException exception) {
+         throw new IllegalStateException("Unable to read list entry geometry: " + methodName, exception);
+      }
+   }
+
+   private static void invokeEntryVoid(Object entry, String methodName, Class<?> parameterType, Object value) {
+      try {
+         Method method = entry.getClass().getMethod(methodName, parameterType);
+         method.invoke(entry, value);
+      } catch (ReflectiveOperationException exception) {
+         throw new IllegalStateException("Unable to update list entry geometry: " + methodName, exception);
+      }
+   }
+
+   private static Class<?> nestedClass(String name) {
+      try {
+         return Class.forName(name);
+      } catch (ClassNotFoundException exception) {
+         throw new IllegalStateException("Missing Minecraft nested class: " + name, exception);
+      }
+   }
 
    private static Field findField(Class<?> var0, String var1) {
       for (Class var2 = var0; var2 != null && var2 != Object.class; var2 = var2.getSuperclass()) {
@@ -2267,7 +2291,7 @@ public final class ZymuMenuRenderer {
    }
 
    public static void drawEntrySelection(
-      GuiGraphics var0, AbstractSelectionList<?> var1, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var2
+      GuiGraphics var0, AbstractSelectionList<?> var1, Object var2
    ) {
       if (var0 != null && var2 != null) {
          if (!(var2 instanceof WorldListEntry) && !(var2 instanceof OnlineServerEntry) && !(var2 instanceof NetworkServerEntry)) {
@@ -2276,10 +2300,10 @@ public final class ZymuMenuRenderer {
             float var5 = var3 * var4;
             if (!(var5 <= 0.02F)) {
                UiTheme var6 = ThemeRenderer.getTheme();
-               int var7 = var2.getX();
-               int var8 = var2.getY();
-               int var9 = var2.getWidth();
-               int var10 = var2.getHeight();
+               int var7 = invokeEntryInt(var2, "getX");
+               int var8 = invokeEntryInt(var2, "getY");
+               int var9 = invokeEntryInt(var2, "getWidth");
+               int var10 = invokeEntryInt(var2, "getHeight");
                if (var1 != null) {
                   var0.enableScissor(var1.getX(), var1.getY(), var1.getX() + var1.getWidth(), var1.getY() + var1.getHeight());
                }
@@ -2306,8 +2330,8 @@ public final class ZymuMenuRenderer {
       if (var0 != null && var1 != null && var2 != null) {
          int var5 = var1.getX() + 5;
          int var6 = Math.max(110, var1.getWidth() - 16);
-         var2.setX(var5);
-         var2.setWidth(var6);
+         invokeEntryVoid(var2, "setX", int.class, var5);
+         invokeEntryVoid(var2, "setWidth", int.class, var6);
          if (var2 instanceof KeyEntry) {
             int var7 = Math.min(46, Math.max(34, var6 / 5));
             int var8 = Math.min(72, Math.max(48, var6 / 4));
@@ -2325,14 +2349,14 @@ public final class ZymuMenuRenderer {
    }
 
    public static void renderStyledOptionEntry(
-      GuiGraphics var0, net.minecraft.client.gui.components.AbstractSelectionList.Entry<?> var1, int var2, int var3, float var4
+      GuiGraphics var0, Object var1, int var2, int var3, float var4
    ) {
       if (var0 != null && var1 != null) {
-         int var5 = var1.getContentX();
-         int var6 = var1.getContentY();
-         int var7 = Math.max(40, var1.getContentWidth());
-         int var8 = Math.max(14, var1.getContentHeight());
-         if (var1 instanceof HeaderEntry) {
+         int var5 = invokeEntryInt(var1, "getContentX");
+         int var6 = invokeEntryInt(var1, "getContentY");
+         int var7 = Math.max(40, invokeEntryInt(var1, "getContentWidth"));
+         int var8 = Math.max(14, invokeEntryInt(var1, "getContentHeight"));
+         if (nestedClass("net.minecraft.client.gui.components.OptionsList$HeaderEntry").isInstance(var1)) {
             StringWidget var18 = getFieldVal(F_HDR_TEXT, var1);
             if (var18 != null) {
                Integer var22 = getFieldVal(F_HDR_YOFF, var1);
@@ -2349,7 +2373,7 @@ public final class ZymuMenuRenderer {
                var17.render(var0, var2, var3, var4);
             }
          } else {
-            if (var1 instanceof Entry) {
+            if (nestedClass("net.minecraft.client.gui.components.OptionsList$Entry").isInstance(var1)) {
                TEMP_ENTRY_WIDGETS.clear();
                List var9 = getFieldVal(F_WE_WIDGETS, var1);
                if (var9 != null) {
@@ -2685,7 +2709,7 @@ public final class ZymuMenuRenderer {
          if (var1 == null) {
             return null;
          } else {
-            net.minecraft.client.gui.components.AbstractSelectionList.Entry var2 = var1.getSelected();
+            Object var2 = var1.getSelected();
             return var2 instanceof WorldListEntry ? (WorldListEntry)var2 : null;
          }
       }
