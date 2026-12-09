@@ -299,7 +299,8 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
             var5.add("https://sociabuzz.com/overlay/" + var13);
          }
 
-         for (String var7 : var5) {
+         for (Object var7x : var5) {
+             String var7 = (String)var7x;
             if (!this.running) {
                break;
             }
@@ -749,7 +750,8 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
 
          var2.addAll(var1.joinTokens);
 
-         for (String var4 : var2) {
+         for (Object var4x : var2) {
+             String var4 = (String)var4x;
             if (var4 != null && !var4.isEmpty()) {
                try {
                   JsonObject var5 = new JsonObject();
@@ -1083,7 +1085,7 @@ public final class SociaBuzzBridge implements StreamBridgeConnector {
 
          StringBuilder var9 = new StringBuilder();
 
-         for (Entry var13 : var2.entrySet()) {
+         for (Entry var13 : (Set<Entry>)(Set)var2.entrySet()) {
             if (var9.length() > 0) {
                var9.append("; ");
             }
