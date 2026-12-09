@@ -320,6 +320,15 @@ public final class MusicHubController implements AutoCloseable {
         return spotify.devices();
     }
 
+    /** Transfers playback to a selected Spotify Connect device and refreshes the active session. */
+    public CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> spotifyTransferPlayback(String deviceId) {
+        return spotifyCommand(() -> spotify.transferPlayback(deviceId)).thenCompose(result -> {
+            if (!result.success() || !Boolean.TRUE.equals(result.value())) {
+                return CompletableFuture.completedFuture(result);
+            }
+            return refreshSpotifyPlayback().handle((sample, failure) -> result);
+        });
+    }
     /**
      * Loads one Spotify playlist page for Music Hub browsing.
      * Pass the returned nextUrl unchanged to load the following page; the API adapter
