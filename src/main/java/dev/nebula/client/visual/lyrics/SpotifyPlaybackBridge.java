@@ -514,8 +514,17 @@ public final class SpotifyPlaybackBridge {
         request("PUT", API + "/me/player", body).whenComplete((ignored, error) -> {
             if (session != ACCOUNT_SESSION.get()) return;
             busy = false;
-            if (error == null) { selectedDeviceId = device.id(); status = "Perangkat aktif: " + device.name(); }
-            else status = "Gagal memilih perangkat: " + safeCause(error);
+            if (error == null) {
+                selectedDeviceId = device.id();
+                status = "Perangkat aktif: " + device.name();
+                // Confirm Spotify's active-device state after the transfer rather than
+                // leaving the UI with the optimistic selection if the provider rejected it.
+                refreshDevices();
+                refreshPlaybackState();
+            } else {
+                status = "Gagal memilih perangkat: " + playbackError(error);
+                refreshDevices();
+            }
         });
     }
     public static void searchTracks(String query) {
