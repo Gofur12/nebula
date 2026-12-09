@@ -32,6 +32,8 @@ public final class MusicTextureCache {
     private static final Set<String> PENDING = new LinkedHashSet<>();
     private static final Map<String, Long> FAILED_UNTIL = new LinkedHashMap<>();
     private static boolean closed;
+    /** Invalidates callbacks queued before a cache shutdown. Accessed under TEXTURES. */
+    private static long lifecycleGeneration;
 
     private MusicTextureCache() {}
 
@@ -44,17 +46,27 @@ public final class MusicTextureCache {
         Identifier id = identifier(url);
         if (url.isEmpty()) return id;
 
+        final long generation;
         synchronized (TEXTURES) {
             if (closed || TEXTURES.containsKey(url) || PENDING.contains(url)) return id;
             Long retryAt = FAILED_UNTIL.get(url);
             if (retryAt != null && retryAt > System.currentTimeMillis()) return id;
             FAILED_UNTIL.remove(url);
             PENDING.add(url);
+            generation = lifecycleGeneration;
         }
 
         DOWNLOADS.load(url).whenComplete((image, error) -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            minecraft.execute(() -> registerDownloaded(url, image, error));
+            // A future may finish after CLIENT_STOPPING, or Minecraft may reject work
+            // once its executor has begun shutting down. Never strand the URL in PENDING.
+            try {
+                Minecraft.getInstance().execute(
+                        () -> registerDownloaded(url, image, error, generation));
+            } catch (RuntimeException unavailable) {
+                synchronized (TEXTURES) {
+                    if (generation == lifecycleGeneration) PENDING.remove(url);
+                }
+            }
         });
         return id;
     }
@@ -74,14 +86,17 @@ public final class MusicTextureCache {
         return Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "music/art/" + sha256(url));
     }
 
-    private static void registerDownloaded(String url, RemoteImageCache.ImageData data, Throwable error) {
+    private static void registerDownloaded(String url, RemoteImageCache.ImageData data,
+                                            Throwable error, long generation) {
         synchronized (TEXTURES) {
+            if (generation != lifecycleGeneration || closed) return;
             PENDING.remove(url);
-            if (closed) return;
         }
         if (error != null || data == null || data.isEmpty()) {
             synchronized (TEXTURES) {
-                FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
+                if (generation == lifecycleGeneration && !closed) {
+                    FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
+                }
             }
             return;
         }
@@ -100,7 +115,8 @@ public final class MusicTextureCache {
             Minecraft.getInstance().getTextureManager().register(id, texture);
 
             synchronized (TEXTURES) {
-                if (closed) {
+                // A shutdown can invalidate this completion while it is being decoded.
+                if (closed || generation != lifecycleGeneration) {
                     Minecraft.getInstance().getTextureManager().release(id);
                     return;
                 }
@@ -111,7 +127,9 @@ public final class MusicTextureCache {
         } catch (Exception failure) {
             if (decoded != null) decoded.close();
             synchronized (TEXTURES) {
-                FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
+                if (generation == lifecycleGeneration && !closed) {
+                    FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
+                }
             }
             NebulaClient.LOGGER.debug("Could not decode music cover image: {}", failure.toString());
         }
@@ -130,13 +148,16 @@ public final class MusicTextureCache {
     public static void close() {
         synchronized (TEXTURES) {
             if (closed) return;
+            // Invalidate both downloads not yet dispatched and render-thread callbacks
+            // already queued. Their generation check prevents stale GPU registration.
             closed = true;
+            lifecycleGeneration++;
+            PENDING.clear();
+            FAILED_UNTIL.clear();
             for (TextureEntry entry : TEXTURES.values()) {
                 Minecraft.getInstance().getTextureManager().release(entry.id());
             }
             TEXTURES.clear();
-            PENDING.clear();
-            FAILED_UNTIL.clear();
         }
         DOWNLOADS.close();
     }
