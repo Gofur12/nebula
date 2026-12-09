@@ -64,7 +64,7 @@ final class WorldLyricsWallPlacement {
                 if (!fits(level, candidate, normal, tangent, width, height)) continue;
                 float anglePenalty = Math.abs(wrap(candidateYaw - yaw)) * 1.8f
                         + Math.abs(candidatePitch - pitch) * 0.6f;
-                float crowd = crowdPenalty(candidate, key);
+                float crowd = crowdPenalty(candidate, key, tick);
                 float edge = edgePenalty(level, hit.getBlockPos(), normal, tangent);
                 float score = 1000f - (float)Math.abs(distance - 6.0) * 20f - anglePenalty
                         - (float)(Math.abs(offset[0]) * 18.0 + Math.abs(offset[1]) * 22.0)
@@ -79,7 +79,7 @@ final class WorldLyricsWallPlacement {
 
         if (best == null) {
             Vec3 fallback = camera.add(direction(yaw, clamp(pitch, -20f, 20f)).scale(6.0));
-            float crowd = crowdPenalty(fallback, key);
+            float crowd = crowdPenalty(fallback, key, tick);
             float fallbackFit = crowd > 420f ? 0.35f : 0.5f;
             best = new Placement(fallback,
                     new Quaternionf().rotationY((float)Math.toRadians(yaw)), fallbackFit, null);
@@ -99,11 +99,12 @@ final class WorldLyricsWallPlacement {
 
 
     /** Source crowd(): penalize placements within 3.5 blocks of another cached lyric. */
-    private static float crowdPenalty(Vec3 candidate, long currentKey) {
+    private static float crowdPenalty(Vec3 candidate, long currentKey, long tick) {
         float penalty = 0f;
         for (Map.Entry<Long, Cached> entry : CACHE.entrySet()) {
-            if (entry.getKey() == currentKey) continue;
-            double distance = candidate.distanceTo(entry.getValue().placement.position());
+            Cached cached = entry.getValue();
+            if (entry.getKey() == currentKey || tick - cached.tick > REFRESH_TICKS * 2L) continue;
+            double distance = candidate.distanceTo(cached.placement.position());
             if (distance < 3.5) penalty += (float)(3.5 - distance) * 160f;
         }
         return penalty;
