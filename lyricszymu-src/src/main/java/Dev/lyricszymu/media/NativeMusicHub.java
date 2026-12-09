@@ -1137,13 +1137,13 @@ public final class NativeMusicHub {
    private static List<NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogSession(NativeMusicHub.SearchSession var0, int var1) {
       ArrayList var2 = new ArrayList();
       int var3 = Math.min(100, var1);
-      CompletableFuture var4 = CompletableFuture.supplyAsync(() -> collectDeezerRaw(var0, var3, 3), HUB_IO_POOL);
-      CompletableFuture var5 = CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var3, 2), HUB_IO_POOL);
+      CompletableFuture<List<NativeAudioPlayer.NativeTrack>> var4 = CompletableFuture.supplyAsync(() -> collectDeezerRaw(var0, var3, 3), HUB_IO_POOL);
+      CompletableFuture<List<NativeAudioPlayer.NativeTrack>> var5 = CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var3, 2), HUB_IO_POOL);
       List<NativeAudioPlayer.NativeTrack> var6 = Collections.emptyList();
       List<NativeAudioPlayer.NativeTrack> var7 = Collections.emptyList();
 
       try {
-         var6 = (List)var4.join();
+         var6 = var4.join();
       } catch (Throwable var11) {
       }
 
@@ -3523,7 +3523,7 @@ public final class NativeMusicHub {
    private static List<NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
       ArrayList<NativeAudioPlayer.NativeTrack> var1 = new ArrayList<>();
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT).trim();
-      LinkedHashSet<Path> var3 = new LinkedHashSet<>();
+      LinkedHashSet<String> var3 = new LinkedHashSet<>();
 
       for (Path var5 : localMusicDirs()) {
          if (var1.size() >= 300) {
