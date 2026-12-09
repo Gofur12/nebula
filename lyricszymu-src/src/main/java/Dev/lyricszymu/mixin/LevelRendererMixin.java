@@ -102,6 +102,5 @@ public abstract class LevelRendererMixin {
       require = 0
    )
    private void lyricszymu$endMain(CallbackInfo var1) {
-      Core.renderWorldPhoneMenu(new PoseStack());
    }
 }
