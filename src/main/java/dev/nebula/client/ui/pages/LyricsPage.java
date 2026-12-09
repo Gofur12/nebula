@@ -12,6 +12,7 @@ import dev.nebula.client.visual.lyrics.LyricsLookupResult;
 import dev.nebula.client.visual.lyrics.LyricsDocument;
 import dev.nebula.client.visual.lyrics.LyricsFetchState;
 import dev.nebula.client.visual.lyrics.LyricLine;
+import dev.nebula.client.visual.lyrics.LyricWord;
 
 /**
  * LyricsZymu-style player hub ported into Nebula's existing page slot.
@@ -133,10 +134,36 @@ public final class LyricsPage {
             boolean current = activeLine != null && line.timeMs() == activeLine.timeMs();
             int color = current ? Ui.TEXT : Ui.DIM;
             String prefix = current ? "› " : "  ";
-            ui.text(ui.fit(prefix + line.text(), w - 16), x + 6, lyricY + i * rowH, color);
+            int lineX = x + 6;
+            int lineY = lyricY + i * rowH;
+            if (current && line.wordSynchronized()) {
+                drawKaraokeLine(ui, line, position, lineX, lineY, w - 16);
+            } else {
+                ui.text(ui.fit(prefix + line.text(), w - 16), lineX, lineY, color);
+            }
         }
         if (window.isEmpty() && active < 0) {
             ui.text("Lirik tersinkronisasi siap; menunggu baris pertama…", x + 6, lyricY, Ui.DIM);
+        }
+    }
+
+    /** Draws timed word tokens individually so the active syllable/word can be highlighted. */
+    private static void drawKaraokeLine(Ui ui, LyricLine line, long positionMs, int x, int y, int maxWidth) {
+        int cursor = x;
+        int activeWord = line.activeWordIndex(positionMs);
+        int used = 0;
+        for (int i = 0; i < line.words().size(); i++) {
+            LyricWord word = line.words().get(i);
+            String token = (i == 0 ? "› " : " ") + word.text();
+            int tokenWidth = ui.tw(token);
+            if (used + tokenWidth > maxWidth) {
+                ui.text("…", cursor, y, Ui.DIM);
+                break;
+            }
+            int color = i == activeWord ? 0xFFCF9BFF : (i < activeWord ? Ui.TEXT : Ui.DIM);
+            ui.text(token, cursor, y, color);
+            cursor += tokenWidth;
+            used += tokenWidth;
         }
     }
 
