@@ -79,8 +79,40 @@ public final class LyricsMusicHub {
                 body.addProperty("params", "EgWKAQIIAWoMEAMQBBAJEAoQBRAV");
                 String response = postSearch(body.toString());
                 parsed = List.copyOf(parseYoutubeMusic(response));
+                if (parsed.isEmpty()) {
+                    JsonObject webClient = new JsonObject();
+                    webClient.addProperty("clientName", "WEB");
+                    webClient.addProperty("clientVersion", "2.20240501.01.00");
+                    JsonObject webContext = new JsonObject();
+                    webContext.add("client", webClient);
+                    JsonObject webBody = new JsonObject();
+                    webBody.add("context", webContext);
+                    webBody.addProperty("query", query);
+                    webBody.addProperty("params", "EgIQAQ==");
+                    String webResponse = postSearch(webBody.toString(),
+                            "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                            "https://www.youtube.com");
+                    parsed = List.copyOf(parseYoutubeWeb(webResponse));
+                }
+                if (parsed.isEmpty()) {
+                    JsonObject androidClient = new JsonObject();
+                    androidClient.addProperty("clientName", "ANDROID");
+                    androidClient.addProperty("clientVersion", "19.29.37");
+                    JsonObject androidContext = new JsonObject();
+                    androidContext.add("client", androidClient);
+                    JsonObject androidBody = new JsonObject();
+                    androidBody.add("context", androidContext);
+                    androidBody.addProperty("query", query);
+                    androidBody.addProperty("params", "EgIQAQ==");
+                    String androidResponse = postSearch(androidBody.toString(),
+                            "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+                            "com.google.android.youtube/19.29.37 (Linux; U; Android 13) gzip",
+                            "https://www.youtube.com");
+                    parsed = List.copyOf(parseYoutubeWeb(androidResponse));
+                }
                 resultStatus = parsed.isEmpty() ? "No YouTube Music results"
-                        : parsed.size() + " results · YouTube Music";
+                        : parsed.size() + " results · YouTube catalog";
             } catch (Exception error) {
                 resultStatus = "YouTube Music search failed: " + safeMessage(error);
             }
@@ -110,20 +142,24 @@ public final class LyricsMusicHub {
     }
 
     private static String postSearch(String json) throws Exception {
+        return postSearch(json, "https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36",
+                "https://music.youtube.com");
+    }
+
+    private static String postSearch(String json, String endpoint, String userAgent, String origin) throws Exception {
         HttpURLConnection connection = null;
         try {
-            connection = (HttpURLConnection) new URL(
-                    "https://music.youtube.com/youtubei/v1/search?prettyPrint=false").openConnection();
+            connection = (HttpURLConnection) new URL(endpoint).openConnection();
             connection.setConnectTimeout(8000);
             connection.setReadTimeout(15000);
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
             connection.setRequestProperty("Accept", "*/*");
-            connection.setRequestProperty("Origin", "https://music.youtube.com");
-            connection.setRequestProperty("Referer", "https://music.youtube.com/");
-            connection.setRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36");
+            connection.setRequestProperty("Origin", origin);
+            connection.setRequestProperty("Referer", origin + "/");
+            connection.setRequestProperty("User-Agent", userAgent);
             try (OutputStream output = connection.getOutputStream()) {
                 output.write(json.getBytes(StandardCharsets.UTF_8));
             }
@@ -193,6 +229,91 @@ public final class LyricsMusicHub {
             if (results.size() >= 50) break;
         }
         return Collections.unmodifiableList(results);
+    }
+
+
+    /** Port of LyricsZymu's WEB/ANDROID fallback parser. */
+    static List<CatalogTrack> parseYoutubeWeb(String json) {
+        if (json == null || json.isBlank()) return List.of();
+        ArrayList<JsonObject> renderers = new ArrayList<>();
+        try { collectVideoRenderers(JsonParser.parseString(json), renderers, 0); }
+        catch (RuntimeException ignored) { return List.of(); }
+        ArrayList<CatalogTrack> results = new ArrayList<>();
+        LinkedHashSet<String> seen = new LinkedHashSet<>();
+        for (JsonObject item : renderers) {
+            String id = findString(item, "videoId");
+            if (!id.matches("[A-Za-z0-9_-]{11}") || !seen.add(id) || isShortsOrLive(item)) continue;
+            String title = readRunsOrSimpleText(item.get("title"));
+            if (title.isBlank()) title = readRunsOrSimpleText(item.get("headline"));
+            title = title.replaceFirst("^\\(\\d+\\)\\s*", "")
+                    .replaceAll("(?i)\\s*[-–—|]\\s*youtube(\\s*music)?\\s*$", "").trim();
+            if (title.isBlank()) continue;
+            String artist = readRunsOrSimpleText(item.get("ownerText"));
+            if (artist.isBlank()) artist = readRunsOrSimpleText(item.get("longBylineText"));
+            if (artist.isBlank()) artist = readRunsOrSimpleText(item.get("shortBylineText"));
+            artist = artist.replaceAll("(?i)\\s*-\\s*topic$", "").trim();
+            long duration = parseDuration(readRunsOrSimpleText(item.get("lengthText")));
+            if (duration > 0L && (duration < 30_000L || duration > 900_000L)) continue;
+            String thumbnail = "";
+            JsonElement thumb = item.get("thumbnail");
+            if (thumb != null && thumb.isJsonObject()) {
+                JsonElement thumbs = thumb.getAsJsonObject().get("thumbnails");
+                if (thumbs != null && thumbs.isJsonArray() && !thumbs.getAsJsonArray().isEmpty()) {
+                    JsonElement last = thumbs.getAsJsonArray().get(thumbs.getAsJsonArray().size() - 1);
+                    if (last.isJsonObject()) thumbnail = findString(last, "url");
+                }
+            }
+            if (thumbnail.isBlank()) thumbnail = "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg";
+            results.add(new CatalogTrack(id, title, artist.isBlank() ? "YouTube" : artist, "",
+                    duration, thumbnail, "https://www.youtube.com/watch?v=" + id, "YouTube"));
+            if (results.size() >= 50) break;
+        }
+        return Collections.unmodifiableList(results);
+    }
+
+    private static void collectVideoRenderers(JsonElement element, List<JsonObject> out, int depth) {
+        if (element == null || depth > 48 || out.size() >= 100) return;
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            for (String key : List.of("videoRenderer", "compactVideoRenderer", "videoWithContextRenderer")) {
+                if (object.has(key) && object.get(key).isJsonObject()) out.add(object.getAsJsonObject(key));
+            }
+            for (var entry : object.entrySet()) collectVideoRenderers(entry.getValue(), out, depth + 1);
+        } else if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) collectVideoRenderers(child, out, depth + 1);
+        }
+    }
+
+    private static String readRunsOrSimpleText(JsonElement element) {
+        if (element == null || !element.isJsonObject()) return "";
+        JsonObject object = element.getAsJsonObject();
+        String simple = findString(object, "simpleText");
+        if (!simple.isBlank()) return simple.trim();
+        JsonElement runs = object.get("runs");
+        if (runs == null || !runs.isJsonArray()) return "";
+        StringBuilder text = new StringBuilder();
+        for (JsonElement run : runs.getAsJsonArray()) {
+            if (run.isJsonObject()) text.append(findString(run, "text"));
+        }
+        return text.toString().trim();
+    }
+
+    private static boolean isShortsOrLive(JsonObject item) {
+        JsonElement endpoint = item.get("navigationEndpoint");
+        if (endpoint != null && endpoint.isJsonObject()) {
+            JsonObject nav = endpoint.getAsJsonObject();
+            if (nav.has("reelWatchEndpoint") || findString(nav, "url").contains("/shorts/")) return true;
+        }
+        if (!item.has("lengthText")) return true;
+        JsonElement badges = item.get("badges");
+        if (badges != null && badges.isJsonArray()) {
+            for (JsonElement badge : badges.getAsJsonArray()) {
+                String style = findString(badge, "style").toUpperCase(Locale.ROOT);
+                String label = findString(badge, "label").toUpperCase(Locale.ROOT);
+                if (style.contains("LIVE") || label.equals("LIVE") || label.contains("SHORTS")) return true;
+            }
+        }
+        return false;
     }
 
     private static void collectMusicRenderers(JsonElement element, List<JsonObject> out, int depth) {
