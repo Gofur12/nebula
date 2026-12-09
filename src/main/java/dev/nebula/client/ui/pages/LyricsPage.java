@@ -476,6 +476,10 @@ public final class LyricsPage {
         if (ui.button("lyrics.spotify.volume.up", x + 108, volumeY, volumeButtonW, 19, "+10", false)) {
             SpotifyPlaybackBridge.setVolumePercent(Math.min(100, (volume < 0 ? 50 : volume) + 10));
         }
+        if (ui.button("lyrics.spotify.volume.mute", x + 151, volumeY, 48, 19,
+                SpotifyPlaybackBridge.muted() ? "Unmute" : "Mute", SpotifyPlaybackBridge.muted())) {
+            SpotifyPlaybackBridge.toggleMute();
+        }
         ui.text(ui.fit(SpotifyPlaybackBridge.status(), w - 8), x + 2, volumeY + 22, Ui.DIM);
         int listY = nowY + 126;
         if ("playlist".equals(SpotifyPlaybackBridge.collectionMode())) {
