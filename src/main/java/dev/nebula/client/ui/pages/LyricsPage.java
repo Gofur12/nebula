@@ -167,31 +167,50 @@ public final class LyricsPage {
         }
     }
 
+    private enum PlaybackSource { SPOTIFY, YOUTUBE, PHONE, NONE }
+
+    /** Resolve the actively playing provider first; paused/stale providers are fallback only. */
+    private static PlaybackSource activePlaybackSource() {
+        if (SpotifyPlaybackBridge.hasCurrentTrack() && SpotifyPlaybackBridge.currentPlaying()) {
+            return PlaybackSource.SPOTIFY;
+        }
+        if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()
+                && AndroidYoutubePlayer.playing()) {
+            return PlaybackSource.YOUTUBE;
+        }
+        LyricsTrack phone = mobileBridge().latest();
+        if (phone != null && !phone.isEmpty() && phone.playing()) return PlaybackSource.PHONE;
+        if (SpotifyPlaybackBridge.hasCurrentTrack()) return PlaybackSource.SPOTIFY;
+        if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) return PlaybackSource.YOUTUBE;
+        if (phone != null && !phone.isEmpty()) return PlaybackSource.PHONE;
+        return PlaybackSource.NONE;
+    }
+
     private static LyricsTrack currentTrack() {
-        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
-            return new LyricsTrack(SpotifyPlaybackBridge.currentTitle(), SpotifyPlaybackBridge.currentArtist(),
+        return switch (activePlaybackSource()) {
+            case SPOTIFY -> new LyricsTrack(SpotifyPlaybackBridge.currentTitle(), SpotifyPlaybackBridge.currentArtist(),
                     "", "Spotify", SpotifyPlaybackBridge.currentDurationMs(),
                     SpotifyPlaybackBridge.currentProgressMs(), System.nanoTime(), SpotifyPlaybackBridge.currentPlaying());
-        }
-        if (AndroidYoutubePlayer.available() && !AndroidYoutubePlayer.title().isBlank()) {
-            return new LyricsTrack(AndroidYoutubePlayer.title(), AndroidYoutubePlayer.artist(), "",
+            case YOUTUBE -> new LyricsTrack(AndroidYoutubePlayer.title(), AndroidYoutubePlayer.artist(), "",
                     "YouTube Music", AndroidYoutubePlayer.durationMs(), AndroidYoutubePlayer.positionMs(),
                     System.nanoTime(), AndroidYoutubePlayer.playing());
-        }
-        LyricsTrack phoneTrack = mobileBridge().latest();
-        return phoneTrack == null || phoneTrack.isEmpty() ? null : phoneTrack;
+            case PHONE -> mobileBridge().latest();
+            case NONE -> null;
+        };
     }
 
     private static void controlCurrent(String action) {
-        if (SpotifyPlaybackBridge.hasCurrentTrack()) {
-            SpotifyPlaybackBridge.controlPlayback(action);
-        } else if ("next".equals(action)) {
-            AndroidYoutubePlayer.skipCurrent();
-        } else if ("previous".equals(action)) {
-            AndroidYoutubePlayer.retryCurrent();
-        } else {
-            LyricsMobileBridge bridge = mobileBridge();
-            if ("next".equals(action)) bridge.next(); else bridge.previous();
+        switch (activePlaybackSource()) {
+            case SPOTIFY -> SpotifyPlaybackBridge.controlPlayback(action);
+            case YOUTUBE -> {
+                if ("next".equals(action)) AndroidYoutubePlayer.skipCurrent();
+                else AndroidYoutubePlayer.seekTo(0L);
+            }
+            case PHONE -> {
+                LyricsMobileBridge bridge = mobileBridge();
+                if ("next".equals(action)) bridge.next(); else bridge.previous();
+            }
+            case NONE -> { }
         }
     }
 
