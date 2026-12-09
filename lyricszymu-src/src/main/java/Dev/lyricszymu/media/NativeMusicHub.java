@@ -2609,7 +2609,7 @@ public final class NativeMusicHub {
          }
 
          long var9 = var2 != null ? var2.durationMs : 0L;
-         ArrayList var11 = new ArrayList();
+         ArrayList<NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var8.getAsJsonArray("results")) {
             if (var13.isJsonObject()) {
@@ -2688,7 +2688,7 @@ public final class NativeMusicHub {
 
          long var8 = var2 != null ? var2.durationMs : 0L;
          String var10 = normalizeKeywordText((var1 == null ? "" : var1) + " " + var4);
-         ArrayList var11 = new ArrayList();
+         ArrayList<NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var7.getAsJsonArray("data")) {
             if (var13.isJsonObject()) {
