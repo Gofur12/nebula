@@ -10,7 +10,11 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * World-space adapters for the LyricsZymu WorldLyrics, World3DLyrics and AirLyrics layouts.
@@ -22,6 +26,8 @@ public final class WorldLyricsWorldRenderer {
     private static final World3DLyricsLayout WORLD_3D_LAYOUT = new World3DLyricsLayout();
     private static final WorldLyricsLayout WORLD_LAYOUT = new WorldLyricsLayout();
     private static final AirLyricsLayout AIR_LAYOUT = new AirLyricsLayout();
+    // World3D anchors are captured once per lyric line, as in LyricsZymu's SpatialLine.
+    private static final Map<Long, World3DLyricsPlacement.Placement> WORLD_3D_PLACEMENTS = new HashMap<>();
 
     private WorldLyricsWorldRenderer() {}
 
@@ -34,6 +40,7 @@ public final class WorldLyricsWorldRenderer {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null || context.consumers() == null) {
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
             WorldLyricsFloatingPlacement.clear();
             WorldLyricsWallPlacement.clear();
@@ -42,10 +49,11 @@ public final class WorldLyricsWorldRenderer {
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
         LyricsStyleSettings settings = hub.lyricsStyle();
-        if (settings == null) { AIR_LAYOUT.clear(); return; }
+        if (settings == null) { AIR_LAYOUT.clear(); WORLD_3D_LAYOUT.clear(); WORLD_3D_PLACEMENTS.clear(); return; }
         LyricsTimeline timeline = hub.lyricsTimeline();
         if (timeline == null || !timeline.hasLyrics()) {
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
             WorldLyricsWallPlacement.clear();
             AIR_LAYOUT.clear();
@@ -59,20 +67,24 @@ public final class WorldLyricsWorldRenderer {
             renderWorld3D(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.AIR) {
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
             renderAir(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WALL) {
             AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
             renderWall(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WORLD) {
             AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             renderWorld(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else {
             AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
         }
     }
@@ -121,13 +133,23 @@ public final class WorldLyricsWorldRenderer {
                                       LyricsStyleSettings settings) {
         World3DLyricsLayout.Frame frame = WORLD_3D_LAYOUT.sample(
                 timeline, settings, settings.transitionSpeed(), settings.extraEffects());
-        if (frame.isEmpty()) return;
+        if (frame.isEmpty()) {
+            WORLD_3D_PLACEMENTS.clear();
+            return;
+        }
         Vec3 cameraPos = camera.position();
+        Set<Long> visibleLineKeys = new HashSet<>();
         for (World3DLyricsLayout.LineFrame line : frame.lines()) {
-            World3DLyricsPlacement.Placement placement = World3DLyricsPlacement.compute(
-                    client.player.getX(), client.player.getY(), client.player.getZ(),
-                    client.player.getYRot(), 1f, settings.extraEffects(),
-                    Double.POSITIVE_INFINITY, line.line().index(), 0L);
+            long lineKey = (((long) line.line().index()) << 32) ^ line.line().startMs();
+            visibleLineKeys.add(lineKey);
+            // Capture the anchor at line creation and retain it while the line exits.
+            // Recomputing from the live player position every frame made World3D text
+            // slide through the world instead of occupying a stable spatial position.
+            World3DLyricsPlacement.Placement placement = WORLD_3D_PLACEMENTS.computeIfAbsent(
+                    lineKey, ignored -> World3DLyricsPlacement.compute(
+                            client.player.getX(), client.player.getY(), client.player.getZ(),
+                            client.player.getYRot(), 1f, settings.extraEffects(),
+                            Double.POSITIVE_INFINITY, line.line().index(), 0L));
             World3DLyricsPlacement.Billboard billboard = World3DLyricsPlacement.billboard(
                     placement, cameraPos.x, cameraPos.y, cameraPos.z, true);
             if (!placement.visible() || !billboard.visible()) continue;
@@ -154,6 +176,7 @@ public final class WorldLyricsWorldRenderer {
             }
             pose.popPose();
         }
+        WORLD_3D_PLACEMENTS.keySet().retainAll(visibleLineKeys);
     }
 
 
