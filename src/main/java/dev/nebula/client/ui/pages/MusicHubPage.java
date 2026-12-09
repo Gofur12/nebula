@@ -98,7 +98,44 @@ public final class MusicHubPage {
         }
         int cy = y + 27;
         ui.text("Status: " + s.spotifyStatus(), x + 7, cy, Ui.DIM);
-        cy += 20;
+        cy += 18;
+        if (s.spotifyConnected()) {
+            if (ui.button("music:spotify:refresh-devices", x + 5, cy, w - 16, 20,
+                    st.spotifyDevicesLoading ? "Loading devices…" : "Refresh Connect devices", false)
+                    && !st.spotifyDevicesLoading) {
+                st.spotifyDevicesLoading = true;
+                hub.spotifyDevices().whenComplete((result, failure) -> Minecraft.getInstance().execute(() -> {
+                    st.spotifyDevicesLoading = false;
+                    if (failure != null || result == null || !result.success()) {
+                        st.toast("Could not load Spotify devices: "
+                                + (failure != null ? failure.getMessage()
+                                : result == null ? "No response." : result.error()), true);
+                    } else {
+                        st.spotifyDevices = result.value() == null ? java.util.List.of() : result.value();
+                        st.toast("Spotify devices refreshed.", false);
+                    }
+                }));
+            }
+            cy += 23;
+            if (st.spotifyDevices.isEmpty()) {
+                ui.text("No Connect devices loaded. Refresh to find devices.", x + 7, cy, Ui.DIM);
+                cy += 17;
+            } else {
+                for (SpotifyApiClient.Device device : st.spotifyDevices) {
+                    String deviceId = device.id();
+                    boolean active = device.active() || deviceId.equals(st.spotifySelectedDeviceId);
+                    String label = device.name() + " · " + device.type()
+                            + (device.restricted() ? " · Restricted" : "") + (active ? "  ✓" : "");
+                    if (ui.button("music:spotify:device:" + deviceId, x + 5, cy, w - 16, 20,
+                            ui.fit(label, w - 28), active)) {
+                        st.spotifySelectedDeviceId = deviceId;
+                        spotifyAction(hub.spotifyTransferPlayback(deviceId), st, "Device switch");
+                    }
+                    cy += 23;
+                    if (cy > y + 88) break;
+                }
+            }
+        }
         SpotifyApiClient.Playback playback = s.spotifyPlayback();
         if (playback != null && playback.track() != null) {
             SpotifyApiClient.Track now = playback.track();
@@ -123,7 +160,24 @@ public final class MusicHubPage {
             }
             if (ui.button("music:spotify:next", x + 12 + bw * 2, cy, bw, 21, "Next", false))
                 spotifyAction(hub.spotifyNext(playback.deviceId()), st, "Next track");
-            cy += 27;
+            cy += 24;
+            int seekW = Math.max(42, (w - 26) / 2);
+            if (ui.button("music:spotify:seek-back", x + 4, cy, seekW, 20, "−10 sec", false))
+                spotifyAction(hub.spotifySeek(playback.deviceId(), Math.max(0L, playback.progressMs() - 10_000L)),
+                        st, "Seek backward");
+            if (ui.button("music:spotify:seek-forward", x + 10 + seekW, cy, seekW, 20, "+10 sec", false))
+                spotifyAction(hub.spotifySeek(playback.deviceId(),
+                        Math.min(now.durationMs(), playback.progressMs() + 10_000L)), st, "Seek forward");
+            cy += 23;
+            ui.text("Volume: " + playback.volumePercent() + "%", x + 7, cy + 1, Ui.DIM);
+            cy += 17;
+            if (ui.button("music:spotify:volume-down", x + 4, cy, seekW, 20, "−5%", false))
+                spotifyAction(hub.spotifySetVolume(playback.deviceId(), Math.max(0, playback.volumePercent() - 5)),
+                        st, "Volume change");
+            if (ui.button("music:spotify:volume-up", x + 10 + seekW, cy, seekW, 20, "+5%", false))
+                spotifyAction(hub.spotifySetVolume(playback.deviceId(), Math.min(100, playback.volumePercent() + 5)),
+                        st, "Volume change");
+            cy += 25;
         } else {
             ui.text("No active Spotify playback device.", x + 7, cy, Ui.DIM);
             cy += 19;
