@@ -597,7 +597,7 @@ public final class NativeMusicHub {
       status = var3.isEmpty() ? "Memuat " + var0.label + "..." : "Mencari di " + var0.label + ": " + var3;
       EXEC.submit(() -> {
          try {
-            Object var3x;
+            List<NativeAudioPlayer.NativeTrack> var3x;
             if (var0 == NativeMusicHub.Channel.SPOTIFY) {
                long var4 = SPOTIFY_GEN.get();
                lastSpotifyQuery = var3;
@@ -1139,8 +1139,8 @@ public final class NativeMusicHub {
       int var3 = Math.min(100, var1);
       CompletableFuture var4 = CompletableFuture.supplyAsync(() -> collectDeezerRaw(var0, var3, 3), HUB_IO_POOL);
       CompletableFuture var5 = CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var3, 2), HUB_IO_POOL);
-      List var6 = Collections.emptyList();
-      List var7 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var6 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var7 = Collections.emptyList();
 
       try {
          var6 = (List)var4.join();
@@ -1208,7 +1208,7 @@ public final class NativeMusicHub {
             ? CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var13, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
          List var7 = Collections.emptyList();
-         List var8 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var8 = Collections.emptyList();
 
          try {
             var7 = (List)var5.join();
@@ -1449,8 +1449,8 @@ public final class NativeMusicHub {
       int var6 = var3 ? 3 : 2;
       CompletableFuture var7 = CompletableFuture.supplyAsync(() -> collectYoutubeMusicRaw(var0, var4, var5), HUB_IO_POOL);
       CompletableFuture var8 = CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var2, var6), HUB_IO_POOL);
-      List var9 = Collections.emptyList();
-      List var10 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var9 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var10 = Collections.emptyList();
 
       try {
          var9 = (List)var7.join();
@@ -1529,7 +1529,7 @@ public final class NativeMusicHub {
             ? CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var7, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
          List var10 = Collections.emptyList();
-         List var11 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var11 = Collections.emptyList();
 
          try {
             var10 = (List)var8.join();
