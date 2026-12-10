@@ -69,6 +69,16 @@ public final class MusicHubController implements AutoCloseable {
         return youtubeQueue;
     }
 
+    /** Removes a queued YouTube entry and publishes the updated queue snapshot. */
+    public boolean removeYouTubeQueueEntry(int index) {
+        boolean removed = youtubeQueue.remove(index);
+        if (removed) {
+            publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(),
+                    youtubeQueue.currentIndex()));
+        }
+        return removed;
+    }
+
     /**
      * Returns a row-bound, non-blocking artwork handle for a YouTube result.
      * Keep the handle with the track model; never associate textures by row index.

@@ -104,6 +104,33 @@ public final class MusicHubPage {
         }
         int listHeight = Math.max(24, y + h - listTop);
         int cy = ui.beginScroll("scroll:music:youtube", x, listTop, w, listHeight);
+        if (!s.youtubeQueue().isEmpty()) {
+            ui.text("QUEUE · " + s.youtubeQueue().size(), x + 7, cy + 3, Ui.TEXT);
+            cy += 20;
+            for (int i = 0; i < s.youtubeQueue().size(); i++) {
+                YouTubeMusicSearch.Track queued = s.youtubeQueue().get(i);
+                boolean current = i == s.youtubeQueueIndex();
+                ui.card(x + 3, cy, w - 10, 38, 6, current);
+                ui.musicArtwork(hub.youtubeArtwork(queued), x + 7, cy + 3, 32);
+                ui.text(ui.fit(queued.title(), w - 116), x + 46, cy + 5,
+                        current ? Ui.TEXT : Ui.DIM);
+                ui.text(ui.fit(queued.artist(), w - 116), x + 46, cy + 20, Ui.DIM);
+                if (ui.button("music:youtube:queue:play:" + queued.videoId(),
+                        x + w - 105, cy + 8, 44, 21, "Play", current)) {
+                    hub.playYouTube(queued).whenComplete((session, failure) ->
+                            Minecraft.getInstance().execute(() -> {
+                                if (failure != null) st.toast("Queued track failed: "
+                                        + failure.getMessage(), true);
+                            }));
+                }
+                if (!current && ui.button("music:youtube:queue:remove:" + queued.videoId(),
+                        x + w - 59, cy + 8, 46, 21, "Remove", false)) {
+                    hub.removeYouTubeQueueEntry(i);
+                    break;
+                }
+                cy += 42;
+            }
+        }
         if (s.youtubeLoading()) { ui.text("Searching YouTube Music…", x + 7, cy + 4, Ui.DIM); cy += 20; }
         if (!s.youtubeError().isBlank()) { ui.text(ui.fit(s.youtubeError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
         for (YouTubeMusicSearch.Track t : s.youtubeResults()) {
