@@ -144,10 +144,12 @@ public final class LyricsParser {
 
     private static long extractOffsetMs(String input) {
         long offset = 0L;
-        for (String row : input.replace("\\r", "").split("\\n")) {
+        // YRC metadata is line-oriented just like LRC; split on actual line endings,
+        // not the two-character sequences "\\r" and "\\n".
+        for (String row : input.replace("\r", "").split("\n")) {
             Matcher matcher = OFFSET.matcher(row.trim());
             if (matcher.matches()) {
-                try { offset = Long.parseLong(matcher.group(1)); }
+                try { offset = clampOffset(Long.parseLong(matcher.group(1))); }
                 catch (NumberFormatException ignored) { }
             }
         }
