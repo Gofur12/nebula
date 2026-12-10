@@ -82,12 +82,21 @@ public final class WorldLyricsWorldRenderer {
             lastPlaybackTrackKey = trackKey;
         }
         LyricsStyleSettings settings = hub.lyricsStyle();
-        if (settings == null) { AIR_LAYOUT.clear(); WORLD_3D_LAYOUT.clear(); WORLD_3D_PLACEMENTS.clear(); return; }
+        if (settings == null) {
+            AIR_LAYOUT.clear();
+            WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
+            WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
+            return;
+        }
         LyricsTimeline timeline = hub.lyricsTimeline();
         if (timeline == null || !timeline.hasLyrics()) {
             WORLD_3D_LAYOUT.clear();
             WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
             WorldLyricsWallPlacement.clear();
             AIR_LAYOUT.clear();
             return;
@@ -97,17 +106,22 @@ public final class WorldLyricsWorldRenderer {
         if (settings.style() == LyricsStyleSettings.Style.WORLD_3D) {
             AIR_LAYOUT.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
             renderWorld3D(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.AIR) {
             WORLD_3D_LAYOUT.clear();
             WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
             renderAir(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WALL) {
             AIR_LAYOUT.clear();
             WORLD_3D_LAYOUT.clear();
             WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
             renderWall(context, client, camera, client.font, context.consumers(), timeline, settings);
         } else if (settings.style() == LyricsStyleSettings.Style.WORLD) {
             AIR_LAYOUT.clear();
@@ -119,6 +133,8 @@ public final class WorldLyricsWorldRenderer {
             WORLD_3D_LAYOUT.clear();
             WORLD_3D_PLACEMENTS.clear();
             WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
         }
     }
 
