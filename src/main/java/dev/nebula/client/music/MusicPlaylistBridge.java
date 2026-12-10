@@ -26,12 +26,28 @@ public final class MusicPlaylistBridge {
             return CompletableFuture.failedFuture(new IllegalArgumentException("Playlist store and YouTube queue are required."));
         }
         List<YouTubeMusicSearch.Track> tracks = queue.snapshot();
-        ArrayList<CompletableFuture<Boolean>> writes = new ArrayList<>(tracks.size());
-        for (YouTubeMusicSearch.Track track : tracks) {
-            writes.add(store.addTrack(playlistId, "youtube", track.videoId(), track.title(),
-                    track.artist(), track.album(), track.durationMs(), track.thumbnailUrl()));
-        }
-        return countSuccessful(writes);
+        return store.load().thenCompose(ignored -> {
+            MusicPlaylistStore.Playlist playlist = find(store.snapshot(), playlistId);
+            if (playlist == null) return CompletableFuture.completedFuture(0);
+            CompletableFuture<Void> chain = CompletableFuture.completedFuture(null);
+            // Remove saved YouTube rows from the end so Spotify rows and their order survive.
+            for (int i = playlist.tracks().size() - 1; i >= 0; i--) {
+                if ("youtube".equals(playlist.tracks().get(i).provider())) {
+                    final int index = i;
+                    chain = chain.thenCompose(nothing -> store.removeTrack(playlistId, index)
+                            .thenApply(removed -> null));
+                }
+            }
+            ArrayList<CompletableFuture<Boolean>> writes = new ArrayList<>(tracks.size());
+            return chain.thenCompose(nothing -> {
+                for (YouTubeMusicSearch.Track track : tracks) {
+                    if (track == null) continue;
+                    writes.add(store.addTrack(playlistId, "youtube", track.videoId(), track.title(),
+                            track.artist(), track.album(), track.durationMs(), track.thumbnailUrl()));
+                }
+                return countSuccessful(writes);
+            });
+        });
     }
 
     /** Persists Spotify search or playlist results using their stable Spotify track IDs. */
