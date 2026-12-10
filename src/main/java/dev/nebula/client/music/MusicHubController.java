@@ -42,6 +42,9 @@ public final class MusicHubController implements AutoCloseable {
     private final AtomicLong youtubePlaybackGeneration = new AtomicLong();
     private final java.util.concurrent.atomic.AtomicBoolean spotifyPlaybackRequestInFlight =
             new java.util.concurrent.atomic.AtomicBoolean();
+    /** Coalesces refreshes requested while an older provider poll is still completing. */
+    private final java.util.concurrent.atomic.AtomicBoolean spotifyPlaybackRefreshQueued =
+            new java.util.concurrent.atomic.AtomicBoolean();
     private static final long SPOTIFY_POLL_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
     private static final long SPOTIFY_RETRY_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
     private volatile long nextSpotifyPollNanos;
@@ -562,8 +565,12 @@ public final class MusicHubController implements AutoCloseable {
         if (closed || !spotifySession.connected()) return CompletableFuture.completedFuture(
                 SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         if (!spotifyPlaybackRequestInFlight.compareAndSet(false, true)) {
+            // An explicit play/pause/seek/device action can request a fresh sample while an
+            // older poll is still in flight. Remember that request so it runs immediately
+            // after the older response releases the gate instead of silently losing the refresh.
+            spotifyPlaybackRefreshQueued.set(true);
             return CompletableFuture.completedFuture(
-                    SpotifyApiClient.ApiResult.failure("Spotify playback refresh is already in progress."));
+                    SpotifyApiClient.ApiResult.failure("Spotify playback refresh queued behind the active request."));
         }
         long generation = spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = System.nanoTime() + SPOTIFY_POLL_INTERVAL_NANOS;
@@ -606,6 +613,13 @@ public final class MusicHubController implements AutoCloseable {
             return result;
         }).whenComplete((result, failure) -> {
             spotifyPlaybackRequestInFlight.set(false);
+            // Drain a coalesced refresh only after releasing the gate. This is especially
+            // important when a transport action invalidated the response currently completing.
+            boolean refreshQueued = spotifyPlaybackRefreshQueued.getAndSet(false);
+            if (refreshQueued && !closed && spotifySession.connected()) {
+                nextSpotifyPollNanos = 0L;
+                refreshSpotifyPlayback();
+            }
             // If an explicit transport action invalidated this request while it was in flight,
             // do not publish its failure over the newer playback state or apply the cooldown.
             if (spotifyPlaybackGeneration.get() != generation) {
