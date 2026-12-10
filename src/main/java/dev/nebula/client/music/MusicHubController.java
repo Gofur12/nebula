@@ -296,6 +296,11 @@ public final class MusicHubController implements AutoCloseable {
     prepareYouTubeAudio(YouTubeMusicSearch.Track track) {
         if (closed || track == null) return CompletableFuture.failedFuture(
                 new IllegalStateException("Music Hub is closed or no track was selected."));
+        // This diagnostic entry point shares the single PCM pipeline with the real player.
+        // Starting it during active playback would replace the stream under Minecraft's audio
+        // consumer, so reject the inspection request instead of interrupting the user's song.
+        if (youtubePlaybackRequested) return CompletableFuture.failedFuture(
+                new IllegalStateException("Stop YouTube playback before preparing diagnostic audio."));
         return youtubePcmPipeline.start(track.videoId());
     }
 
