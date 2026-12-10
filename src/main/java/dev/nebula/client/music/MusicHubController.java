@@ -459,8 +459,12 @@ public final class MusicHubController implements AutoCloseable {
         spotifySession.logout();
         spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = 0L;
-        playbackClock.clear();
-        invalidateLyrics();
+        // Spotify logout must not tear down a YouTube session that currently owns the
+        // provider-neutral lyric clock. Only clear timeline state when Spotify owns it.
+        if (playbackClock.snapshot().provider() == MusicPlaybackClock.Provider.SPOTIFY) {
+            playbackClock.clear();
+            invalidateLyrics();
+        }
         publish(old -> old.withSpotifyConnection(false, spotifySession.status(), "")
                 .withSpotifyPlayback(null, "")
                 .withSpotifyResults(List.of(), false, ""));
