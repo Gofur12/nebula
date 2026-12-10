@@ -117,9 +117,9 @@ public final class StickerPulseLyricsLayout {
                     ? Math.max(0f, (positionMs - token.revealMs()) * transitionSpeed / 1000f)
                     : -1f;
             if (revealAgeSeconds >= 0f && token.revealMs() <= positionMs) {
-                revealAge = Math.max(revealAge, revealAgeSeconds);
+                revealAge = Math.max(revealAge, revealAgeSeconds * transitionSpeed);
             }
-            float reveal = revealAge < 0f ? 0f : clamp(revealAge * transitionSpeed / STRETCH_SECONDS, 0f, 1f);
+            float reveal = revealAge < 0f ? 0f : clamp(revealAge / STRETCH_SECONDS, 0f, 1f);
             float scaleX = evalStretchScaleX(reveal);
             float scaleY = evalBounceScaleY(reveal);
             float revealFade = clamp(reveal / 0.24f, 0f, 1f);
