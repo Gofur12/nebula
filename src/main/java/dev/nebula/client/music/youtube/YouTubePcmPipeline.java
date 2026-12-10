@@ -79,6 +79,13 @@ public final class YouTubePcmPipeline implements AutoCloseable {
                 return new SessionInfo(token, videoId, resolution.mimeType(),
                         resolution.bitrate(), resolution.contentLength());
             });
+        }).whenComplete((session, failure) -> {
+            // Resolver and HTTP-open futures can fail before decode() is ever scheduled.
+            // Publish those failures too, but never let an obsolete/cancelled generation
+            // overwrite the state of the track that replaced it.
+            if (failure != null && isCurrent(token)) {
+                fail(token, safeMessage(failure));
+            }
         });
     }
 
