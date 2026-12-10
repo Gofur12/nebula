@@ -55,7 +55,9 @@ public final class AirLyricsLayout {
             return Frame.empty();
         }
         long position = timeline.positionMs();
-        if (lastPositionMs >= 0L && position < lastPositionMs - 1500L) clear();
+        // A backward seek must restart reveal state even when it is shorter than 1.5 s.
+        // Without this reset, chunks already revealed at the old position can linger.
+        if (lastPositionMs >= 0L && position < lastPositionMs - 250L) clear();
 
         // A timestamp gap is not the same as lyrics becoming unavailable. Retire the
         // previous sky chunks and let their exit animation finish instead of clearing
@@ -72,7 +74,11 @@ public final class AirLyricsLayout {
                     ? Frame.empty() : frameWithExiting(nowMs, speed, !skyOpen);
         }
         if (!skyOpen && !showUnderground) {
+            // Do not retain sky chunks while placement is suppressed; otherwise stale
+            // exit frames can briefly reappear when the player returns above ground.
+            exiting.clear();
             lastActive = List.of();
+            lastLineKey = Long.MIN_VALUE;
             lastPositionMs = position;
             return Frame.empty();
         }
