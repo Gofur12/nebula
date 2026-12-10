@@ -13,6 +13,12 @@ public final class KineticLyricsHudRenderer {
     private KineticLyricsHudRenderer() {}
 
     public static void render(GuiGraphics graphics) {
+        MusicHubController hub = MusicHubController.get();
+        render(graphics, hub.lyricsTimeline());
+    }
+
+    /** Render against the timeline selected by the shared style dispatcher. */
+    public static void render(GuiGraphics graphics, LyricsTimeline timeline) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.player == null || minecraft.level == null
                 || minecraft.options.hideGui || graphics == null) return;
@@ -21,7 +27,7 @@ public final class KineticLyricsHudRenderer {
         if (!playback.hasTrack()) return;
         LyricsStyleSettings settings = hub.lyricsStyle();
         if (settings == null || settings.style() != LyricsStyleSettings.Style.KINETIC) return;
-        KineticLyricsLayout.Frame frame = KineticLyricsLayout.sample(hub.lyricsTimeline(), settings);
+        KineticLyricsLayout.Frame frame = KineticLyricsLayout.sample(timeline, settings);
         if (frame.isEmpty()) return;
 
         int guiWidth = graphics.guiWidth();
