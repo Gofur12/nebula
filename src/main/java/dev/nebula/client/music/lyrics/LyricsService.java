@@ -5,9 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -282,30 +281,49 @@ public final class LyricsService implements AutoCloseable {
     }
 
     private static String getText(String address, Map<String, String> headers) throws Exception {
-        HttpURLConnection connection = null;
-        try {
-            connection = (HttpURLConnection) java.net.URI.create(address).toURL().openConnection();
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(4000);
-            connection.setReadTimeout(5000);
-            connection.setInstanceFollowRedirects(true);
-            headers.forEach(connection::setRequestProperty);
-            int status = connection.getResponseCode();
-            if (status != HttpURLConnection.HTTP_OK) return null;
-            try (InputStream stream = connection.getInputStream();
-                 BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8))) {
-                StringBuilder body = new StringBuilder();
-                char[] buffer = new char[4096];
-                int count;
-                while ((count = reader.read(buffer)) >= 0) {
-                    body.append(buffer, 0, count);
-                    if (body.length() > 1_000_000) return null;
+        java.net.URI target = java.net.URI.create(address);
+        // Lyrics providers are fixed HTTPS endpoints. Do not follow a provider redirect
+        // to plaintext HTTP or an URL carrying embedded credentials.
+        for (int redirect = 0; redirect <= 4; redirect++) {
+            if (!"https".equalsIgnoreCase(target.getScheme())
+                    || target.getHost() == null || target.getUserInfo() != null) return null;
+
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) target.toURL().openConnection();
+                connection.setRequestMethod("GET");
+                connection.setConnectTimeout(4000);
+                connection.setReadTimeout(5000);
+                connection.setInstanceFollowRedirects(false);
+                headers.forEach(connection::setRequestProperty);
+                int status = connection.getResponseCode();
+                if (status == 301 || status == 302 || status == 303
+                        || status == 307 || status == 308) {
+                    String location = connection.getHeaderField("Location");
+                    if (location == null || location.isBlank() || redirect == 4) return null;
+                    target = target.resolve(location);
+                    continue;
                 }
-                return body.toString();
+                if (status != HttpURLConnection.HTTP_OK) return null;
+
+                int declaredLength = connection.getContentLength();
+                if (declaredLength > 1_000_000) return null;
+                try (InputStream stream = connection.getInputStream();
+                     ByteArrayOutputStream body = new ByteArrayOutputStream(
+                             declaredLength > 0 ? declaredLength : 8192)) {
+                    byte[] buffer = new byte[8192];
+                    int count;
+                    while ((count = stream.read(buffer)) != -1) {
+                        if (body.size() + count > 1_000_000) return null;
+                        body.write(buffer, 0, count);
+                    }
+                    return body.toString(StandardCharsets.UTF_8);
+                }
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-        } finally {
-            if (connection != null) connection.disconnect();
         }
+        return null;
     }
 
     private static String removeCreditLines(String input) {
