@@ -2,7 +2,6 @@ package dev.nebula.client.music.lyrics;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -40,13 +39,15 @@ public final class CollagePopLyricsLayout {
         if (words.isEmpty()) return Frame.empty();
 
         float speed = clamp(transitionSpeed, 0.1f, 4f);
-        int keyword = findKeyword(words);
+        boolean[] keywords = classifyKeywords(words);
         float scale = clamp(textScale, 0.65f, 1.65f);
-        float maxWidth = Math.max(60f, Math.max(120f, availableWidth) * MAX_WIDTH_RATIO);
+        float safeWidth = Float.isFinite(availableWidth)
+                ? Math.max(120f, Math.min(16384f, availableWidth)) : 640f;
+        float maxWidth = Math.max(60f, safeWidth * MAX_WIDTH_RATIO);
         ArrayList<MutableWord> placed = new ArrayList<>();
         for (int i = 0; i < words.size(); i++) {
             Word word = words.get(i);
-            boolean emphasized = i == keyword;
+            boolean emphasized = keywords[i];
             float width = Math.max(4f, word.text().codePointCount(0, word.text().length()) * 5.2f);
             float wordScale = (emphasized
                     ? 1.45f + clamp((word.text().length() - 4) / 6f, 0f, 1f) * 0.25f
@@ -70,7 +71,7 @@ public final class CollagePopLyricsLayout {
         }
 
         int tierCount = blocks.size() == 1 ? 1 : (placed.size() <= 6 ? 2 : 3);
-        List<List<Integer>> tiers = pack(blocks, tierCount, maxWidth);
+        List<List<Integer>> tiers = pack(blocks, tierCount, maxWidth, scale);
         ArrayList<WordFrame> frames = new ArrayList<>();
         float tierHeight = 0f;
         for (int tier = 0; tier < tiers.size(); tier++) {
@@ -132,35 +133,74 @@ public final class CollagePopLyricsLayout {
         return List.copyOf(result);
     }
 
-    private static int findKeyword(List<Word> words) {
-        int best = -1, score = -1;
+    /**
+     * Matches the source renderer: every meaningful word longer than four
+     * characters receives editorial emphasis; if a line has only connectors,
+     * emphasize its strongest available word instead.
+     */
+    private static boolean[] classifyKeywords(List<Word> words) {
+        boolean[] result = new boolean[words.size()];
+        int meaningful = 0;
+        int fallbackIndex = -1;
+        int fallbackScore = -1;
         for (int i = 0; i < words.size(); i++) {
-            String token = words.get(i).text().toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
-            int candidate = token.length() + (CONNECTORS.contains(token) ? 0 : 3);
-            if (candidate > score) { score = candidate; best = i; }
+            String token = cleanToken(words.get(i).text());
+            boolean connector = token.isEmpty() || CONNECTORS.contains(token);
+            if (!connector && token.length() > 4) {
+                result[i] = true;
+                meaningful++;
+            }
+            int score = token.length() + (connector ? 0 : 3);
+            if (score > fallbackScore) {
+                fallbackScore = score;
+                fallbackIndex = i;
+            }
         }
-        return best;
+        if (meaningful == 0 && fallbackIndex >= 0) result[fallbackIndex] = true;
+        return result;
     }
 
-    private static List<List<Integer>> pack(List<Block> blocks, int desiredTiers, float maxWidth) {
+    private static String cleanToken(String value) {
+        StringBuilder cleaned = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (Character.isLetterOrDigit(c)) cleaned.append(c);
+        }
+        return cleaned.toString().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Source-style tier packing: cap the number of rows, reserve enough blocks
+     * for remaining rows, and split long clusters before they overflow the
+     * available width. Compute the target width once rather than per block.
+     */
+    private static List<List<Integer>> pack(List<Block> blocks, int desiredTiers,
+                                             float maxWidth, float scale) {
         int tiers = Math.min(Math.max(1, desiredTiers), blocks.size());
-        ArrayList<List<Integer>> result = new ArrayList<>();
+        float totalWidth = 0f;
+        for (Block block : blocks) totalWidth += block.width + 6f * scale;
+        float targetWidth = Math.min(maxWidth * 0.88f,
+                Math.max(60f, totalWidth / tiers));
+
+        ArrayList<List<Integer>> result = new ArrayList<>(tiers);
         ArrayList<Integer> current = new ArrayList<>();
         float width = 0f;
-        int remaining = blocks.size();
         for (int i = 0; i < blocks.size(); i++) {
             Block block = blocks.get(i);
-            int tiersLeft = tiers - result.size();
-            float target = Math.max(60f, Math.min(maxWidth * 0.88f,
-                    (float) (blocks.stream().mapToDouble(b -> b.width + 6f).sum() / tiers)));
-            if (!current.isEmpty() && (width + block.width + 6f > target || remaining == tiersLeft)) {
+            int remaining = blocks.size() - i;
+            int tiersAfterCurrent = tiers - result.size() - 1;
+            boolean overflow = width + block.width > maxWidth
+                    || width + block.width * 0.55f > targetWidth;
+            boolean reserveTier = !current.isEmpty()
+                    && tiersAfterCurrent > 0 && remaining <= tiersAfterCurrent;
+            if ((overflow || reserveTier) && !current.isEmpty()
+                    && result.size() < tiers - 1) {
                 result.add(List.copyOf(current));
                 current.clear();
                 width = 0f;
             }
             current.add(i);
-            width += block.width + 6f;
-            remaining--;
+            width += block.width + 6f * scale;
         }
         if (!current.isEmpty()) result.add(List.copyOf(current));
         return List.copyOf(result);
