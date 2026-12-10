@@ -457,8 +457,6 @@ public final class MusicHubController implements AutoCloseable {
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
-        youtubePlaybackGeneration.incrementAndGet();
-        youtubePlaybackRequested = false;
         spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = 0L;
         playbackClock.clear();
