@@ -167,7 +167,9 @@ public final class WorldLyricsWorldRenderer {
                     lineKey, ignored -> World3DLyricsPlacement.compute(
                             client.player.getX(), client.player.getY(), client.player.getZ(),
                             client.player.getYRot(), 1f, settings.extraEffects(),
-                            world3dRayClearance(client), line.line().index(), 0L));
+                            world3dRayClearance(client), line.line().index(),
+                            stableSongSequence(dev.nebula.client.music.MusicHubController.get()
+                                    .playbackClock().snapshot().trackKey())));
             World3DLyricsPlacement.Billboard billboard = World3DLyricsPlacement.billboard(
                     placement, cameraPos.x, cameraPos.y, cameraPos.z, true);
             if (!placement.visible() || !billboard.visible()) continue;
@@ -283,6 +285,21 @@ public final class WorldLyricsWorldRenderer {
         pose.popPose();
     }
 
+
+    /**
+     * LyricsZymu seeds spatial variation with its playback song sequence.
+     * Nebula providers expose stable track IDs instead, so hash the current ID
+     * into a deterministic 64-bit per-track seed.
+     */
+    private static long stableSongSequence(String trackKey) {
+        if (trackKey == null || trackKey.isBlank()) return 0L;
+        long hash = 0xcbf29ce484222325L;
+        for (int i = 0; i < trackKey.length(); i++) {
+            hash ^= trackKey.charAt(i);
+            hash *= 0x100000001b3L;
+        }
+        return hash;
+    }
 
     /**
      * Match LyricsZymu's horizontal block-clearance ray before fixing a World3D
