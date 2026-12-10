@@ -25,7 +25,6 @@
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
     "SkyRendererMixin",
-    "YouTubeSoundBufferLibraryMixin"
   ],
   "injectors": {
     "defaultRequire": 0
