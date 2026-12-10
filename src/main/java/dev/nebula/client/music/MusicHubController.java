@@ -20,8 +20,8 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * Owns one instance of each provider/service and publishes immutable snapshots for the UI.
  * All network and playlist I/O remains in the underlying asynchronous services; callers should
- * render snapshots on the client thread. YouTube catalog selection/queueing is deliberately
- * separate from playback: no audio player is present in this controller yet.
+ * render snapshots on the client thread. YouTube catalog selection/queueing and decoded PCM
+ * delivery are exposed separately; decoded PCM is not yet connected to audible game playback.
  */
 public final class MusicHubController implements AutoCloseable {
     private static final MusicHubController INSTANCE = new MusicHubController();

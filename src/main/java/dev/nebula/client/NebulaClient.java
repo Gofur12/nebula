@@ -44,6 +44,8 @@ public final class NebulaClient implements ClientModInitializer {
         WorldLyricsWorldRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            // Stop Music Hub workers and provider sessions before the client/audio engine exits.
+            dev.nebula.client.music.MusicHubController.get().close();
             CustomSkyTextureCache.close(client);
             MusicTextureCache.close();
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
