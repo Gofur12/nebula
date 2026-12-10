@@ -209,6 +209,14 @@ public final class MusicHubController implements AutoCloseable {
         return youtubePcmPipeline.poll();
     }
 
+    /**
+     * Blocks a dedicated audio-consumer thread until decoded PCM is available or the session ends.
+     * Do not call from the Minecraft render/client thread.
+     */
+    public dev.nebula.client.music.youtube.YouTubePcmPipeline.PcmChunk takeYouTubePcm() {
+        return youtubePcmPipeline.take();
+    }
+
     public dev.nebula.client.music.youtube.YouTubePcmPipeline.Status youtubeAudioStatus() {
         return youtubePcmPipeline.status();
     }

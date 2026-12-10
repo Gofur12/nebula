@@ -138,6 +138,37 @@ public final class YouTubePcmPipeline implements AutoCloseable {
         return null;
     }
 
+    /**
+     * Waits for the next decoded PCM chunk for a dedicated audio-consumer thread.
+     *
+     * Unlike {@link #poll()}, this method applies backpressure without busy-spinning while the
+     * decoder is producing data. It returns null only after the current generation reaches a
+     * terminal state (or the waiting thread is interrupted). Never call it from the render thread.
+     */
+    public PcmChunk take() {
+        while (!closed) {
+            long currentGeneration = generation.get();
+            try {
+                PcmChunk chunk = pcmQueue.poll(QUEUE_OFFER_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+                if (chunk != null) {
+                    if (chunk.generation() == generation.get()) return chunk;
+                    continue;
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return null;
+            }
+
+            Status current = status.get();
+            if (currentGeneration != generation.get()) return null;
+            if (current.state() == State.FINISHED || current.state() == State.ERROR
+                    || current.state() == State.IDLE || current.state() == State.CLOSED) {
+                return null;
+            }
+        }
+        return null;
+    }
+
     /** Invalidates the active decoder and drops buffered PCM for the previous track. */
     public void cancel() {
         generation.incrementAndGet();
