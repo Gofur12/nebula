@@ -82,13 +82,13 @@ public final class SparkleDriftLyricsLayout {
             float wordWidth = Math.max(0.035f,
                     word.text().codePointCount(0, word.text().length()) * 0.052f) * safeScale;
             float stagger = i * 0.012f * ((line.index() & 1) == 0 ? -1f : 1f);
-            float activePulse = timeline.positionMs() <= word.endMs() + 110L
-                    ? 1.06f : 1f;
+            boolean wordHighlighted = timeline.positionMs() >= word.startMs()
+                    && timeline.positionMs() <= word.endMs() + 110L;
+            float activePulse = wordHighlighted ? 1.06f : 1f;
             float wordExitScale = exiting ? 1f - 0.06f * exit : 1f;
             wordFrames.add(new WordFrame(word.text(), i, cursorX + wordWidth * 0.5f + stagger,
                     driftY, wordWidth, safeScale * (0.72f + 0.28f * pop) * activePulse
-                    * wordExitScale, pop * exitOpacity, wordProgress,
-                    timeline.positionMs() <= word.endMs() + 110L));
+                    * wordExitScale, pop * exitOpacity, wordProgress, wordHighlighted));
             cursorX += wordWidth + 0.025f * safeScale;
         }
 
