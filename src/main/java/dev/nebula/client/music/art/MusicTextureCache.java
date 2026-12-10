@@ -29,6 +29,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class MusicTextureCache {
     private static final int MAX_TEXTURES = 48;
+    private static final int MAX_FAILURE_ENTRIES = 96;
     private static final int MAX_IMAGE_DIMENSION = 1024;
     private static final long MAX_IMAGE_PIXELS = 1024L * 1024L;
     private static final long FAILURE_RETRY_MS = TimeUnit.SECONDS.toMillis(30);
@@ -170,6 +171,14 @@ public final class MusicTextureCache {
             if (generation == lifecycleGeneration && !closed) {
                 PENDING.remove(url);
                 FAILED_UNTIL.put(url, System.currentTimeMillis() + FAILURE_RETRY_MS);
+                // Failed URLs are not part of the successful LRU cache. Bound this
+                // retry map too, so browsing many broken thumbnails cannot grow it forever.
+                while (FAILED_UNTIL.size() > MAX_FAILURE_ENTRIES) {
+                    Iterator<String> oldest = FAILED_UNTIL.keySet().iterator();
+                    if (!oldest.hasNext()) break;
+                    oldest.next();
+                    oldest.remove();
+                }
             }
         }
     }
