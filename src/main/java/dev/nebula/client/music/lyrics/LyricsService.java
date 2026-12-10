@@ -193,8 +193,9 @@ public final class LyricsService implements AutoCloseable {
             String wantedArtist = normalize(artist);
             if (wantedTitle.isEmpty() || !(candidateTitle.equals(wantedTitle)
                     || candidateTitle.startsWith(wantedTitle) || wantedTitle.startsWith(candidateTitle))
-                    || (!wantedArtist.isEmpty() && !candidateArtist.contains(wantedArtist)
-                    && !wantedArtist.contains(candidateArtist))) return empty();
+                    || (!wantedArtist.isEmpty() && (candidateArtist.isEmpty()
+                    || (!candidateArtist.contains(wantedArtist)
+                    && !wantedArtist.contains(candidateArtist))))) return empty();
 
             long candidateDuration = Math.round(number(track, "track_length") * 1000.0);
             if (durationMs > 0L && candidateDuration > 0L
