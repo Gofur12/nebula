@@ -63,6 +63,9 @@ public final class YouTubePcmAudioStream implements AudioStream {
             if (first == null) throw new IllegalStateException(terminalMessage());
             configure(first);
             pending = first.pcm16LittleEndian();
+            // The first chunk is consumed while Minecraft asks for the stream format,
+            // before read() is called. Apply the same gain as every later chunk here too.
+            applyVolume(pending, YouTubeMinecraftAudioBridge.volumePercent());
             pendingOffset = 0;
         } catch (IOException failure) {
             throw new IllegalStateException("Could not initialize YouTube PCM audio format.", failure);
