@@ -604,12 +604,16 @@ public final class MusicHubController implements AutoCloseable {
         }).whenComplete((result, failure) -> {
             spotifyPlaybackRequestInFlight.set(false);
             // If an explicit transport action invalidated this request while it was in flight,
-            // do not apply the normal five-second cooldown. The client tick can immediately
-            // fetch the authoritative post-command state once this stale request releases
-            // the single-flight gate.
+            // do not publish its failure over the newer playback state or apply the cooldown.
             if (spotifyPlaybackGeneration.get() != generation) {
                 nextSpotifyPollNanos = 0L;
                 return;
+            }
+            if (failure != null) {
+                // Exceptional completion is distinct from Spotify's normal ApiResult failure.
+                // Keep the last authoritative playback sample, but expose the transport error.
+                String error = safeMessage(failure);
+                publish(old -> old.withSpotifyPlayback(old.spotifyPlayback(), error));
             }
             long interval = failure != null || result == null || !result.success()
                     ? SPOTIFY_RETRY_INTERVAL_NANOS : SPOTIFY_POLL_INTERVAL_NANOS;
@@ -812,7 +816,18 @@ public final class MusicHubController implements AutoCloseable {
             java.util.function.Supplier<CompletableFuture<SpotifyApiClient.ApiResult<Boolean>>> action) {
         if (closed || !spotifySession.connected()) return CompletableFuture.completedFuture(
                 SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
-        return action.get();
+        try {
+            CompletableFuture<SpotifyApiClient.ApiResult<Boolean>> request = action.get();
+            if (request == null) {
+                return CompletableFuture.completedFuture(
+                        SpotifyApiClient.ApiResult.failure("Spotify command returned no response."));
+            }
+            return request.exceptionally(failure ->
+                    SpotifyApiClient.ApiResult.failure(safeMessage(failure)));
+        } catch (RuntimeException failure) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure(safeMessage(failure)));
+        }
     }
 
     private void requestArtwork(List<String> urls) {
