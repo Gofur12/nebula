@@ -125,8 +125,8 @@ public final class CollagePopLyricsLayout {
             if (tokens.length == 0 || tokens[0].isEmpty()) return List.of();
             long span = Math.max(tokens.length * 120L, line.endMs() - line.startMs());
             for (int i = 0; i < tokens.length; i++) {
-                long start = line.startMs() + span * i / tokens.length;
-                long end = line.startMs() + span * (i + 1) / tokens.length;
+                long start = safeAdd(line.startMs(), proportionalOffset(span, i, tokens.length));
+                long end = safeAdd(line.startMs(), proportionalOffset(span, i + 1, tokens.length));
                 result.add(new Word(tokens[i], i, start, end));
             }
         }
@@ -204,6 +204,16 @@ public final class CollagePopLyricsLayout {
         }
         if (!current.isEmpty()) result.add(List.copyOf(current));
         return List.copyOf(result);
+    }
+
+    private static long proportionalOffset(long span, int numerator, int denominator) {
+        if (span <= 0L || numerator <= 0 || denominator <= 0) return 0L;
+        return (long) Math.min(Long.MAX_VALUE, (double) span * numerator / denominator);
+    }
+
+    private static long safeAdd(long left, long right) {
+        if (right > 0L && left > Long.MAX_VALUE - right) return Long.MAX_VALUE;
+        return left + right;
     }
 
     private static float hash01(int line, int word) {
