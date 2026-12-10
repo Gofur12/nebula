@@ -104,6 +104,66 @@ public final class MusicHubPage {
         }
         int listHeight = Math.max(24, y + h - listTop);
         int cy = ui.beginScroll("scroll:music:youtube", x, listTop, w, listHeight);
+        ui.text("SAVED PLAYLISTS · " + s.playlists().size(), x + 7, cy + 3, Ui.TEXT);
+        cy += 20;
+        StringBuilder playlistName = ui.textField("music:youtube:playlist-name",
+                x + 5, cy, Math.max(70, w - 92), 22, "New playlist name");
+        if (ui.button("music:youtube:playlist:create", x + w - 82, cy, 78, 22,
+                "Create", true) && !playlistName.toString().isBlank()) {
+            hub.createPlaylist(playlistName.toString()).whenComplete((created, failure) ->
+                    Minecraft.getInstance().execute(() -> {
+                        if (failure != null) st.toast("Playlist creation failed: "
+                                + failure.getMessage(), true);
+                        else st.toast("Created playlist " + created.name(), false);
+                    }));
+        }
+        cy += 26;
+        if (s.playlists().isEmpty()) {
+            ui.text("Create a playlist to save your YouTube queue or Spotify tracks.",
+                    x + 7, cy + 2, Ui.DIM);
+            cy += 20;
+        } else {
+            for (var playlist : s.playlists()) {
+                boolean selected = playlist.id().equals(s.selectedPlaylistId());
+                ui.card(x + 3, cy, w - 10, 40, 6, selected);
+                ui.text(ui.fit(playlist.name() + " · " + playlist.tracks().size()
+                        + " tracks", w - 126), x + 9, cy + 5,
+                        selected ? Ui.TEXT : Ui.DIM);
+                int actionX = x + w - 116;
+                if (ui.button("music:youtube:playlist:select:" + playlist.id(),
+                        actionX, cy + 9, 34, 21, "Use", selected)) {
+                    hub.selectPlaylist(playlist.id());
+                }
+                if (ui.button("music:youtube:playlist:load:" + playlist.id(),
+                        actionX + 36, cy + 9, 38, 21, "Load", false)) {
+                    hub.restoreYouTubeQueue(playlist.id()).whenComplete((count, failure) ->
+                            Minecraft.getInstance().execute(() -> st.toast(
+                                    failure != null ? "Playlist load failed: " + failure.getMessage()
+                                            : "Loaded " + count + " YouTube tracks.", failure != null)));
+                }
+                if (ui.button("music:youtube:playlist:delete:" + playlist.id(),
+                        actionX + 76, cy + 9, 34, 21, "Del", false)) {
+                    hub.deletePlaylist(playlist.id()).whenComplete((deleted, failure) ->
+                            Minecraft.getInstance().execute(() -> {
+                                if (failure != null || !Boolean.TRUE.equals(deleted))
+                                    st.toast("Playlist delete failed.", true);
+                                else st.toast("Playlist deleted.", false);
+                            }));
+                    break;
+                }
+                cy += 44;
+            }
+        }
+        if (!s.selectedPlaylistId().isBlank()) {
+            if (ui.button("music:youtube:playlist:save-queue", x + 5, cy + 2,
+                    w - 16, 22, "Save current YouTube queue to selected playlist", false)) {
+                hub.saveYouTubeQueue(s.selectedPlaylistId()).whenComplete((count, failure) ->
+                        Minecraft.getInstance().execute(() -> st.toast(
+                                failure != null ? "Could not save queue: " + failure.getMessage()
+                                        : "Saved " + count + " new tracks to playlist.", failure != null)));
+            }
+            cy += 28;
+        }
         if (!s.youtubeQueue().isEmpty()) {
             ui.text("QUEUE · " + s.youtubeQueue().size(), x + 7, cy + 3, Ui.TEXT);
             cy += 20;
