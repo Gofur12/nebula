@@ -700,6 +700,10 @@ public final class MusicHubController implements AutoCloseable {
 
     /** Gives an explicit Spotify transport action ownership of the shared lyric timeline. */
     private void activateSpotifyPlayback() {
+        // Invalidate any Spotify poll started before this explicit transport action. Without
+        // this, a late pre-seek/pre-track-switch response can overwrite the newer playback
+        // sample and move the shared lyrics timeline backwards.
+        spotifyPlaybackGeneration.incrementAndGet();
         youtubePlaybackGeneration.incrementAndGet();
         youtubePlaybackRequested = false;
         dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
