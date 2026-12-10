@@ -209,7 +209,7 @@ public final class WorldLyricsWorldRenderer {
             pose.translate(placement.x() - cameraPos.x, placement.y() - cameraPos.y,
                     placement.z() - cameraPos.z);
             pose.mulPose(new Quaternionf(camera.rotation()));
-            float baseScale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
+            float baseScale = WORLD_TEXT_UNIT * line.scale();
             pose.scale(-baseScale, -baseScale, baseScale);
             long now = timeline.positionMs();
             float revealDuration = Math.max(75f, Math.min(200f,
@@ -247,7 +247,7 @@ public final class WorldLyricsWorldRenderer {
                 if (reveal <= 0f) continue;
                 float eased = 1f - (float)Math.pow(1f - reveal, 3);
                 float pop = 0.42f + 0.58f * eased;
-                float alpha = line.opacity() * settings.opacity() * eased;
+                float alpha = line.opacity() * eased;
                 if (alpha <= 0.01f) continue;
                 boolean active = now >= word.startMs() && now <= word.endMs() + 80L;
                 int color = withAlpha(active ? settings.activeColor() : settings.inactiveColor(), alpha);
@@ -275,10 +275,10 @@ public final class WorldLyricsWorldRenderer {
         pose.translate(placement.x() - cameraPos.x, placement.y() - cameraPos.y,
                 placement.z() - cameraPos.z);
         pose.mulPose(new Quaternionf(camera.rotation()));
-        float scale = WORLD_TEXT_UNIT * settings.scale() * line.scale();
+        float scale = WORLD_TEXT_UNIT * line.scale();
         pose.scale(-scale, -scale, scale);
         String text = line.line().text();
-        int color = withAlpha(settings.activeColor(), line.opacity() * settings.opacity());
+        int color = withAlpha(settings.activeColor(), line.opacity());
         font.drawInBatch(styled(settings, text), -font.width(styled(settings, text)) / 2f, line.verticalOffset(), color,
                 settings.glow() > 0.05f, pose.last().pose(), buffers,
                 Font.DisplayMode.NORMAL, 0, FULL_BRIGHT);
