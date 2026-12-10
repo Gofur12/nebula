@@ -151,6 +151,13 @@ public final class World3DLyricsLayout {
             opacity *= 1f - fade;
             verticalOffset = -0.22f * settings.textSize() * easeOutCubic(fade);
             scale *= 1f - 0.14f * easeInCubic(fade);
+        } else if (tracked.exitAtMs >= 0L) {
+            // The world renderer draws timed words rather than CharacterFrames.
+            // Fade its whole line over the cascade lifetime as well, so timed
+            // lyrics do not remain fully opaque after their character exit starts.
+            float cascadeProgress = clamp01(exitElapsed
+                    / Math.max(1f, exitDurationMs(count, speed, true)));
+            opacity *= 1f - easeInCubic(cascadeProgress);
         }
 
         return new LineFrame(line, List.copyOf(characters), verticalOffset,
