@@ -22,7 +22,6 @@ public final class Pages {
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
-            case MUSIC_HUB -> MusicHubPage.render(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case CYBERSPACE -> CyberspacePage.render(ui, st, x, y, w, h);
