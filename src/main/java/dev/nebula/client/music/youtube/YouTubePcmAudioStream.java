@@ -35,6 +35,7 @@ public final class YouTubePcmAudioStream implements AudioStream {
         int capacity = Math.min(requestedBytes, MAX_READ_BYTES);
         ByteBuffer output = ByteBuffer.allocateDirect(capacity);
         while (output.hasRemaining() && !closed) {
+            if (!YouTubeMinecraftAudioBridge.awaitPlayback()) break;
             if (pendingOffset >= pending.length) {
                 YouTubePcmPipeline.PcmChunk next = takeChunk();
                 if (next == null) break;
@@ -109,6 +110,7 @@ public final class YouTubePcmAudioStream implements AudioStream {
     @Override
     public void close() {
         closed = true;
+        YouTubeMinecraftAudioBridge.resume();
         pending = new byte[0];
         pendingOffset = 0;
     }

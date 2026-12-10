@@ -66,7 +66,26 @@ public final class MusicHubPage {
         StringBuilder q = ui.textField("music:youtube:query", x + 4, y, w - 86, 24, "Search title or artist");
         if (ui.button("music:youtube:search", x + w - 76, y, 72, 24, "Search", true) && !q.toString().isBlank())
             hub.searchYouTube(q.toString());
-        int cy = ui.beginScroll("scroll:music:youtube", x, y + 30, w, h - 30);
+        int listTop = y + 30;
+        var playback = hub.playbackClock().snapshot();
+        YouTubeMusicSearch.Track currentTrack = hub.youtubeQueue().current();
+        if (currentTrack != null && playback.provider() == dev.nebula.client.music.MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
+            ui.card(x + 3, listTop, w - 10, 46, 7, true);
+            ui.musicArtwork(hub.youtubeArtwork(currentTrack), x + 8, listTop + 3, 40);
+            ui.text(ui.fit(currentTrack.title(), w - 68), x + 55, listTop + 5, Ui.TEXT);
+            ui.text(ui.fit(currentTrack.artist() + " · " + duration(playback.positionMs()) + " / " + duration(currentTrack.durationMs()), w - 68), x + 55, listTop + 22, Ui.DIM);
+            listTop += 50;
+            int bw = Math.max(38, (w - 30) / 4);
+            if (ui.button("music:youtube:previous", x + 4, listTop, bw, 21, "Prev", false)) hub.playPreviousYouTube().exceptionally(f -> null);
+            if (ui.button("music:youtube:toggle", x + 8 + bw, listTop, bw, 21, hub.isYouTubePaused() ? "Resume" : "Pause", true)) {
+                if (hub.isYouTubePaused()) hub.resumeYouTube(); else hub.pauseYouTube();
+            }
+            if (ui.button("music:youtube:next", x + 12 + bw * 2, listTop, bw, 21, "Next", false)) hub.playNextYouTube().exceptionally(f -> null);
+            if (ui.button("music:youtube:stop", x + 16 + bw * 3, listTop, bw, 21, "Stop", false)) hub.stopYouTube();
+            listTop += 25;
+        }
+        int listHeight = Math.max(24, y + h - listTop);
+        int cy = ui.beginScroll("scroll:music:youtube", x, listTop, w, listHeight);
         if (s.youtubeLoading()) { ui.text("Searching YouTube Music…", x + 7, cy + 4, Ui.DIM); cy += 20; }
         if (!s.youtubeError().isBlank()) { ui.text(ui.fit(s.youtubeError(), w - 16), x + 7, cy + 3, 0xFFFF8D9B); cy += 22; }
         for (YouTubeMusicSearch.Track t : s.youtubeResults()) {
@@ -89,7 +108,7 @@ public final class MusicHubPage {
         }
         if (!s.youtubeContinuation().isBlank() && ui.button("music:youtube:more", x + 5, cy + 3, w - 16, 22, "Load more", false))
             hub.loadMoreYouTube();
-        ui.endScroll("scroll:music:youtube", x, y + 30, w, h - 30, cy + 28);
+        ui.endScroll("scroll:music:youtube", x, listTop, w, listHeight, cy + 28);
     }
 
     private static void spotify(Ui ui, UiState st, MusicHubController hub, Snapshot s,

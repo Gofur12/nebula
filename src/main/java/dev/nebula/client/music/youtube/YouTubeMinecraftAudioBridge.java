@@ -13,12 +13,14 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class YouTubeMinecraftAudioBridge {
     private static final AtomicReference<YouTubePcmPipeline> ACTIVE_PIPELINE = new AtomicReference<>();
     private static volatile YouTubeMusicSoundInstance activeSound;
+    private static boolean paused;
 
     private YouTubeMinecraftAudioBridge() {}
 
     public static void play(YouTubePcmPipeline pipeline) {
         if (pipeline == null) return;
         ACTIVE_PIPELINE.set(pipeline);
+        synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); }
         Minecraft client = Minecraft.getInstance();
         YouTubeMusicSoundInstance previous = activeSound;
         if (previous != null) client.getSoundManager().stop(previous);
@@ -37,10 +39,23 @@ public final class YouTubeMinecraftAudioBridge {
                 && id.getPath().contains("youtube_music_stream");
     }
 
+    public static void pause() { synchronized (YouTubeMinecraftAudioBridge.class) { paused = true; } }
+    public static void resume() { synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); } }
+    public static boolean isPaused() { synchronized (YouTubeMinecraftAudioBridge.class) { return paused; } }
+    static boolean awaitPlayback() {
+        synchronized (YouTubeMinecraftAudioBridge.class) {
+            while (paused && ACTIVE_PIPELINE.get() != null) {
+                try { YouTubeMinecraftAudioBridge.class.wait(100L); }
+                catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
+            }
+            return ACTIVE_PIPELINE.get() != null;
+        }
+    }
     public static void stop() {
         YouTubeMusicSoundInstance sound = activeSound;
         activeSound = null;
         ACTIVE_PIPELINE.set(null);
+        synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); }
         if (sound != null) {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().getSoundManager().stop(sound));
         }
