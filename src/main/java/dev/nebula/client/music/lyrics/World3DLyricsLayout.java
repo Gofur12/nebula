@@ -256,7 +256,7 @@ public final class World3DLyricsLayout {
             // Source World3DLyrics spreads word entrances across 80% of the line,
             // with a minimum 120 ms reveal window. Keep all code points in a word
             // on the same reveal timestamp, matching its charRevealAt mapping.
-            String[] tokens = text.split("(?<=\\\\s)|(?=\\\\s)");
+            String[] tokens = text.split("(?<=\\s)|(?=\\s)");
             int tokenCount = Math.max(1, (int) java.util.Arrays.stream(tokens)
                     .filter(token -> !token.isBlank()).count());
             long span = Math.max(120L, (long) (Math.max(260L,
