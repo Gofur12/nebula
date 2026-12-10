@@ -345,16 +345,44 @@ public final class MusicHubPage {
             for (SpotifyApiClient.Track t : s.spotifyResults()) {
                 ui.card(x + 3, cy, w - 10, 48, 7, false);
                 ui.musicArtwork(hub.spotifyArtwork(t), x + 8, cy + 4, 40);
-                ui.text(ui.fit(t.title(), w - 68), x + 55, cy + 5, Ui.TEXT);
-                ui.text(ui.fit(t.artist() + " · " + t.album(), w - 68), x + 55, cy + 19, Ui.DIM);
+                ui.text(ui.fit(t.title(), w - 158), x + 55, cy + 5, Ui.TEXT);
+                ui.text(ui.fit(t.artist() + " · " + t.album(), w - 158), x + 55, cy + 19, Ui.DIM);
                 ui.text(duration(t.durationMs()), x + 55, cy + 33, Ui.DIM);
+                if (!s.selectedPlaylistId().isBlank()
+                        && ui.button("music:spotify:save:" + t.id(), x + w - 112, cy + 13,
+                        42, 22, "Save", false)) {
+                    String targetPlaylist = s.selectedPlaylistId();
+                    hub.importSpotifyTracks(targetPlaylist, java.util.List.of(t))
+                            .whenComplete((count, failure) -> Minecraft.getInstance().execute(() ->
+                                    st.toast(failure != null ? "Could not save Spotify track: "
+                                            + failure.getMessage()
+                                            : count > 0 ? "Saved track to Nebula playlist."
+                                            : "Track already exists in that playlist.", failure != null)));
+                }
                 if (ui.button("music:spotify:play:" + t.id(), x + w - 66, cy + 13, 52, 22, "Play", true)) {
                     String deviceId = playback == null ? null : playback.deviceId();
                     spotifyAction(hub.spotifyPlay(deviceId, t), st, "Spotify playback");
                 }
                 cy += 52;
             }
+            if (s.selectedPlaylistId().isBlank()) {
+                ui.text("Select a Nebula playlist in the YouTube Music tab to save Spotify tracks.",
+                        x + 7, cy + 2, Ui.DIM);
+                cy += 20;
+            }
         } else if (!st.spotifySelectedPlaylistId.isBlank()) {
+            if (!s.selectedPlaylistId().isBlank()
+                    && ui.button("music:spotify:playlist:import-loaded", x + 4, cy,
+                    w - 16, 21, "Save loaded tracks to Nebula playlist", false)) {
+                String targetPlaylist = s.selectedPlaylistId();
+                java.util.List<SpotifyApiClient.Track> loadedTracks =
+                        java.util.List.copyOf(st.spotifyPlaylistTracks);
+                hub.importSpotifyTracks(targetPlaylist, loadedTracks)
+                        .whenComplete((count, failure) -> Minecraft.getInstance().execute(() ->
+                                st.toast(failure != null ? "Playlist import failed: " + failure.getMessage()
+                                        : "Imported " + count + " new Spotify tracks.", failure != null)));
+            }
+            if (!s.selectedPlaylistId().isBlank()) cy += 25;
             if (ui.button("music:spotify:playlist:back", x + 4, cy, 64, 20, "← Back", false)) {
                 st.spotifySelectedPlaylistId = "";
                 st.spotifyPlaylistTracks = java.util.List.of();
