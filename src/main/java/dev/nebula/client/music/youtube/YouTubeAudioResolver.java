@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit;
  */
 public final class YouTubeAudioResolver implements AutoCloseable {
     private static final String PLAYER_ENDPOINT =
-            "https://www.youtube.com/youtubei/v1/player?prettyPrint=false";
+            "https://music.youtube.com/youtubei/v1/player?prettyPrint=false";
     private static final int MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
     private static final String CLIENT_VERSION = "2.20240501.00.00";
     private final ExecutorService worker = Executors.newSingleThreadExecutor(task -> {
@@ -48,9 +48,11 @@ public final class YouTubeAudioResolver implements AutoCloseable {
         HttpURLConnection connection = null;
         try {
             JsonObject client = new JsonObject();
-            client.addProperty("clientName", "ANDROID");
-            client.addProperty("clientVersion", "19.09.37");
-            client.addProperty("androidSdkVersion", 34);
+            // Match the YouTube Music WEB_REMIX identity used by catalog search.
+            // A mismatched Android identity against the Music web endpoint can be rejected
+            // with HTTP 400 before YouTube evaluates the selected video's playability.
+            client.addProperty("clientName", "WEB_REMIX");
+            client.addProperty("clientVersion", CLIENT_VERSION);
             client.addProperty("hl", "en");
             client.addProperty("gl", "US");
             JsonObject context = new JsonObject();
@@ -66,8 +68,14 @@ public final class YouTubeAudioResolver implements AutoCloseable {
             connection.setConnectTimeout(7000);
             connection.setReadTimeout(9000);
             connection.setDoOutput(true);
-            connection.setRequestProperty("Content-Type", "application/json");
-            connection.setRequestProperty("User-Agent", "com.google.android.youtube/19.09.37 (Linux; U; Android 14)");
+            connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Origin", "https://music.youtube.com");
+            connection.setRequestProperty("Referer", "https://music.youtube.com/");
+            connection.setRequestProperty("X-YouTube-Client-Name", "67");
+            connection.setRequestProperty("X-YouTube-Client-Version", CLIENT_VERSION);
+            connection.setRequestProperty("User-Agent",
+                    "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0.0.0 Mobile Safari/537.36");
             byte[] body = request.toString().getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(body.length);
             try (OutputStream output = connection.getOutputStream()) {
@@ -89,7 +97,19 @@ public final class YouTubeAudioResolver implements AutoCloseable {
                 }
                 response = output.toByteArray();
             }
-            if (status < 200 || status >= 300) return Resolution.failure("YouTube player returned HTTP " + status + ".");
+            if (status < 200 || status >= 300) {
+                String detail = "";
+                try {
+                    JsonObject error = object(JsonParser.parseString(
+                            new String(response, StandardCharsets.UTF_8)).getAsJsonObject(), "error");
+                    detail = string(error, "message");
+                } catch (RuntimeException ignored) {
+                    // Keep malformed or non-JSON error bodies out of the user-facing message.
+                }
+                if (detail.length() > 180) detail = detail.substring(0, 180);
+                return Resolution.failure("YouTube player returned HTTP " + status
+                        + (detail.isBlank() ? "." : ": " + detail));
+            }
 
             JsonObject root = JsonParser.parseString(new String(response, StandardCharsets.UTF_8)).getAsJsonObject();
             JsonObject playability = object(root, "playabilityStatus");
