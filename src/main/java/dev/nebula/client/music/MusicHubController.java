@@ -214,8 +214,10 @@ public final class MusicHubController implements AutoCloseable {
                 new IllegalStateException("Music Hub is closed or no track was selected."));
         // Invalidate the previous recording as soon as a new selection begins. Stream
         // resolution is asynchronous, so waiting until playback starts leaves stale lyrics
-        // visible and allows an older provider response to win during the loading window.
+        // and the previous track's playback clock visible during the loading window.
         invalidateLyrics();
+        dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
+        playbackClock.clear();
         enqueueYouTube(track);
         for (int i = 0; i < youtubeQueue.size(); i++) {
             YouTubeMusicSearch.Track queued = youtubeQueue.snapshot().get(i);
