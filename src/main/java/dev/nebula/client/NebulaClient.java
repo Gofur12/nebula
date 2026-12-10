@@ -1,8 +1,6 @@
 package dev.nebula.client;
 
 import dev.nebula.client.config.NebulaConfig;
-import dev.nebula.client.music.art.MusicTextureCache;
-import dev.nebula.client.music.lyrics.WorldLyricsWorldRenderer;
 import dev.nebula.client.input.NebulaKeybinds;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
@@ -41,13 +39,9 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
-        WorldLyricsWorldRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            // Stop Music Hub workers and provider sessions before the client/audio engine exits.
-            dev.nebula.client.music.MusicHubController.get().close();
             CustomSkyTextureCache.close(client);
-            MusicTextureCache.close();
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
             OreScannerRenderer.close();
@@ -55,7 +49,6 @@ public final class NebulaClient implements ClientModInitializer {
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            dev.nebula.client.music.MusicHubController.get().tick();
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
