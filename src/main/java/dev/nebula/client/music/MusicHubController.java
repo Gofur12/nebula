@@ -548,6 +548,12 @@ public final class MusicHubController implements AutoCloseable {
                 if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
                     MusicTextureCache.request(track.coverUrl());
                 }
+            } else if (result.success()) {
+                // A successful empty playback response means Spotify has no active track.
+                // Do not leave the previous song's clock or lyrics visible indefinitely.
+                playbackClock.clear();
+                invalidateLyrics();
+                publish(old -> old.withSpotifyPlayback(null, ""));
             } else {
                 // Preserve the last authoritative sample through transient provider failures.
                 publish(old -> old.withSpotifyPlayback(old.spotifyPlayback(), result.error()));

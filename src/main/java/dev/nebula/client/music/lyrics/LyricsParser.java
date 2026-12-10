@@ -33,16 +33,20 @@ public final class LyricsParser {
             if (line.isEmpty()) continue;
             Matcher offset = OFFSET.matcher(line);
             if (offset.matches()) {
-                try { offsetMs = Long.parseLong(offset.group(1)); } catch (NumberFormatException ignored) {}
+                try { offsetMs = clampOffset(Long.parseLong(offset.group(1))); } catch (NumberFormatException ignored) {}
                 continue;
             }
 
             Matcher timestamp = LINE_TIME.matcher(line);
             ArrayList<Long> starts = new ArrayList<>();
             int contentStart = 0;
-            while (timestamp.find()) {
-                starts.add(parseTimestamp(timestamp.group(1), timestamp.group(2), timestamp.group(3)));
+            int timestampCursor = 0;
+            while (timestamp.find() && timestamp.start() == timestampCursor) {
+                long parsed = parseTimestamp(timestamp.group(1), timestamp.group(2), timestamp.group(3));
+                if (parsed < 0L) break;
+                starts.add(parsed);
                 contentStart = timestamp.end();
+                timestampCursor = timestamp.end();
             }
             if (starts.isEmpty()) continue;
 
@@ -52,7 +56,7 @@ public final class LyricsParser {
             String plainText = stripWordTags(payload).trim();
             if (plainText.isEmpty()) continue;
             for (long start : starts) {
-                raw.add(new RawLine(Math.max(0L, start + offsetMs), plainText, words));
+                raw.add(new RawLine(applyOffset(start, offsetMs), plainText, words));
             }
         }
 
@@ -62,10 +66,10 @@ public final class LyricsParser {
             RawLine current = raw.get(i);
             long nextStart = i + 1 < raw.size() ? raw.get(i + 1).startMs : -1L;
             long fallbackEnd = durationMs > current.startMs
-                    ? Math.min(durationMs, current.startMs + 6000L)
-                    : current.startMs + 5000L;
+                    ? Math.min(durationMs, safeAdd(current.startMs, 6000L))
+                    : safeAdd(current.startMs, 5000L);
             long end = nextStart > current.startMs ? nextStart : fallbackEnd;
-            end = Math.min(end, current.startMs + 9000L);
+            end = Math.min(end, safeAdd(current.startMs, 9000L));
             if (!current.words.isEmpty()) {
                 long lastWordEnd = current.words.get(current.words.size() - 1).endMs();
                 end = Math.max(end, lastWordEnd);
@@ -87,14 +91,14 @@ public final class LyricsParser {
 
         long offsetMs = extractOffsetMs(input);
         ArrayList<LyricsLine> lines = new ArrayList<>();
-        for (String row : input.replace("\\r", "").split("\\n")) {
+        for (String row : input.replace("\r", "").split("\n")) {
             Matcher lineMatcher = YRC_LINE.matcher(row.trim());
             if (!lineMatcher.matches()) continue;
 
             long startMs;
             long lineDurationMs;
             try {
-                startMs = Math.max(0L, Long.parseLong(lineMatcher.group(1)) - offsetMs);
+                startMs = applyOffset(Long.parseLong(lineMatcher.group(1)), offsetMs);
                 lineDurationMs = Math.max(0L, Long.parseLong(lineMatcher.group(2)));
             } catch (NumberFormatException ignored) {
                 continue;
@@ -110,7 +114,7 @@ public final class LyricsParser {
                 long wordStart;
                 long wordDuration;
                 try {
-                    wordStart = Math.max(0L, Long.parseLong(wordMatcher.group(1)) - offsetMs);
+                    wordStart = applyOffset(Long.parseLong(wordMatcher.group(1)), offsetMs);
                     wordDuration = Math.max(0L, Long.parseLong(wordMatcher.group(2)));
                 } catch (NumberFormatException ignored) {
                     continue;
@@ -118,7 +122,7 @@ public final class LyricsParser {
                 String fragment = wordMatcher.group(3);
                 if (pendingStart < 0L) pendingStart = wordStart;
                 pendingText.append(fragment);
-                pendingEnd = Math.max(wordStart, wordStart + wordDuration);
+                pendingEnd = Math.max(wordStart, safeAdd(wordStart, wordDuration));
                 completeText.append(fragment);
 
                 if (endsYrcWord(fragment)) {
@@ -131,7 +135,7 @@ public final class LyricsParser {
 
             String text = completeText.toString().trim();
             if (text.isEmpty() || words.isEmpty() || isYrcCreditLine(text)) continue;
-            long endMs = Math.max(startMs, startMs + lineDurationMs);
+            long endMs = Math.max(startMs, safeAdd(startMs, lineDurationMs));
             if (durationMs > 0L) endMs = Math.min(endMs, durationMs);
             lines.add(new LyricsLine(lines.size(), text, startMs, endMs, words));
         }
@@ -302,7 +306,9 @@ public final class LyricsParser {
             if (!starts.isEmpty()) {
                 tokens.add(payload.substring(cursor, matcher.start()));
             }
-            starts.add(Math.max(0L, parseTimestamp(matcher.group(1), matcher.group(2), matcher.group(3)) + offsetMs));
+            long timestamp = parseTimestamp(matcher.group(1), matcher.group(2), matcher.group(3));
+            if (timestamp < 0L) continue;
+            starts.add(applyOffset(timestamp, offsetMs));
             cursor = matcher.end();
         }
         if (starts.isEmpty()) return List.of();
@@ -311,7 +317,7 @@ public final class LyricsParser {
             String text = tokens.get(i).trim();
             if (text.isEmpty()) continue;
             long start = starts.get(i);
-            long end = i + 1 < starts.size() ? starts.get(i + 1) : start + 350L;
+            long end = i + 1 < starts.size() ? starts.get(i + 1) : safeAdd(start, 350L);
             words.add(new LyricsLine.WordTiming(text, start, Math.max(start, end)));
         }
         return List.copyOf(words);
@@ -324,13 +330,34 @@ public final class LyricsParser {
     private static long parseTimestamp(String minutes, String seconds, String fraction) {
         long min = Long.parseLong(minutes);
         long sec = Long.parseLong(seconds);
+        if (sec > 59L) return -1L;
         long millis = 0L;
         if (fraction != null && !fraction.isEmpty()) {
             String normalized = fraction.length() == 1 ? fraction + "00"
                     : fraction.length() == 2 ? fraction + "0" : fraction.substring(0, 3);
             millis = Long.parseLong(normalized);
         }
-        return min * 60_000L + sec * 1_000L + millis;
+        try {
+            return Math.addExact(Math.addExact(Math.multiplyExact(min, 60_000L),
+                    Math.multiplyExact(sec, 1_000L)), millis);
+        } catch (ArithmeticException overflow) {
+            return -1L;
+        }
+    }
+
+    private static long clampOffset(long offsetMs) {
+        return Math.max(-60_000L, Math.min(60_000L, offsetMs));
+    }
+
+    /** LRC/YRC offsets: positive values move lyrics earlier on the playback timeline. */
+    private static long applyOffset(long timestampMs, long offsetMs) {
+        if (timestampMs <= offsetMs) return 0L;
+        return timestampMs - offsetMs;
+    }
+
+    private static long safeAdd(long left, long right) {
+        try { return Math.addExact(left, right); }
+        catch (ArithmeticException overflow) { return Long.MAX_VALUE; }
     }
 
     private record RawLine(long startMs, String text, List<LyricsLine.WordTiming> words) {}
