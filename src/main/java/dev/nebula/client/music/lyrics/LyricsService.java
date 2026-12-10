@@ -407,8 +407,7 @@ public final class LyricsService implements AutoCloseable {
             String normalized = candidate.trim();
             if (normalized.isEmpty()) continue;
             if (normalized.equals(wanted)
-                    || (" " + normalized + " ").contains(" " + wanted + " ")
-                    || (" " + wanted + " ").contains(" " + normalized + " ")) return true;
+                    || (" " + normalized + " ").contains(" " + wanted + " ")) return true;
         }
         return false;
     }
