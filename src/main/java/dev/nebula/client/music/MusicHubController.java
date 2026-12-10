@@ -579,6 +579,14 @@ public final class MusicHubController implements AutoCloseable {
             return result;
         }).whenComplete((result, failure) -> {
             spotifyPlaybackRequestInFlight.set(false);
+            // If an explicit transport action invalidated this request while it was in flight,
+            // do not apply the normal five-second cooldown. The client tick can immediately
+            // fetch the authoritative post-command state once this stale request releases
+            // the single-flight gate.
+            if (spotifyPlaybackGeneration.get() != generation) {
+                nextSpotifyPollNanos = 0L;
+                return;
+            }
             long interval = failure != null || result == null || !result.success()
                     ? SPOTIFY_RETRY_INTERVAL_NANOS : SPOTIFY_POLL_INTERVAL_NANOS;
             // Start the cooldown after completion so a slow response cannot trigger an
