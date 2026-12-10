@@ -34,6 +34,7 @@ public final class WorldLyricsWorldRenderer {
     // World3D anchors are captured once per lyric line, as in LyricsZymu's SpatialLine.
     private static final Map<Long, World3DLyricsPlacement.Placement> WORLD_3D_PLACEMENTS = new HashMap<>();
     private static String lastPlaybackTrackKey = "";
+    private static net.minecraft.world.level.Level lastWorld;
 
     private WorldLyricsWorldRenderer() {}
 
@@ -52,6 +53,18 @@ public final class WorldLyricsWorldRenderer {
             WorldLyricsWallPlacement.clear();
             AIR_LAYOUT.clear();
             return;
+        }
+        if (lastWorld != client.level) {
+            // Placement caches contain world-space coordinates and collision results.
+            // Never reuse them after a dimension/world transition, even if the same
+            // track and nearly identical camera coordinates are still active.
+            WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
+            WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
+            AIR_LAYOUT.clear();
+            lastWorld = client.level;
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
         var playback = hub.playbackClock().snapshot();
