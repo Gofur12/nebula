@@ -39,12 +39,14 @@ public final class MusicHubController implements AutoCloseable {
     private final AtomicLong spotifySearchGeneration = new AtomicLong();
     private final AtomicLong lyricsRequestGeneration = new AtomicLong();
     private final AtomicLong spotifyPlaybackGeneration = new AtomicLong();
+    private final AtomicLong youtubePlaybackGeneration = new AtomicLong();
     private final java.util.concurrent.atomic.AtomicBoolean spotifyPlaybackRequestInFlight =
             new java.util.concurrent.atomic.AtomicBoolean();
     private static final long SPOTIFY_POLL_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
     private static final long SPOTIFY_RETRY_INTERVAL_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
     private volatile long nextSpotifyPollNanos;
     private volatile String lyricsTrackKey = "";
+    private volatile boolean youtubePlaybackRequested;
 
     private volatile Snapshot snapshot = Snapshot.empty();
     private volatile LyricsStyleSettings lyricsStyle = LyricsStyleSettings.defaults();
@@ -215,6 +217,8 @@ public final class MusicHubController implements AutoCloseable {
         // Invalidate the previous recording as soon as a new selection begins. Stream
         // resolution is asynchronous, so waiting until playback starts leaves stale lyrics
         // and the previous track's playback clock visible during the loading window.
+        long generation = youtubePlaybackGeneration.incrementAndGet();
+        youtubePlaybackRequested = true;
         invalidateLyrics();
         dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
         playbackClock.clear();
@@ -229,7 +233,9 @@ public final class MusicHubController implements AutoCloseable {
         publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
         return youtubePcmPipeline.start(track.videoId()).thenApply(session -> {
             net.minecraft.client.Minecraft.getInstance().execute(() -> {
-                if (closed || !session.videoId().equals(youtubePcmPipeline.status().videoId())) return;
+                if (closed || !youtubePlaybackRequested
+                        || youtubePlaybackGeneration.get() != generation
+                        || !session.videoId().equals(youtubePcmPipeline.status().videoId())) return;
                 dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.play(youtubePcmPipeline);
                 playbackClock.update(MusicPlaybackClock.Provider.YOUTUBE_MUSIC, track.videoId(),
                         track.durationMs(), 0L, true);
@@ -241,6 +247,8 @@ public final class MusicHubController implements AutoCloseable {
 
     /** Cancels YouTube decoding and stops the matching Minecraft-owned stream. */
     public void stopYouTube() {
+        youtubePlaybackGeneration.incrementAndGet();
+        youtubePlaybackRequested = false;
         dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
         youtubePcmPipeline.cancel();
         if (playbackClock.snapshot().provider() == MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
@@ -449,6 +457,8 @@ public final class MusicHubController implements AutoCloseable {
     /** Explicitly disconnects the local Spotify session and clears published playback state. */
     public void logoutSpotify() {
         spotifySession.logout();
+        youtubePlaybackGeneration.incrementAndGet();
+        youtubePlaybackRequested = false;
         spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = 0L;
         playbackClock.clear();
@@ -543,18 +553,22 @@ public final class MusicHubController implements AutoCloseable {
             if (result.success() && result.value() != null
                     && result.value().track() != null) {
                 SpotifyApiClient.Track track = result.value().track();
-                playbackClock.update(MusicPlaybackClock.Provider.SPOTIFY, track.id(),
-                        track.durationMs(), result.value().progressMs(), result.value().playing());
+                if (!youtubePlaybackRequested) {
+                    playbackClock.update(MusicPlaybackClock.Provider.SPOTIFY, track.id(),
+                            track.durationMs(), result.value().progressMs(), result.value().playing());
+                    requestLyricsForTrack(track);
+                }
                 publish(old -> old.withSpotifyPlayback(result.value(), ""));
-                requestLyricsForTrack(track);
                 if (track.coverUrl() != null && !track.coverUrl().isBlank()) {
                     MusicTextureCache.request(track.coverUrl());
                 }
             } else if (result.success()) {
                 // A successful empty playback response means Spotify has no active track.
                 // Do not leave the previous song's clock or lyrics visible indefinitely.
-                playbackClock.clear();
-                invalidateLyrics();
+                if (!youtubePlaybackRequested) {
+                    playbackClock.clear();
+                    invalidateLyrics();
+                }
                 publish(old -> old.withSpotifyPlayback(null, ""));
             } else {
                 // Preserve the last authoritative sample through transient provider failures.
@@ -594,6 +608,7 @@ public final class MusicHubController implements AutoCloseable {
                 if (!result.success() || !Boolean.TRUE.equals(result.value())) {
                     return CompletableFuture.completedFuture(result);
                 }
+                activateSpotifyPlayback();
                 return refreshSpotifyPlayback().handle((sample, failure) -> result);
             });
         });
@@ -676,8 +691,19 @@ public final class MusicHubController implements AutoCloseable {
             if (!result.success() || !Boolean.TRUE.equals(result.value())) {
                 return CompletableFuture.completedFuture(result);
             }
+            activateSpotifyPlayback();
             return refreshSpotifyPlayback().handle((sample, failure) -> result);
         });
+    }
+
+    /** Gives an explicit Spotify transport action ownership of the shared lyric timeline. */
+    private void activateSpotifyPlayback() {
+        youtubePlaybackGeneration.incrementAndGet();
+        youtubePlaybackRequested = false;
+        dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
+        youtubePcmPipeline.cancel();
+        playbackClock.clear();
+        invalidateLyrics();
     }
 
     /**
