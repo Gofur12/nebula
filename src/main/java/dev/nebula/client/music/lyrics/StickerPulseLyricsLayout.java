@@ -36,7 +36,9 @@ public final class StickerPulseLyricsLayout {
 
         float speed = clamp(transitionSpeed, 0.1f, 4f);
         float baseScale = clamp(scale, 0.65f, 1.85f) * 1.32f;
-        float maxWidth = world3d ? 220f : Math.max(120f, availableWidth * MAX_LINE_WIDTH_RATIO);
+        float safeWidth = Float.isFinite(availableWidth)
+                ? Math.max(120f, Math.min(16384f, availableWidth)) : 640f;
+        float maxWidth = world3d ? 220f : Math.max(120f, safeWidth * MAX_LINE_WIDTH_RATIO);
         float spaceWidth = 9f;
         float[] widths = new float[tokens.size()];
         float totalWidth = 0f;
