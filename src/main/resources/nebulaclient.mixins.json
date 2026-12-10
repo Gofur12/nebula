@@ -24,7 +24,7 @@
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
-    "SkyRendererMixin",
+    "SkyRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 0
