@@ -303,7 +303,7 @@ public final class WorldLyricsWorldRenderer {
         String fullText = active.text();
         float baseScale = WORLD_TEXT_UNIT * settings.scale();
         int spaceWidth = font.width(styled(settings, " "));
-        float renderedTextWidth = measureWallTextWidth(font, fullText, words, spaceWidth);
+        float renderedTextWidth = measureWallTextWidth(font, fullText, words, spaceWidth, settings);
         float fullWidth = renderedTextWidth * baseScale;
         long key = (((long) fullText.hashCode()) << 32) ^ active.index();
         WorldLyricsWallPlacement.Placement placement = WorldLyricsWallPlacement.resolve(
@@ -368,7 +368,7 @@ public final class WorldLyricsWorldRenderer {
 
     private static float measureWallTextWidth(Font font, String fullText,
                                                 List<LyricsLine.WordTiming> words,
-                                                int spaceWidth) {
+                                                int spaceWidth, LyricsStyleSettings settings) {
         if (words.isEmpty()) return font.width(styled(settings, fullText));
         float width = 0f;
         for (int i = 0; i < words.size(); i++) {
