@@ -19,7 +19,7 @@ public final class WorldLyricsLayout {
     private static final long EXIT_MS = 650L;
 
     private final ArrayList<PlacedChunk> visible = new ArrayList<>(MAX_VISIBLE_CHUNKS);
-    private final Set<Long> shownWords = new LinkedHashSet<>();
+    private final Set<WordKey> shownWords = new LinkedHashSet<>();
     private int lastLine = Integer.MIN_VALUE;
     private long lastStart = -1L;
     private long lastPosition = -1L;
@@ -98,7 +98,7 @@ public final class WorldLyricsLayout {
     private void addLine(LyricsLine line, long now, float yaw, float pitch) {
         List<LyricsLine.WordTiming> words = line.words();
         if (words.isEmpty()) {
-            long key = ((long) line.index() << 32) ^ line.startMs();
+            WordKey key = new WordKey(line.index(), line.startMs(), -1);
             if (shownWords.add(key)) {
                 add(line.text(), line.startMs(), line.endMs(), 0,
                         line.index(), line.startMs(), yaw, pitch);
@@ -109,7 +109,7 @@ public final class WorldLyricsLayout {
         for (int i = 0; i < words.size(); i++) {
             LyricsLine.WordTiming word = words.get(i);
             if (now < word.startMs() - 80L || now > word.endMs() + 1200L) continue;
-            long key = (((long) line.index()) << 32) ^ line.startMs() ^ (i * 613L);
+            WordKey key = new WordKey(line.index(), line.startMs(), i);
             if (!shownWords.add(key)) continue;
             String text = word.text().trim();
             if (!text.isEmpty()) add(text, word.startMs(), word.endMs(), i,
@@ -155,6 +155,8 @@ public final class WorldLyricsLayout {
         float c = 1.70158f;
         return 1f + (c + 1f) * (float)Math.pow(t - 1f, 3) + c * (float)Math.pow(t - 1f, 2);
     }
+
+    private record WordKey(int lineIndex, long lineStartMs, int wordIndex) {}
 
     private static final class PlacedChunk {
         final String text;
