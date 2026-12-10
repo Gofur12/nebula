@@ -76,16 +76,26 @@ public final class KineticLyricsLayout {
         String[] tokens = trimmed.split("\\s+");
         long span = Math.max(tokens.length * 80L, line.endMs() - line.startMs());
         for (int i = 0; i < tokens.length; i++) {
-            long start = line.startMs() + span * i / tokens.length;
+            long start = safeAdd(line.startMs(), proportionalOffset(span, i, tokens.length));
             result.add(new WordFrame(tokens[i], i, reveal(positionMs, start - 50L, transitionSpeed)));
         }
         return List.copyOf(result);
     }
 
+    private static long proportionalOffset(long span, int numerator, int denominator) {
+        if (span <= 0L || numerator <= 0 || denominator <= 0) return 0L;
+        return (long) Math.min(Long.MAX_VALUE, (double) span * numerator / denominator);
+    }
+
+    private static long safeAdd(long left, long right) {
+        if (right > 0L && left > Long.MAX_VALUE - right) return Long.MAX_VALUE;
+        return left + right;
+    }
+
     private static float reveal(long positionMs, long revealAtMs, float transitionSpeed) {
         float speed = Float.isFinite(transitionSpeed)
                 ? Math.max(0.1f, Math.min(4f, transitionSpeed)) : 1f;
-        return easeOutCubic((float) (positionMs - revealAtMs) * speed / WORD_REVEAL_MS);
+        return easeOutCubic((float) ((double) positionMs - revealAtMs) * speed / WORD_REVEAL_MS);
     }
 
     private static float easeOutCubic(float value) {
