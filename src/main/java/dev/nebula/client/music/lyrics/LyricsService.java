@@ -362,8 +362,10 @@ public final class LyricsService implements AutoCloseable {
             long candidateDuration = Math.round(number(item, "duration") * 1000.0);
             if (durationMs > 0 && candidateDuration > 0) {
                 long difference = Math.abs(durationMs - candidateDuration);
-                if (difference > 12_000L) score -= 5.0;
-                else score += Math.max(0.0, 2.0 - difference / 6000.0);
+                // A large duration mismatch usually means a different recording
+                // (for example, a live or remix version) with the same title.
+                if (difference > 12_000L) continue;
+                score += Math.max(0.0, 2.0 - difference / 6000.0);
             }
             if (!value(item, "syncedLyrics").isEmpty()) score += 1.5;
             else if (!value(item, "plainLyrics").isEmpty()) score += 0.2;
