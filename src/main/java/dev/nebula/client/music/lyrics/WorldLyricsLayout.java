@@ -64,7 +64,11 @@ public final class WorldLyricsLayout {
         }
 
         ArrayList<ChunkFrame> frames = new ArrayList<>(visible.size());
-        float speed = Math.max(0.3f, settings == null ? 1f : settings.transitionSpeed());
+        LyricsStyleSettings resolved = settings == null
+                ? LyricsStyleSettings.defaults() : settings;
+        float speed = Math.max(0.3f, resolved.transitionSpeed());
+        float styleOpacity = resolved.opacity();
+        float styleScale = resolved.scale();
         for (PlacedChunk chunk : visible) {
             long elapsed = now - (chunk.startMs - 40L);
             if (elapsed <= 0L) continue;
@@ -81,7 +85,8 @@ public final class WorldLyricsLayout {
             // Match source wordAnim's reveal fraction when actual word timing exists.
             float reveal = chunk.endMs <= chunk.startMs ? 1f
                     : clamp01((now - chunk.startMs) / (float)(chunk.endMs - chunk.startMs));
-            opacity *= 0.72f + 0.28f * reveal;
+            opacity *= (0.72f + 0.28f * reveal) * styleOpacity;
+            scale *= styleScale;
             if (opacity > 0.015f) {
                 frames.add(new ChunkFrame(chunk.text, chunk.yawOffset, chunk.pitchOffset,
                         chunk.distance, opacity, scale, drift, chunk.ordinal));
