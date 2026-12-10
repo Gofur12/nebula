@@ -20,8 +20,8 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * Owns one instance of each provider/service and publishes immutable snapshots for the UI.
  * All network and playlist I/O remains in the underlying asynchronous services; callers should
- * render snapshots on the client thread. YouTube catalog selection/queueing and decoded PCM
- * delivery are exposed separately; decoded PCM is not yet connected to audible game playback.
+ * render snapshots on the client thread. YouTube PCM is delivered through Minecraft's own
+ * streamed-audio path; no separate OpenAL context or native audio device is created.
  */
 public final class MusicHubController implements AutoCloseable {
     private static final MusicHubController INSTANCE = new MusicHubController();
@@ -194,9 +194,46 @@ public final class MusicHubController implements AutoCloseable {
     }
 
     /**
-     * Resolves and decodes a selected YouTube track into a bounded PCM queue.
-     * This prepares audio data only; audible playback still requires a Minecraft-owned output.
+     * Resolves a selected YouTube track and hands its PCM stream to Minecraft's existing sound
+     * engine. Network resolution and MP3 decoding remain on workers; SoundManager is called on
+     * the client thread and the custom AudioStream is consumed by Minecraft's audio executor.
      */
+    public CompletableFuture<dev.nebula.client.music.youtube.YouTubePcmPipeline.SessionInfo>
+    playYouTube(YouTubeMusicSearch.Track track) {
+        if (closed || track == null) return CompletableFuture.failedFuture(
+                new IllegalStateException("Music Hub is closed or no track was selected."));
+        enqueueYouTube(track);
+        for (int i = 0; i < youtubeQueue.size(); i++) {
+            YouTubeMusicSearch.Track queued = youtubeQueue.snapshot().get(i);
+            if (queued.videoId().equals(track.videoId())) {
+                youtubeQueue.select(i);
+                break;
+            }
+        }
+        publish(old -> old.withYouTubeQueue(youtubeQueue.snapshot(), youtubeQueue.currentIndex()));
+        return youtubePcmPipeline.start(track.videoId()).thenApply(session -> {
+            net.minecraft.client.Minecraft.getInstance().execute(() -> {
+                if (closed || !session.videoId().equals(youtubePcmPipeline.status().videoId())) return;
+                dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.play(youtubePcmPipeline);
+                playbackClock.update(MusicPlaybackClock.Provider.YOUTUBE_MUSIC, track.videoId(),
+                        track.durationMs(), 0L, true);
+                requestLyricsForTrack(track.videoId(), track.title(), track.artist(), track.durationMs());
+            });
+            return session;
+        });
+    }
+
+    /** Cancels YouTube decoding and stops the matching Minecraft-owned stream. */
+    public void stopYouTube() {
+        dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
+        youtubePcmPipeline.cancel();
+        if (playbackClock.snapshot().provider() == MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
+            playbackClock.clear();
+            invalidateLyrics();
+        }
+    }
+
+    /** Retained for diagnostics and explicit PCM inspection; this does not start playback. */
     public CompletableFuture<dev.nebula.client.music.youtube.YouTubePcmPipeline.SessionInfo>
     prepareYouTubeAudio(YouTubeMusicSearch.Track track) {
         if (closed || track == null) return CompletableFuture.failedFuture(
@@ -587,17 +624,20 @@ public final class MusicHubController implements AutoCloseable {
         String trackKey = track.id() == null || track.id().isBlank()
                 ? (track.title() + "|" + track.artist()).toLowerCase(java.util.Locale.ROOT)
                 : track.id();
-        if (trackKey.equals(lyricsTrackKey)) return;
+        requestLyricsForTrack(trackKey, track.title(), track.artist(), track.durationMs());
+    }
+
+    private void requestLyricsForTrack(String trackKey, String title, String artist, long durationMs) {
+        if (trackKey == null || trackKey.isBlank() || trackKey.equals(lyricsTrackKey)) return;
         lyricsTrackKey = trackKey;
         long generation = lyricsRequestGeneration.incrementAndGet();
         publish(old -> old.withLyrics(null));
-        lyrics.fetch(track.title(), track.artist(), track.durationMs())
-                .whenComplete((document, failure) -> {
-                    if (!closed && lyricsRequestGeneration.get() == generation
-                            && trackKey.equals(lyricsTrackKey)) {
-                        publish(old -> old.withLyrics(failure == null ? document : null));
-                    }
-                });
+        lyrics.fetch(title, artist, durationMs).whenComplete((document, failure) -> {
+            if (!closed && lyricsRequestGeneration.get() == generation
+                    && trackKey.equals(lyricsTrackKey)) {
+                publish(old -> old.withLyrics(failure == null ? document : null));
+            }
+        });
     }
 
     /** Invalidates pending provider responses when playback is stopped or disconnected. */
@@ -674,6 +714,7 @@ public final class MusicHubController implements AutoCloseable {
         spotifyPlaybackGeneration.incrementAndGet();
         nextSpotifyPollNanos = 0L;
         playbackClock.clear();
+        dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
         youtubePcmPipeline.close();
         youtubeSearch.close();
         spotify.close();

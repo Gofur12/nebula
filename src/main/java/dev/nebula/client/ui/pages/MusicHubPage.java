@@ -75,7 +75,15 @@ public final class MusicHubPage {
             ui.text(ui.fit(t.title(), w - 158), x + 55, cy + 7, Ui.TEXT);
             ui.text(ui.fit(t.artist() + " · " + duration(t.durationMs()), w - 158),
                     x + 55, cy + 25, Ui.DIM);
-            if (ui.button("music:youtube:add:" + t.videoId(), x + w - 78, cy + 13, 64, 22, "Queue", true))
+            if (ui.button("music:youtube:play:" + t.videoId(), x + w - 108, cy + 13, 44, 22, "Play", true)) {
+                hub.playYouTube(t).whenComplete((session, failure) ->
+                        Minecraft.getInstance().execute(() -> {
+                            if (failure != null) st.toast("YouTube playback failed: "
+                                    + failure.getMessage(), true);
+                            else st.toast("Loading " + t.title(), false);
+                        }));
+            }
+            if (ui.button("music:youtube:add:" + t.videoId(), x + w - 58, cy + 13, 44, 22, "+Q", true))
                 hub.enqueueYouTube(t);
             cy += 52;
         }

@@ -24,7 +24,8 @@
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
-    "SkyRendererMixin"
+    "SkyRendererMixin",
+    "YouTubeSoundBufferLibraryMixin"
   ],
   "injectors": {
     "defaultRequire": 0
