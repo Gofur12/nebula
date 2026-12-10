@@ -66,6 +66,7 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
 
     public synchronized void setClientId(String value) {
         String next = value == null ? "" : value.trim();
+        if (loginInProgress || closed) return;
         if (next.equals(clientId)) return;
         clientId = next;
         accessToken = "";

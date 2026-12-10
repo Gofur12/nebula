@@ -120,8 +120,11 @@ public final class RemoteImageCache implements AutoCloseable {
                 if (status < 200 || status >= 300) return ImageData.empty();
 
                 String contentType = connection.getContentType();
-                if (contentType == null || !contentType.toLowerCase(java.util.Locale.ROOT)
-                        .startsWith("image/")) {
+                String mediaType = contentType == null ? "" : contentType
+                        .split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
+                // NativeImage's decoder supports these common cover formats; reject other
+                // image/* responses (for example animated GIF/SVG) before handing bytes to it.
+                if (!mediaType.equals("image/png") && !mediaType.equals("image/jpeg")) {
                     return ImageData.empty();
                 }
                 int declaredLength = connection.getContentLength();

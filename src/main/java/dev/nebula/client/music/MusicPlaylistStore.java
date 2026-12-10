@@ -237,7 +237,7 @@ public final class MusicPlaylistStore implements AutoCloseable {
             if ((!track.provider.equals("youtube") && !track.provider.equals("spotify"))
                     || track.trackId.isBlank() || track.title.isBlank()) return true;
             // Keep the first occurrence so imported legacy files cannot display duplicate rows.
-            return !trackKeys.add(track.provider + '\\u0000' + track.trackId);
+            return !trackKeys.add(track.provider + ":" + track.trackId);
         });
     }
 
