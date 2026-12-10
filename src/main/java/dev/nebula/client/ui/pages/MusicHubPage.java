@@ -83,6 +83,11 @@ public final class MusicHubPage {
             if (ui.button("music:youtube:next", x + 12 + bw * 2, listTop, bw, 21, "Next", false)) hub.playNextYouTube().exceptionally(f -> null);
             if (ui.button("music:youtube:stop", x + 16 + bw * 3, listTop, bw, 21, "Stop", false)) hub.stopYouTube();
             listTop += 25;
+            ui.text("YouTube volume: " + hub.youtubeVolumePercent() + "%", x + 7, listTop + 1, Ui.DIM);
+            int volume = ui.slider("music:youtube:volume", x + 8, listTop + 17,
+                    Math.max(60, w - 24), hub.youtubeVolumePercent(), 0, 100);
+            hub.setYouTubeVolumePercent(volume);
+            listTop += 38;
         }
         int listHeight = Math.max(24, y + h - listTop);
         int cy = ui.beginScroll("scroll:music:youtube", x, listTop, w, listHeight);

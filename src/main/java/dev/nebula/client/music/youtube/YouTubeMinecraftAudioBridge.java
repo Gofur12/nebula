@@ -15,6 +15,7 @@ public final class YouTubeMinecraftAudioBridge {
     private static final AtomicReference<YouTubePcmPipeline> ACTIVE_PIPELINE = new AtomicReference<>();
     private static volatile YouTubeMusicSoundInstance activeSound;
     private static boolean paused;
+    private static volatile int volumePercent = 100;
     private static final AtomicBoolean PLAYBACK_ENDED = new AtomicBoolean();
 
     private YouTubeMinecraftAudioBridge() {}
@@ -55,6 +56,8 @@ public final class YouTubeMinecraftAudioBridge {
 
     public static void pause() { synchronized (YouTubeMinecraftAudioBridge.class) { paused = true; } }
     public static void resume() { synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); } }
+    public static int volumePercent() { return volumePercent; }
+    public static void setVolumePercent(int value) { volumePercent = Math.max(0, Math.min(100, value)); }
     public static boolean isPaused() { synchronized (YouTubeMinecraftAudioBridge.class) { return paused; } }
     static boolean awaitPlayback() {
         synchronized (YouTubeMinecraftAudioBridge.class) {

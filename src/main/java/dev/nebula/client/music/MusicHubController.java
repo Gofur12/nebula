@@ -242,6 +242,8 @@ public final class MusicHubController implements AutoCloseable {
         dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.resume(); playbackClock.resume();
     }
     public boolean isYouTubePaused() { return dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.isPaused(); }
+    public int youtubeVolumePercent() { return dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.volumePercent(); }
+    public void setYouTubeVolumePercent(int value) { dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.setVolumePercent(value); }
     public CompletableFuture<dev.nebula.client.music.youtube.YouTubePcmPipeline.SessionInfo> playNextYouTube() {
         YouTubeMusicSearch.Track track = nextYouTubeQueueEntry();
         return track == null ? CompletableFuture.failedFuture(new IllegalStateException("No next track in the YouTube queue.")) : playYouTube(track);

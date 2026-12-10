@@ -44,6 +44,7 @@ public final class YouTubePcmAudioStream implements AudioStream {
                 }
                 validateFormat(next);
                 pending = next.pcm16LittleEndian();
+                applyVolume(pending, YouTubeMinecraftAudioBridge.volumePercent());
                 pendingOffset = 0;
                 if (pending.length == 0) continue;
             }
@@ -82,6 +83,19 @@ public final class YouTubePcmAudioStream implements AudioStream {
             return chunk;
         } catch (IllegalStateException failure) {
             throw new IOException("YouTube PCM pipeline is unavailable.", failure);
+        }
+    }
+
+    private static void applyVolume(byte[] pcm, int percent) {
+        if (percent >= 100) return;
+        float gain = Math.max(0, percent) / 100.0f;
+        // PCM is signed 16-bit little-endian; scale once when each chunk enters the stream.
+        for (int i = 0; i + 1 < pcm.length; i += 2) {
+            int sample = (short) ((pcm[i] & 0xFF) | (pcm[i + 1] << 8));
+            int scaled = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE,
+                    Math.round(sample * gain)));
+            pcm[i] = (byte) (scaled & 0xFF);
+            pcm[i + 1] = (byte) ((scaled >>> 8) & 0xFF);
         }
     }
 
