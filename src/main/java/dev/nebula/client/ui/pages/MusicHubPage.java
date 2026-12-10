@@ -26,7 +26,7 @@ public final class MusicHubPage {
         int cy = y + 32;
         switch (st.musicHubTab) {
             case 0 -> lyrics(ui, hub, x, cy, w, h - 32);
-            case 1 -> youtube(ui, hub, s, x, cy, w, h - 32);
+            case 1 -> youtube(ui, st, hub, s, x, cy, w, h - 32);
             case 2 -> spotify(ui, st, hub, s, x, cy, w, h - 32);
             case 3 -> styles(ui, hub, x, cy, w, h - 32);
             default -> st.musicHubTab = 0;
@@ -61,7 +61,7 @@ public final class MusicHubPage {
         ui.endScroll("scroll:music:lyrics", x, y, w, h, cy + 24);
     }
 
-    private static void youtube(Ui ui, MusicHubController hub, Snapshot s,
+    private static void youtube(Ui ui, UiState st, MusicHubController hub, Snapshot s,
                                 int x, int y, int w, int h) {
         StringBuilder q = ui.textField("music:youtube:query", x + 4, y, w - 86, 24, "Search title or artist");
         if (ui.button("music:youtube:search", x + w - 76, y, 72, 24, "Search", true) && !q.toString().isBlank())

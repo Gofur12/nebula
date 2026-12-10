@@ -2,7 +2,7 @@ package dev.nebula.client.music.youtube;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.AudioStream;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -32,7 +32,7 @@ public final class YouTubeMinecraftAudioBridge {
         return pipeline == null ? null : new YouTubePcmAudioStream(pipeline);
     }
 
-    public static boolean matches(ResourceLocation id) {
+    public static boolean matches(Identifier id) {
         return id != null && "nebula".equals(id.getNamespace())
                 && id.getPath().contains("youtube_music_stream");
     }
