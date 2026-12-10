@@ -483,6 +483,15 @@ public final class MusicHubController implements AutoCloseable {
                 invalidateLyrics();
             }
         }
+        // A decoder/network failure can happen after resolution succeeded and Minecraft has
+        // already started consuming the stream. Tear down that playback session on the client
+        // tick so the clock and lyrics do not continue advancing against silent audio.
+        if (youtubePcmPipeline.status().state() == dev.nebula.client.music.youtube.YouTubePcmPipeline.State.ERROR
+                && playbackClock.snapshot().provider() == MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
+            dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.stop();
+            playbackClock.clear();
+            invalidateLyrics();
+        }
         if (!spotifySession.connected()) {
             nextSpotifyPollNanos = 0L;
             return;

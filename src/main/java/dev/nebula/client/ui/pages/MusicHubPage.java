@@ -67,6 +67,19 @@ public final class MusicHubPage {
         if (ui.button("music:youtube:search", x + w - 76, y, 72, 24, "Search", true) && !q.toString().isBlank())
             hub.searchYouTube(q.toString());
         int listTop = y + 30;
+        var audioStatus = hub.youtubeAudioStatus();
+        if (audioStatus.state() == dev.nebula.client.music.youtube.YouTubePcmPipeline.State.ERROR) {
+            ui.text(ui.fit("Playback error: " + audioStatus.error(), w - 16),
+                    x + 7, listTop, 0xFFFF8D9B);
+            listTop += 20;
+        } else if (audioStatus.state() == dev.nebula.client.music.youtube.YouTubePcmPipeline.State.RESOLVING
+                || audioStatus.state() == dev.nebula.client.music.youtube.YouTubePcmPipeline.State.OPENING_STREAM) {
+            ui.text("Preparing YouTube audio…", x + 7, listTop, Ui.DIM);
+            listTop += 18;
+        } else if (audioStatus.state() == dev.nebula.client.music.youtube.YouTubePcmPipeline.State.DECODING) {
+            ui.text("YouTube audio: buffering / playing", x + 7, listTop, Ui.DIM);
+            listTop += 18;
+        }
         var playback = hub.playbackClock().snapshot();
         YouTubeMusicSearch.Track currentTrack = hub.youtubeQueue().current();
         if (currentTrack != null && playback.provider() == dev.nebula.client.music.MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
