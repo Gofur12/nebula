@@ -25,6 +25,7 @@ public final class KineticLyricsLayout {
         LyricsStyleSettings resolved = settings == null
                 ? LyricsStyleSettings.defaults() : settings;
         float scale = resolved.scale();
+        float transitionSpeed = resolved.transitionSpeed();
         float lineHeight = resolved.textSize() * scale * 1.32f;
         ArrayList<LineFrame> frames = new ArrayList<>(2);
 
@@ -38,7 +39,7 @@ public final class KineticLyricsLayout {
         } else if (timeline.previous() != null) {
             LyricsLine previous = timeline.previous();
             long sinceEnd = Math.max(0L, timeline.positionMs() - previous.endMs());
-            float exit = clamp01((float) sinceEnd / LINE_EXIT_MS);
+            float exit = clamp01((float) sinceEnd * transitionSpeed / LINE_EXIT_MS);
             float eased = easeOutCubic(exit);
             float alpha = (1f - eased) * resolved.opacity();
             if (alpha > 0.01f) {
@@ -55,17 +56,17 @@ public final class KineticLyricsLayout {
             LyricsLine line, long positionMs, float yOffset, float scale,
             float opacity, boolean active
     ) {
-        List<WordFrame> words = wordFrames(line, positionMs);
+        List<WordFrame> words = wordFrames(line, positionMs, transitionSpeed);
         return new LineFrame(line, yOffset, scale, clamp01(opacity), active, words);
     }
 
-    private static List<WordFrame> wordFrames(LyricsLine line, long positionMs) {
+    private static List<WordFrame> wordFrames(LyricsLine line, long positionMs, float transitionSpeed) {
         ArrayList<WordFrame> result = new ArrayList<>();
         if (line.hasWordTiming()) {
             for (int i = 0; i < line.words().size(); i++) {
                 LyricsLine.WordTiming word = line.words().get(i);
                 result.add(new WordFrame(word.text(), i,
-                        reveal(positionMs, word.startMs() - 50L)));
+                        reveal(positionMs, word.startMs() - 50L, transitionSpeed)));
             }
             return List.copyOf(result);
         }
@@ -76,13 +77,15 @@ public final class KineticLyricsLayout {
         long span = Math.max(tokens.length * 80L, line.endMs() - line.startMs());
         for (int i = 0; i < tokens.length; i++) {
             long start = line.startMs() + span * i / tokens.length;
-            result.add(new WordFrame(tokens[i], i, reveal(positionMs, start - 50L)));
+            result.add(new WordFrame(tokens[i], i, reveal(positionMs, start - 50L, transitionSpeed)));
         }
         return List.copyOf(result);
     }
 
-    private static float reveal(long positionMs, long revealAtMs) {
-        return easeOutCubic((float) (positionMs - revealAtMs) / WORD_REVEAL_MS);
+    private static float reveal(long positionMs, long revealAtMs, float transitionSpeed) {
+        float speed = Float.isFinite(transitionSpeed)
+                ? Math.max(0.1f, Math.min(4f, transitionSpeed)) : 1f;
+        return easeOutCubic((float) (positionMs - revealAtMs) * speed / WORD_REVEAL_MS);
     }
 
     private static float easeOutCubic(float value) {

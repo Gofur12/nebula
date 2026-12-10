@@ -77,7 +77,7 @@ public final class KineticLyricsHudRenderer {
                 graphics.drawString(minecraft.font, styled, Math.round(cursor), Math.round(y),
                         withAlpha(accentColor, opacity * reveal * 0.28f), false);
             }
-            graphics.drawString(minecraft.font, value, Math.round(cursor), Math.round(y),
+            graphics.drawString(minecraft.font, styled, Math.round(cursor), Math.round(y),
                     withAlpha(color, opacity * reveal), true);
             cursor += wordWidth;
         }
