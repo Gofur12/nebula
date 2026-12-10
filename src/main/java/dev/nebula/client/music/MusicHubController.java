@@ -166,13 +166,18 @@ public final class MusicHubController implements AutoCloseable {
                 new YouTubeMusicSearch.SearchResult(List.of(), "", "Music Hub is closed."));
         long generation = youtubeSearchGeneration.incrementAndGet();
         publish(old -> old.withYouTubeSearch(query, true, ""));
-        return youtubeSearch.search(query).thenApply(result -> {
+        return youtubeSearch.search(query).handle((result, failure) -> {
+            YouTubeMusicSearch.SearchResult resolved = failure == null ? result
+                    : new YouTubeMusicSearch.SearchResult(List.of(), "", safeMessage(failure));
             if (!closed && youtubeSearchGeneration.get() == generation) {
-                publish(old -> old.withYouTubeResults(result.tracks(), result.continuationToken(),
-                        false, result.error()));
-                requestArtwork(result.tracks().stream().map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
+                publish(old -> old.withYouTubeResults(resolved.tracks(), resolved.continuationToken(),
+                        false, resolved.error()));
+                if (failure == null) {
+                    requestArtwork(resolved.tracks().stream()
+                            .map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
+                }
             }
-            return result;
+            return resolved;
         });
     }
 
@@ -187,21 +192,27 @@ public final class MusicHubController implements AutoCloseable {
         String query = before.youtubeQuery();
         String token = before.youtubeContinuation();
         publish(old -> old.withYouTubeLoading(true, ""));
-        return youtubeSearch.loadMore(query, token).thenApply(page -> {
+        return youtubeSearch.loadMore(query, token).handle((page, failure) -> {
+            YouTubeMusicSearch.SearchResult resolved = failure == null ? page
+                    : new YouTubeMusicSearch.SearchResult(List.of(), "", safeMessage(failure));
             if (!closed && youtubeSearchGeneration.get() == generation) {
-                java.util.ArrayList<YouTubeMusicSearch.Track> merged =
-                        new java.util.ArrayList<>(snapshot.youtubeResults());
-                java.util.HashSet<String> known = new java.util.HashSet<>();
-                for (YouTubeMusicSearch.Track track : merged) known.add(track.videoId());
-                for (YouTubeMusicSearch.Track track : page.tracks()) {
-                    if (known.add(track.videoId())) merged.add(track);
+                if (failure == null) {
+                    java.util.ArrayList<YouTubeMusicSearch.Track> merged =
+                            new java.util.ArrayList<>(snapshot.youtubeResults());
+                    java.util.HashSet<String> known = new java.util.HashSet<>();
+                    for (YouTubeMusicSearch.Track track : merged) known.add(track.videoId());
+                    for (YouTubeMusicSearch.Track track : page.tracks()) {
+                        if (known.add(track.videoId())) merged.add(track);
+                    }
+                    publish(old -> old.withYouTubeResults(merged, page.continuationToken(),
+                            false, page.error()));
+                    requestArtwork(page.tracks().stream()
+                            .map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
+                } else {
+                    publish(old -> old.withYouTubeLoading(false, resolved.error()));
                 }
-                publish(old -> old.withYouTubeResults(merged, page.continuationToken(),
-                        false, page.error()));
-                requestArtwork(page.tracks().stream()
-                        .map(YouTubeMusicSearch.Track::thumbnailUrl).toList());
             }
-            return page;
+            return resolved;
         });
     }
 
@@ -482,14 +493,18 @@ public final class MusicHubController implements AutoCloseable {
                     SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         }
         publish(old -> old.withSpotifyResults(old.spotifyResults(), true, ""));
-        return spotify.searchTracks(query, 30).thenApply(result -> {
+        return spotify.searchTracks(query, 30).handle((result, failure) -> {
+            SpotifyApiClient.ApiResult<List<SpotifyApiClient.Track>> resolved = failure == null
+                    ? result : SpotifyApiClient.ApiResult.failure(safeMessage(failure));
             if (!closed && spotifySearchGeneration.get() == generation) {
-                List<SpotifyApiClient.Track> tracks = result.success() && result.value() != null
-                        ? result.value() : List.of();
-                publish(old -> old.withSpotifyResults(tracks, false, result.error()));
-                requestArtwork(tracks.stream().map(SpotifyApiClient.Track::coverUrl).toList());
+                List<SpotifyApiClient.Track> tracks = resolved.success() && resolved.value() != null
+                        ? resolved.value() : List.of();
+                publish(old -> old.withSpotifyResults(tracks, false, resolved.error()));
+                if (resolved.success()) {
+                    requestArtwork(tracks.stream().map(SpotifyApiClient.Track::coverUrl).toList());
+                }
             }
-            return result;
+            return resolved;
         });
     }
 
