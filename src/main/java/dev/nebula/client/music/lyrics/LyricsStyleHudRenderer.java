@@ -30,7 +30,7 @@ public final class LyricsStyleHudRenderer {
         LyricsTimeline renderTimeline = settings.animated()
                 ? hub.lyricsTimeline() : settledTimeline(hub.lyricsTimeline());
         switch (settings.style()) {
-            case KINETIC -> KineticLyricsHudRenderer.render(graphics);
+            case KINETIC -> KineticLyricsHudRenderer.render(graphics, renderTimeline);
             case COLLAGE_POP -> renderCollage(graphics, mc, renderTimeline, settings);
             case SPARKLE_DRIFT -> renderSparkle(graphics, mc, renderTimeline, settings);
             case STICKER_PULSE -> renderSticker(graphics, mc, renderTimeline, settings);
@@ -56,7 +56,7 @@ public final class LyricsStyleHudRenderer {
                 float y = word.y();
                 int color = withAlpha(word.color(), word.opacity() * s.opacity());
                 drawCentered(g, mc, word.text(), x, y, scale, color, true, s.font());
-                if (word.keyword() && s.glow() > 0f) {
+                if (s.extraEffects() && word.keyword() && s.glow() > 0f) {
                     drawCentered(g, mc, word.text(), x, y, scale * 1.025f,
                             withAlpha(s.accentColor(), word.opacity() * s.opacity()
                                     * Math.min(0.45f, s.glow() * 0.2f)), false, s.font());
@@ -126,8 +126,10 @@ public final class LyricsStyleHudRenderer {
                 int left = Math.round(word.x() - width * 0.5f);
                 int top = Math.round(word.y() - height * 0.5f);
                 g.fill(left - 3, top - 2, left + width + 3, top + height + 2, fill);
-                g.fill(left - 3, top - 2, left + width + 3, top - 1,
-                        withAlpha(s.accentColor(), word.opacity() * s.opacity()));
+                if (s.extraEffects()) {
+                    g.fill(left - 3, top - 2, left + width + 3, top - 1,
+                            withAlpha(s.accentColor(), word.opacity() * s.opacity()));
+                }
                 drawCentered(g, mc, word.text(), word.x(), word.y() - 3f,
                         Math.max(0.55f, sx), text, true, s.font());
             }
