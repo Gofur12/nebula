@@ -468,7 +468,20 @@ public final class MusicHubController implements AutoCloseable {
      * periodic and manual refreshes share one in-flight request gate.
      */
     public void tick() {
-        if (closed || !spotifySession.connected()) {
+        if (closed) return;
+        if (dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.consumePlaybackEnded()) {
+            YouTubeMusicSearch.Track next = nextYouTubeQueueEntry();
+            if (next != null) {
+                playYouTube(next).exceptionally(failure -> {
+                    publish(old -> old.withYouTubeLoading(false, safeMessage(failure)));
+                    return null;
+                });
+            } else if (playbackClock.snapshot().provider() == MusicPlaybackClock.Provider.YOUTUBE_MUSIC) {
+                playbackClock.clear();
+                invalidateLyrics();
+            }
+        }
+        if (!spotifySession.connected()) {
             nextSpotifyPollNanos = 0L;
             return;
         }

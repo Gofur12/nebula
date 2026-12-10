@@ -38,7 +38,10 @@ public final class YouTubePcmAudioStream implements AudioStream {
             if (!YouTubeMinecraftAudioBridge.awaitPlayback()) break;
             if (pendingOffset >= pending.length) {
                 YouTubePcmPipeline.PcmChunk next = takeChunk();
-                if (next == null) break;
+                if (next == null) {
+                    YouTubeMinecraftAudioBridge.markPlaybackEnded(pipeline);
+                    break;
+                }
                 validateFormat(next);
                 pending = next.pcm16LittleEndian();
                 pendingOffset = 0;
@@ -110,7 +113,6 @@ public final class YouTubePcmAudioStream implements AudioStream {
     @Override
     public void close() {
         closed = true;
-        YouTubeMinecraftAudioBridge.resume();
         pending = new byte[0];
         pendingOffset = 0;
     }

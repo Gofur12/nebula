@@ -5,6 +5,7 @@ import net.minecraft.client.sounds.AudioStream;
 import net.minecraft.resources.Identifier;
 
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Owns the one active YouTube stream handed to Minecraft's sound engine.
@@ -14,12 +15,14 @@ public final class YouTubeMinecraftAudioBridge {
     private static final AtomicReference<YouTubePcmPipeline> ACTIVE_PIPELINE = new AtomicReference<>();
     private static volatile YouTubeMusicSoundInstance activeSound;
     private static boolean paused;
+    private static final AtomicBoolean PLAYBACK_ENDED = new AtomicBoolean();
 
     private YouTubeMinecraftAudioBridge() {}
 
     public static void play(YouTubePcmPipeline pipeline) {
         if (pipeline == null) return;
         ACTIVE_PIPELINE.set(pipeline);
+        PLAYBACK_ENDED.set(false);
         synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); }
         Minecraft client = Minecraft.getInstance();
         YouTubeMusicSoundInstance previous = activeSound;
@@ -32,6 +35,17 @@ public final class YouTubeMinecraftAudioBridge {
     public static AudioStream openStream() {
         YouTubePcmPipeline pipeline = ACTIVE_PIPELINE.get();
         return pipeline == null ? null : new YouTubePcmAudioStream(pipeline);
+    }
+
+    static void markPlaybackEnded(YouTubePcmPipeline pipeline) {
+        if (pipeline != null && ACTIVE_PIPELINE.get() == pipeline
+                && pipeline.status().state() == YouTubePcmPipeline.State.FINISHED) {
+            PLAYBACK_ENDED.set(true);
+        }
+    }
+
+    public static boolean consumePlaybackEnded() {
+        return PLAYBACK_ENDED.getAndSet(false);
     }
 
     public static boolean matches(Identifier id) {
@@ -55,6 +69,7 @@ public final class YouTubeMinecraftAudioBridge {
         YouTubeMusicSoundInstance sound = activeSound;
         activeSound = null;
         ACTIVE_PIPELINE.set(null);
+        PLAYBACK_ENDED.set(false);
         synchronized (YouTubeMinecraftAudioBridge.class) { paused = false; YouTubeMinecraftAudioBridge.class.notifyAll(); }
         if (sound != null) {
             Minecraft.getInstance().execute(() -> Minecraft.getInstance().getSoundManager().stop(sound));
