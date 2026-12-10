@@ -250,7 +250,7 @@ public final class MusicHubController implements AutoCloseable {
                 dev.nebula.client.music.youtube.YouTubeMinecraftAudioBridge.play(youtubePcmPipeline);
                 playbackClock.update(MusicPlaybackClock.Provider.YOUTUBE_MUSIC, track.videoId(),
                         track.durationMs(), 0L, true);
-                requestLyricsForTrack(track.videoId(), track.title(), track.artist(), track.durationMs());
+                requestLyricsForTrack("youtube:" + track.videoId(), track.title(), track.artist(), track.durationMs());
             });
             return session;
         });
@@ -775,8 +775,9 @@ public final class MusicHubController implements AutoCloseable {
      */
     private void requestLyricsForTrack(SpotifyApiClient.Track track) {
         String trackKey = track.id() == null || track.id().isBlank()
-                ? (track.title() + "|" + track.artist()).toLowerCase(java.util.Locale.ROOT)
-                : track.id();
+                ? "spotify:" + (track.title() + "|" + track.artist() + "|" + track.durationMs())
+                        .toLowerCase(java.util.Locale.ROOT)
+                : "spotify:" + track.id();
         requestLyricsForTrack(trackKey, track.title(), track.artist(), track.durationMs());
     }
 
