@@ -50,19 +50,35 @@ public final class AirLyricsLayout {
                                boolean skyOpen, boolean showUnderground, float transitionSpeed) {
         float speed = Float.isFinite(transitionSpeed)
                 ? clamp(transitionSpeed, 0.3f, 4f) : 1f;
-        if (timeline == null || !timeline.hasLyrics() || timeline.active() == null) {
+        if (timeline == null || !timeline.hasLyrics()) {
             clear();
             return Frame.empty();
         }
+        long position = timeline.positionMs();
+        if (lastPositionMs >= 0L && position < lastPositionMs - 1500L) clear();
+
+        // A timestamp gap is not the same as lyrics becoming unavailable. Retire the
+        // previous sky chunks and let their exit animation finish instead of clearing
+        // them on the first frame between two lyric lines.
+        if (timeline.active() == null) {
+            if (lastLineKey != Long.MIN_VALUE && !lastActive.isEmpty()) {
+                exiting.clear();
+                exiting.add(new ExitingFrame(lastActive, nowMs));
+                lastActive = List.of();
+                lastLineKey = Long.MIN_VALUE;
+            }
+            lastPositionMs = position;
+            return !skyOpen && !showUnderground
+                    ? Frame.empty() : frameWithExiting(nowMs, speed, !skyOpen);
+        }
         if (!skyOpen && !showUnderground) {
             lastActive = List.of();
+            lastPositionMs = position;
             return Frame.empty();
         }
 
         LyricsLine line = timeline.active();
-        long position = timeline.positionMs();
         long lineKey = (((long) line.index()) << 32) ^ line.startMs();
-        if (lastPositionMs >= 0L && position < lastPositionMs - 1500L) clear();
         if (lastLineKey != Long.MIN_VALUE && lineKey != lastLineKey && !lastActive.isEmpty()) {
             exiting.clear();
             exiting.add(new ExitingFrame(lastActive, nowMs));
@@ -96,17 +112,30 @@ public final class AirLyricsLayout {
         }
         lastActive = List.copyOf(frames);
         ArrayList<ChunkFrame> combined = new ArrayList<>(frames);
+        combined.addAll(exitingFrames(nowMs, speed));
+        return new Frame(combined, true, !skyOpen);
+    }
+
+    private Frame frameWithExiting(long nowMs, float speed, boolean undergroundFallback) {
+        return new Frame(exitingFrames(nowMs, speed), true, undergroundFallback);
+    }
+
+    private List<ChunkFrame> exitingFrames(long nowMs, float speed) {
+        ArrayList<ChunkFrame> frames = new ArrayList<>();
         for (int i = exiting.size() - 1; i >= 0; i--) {
             ExitingFrame old = exiting.get(i);
             float fade = 1f - easeOutCubic((float) (nowMs - old.exitAtMs) * speed / EXIT_MS);
-            if (fade <= 0.005f) { exiting.remove(i); continue; }
+            if (fade <= 0.005f) {
+                exiting.remove(i);
+                continue;
+            }
             for (ChunkFrame chunk : old.chunks) {
-                combined.add(new ChunkFrame(chunk.text(), chunk.chunkIndex(), chunk.slot(),
+                frames.add(new ChunkFrame(chunk.text(), chunk.chunkIndex(), chunk.slot(),
                         chunk.yawOffsetDegrees(), chunk.pitchOffsetDegrees(), chunk.distance(),
                         chunk.scale(), chunk.opacity() * fade, chunk.startMs(), chunk.endMs()));
             }
         }
-        return new Frame(combined, true, !skyOpen);
+        return List.copyOf(frames);
     }
 
     private static List<Chunk> chunks(LyricsLine line) {
