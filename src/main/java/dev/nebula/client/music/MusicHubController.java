@@ -426,6 +426,9 @@ public final class MusicHubController implements AutoCloseable {
             if (!result.success() || !Boolean.TRUE.equals(result.value())) {
                 return CompletableFuture.completedFuture(result);
             }
+            // A poll started on the previous device must not overwrite the post-transfer
+            // playback sample. Transfer also makes Spotify the owner of the shared timeline.
+            activateSpotifyPlayback();
             return refreshSpotifyPlayback().handle((sample, failure) -> result);
         });
     }
@@ -642,7 +645,7 @@ public final class MusicHubController implements AutoCloseable {
                 return CompletableFuture.completedFuture(
                         SpotifyApiClient.ApiResult.<Boolean>failure(target.error()));
             }
-            return spotify.play(target.value().id(), track.uri()).thenCompose(result -> {
+            return spotifyCommand(() -> spotify.play(target.value().id(), track.uri())).thenCompose(result -> {
                 if (!result.success() || !Boolean.TRUE.equals(result.value())) {
                     return CompletableFuture.completedFuture(result);
                 }
@@ -662,7 +665,25 @@ public final class MusicHubController implements AutoCloseable {
             return CompletableFuture.completedFuture(
                     SpotifyApiClient.ApiResult.failure("Spotify is not connected."));
         }
-        return spotify.devices().thenApply(result -> {
+        final CompletableFuture<SpotifyApiClient.ApiResult<List<SpotifyApiClient.Device>>> request;
+        try {
+            request = spotify.devices();
+        } catch (RuntimeException failure) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure(safeMessage(failure)));
+        }
+        if (request == null) {
+            return CompletableFuture.completedFuture(
+                    SpotifyApiClient.ApiResult.failure("Spotify returned no device response."));
+        }
+        return request.handle((result, failure) -> {
+            if (failure != null) {
+                return SpotifyApiClient.ApiResult.<SpotifyApiClient.Device>failure(safeMessage(failure));
+            }
+            if (result == null) {
+                return SpotifyApiClient.ApiResult.<SpotifyApiClient.Device>failure(
+                        "Spotify returned an empty device response.");
+            }
             if (!result.success() || result.value() == null) {
                 return SpotifyApiClient.ApiResult.<SpotifyApiClient.Device>failure(
                         result.error().isBlank() ? "Could not load Spotify Connect devices." : result.error());
