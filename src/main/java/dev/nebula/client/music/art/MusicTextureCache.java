@@ -105,6 +105,11 @@ public final class MusicTextureCache {
         NativeImage decoded = null;
         try {
             byte[] bytes = data.bytes();
+            // Check dimensions from the compressed headers before NativeImage allocates its
+            // pixel buffer. The post-decode check below remains as defense in depth.
+            if (!hasSafeImageDimensions(bytes)) {
+                throw new IOException("Cover image dimensions exceed the mobile texture budget.");
+            }
             try (ByteArrayInputStream input = new ByteArrayInputStream(bytes)) {
                 decoded = NativeImage.read(input);
             }
@@ -209,6 +214,63 @@ public final class MusicTextureCache {
         }
         DOWNLOADS.close();
         DECODER.shutdownNow();
+    }
+
+    /**
+     * Reads PNG IHDR or JPEG SOF dimensions without decoding pixels. This prevents a tiny
+     * compressed image with enormous declared dimensions from allocating an oversized NativeImage.
+     */
+    private static boolean hasSafeImageDimensions(byte[] bytes) {
+        if (bytes == null || bytes.length < 24) return false;
+        // PNG: signature followed by the 13-byte IHDR chunk.
+        if ((bytes[0] & 0xff) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4e
+                && bytes[3] == 0x47 && bytes[4] == 0x0d && bytes[5] == 0x0a
+                && bytes[6] == 0x1a && bytes[7] == 0x0a) {
+            if (bytes[12] != 'I' || bytes[13] != 'H' || bytes[14] != 'D' || bytes[15] != 'R') {
+                return false;
+            }
+            long width = readUnsignedInt(bytes, 16);
+            long height = readUnsignedInt(bytes, 20);
+            return safeDimensions(width, height);
+        }
+
+        // JPEG: walk marker segments until a Start Of Frame header is found.
+        if ((bytes[0] & 0xff) != 0xff || (bytes[1] & 0xff) != 0xd8) return false;
+        int offset = 2;
+        while (offset + 1 < bytes.length) {
+            if ((bytes[offset] & 0xff) != 0xff) return false;
+            while (offset < bytes.length && (bytes[offset] & 0xff) == 0xff) offset++;
+            if (offset >= bytes.length) return false;
+            int marker = bytes[offset++] & 0xff;
+            if (marker == 0xd9 || marker == 0xda) return false;
+            if (marker == 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+            if (offset + 1 >= bytes.length) return false;
+            int segmentLength = ((bytes[offset] & 0xff) << 8) | (bytes[offset + 1] & 0xff);
+            if (segmentLength < 2 || offset + segmentLength > bytes.length) return false;
+            if ((marker >= 0xc0 && marker <= 0xc3)
+                    || (marker >= 0xc5 && marker <= 0xc7)
+                    || (marker >= 0xc9 && marker <= 0xcb)
+                    || (marker >= 0xcd && marker <= 0xcf)) {
+                if (segmentLength < 7) return false;
+                long height = ((bytes[offset + 3] & 0xff) << 8) | (bytes[offset + 4] & 0xff);
+                long width = ((bytes[offset + 5] & 0xff) << 8) | (bytes[offset + 6] & 0xff);
+                return safeDimensions(width, height);
+            }
+            offset += segmentLength;
+        }
+        return false;
+    }
+
+    private static long readUnsignedInt(byte[] bytes, int offset) {
+        return ((long) (bytes[offset] & 0xff) << 24)
+                | ((long) (bytes[offset + 1] & 0xff) << 16)
+                | ((long) (bytes[offset + 2] & 0xff) << 8)
+                | (long) (bytes[offset + 3] & 0xff);
+    }
+
+    private static boolean safeDimensions(long width, long height) {
+        return width > 0L && height > 0L && width <= MAX_IMAGE_DIMENSION
+                && height <= MAX_IMAGE_DIMENSION && width * height <= MAX_IMAGE_PIXELS;
     }
 
     private static String sha256(String value) {
