@@ -33,6 +33,7 @@ public final class WorldLyricsWorldRenderer {
     private static final AirLyricsLayout AIR_LAYOUT = new AirLyricsLayout();
     // World3D anchors are captured once per lyric line, as in LyricsZymu's SpatialLine.
     private static final Map<Long, World3DLyricsPlacement.Placement> WORLD_3D_PLACEMENTS = new HashMap<>();
+    private static String lastPlaybackTrackKey = "";
 
     private WorldLyricsWorldRenderer() {}
 
@@ -53,6 +54,20 @@ public final class WorldLyricsWorldRenderer {
             return;
         }
         var hub = dev.nebula.client.music.MusicHubController.get();
+        var playback = hub.playbackClock().snapshot();
+        String trackKey = playback.provider().name() + ":" + playback.trackKey();
+        if (!trackKey.equals(lastPlaybackTrackKey)) {
+            // Line indices and timestamps restart for every track. Clear spatial anchors
+            // as one transaction so a new song can never inherit the previous song's
+            // world position, sky chunks, or exit animation.
+            WORLD_3D_LAYOUT.clear();
+            WORLD_3D_PLACEMENTS.clear();
+            WORLD_LAYOUT.clear();
+            WorldLyricsFloatingPlacement.clear();
+            WorldLyricsWallPlacement.clear();
+            AIR_LAYOUT.clear();
+            lastPlaybackTrackKey = trackKey;
+        }
         LyricsStyleSettings settings = hub.lyricsStyle();
         if (settings == null) { AIR_LAYOUT.clear(); WORLD_3D_LAYOUT.clear(); WORLD_3D_PLACEMENTS.clear(); return; }
         LyricsTimeline timeline = hub.lyricsTimeline();
