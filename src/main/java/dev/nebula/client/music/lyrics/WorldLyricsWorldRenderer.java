@@ -449,8 +449,10 @@ public final class WorldLyricsWorldRenderer {
                                   LyricsStyleSettings settings) {
         Vec3 cameraPos = camera.position();
         boolean skyOpen = client.level.canSeeSky(client.player.blockPosition());
+        LyricsLine active = timeline.active();
+        long lineChangedAtMs = active == null ? timeline.positionMs() : active.startMs();
         AirLyricsLayout.Frame frame = AIR_LAYOUT.sample(
-                timeline, timeline.active().startMs(), timeline.positionMs(),
+                timeline, lineChangedAtMs, timeline.positionMs(),
                 client.player.getYRot(), client.player.getXRot(), skyOpen, false,
                 settings.transitionSpeed());
         if (frame.isEmpty()) return;
