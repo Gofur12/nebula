@@ -43,7 +43,7 @@ public final class LyricsStyleHudRenderer {
                                       LyricsStyleSettings s) {
         if (!s.animated() && timeline.active() == null) return;
         CollagePopLyricsLayout.Frame frame = CollagePopLyricsLayout.sample(
-                timeline, g.guiWidth(), s.scale(), 0L, false);
+                timeline, g.guiWidth(), s.scale(), 0L, false, s.transitionSpeed());
         if (frame.isEmpty()) return;
         float anchorX = anchorX(s.position(), g.guiWidth());
         float anchorY = anchorY(s.position(), g.guiHeight());
@@ -70,7 +70,7 @@ public final class LyricsStyleHudRenderer {
     private static void renderSparkle(GuiGraphics g, Minecraft mc, LyricsTimeline timeline,
                                       LyricsStyleSettings s) {
         SparkleDriftLyricsLayout.Frame frame = SparkleDriftLyricsLayout.build(
-                timeline, s.scale(), s.accentColor(), false, 0f, false);
+                timeline, s.scale(), s.accentColor(), false, 0f, false, s.transitionSpeed());
         if (frame.isEmpty()) return;
         float centerX = anchorX(s.position(), g.guiWidth())
                 + frame.slotRight() * Math.min(110f, g.guiWidth() * 0.16f);
@@ -105,7 +105,7 @@ public final class LyricsStyleHudRenderer {
                                       LyricsStyleSettings s) {
         StickerPulseLyricsLayout.Frame frame = StickerPulseLyricsLayout.build(
                 timeline, g.guiWidth(), s.scale(), 1f, 0f,
-                false, 0f, false, false);
+                false, 0f, false, false, s.transitionSpeed());
         if (frame.isEmpty()) return;
         float anchorX = anchorX(s.position(), g.guiWidth());
         float anchorY = anchorY(s.position(), g.guiHeight());
