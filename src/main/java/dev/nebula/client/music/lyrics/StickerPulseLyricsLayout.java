@@ -21,11 +21,20 @@ public final class StickerPulseLyricsLayout {
                               float scale, float opacity, float revealAgeSeconds,
                               boolean exiting, float exitAgeSeconds,
                               boolean world3d, boolean ultraPerf) {
+        return build(timeline, availableWidth, scale, opacity, revealAgeSeconds,
+                exiting, exitAgeSeconds, world3d, ultraPerf, 1f);
+    }
+
+    public static Frame build(LyricsTimeline timeline, float availableWidth,
+                              float scale, float opacity, float revealAgeSeconds,
+                              boolean exiting, float exitAgeSeconds,
+                              boolean world3d, boolean ultraPerf, float transitionSpeed) {
         if (timeline == null || timeline.active() == null) return Frame.empty();
         LyricsLine line = timeline.active();
         List<Token> tokens = tokenize(line);
         if (tokens.isEmpty()) return Frame.empty();
 
+        float speed = clamp(transitionSpeed, 0.1f, 4f);
         float baseScale = clamp(scale, 0.65f, 1.85f) * 1.32f;
         float maxWidth = world3d ? 220f : Math.max(120f, availableWidth * MAX_LINE_WIDTH_RATIO);
         float spaceWidth = 9f;
@@ -59,7 +68,7 @@ public final class StickerPulseLyricsLayout {
             }
         }
 
-        float exit = exiting ? clamp(exitAgeSeconds / EXIT_SECONDS, 0f, 1f) : 0f;
+        float exit = exiting ? clamp(exitAgeSeconds * speed / EXIT_SECONDS, 0f, 1f) : 0f;
         float exitEase = easeInOut(exit);
         float exitOpacity = clamp(opacity, 0f, 1f) * (exiting ? 1f - exitEase : 1f);
         float exitScale = exiting ? 1f - (1f - EXIT_MIN_SCALE) * exitEase : 1f;
@@ -68,7 +77,7 @@ public final class StickerPulseLyricsLayout {
         if (split < 0) {
             appendRow(frames, tokens, widths, 0, tokens.size(), totalWidth,
                     0f, fitScale, baseScale, timeline.positionMs(), revealAgeSeconds,
-                    line.index(), exitOpacity, exitScale, ultraPerf);
+                    line.index(), exitOpacity, exitScale, ultraPerf, speed);
         } else {
             float rowGap = 15f * fitScale;
             appendRow(frames, tokens, widths, 0, split, firstWidth,
@@ -99,18 +108,18 @@ public final class StickerPulseLyricsLayout {
                                   int from, int to, float rowWidth, float rowY,
                                   float fitScale, float baseScale, long positionMs,
                                   float revealAgeSeconds, int lineIndex, float opacity,
-                                  float exitScale, boolean ultraPerf) {
+                                  float exitScale, boolean ultraPerf, float transitionSpeed) {
         float cursor = -rowWidth * 0.5f * fitScale;
         for (int i = from; i < to; i++) {
             Token token = tokens.get(i);
             float wordWidth = widths[i] * fitScale;
             float revealAge = token.revealMs() <= positionMs
-                    ? Math.max(0f, (positionMs - token.revealMs()) / 1000f)
+                    ? Math.max(0f, (positionMs - token.revealMs()) * transitionSpeed / 1000f)
                     : -1f;
             if (revealAgeSeconds >= 0f && token.revealMs() <= positionMs) {
                 revealAge = Math.max(revealAge, revealAgeSeconds);
             }
-            float reveal = revealAge < 0f ? 0f : clamp(revealAge / STRETCH_SECONDS, 0f, 1f);
+            float reveal = revealAge < 0f ? 0f : clamp(revealAge * transitionSpeed / STRETCH_SECONDS, 0f, 1f);
             float scaleX = evalStretchScaleX(reveal);
             float scaleY = evalBounceScaleY(reveal);
             float revealFade = clamp(reveal / 0.24f, 0f, 1f);

@@ -28,11 +28,18 @@ public final class CollagePopLyricsLayout {
 
     public static Frame sample(LyricsTimeline timeline, float availableWidth,
                                float textScale, long exitElapsedMs, boolean exiting) {
+        return sample(timeline, availableWidth, textScale, exitElapsedMs, exiting, 1f);
+    }
+
+    public static Frame sample(LyricsTimeline timeline, float availableWidth,
+                               float textScale, long exitElapsedMs, boolean exiting,
+                               float transitionSpeed) {
         if (timeline == null || timeline.active() == null) return Frame.empty();
         LyricsLine line = timeline.active();
         List<Word> words = makeWords(line);
         if (words.isEmpty()) return Frame.empty();
 
+        float speed = clamp(transitionSpeed, 0.1f, 4f);
         int keyword = findKeyword(words);
         float scale = clamp(textScale, 0.65f, 1.65f);
         float maxWidth = Math.max(60f, Math.max(120f, availableWidth) * MAX_WIDTH_RATIO);
@@ -75,26 +82,27 @@ public final class CollagePopLyricsLayout {
                 Block block = blocks.get(blockIndex);
                 float centerX = x + block.width * 0.5f;
                 MutableWord top = placed.get(block.first);
-                addFrame(frames, top, centerX, tierHeight, line.index(), timeline.positionMs(), exitElapsedMs, exiting);
+                addFrame(frames, top, centerX, tierHeight, line.index(), timeline.positionMs(), exitElapsedMs, exiting, speed);
                 if (block.second >= 0) {
                     MutableWord bottom = placed.get(block.second);
                     addFrame(frames, bottom, centerX,
                             tierHeight + 9f * top.scale + 2.5f * scale, line.index(),
-                            timeline.positionMs(), exitElapsedMs, exiting);
+                            timeline.positionMs(), exitElapsedMs, exiting, speed);
                 }
                 x += block.width + 6f * scale;
             }
             tierHeight += 17f * scale;
         }
-        return new Frame(frames, line.index(), exiting, clamp(1f - (exiting ? exitElapsedMs / (float) EXIT_MS : 0f), 0f, 1f));
+        return new Frame(frames, line.index(), exiting, clamp(1f - (exiting ? exitElapsedMs * speed / (float) EXIT_MS : 0f), 0f, 1f));
     }
 
     private static void addFrame(List<WordFrame> out, MutableWord word, float x, float y,
-                                 int lineIndex, long position, long exitElapsed, boolean exiting) {
+                                 int lineIndex, long position, long exitElapsed, boolean exiting,
+                                 float transitionSpeed) {
         long revealAt = word.source.startMs();
-        float pop = clamp((position - revealAt) / (float) POP_IN_MS, 0f, 1f);
+        float pop = clamp((position - revealAt) * transitionSpeed / (float) POP_IN_MS, 0f, 1f);
         pop = 1f - (float) Math.pow(1f - pop, 3);
-        float exit = exiting ? clamp(exitElapsed / (float) EXIT_MS, 0f, 1f) : 0f;
+        float exit = exiting ? clamp(exitElapsed * transitionSpeed / (float) EXIT_MS, 0f, 1f) : 0f;
         float opacity = pop * (1f - exit);
         float shrink = exiting ? 1f - 0.25f * exit : 1f;
         float direction = ((lineIndex & 1) == 0 ? -1f : 1f);

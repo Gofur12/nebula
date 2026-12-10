@@ -32,10 +32,10 @@ public final class KineticLyricsLayout {
         if (timeline.hasActiveLine()) {
             if (timeline.previous() != null) {
                 frames.add(lineFrame(timeline.previous(), timeline.positionMs(),
-                        -lineHeight, 0.92f * scale, 0.86f * resolved.opacity(), false));
+                        -lineHeight, 0.92f * scale, 0.86f * resolved.opacity(), false, transitionSpeed));
             }
             frames.add(lineFrame(timeline.active(), timeline.positionMs(),
-                    0f, scale, resolved.opacity(), true));
+                    0f, scale, resolved.opacity(), true, transitionSpeed));
         } else if (timeline.previous() != null) {
             LyricsLine previous = timeline.previous();
             long sinceEnd = Math.max(0L, timeline.positionMs() - previous.endMs());
@@ -45,7 +45,7 @@ public final class KineticLyricsLayout {
             if (alpha > 0.01f) {
                 frames.add(lineFrame(previous, timeline.positionMs(),
                         -lineHeight * 0.25f * eased, scale * (1f - 0.08f * eased),
-                        alpha, false));
+                        alpha, false, transitionSpeed));
             }
         }
 
@@ -54,7 +54,7 @@ public final class KineticLyricsLayout {
 
     private static LineFrame lineFrame(
             LyricsLine line, long positionMs, float yOffset, float scale,
-            float opacity, boolean active
+            float opacity, boolean active, float transitionSpeed
     ) {
         List<WordFrame> words = wordFrames(line, positionMs, transitionSpeed);
         return new LineFrame(line, yOffset, scale, clamp01(opacity), active, words);

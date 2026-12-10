@@ -42,6 +42,18 @@ public final class SparkleDriftLyricsLayout {
             float exitElapsedSeconds,
             boolean ultraPerf
     ) {
+        return build(timeline, scale, accentColor, exiting, exitElapsedSeconds, ultraPerf, 1f);
+    }
+
+    public static Frame build(
+            LyricsTimeline timeline,
+            float scale,
+            int accentColor,
+            boolean exiting,
+            float exitElapsedSeconds,
+            boolean ultraPerf,
+            float transitionSpeed
+    ) {
         if (timeline == null || timeline.active() == null) return Frame.empty();
 
         LyricsLine line = timeline.active();
@@ -49,7 +61,8 @@ public final class SparkleDriftLyricsLayout {
         if (words.isEmpty()) return Frame.empty();
 
         float safeScale = clamp(scale, 0.5f, 2.2f);
-        float exit = exiting ? clamp(exitElapsedSeconds / EXIT_SECONDS, 0f, 1f) : 0f;
+        float speed = clamp(transitionSpeed, 0.1f, 4f);
+        float exit = exiting ? clamp(exitElapsedSeconds * speed / EXIT_SECONDS, 0f, 1f) : 0f;
         float exitOpacity = exiting ? 1f - easeInOut(exit) : 1f;
         float driftY = exiting ? 0.44f * easeOutCubic(exit) : 0f;
         int slot = Math.floorMod(line.index(), 4);
@@ -59,11 +72,12 @@ public final class SparkleDriftLyricsLayout {
         float cursorX = -line.text().codePointCount(0, line.text().length()) * 0.027f * safeScale;
         for (int i = 0; i < words.size(); i++) {
             WordTiming word = words.get(i);
-            float reveal = clamp((timeline.positionMs() - word.startMs()) / (float) REVEAL_MS, 0f, 1f);
+            float reveal = clamp((timeline.positionMs() - word.startMs()) * speed / (float) REVEAL_MS, 0f, 1f);
             float pop = easeOutCubic(reveal);
+            float effectivePosition = word.startMs() + (timeline.positionMs() - word.startMs()) * speed;
             float wordProgress = timeline.positionMs() <= word.startMs() ? 0f
-                    : timeline.positionMs() >= word.endMs() ? 1f
-                    : clamp((timeline.positionMs() - word.startMs())
+                    : effectivePosition >= word.endMs() ? 1f
+                    : clamp((float) (effectivePosition - word.startMs())
                     / (float) Math.max(1L, word.endMs() - word.startMs()), 0f, 1f);
             float wordWidth = Math.max(0.035f,
                     word.text().codePointCount(0, word.text().length()) * 0.052f) * safeScale;
@@ -82,7 +96,7 @@ public final class SparkleDriftLyricsLayout {
         ArrayList<ParticleFrame> particles = new ArrayList<>(particleLimit);
         for (int i = 0; i < words.size() && particles.size() < particleLimit; i++) {
             WordTiming word = words.get(i);
-            long ageMs = timeline.positionMs() - word.startMs();
+            long ageMs = Math.round((timeline.positionMs() - word.startMs()) * speed);
             if (ageMs < 0L || ageMs >= 860L) continue;
 
             // Source emits a small burst as each word's characters become visible.
