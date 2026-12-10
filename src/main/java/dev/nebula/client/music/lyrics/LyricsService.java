@@ -141,7 +141,8 @@ public final class LyricsService implements AutoCloseable {
                         if (artistElement.isJsonObject()) artists.append(normalize(value(artistElement.getAsJsonObject(), "name"))).append('|');
                     }
                 }
-                boolean artistMatch = wantedArtist.isEmpty() || artists.toString().replace(" ", "").contains(wantedArtist);
+                boolean artistMatch = wantedArtist.isEmpty()
+                        || matchesArtist(artists.toString(), wantedArtist);
                 long candidateDuration = longNumber(song, "duration");
                 long difference = durationMs > 0L && candidateDuration > 0L
                         ? Math.abs(candidateDuration - durationMs) : 0L;
@@ -397,6 +398,19 @@ public final class LyricsService implements AutoCloseable {
             position += step;
         }
         return new LyricsDocument(estimated, false, "LRCLIB (unsynced)", durationMs);
+    }
+
+
+    /** Matches complete normalized artist phrases, not arbitrary substrings. */
+    private static boolean matchesArtist(String candidates, String wanted) {
+        for (String candidate : candidates.split("\\|")) {
+            String normalized = candidate.trim();
+            if (normalized.isEmpty()) continue;
+            if (normalized.equals(wanted)
+                    || (" " + normalized + " ").contains(" " + wanted + " ")
+                    || (" " + wanted + " ").contains(" " + normalized + " ")) return true;
+        }
+        return false;
     }
 
     private static double similarity(String left, String right) {
