@@ -91,10 +91,10 @@ public final class AirLyricsLayout {
             return Frame.empty();
         }
 
-        int activeWord = activeWordIndex(line, timeline.positionMs());
+        int activeChunk = activeChunkIndex(chunks, timeline.positionMs());
         ArrayList<ChunkFrame> frames = new ArrayList<>();
         int count = Math.min(MAX_VISIBLE_CHUNKS, chunks.size());
-        int first = Math.max(0, Math.min(chunks.size() - count, activeChunkIndex(chunks, activeWord) - count + 1));
+        int first = Math.max(0, Math.min(chunks.size() - count, activeChunk - count + 1));
         for (int i = first; i < Math.min(chunks.size(), first + count); i++) {
             Chunk chunk = chunks.get(i);
             long revealAt = chunk.startMs();
@@ -185,17 +185,13 @@ public final class AirLyricsLayout {
         return Character.isLetterOrDigit(c) || c == '*' || c == '\'';
     }
 
-    private static int activeWordIndex(LyricsLine line, long positionMs) {
+    private static int activeChunkIndex(List<Chunk> chunks, long positionMs) {
         int found = 0;
-        for (int i = 0; i < line.words().size(); i++) {
-            if (line.words().get(i).startMs() <= positionMs) found = i;
+        for (int i = 0; i < chunks.size(); i++) {
+            if (chunks.get(i).startMs() <= positionMs) found = i;
             else break;
         }
         return found;
-    }
-
-    private static int activeChunkIndex(List<Chunk> chunks, int wordIndex) {
-        return Math.min(chunks.size() - 1, Math.max(0, wordIndex));
     }
 
     private static int stableSlot(int line, int chunk) {
