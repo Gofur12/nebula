@@ -390,7 +390,8 @@ public final class WorldLyricsWorldRenderer {
         boolean skyOpen = client.level.canSeeSky(client.player.blockPosition());
         AirLyricsLayout.Frame frame = AIR_LAYOUT.sample(
                 timeline, timeline.active().startMs(), timeline.positionMs(),
-                client.player.getYRot(), client.player.getXRot(), skyOpen, false);
+                client.player.getYRot(), client.player.getXRot(), skyOpen, false,
+                settings.transitionSpeed());
         if (frame.isEmpty()) return;
         for (AirLyricsLayout.ChunkFrame chunk : frame.chunks()) {
             double yaw = Math.toRadians(chunk.yawOffsetDegrees());

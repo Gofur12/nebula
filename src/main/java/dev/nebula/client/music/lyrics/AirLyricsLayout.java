@@ -40,6 +40,16 @@ public final class AirLyricsLayout {
     public Frame sample(LyricsTimeline timeline, long lineChangedAtMs,
                                long nowMs, float cameraYaw, float cameraPitch,
                                boolean skyOpen, boolean showUnderground) {
+        return sample(timeline, lineChangedAtMs, nowMs, cameraYaw, cameraPitch,
+                skyOpen, showUnderground, 1f);
+    }
+
+    /** Source-compatible animation speed control; higher values shorten reveal and exit. */
+    public Frame sample(LyricsTimeline timeline, long lineChangedAtMs,
+                               long nowMs, float cameraYaw, float cameraPitch,
+                               boolean skyOpen, boolean showUnderground, float transitionSpeed) {
+        float speed = Float.isFinite(transitionSpeed)
+                ? clamp(transitionSpeed, 0.3f, 4f) : 1f;
         if (timeline == null || !timeline.hasLyrics() || timeline.active() == null) {
             clear();
             return Frame.empty();
@@ -72,7 +82,7 @@ public final class AirLyricsLayout {
         for (int i = first; i < Math.min(chunks.size(), first + count); i++) {
             Chunk chunk = chunks.get(i);
             long revealAt = chunk.startMs();
-            float alpha = easeOutCubic((float) (timeline.positionMs() - revealAt) / REVEAL_MS);
+            float alpha = easeOutCubic((float) (timeline.positionMs() - revealAt) * speed / REVEAL_MS);
             if (alpha <= 0.005f) continue;
 
             int slot = stableSlot(line.index(), i);
@@ -88,7 +98,7 @@ public final class AirLyricsLayout {
         ArrayList<ChunkFrame> combined = new ArrayList<>(frames);
         for (int i = exiting.size() - 1; i >= 0; i--) {
             ExitingFrame old = exiting.get(i);
-            float fade = 1f - easeOutCubic((float) (nowMs - old.exitAtMs) / EXIT_MS);
+            float fade = 1f - easeOutCubic((float) (nowMs - old.exitAtMs) * speed / EXIT_MS);
             if (fade <= 0.005f) { exiting.remove(i); continue; }
             for (ChunkFrame chunk : old.chunks) {
                 combined.add(new ChunkFrame(chunk.text(), chunk.chunkIndex(), chunk.slot(),

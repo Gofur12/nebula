@@ -82,10 +82,10 @@ public final class StickerPulseLyricsLayout {
             float rowGap = 15f * fitScale;
             appendRow(frames, tokens, widths, 0, split, firstWidth,
                     -rowGap * 0.5f, fitScale, baseScale, timeline.positionMs(),
-                    revealAgeSeconds, line.index(), exitOpacity, exitScale, ultraPerf);
+                    revealAgeSeconds, line.index(), exitOpacity, exitScale, ultraPerf, speed);
             appendRow(frames, tokens, widths, split, tokens.size(), secondWidth,
                     rowGap * 0.5f, fitScale, baseScale, timeline.positionMs(),
-                    revealAgeSeconds, line.index(), exitOpacity, exitScale, ultraPerf);
+                    revealAgeSeconds, line.index(), exitOpacity, exitScale, ultraPerf, speed);
         }
 
         float anchorDistance = clamp(3.6f, 2.4f, 6.2f);
