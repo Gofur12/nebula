@@ -156,8 +156,7 @@ public final class MusicPlaylistStore implements AutoCloseable {
                 String id = clean(trackId, 160);
                 String trackTitle = clean(title, 180);
                 if (playlist == null || playlist.tracks.size() >= MAX_TRACKS_PER_PLAYLIST
-                        || (!source.equals("youtube") && !source.equals("spotify"))
-                        || id.isBlank() || trackTitle.isBlank()) return false;
+                        || !validTrackId(source, id) || trackTitle.isBlank()) return false;
                 for (TrackData existing : playlist.tracks) {
                     if (existing.provider.equals(source) && existing.trackId.equals(id)) return false;
                 }
@@ -230,12 +229,12 @@ public final class MusicPlaylistStore implements AutoCloseable {
             track.artist = clean(track.artist, 180);
             track.album = clean(track.album, 180);
             track.artworkUrl = safeArtwork(track.artworkUrl);
-            track.durationMs = Math.max(0L, track.durationMs);
+            track.durationMs = Math.max(0L, Math.min(track.durationMs,
+                    24L * 60L * 60L * 1000L));
         }
         Set<String> trackKeys = new HashSet<>();
         data.tracks.removeIf(track -> {
-            if ((!track.provider.equals("youtube") && !track.provider.equals("spotify"))
-                    || track.trackId.isBlank() || track.title.isBlank()) return true;
+            if (!validTrackId(track.provider, track.trackId) || track.title.isBlank()) return true;
             // Keep the first occurrence so imported legacy files cannot display duplicate rows.
             return !trackKeys.add(track.provider + ":" + track.trackId);
         });
@@ -277,6 +276,15 @@ public final class MusicPlaylistStore implements AutoCloseable {
             result.tracks.add(track);
         }
         return result;
+    }
+
+    private static boolean validTrackId(String provider, String trackId) {
+        if (provider == null || trackId == null) return false;
+        return switch (provider) {
+            case "youtube" -> trackId.matches("[A-Za-z0-9_-]{11}");
+            case "spotify" -> trackId.matches("[A-Za-z0-9]{10,64}");
+            default -> false;
+        };
     }
 
     private static String safeArtwork(String value) {
