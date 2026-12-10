@@ -11,6 +11,8 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -53,9 +55,15 @@ public final class MusicPlaylistStore implements AutoCloseable {
                         if (json.length() > 4 * 1024 * 1024) throw new IOException("Playlist file is too large.");
                         StoreData data = GSON.fromJson(json, StoreData.class);
                         if (data != null && data.playlists != null) {
+                            Set<String> playlistIds = new HashSet<>();
                             for (PlaylistData playlist : data.playlists) {
                                 if (playlist == null || playlists.size() >= MAX_PLAYLISTS) continue;
                                 normalize(playlist);
+                                // A malformed/hand-edited store must not make two playlists share
+                                // an identity: selection, rename, and delete all address by ID.
+                                while (!playlistIds.add(playlist.id)) {
+                                    playlist.id = UUID.randomUUID().toString();
+                                }
                                 playlists.add(playlist);
                             }
                         }
@@ -209,6 +217,7 @@ public final class MusicPlaylistStore implements AutoCloseable {
         if (data.id.isBlank()) data.id = UUID.randomUUID().toString();
         data.name = clean(data.name, 48);
         if (data.name.isBlank()) data.name = "Music Playlist";
+        if (data.createdAt < 0L) data.createdAt = 0L;
         if (data.tracks == null) data.tracks = new ArrayList<>();
         data.tracks.removeIf(track -> track == null || track.trackId == null || track.title == null);
         if (data.tracks.size() > MAX_TRACKS_PER_PLAYLIST) {
@@ -223,8 +232,13 @@ public final class MusicPlaylistStore implements AutoCloseable {
             track.artworkUrl = safeArtwork(track.artworkUrl);
             track.durationMs = Math.max(0L, track.durationMs);
         }
-        data.tracks.removeIf(track -> (!track.provider.equals("youtube") && !track.provider.equals("spotify"))
-                || track.trackId.isBlank() || track.title.isBlank());
+        Set<String> trackKeys = new HashSet<>();
+        data.tracks.removeIf(track -> {
+            if ((!track.provider.equals("youtube") && !track.provider.equals("spotify"))
+                    || track.trackId.isBlank() || track.title.isBlank()) return true;
+            // Keep the first occurrence so imported legacy files cannot display duplicate rows.
+            return !trackKeys.add(track.provider + '\\u0000' + track.trackId);
+        });
     }
 
     private void scheduleSave() {
@@ -278,8 +292,10 @@ public final class MusicPlaylistStore implements AutoCloseable {
 
     @Override
     public void close() {
-        closed = true;
-        io.shutdown();
+        synchronized (lock) {
+            closed = true;
+            io.shutdown();
+        }
     }
 
     public record Playlist(String id, String name, long createdAt, List<Track> tracks) { }

@@ -58,6 +58,7 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
     private String status = "disconnected";
     private String lastError = "";
     private boolean closed;
+    private boolean loginInProgress;
 
     public SpotifyOAuthSession() {
         load();
@@ -89,10 +90,33 @@ public final class SpotifyOAuthSession implements SpotifyApiClient.AccessTokenPr
                 lastError = "Set your Spotify Developer Client ID first.";
                 return CompletableFuture.completedFuture(LoginResult.failure(lastError));
             }
+            if (loginInProgress) {
+                return CompletableFuture.completedFuture(LoginResult.failure("Spotify login is already in progress."));
+            }
+            loginInProgress = true;
             status = "waiting";
             lastError = "";
         }
-        return CompletableFuture.supplyAsync(this::runLoginFlow, worker);
+        try {
+            return CompletableFuture.supplyAsync(this::runLoginFlow, worker)
+                    .whenComplete((result, failure) -> {
+                        synchronized (SpotifyOAuthSession.this) {
+                            loginInProgress = false;
+                            if (failure != null && !closed) {
+                                status = "error";
+                                lastError = message(failure instanceof Exception exception
+                                        ? exception : new IllegalStateException(failure));
+                            }
+                        }
+                    });
+        } catch (java.util.concurrent.RejectedExecutionException rejected) {
+            synchronized (this) {
+                loginInProgress = false;
+                status = "error";
+                lastError = "Spotify login worker is unavailable.";
+            }
+            return CompletableFuture.completedFuture(LoginResult.failure(lastError));
+        }
     }
 
     private LoginResult runLoginFlow() {
