@@ -137,7 +137,17 @@ public final class LyricsParser {
             if (text.isEmpty() || words.isEmpty() || isYrcCreditLine(text)) continue;
             long endMs = Math.max(startMs, safeAdd(startMs, lineDurationMs));
             if (durationMs > 0L) endMs = Math.min(endMs, durationMs);
-            lines.add(new LyricsLine(lines.size(), text, startMs, endMs, words));
+            if (endMs <= startMs) continue;
+            ArrayList<LyricsLine.WordTiming> boundedWords = new ArrayList<>(words.size());
+            for (LyricsLine.WordTiming word : words) {
+                long wordStart = Math.max(startMs, Math.min(endMs, word.startMs()));
+                long wordEnd = Math.max(wordStart, Math.min(endMs, word.endMs()));
+                if (wordEnd > wordStart) {
+                    boundedWords.add(new LyricsLine.WordTiming(word.text(), wordStart, wordEnd));
+                }
+            }
+            if (boundedWords.isEmpty()) continue;
+            lines.add(new LyricsLine(lines.size(), text, startMs, endMs, List.copyOf(boundedWords)));
         }
         return new LyricsDocument(lines, !lines.isEmpty(), source == null ? "NetEase YRC" : source, durationMs);
     }
@@ -210,8 +220,11 @@ public final class LyricsParser {
                 if (!Double.isFinite(segmentStartSeconds) || !Double.isFinite(segmentEndSeconds)
                         || segmentStartSeconds < 0.0 || segmentEndSeconds < segmentStartSeconds) continue;
 
-                long startMs = Math.max(0L, Math.round(segmentStartSeconds * 1000.0));
-                long endMs = Math.max(startMs, Math.round(segmentEndSeconds * 1000.0));
+                long parsedStartMs = secondsToMillis(segmentStartSeconds);
+                long parsedEndMs = secondsToMillis(segmentEndSeconds);
+                if (parsedStartMs < 0L || parsedEndMs < parsedStartMs) continue;
+                long startMs = parsedStartMs;
+                long endMs = Math.max(startMs, parsedEndMs);
                 if (durationMs > 0L) {
                     if (startMs >= durationMs) continue;
                     endMs = Math.min(endMs, durationMs);
@@ -231,9 +244,12 @@ public final class LyricsParser {
 
                     String content = fragment.get("c").isJsonNull() ? "" : fragment.get("c").getAsString();
                     double offsetSeconds = fragment.get("o").getAsDouble();
-                    if (!Double.isFinite(offsetSeconds)) continue;
-                    long fragmentStart = Math.max(startMs,
-                            Math.round((segmentStartSeconds + offsetSeconds) * 1000.0));
+                    if (!Double.isFinite(offsetSeconds) || offsetSeconds < 0.0) continue;
+                    double absoluteSeconds = segmentStartSeconds + offsetSeconds;
+                    if (!Double.isFinite(absoluteSeconds)) continue;
+                    long parsedFragmentStart = secondsToMillis(absoluteSeconds);
+                    if (parsedFragmentStart < startMs || parsedFragmentStart > endMs) continue;
+                    long fragmentStart = parsedFragmentStart;
 
                     if (content.isBlank()) {
                         flushRichsyncWord(wordTexts, wordStarts, pendingWord, pendingWordStart);
@@ -255,9 +271,11 @@ public final class LyricsParser {
                     long wordStart = wordStarts.get(wordIndex);
                     long nextWordStart = wordIndex + 1 < wordStarts.size()
                             ? wordStarts.get(wordIndex + 1) : endMs;
-                    long wordEnd = Math.max(wordStart + 60L, nextWordStart);
-                    words.add(new LyricsLine.WordTiming(wordTexts.get(wordIndex), wordStart,
-                            Math.min(endMs, wordEnd)));
+                    long minimumWordEnd = Math.min(endMs, safeAdd(wordStart, 60L));
+                    long wordEnd = Math.max(minimumWordEnd, Math.min(endMs, nextWordStart));
+                    if (wordEnd > wordStart) {
+                        words.add(new LyricsLine.WordTiming(wordTexts.get(wordIndex), wordStart, wordEnd));
+                    }
                 }
 
                 String text = segment.has("x") && !segment.get("x").isJsonNull()
@@ -345,6 +363,15 @@ public final class LyricsParser {
         } catch (ArithmeticException overflow) {
             return -1L;
         }
+    }
+
+    /** Converts provider seconds to milliseconds without accepting overflow or infinity. */
+    private static long secondsToMillis(double seconds) {
+        if (!Double.isFinite(seconds) || seconds < 0.0
+                || seconds > Long.MAX_VALUE / 1000.0) return -1L;
+        double millis = seconds * 1000.0;
+        if (!Double.isFinite(millis) || millis > Long.MAX_VALUE) return -1L;
+        return Math.round(millis);
     }
 
     private static long clampOffset(long offsetMs) {
