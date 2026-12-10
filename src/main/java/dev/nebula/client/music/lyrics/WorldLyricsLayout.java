@@ -2,7 +2,7 @@ package dev.nebula.client.music.lyrics;
 
 import java.util.ArrayList;
 import java.util.Iterator;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.List;
 
@@ -14,11 +14,12 @@ import java.util.List;
  */
 public final class WorldLyricsLayout {
     private static final int MAX_VISIBLE_CHUNKS = 8;
+    private static final int MAX_SHOWN_WORD_KEYS = 512;
     private static final long SEEK_RESET_MS = 1500L;
     private static final long EXIT_MS = 650L;
 
     private final ArrayList<PlacedChunk> visible = new ArrayList<>(MAX_VISIBLE_CHUNKS);
-    private final Set<Long> shownWords = new HashSet<>();
+    private final Set<Long> shownWords = new LinkedHashSet<>();
     private int lastLine = Integer.MIN_VALUE;
     private long lastStart = -1L;
     private long lastPosition = -1L;
@@ -93,8 +94,11 @@ public final class WorldLyricsLayout {
         List<LyricsLine.WordTiming> words = line.words();
         if (words.isEmpty()) {
             long key = ((long) line.index() << 32) ^ line.startMs();
-            if (shownWords.add(key)) add(line.text(), line.startMs(), line.endMs(), 0,
-                    line.index(), line.startMs(), yaw, pitch);
+            if (shownWords.add(key)) {
+                add(line.text(), line.startMs(), line.endMs(), 0,
+                        line.index(), line.startMs(), yaw, pitch);
+                trimShownWordKeys();
+            }
             return;
         }
         for (int i = 0; i < words.size(); i++) {
@@ -105,6 +109,16 @@ public final class WorldLyricsLayout {
             String text = word.text().trim();
             if (!text.isEmpty()) add(text, word.startMs(), word.endMs(), i,
                     line.index(), line.startMs(), yaw, pitch);
+            trimShownWordKeys();
+        }
+    }
+
+    private void trimShownWordKeys() {
+        while (shownWords.size() > MAX_SHOWN_WORD_KEYS) {
+            var oldest = shownWords.iterator();
+            if (!oldest.hasNext()) return;
+            oldest.next();
+            oldest.remove();
         }
     }
 
