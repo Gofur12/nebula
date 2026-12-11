@@ -84,11 +84,33 @@ tasks.register('spotifyModelsContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyModelsContractTest'
 }
 
+
+tasks.register('compileSpotifyAuthContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the dependency-free Spotify auth state contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyAuthStateContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyAuthContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyAuthContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs dependency-free contract checks for Spotify auth state.'
+    dependsOn tasks.named('compileSpotifyAuthContract')
+    classpath = files(tasks.named('compileSpotifyAuthContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyAuthStateContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
     dependsOn tasks.named('httpTransportContractTest')
     dependsOn tasks.named('spotifyModelsContractTest')
+    dependsOn tasks.named('spotifyAuthContractTest')
 }
 
 java {
