@@ -382,6 +382,27 @@ tasks.register('spotifyOAuthCoordinatorContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyOAuthCoordinatorContractTest'
 }
 
+tasks.register('compileAndroidSpotifyBrowserLauncherContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the Android Spotify browser launcher adapter and desktop contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthCoordinator.java',
+            'src/main/java/dev/nebula/client/music/spotify/AndroidSpotifyBrowserLauncher.java',
+            'src/test/java/dev/nebula/client/music/spotify/AndroidSpotifyBrowserLauncherContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/androidSpotifyBrowserLauncherContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('androidSpotifyBrowserLauncherContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks Spotify Android VIEW intent creation, context use and URL allowlisting.'
+    dependsOn tasks.named('compileAndroidSpotifyBrowserLauncherContract')
+    classpath = files(tasks.named('compileAndroidSpotifyBrowserLauncherContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.AndroidSpotifyBrowserLauncherContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -400,6 +421,7 @@ tasks.named('check') {
     dependsOn tasks.named('androidKeystoreSpotifyContractTest')
     dependsOn tasks.named('spotifyLoopbackCallbackContractTest')
     dependsOn tasks.named('spotifyOAuthCoordinatorContractTest')
+    dependsOn tasks.named('androidSpotifyBrowserLauncherContractTest')
 }
 
 // Contract harnesses are executable Java mains wired into `check` above; they are
