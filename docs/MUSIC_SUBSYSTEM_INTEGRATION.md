@@ -279,3 +279,23 @@ onto the authenticated `SpotifyApiClient` boundary:
 - A dedicated Java 21 contract harness checks encrypted persistence, reload,
   wrong-key rejection, tamper rejection, missing-file behavior, key-provider
   failure, and clearing.
+
+
+## Android Spotify browser adapter
+
+- `AndroidSpotifyBrowserLauncher` now implements the coordinator's injected
+  browser-launch contract without compile-time Android SDK dependencies.
+- The host must supply an Android `Context`; the adapter creates an
+  `ACTION_VIEW` intent, adds `FLAG_ACTIVITY_NEW_TASK`, and invokes
+  `startActivity` through a narrow reflective bridge.
+- The destination is allowlisted to the exact HTTPS Spotify authorization
+  host and path. Invalid schemes, hosts, user-info, fragments, or missing
+  query strings are rejected before Android intent creation.
+- A desktop contract harness exercises URL allowlisting, injected-context use,
+  intent flagging, and launch behavior. It is attached to Gradle `check` and
+  GitHub Actions.
+- This is a host-injected adapter, not automatic Android Activity discovery.
+  Nebula's current Fabric initializer does not expose a verified Zalith
+  Activity/context contract, so this class is intentionally not wired into
+  `NebulaClient` yet. Device-level browser launch and OAuth redirect behavior
+  still require Android/Zalith testing.
