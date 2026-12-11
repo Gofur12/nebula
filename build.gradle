@@ -581,9 +581,31 @@ tasks.register('localMusicCatalogMapperContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.LocalMusicCatalogMapperContractTest'
 }
 
+tasks.register('compileCatalogSnapshotContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the immutable provider catalog snapshot contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSnapshot.java',
+            'src/test/java/dev/nebula/client/music/model/CatalogSnapshotContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/catalogSnapshotContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('catalogSnapshotContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks immutable ordered copies of provider-owned catalog lists.'
+    dependsOn tasks.named('compileCatalogSnapshotContract')
+    classpath = files(tasks.named('compileCatalogSnapshotContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.CatalogSnapshotContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
+    dependsOn tasks.named('catalogSnapshotContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
     dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
     dependsOn tasks.named('localMusicCatalogMapperContractTest')
