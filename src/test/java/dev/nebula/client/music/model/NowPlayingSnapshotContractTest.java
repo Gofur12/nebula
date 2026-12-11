@@ -35,6 +35,13 @@ public final class NowPlayingSnapshotContractTest {
         check(snapshot.lines.get(0).wordTimes()[0] == 100L,
                 "word timing accessor returns a defensive copy");
 
+        LyricTiming timing = LyricTiming.of(snapshot.lines);
+        long[][] derivedStarts = timing.wordStarts();
+        long originalStart = derivedStarts[0][0];
+        derivedStarts[0][0] = originalStart + 10_000L;
+        check(timing.wordStarts()[0][0] == originalStart,
+                "derived word timing accessor returns a deep copy");
+
         try {
             snapshot.lines.add(new NowPlaying.Line(2_000L, "extra", new String[0]));
             throw new AssertionError("snapshot line list must be unmodifiable");
