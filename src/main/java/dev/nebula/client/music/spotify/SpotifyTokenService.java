@@ -78,6 +78,24 @@ public final class SpotifyTokenService {
         return applyTokenResponse(response.body(), nowMillis, false);
     }
 
+    /** Validates a loopback callback and exchanges its code with this session's PKCE verifier. */
+    public synchronized Result exchangeCallback(
+            String callbackUrl,
+            SpotifyOAuthFlow.Session session,
+            String clientId,
+            long nowMillis) throws Exception {
+        SpotifyOAuthFlow.CallbackResult callback =
+                new SpotifyOAuthFlow().acceptCallback(callbackUrl, session);
+        if (callback.status() == SpotifyOAuthFlow.CallbackStatus.INVALID) {
+            return new Result(Status.INVALID_CALLBACK, 0, null);
+        }
+        if (callback.status() == SpotifyOAuthFlow.CallbackStatus.DENIED) {
+            return new Result(Status.AUTHORIZATION_DENIED, 0, null);
+        }
+        return exchangeAuthorizationCode(
+                callback.code(), session.verifier(), SpotifyOAuthFlow.REDIRECT_URI, clientId, nowMillis);
+    }
+
     /** Refreshes an expired access token, retaining an omitted refresh token. */
     public synchronized Result refresh(String clientId, long nowMillis) throws Exception {
         SpotifyAuthState current = credentialStore.load();
@@ -133,7 +151,9 @@ public final class SpotifyTokenService {
         NOT_AUTHENTICATED,
         EXPIRED,
         HTTP_ERROR,
-        INVALID_RESPONSE
+        INVALID_RESPONSE,
+        INVALID_CALLBACK,
+        AUTHORIZATION_DENIED
     }
 
     public record Result(Status status, int httpStatus, String accessToken) {
