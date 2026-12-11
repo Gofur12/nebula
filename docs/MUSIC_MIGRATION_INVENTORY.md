@@ -195,3 +195,12 @@ Lyrics and Style Lyrics behavior protected.
   registration.
 - No second music menu/page tree; future UI belongs inside Nebula navigation.
 - Do not claim a build or Android runtime test passed until actually run.
+
+## 8. Spotify authentication migration audit
+
+- Source `SpotifyWeb` keeps the access token in memory and stores the refresh token plus client ID in `config/lyricszymu/spotify.json`.
+- Source token responses apply a 60-second early-expiry margin and retain the previous refresh token when a successful response omits the `refresh_token` field.
+- Source disconnect clears token state and persists the cleared refresh token.
+- Destination `NebulaConfig` is stored in `config/nebulaclient.json` and is used for profile/config operations. Refresh tokens must not be added to this general config or profile snapshots.
+- The destination has no dedicated Spotify credential store yet. Do not migrate the source plaintext token file automatically until storage ownership, file permissions, logout deletion, and migration/rollback behavior are defined.
+- `SpotifyAuthState` is an in-memory, non-serializing model preserving the source expiry margin and refresh-token rotation semantics. It is not yet connected to OAuth or provider calls.
