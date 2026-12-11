@@ -789,3 +789,22 @@ isolation, immutable output, inline completion, and null dependency rejection.
 It is wired into Gradle `check`. This is a generic callback adapter seam, not
 a live NativeMusicHub connection; typed source models and platform dependencies
 remain gated by the previously documented compatibility audit.
+
+
+## Spotify catalog collection snapshot
+
+`SpotifyCatalogMapper.snapshot(...)` now converts an ordered collection of decoded
+`SpotifyModels.Item` entries into an immutable Nebula `List<CatalogItem>`.
+The operation reuses the same single-item mapper and `CatalogSnapshot`
+copy boundary as other providers. It preserves provider iteration order,
+does not retain the mutable provider collection, and rejects null collections
+or null mapped entries.
+
+This is a data-boundary integration step only. It does not issue Spotify
+requests, decode HTTP responses, schedule work, publish UI state, or claim
+that Spotify is live-connected to the source Lyrics Zymu feature. Callers
+must perform network work off the client/render thread, inspect the API
+result status before decoding, and publish the returned snapshot through
+the client-thread lifecycle boundary. The eight feature checklist remains
+0/8 live-connected until the source feature behavior is actually connected
+and runtime-tested.
