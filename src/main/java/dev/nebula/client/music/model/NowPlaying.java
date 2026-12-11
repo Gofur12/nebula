@@ -130,6 +130,9 @@ public final class NowPlaying {
         public Line {
             text = text == null ? "" : text;
             words = words == null ? new String[0] : words.clone();
+            for (int i = 0; i < words.length; i++) {
+                words[i] = words[i] == null ? "" : words[i];
+            }
             wordTimes = wordTimes == null ? null : wordTimes.clone();
         }
 
