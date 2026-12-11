@@ -76,6 +76,8 @@ public final class SpotifyOAuthCoordinatorContractTest {
     }
 
     private static final class Fixture {
+        URI opened;
+        int requests;
         final CompletableFuture<SpotifyOAuthFlow.CallbackResult> callback = new CompletableFuture<>();
         final FakeListener listener = new FakeListener(callback);
         final SpotifyTokenService tokens = new SpotifyTokenService(
@@ -84,8 +86,6 @@ public final class SpotifyOAuthCoordinatorContractTest {
                 body -> new SpotifyTokenService.TokenResponse("access", "refresh", true, 3600));
         final SpotifyOAuthCoordinator coordinator = new SpotifyOAuthCoordinator(
                 new SpotifyOAuthFlow(), tokens, uri -> opened = uri, session -> listener, "client", () -> 1000L);
-        URI opened;
-        int requests;
     }
 
     private static final class FakeListener implements SpotifyOAuthCoordinator.CallbackListener {
