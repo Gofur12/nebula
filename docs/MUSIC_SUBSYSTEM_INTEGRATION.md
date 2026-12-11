@@ -191,3 +191,27 @@ onto the authenticated `SpotifyApiClient` boundary:
   requests, poll Spotify, mutate the UI, or register Fabric callbacks; the
   Spotify UI and runtime remain unconnected pending the storage and OAuth
   callback integration decisions.
+
+
+## Spotify OAuth PKCE and callback boundary
+
+- `SpotifyOAuthFlow` creates a fresh high-entropy PKCE verifier and OAuth
+  state for each authorization attempt, derives the S256 challenge, and builds
+  the Spotify authorization URL with the same loopback redirect and scopes as
+  the source provider.
+- Callback validation accepts only the exact HTTP loopback origin
+  `127.0.0.1:8789` and `/callback` path. It requires a matching state,
+  rejects duplicate query parameters, fragments, user-info, unexpected
+  schemes/hosts/ports/paths, and distinguishes provider denial from a valid
+  authorization code.
+- The verifier remains in the returned in-memory session and is never
+  embedded in the callback URL. The validated code and verifier can be passed
+  to `SpotifyTokenService.exchangeAuthorizationCode` by the eventual runtime
+  adapter.
+- This batch deliberately does not bind a socket, launch a browser, read the
+  clipboard, or add a Fabric callback. Those actions must be owned by one
+  Nebula runtime component and need Android/Zalith validation before enabling
+  the flow in the UI.
+- Fixture checks cover S256 derivation, query encoding, accepted callbacks,
+  state mismatch, duplicate parameters, malformed origins, denial, and blank
+  client IDs. The Java 21 contract task is attached to `check` and CI.
