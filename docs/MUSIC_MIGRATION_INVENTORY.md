@@ -157,11 +157,15 @@ class names, so they must not be fabricated:
   no references in either existing Nebula layout or page implementations.
   Reconcile those state fields only alongside the real Spotify UI/provider
   migration; do not invent an API facade just to satisfy compilation.
-- `MusicArtworkRef` does not exist in the source tree, and the destination's
-  `Ui.musicArtwork(...)` helper has no call in the existing portrait/landscape
-  layouts or page implementations. Artwork loading/texture ownership should
-  be designed as part of the actual player UI integration, not represented by
-  a placeholder resource class.
+- `MusicArtworkRef` does not exist in the source tree. The destination's
+  artwork helper was also unused by every existing layout/page, so that dead
+  helper and its import were removed rather than introducing a fake texture
+  object. Artwork loading and texture ownership remain part of the real player
+  UI integration and must be added with its actual call sites.
+- The unused Spotify device/playlist/track fields were removed from `UiState`;
+  repository-wide reference search found no consumers. The real provider model
+  remains `SpotifyWeb.Device` and `SpotifyWeb.Item`, to be connected when the
+  Spotify UI is migrated. No provider behavior or user-facing screen changed.
 - `LyricsStyleHudRenderer` does not exist in the source tree. Style rendering
   is implemented across `render/Hud.java`, `WorldLyrics.java`,
   `KineticLyrics.java`, and their supporting render classes. `Hud` owns frame
