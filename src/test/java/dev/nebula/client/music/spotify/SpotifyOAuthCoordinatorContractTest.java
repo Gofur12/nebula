@@ -11,6 +11,7 @@ public final class SpotifyOAuthCoordinatorContractTest {
         preservesDenialWithoutTokenRequest();
         rejectsConcurrentAuthorization();
         closesListenerWhenBrowserLaunchFails();
+        closesListenerWhenCallbackFails();
         rejectsBrokenCallbackListenerFactories();
         System.out.println("Spotify OAuth coordinator contract checks passed.");
     }
@@ -54,6 +55,16 @@ public final class SpotifyOAuthCoordinatorContractTest {
         check(broken.authorize().isCompletedExceptionally(), "browser launch failure should propagate");
         check(f.listener.closed, "listener must close when browser launch fails");
         check(!broken.isActive(), "failed launch should release the active guard");
+    }
+
+    private static void closesListenerWhenCallbackFails() {
+        Fixture f = new Fixture();
+        CompletableFuture<SpotifyTokenService.Result> result = f.coordinator.authorize();
+        f.callback.completeExceptionally(new IllegalStateException("callback listener failed"));
+        check(result.isCompletedExceptionally(), "callback listener failure should propagate");
+        check(f.listener.closed, "listener must close after callback failure");
+        check(!f.coordinator.isActive(), "callback failure should release the active guard");
+        check(f.requests == 0, "callback failure must not exchange a token");
     }
 
     private static void rejectsBrokenCallbackListenerFactories() {
