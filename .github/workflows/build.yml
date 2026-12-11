@@ -82,6 +82,9 @@ jobs:
       - name: Run Android Keystore adapter contract tests
         run: ./gradlew --no-daemon androidKeystoreSpotifyContractTest --stacktrace
 
+      - name: Run Spotify loopback callback contract tests
+        run: ./gradlew --no-daemon spotifyLoopbackCallbackContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
