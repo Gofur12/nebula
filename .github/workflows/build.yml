@@ -64,6 +64,9 @@ jobs:
       - name: Run isolated Spotify Web API contract tests
         run: ./gradlew --no-daemon spotifyWebApiContractTest --stacktrace
 
+      - name: Run Spotify response decoder contract tests
+        run: ./gradlew --no-daemon spotifyResponseDecoderContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
