@@ -294,6 +294,26 @@ tasks.register('encryptedSpotifyCredentialStoreContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.EncryptedFileSpotifyCredentialStoreContractTest'
 }
 
+tasks.register('compileMusicSubsystemContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the isolated Nebula music subsystem lifecycle contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/MusicSubsystem.java',
+            'src/test/java/dev/nebula/client/music/MusicSubsystemContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/musicSubsystemContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('musicSubsystemContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs lifecycle idempotency and failure-cleanup checks for the music subsystem.'
+    dependsOn tasks.named('compileMusicSubsystemContract')
+    classpath = files(tasks.named('compileMusicSubsystemContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.MusicSubsystemContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
