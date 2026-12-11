@@ -97,7 +97,21 @@ no concrete backend and is not wired into `NebulaClient`.
 6. **Validation:** Java 21 source compilation, target mappings, desktop runtime,
    Android/Zalith, Mobile GLUES, and regression tests for all retained features.
 
-## 5. Guardrails
+## 5. Migration progress
+
+- [x] Portable `Track` model copied into
+  `dev.nebula.client.music.model.Track`. It retains the source
+  constructor overloads, normalized metadata, playback clock sampling,
+  `keepClock`, `at`, stable key generation and empty-track check.
+  It has no Minecraft/Fabric/UI/audio imports, so no intermediary mapping
+  conversion was needed. This is an isolated model migration only; existing
+  feature code is not wired to it yet and remains unchanged.
+- [ ] Migrate lyric data/timing model after separating Minecraft locale access
+  from pure lyric calculations.
+- [ ] Migrate shared HTTP helper after locating and auditing its exact source
+  implementation and redirect/timeout behavior.
+
+## 6. Guardrails
 
 - Do not alter completed Lyrics or Style Lyrics behavior during backend
   migration.
