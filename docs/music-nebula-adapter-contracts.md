@@ -245,3 +245,30 @@ Conclusion after binary inspection:
   with no UI registration, client initializer, or source mixins. This would
   change build packaging only, not the eight locked feature implementations,
   and should be separately approved before editing the Lyrics-nebula repo.
+
+
+### Selective media-package dependency closure
+
+A `jdeps -verbose:class` pass against the downloaded JAR shows that even the
+apparently reusable `Dev.lyricszymu.media` package is not a self-contained
+library:
+
+- `NativeMusicHub` depends on `ConfigManager`, `Lyrics`,
+  `LyricsFetcher`, Gson, FabricLoader, and intermediary
+  `net.minecraft.class_156` (Minecraft utility/platform API).
+- `PlaylistManager` depends on Gson, FabricLoader, and the same source
+  config boundary.
+- `NativeAudioPlayer` depends on shaded JLayer/JAAD classes plus LWJGL
+  OpenAL/STB/system APIs. OpenAL context ownership must be audited before
+  player methods can be called from Nebula.
+- Other classes in the media package include Windows/SMTC, mobile bridge,
+  and cosmetic synchronization implementations; these must not be pulled in
+  accidentally just because the package directory is copied.
+- The selected media classes also refer to the source Lyrics classes, so the
+  exact dependency closure must be derived at class level, not by copying the
+  entire `media/` folder.
+
+This rules out a safe "copy the media package" shortcut. The packaging task
+must define an explicit allowlist and remap intermediary Minecraft references
+to the mappings used by Nebula, while resolving or adapting source config,
+lyrics, and platform boundaries without changing the locked feature behavior.
