@@ -80,7 +80,7 @@ public final class LoopbackSpotifyOAuthCallbackServer implements AutoCloseable {
             while ((header = input.readLine()) != null && !header.isEmpty()) {
                 if (++headers > MAX_HEADERS || header.length() > MAX_HEADER_LINE) {
                     respond(socket, 431, "Callback headers are too large.");
-                    result.complete(SpotifyOAuthFlow.invalidCallback());
+                    result.complete(new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.INVALID, "", ""));
                     return;
                 }
             }
@@ -88,13 +88,13 @@ public final class LoopbackSpotifyOAuthCallbackServer implements AutoCloseable {
             if (parts.length != 3 || !"GET".equals(parts[0])
                     || !parts[2].startsWith("HTTP/1.")) {
                 respond(socket, 405, "Only GET callbacks are accepted.");
-                result.complete(SpotifyOAuthFlow.invalidCallback());
+                result.complete(new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.INVALID, "", ""));
                 return;
             }
             String target = parts[1];
             if (!target.startsWith("/callback?") || target.indexOf('#') >= 0) {
                 respond(socket, 400, "Invalid callback path.");
-                result.complete(SpotifyOAuthFlow.invalidCallback());
+                result.complete(new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.INVALID, "", ""));
                 return;
             }
             String callback = "http://127.0.0.1:8789" + target;
