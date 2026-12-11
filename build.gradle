@@ -295,6 +295,26 @@ tasks.register('encryptedSpotifyCredentialStoreContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.EncryptedFileSpotifyCredentialStoreContractTest'
 }
 
+tasks.register('compileClientThreadDispatcherContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the host-injected client-thread callback dispatcher contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/ClientThreadDispatcher.java',
+            'src/test/java/dev/nebula/client/music/ClientThreadDispatcherContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/clientThreadDispatcherContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('clientThreadDispatcherContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs inline, queued, exactly-once and rejection checks for client-thread callbacks.'
+    dependsOn tasks.named('compileClientThreadDispatcherContract')
+    classpath = files(tasks.named('compileClientThreadDispatcherContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.ClientThreadDispatcherContractTest'
+}
+
 tasks.register('compileMusicSubsystemContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the isolated Nebula music subsystem lifecycle contract.'
