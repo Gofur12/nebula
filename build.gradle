@@ -712,6 +712,53 @@ tasks.register('playlistSnapshotContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.PlaylistSnapshotContractTest'
 }
 
+tasks.register('compileQueueSnapshotBridgeContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the client-thread source queue snapshot bridge contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/ClientThreadDispatcher.java',
+            'src/main/java/dev/nebula/client/music/QueueSnapshotBridge.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSnapshot.java',
+            'src/main/java/dev/nebula/client/music/model/QueueSnapshot.java',
+            'src/test/java/dev/nebula/client/music/QueueSnapshotBridgeContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/queueSnapshotBridgeContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('queueSnapshotBridgeContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks atomic client-thread sampling and immutable queue publication.'
+    dependsOn tasks.named('compileQueueSnapshotBridgeContract')
+    classpath = files(tasks.named('compileQueueSnapshotBridgeContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.QueueSnapshotBridgeContractTest'
+}
+
+tasks.register('compilePlaylistSnapshotBridgeContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the client-thread source playlist snapshot bridge contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/ClientThreadDispatcher.java',
+            'src/main/java/dev/nebula/client/music/PlaylistSnapshotBridge.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/PlaylistSnapshot.java',
+            'src/test/java/dev/nebula/client/music/PlaylistSnapshotBridgeContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/playlistSnapshotBridgeContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('playlistSnapshotBridgeContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks client-thread playlist reads and immutable snapshot publication.'
+    dependsOn tasks.named('compilePlaylistSnapshotBridgeContract')
+    classpath = files(tasks.named('compilePlaylistSnapshotBridgeContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.PlaylistSnapshotBridgeContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('lyricsSnapshotMapperContractTest')
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
@@ -719,6 +766,8 @@ tasks.named('check') {
     dependsOn tasks.named('catalogSnapshotContractTest')
     dependsOn tasks.named('queueSnapshotContractTest')
     dependsOn tasks.named('playlistSnapshotContractTest')
+    dependsOn tasks.named('queueSnapshotBridgeContractTest')
+    dependsOn tasks.named('playlistSnapshotBridgeContractTest')
     dependsOn tasks.named('catalogRefreshBridgeContractTest')
     dependsOn tasks.named('spotifyNowPlayingMapperContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
