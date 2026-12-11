@@ -40,11 +40,26 @@ tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
 }
 
+// Compile only the transport and its JDK-only contract harness. This keeps the
+// transport suite runnable even while unrelated Minecraft integration sources
+// are still being migrated and the main source set is not yet compilable.
+tasks.register('compileHttpTransportContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the isolated music HTTP transport contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/net/HttpTransport.java',
+            'src/test/java/dev/nebula/client/music/net/HttpTransportContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/httpTransportContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
 tasks.register('httpTransportContractTest', JavaExec) {
     group = 'verification'
     description = 'Runs dependency-free local-server contract tests for the music HTTP transport.'
-    dependsOn testClasses
-    classpath = sourceSets.test.runtimeClasspath
+    dependsOn tasks.named('compileHttpTransportContract')
+    classpath = files(tasks.named('compileHttpTransportContract').flatMap { it.destinationDirectory })
     mainClass = 'dev.nebula.client.music.net.HttpTransportContractTest'
 }
 
