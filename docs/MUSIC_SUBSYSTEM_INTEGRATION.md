@@ -661,7 +661,10 @@ until a small source-owned interface/value bridge or a verified remapped
 artifact is available. Do not solve this by copying the source class,
 including its mutable playback fields, or importing the standalone source
 mod JAR.
-\n## Local music catalog mapper boundary\n\nAdded `LocalMusicCatalogMapper` for the source local-library scanner's\nmetadata shape. The inspected scanner emits IDs prefixed with `loc-`,\nplatform `Musik HP`, a title and artist parsed from the filename, the\nparent-folder label as album context, zero duration until decoded, and a\nlocal filesystem path owned by `NativeTrack`.\n\nThe mapper copies only ID, title, artist, album label, known duration, and\noptional artwork into `CatalogItem`. It deliberately has no `Path`,\n`localPath`, `streamUrl`, or playback-URI parameter; local playback\nresolution remains inside the source playback owner. No local library\nscan, file permission, playback, or source feature behavior was changed.\n\nA Java 21 contract harness checks source identity, metadata composition,\nempty/negative values, and the absence of local playback locators from the\ncatalog boundary. `localMusicCatalogMapperContractTest` is included in\nGradle `check`.\n
+
+## Local music catalog mapper boundary
+
+Added `LocalMusicCatalogMapper` for the source local-library scanner's\nmetadata shape. The inspected scanner emits IDs prefixed with `loc-`,\nplatform `Musik HP`, a title and artist parsed from the filename, the\nparent-folder label as album context, zero duration until decoded, and a\nlocal filesystem path owned by `NativeTrack`.\n\nThe mapper copies only ID, title, artist, album label, known duration, and\noptional artwork into `CatalogItem`. It deliberately has no `Path`,\n`localPath`, `streamUrl`, or playback-URI parameter; local playback\nresolution remains inside the source playback owner. No local library\nscan, file permission, playback, or source feature behavior was changed.\n\nA Java 21 contract harness checks source identity, metadata composition,\nempty/negative values, and the absence of local playback locators from the\ncatalog boundary. `localMusicCatalogMapperContractTest` is included in\nGradle `check`.\n
 
 ## Immutable now-playing snapshot boundary
 
