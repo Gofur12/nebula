@@ -558,6 +558,28 @@ tasks.register('youtubeMusicCatalogMapperContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.YouTubeMusicCatalogMapperContractTest'
 }
 
+tasks.register('compileLyricsSnapshotMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the source-neutral lyric line and word timing snapshot mapper contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/main/java/dev/nebula/client/music/model/LyricTiming.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsSnapshotMapper.java',
+            'src/test/java/dev/nebula/client/music/model/LyricsSnapshotMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsSnapshotMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsSnapshotMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks immutable copies of source lyric text and word-start timing.'
+    dependsOn tasks.named('compileLyricsSnapshotMapperContract')
+    classpath = files(tasks.named('compileLyricsSnapshotMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LyricsSnapshotMapperContractTest'
+}
+
 tasks.register('compileNowPlayingSnapshotContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the immutable now-playing snapshot contract harness.'
@@ -649,6 +671,7 @@ tasks.register('catalogRefreshBridgeContractTest', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('lyricsSnapshotMapperContractTest')
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('catalogSnapshotContractTest')
