@@ -76,6 +76,9 @@ jobs:
       - name: Run encrypted Spotify credential-store contract tests
         run: ./gradlew --no-daemon encryptedSpotifyCredentialStoreContractTest --stacktrace
 
+      - name: Run music subsystem lifecycle contract tests
+        run: ./gradlew --no-daemon musicSubsystemContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
