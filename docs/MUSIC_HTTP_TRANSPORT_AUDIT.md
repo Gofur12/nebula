@@ -1,0 +1,73 @@
+# Music HTTP Transport Caller Audit
+
+Target: `Gofur12/nebula` / `combat-migration-next`
+Reference: `Gofur12/Lyrics-nebula` / `main`
+
+This audit compares the source HTTP call paths with the isolated
+`dev.nebula.client.music.net.HttpTransport` scaffold. It is a compatibility
+review only: no source caller is rewired in this batch.
+
+## Caller matrix
+
+| Source caller | Current transport path | Observed requirements | Migration decision |
+| --- | --- | --- | --- |
+| `lyrics/LyricsFetcher.java` | Shared `Dev.lyricszymu.util.Http.get` | UTF-8 text, per-thread absolute deadline (6.5 s search window), per-request timeout capped at 8 s, provider-specific headers, non-2xx status/body inspection | Candidate for the shared transport after deadline, status, redirect and header behavior is matched. Do not wire yet. |
+| `media/SpotifyWeb.java` standard API calls | Shared `Http.get` and `Http.send` | Bearer authorization, form-urlencoded token exchange, UTF-8 response, status/body inspection | Candidate after secure redirect handling and request content-type behavior are verified. |
+| `media/SpotifyWeb.java` `sendJson` | Dedicated Java `HttpClient` | JSON body, Bearer authorization, JSON content type, 8 s request timeout, 5 s connect timeout, HTTP client redirect policy | Separate path today. Could be adapted later, but must explicitly pass JSON content type and preserve its timeout/redirect semantics. |
+| `media/NativeMusicHub.java` provider helpers | Dedicated Java `HttpClient` plus one `HttpURLConnection` path | HTTP/2 preference, custom executor, 6.5 s calls, browser-like/provider-specific headers, gzip decoding, 2 MiB decoded text cap, Range probe with streaming input, response-body streaming | **Do not replace with the current shared transport.** Its buffered UTF-8 response API cannot preserve streaming, Range probing, gzip handling and executor ownership. Keep isolated until a dedicated streaming transport exists. |
+| `media/NativeMusicHub.java` stream probe | Dedicated client with `BodyHandlers.ofInputStream` | 4.5 s timeout, `Range: bytes=0-63`, `Accept: */*`, browser User-Agent, reads only a small prefix | Must remain a streaming/range-specific API. |
+| `media/NativeMusicHub.java` NetEase/YouTube helpers | Dedicated client with gzip-aware bounded reader | Referer/Origin, custom User-Agent, Accept and Accept-Encoding headers, JSON POST, gzip decompression | Must retain provider headers and decompression behavior; not interchangeable with generic `get`/`send`. |
+
+## Compatibility findings
+
+1. Source `Http.get` computes a request timeout from `DEADLINE` and rejects
+   calls with less than 300 ms remaining. The scaffold preserves this for
+   generic GET calls, but its `getBytes` and `send` paths currently use fixed
+   10 s timeouts and do not consult the deadline.
+2. Source `HttpClient` uses `Redirect.NORMAL`. The scaffold implements
+   redirects manually and changes POST-like methods to GET for 301/302 and 303.
+   Redirect behavior, method preservation, and cross-origin header handling
+   need explicit tests before wiring.
+3. **Security blocker:** the manual redirect loop reapplies the original
+   request headers on every hop. A request carrying Spotify
+   `Authorization: Bearer ...` could therefore forward credentials to a
+   different HTTP(S) host returned in a redirect. Before shared transport is
+   used for authenticated calls, strip sensitive headers when origin changes
+   (at minimum Authorization, Proxy-Authorization and Cookie), and test both
+   same-origin and cross-origin redirects.
+4. `HttpTransport.send` defaults a non-null body to
+   `application/x-www-form-urlencoded`. Spotify JSON calls must explicitly
+   supply `Content-Type: application/json`; the current scaffold does not
+   provide a dedicated JSON convenience method.
+5. The scaffold buffers each response and enforces 2 MiB text / 16 MiB binary
+   caps. Source generic text requests used `BodyHandlers.ofString` without
+   this exact cap; the new limits are intentional hardening but must be
+   checked against real lyric/provider response sizes before rollout.
+6. The scaffold's read timeout is an inactivity timeout, not necessarily the
+   same total request deadline enforced by Java `HttpRequest.timeout`.
+7. The source Spotify JSON client prefers HTTP/2 and has its own 5 s connect
+   timeout. The scaffold uses `HttpURLConnection` with a 4 s connect timeout;
+   do not claim protocol or timeout equivalence.
+8. `NativeMusicHub` is intentionally excluded from this transport migration.
+   A later Android-compatible streaming transport must support bounded stream
+   reads, gzip decoding, Range requests, response headers, custom executors or
+   caller-owned scheduling, and provider-specific timeouts.
+
+## Safe integration order
+
+- [x] Enumerate shared helper callers in LyricsFetcher and SpotifyWeb.
+- [x] Identify independent Spotify JSON and NativeMusicHub HTTP paths.
+- [x] Record provider-specific requirements and incompatibilities.
+- [ ] Fix cross-origin sensitive-header forwarding before authenticated use.
+- [ ] Match absolute deadline behavior for GET, bytes and send requests.
+- [ ] Add redirect tests for 301/302/303/307/308, same-origin and cross-origin.
+- [ ] Verify content-type, body, status and error-body behavior for form and JSON.
+- [ ] Measure actual response sizes before enabling the new caps for callers.
+- [ ] Wire only compatible LyricsFetcher / SpotifyWeb call paths after tests.
+- [ ] Design a separate streaming transport for NativeMusicHub; do not force it
+      through the buffered helper.
+
+## Scope protection
+
+No feature implementation, UI, keybind, lifecycle callback, mixin, or source
+caller was changed by this audit. Lyrics and Style Lyrics remain protected.
