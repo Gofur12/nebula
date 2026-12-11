@@ -79,5 +79,5 @@ dependencies, or configuration fields based only on name/reference searches.
 - The destination build currently declares JLayer as a nested implementation
   dependency. This does not establish that every source runtime dependency
   has been migrated.
-- No music subsystem facade is wired into `NebulaClient` yet.
-- This contract adds no runtime registrations, UI, mixins, or feature behavior.
+- `dev.nebula.client.music.MusicSubsystem` now provides an explicit backend lifecycle boundary with idempotent initialize/shutdown calls and failed-initialization cleanup.
+- The facade is not wired into `NebulaClient` yet and has no concrete music backend; it adds no Fabric registrations, UI, mixins, or feature behavior.
