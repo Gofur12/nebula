@@ -602,3 +602,26 @@ metadata preservation, case/whitespace normalization, unknown-type handling,
 and null input rejection. The contract task is included in Gradle `check`.
 This remains an adapter-side mapping primitive; it does not call Spotify
 playback, alter source-owned result lists, or wire UI/runtime lifecycle.
+
+
+## YouTube Music catalog mapper boundary
+
+Added `YouTubeMusicCatalogMapper` as a pure Java field mapper for the
+YouTube Music search-result shape emitted by the source parser. It preserves
+the source catalog ID, video ID, title, artist, optional album label,
+duration, thumbnail URL, external YouTube Music watch URL, and preview flag.
+Artist and album are represented together in the existing subtitle field;
+duplicate artist/album labels are not repeated.
+
+The mapper does not import or instantiate source `NativeTrack`. The source
+class still has no verified Mojang-mapped compile path in Nebula, so a direct
+typed adapter would be speculative. Instead, the mapper accepts the stable
+fields that the inspected YouTube Music parser already extracts. The video
+ID is retained in `providerUri` as provider identity; the watch URL remains
+in `externalUri`. Stream URL and local path are not accepted.
+
+The Java 21 contract harness checks platform/type identity, metadata and URL
+preservation, album subtitle behavior, null normalization, duration clamping,
+and preview preservation. Its Gradle task is included in `check`. This is
+still a mapping primitive, not a live source callback or playback connection;
+the source-owned search sessions and result lists remain untouched.

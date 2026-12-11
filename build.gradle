@@ -513,11 +513,33 @@ tasks.register('spotifyCatalogMapperContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyCatalogMapperContractTest'
 }
 
+tasks.register('compileYouTubeMusicCatalogMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the YouTube Music-to-catalog mapper contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/YouTubeMusicCatalogMapper.java',
+            'src/test/java/dev/nebula/client/music/model/YouTubeMusicCatalogMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/youtubeMusicCatalogMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('youtubeMusicCatalogMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks YouTube Music catalog identity and metadata mapping.'
+    dependsOn tasks.named('compileYouTubeMusicCatalogMapperContract')
+    classpath = files(tasks.named('compileYouTubeMusicCatalogMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.YouTubeMusicCatalogMapperContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
+    dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
     dependsOn tasks.named('clientThreadDispatcherContractTest')
     dependsOn tasks.named('musicSubsystemContractTest')
     dependsOn tasks.named('httpTransportContractTest')
