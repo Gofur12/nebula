@@ -6,6 +6,7 @@ import dev.nebula.client.ui.render.Icons;
 public enum Page {
     MAIN_MENU("Main Menu", "Return to the launch screen", Icons.GLOBE, true),
     HOME("Home", "Overview of your Nebula setup", Icons.HOME, true),
+    MUSIC("Music", "Lyrics, YouTube Music and Spotify hub", Icons.MUSIC, true),
     RENDERER("Renderer", "Renderer and HUD preferences", Icons.EYE, true),
     CUSTOM_SKY("Custom Sky", "Build a layered sky with presets, components and time gradients", Icons.EYE, true),
     COMBAT("Combat HUD", "Combat counters and visual indicators", Icons.CROSSHAIR, true),
