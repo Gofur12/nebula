@@ -188,3 +188,60 @@ are verified.
 - [ ] Shutdown waits for owned work and flushes owned persistence.
 - [ ] Desktop contract tests pass.
 - [ ] Zalith Launcher / Mobile GLUES runtime test passes.
+
+
+## Binary inspection results (verified from downloaded artifact)
+
+Inspected the successful artifact from Lyrics-nebula workflow run
+`48691970703` (source commit `68458f7024f25384e4367156c9a99e2450619627`).
+The artifact ZIP contained one JAR. The extracted JAR SHA-256 was:
+
+`b117b2cee61f55a203b5107489eda041d2ed893cfcc9896f9257a0004146a973`
+
+The most recent artifact was byte-identical to the earlier inspected artifact
+(the same SHA-256), so this is not just an old-artifact-only finding.
+
+Verified binary contents:
+
+- Java classfile major version 65 (Java 21).
+- `fabric.mod.json` identifies mod id `lyricszymu`, version `1.3`,
+  environment `client`, its own client entrypoint
+  `Dev.lyricszymu.LyricsZymuClient`, a ModMenu entrypoint, and mixin config.
+- The JAR includes 19 `Dev/lyricszymu/mixin` classes and its own
+  `lyricszymu.mixins.json`.
+- It includes the complete UI/render/config packages (including `app`,
+  `gui`, `render`, `config`) alongside media classes, so adding the
+  binary as-is would bring duplicate UI/features, not a media-only library.
+- `javap` confirms direct intermediary Minecraft symbols such as
+  `net.minecraft.class_2960`, `class_310`, `class_4587` and other
+  `class_*` references. It is not compiled against Nebula's Mojang-named
+  Minecraft compile classpath.
+- The JAR shades JLayer (`javazoom.jl`) and JAAD
+  (`net.sourceforge.jaad`) packages; no nested dependency JARs were found.
+- The JAR's own entrypoint registers HUD elements, client tick events,
+  world rendering, entity renderer layers, attack callbacks, and client
+  lifecycle callbacks. This confirms it is an active standalone client mod,
+  not a passive library.
+- The validated artifact's embedded `fabric.mod.json` still displays
+  `Lyrics Zymu [Early Access]`, whereas the current source tree's metadata
+  names the project `Nebula Music`. The validator workflow only checks the
+  supplied binary's structure/id/version/dependency; it does not rebuild it
+  from the current source tree. Therefore workflow success is not proof that
+  the binary reflects current source.
+
+Conclusion after binary inspection:
+
+- [x] Downloaded the newest successful Actions artifact.
+- [x] Verified JAR SHA-256 and Java class version.
+- [x] Inspected mod metadata, mixin registration, class packages and API.
+- [x] Confirmed intermediary namespace in compiled bytecode.
+- [x] Confirmed JAR contains full client UI/render and standalone lifecycle.
+- [ ] A safe selective media-library artifact is not yet available.
+- [ ] Do not embed this standalone JAR in Nebula.
+- [ ] Do not strip its entrypoint/mixins or packages blindly: class dependencies
+  and static initialization need a dependency graph and a controlled build.
+- [ ] Next safe step requires a packaging-only source build that produces a
+  dedicated library artifact (media/API plus required resources/dependencies),
+  with no UI registration, client initializer, or source mixins. This would
+  change build packaging only, not the eight locked feature implementations,
+  and should be separately approved before editing the Lyrics-nebula repo.
