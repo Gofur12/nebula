@@ -8,6 +8,7 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
     public static void main(String[] args) throws Exception {
         composesAllSpotifyAdaptersWithoutStartingPlatformResources();
         runtimeCloseOwnsOAuthShutdown();
+        backendReflectsExternallyClosedRuntime();
         musicSubsystemOwnsSpotifyRuntimeLifecycle();
         rejectsMissingHostInputs();
         System.out.println("Spotify Android runtime factory contract checks passed.");
@@ -73,6 +74,36 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
         }
     }
 
+
+    private static void backendReflectsExternallyClosedRuntime() throws Exception {
+        Path directory = Files.createTempDirectory("nebula-spotify-external-close-");
+        try {
+            SpotifyAndroidRuntimeFactory.RuntimeComponents runtime =
+                    SpotifyAndroidRuntimeFactory.create(new Object(), directory, "test-client-id");
+            SpotifyRuntimeBackend backend = new SpotifyRuntimeBackend(runtime);
+            backend.initialize();
+            check(backend.isInitialized(), "backend must report active before external close");
+
+            runtime.close();
+            check(!backend.isInitialized(),
+                    "backend must report inactive when its owned OAuth runtime is externally closed");
+            expectIllegalState(backend::webApi,
+                    "externally closed runtime must not expose Spotify API operations");
+            backend.shutdown();
+            check(backend.isClosed(),
+                    "backend shutdown must reconcile its state after external runtime close");
+        } finally {
+            try (var paths = Files.walk(directory)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (java.io.IOException failure) {
+                        throw new java.io.UncheckedIOException(failure);
+                    }
+                });
+            }
+        }
+    }
 
     private static void musicSubsystemOwnsSpotifyRuntimeLifecycle() throws Exception {
         Path directory = Files.createTempDirectory("nebula-spotify-subsystem-");
