@@ -18,6 +18,15 @@ public final class CatalogItemContractTest {
         check(track.key().equals("youtube music\u0000track\u0000video-1"),
                 "provider-scoped stable key");
 
+        CatalogItem caseA = new CatalogItem("Spotify", "AbC123", CatalogItem.Type.TRACK,
+                "Song", "Artist", 1000L, "", "", "spotify:track:AbC123", false);
+        CatalogItem caseB = new CatalogItem("spotify", "aBc123", CatalogItem.Type.TRACK,
+                "Song", "Artist", 1000L, "", "", "spotify:track:aBc123", false);
+        check(!caseA.key().equals(caseB.key()),
+                "case-sensitive provider IDs must not collapse into one catalog identity");
+        check(caseA.key().startsWith("spotify\\u0000track\\u0000"),
+                "provider and type namespace remains normalized");
+
         CatalogItem playlist = new CatalogItem("Spotify", "same-id",
                 CatalogItem.Type.PLAYLIST, "Mix", "Owner", 99L,
                 "cover:mix", "https://example.invalid/mix", "spotify:playlist:same-id", false);
