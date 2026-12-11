@@ -26,6 +26,11 @@ public final class LocalMusicCatalogMapperContractTest {
         check(item.providerUri().isEmpty(), "local files must not invent a provider URI");
         check(!item.preview(), "local library entries are not marked as previews");
         check(item.isPlayableTrack(), "local entry remains a track catalog item");
+
+        CatalogItem sameLabel = LocalMusicCatalogMapper.fromFields(
+                "loc-same", "Song", "Artist", " artist ", 1L, "");
+        check("Artist".equals(sameLabel.subtitle()),
+                "duplicate artist and parent-folder labels must not be repeated");
     }
 
     private static void handlesMissingMetadataSafely() {
