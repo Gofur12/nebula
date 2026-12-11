@@ -2,6 +2,9 @@ package dev.nebula.client.music.spotify;
 
 import dev.nebula.client.music.model.CatalogItem;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Dependency-free checks for Spotify-to-Nebula catalog mapping. */
 public final class SpotifyCatalogMapperContractTest {
     private SpotifyCatalogMapperContractTest() {
@@ -46,6 +49,33 @@ public final class SpotifyCatalogMapperContractTest {
             rejectedNull = true;
         }
         check(rejectedNull, "null source item rejected explicitly");
+
+        List<SpotifyModels.Item> providerItems = new ArrayList<>();
+        providerItems.add(new SpotifyModels.Item(
+                "track", "spotify:track:first", "first", "First", "Artist", 1L));
+        providerItems.add(new SpotifyModels.Item(
+                "playlist", "spotify:playlist:second", "second", "Second", "Owner", 0L));
+        List<CatalogItem> snapshot = SpotifyCatalogMapper.snapshot(providerItems);
+        check(snapshot.size() == 2, "provider collection is copied");
+        check("first".equals(snapshot.get(0).id())
+                && "second".equals(snapshot.get(1).id()), "provider order is preserved");
+        providerItems.clear();
+        check(snapshot.size() == 2, "snapshot is independent from provider collection mutation");
+        boolean immutable = false;
+        try {
+            snapshot.add(track);
+        } catch (UnsupportedOperationException expected) {
+            immutable = true;
+        }
+        check(immutable, "published catalog snapshot is immutable");
+
+        boolean rejectedNullCollection = false;
+        try {
+            SpotifyCatalogMapper.snapshot(null);
+        } catch (NullPointerException expected) {
+            rejectedNullCollection = true;
+        }
+        check(rejectedNullCollection, "null provider collection is rejected");
 
         System.out.println("Spotify catalog mapper contract checks passed.");
     }
