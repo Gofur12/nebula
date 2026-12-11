@@ -135,6 +135,7 @@ tasks.register('compileSpotifyTokenServiceContract', JavaCompile) {
             'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
             'src/test/java/dev/nebula/client/music/spotify/SpotifyTokenServiceContractTest.java')
     classpath = files()
     destinationDirectory = layout.buildDirectory.dir('classes/spotifyTokenServiceContract')
