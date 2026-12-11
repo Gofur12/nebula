@@ -66,11 +66,37 @@ public final class Track {
         return (this.artist + "\u0000" + this.title).toLowerCase(Locale.ROOT);
     }
 
-    public long positionNow() {
-        long position = this.positionMs;
-        if (this.playing) {
-            position += (System.nanoTime() - this.sampledAtNanos) / 1_000_000L;
+    /**
+     * Returns the lyric-adjusted playback clock. Source MediaManager.position()
+     * already includes global and per-song lyric offsets; callers must not add
+     * those offsets again after using this value.
+     */
+    public long lyricPositionNow() {
+        return positionNow();
+    }
+
+    /**
+     * Returns the provider/raw playback clock without lyric offsets, or -1
+     * when the snapshot does not carry a raw clock.
+     */
+    public long rawPositionNow() {
+        if (this.rawPositionMs < 0L) {
+            return -1L;
         }
+        return advance(this.rawPositionMs);
+    }
+
+    public long positionNow() {
+        return advance(this.positionMs);
+    }
+
+    private long advance(long sampledPositionMs) {
+        long position = sampledPositionMs;
+        if (this.playing) {
+            long elapsedNanos = Math.max(0L, System.nanoTime() - this.sampledAtNanos);
+            position += elapsedNanos / 1_000_000L;
+        }
+        position = Math.max(0L, position);
         if (this.durationMs > 0L) {
             position = Math.min(position, this.durationMs);
         }
