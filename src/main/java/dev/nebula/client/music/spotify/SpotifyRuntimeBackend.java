@@ -57,7 +57,7 @@ public final class SpotifyRuntimeBackend implements MusicSubsystem.Backend {
     }
 
     public synchronized boolean isInitialized() {
-        return initialized && !closed;
+        return initialized && !closed && !runtime.oauthCoordinator().isClosed();
     }
 
     public synchronized boolean isClosed() {
