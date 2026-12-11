@@ -875,3 +875,14 @@ not a passive renderer library. The safe next step is a narrow host-owned
 render adapter that delegates to the existing source dispatcher after the
 binary/remapping and lifecycle blockers are resolved. Until then, the six
 source styles remain source-owned and are not marked as integrated.
+
+
+## Explicit lyric-adjusted and raw playback clocks
+
+Nebula's `Track` snapshot now exposes two named read-side clocks:
+
+- `lyricPositionNow()` advances the sampled `positionMs` clock. When the source value comes from `MediaManager.position()`, it already includes global and per-song lyric offsets. Do not apply those offsets again.
+- `rawPositionNow()` advances `rawPositionMs` independently and returns `-1` when the provider did not supply a raw clock. A raw value of zero is valid and distinct from unavailable.
+- Both clocks use the same monotonic `sampledAtNanos` timestamp, stop advancing while paused, and are capped at the known track duration.
+
+The Spotify clock contract harness now verifies the two timelines remain separate, the offset is represented once, paused clocks remain fixed, unavailable raw data remains explicit, and duration caps apply to both. This does not yet invoke source `MediaManager.position()` or `positionRaw()`; it formalizes the destination adapter contract before the live source bridge exists.
