@@ -886,3 +886,14 @@ Nebula's `Track` snapshot now exposes two named read-side clocks:
 - Both clocks use the same monotonic `sampledAtNanos` timestamp, stop advancing while paused, and are capped at the known track duration.
 
 The Spotify clock contract harness now verifies the two timelines remain separate, the offset is represented once, paused clocks remain fixed, unavailable raw data remains explicit, and duration caps apply to both. This does not yet invoke source `MediaManager.position()` or `positionRaw()`; it formalizes the destination adapter contract before the live source bridge exists.
+
+
+## Queue and Playlist read-side snapshot boundaries
+
+The source queue is owned by `NativeAudioPlayer`. Its read-side API exposes a defensive unmodifiable copy from `queue()`, plus `queueIndex()`, `repeatMode()`, and `shuffle()`. Nebula's new `QueueSnapshot` is a value-only destination boundary for these fields. It preserves source order and the repeat-mode integer without guessing the meaning of each numeric mode. A future host adapter must read the related values at one client-thread lifecycle point and must send queue mutations back to the same source player; it must not own a second queue or audio thread.
+
+The source `PlaylistManager` is the only playlist store. Its `playlists()` accessor returns immutable copies, and each playlist contains ordered track metadata. Nebula's `PlaylistSnapshot` copies only playlist identity, display name, creation time, and catalog-safe track metadata. It intentionally excludes the source playlist track's `streamUrl` and `localPath` fields.
+
+Playlist mutations schedule JSON persistence on a singleton IO executor. The inspected source API does not expose an awaitable flush or close operation, so a host shutdown callback cannot yet prove the final save reached disk. Do not reflectively stop that executor, create a parallel store, or mark Playlist persistence integrated until a source-owned durability contract is available.
+
+Both new snapshot models have isolated Java 21 contract harnesses attached to Gradle `check`. They do not invoke source APIs, mutate source state, or change the 0/8 live-connected feature count.
