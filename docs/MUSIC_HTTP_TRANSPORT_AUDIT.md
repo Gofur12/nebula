@@ -64,6 +64,7 @@ review only: no source caller is rewired in this batch.
 - [x] Preserve source timeout semantics: apply the thread deadline to GET only; retain fixed 10 s timeouts for binary GET and send. GET connect/read timeouts are capped by the remaining budget at each redirect hop. This is not yet verified as a strict total wall-clock bound under a continuously streaming response.
 - [x] Add dependency-free local-server tests for same-origin/cross-origin credential redirects, 301/302/303 POST-to-GET, 307/308 method/body preservation, GET deadline expiry, defensive response-byte copies, form content-type, JSON content-type/body, non-2xx error-body preservation, and rejection of text responses above 2 MiB.
 - [x] Attach `httpTransportContractTest` to Gradle `check`, so the normal `build` lifecycle invokes the contract suite and CI cannot skip it.
+- [x] Isolate contract compilation from the Minecraft main source set and add a dedicated CI step before the full build.
 - [ ] Add HTTPS-downgrade integration test with a certificate-backed TLS fixture; current local HTTP fixtures do not exercise TLS downgrade behavior.
 - [ ] Compare all redirect, JSON and timeout semantics against source callers.
 - [ ] Measure actual response sizes before enabling the new caps for callers.
@@ -78,7 +79,12 @@ caller was changed by this audit. Lyrics and Style Lyrics remain protected.
 
 A dependency-free contract test harness now lives at
 `src/test/java/dev/nebula/client/music/net/HttpTransportContractTest.java` and
-is exposed through the Gradle task `httpTransportContractTest`. The task is a
-dependency of Gradle `check`, which is part of the repository's normal `build`
-lifecycle. This commit wires the suite into CI; the suite is not considered
-verified until a Java 21 workflow run completes successfully.
+is exposed through the Gradle task `httpTransportContractTest`. The task compiles only `HttpTransport.java` and its JDK-only test harness into
+an isolated output directory, so it does not require compiling the full
+Minecraft source set. CI now invokes it in a dedicated step before the full
+build, and Gradle `check` also depends on it. The first full workflow run
+reached `:compileJava` and failed on seven unresolved music UI types
+(`MusicArtworkRef`, `SpotifyApiClient.Device/Playlist/Track`, and
+`LyricsStyleHudRenderer`); therefore the contract test itself has not yet been
+confirmed as passing. Those missing integration types are deliberately not
+replaced with placeholders in this transport-only batch.
