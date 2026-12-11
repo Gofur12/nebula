@@ -72,7 +72,7 @@ public final class LoopbackSpotifyOAuthCallbackServer implements AutoCloseable {
             String requestLine = input.readLine();
             if (requestLine == null || requestLine.length() > MAX_REQUEST_LINE) {
                 respond(socket, 400, "Invalid callback request.");
-                result.complete(SpotifyOAuthFlow.invalidCallback());
+                result.complete(new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.INVALID, "", ""));
                 return;
             }
             int headers = 0;
