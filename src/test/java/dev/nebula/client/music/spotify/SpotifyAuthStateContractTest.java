@@ -29,7 +29,7 @@ public final class SpotifyAuthStateContractTest {
         check(shortLived.accessExpiresAtMillis() == 5_000L, "short expiry is immediately treated as expired");
         check(!shortLived.hasUsableAccessToken(5_000L), "expiry comparison is exclusive");
 
-        SpotifyAuthState overflow = empty.withTokenResponse("a", null, false, Long.MAX_VALUE, 10L);
+        SpotifyAuthState overflow = empty.withTokenResponse("a", null, false, 120L, Long.MAX_VALUE - 10L);
         check(overflow.accessExpiresAtMillis() == Long.MAX_VALUE, "expiry arithmetic saturates");
 
         System.out.println("SpotifyAuthState contract checks passed.");
