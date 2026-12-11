@@ -84,6 +84,61 @@ public final class MusicSubsystemContractTest {
         retryableShutdown.shutdown();
         check(retryStops.get() == 2, "closed subsystem does not repeat backend cleanup");
 
+        AtomicInteger startupAttempts = new AtomicInteger();
+        AtomicInteger startupCleanup = new AtomicInteger();
+        MusicSubsystem retryableStartup = new MusicSubsystem(new MusicSubsystem.Backend() {
+            @Override
+            public void initialize() {
+                if (startupAttempts.incrementAndGet() == 1) {
+                    throw new IllegalStateException("temporary startup failure");
+                }
+            }
+
+            @Override
+            public void shutdown() {
+                startupCleanup.incrementAndGet();
+            }
+        });
+        try {
+            retryableStartup.initialize();
+            throw new AssertionError("first startup attempt must fail");
+        } catch (IllegalStateException expected) {
+            check("temporary startup failure".equals(expected.getMessage()),
+                    "startup failure is propagated unchanged");
+        }
+        check(startupCleanup.get() == 1, "failed startup attempts backend cleanup");
+        check(!retryableStartup.isInitialized(), "failed startup leaves subsystem inactive");
+        retryableStartup.initialize();
+        check(retryableStartup.isInitialized(), "startup can be retried after cleanup");
+        check(startupAttempts.get() == 2, "startup retry invokes backend again");
+        retryableStartup.shutdown();
+
+        AtomicInteger suppressedCleanupCalls = new AtomicInteger();
+        MusicSubsystem cleanupFailure = new MusicSubsystem(new MusicSubsystem.Backend() {
+            @Override
+            public void initialize() {
+                throw new IllegalArgumentException("primary startup failure");
+            }
+
+            @Override
+            public void shutdown() {
+                suppressedCleanupCalls.incrementAndGet();
+                throw new IllegalStateException("secondary cleanup failure");
+            }
+        });
+        try {
+            cleanupFailure.initialize();
+            throw new AssertionError("startup failure must propagate");
+        } catch (IllegalArgumentException expected) {
+            check(expected.getSuppressed().length == 1,
+                    "cleanup failure is attached as suppressed");
+            check("secondary cleanup failure".equals(
+                    expected.getSuppressed()[0].getMessage()),
+                    "suppressed cleanup failure remains inspectable");
+        }
+        check(suppressedCleanupCalls.get() == 1,
+                "cleanup failure does not replace primary startup failure");
+
         System.out.println("Music subsystem lifecycle contract checks passed.");
     }
 
