@@ -42,6 +42,65 @@ Consequences:
 - Keep the source implementation byte-for-byte/behaviorally intact during that
   packaging work; any source edits require separate authorization.
 
+
+## Packaging audit update (2026-12-11)
+
+A deeper repository/workflow audit found a committed binary at
+`Gofur12/Lyrics-nebula/LyricsZymu-Mobile-1.3_1.21.11.jar` and many successful
+Actions artifacts. This corrects the earlier assumption that no JAR exists,
+but it does **not** yet prove that the binary is safe to embed in Nebula.
+
+Verified workflow facts:
+
+- The current `.github/workflows/build.yml` is named
+  `Validate Prebuilt LyricsZymu JAR`. It runs `unzip -t`, checks for
+  `fabric.mod.json`, checks the mod id and Minecraft dependency, copies the
+  supplied JAR, and uploads it. It does not compile `src/main/java`.
+- The separate `.github/workflows/main.yml` is a manual
+  `workflow_dispatch` build path. It compiles the decompiled source against
+  an intermediary Minecraft jar, but the inspected recent manual runs failed
+  at Java compilation because Sponge Mixin and MixinExtras packages were
+  absent from that workflow's compile classpath. No successful source-compiled
+  artifact was verified from those manual runs.
+- The supplied JAR's `fabric.mod.json` declares its own client entrypoint
+  `Dev.lyricszymu.LyricsZymuClient`, its own
+  `lyricszymu.mixins.json`, and client mod id `lyricszymu`. Loading it as a
+  normal `modImplementation` would register a second client-side mod lifecycle
+  and its own mixins/UI, violating Nebula's one-client/no-duplicate-UI rule.
+- The supplied JAR is version 1.3 and targets Minecraft `~1.21.11`, Java 21,
+  Fabric Loader >=0.17.0 and Fabric API. That metadata alone does not establish
+  API class mapping compatibility with Nebula's Mojang-mapped compile setup.
+- GitHub Actions artifacts are temporary (the current examples expire after
+  14 days), so they are not a stable dependency source.
+
+Packaging decision:
+
+1. Do not add the supplied JAR as a regular Fabric mod dependency.
+2. Do not pull a short-lived Actions artifact into the production build.
+3. A possible route is a **library-only embed** of the verified source classes
+   and required assets into Nebula's single JAR, excluding the source
+   `fabric.mod.json` and source mixin registration, with a compile-time
+   intermediary compatibility classpath or a verified remap step. This must
+   be tested for class/resource collisions and required dependencies before
+   any source imports are added.
+4. Before choosing that route, inspect the committed binary's manifest,
+   package inventory, mapping namespace, bundled dependencies, and compare
+   its class/API signatures with the source at the pinned commit. Do not infer
+   those facts from the JAR filename or validator workflow.
+5. The source feature implementations remain locked. Any change to their
+   Java implementation or behavior is out of scope; packaging-only workflow
+   changes require separate approval if they become necessary.
+
+Additional acceptance gates:
+
+- [ ] Binary contents and checksum are independently verified.
+- [ ] The chosen embedded artifact is pinned to an immutable source commit.
+- [ ] Source mod entrypoint and mixin registration are not activated inside Nebula.
+- [ ] No duplicate Nebula/Lyrics Zymu UI or second client lifecycle is loaded.
+- [ ] All referenced classes resolve under the selected mapping namespace.
+- [ ] Required runtime libraries/resources are present exactly once.
+- [ ] A clean Nebula JAR launches in desktop and Zalith/Mobile GLUES.
+
 ## Verified NativeMusicHub public entry points
 
 The reviewed source exposes these static integration methods:
