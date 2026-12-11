@@ -68,6 +68,20 @@ public final class ClientThreadDispatcherContractTest {
         check(inlineValue.get() == 73, "value callback executes inline on client thread");
         check(pending.isEmpty(), "inline value callback is not queued");
 
+        AtomicBoolean receivedNull = new AtomicBoolean();
+        dispatcher.wrapValue((String value) -> receivedNull.set(value == null)).accept(null);
+        check(receivedNull.get(), "null provider values are delivered unchanged");
+
+        AtomicBoolean queuedNull = new AtomicBoolean();
+        onClientThread.set(false);
+        dispatcher.wrapValue((String value) -> queuedNull.set(value == null)).accept(null);
+        check(!queuedNull.get(), "worker null values remain deferred");
+        check(pending.size() == 1, "worker null value is queued exactly once");
+        onClientThread.set(true);
+        pending.remove().run();
+        check(queuedNull.get(), "queued null provider value is delivered unchanged");
+        check(pending.isEmpty(), "queued null value leaves no duplicate task");
+
         ClientThreadDispatcher rejecting = new ClientThreadDispatcher(
                 command -> { throw new RejectedExecutionException("client is stopping"); },
                 () -> false);
