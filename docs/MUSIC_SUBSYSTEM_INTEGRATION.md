@@ -680,3 +680,12 @@ wired into Gradle `check`.
 
 These changes harden Nebula's read-only adapter boundary. They do not change
 the source-owned lyric parser, rendering behavior, playback, keybinds, or UI.
+
+## Spotify OAuth shutdown ordering
+
+The OAuth coordinator uses the authorization completion future as a shared
+ownership gate between callback processing and shutdown. If a callback claims
+the gate first, token exchange and completion finish before shutdown returns.
+If shutdown claims it first, cancellation completes the attempt and a late
+callback cannot exchange or persist tokens. The contract harness includes a
+blocked token-exchange race to verify this ordering.
