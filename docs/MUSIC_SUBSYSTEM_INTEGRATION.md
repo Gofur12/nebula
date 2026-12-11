@@ -740,3 +740,27 @@ callback shape and asserts that provider state is not read until the callback
 has been handed back to the client thread. This verifies the thread boundary
 only; the source API is still not registered or invoked by Nebula, and the
 feature remains not live-connected.
+
+
+## Immutable provider-list snapshot copier
+
+Added `music.model.CatalogSnapshot.copyOf(...)` as the small collection
+boundary needed after a source completion callback reaches the client thread.
+It iterates the provider-owned collection once, maps each entry into a
+Nebula-owned immutable `CatalogItem`, preserves iteration order, and returns
+an unmodifiable list. The resulting list does not retain the source collection
+or its mutable entry objects.
+
+The helper deliberately does not schedule work or decide thread ownership:
+the caller must first use `ClientThreadDispatcher` to reach the client thread,
+then read the source channel list and pass that list to the copier. It does not
+cache results, mutate provider lists, or start local-library scans. A dedicated
+Java 21 contract harness checks order, independence from later source-list
+mutation, list immutability, and fail-fast handling of null inputs/results;
+`catalogSnapshotContractTest` is part of Gradle `check`.
+
+This closes the generic list-copying seam only. No typed
+`NativeAudioPlayer.NativeTrack` bridge or live source connection has been
+introduced, because the source class still has unresolved mapped-classpath and
+native dependency constraints. The eight source features and Nebula UI remain
+unchanged.
