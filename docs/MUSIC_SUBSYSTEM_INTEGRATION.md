@@ -169,3 +169,25 @@ onto the authenticated `SpotifyApiClient` boundary:
   player controls, and volume validation.
 - The adapter remains unconnected to the current Spotify UI and runtime until
   credential persistence and callback/lifecycle ownership are settled.
+
+
+## Spotify response decoding
+
+- `SpotifyResponseJsonDecoder` converts successful Web API JSON into portable
+  Nebula models for the account profile, mixed track/playlist search, saved
+  tracks, playlists, recently played tracks, available devices, and current
+  player snapshot.
+- It follows the source response envelopes: library/history entries unwrap
+  their nested `track`, search combines `tracks.items` and
+  `playlists.items`, and restricted Connect devices are excluded.
+- Missing optional fields receive safe defaults; invalid or non-object JSON
+  fails with a sanitized `IllegalArgumentException`. An empty player response
+  maps to an idle snapshot. No response data is written to config or logs.
+- Fixture tests cover account fields, track and playlist mapping, nested
+  library/history entries, restricted devices, player state, artwork, empty
+  responses, and malformed JSON. The Java 21 Gradle contract task is attached
+  to `check` and CI.
+- The decoder is still a pure provider adapter. It does not initiate network
+  requests, poll Spotify, mutate the UI, or register Fabric callbacks; the
+  Spotify UI and runtime remain unconnected pending the storage and OAuth
+  callback integration decisions.
