@@ -14,8 +14,8 @@ This checklist tracks the eight locked Lyrics Zymu features as **integration wor
 | Spotify | OAuth, encrypted credential storage, token/API clients, response decoder, catalog mapper/snapshot, current-player-to-Track clock mapper, Android runtime factory and lifecycle backend | Partial infrastructure only; no feature UI/playback connection | Supply host Android context and registered client ID; connect source-owned Spotify catalog/playback behavior without duplicating it |
 | Music Player | No source player screen imported | Not connected | Reuse source player behavior through Nebula presentation; do not create a second player or audio owner |
 | Musik lokal | Pure local catalog mapper | Not connected | Trigger the existing source scan off-thread and adapt immutable metadata; keep local paths inside the source playback boundary |
-| Queue | No second queue/store created | Not connected | Adapt the source audio player's existing queue read-side and commands; preserve its single ownership |
-| Playlist | No second playlist store created | Not connected | Adapt the source `PlaylistManager` as the only store; add a reliable shutdown/flush contract before claiming persistence completion |
+| Queue | Immutable `QueueSnapshot` captures ordered track list, current index, raw repeat mode, and shuffle state | Snapshot contract only; no live source call | Bind `NativeAudioPlayer.queue()/queueIndex()/repeatMode()/shuffle()` through the client-thread owner; forward commands only to the source player |
+| Playlist | Immutable `PlaylistSnapshot` captures playlist identity, display name, creation time, and ordered track metadata | Snapshot contract only; no live source call | Bind `PlaylistManager.playlists()` and selection state; preserve its sole store and resolve async-save durability before shutdown claims |
 
 **Current count: 0/8 features are verified as live-connected inside Nebula.** Existing models, mappers, Spotify infrastructure, and lifecycle contracts are adapter foundations, not completed feature integrations.
 
@@ -54,3 +54,13 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - Both clocks share the same monotonic sample timestamp and track-duration cap. Paused snapshots do not advance.
 - The Spotify now-playing contract harness now checks adjusted/raw separation, no double-offset behavior, paused clocks, unavailable raw clocks, and duration caps.
 - This is still a destination-side clock contract. It does not call the source `MediaManager` and does not change the 0/8 live-connected count.
+
+
+## Queue and Playlist snapshot batch
+
+- Added `QueueSnapshot`: immutable ordered track metadata, current index, source repeat-mode integer (kept uninterpreted), and shuffle flag. It rejects invalid indexes, repeat values outside the source's 0..2 range, and non-track catalog entries.
+- Added `PlaylistSnapshot`: immutable playlist ID/name/creation timestamp and ordered track metadata. It excludes stream URLs and local filesystem paths because those remain source playback/persistence internals.
+- Added independent Java 21 contract harnesses for both snapshots and wired them into Gradle `check`.
+- Source audit confirms `NativeAudioPlayer.queue()` already returns a defensive unmodifiable list and separately exposes current index/repeat/shuffle state. Nebula must read those values as one client-thread snapshot; this batch does not call the source player or create queue commands.
+- Source `PlaylistManager.playlists()` returns immutable playlist copies, but its mutations enqueue asynchronous disk writes on a singleton executor with no public awaitable flush/close contract. Do not claim durable shutdown or create a second playlist store.
+- Queue and Playlist remain not-live-connected. No source implementation, UI, keybind, playback thread, or persistence file was changed.
