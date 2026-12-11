@@ -496,6 +496,7 @@ tasks.register('compileSpotifyCatalogMapperContract', JavaCompile) {
     description = 'Compiles the Spotify-to-provider-neutral catalog mapper contract.'
     source = files(
             'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSnapshot.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyCatalogMapper.java',
             'src/test/java/dev/nebula/client/music/spotify/SpotifyCatalogMapperContractTest.java')
