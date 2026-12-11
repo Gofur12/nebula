@@ -120,9 +120,12 @@ no concrete backend and is not wired into `NebulaClient`.
   query construction, GET/bytes/form request entry points, user-agent and
   per-thread deadline handling, and adds bounded response reads plus
   HTTP(S)-only redirect validation.
-- [ ] Compare transport behavior against every source caller before wiring it
-  in; validate provider-specific redirects, headers, payload sizes and error
-  handling. Callers and feature behavior remain unchanged for now.
+- [x] Audit shared HTTP callers in LyricsFetcher and SpotifyWeb, plus the
+  separate Spotify JSON and NativeMusicHub streaming/provider paths. Findings
+  are recorded in `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`; no callers were rewired.
+- [ ] Fix cross-origin sensitive-header forwarding and match deadline semantics
+  before wiring authenticated or deadline-bound callers.
+- [ ] Add redirect/content-type/response-size compatibility tests before wiring.
 
 ## 6. Guardrails
 
