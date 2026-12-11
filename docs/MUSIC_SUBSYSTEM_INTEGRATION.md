@@ -322,3 +322,12 @@ onto the authenticated `SpotifyApiClient` boundary:
   private-directory containment, required host inputs, and lazy resource
   behavior. It is wired into Gradle `check` and GitHub Actions. Device-level
   Android Keystore and OAuth redirect behavior remain to be tested on Zalith.
+
+## Spotify OAuth cancellation and shutdown
+
+- `SpotifyOAuthCoordinator` now implements `AutoCloseable` and owns the currently active callback listener and completion future.
+- Closing the coordinator is terminal: an in-flight authorization completes exceptionally with cancellation, the listener is closed, and new authorization attempts are rejected.
+- Late callback delivery after cancellation cannot exchange an authorization code or persist credentials.
+- Cleanup failures do not replace the original setup failure or escape as an unobserved callback-thread exception.
+- The coordinator contract harness covers pending-flow cancellation, late callbacks, idempotent close, and rejection after close. The existing CI task compiles and runs these checks.
+- This lifecycle primitive is ready for a future Nebula-owned runtime owner, but remains intentionally unwired until Zalith Context acquisition and the music backend lifecycle are verified.
