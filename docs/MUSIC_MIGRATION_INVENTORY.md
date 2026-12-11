@@ -123,8 +123,9 @@ no concrete backend and is not wired into `NebulaClient`.
 - [x] Audit shared HTTP callers in LyricsFetcher and SpotifyWeb, plus the
   separate Spotify JSON and NativeMusicHub streaming/provider paths. Findings
   are recorded in `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`; no callers were rewired.
-- [ ] Fix cross-origin sensitive-header forwarding and match deadline semantics
-  before wiring authenticated or deadline-bound callers.
+- [x] Strip sensitive headers on cross-origin redirects and reject HTTPS-to-HTTP
+  downgrade redirects; apply thread deadlines to GET, bytes and send timeout
+  budgets. Details and remaining test gaps: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
 - [ ] Add redirect/content-type/response-size compatibility tests before wiring.
 
 ## 6. Guardrails
