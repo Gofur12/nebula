@@ -54,12 +54,12 @@ public final class HttpTransport {
     }
 
     public static Response get(String url, Map<String, String> headers) throws Exception {
-        return execute("GET", url, headers, null, requestTimeout(DEFAULT_TIMEOUT_MS), MAX_TEXT_BYTES);
+        return execute("GET", url, headers, null, DEFAULT_TIMEOUT_MS, MAX_TEXT_BYTES, true);
     }
 
     public static byte[] getBytes(String url) throws Exception {
         Response response = execute("GET", url, null, null,
-                requestTimeout(SEND_TIMEOUT_MS), MAX_BINARY_BYTES);
+                SEND_TIMEOUT_MS, MAX_BINARY_BYTES, false);
         return response.code() == HttpURLConnection.HTTP_OK ? response.bodyBytes() : null;
     }
 
@@ -70,7 +70,7 @@ public final class HttpTransport {
         }
         byte[] body = form == null ? null : form.getBytes(StandardCharsets.UTF_8);
         return execute(method, url, headers, body,
-                requestTimeout(SEND_TIMEOUT_MS), MAX_TEXT_BYTES);
+                SEND_TIMEOUT_MS, MAX_TEXT_BYTES, false);
     }
 
     private static int requestTimeout(int fallbackMs) throws TimeoutException {
@@ -86,12 +86,13 @@ public final class HttpTransport {
     }
 
     private static Response execute(String method, String rawUrl, Map<String, String> headers,
-                                    byte[] body, int timeoutMs, int maxBytes) throws Exception {
+                                    byte[] body, int timeoutMs, int maxBytes,
+                                    boolean honorDeadline) throws Exception {
         URI initial = URI.create(rawUrl);
         URI current = initial;
         Map<String, String> requestHeaders = headers;
         for (int redirects = 0; ; redirects++) {
-            int remainingTimeout = requestTimeout(timeoutMs);
+            int remainingTimeout = honorDeadline ? requestTimeout(timeoutMs) : timeoutMs;
             String scheme = current.getScheme();
             if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
                 throw new IOException("Only HTTP and HTTPS URLs are supported");
