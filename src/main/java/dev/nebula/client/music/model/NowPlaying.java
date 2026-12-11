@@ -43,7 +43,7 @@ public final class NowPlaying {
         this.playing = playing;
         this.progressMs = progressMs;
         this.fetchedAt = fetchedAt;
-        this.lines = lines == null ? Collections.emptyList() : lines;
+        this.lines = lines == null || lines.isEmpty() ? Collections.emptyList() : List.copyOf(lines);
         this.lyricsState = lyricsState;
     }
 
@@ -122,9 +122,29 @@ public final class NowPlaying {
         return timing != null && this.playing ? timing.beatPulse(progress) : 0.0F;
     }
 
+    /**
+     * Immutable lyric-line snapshot. Array inputs and outputs are copied so
+     * source-owned timing buffers cannot mutate an already published snapshot.
+     */
     public record Line(long timeMs, String text, String[] words, long[] wordTimes) {
+        public Line {
+            text = text == null ? "" : text;
+            words = words == null ? new String[0] : words.clone();
+            wordTimes = wordTimes == null ? null : wordTimes.clone();
+        }
+
         public Line(long timeMs, String text, String[] words) {
             this(timeMs, text, words, null);
+        }
+
+        @Override
+        public String[] words() {
+            return this.words.clone();
+        }
+
+        @Override
+        public long[] wordTimes() {
+            return this.wordTimes == null ? null : this.wordTimes.clone();
         }
     }
 
