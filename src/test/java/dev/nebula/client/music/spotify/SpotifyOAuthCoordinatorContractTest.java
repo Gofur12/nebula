@@ -11,6 +11,7 @@ public final class SpotifyOAuthCoordinatorContractTest {
         preservesDenialWithoutTokenRequest();
         rejectsConcurrentAuthorization();
         closesListenerWhenBrowserLaunchFails();
+        rejectsBrokenCallbackListenerFactories();
         System.out.println("Spotify OAuth coordinator contract checks passed.");
     }
 
@@ -53,6 +54,25 @@ public final class SpotifyOAuthCoordinatorContractTest {
         check(broken.authorize().isCompletedExceptionally(), "browser launch failure should propagate");
         check(f.listener.closed, "listener must close when browser launch fails");
         check(!broken.isActive(), "failed launch should release the active guard");
+    }
+
+    private static void rejectsBrokenCallbackListenerFactories() {
+        Fixture f = new Fixture();
+        SpotifyOAuthCoordinator nullListener = new SpotifyOAuthCoordinator(
+                new SpotifyOAuthFlow(), f.tokens, uri -> { }, session -> null, "client", () -> 1000L);
+        check(nullListener.authorize().isCompletedExceptionally(),
+                "null callback listener should fail immediately");
+        check(!nullListener.isActive(), "null listener failure should release active guard");
+
+        SpotifyOAuthCoordinator nullFuture = new SpotifyOAuthCoordinator(
+                new SpotifyOAuthFlow(), f.tokens, uri -> { },
+                session -> new SpotifyOAuthCoordinator.CallbackListener() {
+                    @Override public CompletableFuture<SpotifyOAuthFlow.CallbackResult> result() { return null; }
+                    @Override public void close() { }
+                }, "client", () -> 1000L);
+        check(nullFuture.authorize().isCompletedExceptionally(),
+                "null callback future should fail immediately");
+        check(!nullFuture.isActive(), "null callback future should release active guard");
     }
 
     private static final class Fixture {
