@@ -82,6 +82,35 @@ dependencies, or configuration fields based only on name/reference searches.
 - `dev.nebula.client.music.MusicSubsystem` now provides an explicit backend lifecycle boundary with idempotent initialize/shutdown calls and failed-initialization cleanup.
 - The facade is not wired into `NebulaClient` yet and has no concrete music backend; it adds no Fabric registrations, UI, mixins, or feature behavior.
 
+## Source callback and rendering collision matrix
+
+The source initializer and both mixin manifests were re-read against the current
+source and destination branches. The following are concrete integration hazards,
+not permission to register or merge them:
+
+| Source responsibility | Existing Nebula ownership | Required treatment |
+| --- | --- | --- |
+| `ClientTickEvents.END_CLIENT_TICK` via `Keys::tick` | Nebula already owns an END_CLIENT_TICK callback | Extract key processing behind the single Nebula lifecycle owner; do not register the source initializer |
+| `ClientTickEvents.END_CLIENT_TICK` via `Core::tick` | Same existing Nebula tick lifecycle | Fold only the needed behavior into the one owner after source config/API extraction |
+| `HudElementRegistry.replaceElement(VanillaHudElements.HOTBAR, GlassHotbar::wrap)` | Nebula has its own HUD/render mixins and vanilla rendering behavior | Do not call `Core.init()` wholesale; this would replace the vanilla hotbar |
+| Source HUD IDs `world_lyrics` and `top_bar` | Nebula has an existing HUD and screen system | Reconcile element IDs, render order, and ownership before registration |
+| Source `WorldRenderEvents.AFTER_ENTITIES` for lyrics | Nebula already owns world rendering mixins, including `LevelRendererMixin` | Keep a single render owner and explicitly reconcile render stage/shader ordering |
+| Source `LevelRendererMixin` | Nebula also declares `LevelRendererMixin` | Same target class: compare injection points, descriptors, priority, and cancellation behavior before merging |
+| Source `ClientPacketListenerAccessor` | Nebula declares `ClientPacketListenerMixin` | Same Minecraft target area: inspect accessor/injection requirements and avoid duplicate or conflicting target declarations |
+
+The source manifest is `required: true`; Nebula's manifest is
+`required: false`. Do not simply add the source mixin config alongside
+Nebula's and assume compatibility. The source client initializer also owns
+configuration loading, eight key registrations, HUD/render registrations, and
+MediaManager lifecycle. It must remain excluded from Nebula's
+`fabric.mod.json`; only decomposed source responsibilities may be adopted.
+
+The source's `Core.init()` additionally loads/saves its own settings and
+replaces the vanilla hotbar renderer. This is an explicit reason not to invoke
+the source initializer or `Core.init()` as a shortcut. No source mixin,
+initializer, HUD element, keybind, or tick callback was registered in this
+batch.
+
 ## Client-thread callback bridge
 
 - Nebula now has a small host-injected `ClientThreadDispatcher` in the music
