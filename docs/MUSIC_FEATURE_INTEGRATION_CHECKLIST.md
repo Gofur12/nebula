@@ -9,7 +9,7 @@ This checklist tracks the eight locked Lyrics Zymu features as **integration wor
 | Feature | Current Nebula-side work | Live source connection | Remaining gate |
 | --- | --- | --- | --- |
 | Lyrics | Immutable `NowPlaying` snapshots; generic source-line/word timing mapper with defensive copies | Adapter contract only; no live source call | Bind the source `Lyrics.Line`/`Word` accessors after client-thread handoff, then connect the existing lyrics state/event lifecycle |
-| Style Lyrics | No source renderer or style implementation imported | Not connected | Reuse source style/render behavior through a single Nebula-owned render entry; resolve HUD/render callback ownership first |
+| Style Lyrics | Source dispatch audited: SKY, FLOATING, SCREEN, WALL, WORLD_3D, KINETIC; no renderer copied | Not connected | Resolve source binary/remapping and lifecycle ownership, then delegate through one Nebula render entry without duplicate HUD/world callbacks |
 | YouTube Music | Pure catalog field mapper and shared subtitle formatting | Not connected | Source-owned search callback/list adapter; source model mapping without importing the native audio dependency graph |
 | Spotify | OAuth, encrypted credential storage, token/API clients, response decoder, catalog mapper/snapshot, current-player-to-Track clock mapper, Android runtime factory and lifecycle backend | Partial infrastructure only; no feature UI/playback connection | Supply host Android context and registered client ID; connect source-owned Spotify catalog/playback behavior without duplicating it |
 | Music Player | No source player screen imported | Not connected | Reuse source player behavior through Nebula presentation; do not create a second player or audio owner |
