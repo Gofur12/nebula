@@ -81,3 +81,21 @@ dependencies, or configuration fields based only on name/reference searches.
   has been migrated.
 - `dev.nebula.client.music.MusicSubsystem` now provides an explicit backend lifecycle boundary with idempotent initialize/shutdown calls and failed-initialization cleanup.
 - The facade is not wired into `NebulaClient` yet and has no concrete music backend; it adds no Fabric registrations, UI, mixins, or feature behavior.
+
+## Spotify credential storage boundary
+
+- `SpotifyAuthState` remains an immutable in-memory value and is not part of
+  `NebulaConfig` or profile serialization.
+- `SpotifyCredentialStore` defines the narrow load/save/clear contract.
+- `InMemorySpotifyCredentialStore` is the only implementation currently
+  supplied. It deliberately loses credentials when the process exits; it
+  does not claim to provide persistent login.
+- The reference mod stores its Spotify refresh token in a plaintext
+  `config/lyricszymu/spotify.json` file. That file is not migrated
+  automatically, and the token is not copied into `nebulaclient.json`.
+- A persistent adapter remains blocked until a storage choice is verified for
+  both desktop Java and Android/Zalith, including file permissions, backup
+  behavior, logout deletion, migration, and rollback. Do not add a plaintext
+  file fallback or silently fall back to Nebula profile/config storage.
+- The credential-store contract has a dedicated Java 21 isolated Gradle task
+  and is attached to `check`.
