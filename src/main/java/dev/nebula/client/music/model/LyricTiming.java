@@ -14,7 +14,7 @@ import java.util.Map;
  * rendering code can consume these values without owning the calculation.</p>
  */
 public final class LyricTiming {
-    public final long[][] wordStart;
+    private final long[][] wordStart;
     public final double beatMs;
     public final double beatPhase;
     public final float confidence;
@@ -182,6 +182,15 @@ public final class LyricTiming {
                 useGrid ? Math.min(1.0F, bestScore) : 0.0F,
                 syllablesPerSecond
         );
+    }
+
+    /** Returns a deep copy of the derived word-start timestamps. */
+    public long[][] wordStarts() {
+        long[][] copy = new long[this.wordStart.length][];
+        for (int i = 0; i < this.wordStart.length; i++) {
+            copy[i] = this.wordStart[i].clone();
+        }
+        return copy;
     }
 
     public float wordPosition(int line, long progress, long lineEnd) {
