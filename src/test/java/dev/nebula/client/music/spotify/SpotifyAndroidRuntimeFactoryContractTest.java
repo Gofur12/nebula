@@ -87,6 +87,8 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
             runtime.close();
             check(!backend.isInitialized(),
                     "backend must report inactive when its owned OAuth runtime is externally closed");
+            check(backend.isClosed(),
+                    "backend must report closed when its owned OAuth runtime is externally closed");
             expectIllegalState(backend::webApi,
                     "externally closed runtime must not expose Spotify API operations");
             backend.shutdown();
