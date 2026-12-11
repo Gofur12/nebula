@@ -670,11 +670,55 @@ tasks.register('catalogRefreshBridgeContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.CatalogRefreshBridgeContractTest'
 }
 
+tasks.register('compileQueueSnapshotContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the immutable source playback queue snapshot contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/QueueSnapshot.java',
+            'src/test/java/dev/nebula/client/music/model/QueueSnapshotContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/queueSnapshotContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('queueSnapshotContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks immutable queue order, selection, repeat and shuffle snapshots.'
+    dependsOn tasks.named('compileQueueSnapshotContract')
+    classpath = files(tasks.named('compileQueueSnapshotContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.QueueSnapshotContractTest'
+}
+
+tasks.register('compilePlaylistSnapshotContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the immutable source playlist display snapshot contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/PlaylistSnapshot.java',
+            'src/test/java/dev/nebula/client/music/model/PlaylistSnapshotContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/playlistSnapshotContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('playlistSnapshotContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks playlist identity, ordered tracks and immutable display snapshots.'
+    dependsOn tasks.named('compilePlaylistSnapshotContract')
+    classpath = files(tasks.named('compilePlaylistSnapshotContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.PlaylistSnapshotContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('lyricsSnapshotMapperContractTest')
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('catalogSnapshotContractTest')
+    dependsOn tasks.named('queueSnapshotContractTest')
+    dependsOn tasks.named('playlistSnapshotContractTest')
     dependsOn tasks.named('catalogRefreshBridgeContractTest')
     dependsOn tasks.named('spotifyNowPlayingMapperContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
