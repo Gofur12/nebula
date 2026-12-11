@@ -317,6 +317,7 @@ tasks.register('musicSubsystemContractTest', JavaExec) {
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
+    dependsOn tasks.named('musicSubsystemContractTest')
     dependsOn tasks.named('httpTransportContractTest')
     dependsOn tasks.named('spotifyModelsContractTest')
     dependsOn tasks.named('spotifyAuthContractTest')
