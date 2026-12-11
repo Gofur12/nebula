@@ -127,7 +127,8 @@ no concrete backend and is not wired into `NebulaClient`.
   downgrade redirects; preserve source timeout semantics (deadline for GET,
   fixed 10 s for binary GET/send). Details: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
 - [x] Expand HTTP contract harness to cover 301/302/303/307/308, JSON/form content types and bodies, non-2xx error bodies, defensive response bytes and 2 MiB text cap.
-- [ ] Execute HTTP contract tests in Java 21 Gradle environment.
+- [x] Wire HTTP contract suite into Gradle `check` / normal CI build lifecycle.
+- [ ] Execute HTTP contract tests in a successful Java 21 workflow run.
 - [ ] Add HTTPS downgrade TLS fixture and compare redirect/timeout semantics with source callers before wiring.
 
 ## 6. Guardrails
