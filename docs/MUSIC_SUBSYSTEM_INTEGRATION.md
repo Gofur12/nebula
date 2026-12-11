@@ -1,0 +1,83 @@
+# Music Subsystem Integration Contract
+
+Target branch: `combat-migration-next`
+
+This document defines the destination-side boundary for integrating the
+LyricsZymu music features into Nebula Client. It is intentionally a contract,
+not a second Fabric entrypoint and not an active subsystem implementation.
+
+## Destination ownership
+
+- `dev.nebula.client.NebulaClient` remains the only client initializer.
+- The music subsystem must be initialized from that initializer exactly once,
+  after Nebula's configuration is available.
+- The source `LyricsZymuClient` must not be added to
+  `fabric.mod.json`. Its initializer currently owns source-specific
+  registrations and must be decomposed before its code is reused.
+- No music UI page, keybinding, tick callback, render callback, or lifecycle
+  callback is registered by merely loading classes.
+
+## Source responsibilities to migrate
+
+The source initializer currently performs these operations:
+
+1. Loads `ConfigManager`.
+2. Registers eight music keybindings through `Keys.register()`.
+3. Calls `Core.init()`.
+4. Adds two HUD elements through `HudElementRegistry`.
+5. Registers `Keys::tick` on `END_CLIENT_TICK`.
+6. Registers world lyrics rendering on `AFTER_ENTITIES`.
+7. Starts and stops `MediaManager` on client lifecycle events.
+
+These responsibilities must be moved individually behind one Nebula-owned
+music subsystem entry point. Do not copy the initializer wholesale.
+
+## Important side effects and conflicts
+
+- `Core.init()` also replaces the vanilla HOTBAR renderer with
+  `GlassHotbar::wrap` and registers its own tick callback for Spotify and
+  app performance logic. These effects must be separated or explicitly
+  reconciled before calling it from Nebula.
+- Source configuration currently writes under
+  `config/lyricszymu/config.json` and `config/lyricszymu/settings.json`.
+  Integration must define a Nebula-owned path and an explicit migration policy;
+  it must not silently overwrite either source file.
+- Source keybindings must be registered once and must not collide with
+  `NebulaKeybinds`. The key processing callback must also be registered once.
+- Nebula already owns client start/stop and end-tick registrations. Add music
+  callbacks to the existing lifecycle ownership rather than adding another
+  Fabric entrypoint.
+- Source and destination mixin configurations overlap in renderer/network
+  areas. Mixin entries must be compared by target, injection point, and
+  signature before any merge.
+
+## Required migration order
+
+1. Introduce a Nebula-owned facade with explicit initialize/shutdown methods
+   and no static registration side effects.
+2. Extract configuration loading and migration without changing feature
+   defaults or saved user settings.
+3. Extract key registration and tick processing, with duplicate-registration
+   protection and conflict checks against Nebula keybinds.
+4. Migrate playback/media lifecycle ownership.
+5. Migrate lyrics HUD/world rendering and reconcile overlapping mixins.
+6. Add the retained music screens into Nebula's existing navigation only after
+   the subsystem compiles; do not create parallel menu systems.
+7. Verify Java 21 compilation and Minecraft 1.21.11 Fabric runtime, then test
+   Android/Zalith and Mobile GLUES separately.
+
+## Preservation rules
+
+Keep Lyrics, Style Lyrics, YouTube Music, Spotify, Music Player, Local Music,
+Queue, and Playlist. Do not redesign their behavior during the integration
+boundary work. Do not remove supporting decoders, native audio code, runtime
+dependencies, or configuration fields based only on name/reference searches.
+
+## Current destination status
+
+- Nebula has one client entrypoint: `dev.nebula.client.NebulaClient`.
+- The destination build currently declares JLayer as a nested implementation
+  dependency. This does not establish that every source runtime dependency
+  has been migrated.
+- No music subsystem facade is wired into `NebulaClient` yet.
+- This contract adds no runtime registrations, UI, mixins, or feature behavior.
