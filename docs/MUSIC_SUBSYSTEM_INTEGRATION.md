@@ -826,3 +826,22 @@ or attach lyric lines. It is a read-side model adapter only. The host must
 sample the response off the render path and publish it through the existing
 client-thread lifecycle boundary. Contract coverage is included in Gradle
 `check`; runtime integration remains unverified.
+
+
+## Source lyric line and word timing snapshot
+
+`LyricsSnapshotMapper.copyOf(...)` copies source-owned lyric lines into
+Nebula's immutable `NowPlaying.Line` snapshots using caller-supplied accessors.
+It preserves source line order, line timestamps, text, word order, and each
+word's source start timestamp. The returned list and nested line arrays are
+defensively copied by the snapshot model; later source mutation cannot change
+published lyric timing.
+
+The generic accessor boundary intentionally avoids importing the source
+`Lyrics` classes, whose dependency graph includes intermediary Minecraft
+references. The host must invoke the mapper only after the source state has
+been handed to the client thread. This is a tested adapter seam, not a live
+source connection: no source lyric fetch, style renderer, offset policy, or
+event lifecycle is invoked by this mapper. The Lyrics feature remains
+not-live-connected until those source-owned operations are wired and runtime
+verified. The contract runs as part of Gradle `check`.
