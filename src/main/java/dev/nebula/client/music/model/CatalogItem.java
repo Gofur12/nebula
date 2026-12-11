@@ -40,8 +40,10 @@ public record CatalogItem(
         String identity = this.id.isEmpty()
                 ? this.title + "\u0000" + this.subtitle
                 : this.id;
-        return (this.platform + "\u0000" + this.type.name() + "\u0000" + identity)
-                .toLowerCase(Locale.ROOT);
+        // Provider IDs (notably Spotify's base-62 IDs) are case-sensitive.
+        // Normalize only the human-readable provider/type namespace.
+        return (this.platform.toLowerCase(Locale.ROOT) + "\u0000"
+                + this.type.name().toLowerCase(Locale.ROOT) + "\u0000" + identity);
     }
 
     /** Only explicitly identified tracks can be sent to single-track playback. */
