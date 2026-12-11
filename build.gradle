@@ -414,6 +414,7 @@ tasks.register('compileSpotifyAndroidRuntimeFactoryContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the explicit Android Spotify runtime composition contract harness.'
     source = files(
+            'src/main/java/dev/nebula/client/music/MusicSubsystem.java',
             'src/main/java/dev/nebula/client/music/net/HttpTransport.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
