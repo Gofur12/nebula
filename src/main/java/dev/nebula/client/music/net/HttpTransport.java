@@ -58,7 +58,8 @@ public final class HttpTransport {
     }
 
     public static byte[] getBytes(String url) throws Exception {
-        Response response = execute("GET", url, null, null, SEND_TIMEOUT_MS, MAX_BINARY_BYTES);
+        Response response = execute("GET", url, null, null,
+                requestTimeout(SEND_TIMEOUT_MS), MAX_BINARY_BYTES);
         return response.code() == HttpURLConnection.HTTP_OK ? response.bodyBytes() : null;
     }
 
@@ -68,7 +69,8 @@ public final class HttpTransport {
             throw new IllegalArgumentException("HTTP method must not be blank");
         }
         byte[] body = form == null ? null : form.getBytes(StandardCharsets.UTF_8);
-        return execute(method, url, headers, body, SEND_TIMEOUT_MS, MAX_TEXT_BYTES);
+        return execute(method, url, headers, body,
+                requestTimeout(SEND_TIMEOUT_MS), MAX_TEXT_BYTES);
     }
 
     private static int requestTimeout(int fallbackMs) throws TimeoutException {
@@ -87,7 +89,9 @@ public final class HttpTransport {
                                     byte[] body, int timeoutMs, int maxBytes) throws Exception {
         URI initial = URI.create(rawUrl);
         URI current = initial;
+        Map<String, String> requestHeaders = headers;
         for (int redirects = 0; ; redirects++) {
+            int remainingTimeout = requestTimeout(timeoutMs);
             String scheme = current.getScheme();
             if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme)) {
                 throw new IOException("Only HTTP and HTTPS URLs are supported");
@@ -96,12 +100,12 @@ public final class HttpTransport {
             HttpURLConnection connection = (HttpURLConnection) new URL(current.toString()).openConnection();
             try {
                 connection.setInstanceFollowRedirects(false);
-                connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-                connection.setReadTimeout(timeoutMs);
+                connection.setConnectTimeout(Math.min(CONNECT_TIMEOUT_MS, remainingTimeout));
+                connection.setReadTimeout(remainingTimeout);
                 connection.setRequestMethod(method);
                 connection.setRequestProperty("User-Agent", USER_AGENT);
-                if (headers != null) {
-                    headers.forEach(connection::setRequestProperty);
+                if (requestHeaders != null) {
+                    requestHeaders.forEach(connection::setRequestProperty);
                 }
                 if (body != null) {
                     connection.setDoOutput(true);
@@ -126,6 +130,12 @@ public final class HttpTransport {
                     if (!"http".equalsIgnoreCase(nextScheme) && !"https".equalsIgnoreCase(nextScheme)) {
                         throw new IOException("Redirect target must use HTTP or HTTPS");
                     }
+                    if ("https".equalsIgnoreCase(scheme) && "http".equalsIgnoreCase(nextScheme)) {
+                        throw new IOException("HTTPS to HTTP redirects are not allowed");
+                    }
+                    if (!sameOrigin(current, next)) {
+                        requestHeaders = withoutSensitiveHeaders(requestHeaders);
+                    }
                     current = next;
                     if (status == HttpURLConnection.HTTP_SEE_OTHER
                             || ((status == HttpURLConnection.HTTP_MOVED_PERM
@@ -145,6 +155,36 @@ public final class HttpTransport {
                 connection.disconnect();
             }
         }
+    }
+
+    private static boolean sameOrigin(URI first, URI second) {
+        return first.getScheme().equalsIgnoreCase(second.getScheme())
+                && first.getHost() != null
+                && first.getHost().equalsIgnoreCase(second.getHost())
+                && effectivePort(first) == effectivePort(second);
+    }
+
+    private static int effectivePort(URI uri) {
+        if (uri.getPort() >= 0) {
+            return uri.getPort();
+        }
+        return "https".equalsIgnoreCase(uri.getScheme()) ? 443 : 80;
+    }
+
+    private static Map<String, String> withoutSensitiveHeaders(Map<String, String> headers) {
+        if (headers == null || headers.isEmpty()) {
+            return headers;
+        }
+        java.util.Map<String, String> safe = new java.util.LinkedHashMap<>();
+        headers.forEach((name, value) -> {
+            if (!"authorization".equalsIgnoreCase(name)
+                    && !"proxy-authorization".equalsIgnoreCase(name)
+                    && !"cookie".equalsIgnoreCase(name)
+                    && !"cookie2".equalsIgnoreCase(name)) {
+                safe.put(name, value);
+            }
+        });
+        return safe;
     }
 
     private static boolean isRedirect(int status) {
@@ -176,6 +216,11 @@ public final class HttpTransport {
     public record Response(int code, byte[] rawBody) {
         public Response {
             rawBody = rawBody == null ? new byte[0] : rawBody.clone();
+        }
+
+        @Override
+        public byte[] rawBody() {
+            return this.rawBody.clone();
         }
 
         public String body() {
