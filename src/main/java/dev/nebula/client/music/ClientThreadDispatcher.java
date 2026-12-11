@@ -3,6 +3,7 @@ package dev.nebula.client.music;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 
 /**
  * Routes callbacks onto the host's client thread without owning a thread itself.
@@ -41,5 +42,14 @@ public final class ClientThreadDispatcher {
     public Runnable wrap(Runnable callback) {
         Objects.requireNonNull(callback, "callback");
         return () -> execute(callback);
+    }
+
+    /**
+     * Creates a value-carrying callback suitable for provider/search completions.
+     * The value is captured unchanged and delivered on the client thread.
+     */
+    public <T> Consumer<T> wrap(Consumer<T> callback) {
+        Objects.requireNonNull(callback, "callback");
+        return value -> execute(() -> callback.accept(value));
     }
 }
