@@ -85,6 +85,9 @@ jobs:
       - name: Run Spotify loopback callback contract tests
         run: ./gradlew --no-daemon spotifyLoopbackCallbackContractTest --stacktrace
 
+      - name: Run Spotify OAuth coordinator contract tests
+        run: ./gradlew --no-daemon spotifyOAuthCoordinatorContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
