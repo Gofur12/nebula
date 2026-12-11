@@ -174,6 +174,32 @@ tasks.register('spotifyApiClientContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyApiClientContractTest'
 }
 
+tasks.register('compileSpotifyWebApiContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles source-compatible Spotify provider operation contract checks.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyApiClient.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyWebApi.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyWebApiContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyWebApiContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyWebApiContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs contract checks for Spotify search, library, devices, playback, queue and controls.'
+    dependsOn tasks.named('compileSpotifyWebApiContract')
+    classpath = files(tasks.named('compileSpotifyWebApiContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyWebApiContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -183,6 +209,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyCredentialStoreContractTest')
     dependsOn tasks.named('spotifyTokenServiceContractTest')
     dependsOn tasks.named('spotifyApiClientContractTest')
+    dependsOn tasks.named('spotifyWebApiContractTest')
 }
 
 java {
