@@ -7,18 +7,6 @@ public final class UiState {
     public UiMode mode = UiMode.IN_GAME;
     public Page page = Page.MAIN_MENU;
     public int musicHubTab = 0;
-    public java.util.List<dev.nebula.client.music.spotify.SpotifyApiClient.Device> spotifyDevices = java.util.List.of();
-    public String spotifySelectedDeviceId = "";
-    public boolean spotifyDevicesLoading = false;
-    public java.util.List<dev.nebula.client.music.spotify.SpotifyApiClient.Playlist> spotifyPlaylists = java.util.List.of();
-    public boolean spotifyPlaylistsLoading = false;
-    public String spotifyPlaylistsError = "";
-    public boolean spotifyShowPlaylists = false;
-    public String spotifySelectedPlaylistId = "";
-    public java.util.List<dev.nebula.client.music.spotify.SpotifyApiClient.Track> spotifyPlaylistTracks = java.util.List.of();
-    public boolean spotifyPlaylistTracksLoading = false;
-    public String spotifyPlaylistTracksError = "";
-    public String spotifyPlaylistNext = "";
 
     // launcher carousel (portrait main menu)
     public int carouselIndex = 0;
