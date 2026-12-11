@@ -114,8 +114,15 @@ no concrete backend and is not wired into `NebulaClient`.
   `dev.nebula.client.music.model.LyricTiming`. The source algorithm,
   syllable weighting, beat-grid detection, confidence and word-time
   interpolation are retained; the model has no Minecraft/Fabric/UI imports.
-- [ ] Migrate shared HTTP helper after auditing redirect, timeout, response
-  size and cancellation behavior.
+- [x] Add isolated Android-compatible HTTP transport at
+  `dev.nebula.client.music.net.HttpTransport`. It uses
+  `HttpURLConnection` rather than `java.net.http`, retains URL encoding,
+  query construction, GET/bytes/form request entry points, user-agent and
+  per-thread deadline handling, and adds bounded response reads plus
+  HTTP(S)-only redirect validation.
+- [ ] Compare transport behavior against every source caller before wiring it
+  in; validate provider-specific redirects, headers, payload sizes and error
+  handling. Callers and feature behavior remain unchanged for now.
 
 ## 6. Guardrails
 
