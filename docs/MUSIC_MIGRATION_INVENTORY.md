@@ -128,10 +128,29 @@ no concrete backend and is not wired into `NebulaClient`.
   fixed 10 s for binary GET/send). Details: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
 - [x] Expand HTTP contract harness to cover 301/302/303/307/308, JSON/form content types and bodies, non-2xx error bodies, defensive response bytes and 2 MiB text cap.
 - [x] Wire HTTP contract suite into Gradle `check` / normal CI build lifecycle.
-- [ ] Execute HTTP contract tests in a successful Java 21 workflow run.
+- [x] Isolate HTTP contract test compilation from Minecraft main-source compilation.
+- [x] Add a dedicated CI step to run HTTP contract tests before the full build.
+- [ ] Confirm isolated HTTP contract tests pass in Java 21 CI.
 - [ ] Add HTTPS downgrade TLS fixture and compare redirect/timeout semantics with source callers before wiring.
 
-## 6. Guardrails
+## 6. Current CI compile blockers
+
+The first workflow run after attaching the HTTP test to `check` reached
+`:compileJava` and failed before test verification because existing Nebula UI
+and mixin sources reference music types absent from the current source tree:
+
+- `dev.nebula.client.music.art.MusicArtworkRef` (`Ui.java`).
+- `dev.nebula.client.music.spotify.SpotifyApiClient.Device`, `Playlist`, and
+  `Track` (`UiState.java`).
+- `dev.nebula.client.music.lyrics.LyricsStyleHudRenderer` (`GuiMixin.java`).
+
+These are integration blockers, not HTTP transport errors. The transport
+contract task is now independently compiled and scheduled before the full
+build. Do not silence these errors with empty placeholder classes; migrate or
+reconcile the real implementations in their respective feature slices while
+keeping Lyrics and Style Lyrics behavior protected.
+
+## 7. Guardrails
 
 - Do not alter completed Lyrics or Style Lyrics behavior during backend
   migration.
