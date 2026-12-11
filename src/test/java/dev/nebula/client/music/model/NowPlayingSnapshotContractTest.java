@@ -49,6 +49,16 @@ public final class NowPlayingSnapshotContractTest {
             // Expected immutable snapshot contract.
         }
 
+        NowPlaying.Line irregularLine = new NowPlaying.Line(
+                0L, "hello  world", new String[] {"hello", null, "world"});
+        check("".equals(irregularLine.words()[1]),
+                "null lyric word tokens normalize to empty strings");
+        NowPlaying irregular = new NowPlaying(
+                "track-2", "Title", "Artist", 2_000L, false, 0L,
+                1_000L, List.of(irregularLine), NowPlaying.LyricsState.SYNCED);
+        check(LyricTiming.of(irregular.lines) != null,
+                "empty lyric tokens do not break timing derivation");
+
         NowPlaying empty = new NowPlaying(
                 null, null, null, -1L, false, -1L, 0L, null, null);
         check(empty.lines.isEmpty(), "null line list normalizes to empty");
