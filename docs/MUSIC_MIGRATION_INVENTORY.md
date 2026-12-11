@@ -106,10 +106,16 @@ no concrete backend and is not wired into `NebulaClient`.
   It has no Minecraft/Fabric/UI/audio imports, so no intermediary mapping
   conversion was needed. This is an isolated model migration only; existing
   feature code is not wired to it yet and remains unchanged.
-- [ ] Migrate lyric data/timing model after separating Minecraft locale access
-  from pure lyric calculations.
-- [ ] Migrate shared HTTP helper after locating and auditing its exact source
-  implementation and redirect/timeout behavior.
+- [x] Migrate portable lyric snapshot model to
+  `dev.nebula.client.music.model.NowPlaying`, including line records,
+  lyric-state enum, progress interpolation, binary-search line lookup,
+  line-end calculation, word position and beat pulse entry points.
+- [x] Migrate word/beat timing calculation to
+  `dev.nebula.client.music.model.LyricTiming`. The source algorithm,
+  syllable weighting, beat-grid detection, confidence and word-time
+  interpolation are retained; the model has no Minecraft/Fabric/UI imports.
+- [ ] Migrate shared HTTP helper after auditing redirect, timeout, response
+  size and cancellation behavior.
 
 ## 6. Guardrails
 
