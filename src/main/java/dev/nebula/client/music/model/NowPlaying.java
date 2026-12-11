@@ -44,7 +44,7 @@ public final class NowPlaying {
         this.progressMs = progressMs;
         this.fetchedAt = fetchedAt;
         this.lines = lines == null ? Collections.emptyList() : lines;
-        this.lyricsState = lyricsState == null ? LyricsState.NONE : lyricsState;
+        this.lyricsState = lyricsState;
     }
 
     public boolean hasTrack() {
