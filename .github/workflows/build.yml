@@ -88,6 +88,9 @@ jobs:
       - name: Run Spotify OAuth coordinator contract tests
         run: ./gradlew --no-daemon spotifyOAuthCoordinatorContractTest --stacktrace
 
+      - name: Run Android Spotify browser launcher contract tests
+        run: ./gradlew --no-daemon androidSpotifyBrowserLauncherContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
