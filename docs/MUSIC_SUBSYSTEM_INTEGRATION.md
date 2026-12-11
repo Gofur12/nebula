@@ -218,3 +218,22 @@ onto the authenticated `SpotifyApiClient` boundary:
   client IDs. Token-service tests additionally prove invalid callbacks never
   reach the token endpoint and valid callbacks forward the matching verifier.
   The Java 21 contract task is attached to `check` and CI.
+
+
+## Spotify encrypted credential vault contract
+
+- `SpotifyCredentialVault` provides a versioned AES-256-compatible AES-GCM
+  codec with a fresh 96-bit nonce per record and authenticated format header.
+  It encrypts the access token, refresh token, and expiry snapshot together.
+- The codec rejects malformed framing, unsupported versions, wrong keys, and
+  tampered ciphertext. Its contract harness checks round trips, token
+  confidentiality in the stored record, nonce uniqueness, tamper detection,
+  wrong-key rejection, and empty-state handling.
+- `SpotifyCredentialKeyProvider` is only a platform key-supply contract.
+  No desktop keychain or Android Keystore adapter is claimed or wired yet.
+  The codec does not write files and does not persist keys; no default key or
+  plaintext fallback exists.
+- Therefore persistent Spotify login remains incomplete until secure key
+  providers and storage lifecycle are implemented and tested on desktop and
+  Android/Zalith. The isolated Java 21 vault contract task is attached to
+  Gradle `check` and CI.
