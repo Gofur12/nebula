@@ -2,6 +2,7 @@ package dev.nebula.client.music.spotify;
 
 import java.net.URI;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.LongSupplier;
@@ -13,7 +14,7 @@ import java.util.function.LongSupplier;
  * <p>Android/Zalith integrations provide the browser launcher; this class does
  * not depend on AWT, Fabric, or Android APIs.</p>
  */
-public final class SpotifyOAuthCoordinator {
+public final class SpotifyOAuthCoordinator implements AutoCloseable {
     private final SpotifyOAuthFlow flow;
     private final SpotifyTokenService tokenService;
     private final BrowserLauncher browserLauncher;
@@ -21,6 +22,9 @@ public final class SpotifyOAuthCoordinator {
     private final String clientId;
     private final LongSupplier clock;
     private final AtomicBoolean active = new AtomicBoolean();
+    private volatile boolean closed;
+    private CallbackListener currentListener;
+    private CompletableFuture<SpotifyTokenService.Result> currentCompletion;
 
     public SpotifyOAuthCoordinator(
             SpotifyOAuthFlow flow,
@@ -40,6 +44,7 @@ public final class SpotifyOAuthCoordinator {
 
     /** Starts one authorization attempt; overlapping attempts are rejected. */
     public CompletableFuture<SpotifyTokenService.Result> authorize() {
+        if (closed) return CompletableFuture.failedFuture(new IllegalStateException("Spotify OAuth coordinator is closed"));
         if (!active.compareAndSet(false, true)) {
             return CompletableFuture.failedFuture(
                     new IllegalStateException("A Spotify authorization attempt is already active"));
@@ -48,19 +53,26 @@ public final class SpotifyOAuthCoordinator {
         final SpotifyOAuthFlow.Session session;
         CallbackListener openedListener = null;
         CompletableFuture<SpotifyOAuthFlow.CallbackResult> callbackFuture;
+        CompletableFuture<SpotifyTokenService.Result> completed = new CompletableFuture<>();
         try {
+            if (closed) throw new IllegalStateException("Spotify OAuth coordinator is closed");
             session = flow.begin(clientId);
             openedListener = Objects.requireNonNull(callbackServerFactory.open(session),
                     "callbackServerFactory returned null");
             callbackFuture = Objects.requireNonNull(openedListener.result(),
                     "callback listener returned null future");
+            synchronized (this) {
+                if (closed) throw new IllegalStateException("Spotify OAuth coordinator is closed");
+                currentListener = openedListener;
+                currentCompletion = completed;
+            }
             browserLauncher.open(session.authorizationUri());
         } catch (Exception failure) {
-            if (openedListener != null) {
-                try {
-                    openedListener.close();
-                } catch (RuntimeException cleanupFailure) {
-                    failure.addSuppressed(cleanupFailure);
+            closeQuietly(openedListener, failure);
+            synchronized (this) {
+                if (currentListener == openedListener) {
+                    currentListener = null;
+                    currentCompletion = null;
                 }
             }
             active.set(false);
@@ -68,9 +80,9 @@ public final class SpotifyOAuthCoordinator {
         }
         final CallbackListener listener = openedListener;
 
-        CompletableFuture<SpotifyTokenService.Result> completed = new CompletableFuture<>();
         callbackFuture.whenComplete((callback, callbackFailure) -> {
             try {
+                if (completed.isDone()) return;
                 if (callbackFailure != null) {
                     completed.completeExceptionally(callbackFailure);
                 } else {
@@ -80,18 +92,54 @@ public final class SpotifyOAuthCoordinator {
             } catch (Exception failure) {
                 completed.completeExceptionally(failure);
             } finally {
-                try {
-                    listener.close();
-                } finally {
-                    active.set(false);
+                synchronized (this) {
+                    if (currentListener == listener) {
+                        currentListener = null;
+                        currentCompletion = null;
+                    }
                 }
+                closeQuietly(listener, null);
+                active.set(false);
             }
         });
         return completed;
     }
 
+    /** Cancels an in-flight authorization and permanently closes this coordinator. */
+    @Override
+    public void close() {
+        CallbackListener listener;
+        CompletableFuture<SpotifyTokenService.Result> completion;
+        synchronized (this) {
+            if (closed) return;
+            closed = true;
+            listener = currentListener;
+            completion = currentCompletion;
+            currentListener = null;
+            currentCompletion = null;
+        }
+        if (completion != null) {
+            completion.completeExceptionally(new CancellationException("Spotify authorization was cancelled"));
+        }
+        closeQuietly(listener, null);
+        active.set(false);
+    }
+
     public boolean isActive() {
         return active.get();
+    }
+
+    public boolean isClosed() {
+        return closed;
+    }
+
+    private static void closeQuietly(CallbackListener listener, Exception originalFailure) {
+        if (listener == null) return;
+        try {
+            listener.close();
+        } catch (RuntimeException cleanupFailure) {
+            if (originalFailure != null) originalFailure.addSuppressed(cleanupFailure);
+        }
     }
 
     @FunctionalInterface
