@@ -82,6 +82,23 @@ dependencies, or configuration fields based only on name/reference searches.
 - `dev.nebula.client.music.MusicSubsystem` now provides an explicit backend lifecycle boundary with idempotent initialize/shutdown calls and failed-initialization cleanup.
 - The facade is not wired into `NebulaClient` yet and has no concrete music backend; it adds no Fabric registrations, UI, mixins, or feature behavior.
 
+## Client-thread callback bridge
+
+- Nebula now has a small host-injected `ClientThreadDispatcher` in the music
+  integration boundary. It executes callbacks inline when the supplied thread
+  predicate confirms the client thread, and otherwise submits the callback
+  exactly once to the supplied client executor.
+- The dispatcher owns no thread, Fabric registration, queue, or shutdown
+  lifecycle. The eventual host adapter can supply Minecraft's client executor
+  and thread predicate; this class does not guess or discover an Android
+  Activity, context, or runtime.
+- Its isolated Java 21 contract harness covers inline execution, deferred
+  worker dispatch, exactly-once queueing, and executor rejection. The harness
+  is included in Gradle `check`.
+- This is a reusable adapter primitive only. It is not yet wired to
+  `NativeMusicHub`, source callbacks, Spotify UI, or `NebulaClient`; source
+  packaging/remapping and verified runtime ownership remain prerequisites.
+
 ## Spotify credential storage boundary
 
 - `SpotifyAuthState` remains an immutable in-memory value and is not part of
