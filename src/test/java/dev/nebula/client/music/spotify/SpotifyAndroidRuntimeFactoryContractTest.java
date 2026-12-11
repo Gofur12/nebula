@@ -7,6 +7,7 @@ import java.nio.file.Path;
 public final class SpotifyAndroidRuntimeFactoryContractTest {
     public static void main(String[] args) throws Exception {
         composesAllSpotifyAdaptersWithoutStartingPlatformResources();
+        runtimeCloseOwnsOAuthShutdown();
         rejectsMissingHostInputs();
         System.out.println("Spotify Android runtime factory contract checks passed.");
     }
@@ -29,6 +30,35 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
                     "credential vault must remain inside the injected private directory");
             check(!Files.exists(runtime.credentialVaultPath()),
                     "composition must not create or access the vault before credentials are used");
+        } finally {
+            try (var paths = Files.walk(directory)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (java.io.IOException failure) {
+                        throw new java.io.UncheckedIOException(failure);
+                    }
+                });
+            }
+        }
+    }
+
+    private static void runtimeCloseOwnsOAuthShutdown() throws Exception {
+        Path directory = Files.createTempDirectory("nebula-spotify-runtime-close-");
+        try {
+            SpotifyAndroidRuntimeFactory.RuntimeComponents runtime =
+                    SpotifyAndroidRuntimeFactory.create(new Object(), directory, "test-client-id");
+            runtime.close();
+            runtime.close();
+            check(runtime.oauthCoordinator().isClosed(),
+                    "closing runtime must terminally close its OAuth coordinator");
+            try {
+                runtime.oauthCoordinator().authorize().join();
+                throw new AssertionError("closed runtime must reject new authorization");
+            } catch (java.util.concurrent.CompletionException expected) {
+                check(expected.getCause() instanceof IllegalStateException,
+                        "authorization after runtime close must fail with IllegalStateException");
+            }
         } finally {
             try (var paths = Files.walk(directory)) {
                 paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {

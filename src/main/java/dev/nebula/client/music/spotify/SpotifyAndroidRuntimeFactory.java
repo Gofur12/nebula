@@ -2,7 +2,6 @@ package dev.nebula.client.music.spotify;
 
 import java.nio.file.Path;
 import java.util.Objects;
-import java.util.function.LongSupplier;
 
 /**
  * Explicit composition root for Spotify's Android/Zalith runtime adapters.
@@ -76,7 +75,10 @@ public final class SpotifyAndroidRuntimeFactory {
                 vaultPath);
     }
 
-    /** Immutable set of production Spotify components owned by the host runtime. */
+    /**
+     * Immutable set of production Spotify components owned by the host runtime.
+     * Closing it cancels pending authorization and releases its callback listener.
+     */
     public record RuntimeComponents(
             SpotifyCredentialStore credentialStore,
             SpotifyTokenService tokenService,
@@ -84,7 +86,7 @@ public final class SpotifyAndroidRuntimeFactory {
             SpotifyApiClient apiClient,
             SpotifyWebApi webApi,
             SpotifyResponseJsonDecoder responseDecoder,
-            Path credentialVaultPath) {
+            Path credentialVaultPath) implements AutoCloseable {
         public RuntimeComponents {
             Objects.requireNonNull(credentialStore, "credentialStore");
             Objects.requireNonNull(tokenService, "tokenService");
@@ -93,6 +95,12 @@ public final class SpotifyAndroidRuntimeFactory {
             Objects.requireNonNull(webApi, "webApi");
             Objects.requireNonNull(responseDecoder, "responseDecoder");
             Objects.requireNonNull(credentialVaultPath, "credentialVaultPath");
+        }
+
+        /** Terminal, idempotent shutdown for the resources currently owned here. */
+        @Override
+        public void close() {
+            oauthCoordinator.close();
         }
     }
 }
