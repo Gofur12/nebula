@@ -150,6 +150,30 @@ tasks.register('spotifyTokenServiceContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyTokenServiceContractTest'
 }
 
+tasks.register('compileSpotifyApiClientContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the dependency-free Spotify Web API client contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyApiClient.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyApiClientContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyApiClientContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyApiClientContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs dependency-free contract checks for authenticated Spotify Web API requests.'
+    dependsOn tasks.named('compileSpotifyApiClientContract')
+    classpath = files(tasks.named('compileSpotifyApiClientContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyApiClientContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -158,6 +182,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyAuthContractTest')
     dependsOn tasks.named('spotifyCredentialStoreContractTest')
     dependsOn tasks.named('spotifyTokenServiceContractTest')
+    dependsOn tasks.named('spotifyApiClientContractTest')
 }
 
 java {
