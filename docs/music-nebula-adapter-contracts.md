@@ -310,3 +310,90 @@ Checklist update:
 - [ ] Verified Zalith host bridge can supply those production inputs.
 - [ ] Connected one production music lifecycle to `NebulaClient`.
 - [ ] End-to-end build and Zalith runtime smoke test passed.
+
+
+## Source concurrency and persistence audit (2026-12-11)
+
+Read-only inspection of the current `Lyrics-nebula/main` source at commit
+`68458f7024f25384e4367156c9a99e2450619627` confirms three additional
+adapter constraints.
+
+### Search callbacks and client-thread delivery
+
+- `NativeMusicHub.search(..., Runnable)` invokes its callback directly from
+  the `LyricsZymu-MusicHub` single-thread executor in its `finally` block.
+- `NativeMusicHub.loadMore(..., Runnable)` invokes its callback directly
+  from the `LyricsZymu-MusicHubMore` executor in its `finally` block.
+- These callbacks are therefore worker-thread callbacks, not implicit
+  Minecraft client-thread callbacks. Any Nebula screen/model mutation must
+  be scheduled onto the Minecraft client executor by the adapter.
+- Spotify and YT Music searches use generation counters and guarded list
+  replacement. Preserve those source semantics; do not introduce a second
+  cache or overwrite source-owned lists.
+- The local channel scans files on the hub worker. Do not call local scanning
+  synchronously from a screen render/tick callback.
+
+Acceptance gate:
+- [ ] Adapter callback bridge always dispatches UI-facing completion to the
+  Minecraft client thread.
+- [ ] Contract test proves callback delivery thread and stale-result behavior.
+- [ ] Local scan remains off the client thread.
+
+### Player thread and OpenAL ownership
+
+- `NativeAudioPlayer.startTrackInternal` creates a dedicated
+  `LyricsZymu-NativeAudio` thread for playback.
+- `runPlayback` resolves/downloads media and then invokes OpenAL setup,
+  decode/playback, and cleanup along that playback path.
+- Public player controls such as volume, pause/resume, stop, seek, queue
+  navigation and track selection are callable from external callers; the
+  source uses a lock for portions of state/queue mutation, but this alone
+  does not prove OpenAL context ownership or serialize every AL operation
+  onto one context-owning thread.
+- The inspected player source does not establish a Nebula-owned OpenAL
+  context handoff/creation contract that can safely be assumed by an adapter.
+  Do not add a second OpenAL context or move controls to Minecraft's render
+  thread as a workaround.
+
+Acceptance gate:
+- [ ] Trace all AL/ALC context creation, current-context changes, and teardown
+  in the full source and its runtime host.
+- [ ] Prove every OpenAL call runs with the correct current context.
+- [ ] Prove stop/replacement waits for or safely invalidates old playback work.
+- [ ] Add a player-thread contract test before wiring player controls.
+
+### Playlist persistence and shutdown
+
+- `PlaylistManager` is a singleton and owns a static single-thread
+  `LyricsZymu-PlaylistIO` executor.
+- Playlist mutations serialize a snapshot and enqueue a save task. The task
+  writes a sibling temporary file and attempts an atomic replacement, with
+  fallback replacement/write paths.
+- The public API exposes snapshots and mutations but no public awaitable
+  flush, close, or completion future for queued writes.
+- Consequently, a Nebula shutdown hook cannot safely infer disk durability
+  from a completed mutation call or from a save task having merely been
+  submitted. Do not reflectively shut down the static executor.
+- Preserve this manager as the only playlist store. A second Nebula JSON
+  store or implicit migration would risk divergent playlist state.
+
+Acceptance gate:
+- [ ] Source packaging exposes a supported persistence completion boundary,
+  or the host lifecycle is designed not to claim a flush it cannot await.
+- [ ] Tests cover rapid consecutive mutations and final persisted snapshot.
+- [ ] No second playlist persistence store is introduced.
+
+### Updated adapter readiness
+
+The source audit confirms that search and playlist data can be exposed through
+read-only adapter snapshots only after the client-thread and persistence
+boundaries above are respected. The audio player remains blocked pending
+OpenAL context proof. No source files were edited in this audit.
+
+- [x] Read current NativeMusicHub callback paths.
+- [x] Read local file scan execution path.
+- [x] Read NativeAudioPlayer playback-thread and OpenAL call path.
+- [x] Read PlaylistManager save scheduling and file replacement path.
+- [ ] Implement and test a client-thread callback bridge.
+- [ ] Establish and test OpenAL context/thread ownership.
+- [ ] Establish a safe playlist persistence completion contract.
