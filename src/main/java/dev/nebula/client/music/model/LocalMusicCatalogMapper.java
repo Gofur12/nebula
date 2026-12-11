@@ -34,7 +34,7 @@ public final class LocalMusicCatalogMapper {
     ) {
         String safeArtist = safe(artist);
         String safeAlbum = safe(album);
-        String subtitle = safeAlbum.isEmpty()
+        String subtitle = safeAlbum.isEmpty() || safeAlbum.equalsIgnoreCase(safeArtist)
                 ? safeArtist
                 : safeArtist.isEmpty() ? safeAlbum : safeArtist + " • " + safeAlbum;
 
