@@ -32,6 +32,30 @@ public final class SpotifyRuntimeBackend implements MusicSubsystem.Backend {
         runtime.close();
     }
 
+    /** Returns Spotify operations only while Nebula owns an active music lifecycle. */
+    public synchronized SpotifyWebApi webApi() {
+        requireActive();
+        return runtime.webApi();
+    }
+
+    /** Returns the OAuth coordinator only while Nebula owns an active music lifecycle. */
+    public synchronized SpotifyOAuthCoordinator oauthCoordinator() {
+        requireActive();
+        return runtime.oauthCoordinator();
+    }
+
+    /** Returns token operations only while Nebula owns an active music lifecycle. */
+    public synchronized SpotifyTokenService tokenService() {
+        requireActive();
+        return runtime.tokenService();
+    }
+
+    private void requireActive() {
+        if (!initialized || closed || runtime.oauthCoordinator().isClosed()) {
+            throw new IllegalStateException("Spotify runtime is not active");
+        }
+    }
+
     public synchronized boolean isInitialized() {
         return initialized && !closed;
     }
