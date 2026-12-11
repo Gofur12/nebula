@@ -29,24 +29,24 @@ public final class SpotifyOAuthFlowContractTest {
                 "loopback redirect URI encoding");
         check(authorization.getRawQuery().contains("state=" + session.state()), "state included in authorization URL");
 
-        String callback = SpotifyOAuthFlow.REDIRECT + "?code=auth-code%2Bvalue&state=" + session.state();
+        String callback = SpotifyOAuthFlow.REDIRECT_URI + "?code=auth-code%2Bvalue&state=" + session.state();
         SpotifyOAuthFlow.CallbackResult accepted = flow.acceptCallback(callback, session);
         check(accepted.status() == SpotifyOAuthFlow.CallbackStatus.AUTHORIZED, "valid callback accepted");
         check("auth-code+value".equals(accepted.code()), "callback code decoded once");
 
         SpotifyOAuthFlow.CallbackResult denied = flow.acceptCallback(
-                SpotifyOAuthFlow.REDIRECT + "?error=access_denied&state=" + session.state(), session);
+                SpotifyOAuthFlow.REDIRECT_URI + "?error=access_denied&state=" + session.state(), session);
         check(denied.status() == SpotifyOAuthFlow.CallbackStatus.DENIED
                 && "access_denied".equals(denied.error()), "provider denial recognized");
 
-        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT + "?code=x&state=wrong");
+        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT_URI + "?code=x&state=wrong");
         checkInvalid(flow, session, "http://localhost:8789/callback?code=x&state=" + session.state());
         checkInvalid(flow, session, "http://127.0.0.1:8788/callback?code=x&state=" + session.state());
         checkInvalid(flow, session, "http://127.0.0.1:8789/other?code=x&state=" + session.state());
-        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT + "?code=x&state=" + session.state() + "&state=again");
-        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT + "?code=x");
-        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT + "?state=" + session.state());
-        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT + "?code=x&state=" + session.state() + "#fragment");
+        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT_URI + "?code=x&state=" + session.state() + "&state=again");
+        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT_URI + "?code=x");
+        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT_URI + "?state=" + session.state());
+        checkInvalid(flow, session, SpotifyOAuthFlow.REDIRECT_URI + "?code=x&state=" + session.state() + "#fragment");
         checkInvalid(flow, session, "http://attacker@127.0.0.1:8789/callback?code=x&state=" + session.state());
         checkInvalid(flow, session, "https://127.0.0.1:8789/callback?code=x&state=" + session.state());
 
