@@ -87,6 +87,33 @@ public final class SpotifyTokenServiceContractTest {
         check(SpotifyOAuthFlow.REDIRECT_URI.equals(transport.lastForm.get("redirect_uri")),
                 "fixed redirect URI forwarded");
 
+        transport.next = new SpotifyTokenService.HttpResult(200, "listener-access|listener-refresh|true|3600");
+        SpotifyOAuthFlow.CallbackResult listenerResult = new SpotifyOAuthFlow.CallbackResult(
+                SpotifyOAuthFlow.CallbackStatus.AUTHORIZED, "listener-code", "");
+        SpotifyTokenService.Result listenerExchange = service.exchangeCallback(
+                listenerResult, session, "client-id", 10_000L);
+        check(listenerExchange.status() == SpotifyTokenService.Status.SUCCESS,
+                "loopback listener result exchanges successfully");
+        check("listener-code".equals(transport.lastForm.get("code")),
+                "loopback listener code forwarded to token endpoint");
+        check(session.verifier().equals(transport.lastForm.get("code_verifier")),
+                "loopback listener uses matching PKCE verifier");
+
+        int callsBeforeInvalidResult = transport.calls;
+        SpotifyTokenService.Result invalidListenerResult = service.exchangeCallback(
+                new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.INVALID, "", ""),
+                session, "client-id", 11_000L);
+        check(invalidListenerResult.status() == SpotifyTokenService.Status.INVALID_CALLBACK,
+                "invalid loopback result rejected");
+        check(transport.calls == callsBeforeInvalidResult,
+                "invalid loopback result never reaches token endpoint");
+
+        SpotifyTokenService.Result deniedListenerResult = service.exchangeCallback(
+                new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.DENIED, "", "access_denied"),
+                session, "client-id", 12_000L);
+        check(deniedListenerResult.status() == SpotifyTokenService.Status.AUTHORIZATION_DENIED,
+                "denied loopback result is preserved");
+
         System.out.println("Spotify token service contract checks passed.");
     }
 
