@@ -808,3 +808,21 @@ result status before decoding, and publish the returned snapshot through
 the client-thread lifecycle boundary. The eight feature checklist remains
 0/8 live-connected until the source feature behavior is actually connected
 and runtime-tested.
+
+
+## Spotify current-player clock snapshot
+
+`SpotifyNowPlayingMapper.from(state, sampledAtNanos)` maps the Spotify
+current-player response into Nebula's immutable `Track` clock snapshot.
+It preserves title, artist, album, provider progress, playing state, and the
+monotonic sample timestamp. The provider's current progress is also retained
+as `rawPositionMs` so lyric-offset-adjusted positions are not added a
+second time. Player duration takes precedence when present; otherwise the
+track item's duration is used. An empty player response maps to a non-playing,
+zeroed snapshot.
+
+This mapper does not start playback, poll Spotify, issue transport commands,
+or attach lyric lines. It is a read-side model adapter only. The host must
+sample the response off the render path and publish it through the existing
+client-thread lifecycle boundary. Contract coverage is included in Gradle
+`check`; runtime integration remains unverified.
