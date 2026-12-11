@@ -49,7 +49,9 @@ public final class SpotifyOAuthCoordinator {
         CallbackListener openedListener = null;
         try {
             session = flow.begin(clientId);
-            openedListener = callbackServerFactory.open(session);
+            openedListener = Objects.requireNonNull(callbackServerFactory.open(session),
+                    "callbackServerFactory returned null");
+            Objects.requireNonNull(openedListener.result(), "callback listener returned null future");
             browserLauncher.open(session.authorizationUri());
         } catch (Exception failure) {
             if (openedListener != null) {
