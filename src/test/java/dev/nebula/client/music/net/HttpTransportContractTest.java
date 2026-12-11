@@ -170,15 +170,15 @@ public final class HttpTransportContractTest {
             server.createContext("/json", exchange -> {
                 contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
                 body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-                respond(exchange, 200, "{\\"ok\\":true}");
+                respond(exchange, 200, "{\"ok\":true}");
             });
             HttpTransport.Response response = HttpTransport.send("POST", url(server, "/json"),
                     Map.of("Content-Type", "application/json", "Authorization", "Bearer test"),
-                    "{\\"query\\":\\"nebula\\"}");
+                    "{\"query\":\"nebula\"}");
             check(response.code() == 200, "JSON response status");
         });
         check("application/json".equals(contentType.get()), "JSON content type must be preserved");
-        check("{\\"query\\":\\"nebula\\"}".equals(body.get()), "JSON request body must be preserved");
+        check("{\"query\":\"nebula\"}".equals(body.get()), "JSON request body must be preserved");
     }
 
     private static void oversizedTextResponseIsRejected() throws Exception {
