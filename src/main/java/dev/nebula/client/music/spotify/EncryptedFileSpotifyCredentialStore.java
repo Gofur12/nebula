@@ -70,7 +70,7 @@ public final class EncryptedFileSpotifyCredentialStore implements SpotifyCredent
             Files.createDirectories(parent);
             temporary = Files.createTempFile(parent, ".spotify-vault-", ".tmp");
             restrictPermissions(temporary);
-            Files.write(temporary, record, StandardOpenOption.TRUNCATE_EXISTING);
+            Files.write(temporary, record, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
             try {
                 Files.move(temporary, vaultPath,
                         StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
