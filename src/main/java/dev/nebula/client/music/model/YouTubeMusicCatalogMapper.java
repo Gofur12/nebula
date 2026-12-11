@@ -55,4 +55,7 @@ public final class YouTubeMusicCatalogMapper {
         );
     }
 
+    private static String safe(String value) {
+        return value == null ? "" : value.trim();
+    }
 }
