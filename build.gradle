@@ -536,10 +536,33 @@ tasks.register('youtubeMusicCatalogMapperContractTest', JavaExec) {
 
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
+
+tasks.register('compileLocalMusicCatalogMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the local-library-to-catalog mapper contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/LocalMusicCatalogMapper.java',
+            'src/test/java/dev/nebula/client/music/model/LocalMusicCatalogMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/localMusicCatalogMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('localMusicCatalogMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks local-library identity, metadata and playback-locator exclusion.'
+    dependsOn tasks.named('compileLocalMusicCatalogMapperContract')
+    classpath = files(tasks.named('compileLocalMusicCatalogMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LocalMusicCatalogMapperContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
     dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
+    dependsOn tasks.named('localMusicCatalogMapperContractTest')
     dependsOn tasks.named('clientThreadDispatcherContractTest')
     dependsOn tasks.named('musicSubsystemContractTest')
     dependsOn tasks.named('httpTransportContractTest')
