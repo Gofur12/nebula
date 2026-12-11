@@ -87,8 +87,8 @@ public final class SpotifyOAuthCoordinatorContractTest {
         try {
             pending.join();
             throw new AssertionError("cancelled authorization must not complete normally");
-        } catch (java.util.concurrent.CompletionException expected) {
-            check(expected.getCause() instanceof CancellationException, "close should expose cancellation");
+        } catch (CancellationException expected) {
+            check(expected.getMessage().contains("cancelled"), "close should expose cancellation reason");
         }
         check(f.listener.closed, "close should release the callback listener");
         check(!f.coordinator.isActive(), "close should release active state");
