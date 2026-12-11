@@ -625,3 +625,39 @@ preservation, album subtitle behavior, null normalization, duration clamping,
 and preview preservation. Its Gradle task is included in `check`. This is
 still a mapping primitive, not a live source callback or playback connection;
 the source-owned search sessions and result lists remain untouched.
+
+## NativeTrack field extraction map
+
+The source `NativeAudioPlayer.NativeTrack` declaration and constructor were
+inspected directly. Its constructor field order is:
+
+| Source field | Catalog boundary treatment |
+| --- | --- |
+| `id` | Copy to `CatalogItem.id` |
+| `platform` | Preserve as provider/platform identity |
+| `title`, `artist`, `album` | Copy as display metadata; artist/album may be combined in subtitle |
+| `durationMs` | Copy as non-negative duration |
+| `coverUrl` | Copy to `artworkUri` |
+| `externalUrl` | Copy to `externalUri` |
+| `spotifyUri` | Copy to `providerUri` for Spotify items |
+| `ytVideoId` | Copy to `providerUri` for YouTube Music items |
+| `preview` | Copy as the preview flag |
+| `streamUrl` | Never copy into the catalog snapshot; playback-only |
+| `localPath` | Never copy into the catalog snapshot; local playback-only locator |
+
+The inspected source constructor order is
+`id, platform, title, artist, album, durationMs, streamUrl, localPath,
+coverUrl, externalUrl, spotifyUri, ytVideoId, preview`. The source hub
+uses the platform labels `Spotify`, `YT Music`, and `Musik HP` and
+owns separate static result lists for Spotify, YouTube Music, and local music.
+
+This confirms the field-level mapping contract, but it does not remove the
+typed integration blocker: `NativeTrack` is nested inside
+`NativeAudioPlayer`, and the source playback class still carries native
+audio/runtime dependencies. A direct method signature accepting
+`NativeAudioPlayer.NativeTrack` would pull that dependency closure into
+Nebula's compile graph. Keep the current provider field mappers independent
+until a small source-owned interface/value bridge or a verified remapped
+artifact is available. Do not solve this by copying the source class,
+including its mutable playback fields, or importing the standalone source
+mod JAR.
