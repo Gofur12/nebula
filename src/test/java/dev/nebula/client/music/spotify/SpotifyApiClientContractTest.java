@@ -41,6 +41,14 @@ public final class SpotifyApiClientContractTest {
         check(external.status() == SpotifyApiClient.Status.INVALID_REQUEST, "external endpoint rejected");
         SpotifyApiClient.Result traversal = api.request("GET", "/v1/../admin", null, "client", 2_003L);
         check(traversal.status() == SpotifyApiClient.Status.INVALID_REQUEST, "path traversal rejected");
+        SpotifyApiClient.Result encodedTraversal = api.request(
+                "GET", "/v1/%2e%2e/admin", null, "client", 2_003L);
+        check(encodedTraversal.status() == SpotifyApiClient.Status.INVALID_REQUEST,
+                "encoded path traversal rejected");
+        SpotifyApiClient.Result doubleEncodedTraversal = api.request(
+                "GET", "/v1/%252e%252e/admin", null, "client", 2_003L);
+        check(doubleEncodedTraversal.status() == SpotifyApiClient.Status.INVALID_REQUEST,
+                "double-encoded path traversal rejected");
         SpotifyApiClient.Result wrongBody = api.request("GET", "/v1/me", "{}", "client", 2_004L);
         check(wrongBody.status() == SpotifyApiClient.Status.INVALID_REQUEST, "GET JSON body rejected");
         check(transport.calls == beforeInvalid, "invalid requests never reach transport");
