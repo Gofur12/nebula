@@ -60,6 +60,33 @@ public final class SpotifyTokenServiceContractTest {
         }
         check(blankRejected, "blank authorization code rejected");
 
+        SpotifyOAuthFlow flow = new SpotifyOAuthFlow();
+        SpotifyOAuthFlow.Session session = flow.begin("client-id");
+        int callsBeforeCallback = transport.calls;
+        SpotifyTokenService.Result rejectedCallback = service.exchangeCallback(
+                SpotifyOAuthFlow.REDIRECT_URI + "?code=bad&state=wrong", session, "client-id", 7_000L);
+        check(rejectedCallback.status() == SpotifyTokenService.Status.INVALID_CALLBACK,
+                "callback with mismatched state rejected");
+        check(transport.calls == callsBeforeCallback, "invalid callback never reaches token endpoint");
+
+        SpotifyTokenService.Result deniedCallback = service.exchangeCallback(
+                SpotifyOAuthFlow.REDIRECT_URI + "?error=access_denied&state=" + session.state(),
+                session, "client-id", 8_000L);
+        check(deniedCallback.status() == SpotifyTokenService.Status.AUTHORIZATION_DENIED,
+                "provider cancellation is distinguished");
+
+        transport.next = new SpotifyTokenService.HttpResult(200, "callback-access|callback-refresh|true|3600");
+        SpotifyTokenService.Result callbackExchange = service.exchangeCallback(
+                SpotifyOAuthFlow.REDIRECT_URI + "?code=callback-code&state=" + session.state(),
+                session, "client-id", 9_000L);
+        check(callbackExchange.status() == SpotifyTokenService.Status.SUCCESS,
+                "validated callback exchanges authorization code");
+        check("callback-code".equals(transport.lastForm.get("code")), "callback code forwarded");
+        check(session.verifier().equals(transport.lastForm.get("code_verifier")),
+                "matching session verifier forwarded");
+        check(SpotifyOAuthFlow.REDIRECT_URI.equals(transport.lastForm.get("redirect_uri")),
+                "fixed redirect URI forwarded");
+
         System.out.println("Spotify token service contract checks passed.");
     }
 
