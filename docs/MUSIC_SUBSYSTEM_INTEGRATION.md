@@ -205,9 +205,10 @@ onto the authenticated `SpotifyApiClient` boundary:
   schemes/hosts/ports/paths, and distinguishes provider denial from a valid
   authorization code.
 - The verifier remains in the returned in-memory session and is never
-  embedded in the callback URL. The validated code and verifier can be passed
-  to `SpotifyTokenService.exchangeAuthorizationCode` by the eventual runtime
-  adapter.
+  embedded in the callback URL. `SpotifyTokenService.exchangeCallback` now
+  validates the callback state before forwarding the code, matching verifier,
+  fixed redirect URI, and client ID into authorization-code exchange. Invalid
+  and denied callbacks return distinct statuses without a token request.
 - This batch deliberately does not bind a socket, launch a browser, read the
   clipboard, or add a Fabric callback. Those actions must be owned by one
   Nebula runtime component and need Android/Zalith validation before enabling
