@@ -64,3 +64,12 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - Source audit confirms `NativeAudioPlayer.queue()` already returns a defensive unmodifiable list and separately exposes current index/repeat/shuffle state. Nebula must read those values as one client-thread snapshot; this batch does not call the source player or create queue commands.
 - Source `PlaylistManager.playlists()` returns immutable playlist copies, but its mutations enqueue asynchronous disk writes on a singleton executor with no public awaitable flush/close contract. Do not claim durable shutdown or create a second playlist store.
 - Queue and Playlist remain not-live-connected. No source implementation, UI, keybind, playback thread, or persistence file was changed.
+
+
+## Queue and Playlist client-thread bridge batch
+
+- Added `QueueSnapshotBridge`: the source queue supplier, metadata mapper, current index, repeat mode, and shuffle flag are sampled inside one client-thread task before a single immutable `QueueSnapshot` is published.
+- Added `PlaylistSnapshotBridge`: source playlist enumeration, per-playlist conversion, and immutable list publication happen inside one client-thread task.
+- Added Java 21 contract harnesses for worker-thread deferral, client-thread-only source reads, order/state preservation, and immutable publication; both are wired into Gradle `check`.
+- These bridges are now reusable host-side seams, but they do not invoke `NativeAudioPlayer` or `PlaylistManager`; source model adaptation and actual lifecycle registration remain outstanding.
+- Playlist durability remains blocked by the source manager's lack of an awaitable persistence flush/close API. No second queue, audio thread, playlist store, or source feature implementation was introduced. Live-connected count remains 0/8.
