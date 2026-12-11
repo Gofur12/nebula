@@ -48,6 +48,12 @@ tasks.register('httpTransportContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.net.HttpTransportContractTest'
 }
 
+// Keep the dependency-free transport contract suite in every normal Gradle
+// verification/build so CI cannot silently skip it.
+tasks.named('check') {
+    dependsOn tasks.named('httpTransportContractTest')
+}
+
 java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
