@@ -99,3 +99,27 @@ dependencies, or configuration fields based only on name/reference searches.
   file fallback or silently fall back to Nebula profile/config storage.
 - The credential-store contract has a dedicated Java 21 isolated Gradle task
   and is attached to `check`.
+
+## Spotify OAuth provider boundary
+
+- `SpotifyTokenService` now owns authorization-code exchange, PKCE form
+  construction, access-token reuse, refresh-token exchange, and expired-token
+  handling. It depends on injected transport and response-decoder contracts.
+- `SpotifyHttpTokenTransport` adapts token requests to the Android-compatible
+  `HttpTransport` and explicitly sends form URL-encoded content.
+- `SpotifyTokenResponseJsonDecoder` maps Spotify token JSON into the portable
+  token response model, including the distinction between an omitted refresh
+  token and a present refresh-token field.
+- A successful refresh response that omits `refresh_token` retains the
+  existing credential. HTTP 400/401 during refresh clears the credential
+  store; other non-200 statuses leave credentials intact and return an HTTP
+  error result.
+- The service does not log tokens or provider response bodies. Error bodies
+  are not included in result objects.
+- The OAuth service has an isolated Java 21 contract harness covering
+  authorization-code/PKCE fields, refresh fields, omitted refresh-token
+  retention, transient errors, valid-token reuse, expired credentials, and
+  blank input validation.
+- The token service and adapters are not yet wired to the Spotify UI,
+  authorization callback server, or `NebulaClient`. No duplicate Fabric
+  callbacks or registrations have been added.
