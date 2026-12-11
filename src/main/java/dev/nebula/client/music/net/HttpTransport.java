@@ -173,13 +173,17 @@ public final class HttpTransport {
         }
     }
 
-    public record Response(int code, String body) {
-        public Response(int code, byte[] body) {
-            this(code, new String(body, StandardCharsets.UTF_8));
+    public record Response(int code, byte[] rawBody) {
+        public Response {
+            rawBody = rawBody == null ? new byte[0] : rawBody.clone();
+        }
+
+        public String body() {
+            return new String(this.rawBody, StandardCharsets.UTF_8);
         }
 
         public byte[] bodyBytes() {
-            return this.body.getBytes(StandardCharsets.UTF_8);
+            return this.rawBody.clone();
         }
     }
 }
