@@ -46,6 +46,9 @@ jobs:
         run: python3 scripts/fetch_fonts.py
         continue-on-error: true
 
+      - name: Run isolated Spotify auth contract tests
+        run: ./gradlew --no-daemon spotifyAuthContractTest --stacktrace
+
       - name: Run isolated Spotify model contract tests
         run: ./gradlew --no-daemon spotifyModelsContractTest --stacktrace
 
