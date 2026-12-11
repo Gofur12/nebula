@@ -409,6 +409,45 @@ tasks.register('androidSpotifyBrowserLauncherContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.AndroidSpotifyBrowserLauncherContractTest'
 }
 
+tasks.register('compileSpotifyAndroidRuntimeFactoryContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the explicit Android Spotify runtime composition contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/net/HttpTransport.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialKeyProvider.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialVault.java',
+            'src/main/java/dev/nebula/client/music/spotify/AndroidKeystoreSpotifyCredentialKeyProvider.java',
+            'src/main/java/dev/nebula/client/music/spotify/EncryptedFileSpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
+            'src/main/java/dev/nebula/client/music/spotify/LoopbackSpotifyOAuthCallbackServer.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenResponseJsonDecoder.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyHttpTokenTransport.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthCoordinator.java',
+            'src/main/java/dev/nebula/client/music/spotify/AndroidSpotifyBrowserLauncher.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyApiClient.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyApiHttpTransport.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyWebApi.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyResponseJsonDecoder.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAndroidRuntimeFactory.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyAndroidRuntimeFactoryContractTest.java')
+    classpath = configurations.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyAndroidRuntimeFactoryContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyAndroidRuntimeFactoryContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks secure credential, OAuth, browser and Web API runtime composition.'
+    dependsOn tasks.named('compileSpotifyAndroidRuntimeFactoryContract')
+    classpath = files(tasks.named('compileSpotifyAndroidRuntimeFactoryContract').flatMap { it.destinationDirectory }) + configurations.compileClasspath
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyAndroidRuntimeFactoryContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -428,6 +467,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyLoopbackCallbackContractTest')
     dependsOn tasks.named('spotifyOAuthCoordinatorContractTest')
     dependsOn tasks.named('androidSpotifyBrowserLauncherContractTest')
+    dependsOn tasks.named('spotifyAndroidRuntimeFactoryContractTest')
 }
 
 // Contract harnesses are executable Java mains wired into `check` above; they are
