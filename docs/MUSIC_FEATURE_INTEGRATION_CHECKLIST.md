@@ -1,0 +1,47 @@
+# Music feature integration checklist
+
+Branch: `combat-migration-next`
+
+This checklist tracks the eight locked Lyrics Zymu features as **integration work**, not as feature reimplementation. The existing Lyrics-nebula feature code remains the source of truth. Nebula owns only the host adapter, lifecycle, and presentation boundary.
+
+## Feature status
+
+| Feature | Current Nebula-side work | Live source connection | Remaining gate |
+| --- | --- | --- | --- |
+| Lyrics | Immutable `NowPlaying` and lyric-line snapshots; defensive timing data | Not connected | A mapped source-model bridge for lyric snapshots and a client-thread event handoff |
+| Style Lyrics | No source renderer or style implementation imported | Not connected | Reuse source style/render behavior through a single Nebula-owned render entry; resolve HUD/render callback ownership first |
+| YouTube Music | Pure catalog field mapper and shared subtitle formatting | Not connected | Source-owned search callback/list adapter; source model mapping without importing the native audio dependency graph |
+| Spotify | OAuth, encrypted credential storage, token/API clients, response decoder, catalog mapper, Android runtime factory and lifecycle backend | Partial infrastructure only; no feature UI/playback connection | Supply host Android context and registered client ID; connect source-owned Spotify catalog/playback behavior without duplicating it |
+| Music Player | No source player screen imported | Not connected | Reuse source player behavior through Nebula presentation; do not create a second player or audio owner |
+| Musik lokal | Pure local catalog mapper | Not connected | Trigger the existing source scan off-thread and adapt immutable metadata; keep local paths inside the source playback boundary |
+| Queue | No second queue/store created | Not connected | Adapt the source audio player's existing queue read-side and commands; preserve its single ownership |
+| Playlist | No second playlist store created | Not connected | Adapt the source `PlaylistManager` as the only store; add a reliable shutdown/flush contract before claiming persistence completion |
+
+**Current count: 0/8 features are verified as live-connected inside Nebula.** Existing models, mappers, Spotify infrastructure, and lifecycle contracts are adapter foundations, not completed feature integrations.
+
+## Integration invariants
+
+- Do not copy or rewrite the eight source feature implementations.
+- Do not add Live Chat or Stream Bridge.
+- Do not create duplicate screens, keybinds, HUD elements, queues, playlist stores, playback threads, or provider result caches.
+- Keep the source configuration under `config/lyricszymu/` separate from Nebula configuration.
+- Do not register the source Fabric initializer, source tick callbacks, source HUD elements, or source mixin configuration wholesale.
+- Route worker callbacks that touch Minecraft/client state through `ClientThreadDispatcher`.
+- Keep local filesystem paths and resolved stream URLs out of catalog/UI snapshots.
+- Keep the source audio owner authoritative. Do not create a second OpenAL context or issue duplicate playback commands.
+- Do not connect the source native media package until the intermediary Minecraft references, JAAD dependency, Windows-only JNA boundary, and Android OpenAL context ownership have verified solutions.
+- Treat source `MediaManager` as terminal/one-shot after stop unless its executor lifecycle is deliberately adapted and tested.
+- Preserve the source `PlaylistManager` as the single source of truth; its asynchronous save queue currently has no public awaitable flush/close completion contract.
+
+## Completion criteria
+
+A feature moves to **live-connected** only when all of the following are true:
+
+1. Nebula calls the existing source feature through a narrow adapter; no duplicate implementation is introduced.
+2. Worker/client-thread ownership and lifecycle start/stop are explicit and tested.
+3. Provider identity, queue/playlist ownership, and persistence semantics remain source-owned.
+4. A contract test covers the adapter boundary and failure/close behavior.
+5. GitHub Actions completes the relevant contract suite and the full Gradle build.
+6. Runtime behavior is verified in the intended Minecraft 1.21.11 Fabric environment, including Android/Zalith where the feature uses platform-specific APIs.
+
+A successful compile or adapter unit test alone does not satisfy runtime verification.
