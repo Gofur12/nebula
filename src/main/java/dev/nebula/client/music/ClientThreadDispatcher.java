@@ -33,4 +33,13 @@ public final class ClientThreadDispatcher {
             clientExecutor.execute(callback);
         }
     }
+
+    /**
+     * Creates a callback suitable for APIs that accept a plain Runnable.
+     * The returned callback always passes through this dispatcher's thread check.
+     */
+    public Runnable wrap(Runnable callback) {
+        Objects.requireNonNull(callback, "callback");
+        return () -> execute(callback);
+    }
 }
