@@ -25,6 +25,40 @@ public final class SpotifyNowPlayingMapperContractTest {
         check(track.playing, "playing state mapping");
         check("Spotify".equals(track.sourceApp), "source identity mapping");
         check(track.sampledAtNanos == sampledAt, "monotonic sample timestamp preserved");
+        check(track.lyricPositionNow() >= track.positionMs,
+                "lyric clock advances from the already-adjusted position without adding offsets");
+        check(track.rawPositionNow() >= track.rawPositionMs,
+                "raw clock advances independently from the provider position");
+
+        long clockSample = System.nanoTime() - 30_000_000L;
+        Track offsetTrack = new Track("Offset", "Artist", "", 90_000L,
+                12_000L, true, "Lyrics Zymu", 10_000L, -1L, clockSample);
+        long lyricClock = offsetTrack.lyricPositionNow();
+        long rawClock = offsetTrack.rawPositionNow();
+        check(lyricClock >= 12_020L, "adjusted lyric clock advances monotonically");
+        check(rawClock >= 10_020L, "raw provider clock advances monotonically");
+        check(lyricClock - rawClock >= 1_900L,
+                "existing lyric offset remains represented exactly once");
+
+        Track pausedClock = new Track("Paused", "", "", 90_000L,
+                12_000L, false, "Lyrics Zymu", 10_000L, -1L, clockSample);
+        check(pausedClock.lyricPositionNow() == 12_000L,
+                "paused lyric clock does not advance");
+        check(pausedClock.rawPositionNow() == 10_000L,
+                "paused raw clock does not advance");
+
+        Track unknownRaw = new Track("Unknown", "", "", 90_000L,
+                12_000L, true, "Unknown", -1L, -1L, clockSample);
+        check(unknownRaw.rawPositionNow() == -1L,
+                "unavailable raw clock remains explicitly unavailable");
+
+        Track capped = new Track("Capped", "", "", 20_000L,
+                19_990L, true, "Test", 19_980L, -1L,
+                System.nanoTime() - 100_000_000L);
+        check(capped.lyricPositionNow() == 20_000L,
+                "adjusted clock is capped at track duration");
+        check(capped.rawPositionNow() == 20_000L,
+                "raw clock is capped at track duration too");
 
         SpotifyModels.PlayerState fallbackDuration = new SpotifyModels.PlayerState(
                 false, 10L, 0L, false, "off",
