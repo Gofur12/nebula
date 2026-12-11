@@ -11,6 +11,8 @@ public final class LoopbackSpotifyOAuthCallbackServerContractTest {
     public static void main(String[] args) throws Exception {
         acceptsMatchingStateAndCodeOnce();
         rejectsMismatchedState();
+        preservesAuthorizationDenial();
+        rejectsDuplicateQueryParameters();
         closeIsIdempotent();
         System.out.println("Loopback Spotify OAuth callback contract checks passed.");
     }
@@ -41,6 +43,35 @@ public final class LoopbackSpotifyOAuthCallbackServerContractTest {
             check(status == 400, "invalid state should return HTTP 400");
             check(result.status() == SpotifyOAuthFlow.CallbackStatus.INVALID,
                     "mismatched state must be rejected");
+        }
+    }
+
+
+    private static void preservesAuthorizationDenial() throws Exception {
+        SpotifyOAuthFlow.Session session = new SpotifyOAuthFlow().begin("contract-client");
+        try (LoopbackSpotifyOAuthCallbackServer server =
+                     new LoopbackSpotifyOAuthCallbackServer(session,
+                             "http://127.0.0.1:0/callback", 5_000)) {
+            int status = request(server.redirectUri() + "?error=access_denied&state=" + enc(session.state()));
+            SpotifyOAuthFlow.CallbackResult result = server.result().get(2, TimeUnit.SECONDS);
+            check(status == 200, "provider denial should return a handled callback response");
+            check(result.status() == SpotifyOAuthFlow.CallbackStatus.DENIED,
+                    "provider denial must remain distinguishable from malformed callback");
+            check("access_denied".equals(result.error()), "provider denial reason should be preserved");
+        }
+    }
+
+    private static void rejectsDuplicateQueryParameters() throws Exception {
+        SpotifyOAuthFlow.Session session = new SpotifyOAuthFlow().begin("contract-client");
+        try (LoopbackSpotifyOAuthCallbackServer server =
+                     new LoopbackSpotifyOAuthCallbackServer(session,
+                             "http://127.0.0.1:0/callback", 5_000)) {
+            String state = enc(session.state());
+            int status = request(server.redirectUri() + "?code=first&code=second&state=" + state);
+            SpotifyOAuthFlow.CallbackResult result = server.result().get(2, TimeUnit.SECONDS);
+            check(status == 400, "duplicate callback parameters should return HTTP 400");
+            check(result.status() == SpotifyOAuthFlow.CallbackStatus.INVALID,
+                    "duplicate callback parameters must be rejected");
         }
     }
 
