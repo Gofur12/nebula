@@ -20,7 +20,6 @@ public final class HttpTransportContractTest {
     public static void main(String[] args) throws Exception {
         sameOriginRedirectKeepsAuthorization();
         crossOriginRedirectStripsCredentials();
-        httpsDowngradeIsRejectedByPolicyShape();
         post307PreservesMethodAndBody();
         post302SwitchesToGet();
         expiredGetDeadlineIsRejected();
@@ -64,13 +63,6 @@ public final class HttpTransportContractTest {
         });
         check(authorization.get() == null, "cross-origin redirect leaked Authorization");
         check(cookie.get() == null, "cross-origin redirect leaked Cookie");
-    }
-
-    private static void httpsDowngradeIsRejectedByPolicyShape() {
-        // The downgrade guard is exercised by reviewing the URI scheme transition
-        // in execute(); an HTTPS fixture requires a certificate-backed test server.
-        check("https".equalsIgnoreCase("https") && "http".equalsIgnoreCase("http"),
-                "HTTPS downgrade fixture assumptions");
     }
 
     private static void post307PreservesMethodAndBody() throws Exception {
