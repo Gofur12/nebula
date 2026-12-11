@@ -28,10 +28,7 @@ public final class SpotifyModels {
         }
     }
 
-    /**
-     * A Spotify result item. The type discriminator is retained because the
-     * source provider uses one model for tracks, playlists, and albums.
-     */
+    /** A Spotify result item. */
     public static final class Item {
         public final String type;
         public final String uri;
@@ -53,5 +50,50 @@ public final class SpotifyModels {
         public boolean isContext() {
             return "playlist".equals(type) || "album".equals(type);
         }
+    }
+
+    /** Basic account information returned by GET /v1/me. */
+    public record Account(String id, String displayName, String email, String country, String product) {
+        public Account {
+            id = safe(id);
+            displayName = safe(displayName);
+            email = safe(email);
+            country = safe(country);
+            product = safe(product);
+        }
+    }
+
+    /** Current Spotify player snapshot; null track means nothing is currently available. */
+    public record PlayerState(
+            boolean playing,
+            long progressMs,
+            long durationMs,
+            boolean shuffle,
+            String repeat,
+            String deviceId,
+            String deviceName,
+            int volumePercent,
+            Item item,
+            String album,
+            String coverUrl
+    ) {
+        public PlayerState {
+            progressMs = Math.max(0L, progressMs);
+            durationMs = Math.max(0L, durationMs);
+            repeat = safe(repeat);
+            deviceId = safe(deviceId);
+            deviceName = safe(deviceName);
+            album = safe(album);
+            coverUrl = safe(coverUrl);
+        }
+
+        public static PlayerState empty() {
+            return new PlayerState(false, 0L, 0L, false, "off",
+                    "", "", -1, null, "", "");
+        }
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
     }
 }
