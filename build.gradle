@@ -200,6 +200,29 @@ tasks.register('spotifyWebApiContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyWebApiContractTest'
 }
 
+
+tasks.register('compileSpotifyResponseDecoderContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the Spotify Web API response decoder and JSON fixture contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyResponseJsonDecoder.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyResponseJsonDecoderContractTest.java')
+    // Gson is already supplied by the Minecraft/Fabric compile classpath.
+    classpath = configurations.compileClasspath
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyResponseDecoderContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyResponseDecoderContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs fixture-based contract checks for Spotify response decoding.'
+    dependsOn tasks.named('compileSpotifyResponseDecoderContract')
+    classpath = files(tasks.named('compileSpotifyResponseDecoderContract').flatMap { it.destinationDirectory }) + configurations.compileClasspath
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyResponseJsonDecoderContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -210,6 +233,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyTokenServiceContractTest')
     dependsOn tasks.named('spotifyApiClientContractTest')
     dependsOn tasks.named('spotifyWebApiContractTest')
+    dependsOn tasks.named('spotifyResponseDecoderContractTest')
 }
 
 java {
