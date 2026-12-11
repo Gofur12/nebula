@@ -356,6 +356,32 @@ tasks.register('spotifyLoopbackCallbackContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.LoopbackSpotifyOAuthCallbackServerContractTest'
 }
 
+tasks.register('compileSpotifyOAuthCoordinatorContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the platform-neutral Spotify OAuth coordinator contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
+            'src/main/java/dev/nebula/client/music/spotify/LoopbackSpotifyOAuthCallbackServer.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthCoordinator.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyOAuthCoordinatorContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyOAuthCoordinatorContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyOAuthCoordinatorContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs coordinator authorization, denial, overlap and cleanup contract checks.'
+    dependsOn tasks.named('compileSpotifyOAuthCoordinatorContract')
+    classpath = files(tasks.named('compileSpotifyOAuthCoordinatorContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyOAuthCoordinatorContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -373,6 +399,7 @@ tasks.named('check') {
     dependsOn tasks.named('encryptedSpotifyCredentialStoreContractTest')
     dependsOn tasks.named('androidKeystoreSpotifyContractTest')
     dependsOn tasks.named('spotifyLoopbackCallbackContractTest')
+    dependsOn tasks.named('spotifyOAuthCoordinatorContractTest')
 }
 
 // Contract harnesses are executable Java mains wired into `check` above; they are
