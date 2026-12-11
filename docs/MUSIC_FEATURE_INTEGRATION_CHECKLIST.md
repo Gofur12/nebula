@@ -8,7 +8,7 @@ This checklist tracks the eight locked Lyrics Zymu features as **integration wor
 
 | Feature | Current Nebula-side work | Live source connection | Remaining gate |
 | --- | --- | --- | --- |
-| Lyrics | Immutable `NowPlaying` snapshots; generic source-line/word timing mapper with defensive copies | Adapter contract only; no live source call | Bind the source `Lyrics.Line`/`Word` accessors after client-thread handoff, then connect the existing lyrics state/event lifecycle |
+| Lyrics | Immutable `NowPlaying` snapshots; generic source-line/word timing mapper; explicit adjusted-vs-raw monotonic lyric clock accessors | Adapter contracts only; no live source call | Bind source `Lyrics.Line`/`Word` and `MediaManager.position()/positionRaw()` after client-thread handoff, then connect the existing lyrics state/event lifecycle |
 | Style Lyrics | Source dispatch audited: SKY, FLOATING, SCREEN, WALL, WORLD_3D, KINETIC; no renderer copied | Not connected | Resolve source binary/remapping and lifecycle ownership, then delegate through one Nebula render entry without duplicate HUD/world callbacks |
 | YouTube Music | Pure catalog field mapper and shared subtitle formatting | Not connected | Source-owned search callback/list adapter; source model mapping without importing the native audio dependency graph |
 | Spotify | OAuth, encrypted credential storage, token/API clients, response decoder, catalog mapper/snapshot, current-player-to-Track clock mapper, Android runtime factory and lifecycle backend | Partial infrastructure only; no feature UI/playback connection | Supply host Android context and registered client ID; connect source-owned Spotify catalog/playback behavior without duplicating it |
@@ -45,3 +45,12 @@ A feature moves to **live-connected** only when all of the following are true:
 6. Runtime behavior is verified in the intended Minecraft 1.21.11 Fabric environment, including Android/Zalith where the feature uses platform-specific APIs.
 
 A successful compile or adapter unit test alone does not satisfy runtime verification.
+
+
+## Latest clock-boundary batch
+
+- `Track.lyricPositionNow()` names the already lyric-adjusted clock explicitly. It advances from the sampled adjusted position and must not receive the source global/per-song lyric offsets again.
+- `Track.rawPositionNow()` advances the provider/raw clock separately and returns `-1` when the raw clock was not supplied.
+- Both clocks share the same monotonic sample timestamp and track-duration cap. Paused snapshots do not advance.
+- The Spotify now-playing contract harness now checks adjusted/raw separation, no double-offset behavior, paused clocks, unavailable raw clocks, and duration caps.
+- This is still a destination-side clock contract. It does not call the source `MediaManager` and does not change the 0/8 live-connected count.
