@@ -82,8 +82,9 @@ public final class SpotifyOAuthCoordinator implements AutoCloseable {
 
         callbackFuture.whenComplete((callback, callbackFailure) -> {
             try {
-                // Serialize callback exchange against close(): once close wins
-                // this monitor, a late callback cannot exchange or persist tokens.
+                // The completion monitor is the ownership gate: either this
+                // callback claims it first and finishes token exchange, or
+                // close() claims it first and cancellation prevents the exchange.
                 synchronized (completed) {
                     if (completed.isDone()) return;
                     if (callbackFailure != null) {
@@ -126,7 +127,8 @@ public final class SpotifyOAuthCoordinator implements AutoCloseable {
         }
         if (completion != null) {
             // Use the same gate as callback processing so cancellation and token
-            // exchange have a deterministic winner.
+            // exchange have a deterministic winner. If the callback claimed the
+            // gate first, close waits for that exchange to finish before returning.
             synchronized (completion) {
                 completion.completeExceptionally(
                         new CancellationException("Spotify authorization was cancelled"));
