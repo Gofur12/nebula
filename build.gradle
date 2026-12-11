@@ -223,6 +223,27 @@ tasks.register('spotifyResponseDecoderContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyResponseJsonDecoderContractTest'
 }
 
+
+tasks.register('compileSpotifyOAuthFlowContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the pure-Java Spotify OAuth PKCE and callback contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyOAuthFlowContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyOAuthFlowContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyOAuthFlowContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs dependency-free Spotify OAuth PKCE and callback validation checks.'
+    dependsOn tasks.named('compileSpotifyOAuthFlowContract')
+    classpath = files(tasks.named('compileSpotifyOAuthFlowContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyOAuthFlowContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -234,6 +255,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyApiClientContractTest')
     dependsOn tasks.named('spotifyWebApiContractTest')
     dependsOn tasks.named('spotifyResponseDecoderContractTest')
+    dependsOn tasks.named('spotifyOAuthFlowContractTest')
 }
 
 java {
