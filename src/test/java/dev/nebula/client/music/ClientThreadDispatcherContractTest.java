@@ -80,6 +80,14 @@ public final class ClientThreadDispatcherContractTest {
         }
 
         try {
+            rejecting.wrapValue((Integer ignored) -> { }).accept(1);
+            throw new AssertionError("value callback executor rejection must propagate");
+        } catch (RejectedExecutionException expected) {
+            check("client is stopping".equals(expected.getMessage()),
+                    "value callback preserves executor rejection");
+        }
+
+        try {
             dispatcher.execute(null);
             throw new AssertionError("null callbacks must be rejected");
         } catch (NullPointerException expected) {
@@ -88,6 +96,13 @@ public final class ClientThreadDispatcherContractTest {
         try {
             dispatcher.wrap(null);
             throw new AssertionError("null wrapped callbacks must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected.
+        }
+
+        try {
+            dispatcher.wrapValue(null);
+            throw new AssertionError("null value callbacks must be rejected");
         } catch (NullPointerException expected) {
             // Expected.
         }
