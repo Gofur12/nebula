@@ -377,3 +377,55 @@ onto the authenticated `SpotifyApiClient` boundary:
 - Cleanup failures do not replace the original setup failure or escape as an unobserved callback-thread exception.
 - The coordinator contract harness covers pending-flow cancellation, late callbacks, idempotent close, and rejection after close. The existing CI task compiles and runs these checks.
 - This lifecycle primitive is ready for a future Nebula-owned runtime owner, but remains intentionally unwired until Zalith Context acquisition and the music backend lifecycle are verified.
+
+
+## Source keybind, configuration, and media-manager ownership audit
+
+The source client initializer was inspected together with `Keys`,
+`ConfigManager`, `Core`, `Storage`, and `MediaManager`. The following
+constraints are based on their current source implementations:
+
+- `Keys.register()` registers eight source mappings in the distinct
+  `lyricszymu:main` category: menu (K), play/pause (key code 264), next
+  (262), player (J), toggle (O), previous (263), lyrics earlier (93), and
+  lyrics later (91). Nebula currently registers its own open mapping in
+  `nebulaclient:main`; the category identifiers do not collide, but key
+  values can still conflict with vanilla or other module mappings.
+- Source `Keys.all()` returns only six mappings and omits the two lyrics
+  offset controls even though `register()` creates them. Do not use that
+  helper as a complete inventory when building a future keybind UI.
+- Source `Keys.tick()` consumes its own six action groups plus both offset
+  actions, mutates source configuration, displays source-owned toasts, and
+  opens source screens. Calling it wholesale would import source UI behavior
+  and key handling into Nebula. The integration should instead preserve the
+  eight feature actions behind an explicit Nebula-owned input adapter, without
+  registering the source mappings or screens a second time.
+- Source configuration is stored beneath `config/lyricszymu/`: the main
+  config is `config.json`, and `Core` app settings are in `settings.json`.
+  Nebula's `config/nebulaclient.json` is a separate file. Keep these stores
+  separate; never deserialize either schema into the other or copy source
+  preferences into Nebula's module/profile maps implicitly.
+- `ConfigManager.snapshot()` additionally embeds `Core.cfg()` under
+  `_sky`, while `applySnapshot()` calls `Core.applyJson()` before applying
+  the lyrics config. This is a source-owned combined profile contract. Do not
+  route Nebula profile import/export through it until an explicit adapter
+  defines which source-owned fields are included and how conflicts are handled.
+- `ConfigManager.load()` ends by saving its config, and `Core.init()`
+  independently loads, clamps, and saves `settings.json`. `Core.init()`
+  also replaces the vanilla hotbar and registers another client tick callback.
+  It must not be called as a shortcut to initialize only the media features.
+- `MediaManager` is a process-wide singleton. Its `start()` creates the
+  polling thread, while `stop()` interrupts that thread and permanently calls
+  `shutdownNow()` on its final `lyricsPool` executor. The executor is not
+  recreated by a later `start()`; therefore stop/start reuse of this singleton
+  is not a supported restart cycle. A Nebula lifecycle owner must treat this
+  backend as one-shot unless the source lifecycle is deliberately adapted and
+  separately tested.
+- The source initializer starts and stops `MediaManager` from
+  `CLIENT_STARTED` and `CLIENT_STOPPING`. Do not register that initializer
+  or duplicate those callbacks. A single Nebula-owned owner must eventually
+  select the start/stop point and guarantee exactly-once shutdown.
+
+No source keybind, source config, source initializer, or source media manager
+was changed or registered in this audit. The eight locked feature
+implementations remain untouched.
