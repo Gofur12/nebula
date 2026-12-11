@@ -35,7 +35,10 @@ public final class SpotifyAuthState {
             boolean refreshTokenPresent,
             long expiresInSeconds,
             long nowMillis) {
-        long lifetimeMillis = Math.max(0L, expiresInSeconds) * 1_000L;
+        long nonNegativeSeconds = Math.max(0L, expiresInSeconds);
+        long lifetimeMillis = nonNegativeSeconds > Long.MAX_VALUE / 1_000L
+                ? Long.MAX_VALUE
+                : nonNegativeSeconds * 1_000L;
         long safeLifetime = Math.max(0L, lifetimeMillis - EXPIRY_SAFETY_MARGIN_MS);
         long expiry = nowMillis > Long.MAX_VALUE - safeLifetime
                 ? Long.MAX_VALUE
