@@ -148,3 +148,24 @@ dependencies, or configuration fields based only on name/reference searches.
 - The Web API client is a provider boundary only. It is not yet wired to
   Spotify search/playback screens, polling, device selection, or Fabric
   lifecycle callbacks.
+
+## Source Spotify operation mapping
+
+`SpotifyWebApi` maps the existing source provider's fixed Web API operations
+onto the authenticated `SpotifyApiClient` boundary:
+
+- Account profile, track/playlist search, saved tracks, playlists, recently
+  played items, available devices, and current player state.
+- Device transfer, track/context playback, track queueing, pause/resume,
+  next/previous, repeat, shuffle, and volume.
+- Search terms, item URIs, and device IDs are URL-encoded. Playback JSON values
+  are escaped before request construction. Context items cannot be sent to the
+  track queue endpoint, and volume is restricted to 0–100.
+- Successful JSON remains raw for the later provider decoder. This mapping
+  intentionally does not parse provider payloads, add polling threads, mutate
+  UI state, launch Spotify externally, or register Fabric callbacks.
+- `SpotifyWebApiContractTest` covers source endpoint paths, HTTP verbs,
+  query/body encoding, track versus context playback, invalid queue items,
+  player controls, and volume validation.
+- The adapter remains unconnected to the current Spotify UI and runtime until
+  credential persistence and callback/lifecycle ownership are settled.
