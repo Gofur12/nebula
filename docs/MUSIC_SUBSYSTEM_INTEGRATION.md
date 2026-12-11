@@ -681,6 +681,10 @@ wired into Gradle `check`.
 These changes harden Nebula's read-only adapter boundary. They do not change
 the source-owned lyric parser, rendering behavior, playback, keybinds, or UI.
 
+The YouTube Music mapper retains its provider-specific video-ID
+normalization; only artist/album subtitle composition is shared with the
+local-library mapper.
+
 ## Spotify OAuth shutdown ordering
 
 The OAuth coordinator uses the authorization completion future as a shared
