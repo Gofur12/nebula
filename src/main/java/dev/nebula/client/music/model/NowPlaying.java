@@ -1,0 +1,138 @@
+package dev.nebula.client.music.model;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Immutable snapshot of the current media and synchronized lyric state.
+ *
+ * <p>Portable model migrated from Lyrics-nebula. This class deliberately has
+ * no Minecraft, Fabric, UI, network, or audio-device dependencies.</p>
+ */
+public final class NowPlaying {
+    public final String trackId;
+    public final String title;
+    public final String artist;
+    public final long durationMs;
+    public final boolean playing;
+    public final long progressMs;
+    public final long fetchedAt;
+    public final List<Line> lines;
+    public final LyricsState lyricsState;
+
+    public static final NowPlaying EMPTY = new NowPlaying(
+            null, "", "", 0L, false, 0L, 0L,
+            Collections.emptyList(), LyricsState.NONE
+    );
+
+    public NowPlaying(
+            String trackId,
+            String title,
+            String artist,
+            long durationMs,
+            boolean playing,
+            long progressMs,
+            long fetchedAt,
+            List<Line> lines,
+            LyricsState lyricsState
+    ) {
+        this.trackId = trackId;
+        this.title = title == null ? "" : title;
+        this.artist = artist == null ? "" : artist;
+        this.durationMs = durationMs;
+        this.playing = playing;
+        this.progressMs = progressMs;
+        this.fetchedAt = fetchedAt;
+        this.lines = lines == null ? Collections.emptyList() : lines;
+        this.lyricsState = lyricsState == null ? LyricsState.NONE : lyricsState;
+    }
+
+    public boolean hasTrack() {
+        return this.trackId != null;
+    }
+
+    public NowPlaying withLyrics(List<Line> newLines, LyricsState newState) {
+        return new NowPlaying(
+                this.trackId, this.title, this.artist, this.durationMs,
+                this.playing, this.progressMs, this.fetchedAt, newLines, newState
+        );
+    }
+
+    public long progressNow(int offsetMs) {
+        long progress = this.progressMs
+                + (this.playing ? System.currentTimeMillis() - this.fetchedAt : 0L)
+                + offsetMs;
+        if (this.durationMs > 0L) {
+            progress = Math.min(progress, this.durationMs);
+        }
+        return Math.max(0L, progress);
+    }
+
+    public int lineIndex(long progress) {
+        if (this.lines.isEmpty() || progress < this.lines.get(0).timeMs()) {
+            return -1;
+        }
+
+        int low = 0;
+        int high = this.lines.size() - 1;
+        int found = -1;
+        while (low <= high) {
+            int middle = (low + high) >>> 1;
+            if (this.lines.get(middle).timeMs() <= progress) {
+                found = middle;
+                low = middle + 1;
+            } else {
+                high = middle - 1;
+            }
+        }
+        return found;
+    }
+
+    public long lineEnd(int index) {
+        if (index < 0 || index >= this.lines.size()) {
+            return 0L;
+        }
+        long start = this.lines.get(index).timeMs();
+        long next = index + 1 < this.lines.size()
+                ? this.lines.get(index + 1).timeMs()
+                : start + 5_000L;
+        return Math.min(next, start + 7_000L);
+    }
+
+    static int syllables(String word) {
+        int count = 0;
+        boolean previousVowel = false;
+        for (int i = 0; i < word.length(); i++) {
+            boolean vowel = "aeiouyäöüAEIOUYÄÖÜ".indexOf(word.charAt(i)) >= 0;
+            if (vowel && !previousVowel) {
+                count++;
+            }
+            previousVowel = vowel;
+        }
+        return Math.max(1, count);
+    }
+
+    public float wordPosition(int line, long progress) {
+        LyricTiming timing = LyricTiming.of(this.lines);
+        return timing == null ? -1.0F : timing.wordPosition(line, progress, this.lineEnd(line));
+    }
+
+    public float beatPulse(long progress) {
+        LyricTiming timing = LyricTiming.of(this.lines);
+        return timing != null && this.playing ? timing.beatPulse(progress) : 0.0F;
+    }
+
+    public record Line(long timeMs, String text, String[] words, long[] wordTimes) {
+        public Line(long timeMs, String text, String[] words) {
+            this(timeMs, text, words, null);
+        }
+    }
+
+    public enum LyricsState {
+        NONE,
+        LOADING,
+        SYNCED,
+        NOT_FOUND,
+        ERROR
+    }
+}
