@@ -31,6 +31,16 @@ public final class LocalMusicCatalogMapperContractTest {
                 "loc-same", "Song", "Artist", " artist ", 1L, "");
         check("Artist".equals(sameLabel.subtitle()),
                 "duplicate artist and parent-folder labels must not be repeated");
+
+        CatalogItem folderOnly = LocalMusicCatalogMapper.fromFields(
+                "loc-folder", "Song", null, "  Folder  ", 1L, "");
+        check("Folder".equals(folderOnly.subtitle()),
+                "parent-folder label remains visible when artist is missing");
+
+        CatalogItem whitespaceOnly = LocalMusicCatalogMapper.fromFields(
+                "loc-empty", "Song", "  ", "  ", 1L, "");
+        check(whitespaceOnly.subtitle().isEmpty(),
+                "whitespace-only artist and folder labels produce an empty subtitle");
     }
 
     private static void handlesMissingMetadataSafely() {
