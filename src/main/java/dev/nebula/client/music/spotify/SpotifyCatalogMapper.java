@@ -1,6 +1,9 @@
 package dev.nebula.client.music.spotify;
 
 import dev.nebula.client.music.model.CatalogItem;
+import dev.nebula.client.music.model.CatalogSnapshot;
+
+import java.util.List;
 
 import java.util.Locale;
 import java.util.Objects;
@@ -38,6 +41,15 @@ public final class SpotifyCatalogMapper {
                 item.uri,
                 false
         );
+    }
+
+    /**
+     * Copies a provider result collection into an immutable Nebula catalog
+     * snapshot while preserving provider order. The caller must supply a
+     * stable collection snapshot; this method performs no threading or I/O.
+     */
+    public static List<CatalogItem> snapshot(Iterable<? extends SpotifyModels.Item> items) {
+        return CatalogSnapshot.copyOf(items, SpotifyCatalogMapper::from);
     }
 
     static CatalogItem.Type mapType(String providerType) {
