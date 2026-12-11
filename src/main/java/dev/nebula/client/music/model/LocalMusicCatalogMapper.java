@@ -32,11 +32,7 @@ public final class LocalMusicCatalogMapper {
             long durationMs,
             String artworkUri
     ) {
-        String safeArtist = safe(artist);
-        String safeAlbum = safe(album);
-        String subtitle = safeAlbum.isEmpty() || safeAlbum.equalsIgnoreCase(safeArtist)
-                ? safeArtist
-                : safeArtist.isEmpty() ? safeAlbum : safeArtist + " • " + safeAlbum;
+        String subtitle = CatalogSubtitle.fromArtistAndAlbum(artist, album);
 
         return new CatalogItem(
                 PLATFORM,
@@ -52,7 +48,4 @@ public final class LocalMusicCatalogMapper {
         );
     }
 
-    private static String safe(String value) {
-        return value == null ? "" : value.trim();
-    }
 }
