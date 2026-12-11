@@ -491,6 +491,28 @@ tasks.register('catalogItemContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.CatalogItemContractTest'
 }
 
+tasks.register('compileSpotifyNowPlayingMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the Spotify current-player to Nebula track snapshot contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/Track.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyNowPlayingMapper.java',
+            'src/test/java/dev/nebula/client/music/spotify/SpotifyNowPlayingMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyNowPlayingMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyNowPlayingMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks Spotify player metadata, progress, duration and empty-state mapping.'
+    dependsOn tasks.named('compileSpotifyNowPlayingMapperContract')
+    classpath = files(tasks.named('compileSpotifyNowPlayingMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.SpotifyNowPlayingMapperContractTest'
+}
+
 tasks.register('compileSpotifyCatalogMapperContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the Spotify-to-provider-neutral catalog mapper contract.'
@@ -631,6 +653,7 @@ tasks.named('check') {
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('catalogSnapshotContractTest')
     dependsOn tasks.named('catalogRefreshBridgeContractTest')
+    dependsOn tasks.named('spotifyNowPlayingMapperContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
     dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
     dependsOn tasks.named('localMusicCatalogMapperContractTest')
