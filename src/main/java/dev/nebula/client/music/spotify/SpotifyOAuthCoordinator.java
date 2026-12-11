@@ -82,15 +82,21 @@ public final class SpotifyOAuthCoordinator implements AutoCloseable {
 
         callbackFuture.whenComplete((callback, callbackFailure) -> {
             try {
-                if (completed.isDone()) return;
-                if (callbackFailure != null) {
-                    completed.completeExceptionally(callbackFailure);
-                } else {
-                    completed.complete(tokenService.exchangeCallback(
-                            callback, session, clientId, clock.getAsLong()));
+                // Serialize callback exchange against close(): once close wins
+                // this monitor, a late callback cannot exchange or persist tokens.
+                synchronized (completed) {
+                    if (completed.isDone()) return;
+                    if (callbackFailure != null) {
+                        completed.completeExceptionally(callbackFailure);
+                    } else {
+                        completed.complete(tokenService.exchangeCallback(
+                                callback, session, clientId, clock.getAsLong()));
+                    }
                 }
             } catch (Exception failure) {
-                completed.completeExceptionally(failure);
+                synchronized (completed) {
+                    completed.completeExceptionally(failure);
+                }
             } finally {
                 synchronized (this) {
                     if (currentListener == listener) {
@@ -119,7 +125,12 @@ public final class SpotifyOAuthCoordinator implements AutoCloseable {
             currentCompletion = null;
         }
         if (completion != null) {
-            completion.completeExceptionally(new CancellationException("Spotify authorization was cancelled"));
+            // Use the same gate as callback processing so cancellation and token
+            // exchange have a deterministic winner.
+            synchronized (completion) {
+                completion.completeExceptionally(
+                        new CancellationException("Spotify authorization was cancelled"));
+            }
         }
         closeQuietly(listener, null);
         active.set(false);
