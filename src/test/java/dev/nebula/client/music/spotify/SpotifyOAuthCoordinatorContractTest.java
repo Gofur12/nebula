@@ -3,6 +3,8 @@ package dev.nebula.client.music.spotify;
 import java.net.URI;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /** Dependency-free contract checks for the Spotify OAuth coordinator. */
 public final class SpotifyOAuthCoordinatorContractTest {
@@ -14,6 +16,7 @@ public final class SpotifyOAuthCoordinatorContractTest {
         closesListenerWhenCallbackFails();
         rejectsBrokenCallbackListenerFactories();
         closeCancelsPendingAuthorization();
+        closeWaitsForClaimedCallbackExchange();
         closeIsIdempotentAndTerminal();
         System.out.println("Spotify OAuth coordinator contract checks passed.");
     }
@@ -95,6 +98,62 @@ public final class SpotifyOAuthCoordinatorContractTest {
         check(f.requests == 0, "closing before callback must not exchange a token");
         f.callback.complete(new SpotifyOAuthFlow.CallbackResult(SpotifyOAuthFlow.CallbackStatus.AUTHORIZED, "late", ""));
         check(f.requests == 0, "late callback after close must not exchange a token");
+    }
+
+    private static void closeWaitsForClaimedCallbackExchange() throws Exception {
+        CountDownLatch exchangeStarted = new CountDownLatch(1);
+        CountDownLatch allowExchangeToFinish = new CountDownLatch(1);
+        CountDownLatch closeReturned = new CountDownLatch(1);
+        java.util.concurrent.atomic.AtomicInteger requests = new java.util.concurrent.atomic.AtomicInteger();
+        SpotifyTokenService tokens = new SpotifyTokenService(new InMemorySpotifyCredentialStore(),
+                (url, form) -> {
+                    requests.incrementAndGet();
+                    exchangeStarted.countDown();
+                    if (!allowExchangeToFinish.await(5, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("test exchange timed out");
+                    }
+                    return new SpotifyTokenService.HttpResult(200, "ok");
+                },
+                body -> new SpotifyTokenService.TokenResponse("access", "refresh", true, 3600));
+        CompletableFuture<SpotifyOAuthFlow.CallbackResult> callback =
+                new CompletableFuture<>();
+        FakeListener listener = new FakeListener(callback);
+        SpotifyOAuthCoordinator coordinator = new SpotifyOAuthCoordinator(
+                new SpotifyOAuthFlow(), tokens, uri -> { }, session -> listener,
+                "client", () -> 1000L);
+
+        CompletableFuture<SpotifyTokenService.Result> result = coordinator.authorize();
+        Thread callbackThread = new Thread(() -> callback.complete(
+                new SpotifyOAuthFlow.CallbackResult(
+                        SpotifyOAuthFlow.CallbackStatus.AUTHORIZED, "code", "")),
+                "oauth-test-callback");
+        callbackThread.start();
+        check(exchangeStarted.await(2, TimeUnit.SECONDS),
+                "callback should enter token exchange before shutdown");
+
+        Thread closeThread = new Thread(() -> {
+            coordinator.close();
+            closeReturned.countDown();
+        }, "oauth-test-close");
+        closeThread.start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (!coordinator.isClosed() && System.nanoTime() < deadline) {
+            Thread.onSpinWait();
+        }
+        check(coordinator.isClosed(), "close should mark coordinator closed promptly");
+        check(closeReturned.getCount() == 1,
+                "close must wait while the callback owns the completion gate");
+
+        allowExchangeToFinish.countDown();
+        callbackThread.join(2000);
+        closeThread.join(2000);
+        check(!callbackThread.isAlive() && !closeThread.isAlive(),
+                "callback and close threads must finish");
+        check(closeReturned.getCount() == 0, "close should return after callback cleanup");
+        check(result.join().status() == SpotifyTokenService.Status.SUCCESS,
+                "a callback that claimed the gate first should finish deterministically");
+        check(requests.get() == 1, "the claimed callback should exchange exactly one token");
+        check(listener.closed, "listener should be released after callback and close");
     }
 
     private static void closeIsIdempotentAndTerminal() {
