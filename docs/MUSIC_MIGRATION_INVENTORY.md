@@ -145,10 +145,36 @@ and mixin sources reference music types absent from the current source tree:
 - `dev.nebula.client.music.lyrics.LyricsStyleHudRenderer` (`GuiMixin.java`).
 
 These are integration blockers, not HTTP transport errors. The transport
-contract task is now independently compiled and scheduled before the full
-build. Do not silence these errors with empty placeholder classes; migrate or
-reconcile the real implementations in their respective feature slices while
-keeping Lyrics and Style Lyrics behavior protected.
+contract task is independently compiled and scheduled before the full build.
+A source-side comparison confirms the missing types are not all direct source
+class names, so they must not be fabricated:
+
+- `SpotifyApiClient` does not exist in the Lyrics-nebula source tree. The
+  source Spotify provider is `media/SpotifyWeb.java`, whose public data types
+  are `SpotifyWeb.Device` and `SpotifyWeb.Item`; its item model represents
+  tracks and playlists through a `type` discriminator. The destination's
+  `UiState` fields for `SpotifyApiClient.Device/Playlist/Track` currently have
+  no references in either existing Nebula layout or page implementations.
+  Reconcile those state fields only alongside the real Spotify UI/provider
+  migration; do not invent an API facade just to satisfy compilation.
+- `MusicArtworkRef` does not exist in the source tree, and the destination's
+  `Ui.musicArtwork(...)` helper has no call in the existing portrait/landscape
+  layouts or page implementations. Artwork loading/texture ownership should
+  be designed as part of the actual player UI integration, not represented by
+  a placeholder resource class.
+- `LyricsStyleHudRenderer` does not exist in the source tree. Style rendering
+  is implemented across `render/Hud.java`, `WorldLyrics.java`,
+  `KineticLyrics.java`, and their supporting render classes. `Hud` owns frame
+  updates, event delivery, style switching, world effects and HUD rendering.
+  The source renderer uses intermediary Minecraft names and several mixins /
+  render helpers. The destination `GuiMixin` call cannot be replaced by an
+  empty renderer without silently disabling Style Lyrics. Port the actual
+  renderer and its render-stage ownership as a dedicated protected feature
+  slice.
+
+Do not silence these errors with empty placeholder classes. Reconcile the
+actual implementations in their respective feature slices while keeping
+Lyrics and Style Lyrics behavior protected.
 
 ## 7. Guardrails
 
