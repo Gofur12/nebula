@@ -707,3 +707,36 @@ display casing. Both mapper contract harnesses cover missing labels, blank
 labels, and case-insensitive duplicate suppression. This is a presentation
 normalization boundary only: provider IDs, playback ownership, source search
 lists, and the eight source feature implementations remain unchanged.
+
+## Native catalog search completion handoff
+
+The current source `NativeMusicHub.search(Channel, String, Runnable)` and
+`loadMore(Channel, Runnable)` APIs use a no-argument completion callback.
+The source executes that callback from its hub/worker executor in the
+`finally` path, including when a search fails. The callback is therefore a
+completion signal, not a success signal and not a result payload.
+
+Adapter contract:
+
+- Wrap the completion callback with `ClientThreadDispatcher.wrap(...)`
+  before passing it to the source API. Never let a source completion callback
+  read Minecraft state or update a Nebula screen directly from the worker.
+- After the wrapped callback reaches the client thread, read the relevant
+  source-owned channel list through `NativeMusicHub.tracks(channel)` and copy
+  the stable metadata into Nebula catalog snapshots. Do not read or retain the
+  live `CopyOnWriteArrayList` as UI state.
+- Treat the callback as notification only. Inspect source loading/status state
+  separately; callback invocation alone does not mean the request succeeded.
+- Preserve source generation checks for Spotify and YouTube Music. Do not add
+  a second result cache or overwrite the source lists from Nebula.
+- Keep local-library search off the client/render thread: the source scan
+  performs filesystem work on its hub executor.
+- A completion callback may be invoked after an error, so adapter refresh
+  logic must tolerate an unchanged or empty source list and report source
+  status rather than assuming results exist.
+
+The dispatcher contract harness now simulates this exact no-argument source
+callback shape and asserts that provider state is not read until the callback
+has been handed back to the client thread. This verifies the thread boundary
+only; the source API is still not registered or invoked by Nebula, and the
+feature remains not live-connected.
