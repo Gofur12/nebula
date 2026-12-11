@@ -897,3 +897,12 @@ The source `PlaylistManager` is the only playlist store. Its `playlists()` acces
 Playlist mutations schedule JSON persistence on a singleton IO executor. The inspected source API does not expose an awaitable flush or close operation, so a host shutdown callback cannot yet prove the final save reached disk. Do not reflectively stop that executor, create a parallel store, or mark Playlist persistence integrated until a source-owned durability contract is available.
 
 Both new snapshot models have isolated Java 21 contract harnesses attached to Gradle `check`. They do not invoke source APIs, mutate source state, or change the 0/8 live-connected feature count.
+
+
+## Queue and Playlist client-thread bridge
+
+Nebula now has two generic read-side bridges for the inspected source APIs. `QueueSnapshotBridge` accepts a source queue supplier, a metadata-only entry mapper, and suppliers for current index, repeat mode, and shuffle. It evaluates all five values in one dispatched client-thread task, constructs one immutable `QueueSnapshot`, and publishes it once. This prevents the queue list and its selection/repeat/shuffle metadata from being sampled across unrelated client ticks.
+
+`PlaylistSnapshotBridge` reads the source playlist collection, converts each entry to a `PlaylistSnapshot`, and publishes an immutable ordered list in one client-thread task. Neither bridge owns provider state, starts a worker, invokes source operations, or adds playback/persistence commands.
+
+The contract harnesses verify worker callback deferral, client-thread-only source reads, ordering/state preservation, and immutable publication. They are included in Gradle `check`. These are generic host-side bridges only: no typed source classes are imported and no Fabric lifecycle callback is registered yet. The source's intermediary Minecraft references and native dependency closure still block safe direct binding. Playlist save durability remains unresolved because the source API exposes no awaitable flush/close operation. Therefore Queue and Playlist are still not live-connected and the total remains 0/8.
