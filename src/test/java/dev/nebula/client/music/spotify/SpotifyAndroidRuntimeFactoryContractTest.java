@@ -8,6 +8,7 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
     public static void main(String[] args) throws Exception {
         composesAllSpotifyAdaptersWithoutStartingPlatformResources();
         runtimeCloseOwnsOAuthShutdown();
+        musicSubsystemOwnsSpotifyRuntimeLifecycle();
         rejectsMissingHostInputs();
         System.out.println("Spotify Android runtime factory contract checks passed.");
     }
@@ -58,6 +59,47 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
             } catch (java.util.concurrent.CompletionException expected) {
                 check(expected.getCause() instanceof IllegalStateException,
                         "authorization after runtime close must fail with IllegalStateException");
+            }
+        } finally {
+            try (var paths = Files.walk(directory)) {
+                paths.sorted(java.util.Comparator.reverseOrder()).forEach(path -> {
+                    try {
+                        Files.deleteIfExists(path);
+                    } catch (java.io.IOException failure) {
+                        throw new java.io.UncheckedIOException(failure);
+                    }
+                });
+            }
+        }
+    }
+
+
+    private static void musicSubsystemOwnsSpotifyRuntimeLifecycle() throws Exception {
+        Path directory = Files.createTempDirectory("nebula-spotify-subsystem-");
+        try {
+            SpotifyAndroidRuntimeFactory.RuntimeComponents runtime =
+                    SpotifyAndroidRuntimeFactory.create(new Object(), directory, "test-client-id");
+            SpotifyRuntimeBackend backend = new SpotifyRuntimeBackend(runtime);
+            dev.nebula.client.music.MusicSubsystem subsystem =
+                    new dev.nebula.client.music.MusicSubsystem(backend);
+
+            subsystem.initialize();
+            subsystem.initialize();
+            check(subsystem.isInitialized(), "music subsystem must become active");
+            check(backend.isInitialized(), "Spotify backend must reflect active lifecycle");
+
+            subsystem.shutdown();
+            subsystem.shutdown();
+            check(!subsystem.isInitialized(), "music subsystem must become closed");
+            check(backend.isClosed(), "Spotify backend must release its runtime");
+            check(runtime.oauthCoordinator().isClosed(),
+                    "MusicSubsystem shutdown must close the Spotify OAuth coordinator");
+
+            try {
+                subsystem.initialize();
+                throw new AssertionError("closed music subsystem must reject reinitialization");
+            } catch (IllegalStateException expected) {
+                // Expected terminal lifecycle behavior.
             }
         } finally {
             try (var paths = Files.walk(directory)) {

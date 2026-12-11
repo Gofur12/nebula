@@ -47,6 +47,7 @@ tasks.register('compileHttpTransportContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the isolated music HTTP transport contract harness.'
     source = files(
+            'src/main/java/dev/nebula/client/music/MusicSubsystem.java',
             'src/main/java/dev/nebula/client/music/net/HttpTransport.java',
             'src/test/java/dev/nebula/client/music/net/HttpTransportContractTest.java')
     classpath = files()
@@ -433,6 +434,7 @@ tasks.register('compileSpotifyAndroidRuntimeFactoryContract', JavaCompile) {
             'src/main/java/dev/nebula/client/music/spotify/SpotifyWebApi.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyResponseJsonDecoder.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyAndroidRuntimeFactory.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyRuntimeBackend.java',
             'src/test/java/dev/nebula/client/music/spotify/SpotifyAndroidRuntimeFactoryContractTest.java')
     classpath = configurations.compileClasspath
     destinationDirectory = layout.buildDirectory.dir('classes/spotifyAndroidRuntimeFactoryContract')
