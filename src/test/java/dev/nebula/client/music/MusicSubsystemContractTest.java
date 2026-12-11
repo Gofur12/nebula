@@ -54,6 +54,36 @@ public final class MusicSubsystemContractTest {
         check(cleanupCalls.get() == 1, "failed initialization attempts cleanup");
         check(!failed.isInitialized(), "failed initialization remains inactive");
 
+        AtomicInteger retryStops = new AtomicInteger();
+        MusicSubsystem retryableShutdown = new MusicSubsystem(new MusicSubsystem.Backend() {
+            @Override
+            public void initialize() {
+            }
+
+            @Override
+            public void shutdown() {
+                if (retryStops.incrementAndGet() == 1) {
+                    throw new IllegalStateException("temporary shutdown failure");
+                }
+            }
+        });
+        retryableShutdown.initialize();
+        try {
+            retryableShutdown.shutdown();
+            throw new AssertionError("shutdown failure must propagate");
+        } catch (IllegalStateException expected) {
+            check("temporary shutdown failure".equals(expected.getMessage()),
+                    "shutdown failure is propagated unchanged");
+        }
+        check(retryableShutdown.isInitialized(),
+                "failed shutdown keeps subsystem active so cleanup can be retried");
+        retryableShutdown.shutdown();
+        check(!retryableShutdown.isInitialized(),
+                "successful retry closes the subsystem");
+        check(retryStops.get() == 2, "shutdown retry invokes backend cleanup again");
+        retryableShutdown.shutdown();
+        check(retryStops.get() == 2, "closed subsystem does not repeat backend cleanup");
+
         System.out.println("Music subsystem lifecycle contract checks passed.");
     }
 
