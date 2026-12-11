@@ -70,6 +70,9 @@ jobs:
       - name: Run Spotify OAuth PKCE flow contract tests
         run: ./gradlew --no-daemon spotifyOAuthFlowContractTest --stacktrace
 
+      - name: Run encrypted Spotify credential vault contract tests
+        run: ./gradlew --no-daemon spotifyCredentialVaultContractTest --stacktrace
+
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
