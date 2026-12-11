@@ -520,3 +520,40 @@ JAAD decode path, Windows COM path, and source Minecraft intermediary calls
 must not be pulled into Nebula's Android runtime until their dependency and
 platform boundaries are resolved. No dependency versions, source build files,
 or runtime classes were changed in this audit.
+
+## Native catalog-track model boundary
+
+The source `NativeAudioPlayer.NativeTrack` was compared with Nebula's
+portable `music.model.Track` and `SpotifyModels.Item`. They represent
+three different concepts and must not be collapsed into one model:
+
+- `NativeTrack` is a catalog/playable-item record: source ID, platform,
+  title, artist, album, duration, cover URL, external URL, Spotify URI,
+  YouTube video ID, preview flag, plus mutable stream URL and local path.
+  Its `key()` includes platform, artist, and title.
+- Nebula `music.model.Track` is a now-playing clock snapshot. It carries
+  current and raw playback positions, playing state, source app, and sample
+  time. It has no catalog identity, artwork, provider URI, or local-file
+  locator. It is not a substitute for a search-result item.
+- Nebula `SpotifyModels.Item` is a Spotify API result for a track, album,
+  or playlist. Its type/URI distinction is provider-specific and must remain
+  intact; it is not the source's cross-provider catalog model.
+
+Adapter implications:
+
+- A future cross-provider catalog model should be introduced only at the
+  Nebula boundary and preserve the source platform identity and provider
+  identifiers. Do not repurpose the now-playing `Track` snapshot or
+  coerce albums/playlists into playable tracks.
+- Treat `streamUrl` and `localPath` as execution-sensitive source fields:
+  do not expose them in UI-facing snapshots, logs, config, or diagnostics.
+  Resolve them only inside the playback boundary when the source owner
+  requests playback.
+- Source `NativeTrack` contains mutable `durationMs`, `streamUrl`,
+  `localPath`, and `preview`; Nebula should copy stable metadata into an
+  immutable view rather than retain and mutate source objects.
+- The inspected source model has no public copy/snapshot method. Since the
+  source class is not yet safely available on Nebula's mapped compile
+  classpath, this batch does not add a speculative converter or duplicate
+  the source model. The existing eight feature implementations remain
+  untouched.
