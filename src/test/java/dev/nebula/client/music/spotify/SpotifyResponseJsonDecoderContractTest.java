@@ -26,10 +26,10 @@ public final class SpotifyResponseJsonDecoderContractTest {
                   "tracks":{"total":12}}]}}
                 """);
         check(search.size() == 2, "search combines tracks and playlists");
-        check("Artist A, Artist B".equals(search.get(0).subtitle()), "track artist mapping");
+        check("Artist A, Artist B".equals(search.get(0).subtitle), "track artist mapping");
         check(search.get(0).durationMs == 12345L, "track duration mapping");
         check(search.get(1).isContext(), "playlist remains a context item");
-        check("Playlist · Owner (12)".equals(search.get(1).subtitle()), "playlist subtitle mapping");
+        check("Playlist · Owner (12)".equals(search.get(1).subtitle), "playlist subtitle mapping");
 
         List<SpotifyModels.Item> liked = decoder.decodeLikedTracks("""
                 {"items":[{"added_at":"2026-01-01T00:00:00Z","track":{
@@ -48,7 +48,7 @@ public final class SpotifyResponseJsonDecoderContractTest {
                   "uri":"spotify:track:recent","id":"recent","name":"Recent",
                   "artists":[{"name":"Recent Artist"}]}}]}
                 """);
-        check(recent.size() == 1 && "Recent".equals(recent.get(0).title()), "recent wrapper mapping");
+        check(recent.size() == 1 && "Recent".equals(recent.get(0).title), "recent wrapper mapping");
 
         List<SpotifyModels.Device> devices = decoder.decodeDevices("""
                 {"devices":[
@@ -71,7 +71,7 @@ public final class SpotifyResponseJsonDecoderContractTest {
         check(player.playing() && player.progressMs() == 7000L, "player playback position");
         check(player.shuffle() && "context".equals(player.repeat()), "player shuffle/repeat");
         check("phone".equals(player.deviceId()) && player.volumePercent() == 80, "player device mapping");
-        check("Current Artist".equals(player.item().subtitle()), "player artist mapping");
+        check("Current Artist".equals(player.item().subtitle), "player artist mapping");
         check("Album".equals(player.album()) && player.coverUrl().endsWith("cover.jpg"), "album artwork mapping");
 
         SpotifyModels.PlayerState empty = decoder.decodePlayerState("");
