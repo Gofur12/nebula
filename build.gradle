@@ -40,6 +40,14 @@ tasks.withType(JavaCompile).configureEach {
     it.options.encoding = 'UTF-8'
 }
 
+tasks.register('httpTransportContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs dependency-free local-server contract tests for the music HTTP transport.'
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.nebula.client.music.net.HttpTransportContractTest'
+}
+
 java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
