@@ -237,3 +237,21 @@ onto the authenticated `SpotifyApiClient` boundary:
   providers and storage lifecycle are implemented and tested on desktop and
   Android/Zalith. The isolated Java 21 vault contract task is attached to
   Gradle `check` and CI.
+
+
+## Encrypted file-backed Spotify credential store
+
+- `EncryptedFileSpotifyCredentialStore` connects the credential-store interface
+  to the AES-GCM vault. It writes only authenticated ciphertext, uses a temporary
+  sibling file and atomic replacement where supported, and applies owner-only
+  POSIX permissions where the filesystem supports them.
+- Existing vaults fail closed when the key provider is unavailable, returns a
+  non-AES key, or authentication fails. There is no fallback to an empty state
+  or plaintext. Missing vaults load as disconnected; clearing removes the vault.
+- The store requires an explicit `SpotifyCredentialKeyProvider`. The current
+  implementation is a storage adapter, not proof that Android Keystore or a
+  desktop OS keychain is available. Production wiring remains blocked until
+  platform-specific secure key providers are implemented and tested.
+- A dedicated Java 21 contract harness checks encrypted persistence, reload,
+  wrong-key rejection, tamper rejection, missing-file behavior, key-provider
+  failure, and clearing.
