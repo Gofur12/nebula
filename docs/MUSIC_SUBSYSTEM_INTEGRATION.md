@@ -429,3 +429,54 @@ constraints are based on their current source implementations:
 No source keybind, source config, source initializer, or source media manager
 was changed or registered in this audit. The eight locked feature
 implementations remain untouched.
+
+## Native music hub and media-manager adapter boundary
+
+A follow-up inspection of the current source implementations of
+`NativeMusicHub`, `NativeAudioPlayer`, and `MediaManager` establishes
+these adapter constraints:
+
+- `NativeMusicHub` exposes channel-based search, initial-load, load-more,
+  track-list, status, and playback entry points. Its Spotify and YouTube Music
+  result lists and search sessions are source-owned static state. Nebula must
+  consume those lists and generation-guarded updates rather than maintain a
+  competing catalog/cache or write results back into them.
+- `search(..., callback)` and `loadMore(..., callback)` execute their
+  completion callbacks from their respective source worker executors. The
+  callback is not a client-thread callback. Every callback that touches
+  Minecraft UI or client-owned state must be wrapped with the injected
+  `ClientThreadDispatcher`.
+- Local-library search performs filesystem scanning in the hub worker. It
+  must be initiated from an action/background boundary, never from a render
+  method or per-tick UI path.
+- `NativeMusicHub.play(...)` delegates to the singleton audio player and may
+  also invoke Spotify Web playback when connected. Do not duplicate the play
+  operation through a second backend when adapting this method.
+- `NativeAudioPlayer` exposes the existing playback state, queue, volume,
+  repeat, shuffle, seek, and transport controls. It owns its playback thread
+  and track objects. Nebula adapters should translate read-only snapshots and
+  forward user commands; they must not create a parallel queue or mutate
+  source track fields as a synchronization shortcut.
+- `MediaManager` exposes read-side track/lyrics/status/position/cover state,
+  plus a pollable event queue. Transport and seek methods enqueue commands
+  for its polling loop rather than executing the backend operation inline.
+  Consumers should drain events at a controlled client lifecycle point and
+  dispatch UI-facing work to the client thread.
+- `MediaManager.position()` includes configured global and per-song offsets,
+  while `positionRaw()` excludes those lyric synchronization offsets.
+  An adapter must choose the correct semantic value for display versus lyric
+  timing; it must not add the same offsets a second time.
+- The source `MediaManager` remains one-shot after `stop()` because its
+  lyrics executor is shut down and is not recreated. The source audio player
+  and hub also own process-wide threads/executors. Shutdown must therefore be
+  centralized and terminal, not tied to a screen closing or a temporary UI
+  page transition.
+- The public source API still depends on source-owned model types
+  (`Track`, `Lyrics`, `NativeTrack`) and implementation classes. This
+  audit does not establish a safe binary/source remapping path; it only
+  records the runtime boundary after those types are made available to
+  Nebula's compile classpath.
+
+No source classes, callbacks, executors, audio controls, or runtime
+initializers were imported or registered by this audit. The eight locked
+feature implementations remain unchanged.
