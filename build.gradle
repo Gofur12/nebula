@@ -602,10 +602,34 @@ tasks.register('catalogSnapshotContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.CatalogSnapshotContractTest'
 }
 
+tasks.register('compileCatalogRefreshBridgeContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the client-thread provider catalog refresh bridge contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/ClientThreadDispatcher.java',
+            'src/main/java/dev/nebula/client/music/CatalogRefreshBridge.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSnapshot.java',
+            'src/test/java/dev/nebula/client/music/CatalogRefreshBridgeContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/catalogRefreshBridgeContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('catalogRefreshBridgeContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks client-thread-only provider reads and immutable catalog publication.'
+    dependsOn tasks.named('compileCatalogRefreshBridgeContract')
+    classpath = files(tasks.named('compileCatalogRefreshBridgeContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.CatalogRefreshBridgeContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('catalogSnapshotContractTest')
+    dependsOn tasks.named('catalogRefreshBridgeContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
     dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
     dependsOn tasks.named('localMusicCatalogMapperContractTest')
