@@ -696,3 +696,14 @@ the gate first, token exchange and completion finish before shutdown returns.
 If shutdown claims it first, cancellation completes the attempt and a late
 callback cannot exchange or persist tokens. The contract harness includes a
 blocked token-exchange race to verify this ordering.
+
+## Shared catalog subtitle formatting
+
+YouTube Music and local-library catalog snapshots now use the same
+`CatalogSubtitle` formatter for artist and album/folder labels. It trims
+nullable fragments, omits blank labels, avoids repeating an album label that
+matches the artist without regard to case, and preserves the artist's original
+display casing. Both mapper contract harnesses cover missing labels, blank
+labels, and case-insensitive duplicate suppression. This is a presentation
+normalization boundary only: provider IDs, playback ownership, source search
+lists, and the eight source feature implementations remain unchanged.
