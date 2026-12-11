@@ -518,6 +518,7 @@ tasks.register('compileYouTubeMusicCatalogMapperContract', JavaCompile) {
     description = 'Compiles the YouTube Music-to-catalog mapper contract.'
     source = files(
             'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSubtitle.java',
             'src/main/java/dev/nebula/client/music/model/YouTubeMusicCatalogMapper.java',
             'src/test/java/dev/nebula/client/music/model/YouTubeMusicCatalogMapperContractTest.java')
     classpath = files()
@@ -563,6 +564,7 @@ tasks.register('compileLocalMusicCatalogMapperContract', JavaCompile) {
     description = 'Compiles the local-library-to-catalog mapper contract.'
     source = files(
             'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/CatalogSubtitle.java',
             'src/main/java/dev/nebula/client/music/model/LocalMusicCatalogMapper.java',
             'src/test/java/dev/nebula/client/music/model/LocalMusicCatalogMapperContractTest.java')
     classpath = files()
