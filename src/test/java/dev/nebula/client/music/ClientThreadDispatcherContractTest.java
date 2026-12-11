@@ -34,6 +34,23 @@ public final class ClientThreadDispatcherContractTest {
         check(workerCalls.get() == 1, "queued callback executes when drained");
         check(pending.isEmpty(), "draining leaves no duplicate callback");
 
+        AtomicInteger wrappedCalls = new AtomicInteger();
+        Runnable wrapped = dispatcher.wrap(wrappedCalls::incrementAndGet);
+        onClientThread.set(false);
+        wrapped.run();
+        check(wrappedCalls.get() == 0, "wrapped worker callback is deferred");
+        check(pending.size() == 1, "wrapped callback is queued exactly once");
+        onClientThread.set(true);
+        pending.remove().run();
+        check(wrappedCalls.get() == 1, "wrapped callback executes on client drain");
+        check(pending.isEmpty(), "wrapped callback leaves no duplicate task");
+
+        AtomicInteger wrappedInlineCalls = new AtomicInteger();
+        Runnable wrappedInline = dispatcher.wrap(wrappedInlineCalls::incrementAndGet);
+        wrappedInline.run();
+        check(wrappedInlineCalls.get() == 1, "wrapped client callback executes inline");
+        check(pending.isEmpty(), "wrapped inline callback is not queued");
+
         ClientThreadDispatcher rejecting = new ClientThreadDispatcher(
                 command -> { throw new RejectedExecutionException("client is stopping"); },
                 () -> false);
@@ -48,6 +65,12 @@ public final class ClientThreadDispatcherContractTest {
         try {
             dispatcher.execute(null);
             throw new AssertionError("null callbacks must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected.
+        }
+        try {
+            dispatcher.wrap(null);
+            throw new AssertionError("null wrapped callbacks must be rejected");
         } catch (NullPointerException expected) {
             // Expected.
         }
