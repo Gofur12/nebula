@@ -78,10 +78,17 @@ public final class SpotifyApiClient {
         }
         try {
             URI relative = URI.create(endpoint);
+            String rawPath = relative.getRawPath();
+            String decodedPath = relative.getPath();
             if (relative.isAbsolute() || relative.getRawAuthority() != null
                     || relative.getRawUserInfo() != null
                     || relative.getFragment() != null
-                    || !relative.getPath().startsWith("/v1/")) {
+                    || rawPath == null || !rawPath.startsWith("/v1/")
+                    // Spotify endpoint paths use literal path segments. Reject encoded
+                    // paths as well so proxies cannot decode traversal after validation.
+                    || rawPath.indexOf('%') >= 0
+                    || decodedPath.indexOf('\\') >= 0
+                    || hasDotSegment(decodedPath)) {
                 return null;
             }
             URI resolved = URI.create(API_ORIGIN).resolve(relative);
@@ -96,6 +103,15 @@ public final class SpotifyApiClient {
         } catch (IllegalArgumentException ignored) {
             return null;
         }
+    }
+
+    private static boolean hasDotSegment(String path) {
+        for (String segment : path.split("/", -1)) {
+            if (".".equals(segment) || "..".equals(segment)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public enum Status {
