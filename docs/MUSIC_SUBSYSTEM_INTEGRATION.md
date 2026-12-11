@@ -480,3 +480,43 @@ these adapter constraints:
 No source classes, callbacks, executors, audio controls, or runtime
 initializers were imported or registered by this audit. The eight locked
 feature implementations remain unchanged.
+
+## Dependency closure audit: media playback and platform backends
+
+The source import graph was checked against the source repository's current
+`build.gradle` and the Nebula compile/runtime assumptions:
+
+| Source dependency | Actual use | Integration finding |
+|---|---|---|
+| Gson | Hub JSON, media config/cache, playlist data | Already available on the Minecraft/Fabric compile classpath in Nebula; keep using the host-provided version rather than shading a second Gson. |
+| Fabric Loader API | Source config paths and loader environment | Host-provided; source calls must be adapted to Nebula's own config boundary rather than initializing the source mod. |
+| LWJGL OpenAL / STB / MemoryUtil | Native audio decode and playback | Minecraft runtime supplies LWJGL modules, but that does not establish that source OpenAL context ownership is compatible. Keep native audio disabled until context/thread ownership is proven on Android and desktop. |
+| JLayer `javazoom:jlayer:1.0.1` | MP3 decoding in `NativeAudioPlayer` | Nebula currently declares and includes JLayer. |
+| JAAD `net.sourceforge.jaad` | ADTS/AAC and MP4 audio decode in `NativeAudioPlayer` | Source build comments acknowledge JAAD but do not declare a resolvable dependency or include it. The prebuilt source JAR inspected earlier had no nested dependency JAR. This is a concrete unresolved compile/runtime dependency, not something to guess a version for. |
+| JNA `com.sun.jna` | Windows SMTC/app-volume COM interop through `Com` and `AppVolume` | Source imports JNA but its build file does not declare it. This is platform-specific Windows code and should be excluded from the Android adapter path; desktop support needs an explicit, versioned dependency and packaging decision. |
+| JDK HTTP / crypto / filesystem APIs | Search, OAuth/web access, cache and local library | JDK 21 APIs; no extra Maven artifact indicated by these imports. |
+
+Additional source-level observations:
+
+- `MediaManager` eagerly constructs `SmtcBackend`, while Windows COM volume
+  support is exposed through `AppVolume`. The latter references JNA types at
+  class level, so merely assuming its Windows branches are not executed is not
+  a sufficient Android packaging strategy.
+- `NativeAudioPlayer` directly invokes LWJGL OpenAL APIs and allocates native
+  buffers through LWJGL MemoryUtil. Adding JLayer alone does not make native
+  audio safe or complete on Zalith/Android.
+- `NativeMusicHub` and `SpotifyWeb` import intermediary Minecraft
+  `net.minecraft.class_156`; those references remain a separate remapping /
+  source-compatibility blocker even though most of their other dependencies
+  are JDK, Gson, and Fabric APIs.
+- The source `build.gradle` currently declares only Minecraft, official
+  Mojang mappings, Fabric Loader, and Fabric API. Its comments mention JLayer
+  and JAAD but neither is declared there; JNA is also not declared. The
+  prebuilt standalone JAR cannot be treated as a complete dependency bundle.
+
+Safe integration scope from this audit: the portable model/provider and
+HTTP-facing pieces can be evaluated independently, but the source native audio,
+JAAD decode path, Windows COM path, and source Minecraft intermediary calls
+must not be pulled into Nebula's Android runtime until their dependency and
+platform boundaries are resolved. No dependency versions, source build files,
+or runtime classes were changed in this audit.
