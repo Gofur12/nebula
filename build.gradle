@@ -471,9 +471,30 @@ tasks.register('spotifyAndroidRuntimeFactoryContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyAndroidRuntimeFactoryContractTest'
 }
 
+tasks.register('compileCatalogItemContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the provider-neutral catalog item model contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/test/java/dev/nebula/client/music/model/CatalogItemContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/catalogItemContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('catalogItemContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks provider-scoped identity and track/album/playlist separation.'
+    dependsOn tasks.named('compileCatalogItemContract')
+    classpath = files(tasks.named('compileCatalogItemContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.CatalogItemContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
+    dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('clientThreadDispatcherContractTest')
     dependsOn tasks.named('musicSubsystemContractTest')
     dependsOn tasks.named('httpTransportContractTest')
