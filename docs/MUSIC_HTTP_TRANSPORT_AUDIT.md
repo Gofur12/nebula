@@ -62,8 +62,9 @@ review only: no source caller is rewired in this batch.
 - [x] Record provider-specific requirements and incompatibilities.
 - [x] Strip Authorization, Proxy-Authorization, Cookie and Cookie2 on cross-origin redirects; reject HTTPS-to-HTTP downgrade redirects.
 - [x] Preserve source timeout semantics: apply the thread deadline to GET only; retain fixed 10 s timeouts for binary GET and send. GET connect/read timeouts are capped by the remaining budget at each redirect hop. This is not yet verified as a strict total wall-clock bound under a continuously streaming response.
-- [ ] Add redirect tests for 301/302/303/307/308, same-origin and cross-origin.
-- [ ] Verify content-type, body, status and error-body behavior for form and JSON.
+- [x] Add dependency-free local-server tests for same-origin/cross-origin credential redirects, 302 POST-to-GET, 307 method/body preservation, GET deadline expiry, defensive response-byte copies, and form content-type plus non-2xx error-body preservation.
+- [ ] Add explicit 301/303/308 and HTTPS-downgrade integration tests; current local HTTP fixtures do not exercise TLS downgrade behavior.
+- [ ] Verify JSON content-type/body behavior and compare all response semantics against source callers.
 - [ ] Measure actual response sizes before enabling the new caps for callers.
 - [ ] Wire only compatible LyricsFetcher / SpotifyWeb call paths after tests.
 - [ ] Design a separate streaming transport for NativeMusicHub; do not force it
@@ -73,3 +74,9 @@ review only: no source caller is rewired in this batch.
 
 No feature implementation, UI, keybind, lifecycle callback, mixin, or source
 caller was changed by this audit. Lyrics and Style Lyrics remain protected.
+
+A dependency-free contract test harness now lives at
+`src/test/java/dev/nebula/client/music/net/HttpTransportContractTest.java` and
+is exposed through the Gradle task `httpTransportContractTest`. The harness has
+been added to the branch but has not yet been executed in a verified Java 21
+Gradle environment.
