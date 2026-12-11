@@ -557,3 +557,27 @@ Adapter implications:
   classpath, this batch does not add a speculative converter or duplicate
   the source model. The existing eight feature implementations remain
   untouched.
+
+## Nebula catalog boundary implementation
+
+Added `music.model.CatalogItem` as the immutable Nebula-owned display/identity
+snapshot for provider catalog results. It intentionally does not replace
+`music.model.Track` (now-playing clock state) or `SpotifyModels.Item`
+(Spotify API response shape).
+
+The model preserves provider/platform, provider item ID, item type, title,
+subtitle, duration, artwork URI, external URI, provider URI, and preview flag.
+Its stable key is scoped by platform and item type; album and playlist entries
+cannot accidentally collide with a track or be passed as a single-track play
+target through `isPlayableTrack()`.
+
+Resolved stream URLs and local filesystem paths are deliberately absent. The
+model normalizes nullable display fields and clamps negative duration. A
+dependency-free Java 21 contract harness covers normalization, provider/type
+identity, and the track-vs-context distinction; `catalogItemContractTest` is
+wired into Gradle `check`.
+
+This is the first safe adapter-side value boundary, not yet a live converter
+from source `NativeTrack`: that conversion remains blocked until the source
+classes have a verified mapped compile path. No source implementation,
+existing feature behavior, UI, keybind, or runtime registration was changed.
