@@ -24,7 +24,7 @@ public final class CatalogItemContractTest {
                 "Song", "Artist", 1000L, "", "", "spotify:track:aBc123", false);
         check(!caseA.key().equals(caseB.key()),
                 "case-sensitive provider IDs must not collapse into one catalog identity");
-        check(caseA.key().startsWith("spotify\\u0000track\\u0000"),
+        check(caseA.key().startsWith("spotify\u0000track\u0000"),
                 "provider and type namespace remains normalized");
 
         CatalogItem playlist = new CatalogItem("Spotify", "same-id",
