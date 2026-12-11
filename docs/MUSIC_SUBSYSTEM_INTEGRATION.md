@@ -123,3 +123,28 @@ dependencies, or configuration fields based only on name/reference searches.
 - The token service and adapters are not yet wired to the Spotify UI,
   authorization callback server, or `NebulaClient`. No duplicate Fabric
   callbacks or registrations have been added.
+
+## Spotify Web API boundary
+
+- `SpotifyTokenService.resolveAccessToken` returns the access-token outcome
+  without collapsing missing credentials, expired credentials, and transient
+  token-endpoint failures into one nullable value. The existing convenience
+  `accessToken` method remains available.
+- `SpotifyApiClient` adds bearer authentication to requests and accepts only
+  HTTPS URLs on `api.spotify.com` under `/v1/`. Absolute/external URLs,
+  fragments, path traversal outside the API namespace, unsupported methods,
+  and GET/DELETE JSON bodies are rejected before transport.
+- Successful 2xx response bodies are returned for provider-specific decoding.
+  Non-2xx response bodies are discarded so provider error payloads cannot
+  accidentally surface through UI or logs. HTTP and transport failures are
+  represented by typed statuses.
+- `SpotifyApiHttpTransport` adapts requests to the existing bounded,
+  redirect-aware `HttpTransport`; bearer credentials are supplied as an
+  Authorization header and JSON requests explicitly set their content type.
+- Contract tests cover missing credentials, bearer header attachment,
+  successful responses, HTTP 401 redaction, credential retention after API
+  errors, invalid/external endpoints, invalid method/body combinations,
+  transport exceptions, and logout.
+- The Web API client is a provider boundary only. It is not yet wired to
+  Spotify search/playback screens, polling, device selection, or Fabric
+  lifecycle callbacks.
