@@ -53,7 +53,7 @@ public final class ClientThreadDispatcherContractTest {
 
         AtomicInteger receivedValue = new AtomicInteger(-1);
         java.util.function.Consumer<Integer> valueCallback =
-                dispatcher.wrap(receivedValue::set);
+                dispatcher.wrapValue(receivedValue::set);
         onClientThread.set(false);
         valueCallback.accept(42);
         check(receivedValue.get() == -1, "value callback from worker is deferred");
@@ -64,7 +64,7 @@ public final class ClientThreadDispatcherContractTest {
         check(pending.isEmpty(), "value callback leaves no duplicate task");
 
         AtomicInteger inlineValue = new AtomicInteger(-1);
-        dispatcher.wrap(inlineValue::set).accept(73);
+        dispatcher.wrapValue(inlineValue::set).accept(73);
         check(inlineValue.get() == 73, "value callback executes inline on client thread");
         check(pending.isEmpty(), "inline value callback is not queued");
 
