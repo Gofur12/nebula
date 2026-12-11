@@ -11,11 +11,14 @@ public final class SpotifyTokenServiceContractTest {
     public static void main(String[] args) throws Exception {
         InMemorySpotifyCredentialStore store = new InMemorySpotifyCredentialStore();
         FakeTransport transport = new FakeTransport();
-        SpotifyTokenService service = new SpotifyTokenService(store, transport,
-                body -> (SpotifyTokenService.TokenResponse) body);
+        SpotifyTokenService service = new SpotifyTokenService(store, transport, body -> {
+            String[] parts = body.split("\\|", -1);
+            return new SpotifyTokenService.TokenResponse(
+                    parts[0], parts[1].isEmpty() ? null : parts[1],
+                    Boolean.parseBoolean(parts[2]), Long.parseLong(parts[3]));
+        });
 
-        transport.next = new SpotifyTokenService.HttpResult(200,
-                new SpotifyTokenService.TokenResponse("access-code", "refresh-1", true, 3600L));
+        transport.next = new SpotifyTokenService.HttpResult(200, "access-code|refresh-1|true|3600");
         SpotifyTokenService.Result exchange = service.exchangeAuthorizationCode(
                 "auth-code", "pkce-verifier", "http://127.0.0.1:8789/callback", "client-id", 1_000L);
         check(exchange.status() == SpotifyTokenService.Status.SUCCESS, "authorization code exchange succeeds");
@@ -24,25 +27,29 @@ public final class SpotifyTokenServiceContractTest {
         check("authorization_code".equals(transport.lastForm.get("grant_type")), "authorization grant selected");
         check("pkce-verifier".equals(transport.lastForm.get("code_verifier")), "PKCE verifier forwarded");
 
-        transport.next = new SpotifyTokenService.HttpResult(200,
-                new SpotifyTokenService.TokenResponse("access-refresh", null, false, 3600L));
+        transport.next = new SpotifyTokenService.HttpResult(200, "access-refresh||false|3600");
         SpotifyTokenService.Result refreshed = service.refresh("client-id", 2_000L);
         check(refreshed.status() == SpotifyTokenService.Status.SUCCESS, "refresh succeeds");
         check("refresh-1".equals(store.load().refreshToken()), "omitted rotated token retains old refresh token");
         check("refresh-1".equals(transport.lastForm.get("refresh_token")), "refresh grant uses stored token");
 
-        check("access-refresh".equals(service.accessToken("client-id", 3_000L)),
+        transport.next = new SpotifyTokenService.HttpResult(503, "provider unavailable");
+        SpotifyTokenService.Result unavailable = service.refresh("client-id", 3_000L);
+        check(unavailable.status() == SpotifyTokenService.Status.HTTP_ERROR,
+                "transient provider errors are reported without disconnecting");
+        check(store.load().isConnected(), "transient errors preserve stored credentials");
+
+        check("access-refresh".equals(service.accessToken("client-id", 4_000L)),
                 "valid access token is reused without another request");
-        check(transport.calls == 2, "valid access token avoids network request");
+        check(transport.calls == 3, "valid access token avoids network request");
 
         transport.next = new SpotifyTokenService.HttpResult(401, "sensitive provider body");
-        SpotifyTokenService.Result expired = service.refresh("client-id", 4_000L);
+        SpotifyTokenService.Result expired = service.refresh("client-id", 5_000L);
         check(expired.status() == SpotifyTokenService.Status.EXPIRED, "401 marks credentials expired");
         check(!store.load().isConnected(), "401 clears stored credentials");
 
-        transport.next = new SpotifyTokenService.HttpResult(503, "provider unavailable");
-        SpotifyTokenService.Result unavailable = service.refresh("client-id", 5_000L);
-        check(unavailable.status() == SpotifyTokenService.Status.NOT_AUTHENTICATED,
+        SpotifyTokenService.Result noCredentials = service.refresh("client-id", 6_000L);
+        check(noCredentials.status() == SpotifyTokenService.Status.NOT_AUTHENTICATED,
                 "missing credentials prevent refresh request");
 
         boolean blankRejected = false;
@@ -63,7 +70,7 @@ public final class SpotifyTokenServiceContractTest {
     }
 
     private static final class FakeTransport implements SpotifyTokenService.Transport {
-        private SpotifyTokenService.HttpResult next;
+        private SpotifyTokenService.HttpResult next = new SpotifyTokenService.HttpResult(500, "unset");
         private Map<String, String> lastForm = Map.of();
         private int calls;
 
