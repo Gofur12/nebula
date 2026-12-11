@@ -48,7 +48,7 @@ public final class ClientThreadDispatcher {
      * Creates a value-carrying callback suitable for provider/search completions.
      * The value is captured unchanged and delivered on the client thread.
      */
-    public <T> Consumer<T> wrap(Consumer<T> callback) {
+    public <T> Consumer<T> wrapValue(Consumer<T> callback) {
         Objects.requireNonNull(callback, "callback");
         return value -> execute(() -> callback.accept(value));
     }
