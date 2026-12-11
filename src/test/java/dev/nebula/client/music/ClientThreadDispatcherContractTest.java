@@ -45,6 +45,20 @@ public final class ClientThreadDispatcherContractTest {
         check(wrappedCalls.get() == 1, "wrapped callback executes on client drain");
         check(pending.isEmpty(), "wrapped callback leaves no duplicate task");
 
+        AtomicInteger sourceSnapshotReads = new AtomicInteger();
+        Runnable sourceSearchCompletion = dispatcher.wrap(() -> {
+            check(onClientThread.get(), "source search completion reads state on client thread");
+            sourceSnapshotReads.incrementAndGet();
+        });
+        onClientThread.set(false);
+        sourceSearchCompletion.run();
+        check(sourceSnapshotReads.get() == 0, "source completion does not read provider state on worker");
+        check(pending.size() == 1, "source completion is queued exactly once");
+        onClientThread.set(true);
+        pending.remove().run();
+        check(sourceSnapshotReads.get() == 1, "source provider state is read after client handoff");
+        check(pending.isEmpty(), "source completion leaves no duplicate task");
+
         AtomicInteger wrappedInlineCalls = new AtomicInteger();
         Runnable wrappedInline = dispatcher.wrap(wrappedInlineCalls::incrementAndGet);
         wrappedInline.run();
