@@ -386,6 +386,12 @@ tasks.register('compileAndroidSpotifyBrowserLauncherContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the Android Spotify browser launcher adapter and desktop contract harness.'
     source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
+            'src/main/java/dev/nebula/client/music/spotify/LoopbackSpotifyOAuthCallbackServer.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthCoordinator.java',
             'src/main/java/dev/nebula/client/music/spotify/AndroidSpotifyBrowserLauncher.java',
             'src/test/java/dev/nebula/client/music/spotify/AndroidSpotifyBrowserLauncherContractTest.java')
