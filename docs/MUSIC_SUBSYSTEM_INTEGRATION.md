@@ -581,3 +581,24 @@ This is the first safe adapter-side value boundary, not yet a live converter
 from source `NativeTrack`: that conversion remains blocked until the source
 classes have a verified mapped compile path. No source implementation,
 existing feature behavior, UI, keybind, or runtime registration was changed.
+
+
+## Spotify catalog mapper boundary
+
+Added `SpotifyCatalogMapper` as a pure Java conversion from the existing
+`SpotifyModels.Item` response shape into the Nebula-owned `CatalogItem`.
+It preserves the Spotify item ID, display metadata, duration, and Spotify URI.
+The Spotify URI stays in `providerUri`; it is not represented as a browser
+`externalUri`. The current Spotify item response shape does not expose
+artwork or preview metadata, so the mapper does not invent either value.
+
+Only explicit `track`, `album`, and `playlist` values map to those catalog
+types. Null or unrecognized provider types map to `OTHER`, and only
+`TRACK` is accepted by the single-track playability predicate. A missing
+`CatalogItem` type also fails closed as `OTHER`.
+
+The Java 21 mapper contract checks track/context separation, URI semantics,
+metadata preservation, case/whitespace normalization, unknown-type handling,
+and null input rejection. The contract task is included in Gradle `check`.
+This remains an adapter-side mapping primitive; it does not call Spotify
+playback, alter source-owned result lists, or wire UI/runtime lifecycle.

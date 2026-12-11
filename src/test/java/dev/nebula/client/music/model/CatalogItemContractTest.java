@@ -31,10 +31,11 @@ public final class CatalogItemContractTest {
                 CatalogItem.Type.PLAYLIST, "Mix", "Owner", 99L,
                 "", "", "", false).key()), "platform participates in identity");
 
-        CatalogItem fallback = new CatalogItem(null, null, null, null, null,
+        CatalogItem unknown = new CatalogItem(null, null, null, null, null,
                 0L, null, null, null, false);
-        check(fallback.type() == CatalogItem.Type.TRACK, "default type");
-        check(fallback.key().equals("\u0000track\u0000\u0000"), "empty identity normalization");
+        check(unknown.type() == CatalogItem.Type.OTHER, "missing type fails closed");
+        check(!unknown.isPlayableTrack(), "unknown item is not playable");
+        check(unknown.key().equals("\u0000other\u0000\u0000"), "empty identity normalization");
 
         System.out.println("CatalogItem contract checks passed.");
     }

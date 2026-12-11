@@ -25,7 +25,8 @@ public record CatalogItem(
     public CatalogItem {
         platform = safe(platform);
         id = safe(id);
-        type = type == null ? Type.TRACK : type;
+        // Fail closed: an absent/unrecognized provider type is not playable.
+        type = type == null ? Type.OTHER : type;
         title = safe(title);
         subtitle = safe(subtitle);
         durationMs = Math.max(0L, durationMs);
@@ -43,7 +44,7 @@ public record CatalogItem(
                 .toLowerCase(Locale.ROOT);
     }
 
-    /** Only track entries can be sent to a single-track play operation. */
+    /** Only explicitly identified tracks can be sent to single-track playback. */
     public boolean isPlayableTrack() {
         return this.type == Type.TRACK;
     }
@@ -55,6 +56,7 @@ public record CatalogItem(
     public enum Type {
         TRACK,
         ALBUM,
-        PLAYLIST
+        PLAYLIST,
+        OTHER
     }
 }
