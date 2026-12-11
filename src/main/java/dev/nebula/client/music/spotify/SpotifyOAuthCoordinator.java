@@ -47,11 +47,13 @@ public final class SpotifyOAuthCoordinator {
 
         final SpotifyOAuthFlow.Session session;
         CallbackListener openedListener = null;
+        CompletableFuture<SpotifyOAuthFlow.CallbackResult> callbackFuture;
         try {
             session = flow.begin(clientId);
             openedListener = Objects.requireNonNull(callbackServerFactory.open(session),
                     "callbackServerFactory returned null");
-            Objects.requireNonNull(openedListener.result(), "callback listener returned null future");
+            callbackFuture = Objects.requireNonNull(openedListener.result(),
+                    "callback listener returned null future");
             browserLauncher.open(session.authorizationUri());
         } catch (Exception failure) {
             if (openedListener != null) {
@@ -67,7 +69,7 @@ public final class SpotifyOAuthCoordinator {
         final CallbackListener listener = openedListener;
 
         CompletableFuture<SpotifyTokenService.Result> completed = new CompletableFuture<>();
-        listener.result().whenComplete((callback, callbackFailure) -> {
+        callbackFuture.whenComplete((callback, callbackFailure) -> {
             try {
                 if (callbackFailure != null) {
                     completed.completeExceptionally(callbackFailure);
