@@ -272,3 +272,41 @@ This rules out a safe "copy the media package" shortcut. The packaging task
 must define an explicit allowlist and remap intermediary Minecraft references
 to the mappings used by Nebula, while resolving or adapting source config,
 lyrics, and platform boundaries without changing the locked feature behavior.
+
+
+## Nebula bootstrap wiring audit (2026-12-11)
+
+The Nebula-side Spotify pieces are present as isolated building blocks, but
+they are not yet connected to the actual client lifecycle:
+
+- `MusicSubsystem` is a generic, tested lifecycle owner, but the current
+  `NebulaClient.onInitializeClient()` does not construct or initialize it.
+- `SpotifyRuntimeBackend` adapts `SpotifyAndroidRuntimeFactory.RuntimeComponents`
+  to that lifecycle, but no production call site constructs the runtime or
+  backend. Repository-wide source search on the target branch found no
+  `new MusicSubsystem` call site.
+- `SpotifyAndroidRuntimeFactory.create(...)` deliberately requires the host
+  to supply an Android Context, app-private data directory, and non-empty
+  Spotify client ID. None of these may be guessed or replaced with a desktop
+  fallback. This is the correct security boundary, but means production
+  wiring must wait for a verified Zalith/Android host bridge and client ID.
+- The Gradle `check` lifecycle includes `musicSubsystemContractTest` and
+  `spotifyAndroidRuntimeFactoryContractTest`. The build workflow also runs
+  isolated contracts and then `clean build`; however, the latest observed
+  CI run was cancelled before its final OAuth/runtime/build stages, so there
+  is no fresh green end-to-end build result to claim.
+
+Safe next work is therefore limited to strengthening isolated contract coverage
+and verifying the Android host bridge inputs. Do not register a dummy backend
+in `NebulaClient`, create an empty/fake Android Context, or start OAuth with a
+placeholder client ID merely to make the subsystem appear initialized.
+
+Checklist update:
+- [x] Spotify runtime factory and backend source boundaries inspected.
+- [x] Confirmed the generic music lifecycle is not bootstrapped by
+  `NebulaClient` yet.
+- [x] Confirmed the runtime factory intentionally requires real Android host
+  inputs and a real Spotify client ID.
+- [ ] Verified Zalith host bridge can supply those production inputs.
+- [ ] Connected one production music lifecycle to `NebulaClient`.
+- [ ] End-to-end build and Zalith runtime smoke test passed.
