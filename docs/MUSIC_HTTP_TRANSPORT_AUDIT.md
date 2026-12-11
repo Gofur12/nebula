@@ -21,10 +21,12 @@ review only: no source caller is rewired in this batch.
 ## Compatibility findings
 
 1. Source `Http.get` computes a request timeout from `DEADLINE` and rejects
-   calls with less than 300 ms remaining. The scaffold now also consults the
-   thread deadline for `getBytes` and `send`, and caps connect/read timeouts
-   by the remaining budget at each redirect hop. This is not yet verified as
-   a strict total wall-clock bound for slow streaming responses.
+   calls with less than 300 ms remaining. The scaffold applies that deadline
+   to GET and caps connect/read timeouts by the remaining budget at each
+   redirect hop. Source `getBytes` and `send` use fixed 10 s timeouts without
+   consulting `DEADLINE`; the scaffold deliberately preserves those semantics.
+   This is not yet verified as a strict total wall-clock bound for slow
+   streaming responses.
 2. Source `HttpClient` uses `Redirect.NORMAL`. The scaffold implements
    redirects manually and changes POST-like methods to GET for 301/302 and 303.
    The current hardening strips credential/cookie headers when the origin
@@ -59,7 +61,7 @@ review only: no source caller is rewired in this batch.
 - [x] Identify independent Spotify JSON and NativeMusicHub HTTP paths.
 - [x] Record provider-specific requirements and incompatibilities.
 - [x] Strip Authorization, Proxy-Authorization, Cookie and Cookie2 on cross-origin redirects; reject HTTPS-to-HTTP downgrade redirects.
-- [x] Apply the thread deadline to GET, binary GET and send requests, and cap connect/read timeouts by the remaining budget at each redirect hop. Note: this bounds each blocking socket wait; it is not a separately verified end-to-end wall-clock guarantee under a continuously streaming response.
+- [x] Preserve source timeout semantics: apply the thread deadline to GET only; retain fixed 10 s timeouts for binary GET and send. GET connect/read timeouts are capped by the remaining budget at each redirect hop. This is not yet verified as a strict total wall-clock bound under a continuously streaming response.
 - [ ] Add redirect tests for 301/302/303/307/308, same-origin and cross-origin.
 - [ ] Verify content-type, body, status and error-body behavior for form and JSON.
 - [ ] Measure actual response sizes before enabling the new caps for callers.
