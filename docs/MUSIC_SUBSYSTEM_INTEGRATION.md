@@ -845,3 +845,33 @@ source connection: no source lyric fetch, style renderer, offset policy, or
 event lifecycle is invoked by this mapper. The Lyrics feature remains
 not-live-connected until those source-owned operations are wired and runtime
 verified. The contract runs as part of Gradle `check`.
+
+
+## Style Lyrics renderer ownership and dispatch audit
+
+The source style selector is `LZConfig.LyricsStyle` and currently exposes
+`SKY`, `FLOATING`, `SCREEN`, `WALL`, `WORLD_3D`, and `KINETIC`.
+The existing source render pipeline dispatches from `Hud`: world-layer
+rendering selects the Kinetic renderer or the shared WorldLyrics dispatcher;
+Kinetic 3D uses its world render callback, while the other Kinetic dimension
+uses the HUD layer. The shared WorldLyrics path delegates SKY behavior to
+AirLyrics and WORLD_3D behavior to World3DLyrics. The source HUD frame also
+drains media events and clears renderer state when the selected style changes.
+
+Integration must preserve that single dispatch and state ownership. Do not
+register another `AFTER_ENTITIES` callback, another HUD element, or a second
+style tick/render loop in Nebula. The source initializer currently registers
+both the HUD elements and world callback; these registrations must be moved
+behind Nebula's one lifecycle owner only after their existing render hooks,
+mixin targets, and ordering are reconciled. In particular, `Hud.frame()`
+also updates projection, drains source media events, tracks word-beat pulses,
+and clears style-specific state, so importing only a renderer class would
+not preserve behavior.
+
+The style renderer implementation is not imported into Nebula in this batch.
+Its source classes depend on intermediary Minecraft symbols and a broad
+render/config/media graph; the prebuilt source artifact is a standalone mod,
+not a passive renderer library. The safe next step is a narrow host-owned
+render adapter that delegates to the existing source dispatcher after the
+binary/remapping and lifecycle blockers are resolved. Until then, the six
+source styles remain source-owned and are not marked as integrated.
