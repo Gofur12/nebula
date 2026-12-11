@@ -1,0 +1,63 @@
+package dev.nebula.client.music;
+
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/** Contract checks for worker-to-client callback dispatch. */
+public final class ClientThreadDispatcherContractTest {
+    private ClientThreadDispatcherContractTest() {
+    }
+
+    public static void main(String[] args) {
+        Queue<Runnable> pending = new ArrayDeque<>();
+        AtomicBoolean onClientThread = new AtomicBoolean(true);
+        ClientThreadDispatcher dispatcher = new ClientThreadDispatcher(
+                pending::add, onClientThread::get);
+
+        AtomicInteger inlineCalls = new AtomicInteger();
+        dispatcher.execute(inlineCalls::incrementAndGet);
+        check(inlineCalls.get() == 1, "client-thread callbacks execute inline");
+        check(pending.isEmpty(), "inline callbacks are not redundantly queued");
+
+        onClientThread.set(false);
+        AtomicInteger workerCalls = new AtomicInteger();
+        dispatcher.execute(workerCalls::incrementAndGet);
+        check(workerCalls.get() == 0, "worker callbacks wait for client executor");
+        check(pending.size() == 1, "worker callback is queued exactly once");
+
+        onClientThread.set(true);
+        Runnable queued = pending.remove();
+        queued.run();
+        check(workerCalls.get() == 1, "queued callback executes when drained");
+        check(pending.isEmpty(), "draining leaves no duplicate callback");
+
+        ClientThreadDispatcher rejecting = new ClientThreadDispatcher(
+                command -> { throw new RejectedExecutionException("client is stopping"); },
+                () -> false);
+        try {
+            rejecting.execute(() -> { });
+            throw new AssertionError("executor rejection must propagate");
+        } catch (RejectedExecutionException expected) {
+            check("client is stopping".equals(expected.getMessage()),
+                    "executor rejection remains observable");
+        }
+
+        try {
+            dispatcher.execute(null);
+            throw new AssertionError("null callbacks must be rejected");
+        } catch (NullPointerException expected) {
+            // Expected.
+        }
+
+        System.out.println("Client-thread dispatcher contract checks passed.");
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError(message);
+        }
+    }
+}
