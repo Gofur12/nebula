@@ -214,4 +214,6 @@ onto the authenticated `SpotifyApiClient` boundary:
   the flow in the UI.
 - Fixture checks cover S256 derivation, query encoding, accepted callbacks,
   state mismatch, duplicate parameters, malformed origins, denial, and blank
-  client IDs. The Java 21 contract task is attached to `check` and CI.
+  client IDs. Token-service tests additionally prove invalid callbacks never
+  reach the token endpoint and valid callbacks forward the matching verifier.
+  The Java 21 contract task is attached to `check` and CI.
