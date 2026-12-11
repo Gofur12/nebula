@@ -534,6 +534,27 @@ tasks.register('youtubeMusicCatalogMapperContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.YouTubeMusicCatalogMapperContractTest'
 }
 
+tasks.register('compileNowPlayingSnapshotContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the immutable now-playing snapshot contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/LyricTiming.java',
+            'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/test/java/dev/nebula/client/music/model/NowPlayingSnapshotContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/nowPlayingSnapshotContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('nowPlayingSnapshotContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks defensive copies and immutable lyric snapshot collections.'
+    dependsOn tasks.named('compileNowPlayingSnapshotContract')
+    classpath = files(tasks.named('compileNowPlayingSnapshotContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.NowPlayingSnapshotContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 
@@ -559,6 +580,7 @@ tasks.register('localMusicCatalogMapperContractTest', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
     dependsOn tasks.named('spotifyCatalogMapperContractTest')
     dependsOn tasks.named('youtubeMusicCatalogMapperContractTest')
