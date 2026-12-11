@@ -21,8 +21,13 @@ public final class HttpTransportContractTest {
         sameOriginRedirectKeepsAuthorization();
         crossOriginRedirectStripsCredentials();
         post307PreservesMethodAndBody();
+        post308PreservesMethodAndBody();
+        post301SwitchesPostToGet();
         post302SwitchesToGet();
+        post303SwitchesToGet();
         errorStatusAndBodyArePreserved();
+        jsonContentTypeAndBodyArePreserved();
+        oversizedTextResponseIsRejected();
         expiredGetDeadlineIsRejected();
         responseBodyAccessorIsDefensive();
         System.out.println("HttpTransport contract tests passed");
@@ -84,6 +89,47 @@ public final class HttpTransportContractTest {
         check("a=1".equals(body.get()), "307 must preserve request body");
     }
 
+    private static void post308PreservesMethodAndBody() throws Exception {
+        AtomicReference<String> method = new AtomicReference<>();
+        AtomicReference<String> body = new AtomicReference<>();
+        withServer(server -> {
+            server.createContext("/start", exchange -> redirect(exchange, 308, "/target"));
+            server.createContext("/target", exchange -> {
+                method.set(exchange.getRequestMethod());
+                body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                respond(exchange, 200, "ok");
+            });
+            HttpTransport.Response response = HttpTransport.send("POST", url(server, "/start"),
+                    Map.of("Content-Type", "application/x-www-form-urlencoded"), "a=308");
+            check(response.code() == 200, "308 response status");
+        });
+        check("POST".equals(method.get()), "308 must preserve POST");
+        check("a=308".equals(body.get()), "308 must preserve request body");
+    }
+
+    private static void post301SwitchesPostToGet() throws Exception {
+        assertPostRedirectSwitchesToGet(301);
+    }
+
+    private static void post303SwitchesToGet() throws Exception {
+        assertPostRedirectSwitchesToGet(303);
+    }
+
+    private static void assertPostRedirectSwitchesToGet(int status) throws Exception {
+        AtomicReference<String> method = new AtomicReference<>();
+        withServer(server -> {
+            server.createContext("/start", exchange -> redirect(exchange, status, "/target"));
+            server.createContext("/target", exchange -> {
+                method.set(exchange.getRequestMethod());
+                respond(exchange, 200, "ok");
+            });
+            HttpTransport.Response response = HttpTransport.send("POST", url(server, "/start"),
+                    Map.of("Content-Type", "application/x-www-form-urlencoded"), "a=1");
+            check(response.code() == 200, status + " response status");
+        });
+        check("GET".equals(method.get()), status + " POST must switch to GET");
+    }
+
     private static void post302SwitchesToGet() throws Exception {
         AtomicReference<String> method = new AtomicReference<>();
         withServer(server -> {
@@ -115,6 +161,44 @@ public final class HttpTransportContractTest {
                         && contentType.get().toLowerCase(java.util.Locale.ROOT)
                         .startsWith("application/x-www-form-urlencoded"),
                 "form body must receive the default form content type");
+    }
+
+    private static void jsonContentTypeAndBodyArePreserved() throws Exception {
+        AtomicReference<String> contentType = new AtomicReference<>();
+        AtomicReference<String> body = new AtomicReference<>();
+        withServer(server -> {
+            server.createContext("/json", exchange -> {
+                contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+                body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                respond(exchange, 200, "{\\"ok\\":true}");
+            });
+            HttpTransport.Response response = HttpTransport.send("POST", url(server, "/json"),
+                    Map.of("Content-Type", "application/json", "Authorization", "Bearer test"),
+                    "{\\"query\\":\\"nebula\\"}");
+            check(response.code() == 200, "JSON response status");
+        });
+        check("application/json".equals(contentType.get()), "JSON content type must be preserved");
+        check("{\\"query\\":\\"nebula\\"}".equals(body.get()), "JSON request body must be preserved");
+    }
+
+    private static void oversizedTextResponseIsRejected() throws Exception {
+        withServer(server -> {
+            server.createContext("/large", exchange -> {
+                byte[] bytes = new byte[(2 * 1024 * 1024) + 1];
+                exchange.sendResponseHeaders(200, bytes.length);
+                try (var output = exchange.getResponseBody()) {
+                    output.write(bytes);
+                }
+            });
+            boolean rejected = false;
+            try {
+                HttpTransport.get(url(server, "/large"), Map.of());
+            } catch (IOException expected) {
+                rejected = expected.getMessage() != null
+                        && expected.getMessage().contains("exceeds");
+            }
+            check(rejected, "text response above 2 MiB must be rejected");
+        });
     }
 
     private static void expiredGetDeadlineIsRejected() throws Exception {
