@@ -126,7 +126,9 @@ no concrete backend and is not wired into `NebulaClient`.
 - [x] Strip sensitive headers on cross-origin redirects and reject HTTPS-to-HTTP
   downgrade redirects; preserve source timeout semantics (deadline for GET,
   fixed 10 s for binary GET/send). Details: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
-- [ ] Add redirect/content-type/response-size compatibility tests before wiring.
+- [x] Add dependency-free HTTP contract harness and Gradle task covering same-origin/cross-origin credential redirects, 302/307 behavior, GET deadline expiry, response byte copies, form content-type and non-2xx error bodies.
+- [ ] Execute HTTP contract tests in Java 21 Gradle environment; add 301/303/308 and HTTPS downgrade fixtures.
+- [ ] Measure response-size behavior and verify JSON request compatibility before wiring.
 
 ## 6. Guardrails
 
