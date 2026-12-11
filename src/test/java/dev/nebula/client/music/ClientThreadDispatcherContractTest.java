@@ -51,6 +51,23 @@ public final class ClientThreadDispatcherContractTest {
         check(wrappedInlineCalls.get() == 1, "wrapped client callback executes inline");
         check(pending.isEmpty(), "wrapped inline callback is not queued");
 
+        AtomicInteger receivedValue = new AtomicInteger(-1);
+        java.util.function.Consumer<Integer> valueCallback =
+                dispatcher.wrap(receivedValue::set);
+        onClientThread.set(false);
+        valueCallback.accept(42);
+        check(receivedValue.get() == -1, "value callback from worker is deferred");
+        check(pending.size() == 1, "value callback is queued exactly once");
+        onClientThread.set(true);
+        pending.remove().run();
+        check(receivedValue.get() == 42, "value reaches callback unchanged on client drain");
+        check(pending.isEmpty(), "value callback leaves no duplicate task");
+
+        AtomicInteger inlineValue = new AtomicInteger(-1);
+        dispatcher.wrap(inlineValue::set).accept(73);
+        check(inlineValue.get() == 73, "value callback executes inline on client thread");
+        check(pending.isEmpty(), "inline value callback is not queued");
+
         ClientThreadDispatcher rejecting = new ClientThreadDispatcher(
                 command -> { throw new RejectedExecutionException("client is stopping"); },
                 () -> false);
@@ -84,3 +101,4 @@ public final class ClientThreadDispatcherContractTest {
         }
     }
 }
+
