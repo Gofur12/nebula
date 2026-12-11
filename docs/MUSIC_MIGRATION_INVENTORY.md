@@ -1,0 +1,108 @@
+# Music Feature Migration Inventory
+
+Target: `Gofur12/nebula` / `combat-migration-next`
+Reference: `Gofur12/Lyrics-nebula` / `main`
+
+This inventory is based on the current source tree and the inspected source
+entrypoint, media, lyrics, configuration, audio, HTTP, and mixin files. It is a
+migration map, not a claim that these files have already been ported.
+
+## 1. Feature ownership map
+
+| Feature area | Source packages/files | Migration treatment |
+| --- | --- | --- |
+| Lyrics + Style Lyrics | `lyrics/Lyrics.java`, `lyrics/LyricsFetcher.java`, `render/*Lyrics*.java`, `render/KineticLyrics.java`, `render/Chroma.java`, `render/Hud.java` | Preserve both lyric data/timing and every supported style. Rendering must be adapted to Nebula's existing HUD/render ownership. |
+| Spotify integration | `app/lyrics/SpotifyClient.java`, `media/SpotifyWeb.java`, `media/SmtcBackend.java`, `media/WinSmtcBackend.java` | Keep separate provider/backend responsibilities. Audit platform-specific behavior before wiring. |
+| YouTube Music | `media/NativeMusicHub.java`, `media/NativeAudioPlayer.java`, `media/Track.java` | Keep search, stream resolution, metadata, playback and queue integration together; do not replace with a placeholder player. |
+| Music Player | `media/MediaManager.java`, `media/MediaBackend.java`, `media/NativeAudioPlayer.java` | Core playback orchestration. Move only after lifecycle, thread ownership and audio-device ownership are explicit. |
+| Musik Lokal | `media/NativeMusicHub.java`, `media/NativeAudioPlayer.java`, local-file paths and decoder routines | Preserve local scanning/playback and path safety. Confirm Android storage behavior separately. |
+| Queue / Playlist | `media/NativeAudioPlayer.java`, `media/PlaylistManager.java` | Preserve queue order, repeat/shuffle/current index and persisted playlist state. |
+| Shared UI | `gui/*`, `gui/theme/*`, `render/Fonts.java`, `render/CustomFonts.java`, `render/Gfx.java`, `util/Anim.java`, `util/Col.java` | UI integration is a later stage. Reuse feature logic, but rebuild presentation in Nebula's existing navigation instead of adding a second client menu. |
+| Config and input | `config/LZConfig.java`, `config/ConfigManager.java`, `Keys.java`, `app/config/*` | Requires explicit config migration and keybind conflict handling. Do not load both source and destination config systems blindly. |
+
+## 2. Shared runtime dependencies
+
+- `MediaManager` coordinates the selected backend, track state, lyric fetches,
+  queued commands/events, and background work. It is the central playback
+  service dependency for multiple feature areas.
+- `MediaBackend` is the provider contract; `Track` is shared playback
+  metadata/state. Keep these contracts coherent during package relocation.
+- `NativeAudioPlayer` directly imports JLayer, JAAD, LWJGL OpenAL, STB Vorbis,
+  and MemoryUtil. Destination `build.gradle` currently declares JLayer, but
+  the source audio implementation also requires JAAD classes. Verify exact
+  runtime availability and Android compatibility before copying this class.
+- `NativeMusicHub` owns asynchronous search/provider work and uses Gson,
+  Java HTTP client APIs, FabricLoader config paths, and Minecraft classes.
+- `PlaylistManager` persists `config/lyricszymu/playlists.json`; migration
+  must preserve existing user playlists and selected/active playlist state.
+- `Http` is a shared HTTP helper for lyric and provider requests. Avoid
+  introducing multiple independent clients with inconsistent timeout or
+  redirect policy during migration.
+
+## 3. Hard migration blockers found
+
+### Decompiled intermediary names
+
+The source build file explicitly notes that parts of the source are decompiled
+with intermediary names rather than Mojang mappings. Inspected examples:
+
+- `LyricsZymu.id()` returns `net.minecraft.class_2960`.
+- `Lyrics.show()/upper()` references `net.minecraft.class_310`.
+- `NativeMusicHub` imports `net.minecraft.class_156`.
+
+The destination uses official Mojang mappings. These references must be
+translated to the correct 1.21.11 mapped symbols and checked against the
+destination API before source compilation can be expected to work. Do not
+blindly copy the source package tree.
+
+### Dependency completeness
+
+The source build notes JLayer and JAAD as libraries bundled by the original
+mod but omitted from its Gradle dependency declarations. Destination currently
+declares JLayer only. A source compile/runtime dependency audit must identify
+the exact JAAD artifact/version and confirm LWJGL/STB APIs are supplied by the
+target Minecraft/Fabric runtime. Do not assume that source build metadata is
+complete.
+
+### Mixin collision review
+
+Source mixins include `LevelRendererMixin` and
+`ClientPacketListenerAccessor`; destination already has a
+`LevelRendererMixin` and `ClientPacketListenerMixin`. Source also contains
+font, game renderer, hotbar, keyboard, pack repository, chat, widget, title
+screen, and game menu mixins. Each must be reviewed individually for target,
+injection point, descriptor and mapping. No source mixin has been merged by
+this inventory.
+
+### Lifecycle ownership
+
+The source `LyricsZymuClient` registers config, keys, Core, HUD, tick,
+world-render and media lifecycle callbacks. The destination must continue to
+use its single `NebulaClient` entrypoint. The new
+`MusicSubsystem` facade is only a lifecycle boundary at this stage; it has
+no concrete backend and is not wired into `NebulaClient`.
+
+## 4. Recommended migration slices
+
+1. **Portable model/util layer:** Track, lyric model/timing, title cleaning,
+   HTTP helpers; first translate all Minecraft intermediary references.
+2. **Provider and playback services:** MediaBackend, MediaManager, Spotify
+   providers, NativeMusicHub, NativeAudioPlayer, decoders and queue.
+3. **Persistence/config:** LZConfig, ConfigManager, playlist persistence with
+   explicit one-time migration and rollback-safe writes.
+4. **Feature presentation:** Lyrics and Style Lyrics rendering, then player,
+   YouTube Music, Spotify, local music, queue and playlist views in Nebula UI.
+5. **Fabric hooks:** individually reconcile keys, HUD, render and lifecycle
+   hooks; merge only reviewed mixins.
+6. **Validation:** Java 21 source compilation, target mappings, desktop runtime,
+   Android/Zalith, Mobile GLUES, and regression tests for all retained features.
+
+## 5. Guardrails
+
+- Do not alter completed Lyrics or Style Lyrics behavior during backend
+  migration.
+- Preserve YouTube Music, Spotify, Music Player, Musik Lokal, Queue and Playlist.
+- No duplicate Fabric entrypoint, keybind, tick, HUD, render or lifecycle
+  registration.
+- No second music menu/page tree; future UI belongs inside Nebula navigation.
+- Do not claim a build or Android runtime test passed until actually run.
