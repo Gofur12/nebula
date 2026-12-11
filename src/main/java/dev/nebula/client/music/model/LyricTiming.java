@@ -49,6 +49,9 @@ public final class LyricTiming {
     }
 
     static float weight(String word) {
+        if (word == null || word.isEmpty()) {
+            return 1.0F;
+        }
         float syllables = NowPlaying.syllables(word);
         char last = word.charAt(word.length() - 1);
         if (last == ',' || last == '.' || last == '!' || last == '?' || last == ')') {
