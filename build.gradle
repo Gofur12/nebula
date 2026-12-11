@@ -335,6 +335,27 @@ tasks.register('androidKeystoreSpotifyContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.AndroidKeystoreSpotifyCredentialKeyProviderContractTest'
 }
 
+tasks.register('compileSpotifyLoopbackCallbackContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the one-shot Spotify loopback OAuth callback server contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
+            'src/main/java/dev/nebula/client/music/spotify/LoopbackSpotifyOAuthCallbackServer.java',
+            'src/test/java/dev/nebula/client/music/spotify/LoopbackSpotifyOAuthCallbackServerContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/spotifyLoopbackCallbackContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('spotifyLoopbackCallbackContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs local HTTP callback, state validation and lifecycle checks.'
+    dependsOn tasks.named('compileSpotifyLoopbackCallbackContract')
+    classpath = files(tasks.named('compileSpotifyLoopbackCallbackContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.LoopbackSpotifyOAuthCallbackServerContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -351,6 +372,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyCredentialVaultContractTest')
     dependsOn tasks.named('encryptedSpotifyCredentialStoreContractTest')
     dependsOn tasks.named('androidKeystoreSpotifyContractTest')
+    dependsOn tasks.named('spotifyLoopbackCallbackContractTest')
 }
 
 // Contract harnesses are executable Java mains wired into `check` above; they are
