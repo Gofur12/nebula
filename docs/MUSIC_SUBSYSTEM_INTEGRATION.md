@@ -662,3 +662,21 @@ artifact is available. Do not solve this by copying the source class,
 including its mutable playback fields, or importing the standalone source
 mod JAR.
 \n## Local music catalog mapper boundary\n\nAdded `LocalMusicCatalogMapper` for the source local-library scanner's\nmetadata shape. The inspected scanner emits IDs prefixed with `loc-`,\nplatform `Musik HP`, a title and artist parsed from the filename, the\nparent-folder label as album context, zero duration until decoded, and a\nlocal filesystem path owned by `NativeTrack`.\n\nThe mapper copies only ID, title, artist, album label, known duration, and\noptional artwork into `CatalogItem`. It deliberately has no `Path`,\n`localPath`, `streamUrl`, or playback-URI parameter; local playback\nresolution remains inside the source playback owner. No local library\nscan, file permission, playback, or source feature behavior was changed.\n\nA Java 21 contract harness checks source identity, metadata composition,\nempty/negative values, and the absence of local playback locators from the\ncatalog boundary. `localMusicCatalogMapperContractTest` is included in\nGradle `check`.\n
+
+## Immutable now-playing snapshot boundary
+
+The Nebula `NowPlaying` model now copies its line collection and exposes it as
+an unmodifiable list. Each lyric `Line` copies its incoming word and word-time
+arrays and returns defensive copies from its accessors. Null word tokens are
+normalized to empty strings so malformed optional tokens cannot crash timing
+derivation.
+
+`LyricTiming` keeps its derived word-start matrix private and exposes only a
+deep-copy accessor. This prevents render or adapter consumers from mutating
+cached timing data shared by a published lyric snapshot. The
+`NowPlayingSnapshotContractTest` covers collection immutability, input/output
+array isolation, derived timing isolation, and null-token handling; its task is
+wired into Gradle `check`.
+
+These changes harden Nebula's read-only adapter boundary. They do not change
+the source-owned lyric parser, rendering behavior, playback, keybinds, or UI.
