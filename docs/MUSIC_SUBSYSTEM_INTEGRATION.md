@@ -764,3 +764,28 @@ This closes the generic list-copying seam only. No typed
 introduced, because the source class still has unresolved mapped-classpath and
 native dependency constraints. The eight source features and Nebula UI remain
 unchanged.
+
+
+## No-argument catalog refresh bridge
+
+`CatalogRefreshBridge.wrapCompletion(...)` now packages the source callback
+contract into one reusable boundary. Pass it to a provider operation that
+accepts a no-argument completion callback. When that callback fires, the bridge
+uses `ClientThreadDispatcher` first; only on the client thread does it evaluate
+the source-list supplier, copy entries through the metadata mapper, and publish
+the immutable Nebula snapshot.
+
+This keeps three operations in the same client-thread task: reading the
+provider-owned list, copying provider metadata, and publishing UI-facing state.
+If completion fires on the client thread already, the dispatcher preserves its
+inline behavior. The bridge intentionally does not invoke search/load-more,
+inspect success status, add a cache, or own a provider list. Callers must still
+read provider loading/error state separately because source completion callbacks
+also run on failure.
+
+The dedicated contract harness verifies worker-thread deferral, client-thread
+source reads and publication, exactly-once publication, source-list mutation
+isolation, immutable output, inline completion, and null dependency rejection.
+It is wired into Gradle `check`. This is a generic callback adapter seam, not
+a live NativeMusicHub connection; typed source models and platform dependencies
+remain gated by the previously documented compatibility audit.
