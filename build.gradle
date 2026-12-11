@@ -159,6 +159,7 @@ tasks.register('compileSpotifyApiClientContract', JavaCompile) {
             'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyApiClient.java',
             'src/test/java/dev/nebula/client/music/spotify/SpotifyApiClientContractTest.java')
     classpath = files()
@@ -183,6 +184,7 @@ tasks.register('compileSpotifyWebApiContract', JavaCompile) {
             'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/InMemorySpotifyCredentialStore.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyTokenService.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyOAuthFlow.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyApiClient.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyModels.java',
             'src/main/java/dev/nebula/client/music/spotify/SpotifyWebApi.java',
