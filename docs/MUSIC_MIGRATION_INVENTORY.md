@@ -124,8 +124,8 @@ no concrete backend and is not wired into `NebulaClient`.
   separate Spotify JSON and NativeMusicHub streaming/provider paths. Findings
   are recorded in `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`; no callers were rewired.
 - [x] Strip sensitive headers on cross-origin redirects and reject HTTPS-to-HTTP
-  downgrade redirects; apply thread deadlines to GET, bytes and send timeout
-  budgets. Details and remaining test gaps: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
+  downgrade redirects; preserve source timeout semantics (deadline for GET,
+  fixed 10 s for binary GET/send). Details: `docs/MUSIC_HTTP_TRANSPORT_AUDIT.md`.
 - [ ] Add redirect/content-type/response-size compatibility tests before wiring.
 
 ## 6. Guardrails
