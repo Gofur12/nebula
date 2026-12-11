@@ -110,6 +110,7 @@ no concrete backend and is not wired into `NebulaClient`.
   `dev.nebula.client.music.model.NowPlaying`, including line records,
   lyric-state enum, progress interpolation, binary-search line lookup,
   line-end calculation, word position and beat pulse entry points.
+- [x] Add isolated Java 21 Spotify model contract harness and run it in CI/check.
 - [x] Migrate portable Spotify response models to
   `dev.nebula.client.music.spotify.SpotifyModels`. The `Device` and
   `Item` models preserve the source fields, null normalization, non-negative
