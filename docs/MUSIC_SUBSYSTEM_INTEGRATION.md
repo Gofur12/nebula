@@ -299,3 +299,26 @@ onto the authenticated `SpotifyApiClient` boundary:
   Activity/context contract, so this class is intentionally not wired into
   `NebulaClient` yet. Device-level browser launch and OAuth redirect behavior
   still require Android/Zalith testing.
+
+
+## Spotify Android runtime composition
+
+- `SpotifyAndroidRuntimeFactory` is the explicit composition root for the
+  Android/Zalith Spotify provider. The host supplies its Android Context,
+  app-private files directory, and registered Spotify client ID.
+- The factory composes the Android Keystore key provider, AES-GCM encrypted
+  credential file store, OAuth token transport/decoder, PKCE coordinator,
+  injected Android browser launcher, authenticated Spotify API transport,
+  Web API operations, and response decoder.
+- The credential vault is placed beneath the injected private directory at
+  `nebula/spotify-credentials.vault`. No plaintext or config-file fallback is
+  provided. Keystore access is deferred until credentials are read or written.
+- Creating the runtime does not start a callback socket or launch a browser.
+  The loopback listener is opened only when authorization is requested.
+- This factory does not register Fabric callbacks or modify `NebulaClient`.
+  The host must still supply a verified Zalith Context and own lifecycle
+  shutdown before production initialization is enabled.
+- The Java 21 runtime composition contract verifies required components,
+  private-directory containment, required host inputs, and lazy resource
+  behavior. It is wired into Gradle `check` and GitHub Actions. Device-level
+  Android Keystore and OAuth redirect behavior remain to be tested on Zalith.
