@@ -87,18 +87,25 @@ dependencies, or configuration fields based only on name/reference searches.
 - `SpotifyAuthState` remains an immutable in-memory value and is not part of
   `NebulaConfig` or profile serialization.
 - `SpotifyCredentialStore` defines the narrow load/save/clear contract.
-- `InMemorySpotifyCredentialStore` is the only implementation currently
-  supplied. It deliberately loses credentials when the process exits; it
-  does not claim to provide persistent login.
-- The reference mod stores its Spotify refresh token in a plaintext
-  `config/lyricszymu/spotify.json` file. That file is not migrated
-  automatically, and the token is not copied into `nebulaclient.json`.
-- A persistent adapter remains blocked until a storage choice is verified for
-  both desktop Java and Android/Zalith, including file permissions, backup
-  behavior, logout deletion, migration, and rollback. Do not add a plaintext
-  file fallback or silently fall back to Nebula profile/config storage.
-- The credential-store contract has a dedicated Java 21 isolated Gradle task
-  and is attached to `check`.
+- `InMemorySpotifyCredentialStore` remains the test/session-only implementation.
+- `EncryptedFileSpotifyCredentialStore` now provides authenticated AES-GCM
+  ciphertext storage with atomic replacement, bounded reads, best-effort
+  owner-only file permissions, and explicit deletion on logout.
+- `AndroidKeystoreSpotifyCredentialKeyProvider` supplies a device-bound AES
+  key through Android Keystore. It resolves Android APIs reflectively so the
+  common source remains Java 21 compilable, and it fails closed when Android
+  Keystore is unavailable; there is no plaintext or hard-coded-key fallback.
+- The reference mod's plaintext `config/lyricszymu/spotify.json` is not
+  migrated automatically, and credentials are never copied into
+  `nebulaclient.json`.
+- The Android Keystore + encrypted-file combination is implemented and has
+  isolated contract coverage, but is not yet selected by a runtime factory.
+  Desktop Java still needs its own verified secure key provider before
+  persistent Spotify login can be enabled there. Android/Zalith still needs
+  on-device verification of app-private path, backup behavior, key survival
+  across jar updates, and logout deletion.
+- The credential-store contract and Android Keystore adapter contract have
+  dedicated Java 21 tasks attached to `check`.
 
 ## Spotify OAuth provider boundary
 
@@ -123,6 +130,23 @@ dependencies, or configuration fields based only on name/reference searches.
 - The token service and adapters are not yet wired to the Spotify UI,
   authorization callback server, or `NebulaClient`. No duplicate Fabric
   callbacks or registrations have been added.
+
+## Spotify OAuth coordinator boundary
+
+- `SpotifyOAuthCoordinator` composes the PKCE flow, callback listener,
+  browser-launch injection, and token exchange without depending on AWT,
+  Android, or Fabric APIs.
+- It permits only one active authorization attempt, captures the callback
+  future once, rejects invalid listener/future factories, closes the listener
+  after completion, and releases its active guard on setup and callback
+  failures.
+- Browser launching remains a platform responsibility. No desktop AWT
+  launcher or unverified Android/Zalith browser launcher is selected.
+- The loopback callback server and coordinator each have isolated contract
+  tests. The coordinator contract test is included in the Java 21 workflow.
+- The coordinator is not yet wired to a concrete Spotify runtime or
+  `NebulaClient`; this avoids registering an unusable or partially configured
+  music subsystem.
 
 ## Spotify Web API boundary
 
