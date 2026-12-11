@@ -87,11 +87,23 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
             subsystem.initialize();
             check(subsystem.isInitialized(), "music subsystem must become active");
             check(backend.isInitialized(), "Spotify backend must reflect active lifecycle");
+            check(backend.webApi() == runtime.webApi(),
+                    "active backend must expose the composed Spotify Web API");
+            check(backend.oauthCoordinator() == runtime.oauthCoordinator(),
+                    "active backend must expose its owned OAuth coordinator");
+            check(backend.tokenService() == runtime.tokenService(),
+                    "active backend must expose its owned token service");
 
             subsystem.shutdown();
             subsystem.shutdown();
             check(!subsystem.isInitialized(), "music subsystem must become closed");
             check(backend.isClosed(), "Spotify backend must release its runtime");
+            expectIllegalState(backend::webApi,
+                    "closed backend must not expose Spotify operations");
+            expectIllegalState(backend::oauthCoordinator,
+                    "closed backend must not expose OAuth operations");
+            expectIllegalState(backend::tokenService,
+                    "closed backend must not expose token operations");
             check(runtime.oauthCoordinator().isClosed(),
                     "MusicSubsystem shutdown must close the Spotify OAuth coordinator");
 
@@ -111,6 +123,17 @@ public final class SpotifyAndroidRuntimeFactoryContractTest {
                     }
                 });
             }
+        }
+    }
+
+    private static void expectIllegalState(ThrowingRunnable action, String message) {
+        try {
+            action.run();
+            throw new AssertionError(message);
+        } catch (IllegalStateException expected) {
+            // Expected lifecycle guard.
+        } catch (Exception failure) {
+            throw new AssertionError("unexpected exception", failure);
         }
     }
 
