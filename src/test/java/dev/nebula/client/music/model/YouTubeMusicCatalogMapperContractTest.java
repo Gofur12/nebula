@@ -46,6 +46,19 @@ public final class YouTubeMusicCatalogMapperContractTest {
                 "yt-2", "Song", "Artist", " artist ", 1L, "", "", "2", false);
         check("Artist".equals(sameArtistAlbum.subtitle()), "duplicate album label omitted");
 
+        CatalogItem albumOnly = YouTubeMusicCatalogMapper.fromFields(
+                "yt-3", "Song", null, "  Album  ", 1L, "", "", "3", false);
+        check("Album".equals(albumOnly.subtitle()), "album-only subtitle when artist is absent");
+
+        CatalogItem blankLabels = YouTubeMusicCatalogMapper.fromFields(
+                "yt-4", "Song", "  ", "  ", 1L, "", "", "4", false);
+        check(blankLabels.subtitle().isEmpty(), "blank artist and album produce an empty subtitle");
+
+        CatalogItem caseVariantDuplicate = YouTubeMusicCatalogMapper.fromFields(
+                "yt-5", "Song", " ARTIST ", "artist", 1L, "", "", "5", false);
+        check("ARTIST".equals(caseVariantDuplicate.subtitle()),
+                "case-insensitive duplicate album keeps artist display casing");
+
         System.out.println("YouTube Music catalog mapper contract checks passed.");
     }
 
