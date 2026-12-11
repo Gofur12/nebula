@@ -29,12 +29,27 @@ public final class SpotifyTokenService {
 
     /** Returns a still-valid access token or refreshes it when possible. */
     public synchronized String accessToken(String clientId, long nowMillis) throws Exception {
+        Result result = resolveAccessToken(clientId, nowMillis);
+        return result.status() == Status.SUCCESS ? result.accessToken() : null;
+    }
+
+    /** Preserves the reason an access token could not be resolved. */
+    public synchronized Result resolveAccessToken(String clientId, long nowMillis) throws Exception {
         SpotifyAuthState current = credentialStore.load();
         if (current.hasUsableAccessToken(nowMillis)) {
-            return current.accessToken();
+            return new Result(Status.SUCCESS, 200, current.accessToken());
         }
-        Result result = refresh(clientId, nowMillis);
-        return result.status() == Status.SUCCESS ? result.accessToken() : null;
+        return refresh(clientId, nowMillis);
+    }
+
+    /** Reports whether a refresh credential is present without exposing it. */
+    public synchronized boolean hasRefreshCredential() {
+        return credentialStore.load().isConnected();
+    }
+
+    /** Clears in-memory credentials and any persistence owned by the store. */
+    public synchronized void disconnect() {
+        credentialStore.clear();
     }
 
     /** Exchanges an authorization code using the source provider's PKCE form contract. */
