@@ -267,6 +267,31 @@ tasks.register('spotifyCredentialVaultContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.spotify.SpotifyCredentialVaultContractTest'
 }
 
+
+tasks.register('compileEncryptedSpotifyCredentialStoreContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the encrypted file-backed Spotify credential-store contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyAuthState.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialStore.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialKeyProvider.java',
+            'src/main/java/dev/nebula/client/music/spotify/SpotifyCredentialVault.java',
+            'src/main/java/dev/nebula/client/music/spotify/EncryptedFileSpotifyCredentialStore.java',
+            'src/test/java/dev/nebula/client/music/spotify/EncryptedFileSpotifyCredentialStoreContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/encryptedSpotifyCredentialStoreContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('encryptedSpotifyCredentialStoreContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs encrypted file-backed Spotify credential-store contract checks.'
+    dependsOn tasks.named('compileEncryptedSpotifyCredentialStoreContract')
+    classpath = files(tasks.named('compileEncryptedSpotifyCredentialStoreContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.spotify.EncryptedFileSpotifyCredentialStoreContractTest'
+}
+
 // Keep the dependency-free transport contract suite in every normal Gradle
 // verification/build so CI cannot silently skip it.
 tasks.named('check') {
@@ -280,6 +305,7 @@ tasks.named('check') {
     dependsOn tasks.named('spotifyResponseDecoderContractTest')
     dependsOn tasks.named('spotifyOAuthFlowContractTest')
     dependsOn tasks.named('spotifyCredentialVaultContractTest')
+    dependsOn tasks.named('encryptedSpotifyCredentialStoreContractTest')
 }
 
 java {
