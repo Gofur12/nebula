@@ -20,6 +20,7 @@ public final class LyricsZymuSnapshotAdapterContractTest {
                     public String lineText(SourceLine l) { return l.text; }
                     public Iterable<? extends SourceWord> words(SourceLine l) { return l.words; }
                     public long wordStartMs(SourceWord w) { return w.start; }
+                    public long wordEndMs(SourceWord w) { return w.end; }
                     public String wordText(SourceWord w) { return w.text; }
                 });
 
@@ -28,7 +29,7 @@ public final class LyricsZymuSnapshotAdapterContractTest {
 
         SourceTrack track = new SourceTrack("artist\u0000song", "Song", "Artist", "Album", "YT Music", 120_000L);
         SourceLine line = new SourceLine(4_000L, 5_600L, "hello world", List.of(
-                new SourceWord("hello", 4_000L), new SourceWord("world", 4_500L)));
+                new SourceWord("hello", 4_000L, 4_400L), new SourceWord("world", 4_500L, 5_100L)));
         NowPlaying snapshot = adapter.copy(track, List.of(line), 4_250L, 10_000L,
                 true, NowPlaying.LyricsState.SYNCED);
 
@@ -40,6 +41,9 @@ public final class LyricsZymuSnapshotAdapterContractTest {
         check(snapshot.playing, "playing state copied");
         check(snapshot.lines.size() == 1, "lyric line copied");
         check(snapshot.lines.get(0).wordTimes()[1] == 4_500L, "word timing copied");
+        check(snapshot.lines.get(0).wordEnds()[0] == 4_400L
+                        && snapshot.lines.get(0).wordEnds()[1] == 5_100L,
+                "exact word-end timing copied");
         check(snapshot.lines.get(0).endMs() == 5_600L, "source line end copied");
         check(snapshot.lineEnd(0) == 5_600L, "source line end drives lyric timing");
         check(snapshot.lyricsState == NowPlaying.LyricsState.SYNCED, "lyrics state copied");
@@ -48,6 +52,9 @@ public final class LyricsZymuSnapshotAdapterContractTest {
         long[] escaped = snapshot.lines.get(0).wordTimes();
         escaped[1] = 99_999L;
         check(snapshot.lines.get(0).wordTimes()[1] == 4_500L, "published word times are defensive copies");
+        long[] escapedEnds = snapshot.lines.get(0).wordEnds();
+        escapedEnds[0] = 99_999L;
+        check(snapshot.lines.get(0).wordEnds()[0] == 4_400L, "published word ends are defensive copies");
         System.out.println("Lyrics Zymu snapshot adapter contract checks passed.");
     }
 
@@ -58,5 +65,5 @@ public final class LyricsZymuSnapshotAdapterContractTest {
     private record SourceTrack(String id, String title, String artist, String album,
                                String sourceApp, long duration) {}
     private record SourceLine(long start, long end, String text, List<SourceWord> words) {}
-    private record SourceWord(String text, long start) {}
+    private record SourceWord(String text, long start, long end) {}
 }
