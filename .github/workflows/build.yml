@@ -109,6 +109,9 @@ jobs:
       - name: Run Lyrics Zymu playlist mapper contract tests
         run: ./gradlew --no-daemon lyricsZymuPlaylistMapperContractTest --stacktrace
 
+      - name: Run Lyrics Zymu now-playing mapper contract tests
+        run: ./gradlew --no-daemon lyricsZymuNowPlayingMapperContractTest --stacktrace
+
       - name: Build with Gradle
         run: ./gradlew --no-daemon clean build --stacktrace
 
