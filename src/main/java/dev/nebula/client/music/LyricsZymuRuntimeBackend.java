@@ -108,6 +108,31 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
         }
     }
 
+    public boolean playPause() { return command("playPause"); }
+    public boolean next() { return command("next"); }
+    public boolean previous() { return command("previous"); }
+
+    public boolean seek(long positionMs) {
+        try {
+            Method method = manager.getClass().getMethod("seek", long.class);
+            method.invoke(manager, Math.max(0L, positionMs));
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu seek command is unavailable", failure);
+            return false;
+        }
+    }
+
+    private boolean command(String name) {
+        try {
+            manager.getClass().getMethod(name).invoke(manager);
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu {} command is unavailable", name, failure);
+            return false;
+        }
+    }
+
     private static List<NowPlaying.Line> copyLines(Object sourceLyrics) throws ReflectiveOperationException {
         if (sourceLyrics == null) {
             return List.of();
