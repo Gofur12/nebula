@@ -915,3 +915,10 @@ The source audit identified a common safe metadata shape shared by `NativeAudioP
 `LyricsZymuPlaylistMapper` converts the source playlist's ID, name, creation timestamp, and ordered track collection into an immutable `PlaylistSnapshot`. It delegates each track to the same metadata mapper, keeping queue and playlist catalog identity consistent.
 
 Both adapters have isolated Java 21 contract harnesses wired into Gradle `check`. They are not yet connected to concrete source classes: importing those classes would pull the intermediary Minecraft symbol/dependency graph into Nebula's mapped runtime. A future host binding can implement the accessor interfaces at a verified remapping boundary. No source repo code, source player, playlist manager, UI, or persistence behavior has been changed; live-connected remains 0/8.
+
+
+## Lyrics Zymu now-playing metadata and clock adapter
+
+`LyricsZymuNowPlayingMapper` is the metadata/clock boundary for a future host binding to the source media manager. The host supplies read-only accessors for title, artist, album, duration, and update timestamp, and samples the adjusted/raw playback clocks separately. Both clock values and the monotonic sample timestamp are passed into one immutable `Track` snapshot.
+
+The mapper intentionally does not add lyric offsets, poll the source, or call source APIs. In particular, a host that reads `MediaManager.position()` must pass that adjusted value unchanged, while `positionRaw()` remains the independent raw value. Sampling and publication still need to occur through the eventual client-thread lifecycle owner. Contract tests cover paused and playing clocks, unavailable raw values, duration caps, and metadata mapping. This is a tested adapter seam only; it does not change the live-connected count.
