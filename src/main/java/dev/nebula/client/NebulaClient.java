@@ -112,6 +112,7 @@ public final class NebulaClient implements ClientModInitializer {
             LYRICS_ZYMU_BACKEND = null;
             MUSIC_SNAPSHOT.clear();
             MUSIC_ARTWORK.clear();
+            dev.nebula.client.music.MusicArtworkTextureCache.close(client);
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();

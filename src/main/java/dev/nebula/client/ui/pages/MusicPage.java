@@ -139,10 +139,16 @@ public final class MusicPage {
         }
         dev.nebula.client.music.ArtworkSnapshotStore.Snapshot artwork =
                 dev.nebula.client.NebulaClient.musicArtwork();
+        dev.nebula.client.music.MusicArtworkTextureCache.render(
+                ui.g, artwork, x, cy, Math.min(58, w), 58);
+        int artworkTextX = x + Math.min(66, w);
         String artworkStatus = artwork.isPresent()
-                ? "Available · " + artwork.bytes().length + " bytes"
+                ? "Cover image loaded"
                 : "Waiting for source artwork";
-        cy = row(ui, x, cy, w, "Cover artwork", artworkStatus);
+        ui.text("Cover artwork", artworkTextX, cy + 13, Ui.TEXT);
+        ui.text(ui.fit(artworkStatus, Math.max(35, w - (artworkTextX - x) - 8)),
+                artworkTextX, cy + 31, Ui.DIM);
+        cy += 64;
         if (dev.nebula.client.NebulaClient.hasLyricsZymuBackend() && runtimeActive && snapshot.hasTrack()) {
             int controlGap = 4;
             int controlW = Math.max(30, (w - controlGap * 2) / 3);
