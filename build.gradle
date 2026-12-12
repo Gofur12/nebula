@@ -869,6 +869,28 @@ tasks.register('lyricsParserContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.lyrics.LyricsParserContractTest'
 }
 
+tasks.register('compileLyricsZymuSnapshotAdapterContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the source-neutral Lyrics Zymu playback-to-UI snapshot adapter contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsSnapshotMapper.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsZymuSnapshotAdapter.java',
+            'src/test/java/dev/nebula/client/music/model/LyricsZymuSnapshotAdapterContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsZymuSnapshotAdapterContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsZymuSnapshotAdapterContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks copied metadata, adjusted playback progress and timed lyric immutability.'
+    dependsOn tasks.named('compileLyricsZymuSnapshotAdapterContract')
+    classpath = files(tasks.named('compileLyricsZymuSnapshotAdapterContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LyricsZymuSnapshotAdapterContractTest'
+}
+
 tasks.register('compileMusicSnapshotStoreContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the thread-safe immutable now-playing snapshot publication contract.'
@@ -892,6 +914,7 @@ tasks.register('musicSnapshotStoreContractTest', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('lyricsZymuSnapshotAdapterContractTest')
     dependsOn tasks.named('musicSnapshotStoreContractTest')
     dependsOn tasks.named('lyricsParserContractTest')
     dependsOn tasks.named('musicRuntimeBootstrapContractTest')
