@@ -19,6 +19,19 @@ public final class LyricsSnapshotMapper {
             ToLongFunction<? super W> wordStart,
             Function<? super W, String> wordText
     ) {
+        return copyOf(sourceLines, lineStart, ignored -> -1L, lineText, lineWords,
+                wordStart, ignored -> -1L, wordText);
+    }
+
+    public static <L, W> List<NowPlaying.Line> copyOf(
+            Iterable<? extends L> sourceLines,
+            ToLongFunction<? super L> lineStart,
+            ToLongFunction<? super L> lineEnd,
+            Function<? super L, String> lineText,
+            Function<? super L, ? extends Iterable<? extends W>> lineWords,
+            ToLongFunction<? super W> wordStart,
+            Function<? super W, String> wordText
+    ) {
         return copyOf(sourceLines, lineStart, lineEnd, lineText, lineWords,
                 wordStart, ignored -> -1L, wordText);
     }
@@ -31,19 +44,6 @@ public final class LyricsSnapshotMapper {
             Function<? super L, ? extends Iterable<? extends W>> lineWords,
             ToLongFunction<? super W> wordStart,
             ToLongFunction<? super W> wordEnd,
-            Function<? super W, String> wordText
-    ) {
-        return copyOf(sourceLines, lineStart, ignored -> -1L, lineText, lineWords,
-                wordStart, ignored -> -1L, wordText);
-    }
-
-    public static <L, W> List<NowPlaying.Line> copyOf(
-            Iterable<? extends L> sourceLines,
-            ToLongFunction<? super L> lineStart,
-            ToLongFunction<? super L> lineEnd,
-            Function<? super L, String> lineText,
-            Function<? super L, ? extends Iterable<? extends W>> lineWords,
-            ToLongFunction<? super W> wordStart,
             Function<? super W, String> wordText
     ) {
         Objects.requireNonNull(sourceLines, "sourceLines");
