@@ -25,9 +25,17 @@ import org.slf4j.LoggerFactory;
 public final class NebulaClient implements ClientModInitializer {
     public static final String MOD_ID = "nebulaclient";
     public static final Logger LOGGER = LoggerFactory.getLogger("NebulaClient");
+    private static final dev.nebula.client.music.MusicRuntimeBootstrap MUSIC_RUNTIME =
+            new dev.nebula.client.music.MusicRuntimeBootstrap();
+
+    /** Allows an installed music provider to supply its runtime before or after client startup. */
+    public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
+        return MUSIC_RUNTIME.installBackend(backend);
+    }
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        MUSIC_RUNTIME.initialize();
         PremiumLicense.initialize();
 
         NebulaKeybinds.register();
@@ -41,6 +49,7 @@ public final class NebulaClient implements ClientModInitializer {
         OreScannerRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            MUSIC_RUNTIME.shutdown();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();

@@ -824,7 +824,29 @@ tasks.register('lyricsZymuNowPlayingMapperContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.model.LyricsZymuNowPlayingMapperContractTest'
 }
 
+tasks.register('compileMusicRuntimeBootstrapContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the provider registration and client lifecycle bootstrap contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/MusicSubsystem.java',
+            'src/main/java/dev/nebula/client/music/MusicRuntimeBootstrap.java',
+            'src/test/java/dev/nebula/client/music/MusicRuntimeBootstrapContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/musicRuntimeBootstrapContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('musicRuntimeBootstrapContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks early/late provider registration, idempotent startup and shutdown.'
+    dependsOn tasks.named('compileMusicRuntimeBootstrapContract')
+    classpath = files(tasks.named('compileMusicRuntimeBootstrapContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.MusicRuntimeBootstrapContractTest'
+}
+
 tasks.named('check') {
+    dependsOn tasks.named('musicRuntimeBootstrapContractTest')
     dependsOn tasks.named('lyricsZymuTrackMapperContractTest')
     dependsOn tasks.named('lyricsZymuPlaylistMapperContractTest')
     dependsOn tasks.named('lyricsZymuNowPlayingMapperContractTest')
