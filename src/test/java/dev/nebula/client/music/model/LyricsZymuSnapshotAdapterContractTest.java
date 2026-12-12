@@ -16,6 +16,7 @@ public final class LyricsZymuSnapshotAdapterContractTest {
                     public String sourceApp(SourceTrack t) { return t.sourceApp; }
                     public long durationMs(SourceTrack t) { return t.duration; }
                     public long lineStartMs(SourceLine l) { return l.start; }
+                    public long lineEndMs(SourceLine l) { return l.end; }
                     public String lineText(SourceLine l) { return l.text; }
                     public Iterable<? extends SourceWord> words(SourceLine l) { return l.words; }
                     public long wordStartMs(SourceWord w) { return w.start; }
@@ -26,7 +27,7 @@ public final class LyricsZymuSnapshotAdapterContractTest {
                 NowPlaying.LyricsState.NONE) == NowPlaying.EMPTY, "null track clears snapshot");
 
         SourceTrack track = new SourceTrack("artist\u0000song", "Song", "Artist", "Album", "YT Music", 120_000L);
-        SourceLine line = new SourceLine(4_000L, "hello world", List.of(
+        SourceLine line = new SourceLine(4_000L, 5_600L, "hello world", List.of(
                 new SourceWord("hello", 4_000L), new SourceWord("world", 4_500L)));
         NowPlaying snapshot = adapter.copy(track, List.of(line), 4_250L, 10_000L,
                 true, NowPlaying.LyricsState.SYNCED);
@@ -39,6 +40,8 @@ public final class LyricsZymuSnapshotAdapterContractTest {
         check(snapshot.playing, "playing state copied");
         check(snapshot.lines.size() == 1, "lyric line copied");
         check(snapshot.lines.get(0).wordTimes()[1] == 4_500L, "word timing copied");
+        check(snapshot.lines.get(0).endMs() == 5_600L, "source line end copied");
+        check(snapshot.lineEnd(0) == 5_600L, "source line end drives lyric timing");
         check(snapshot.lyricsState == NowPlaying.LyricsState.SYNCED, "lyrics state copied");
         check(snapshot.progressNow(0) >= 4_250L, "monotonic display progress supported");
 
@@ -54,6 +57,6 @@ public final class LyricsZymuSnapshotAdapterContractTest {
 
     private record SourceTrack(String id, String title, String artist, String album,
                                String sourceApp, long duration) {}
-    private record SourceLine(long start, String text, List<SourceWord> words) {}
+    private record SourceLine(long start, long end, String text, List<SourceWord> words) {}
     private record SourceWord(String text, long start) {}
 }
