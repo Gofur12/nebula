@@ -12,6 +12,8 @@ public final class LyricsZymuSnapshotAdapterContractTest {
                     public String trackId(SourceTrack t) { return t.id; }
                     public String title(SourceTrack t) { return t.title; }
                     public String artist(SourceTrack t) { return t.artist; }
+                    public String album(SourceTrack t) { return t.album; }
+                    public String sourceApp(SourceTrack t) { return t.sourceApp; }
                     public long durationMs(SourceTrack t) { return t.duration; }
                     public long lineStartMs(SourceLine l) { return l.start; }
                     public String lineText(SourceLine l) { return l.text; }
@@ -23,7 +25,7 @@ public final class LyricsZymuSnapshotAdapterContractTest {
         check(adapter.copy(null, List.of(), 0L, 1L, false,
                 NowPlaying.LyricsState.NONE) == NowPlaying.EMPTY, "null track clears snapshot");
 
-        SourceTrack track = new SourceTrack("artist\u0000song", "Song", "Artist", 120_000L);
+        SourceTrack track = new SourceTrack("artist\u0000song", "Song", "Artist", "Album", "YT Music", 120_000L);
         SourceLine line = new SourceLine(4_000L, "hello world", List.of(
                 new SourceWord("hello", 4_000L), new SourceWord("world", 4_500L)));
         NowPlaying snapshot = adapter.copy(track, List.of(line), 4_250L, 10_000L,
@@ -31,6 +33,8 @@ public final class LyricsZymuSnapshotAdapterContractTest {
 
         check("Song".equals(snapshot.title), "track title copied");
         check("Artist".equals(snapshot.artist), "artist copied");
+        check("Album".equals(snapshot.album), "album copied");
+        check("YT Music".equals(snapshot.sourceApp), "source application copied");
         check(snapshot.progressMs == 4_250L, "already-adjusted playback position copied");
         check(snapshot.playing, "playing state copied");
         check(snapshot.lines.size() == 1, "lyric line copied");
@@ -48,7 +52,8 @@ public final class LyricsZymuSnapshotAdapterContractTest {
         if (!condition) throw new AssertionError(message);
     }
 
-    private record SourceTrack(String id, String title, String artist, long duration) {}
+    private record SourceTrack(String id, String title, String artist, String album,
+                               String sourceApp, long duration) {}
     private record SourceLine(long start, String text, List<SourceWord> words) {}
     private record SourceWord(String text, long start) {}
 }
