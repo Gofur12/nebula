@@ -759,7 +759,53 @@ tasks.register('playlistSnapshotBridgeContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.PlaylistSnapshotBridgeContractTest'
 }
 
+tasks.register('compileLyricsZymuTrackMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the metadata-only Lyrics Zymu track adapter contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsZymuTrackMapper.java',
+            'src/test/java/dev/nebula/client/music/model/LyricsZymuTrackMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsZymuTrackMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsZymuTrackMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks Lyrics Zymu track identity and safe metadata mapping.'
+    dependsOn tasks.named('compileLyricsZymuTrackMapperContract')
+    classpath = files(tasks.named('compileLyricsZymuTrackMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LyricsZymuTrackMapperContractTest'
+}
+
+tasks.register('compileLyricsZymuPlaylistMapperContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the metadata-only Lyrics Zymu playlist adapter contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/model/PlaylistSnapshot.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsZymuTrackMapper.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsZymuPlaylistMapper.java',
+            'src/test/java/dev/nebula/client/music/model/LyricsZymuPlaylistMapperContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsZymuPlaylistMapperContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsZymuPlaylistMapperContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks Lyrics Zymu playlist metadata and ordered track mapping.'
+    dependsOn tasks.named('compileLyricsZymuPlaylistMapperContract')
+    classpath = files(tasks.named('compileLyricsZymuPlaylistMapperContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LyricsZymuPlaylistMapperContractTest'
+}
+
 tasks.named('check') {
+    dependsOn tasks.named('lyricsZymuTrackMapperContractTest')
+    dependsOn tasks.named('lyricsZymuPlaylistMapperContractTest')
     dependsOn tasks.named('lyricsSnapshotMapperContractTest')
     dependsOn tasks.named('nowPlayingSnapshotContractTest')
     dependsOn tasks.named('catalogItemContractTest')
