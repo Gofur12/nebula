@@ -24,6 +24,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private final Method loadConfig;
     private final Method start;
     private final Method stop;
+    private final Object sourceBackend;
+    private final Method closeSourceBackend;
     private final Method track;
     private final Method lyrics;
     private final Method lyricsState;
@@ -38,6 +40,10 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
         this.loadConfig = configType.getMethod("load");
         this.start = managerType.getMethod("start");
         this.stop = managerType.getMethod("stop");
+        Field backendField = managerType.getDeclaredField("smtc");
+        backendField.setAccessible(true);
+        this.sourceBackend = backendField.get(manager);
+        this.closeSourceBackend = this.sourceBackend.getClass().getMethod("close");
         this.track = managerType.getMethod("track");
         this.lyrics = managerType.getMethod("lyrics");
         this.lyricsState = managerType.getMethod("lyricsState");
@@ -109,6 +115,11 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
         try {
             invoke(stop);
         } finally {
+            try {
+                closeSourceBackend.invoke(sourceBackend);
+            } catch (ReflectiveOperationException failure) {
+                NebulaClient.LOGGER.debug("LyricsZymu media backend cleanup failed", failure);
+            }
             initialized = false;
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
         }
