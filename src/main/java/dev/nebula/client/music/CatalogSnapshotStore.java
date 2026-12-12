@@ -34,7 +34,7 @@ public final class CatalogSnapshotStore {
     public record Snapshot(String query, List<CatalogItem> items, boolean loading,
                            boolean hasMore, String status) {
         public Snapshot {
-            query = safe(query);
+            query = safe(query).trim();
             items = items == null ? List.of() : List.copyOf(items);
             status = safe(status);
         }
