@@ -32,6 +32,9 @@ public final class NebulaClient implements ClientModInitializer {
     private static final dev.nebula.client.music.ArtworkSnapshotStore MUSIC_ARTWORK =
             new dev.nebula.client.music.ArtworkSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuRuntimeBackend LYRICS_ZYMU_BACKEND;
+    private static final dev.nebula.client.music.MusicCollectionsSnapshotStore MUSIC_COLLECTIONS =
+            new dev.nebula.client.music.MusicCollectionsSnapshotStore();
+    private static dev.nebula.client.music.LyricsZymuCollectionsBackend LYRICS_ZYMU_COLLECTIONS;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
@@ -56,6 +59,18 @@ public final class NebulaClient implements ClientModInitializer {
     /** Returns an immutable, defensively copied artwork snapshot. */
     public static dev.nebula.client.music.ArtworkSnapshotStore.Snapshot musicArtwork() {
         return MUSIC_ARTWORK.current();
+    }
+
+    /** Publishes read-only queue and playlist snapshots copied from LyricsZymu's existing managers. */
+    public static void publishMusicCollections(
+            dev.nebula.client.music.model.QueueSnapshot queue,
+            java.util.List<dev.nebula.client.music.model.PlaylistSnapshot> playlists,
+            String selectedPlaylistId, String activePlaylistId) {
+        MUSIC_COLLECTIONS.publish(queue, playlists, selectedPlaylistId, activePlaylistId);
+    }
+
+    public static dev.nebula.client.music.MusicCollectionsSnapshotStore.Snapshot musicCollections() {
+        return MUSIC_COLLECTIONS.current();
     }
 
     public static boolean isMusicRuntimeConfigured() {
@@ -93,6 +108,8 @@ public final class NebulaClient implements ClientModInitializer {
         if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
             LYRICS_ZYMU_BACKEND = lyricsZymuBackend;
             LOGGER.info("LyricsZymu MediaManager bridge detected; using its existing playback runtime");
+            LYRICS_ZYMU_COLLECTIONS = dev.nebula.client.music.LyricsZymuCollectionsBackend
+                    .createIfPresent(NebulaClient.class.getClassLoader());
         }
         MUSIC_RUNTIME.initialize();
         PremiumLicense.initialize();
@@ -110,8 +127,10 @@ public final class NebulaClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MUSIC_RUNTIME.shutdown();
             LYRICS_ZYMU_BACKEND = null;
+            LYRICS_ZYMU_COLLECTIONS = null;
             MUSIC_SNAPSHOT.clear();
             MUSIC_ARTWORK.clear();
+            MUSIC_COLLECTIONS.clear();
             dev.nebula.client.music.MusicArtworkTextureCache.close(client);
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
@@ -123,6 +142,9 @@ public final class NebulaClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (lyricsZymuBackend != null) {
                 lyricsZymuBackend.tick();
+            }
+            if (LYRICS_ZYMU_COLLECTIONS != null) {
+                LYRICS_ZYMU_COLLECTIONS.tick();
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
