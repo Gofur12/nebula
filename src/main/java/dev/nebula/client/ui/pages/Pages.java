@@ -110,7 +110,9 @@ public final class Pages {
         cy = infoRow(ui, px, cy, pw, "Render distance", c.renderDistance + " chunks");
         cy = infoRow(ui, px, cy, pw, "Open / close key", NebulaKeybinds.displayName());
         cy += 5;
-        if (ui.button("home:performance", px, cy, pw, 22, "Open Performance Center", true)) st.page = Page.PERFORMANCE;
+        if (ui.button("home:music", px, cy, pw, 22, "Open Music Hub", true)) st.page = Page.MUSIC;
+        cy += 28;
+        if (ui.button("home:performance", px, cy, pw, 22, "Open Performance Center", false)) st.page = Page.PERFORMANCE;
         cy += 28;
         if (ui.button("home:settings", px, cy, pw, 22, "Open Settings", false)) st.page = Page.SETTINGS;
         cy += 28;
