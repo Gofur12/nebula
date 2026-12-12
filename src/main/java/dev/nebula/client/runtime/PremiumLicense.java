@@ -149,10 +149,19 @@ public final class PremiumLicense {
                     String state=json.has("status")&&!json.get("status").isJsonNull()?json.get("status").getAsString():"";
                     if(res.statusCode()>=200&&res.statusCode()<300&&ok&&"ACTIVE".equalsIgnoreCase(state)){
                         NebulaConfig c=NebulaConfig.get();
-                        if(activation&&json.has("licenseId")&&!json.get("licenseId").isJsonNull()){
-                            String returnedId=json.get("licenseId").getAsString().trim();
-                            if(!returnedId.isBlank())c.premiumLicenseId=returnedId;
+                        String returnedId=json.has("licenseId")&&!json.get("licenseId").isJsonNull()
+                                ?json.get("licenseId").getAsString().trim():"";
+                        if(returnedId.isBlank()){
+                            status="Server response missing License ID — retrying";
+                            return;
                         }
+                        if(!activation&&!returnedId.equals(c.premiumLicenseId)){
+                            active=false;
+                            status="License identity mismatch";
+                            NebulaClient.LOGGER.error("Nebula Premium server returned a different License ID for this installation");
+                            return;
+                        }
+                        if(activation)c.premiumLicenseId=returnedId;
                         if(json.has("expiresAt")&&!json.get("expiresAt").isJsonNull())c.premiumExpiresAt=json.get("expiresAt").getAsLong();
                         c.premiumUpdatedAt=System.currentTimeMillis();
                         NebulaConfig.save();savePersistentLicense();active=true;status="ACTIVE";
