@@ -123,17 +123,39 @@ public final class MusicPage {
 
     private static void player(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
-                runtimeActive ? "Backend active; playback controls await the source player adapter." : "Player controls stay unavailable until a source audio backend is installed.");
+                runtimeActive ? "Controls use the existing LyricsZymu MediaManager; no second player is created." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
         cy = ui.section("Player sections", x, cy, w);
         NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
         String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "No active track";
         cy = row(ui, x, cy, w, "Now playing", ui.fit(track, Math.max(45, w - 100)));
+        if (runtimeActive && snapshot.hasTrack()) {
+            int controlGap = 4;
+            int controlW = Math.max(30, (w - controlGap * 2) / 3);
+            if (ui.button("music:previous", x, cy, controlW, 24, "Previous", false)) {
+                dev.nebula.client.NebulaClient.musicPrevious();
+            }
+            if (ui.button("music:play-pause", x + controlW + controlGap, cy, controlW, 24,
+                    snapshot.playing ? "Pause" : "Play", true)) {
+                dev.nebula.client.NebulaClient.musicPlayPause();
+            }
+            if (ui.button("music:next", x + (controlW + controlGap) * 2, cy, controlW, 24, "Next", false)) {
+                dev.nebula.client.NebulaClient.musicNext();
+            }
+            cy += 30;
+            String progress = formatTime(snapshot.progressNow(0)) + " / " + formatTime(snapshot.durationMs);
+            cy = row(ui, x, cy, w, "Position", progress);
+        }
         cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
         cy = row(ui, x, cy, w, "Queue", "Snapshot bridge ready · commands pending");
         cy = row(ui, x, cy, w, "Playlist", "Snapshot bridge ready · source store pending");
         ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static String formatTime(long milliseconds) {
+        long seconds = Math.max(0L, milliseconds) / 1000L;
+        return (seconds / 60L) + ":" + String.format(java.util.Locale.ROOT, "%02d", seconds % 60L);
     }
 
     private static void statusCard(Ui ui, int x, int y, int w,
