@@ -107,8 +107,6 @@ public final class MusicPage {
 
         float position = snapshot.wordPosition(lineIndex, progress);
         int activeWord = position < 0.0F ? -1 : (int) Math.floor(position);
-        float activeFraction = activeWord < 0 ? 0.0F : Math.max(0.0F,
-                Math.min(1.0F, position - activeWord));
         int cursorX = x;
         int lineY = y;
         int lineHeight = ui.th() + 3;
@@ -121,21 +119,9 @@ public final class MusicPage {
                 lineY += lineHeight;
             }
 
-            int color = i < activeWord ? 0xFFBFA7F5 : Ui.DIM;
-            if (i == activeWord) {
-                color = Ui.DIM;
-            } else if (i > activeWord) {
-                color = Ui.TEXT;
-            }
+            int color = i < activeWord ? 0xFFBFA7F5
+                    : i == activeWord ? ui.accent() : Ui.TEXT;
             ui.text(word, cursorX, lineY, color);
-            if (i == activeWord && activeFraction > 0.0F) {
-                int filledWidth = Math.min(wordWidth, Math.max(0, Math.round(wordWidth * activeFraction)));
-                if (filledWidth > 0) {
-                    ui.pushClip(cursorX, lineY, filledWidth, lineHeight);
-                    ui.text(word, cursorX, lineY, ui.accent());
-                    ui.popClip();
-                }
-            }
             cursorX += wordWidth + spacing;
         }
         return lineY + lineHeight;
