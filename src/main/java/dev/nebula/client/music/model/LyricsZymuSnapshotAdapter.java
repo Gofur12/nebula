@@ -45,6 +45,8 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
                 access.trackId(track),
                 access.title(track),
                 access.artist(track),
+                access.album(track),
+                access.sourceApp(track),
                 duration,
                 playing,
                 progress,
@@ -59,6 +61,10 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
         String trackId(T track);
         String title(T track);
         String artist(T track);
+        /** Optional metadata; defaults preserve compatibility with older source adapters. */
+        default String album(T track) { return ""; }
+        /** Optional provider/application label such as Spotify or YT Music. */
+        default String sourceApp(T track) { return ""; }
         long durationMs(T track);
         long lineStartMs(L line);
         String lineText(L line);
