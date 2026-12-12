@@ -31,6 +31,9 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private final Method lyricsState;
     private final Method position;
     private final Method isPlaying;
+    private final Method cover;
+    private final Method coverSeq;
+    private long lastArtworkSequence = Long.MIN_VALUE;
     private boolean initialized;
 
     private LyricsZymuRuntimeBackend(Class<?> managerType) throws ReflectiveOperationException {
@@ -49,6 +52,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
         this.lyricsState = managerType.getMethod("lyricsState");
         this.position = managerType.getMethod("position");
         this.isPlaying = managerType.getMethod("isPlaying");
+        this.cover = managerType.getMethod("cover");
+        this.coverSeq = managerType.getMethod("coverSeq");
     }
 
     /** Returns null when LyricsZymu has not yet been merged into this runtime. */
@@ -85,6 +90,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             Object sourceTrack = track.invoke(manager);
             if (sourceTrack == null) {
                 NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
+                NebulaClient.publishMusicArtwork(-1L, new byte[0]);
+                lastArtworkSequence = Long.MIN_VALUE;
                 return;
             }
 
@@ -104,6 +111,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
 
             NebulaClient.publishMusicSnapshot(new NowPlaying(
                     trackId, title, artist, album, sourceApp, duration, playing, adjustedPosition, now, lines, state));
+            publishArtworkIfChanged();
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu snapshot update failed", failure);
         }
@@ -124,6 +132,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             }
             initialized = false;
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
+            NebulaClient.publishMusicArtwork(-1L, new byte[0]);
+            lastArtworkSequence = Long.MIN_VALUE;
         }
     }
 
@@ -140,6 +150,17 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             NebulaClient.LOGGER.debug("LyricsZymu seek command is unavailable", failure);
             return false;
         }
+    }
+
+    private void publishArtworkIfChanged() throws ReflectiveOperationException {
+        long sequence = ((Number) coverSeq.invoke(manager)).longValue();
+        if (sequence == lastArtworkSequence) {
+            return;
+        }
+        Object value = cover.invoke(manager);
+        byte[] bytes = value instanceof byte[] data ? data : new byte[0];
+        NebulaClient.publishMusicArtwork(sequence, bytes);
+        lastArtworkSequence = sequence;
     }
 
     private boolean command(String name) {
