@@ -32,6 +32,18 @@ public final class LyricsSnapshotMapperContractTest {
                 "preserves source word-start timestamps");
         check(snapshot.get(1).timeMs() == 900L, "preserves source order");
 
+        List<NowPlaying.Line> exactEnds = LyricsSnapshotMapper.copyOf(
+                List.of(new Line(100L, "exact end", List.of(new Word("exact", 100L)))),
+                line -> line.start,
+                line -> 640L,
+                line -> line.text,
+                line -> line.words,
+                word -> word.start,
+                word -> word.text
+        );
+        check(exactEnds.get(0).endMs() == 640L, "copies exact source line end");
+        check(exactEnds.get(0).timeMs() == 100L, "keeps source line start with exact end");
+
         List<NowPlaying.Line> timedSnapshot = LyricsSnapshotMapper.copyOf(
                 List.of(new Line(100L, "timed", List.of(new Word("timed", 100L)))),
                 line -> line.start,
