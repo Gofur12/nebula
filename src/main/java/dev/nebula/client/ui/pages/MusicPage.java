@@ -327,7 +327,40 @@ public final class MusicPage {
             String progress = formatTime(snapshot.progressNow(0)) + " / " + formatTime(snapshot.durationMs);
             cy = row(ui, x, cy, w, "Position", progress);
         }
-        cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
+        cy = ui.section("Local Music", x, cy + 2, w);
+        boolean localReady = dev.nebula.client.NebulaClient.hasLocalMusicCatalogBackend();
+        StringBuilder localQuery = ui.textField("music:local:query", x, cy,
+                Math.max(45, w - 72), 25, "Search files on this device…");
+        if (ui.button("music:local:search", x + w - 66, cy, 66, 25, "Scan", true)) {
+            dev.nebula.client.NebulaClient.searchLocalMusic(localQuery.toString());
+        }
+        cy += 31;
+        if (!localReady) {
+            cy = row(ui, x, cy, w, "Device library", "LyricsZymu local scanner unavailable");
+        } else {
+            var localCatalog = dev.nebula.client.NebulaClient.localMusicCatalog();
+            cy = row(ui, x, cy, w, "Scan status",
+                    localCatalog.loading() ? "Scanning…" : localCatalog.status());
+            int localShown = Math.min(5, localCatalog.items().size());
+            for (int i = 0; i < localShown; i++) {
+                var item = localCatalog.items().get(i);
+                int localPlayW = Math.max(38, Math.min(52, w / 5));
+                ui.card(x, cy, w, 27, 7, false);
+                ui.text(ui.fit(item.title(), Math.max(35, w - localPlayW - 18)),
+                        x + 7, cy + 4, Ui.TEXT);
+                ui.text(ui.fit(item.subtitle(), Math.max(35, w - localPlayW - 18)),
+                        x + 7, cy + 16, Ui.DIM);
+                if (ui.button("music:local:play:" + i, x + w - localPlayW - 4, cy + 3,
+                        localPlayW, 21, "Play", false)) {
+                    dev.nebula.client.NebulaClient.playLocalMusicResult(i);
+                }
+                cy += 31;
+            }
+            if (localCatalog.items().isEmpty()) {
+                cy = row(ui, x, cy, w, "Device library",
+                        localCatalog.loading() ? "Looking for audio files…" : "No local audio found");
+            }
+        }
         var collections = dev.nebula.client.NebulaClient.musicCollections();
         var queue = collections.queue();
         cy = row(ui, x, cy, w, "Queue", queue.tracks().size() + " tracks · repeat "

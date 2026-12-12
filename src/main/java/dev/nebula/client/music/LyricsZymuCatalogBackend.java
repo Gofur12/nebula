@@ -30,12 +30,13 @@ public final class LyricsZymuCatalogBackend {
     private volatile boolean closed;
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private LyricsZymuCatalogBackend(ClassLoader loader, ClientThreadDispatcher dispatcher,
-                                     CatalogSnapshotStore snapshots) throws ReflectiveOperationException {
+    private LyricsZymuCatalogBackend(ClassLoader loader, String channelName,
+                                     ClientThreadDispatcher dispatcher, CatalogSnapshotStore snapshots)
+            throws ReflectiveOperationException {
         Class<?> hubType = Class.forName(HUB, false, loader);
         Class<?> channelType = Class.forName(HUB + "$Channel", false, loader);
         Class<?> trackType = Class.forName(TRACK, false, loader);
-        this.channel = Enum.valueOf((Class<? extends Enum>) channelType.asSubclass(Enum.class), "YTMUSIC");
+        this.channel = Enum.valueOf((Class<? extends Enum>) channelType.asSubclass(Enum.class), channelName);
         this.search = hubType.getMethod("search", channelType, String.class, Runnable.class);
         this.tracks = hubType.getMethod("tracks", channelType);
         this.play = hubType.getMethod("play", trackType, channelType);
@@ -50,12 +51,25 @@ public final class LyricsZymuCatalogBackend {
     public static LyricsZymuCatalogBackend createIfPresent(ClassLoader loader,
                                                             ClientThreadDispatcher dispatcher,
                                                             CatalogSnapshotStore snapshots) {
+        return createForChannel(loader, "YTMUSIC", dispatcher, snapshots);
+    }
+
+    /** Creates a second read adapter for the source-owned local-files channel. */
+    public static LyricsZymuCatalogBackend createLocalIfPresent(ClassLoader loader,
+                                                                 ClientThreadDispatcher dispatcher,
+                                                                 CatalogSnapshotStore snapshots) {
+        return createForChannel(loader, "LOCAL", dispatcher, snapshots);
+    }
+
+    private static LyricsZymuCatalogBackend createForChannel(ClassLoader loader, String channelName,
+                                                              ClientThreadDispatcher dispatcher,
+                                                              CatalogSnapshotStore snapshots) {
         try {
-            return new LyricsZymuCatalogBackend(loader, dispatcher, snapshots);
+            return new LyricsZymuCatalogBackend(loader, channelName, dispatcher, snapshots);
         } catch (ClassNotFoundException absent) {
             return null;
         } catch (ReflectiveOperationException incompatible) {
-            NebulaClient.LOGGER.warn("LyricsZymu catalog APIs are incompatible with the Nebula adapter", incompatible);
+            NebulaClient.LOGGER.warn("LyricsZymu " + channelName + " catalog APIs are incompatible with the Nebula adapter", incompatible);
             return null;
         }
     }

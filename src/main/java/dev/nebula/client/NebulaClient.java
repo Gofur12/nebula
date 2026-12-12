@@ -37,7 +37,10 @@ public final class NebulaClient implements ClientModInitializer {
     private static dev.nebula.client.music.LyricsZymuCollectionsBackend LYRICS_ZYMU_COLLECTIONS;
     private static final dev.nebula.client.music.CatalogSnapshotStore MUSIC_CATALOG =
             new dev.nebula.client.music.CatalogSnapshotStore();
+    private static final dev.nebula.client.music.CatalogSnapshotStore LOCAL_MUSIC_CATALOG =
+            new dev.nebula.client.music.CatalogSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuCatalogBackend LYRICS_ZYMU_CATALOG;
+    private static dev.nebula.client.music.LyricsZymuCatalogBackend LYRICS_ZYMU_LOCAL_CATALOG;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
@@ -78,6 +81,22 @@ public final class NebulaClient implements ClientModInitializer {
 
     public static boolean hasYouTubeMusicCatalogBackend() {
         return LYRICS_ZYMU_CATALOG != null;
+    }
+
+    public static boolean hasLocalMusicCatalogBackend() {
+        return LYRICS_ZYMU_LOCAL_CATALOG != null;
+    }
+
+    public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot localMusicCatalog() {
+        return LOCAL_MUSIC_CATALOG.current();
+    }
+
+    public static void searchLocalMusic(String query) {
+        if (LYRICS_ZYMU_LOCAL_CATALOG != null) LYRICS_ZYMU_LOCAL_CATALOG.search(query);
+    }
+
+    public static boolean playLocalMusicResult(int index) {
+        return LYRICS_ZYMU_LOCAL_CATALOG != null && LYRICS_ZYMU_LOCAL_CATALOG.play(index);
     }
 
     public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot youtubeMusicCatalog() {
@@ -196,8 +215,11 @@ public final class NebulaClient implements ClientModInitializer {
             LYRICS_ZYMU_BACKEND = null;
             LYRICS_ZYMU_COLLECTIONS = null;
             if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.close();
+            if (LYRICS_ZYMU_LOCAL_CATALOG != null) LYRICS_ZYMU_LOCAL_CATALOG.close();
             LYRICS_ZYMU_CATALOG = null;
+            LYRICS_ZYMU_LOCAL_CATALOG = null;
             MUSIC_CATALOG.clear();
+            LOCAL_MUSIC_CATALOG.clear();
             MUSIC_SNAPSHOT.clear();
             MUSIC_ARTWORK.clear();
             MUSIC_COLLECTIONS.clear();
@@ -219,8 +241,11 @@ public final class NebulaClient implements ClientModInitializer {
             if (lyricsZymuBackend != null && LYRICS_ZYMU_CATALOG == null) {
                 dev.nebula.client.music.ClientThreadDispatcher dispatcher =
                         new dev.nebula.client.music.ClientThreadDispatcher(client::execute, client::isSameThread);
+                ClassLoader loader = NebulaClient.class.getClassLoader();
                 LYRICS_ZYMU_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createIfPresent(
-                        NebulaClient.class.getClassLoader(), dispatcher, MUSIC_CATALOG);
+                        loader, dispatcher, MUSIC_CATALOG);
+                LYRICS_ZYMU_LOCAL_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createLocalIfPresent(
+                        loader, dispatcher, LOCAL_MUSIC_CATALOG);
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
