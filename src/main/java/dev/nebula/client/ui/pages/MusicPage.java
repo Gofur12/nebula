@@ -129,6 +129,20 @@ public final class MusicPage {
         NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
         String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "No active track";
         cy = row(ui, x, cy, w, "Now playing", ui.fit(track, Math.max(45, w - 100)));
+        if (snapshot.hasTrack()) {
+            if (!snapshot.album.isBlank()) {
+                cy = row(ui, x, cy, w, "Album", ui.fit(snapshot.album, Math.max(45, w / 2)));
+            }
+            if (!snapshot.sourceApp.isBlank()) {
+                cy = row(ui, x, cy, w, "Source", snapshot.sourceApp);
+            }
+        }
+        dev.nebula.client.music.ArtworkSnapshotStore.Snapshot artwork =
+                dev.nebula.client.NebulaClient.musicArtwork();
+        String artworkStatus = artwork.isPresent()
+                ? "Available · " + artwork.bytes().length + " bytes"
+                : "Waiting for source artwork";
+        cy = row(ui, x, cy, w, "Cover artwork", artworkStatus);
         if (dev.nebula.client.NebulaClient.hasLyricsZymuBackend() && runtimeActive && snapshot.hasTrack()) {
             int controlGap = 4;
             int controlW = Math.max(30, (w - controlGap * 2) / 3);
