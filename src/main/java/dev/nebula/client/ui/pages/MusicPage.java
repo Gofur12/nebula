@@ -47,11 +47,11 @@ public final class MusicPage {
         cy += 32;
 
         switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
-            case 0 -> lyrics(ui, px, cy, pw);
+            case 0 -> lyrics(ui, px, cy, pw, runtimeActive);
             case 1 -> styles(ui, px, cy, pw);
-            case 2 -> youtube(ui, px, cy, pw);
-            case 3 -> spotify(ui, px, cy, pw);
-            case 4 -> player(ui, px, cy, pw);
+            case 2 -> youtube(ui, px, cy, pw, runtimeActive);
+            case 3 -> spotify(ui, px, cy, pw, runtimeConfigured);
+            case 4 -> player(ui, px, cy, pw, runtimeActive);
             default -> throw new IllegalStateException("Unknown music tab");
         }
 
@@ -67,7 +67,7 @@ public final class MusicPage {
         };
     }
 
-    private static void lyrics(Ui ui, int x, int y, int w) {
+    private static void lyrics(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "LYRICS", "Synchronized lyrics",
                 runtimeActive ? "Music backend active; lyric event binding remains separate." : "Connect a music backend before live lyric events can appear.");
         int cy = y + 75;
@@ -92,7 +92,7 @@ public final class MusicPage {
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
-    private static void youtube(Ui ui, int x, int y, int w) {
+    private static void youtube(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Catalog and playback",
                 runtimeActive ? "Backend active; provider catalog callbacks still need wiring." : "Connect a music backend before catalog search is available.");
         int cy = y + 75;
@@ -104,7 +104,7 @@ public final class MusicPage {
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
-    private static void spotify(Ui ui, int x, int y, int w) {
+    private static void spotify(Ui ui, int x, int y, int w, boolean runtimeConfigured) {
         statusCard(ui, x, y, w, "SPOTIFY", "Account and playback",
                 runtimeConfigured ? "Backend installed; Spotify account state is supplied by its adapter." : "OAuth adapters exist; install a provider backend to expose account state.");
         int cy = y + 75;
@@ -116,7 +116,7 @@ public final class MusicPage {
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
-    private static void player(Ui ui, int x, int y, int w) {
+    private static void player(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
                 runtimeActive ? "Backend active; playback controls await the source player adapter." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
