@@ -29,6 +29,8 @@ public final class NebulaClient implements ClientModInitializer {
             new dev.nebula.client.music.MusicRuntimeBootstrap();
     private static final dev.nebula.client.music.MusicSnapshotStore MUSIC_SNAPSHOT =
             new dev.nebula.client.music.MusicSnapshotStore();
+    private static final dev.nebula.client.music.ArtworkSnapshotStore MUSIC_ARTWORK =
+            new dev.nebula.client.music.ArtworkSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuRuntimeBackend LYRICS_ZYMU_BACKEND;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
@@ -44,6 +46,16 @@ public final class NebulaClient implements ClientModInitializer {
     /** Returns the latest immutable snapshot; this method never reads provider state. */
     public static dev.nebula.client.music.model.NowPlaying musicSnapshot() {
         return MUSIC_SNAPSHOT.current();
+    }
+
+    /** Publishes copied cover bytes only when the source artwork sequence changes. */
+    public static void publishMusicArtwork(long sequence, byte[] bytes) {
+        MUSIC_ARTWORK.publish(sequence, bytes);
+    }
+
+    /** Returns an immutable, defensively copied artwork snapshot. */
+    public static dev.nebula.client.music.ArtworkSnapshotStore.Snapshot musicArtwork() {
+        return MUSIC_ARTWORK.current();
     }
 
     public static boolean isMusicRuntimeConfigured() {
@@ -99,6 +111,7 @@ public final class NebulaClient implements ClientModInitializer {
             MUSIC_RUNTIME.shutdown();
             LYRICS_ZYMU_BACKEND = null;
             MUSIC_SNAPSHOT.clear();
+            MUSIC_ARTWORK.clear();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
