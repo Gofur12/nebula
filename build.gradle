@@ -869,6 +869,31 @@ tasks.register('lyricsParserContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.lyrics.LyricsParserContractTest'
 }
 
+tasks.register('compileLyricsZymuSnapshotBridgeContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the client-tick Lyrics Zymu manager snapshot bridge contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/MusicSnapshotStore.java',
+            'src/main/java/dev/nebula/client/music/model/LyricTiming.java',
+            'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsSnapshotMapper.java',
+            'src/main/java/dev/nebula/client/music/model/LyricsZymuSnapshotAdapter.java',
+            'src/main/java/dev/nebula/client/music/LyricsZymuSnapshotBridge.java',
+            'src/test/java/dev/nebula/client/music/LyricsZymuSnapshotBridgeContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsZymuSnapshotBridgeContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsZymuSnapshotBridgeContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks client-tick sampling, stop clearing, state mapping and bridge shutdown.'
+    dependsOn tasks.named('compileLyricsZymuSnapshotBridgeContract')
+    classpath = files(tasks.named('compileLyricsZymuSnapshotBridgeContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.LyricsZymuSnapshotBridgeContractTest'
+}
+
 tasks.register('compileLyricsZymuSnapshotAdapterContract', JavaCompile) {
     group = 'verification'
     description = 'Compiles the source-neutral Lyrics Zymu playback-to-UI snapshot adapter contract.'
@@ -915,6 +940,7 @@ tasks.register('musicSnapshotStoreContractTest', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('lyricsZymuSnapshotBridgeContractTest')
     dependsOn tasks.named('lyricsZymuSnapshotAdapterContractTest')
     dependsOn tasks.named('musicSnapshotStoreContractTest')
     dependsOn tasks.named('lyricsParserContractTest')
