@@ -33,6 +33,7 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
                         access::lineText,
                         access::words,
                         access::wordStartMs,
+                        access::wordEndMs,
                         access::wordText
                 );
 
@@ -73,6 +74,8 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
         String lineText(L line);
         Iterable<? extends W> words(L line);
         long wordStartMs(W word);
+        /** Exact source word end; negative values leave the end unspecified. */
+        default long wordEndMs(W word) { return -1L; }
         String wordText(W word);
     }
 }
