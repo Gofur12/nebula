@@ -97,6 +97,18 @@ jobs:
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
+      - name: Run Queue snapshot bridge contract tests
+        run: ./gradlew --no-daemon queueSnapshotBridgeContractTest --stacktrace
+
+      - name: Run Playlist snapshot bridge contract tests
+        run: ./gradlew --no-daemon playlistSnapshotBridgeContractTest --stacktrace
+
+      - name: Run Lyrics Zymu track mapper contract tests
+        run: ./gradlew --no-daemon lyricsZymuTrackMapperContractTest --stacktrace
+
+      - name: Run Lyrics Zymu playlist mapper contract tests
+        run: ./gradlew --no-daemon lyricsZymuPlaylistMapperContractTest --stacktrace
+
       - name: Build with Gradle
         run: ./gradlew --no-daemon clean build --stacktrace
 
