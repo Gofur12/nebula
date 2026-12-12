@@ -1,0 +1,142 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+
+/**
+ * Nebula-native presentation entry for the integrated LyricsZymu feature set.
+ *
+ * <p>This page intentionally owns presentation state only. Provider calls,
+ * playback commands, lyric polling and persistence remain behind the music
+ * subsystem adapters; the page never fabricates a connected player.</p>
+ */
+public final class MusicPage {
+    private static final String[] TABS = {
+            "Lyrics", "Style Lyrics", "YouTube Music", "Spotify", "Music Player"
+    };
+
+    private MusicPage() {
+    }
+
+    public static void render(Ui ui, UiState state, int x, int y, int w, int h) {
+        String scrollId = "scroll:music";
+        int top = ui.beginScroll(scrollId, x, y, w, h);
+        int px = x + 4;
+        int pw = Math.max(80, w - 14);
+        int cy = top + 2;
+
+        ui.card(px, cy, pw, 42, 9, true);
+        ui.text("NEBULA MUSIC", px + 10, cy + 8, Ui.TEXT);
+        ui.text("LyricsZymu integration", px + 10, cy + 23, Ui.DIM);
+        ui.chip("Nebula UI", px + pw - ui.tw("Nebula UI") - 20, cy + 12, true);
+        cy += 49;
+
+        cy = ui.section("Music features", px, cy, pw);
+        int gap = 3;
+        int tabW = Math.max(34, (pw - gap * (TABS.length - 1)) / TABS.length);
+        for (int i = 0; i < TABS.length; i++) {
+            int tx = px + i * (tabW + gap);
+            if (ui.button("music:tab:" + i, tx, cy, tabW, 25,
+                    compactLabel(TABS[i]), state.musicHubTab == i)) {
+                state.musicHubTab = i;
+            }
+        }
+        cy += 32;
+
+        switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
+            case 0 -> lyrics(ui, px, cy, pw);
+            case 1 -> styles(ui, px, cy, pw);
+            case 2 -> youtube(ui, px, cy, pw);
+            case 3 -> spotify(ui, px, cy, pw);
+            case 4 -> player(ui, px, cy, pw);
+            default -> throw new IllegalStateException("Unknown music tab");
+        }
+
+        ui.endScroll(scrollId, x, y, w, h, cy + 150);
+    }
+
+    private static String compactLabel(String label) {
+        return switch (label) {
+            case "Style Lyrics" -> "Styles";
+            case "YouTube Music" -> "YT Music";
+            case "Music Player" -> "Player";
+            default -> label;
+        };
+    }
+
+    private static void lyrics(Ui ui, int x, int y, int w) {
+        statusCard(ui, x, y, w, "LYRICS", "Synchronized lyrics",
+                "The source lyric clock and line/word events still need their live adapter.");
+        int cy = y + 75;
+        cy = ui.section("Lyrics data", x, cy, w);
+        cy = row(ui, x, cy, w, "Current track", "Waiting for player connection");
+        cy = row(ui, x, cy, w, "Timed lines", "Not connected");
+        cy = row(ui, x, cy, w, "Word timing", "Not connected");
+        ui.paragraph("Lyrics will read the existing LyricsZymu playback state; Nebula will not create a second lyric fetcher.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static void styles(Ui ui, int x, int y, int w) {
+        statusCard(ui, x, y, w, "STYLE LYRICS", "Lyrics presentation",
+                "Style rendering is awaiting the source renderer remap and one Nebula render hook.");
+        int cy = y + 75;
+        cy = ui.section("Source styles to retain", x, cy, w);
+        cy = row(ui, x, cy, w, "SKY / FLOATING", "Pending renderer binding");
+        cy = row(ui, x, cy, w, "SCREEN / WALL", "Pending renderer binding");
+        cy = row(ui, x, cy, w, "WORLD 3D", "Pending renderer binding");
+        cy = row(ui, x, cy, w, "KINETIC", "Pending renderer binding");
+        ui.paragraph("One renderer owner only: no duplicate HUD or world-render callbacks.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static void youtube(Ui ui, int x, int y, int w) {
+        statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Catalog and playback",
+                "Search and catalog callbacks have not yet been connected to the source hub.");
+        int cy = y + 75;
+        cy = ui.section("Integration", x, cy, w);
+        cy = row(ui, x, cy, w, "Search", "Pending source adapter");
+        cy = row(ui, x, cy, w, "Catalog / artwork", "Mapper ready · source not connected");
+        cy = row(ui, x, cy, w, "Playback", "Pending shared player binding");
+        ui.paragraph("Search results and playback will remain owned by LyricsZymu's existing provider/player.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static void spotify(Ui ui, int x, int y, int w) {
+        statusCard(ui, x, y, w, "SPOTIFY", "Account and playback",
+                "Nebula has the Android OAuth and encrypted credential adapters; account UI is not wired.");
+        int cy = y + 75;
+        cy = ui.section("Integration", x, cy, w);
+        cy = row(ui, x, cy, w, "OAuth / credential vault", "Adapter foundation ready");
+        cy = row(ui, x, cy, w, "Catalog / devices", "Mapper ready · source not connected");
+        cy = row(ui, x, cy, w, "Playback state", "Pending source adapter");
+        ui.paragraph("Spotify client ID and Android context must be supplied by the host. No fake login state is shown.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static void player(Ui ui, int x, int y, int w) {
+        statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
+                "Player controls remain disabled until the source audio lifecycle is safely attached.");
+        int cy = y + 75;
+        cy = ui.section("Player sections", x, cy, w);
+        cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
+        cy = row(ui, x, cy, w, "Queue", "Snapshot bridge ready · commands pending");
+        cy = row(ui, x, cy, w, "Playlist", "Snapshot bridge ready · source store pending");
+        ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    private static void statusCard(Ui ui, int x, int y, int w,
+                                   String eyebrow, String title, String detail) {
+        ui.card(x, y, w, 66, 9, false);
+        ui.text(eyebrow, x + 9, y + 7, Ui.DIM);
+        ui.text(title, x + 9, y + 21, Ui.TEXT);
+        ui.text(ui.fit(detail, w - 18), x + 9, y + 42, Ui.DIM);
+    }
+
+    private static int row(Ui ui, int x, int y, int w, String label, String value) {
+        ui.card(x, y, w, 23, 7, false);
+        ui.text(label, x + 8, y + 7, Ui.TEXT);
+        ui.textRight(ui.fit(value, Math.max(45, w / 2)), x + w - 8, y + 7, Ui.DIM);
+        return y + 27;
+    }
+}
