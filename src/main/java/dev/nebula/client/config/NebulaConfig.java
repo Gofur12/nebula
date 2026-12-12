@@ -89,6 +89,15 @@ public final class NebulaConfig {
     public boolean survivalFlight = false;
     public boolean runFast = false;
 
+    // ---- LyricsZymu presentation preferences (Nebula-owned, renderer-neutral) ----
+    public String lyricsStyle = "KINETIC";
+    public String lyricsPosition = "BOTTOM_CENTER";
+    public int lyricsScale = 100;       // 50..250 percent
+    public int lyricsOpacity = 100;     // 0..100 percent
+    public int lyricsGlow = 35;         // 0..100 percent
+    public boolean lyricsAnimated = true;
+    public boolean lyricsExtraEffects = true;
+
     // ---- Cyberspace visual module ----
     public boolean cyberspaceEnabled = false;
     public boolean cyberspaceGroundEnabled = true;
@@ -269,6 +278,13 @@ public final class NebulaConfig {
         starterKitPremiumLocal = d.starterKitPremiumLocal;
         survivalFlight = d.survivalFlight;
         runFast = d.runFast;
+        lyricsStyle = d.lyricsStyle;
+        lyricsPosition = d.lyricsPosition;
+        lyricsScale = d.lyricsScale;
+        lyricsOpacity = d.lyricsOpacity;
+        lyricsGlow = d.lyricsGlow;
+        lyricsAnimated = d.lyricsAnimated;
+        lyricsExtraEffects = d.lyricsExtraEffects;
         cyberspaceEnabled = d.cyberspaceEnabled;
         cyberspaceGroundEnabled = d.cyberspaceGroundEnabled;
         cyberspaceSkyEnabled = d.cyberspaceSkyEnabled;
@@ -379,6 +395,13 @@ public final class NebulaConfig {
         starterKitPremiumLocal = p.starterKitPremiumLocal;
         survivalFlight = p.survivalFlight;
         runFast = p.runFast;
+        lyricsStyle = p.lyricsStyle;
+        lyricsPosition = p.lyricsPosition;
+        lyricsScale = p.lyricsScale;
+        lyricsOpacity = p.lyricsOpacity;
+        lyricsGlow = p.lyricsGlow;
+        lyricsAnimated = p.lyricsAnimated;
+        lyricsExtraEffects = p.lyricsExtraEffects;
         cyberspaceEnabled = p.cyberspaceEnabled;
         cyberspaceGroundEnabled = p.cyberspaceGroundEnabled;
         cyberspaceSkyEnabled = p.cyberspaceSkyEnabled;
@@ -449,6 +472,19 @@ public final class NebulaConfig {
         premiumDeviceId = premiumDeviceId == null ? "" : premiumDeviceId.trim();
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
+        if (lyricsStyle == null || lyricsStyle.isBlank()) lyricsStyle = "KINETIC";
+        if (lyricsPosition == null || lyricsPosition.isBlank()) lyricsPosition = "BOTTOM_CENTER";
+        lyricsStyle = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style
+                .fromSourceName(lyricsStyle).name();
+        try {
+            lyricsPosition = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position
+                    .valueOf(lyricsPosition.trim().toUpperCase(java.util.Locale.ROOT)).name();
+        } catch (IllegalArgumentException ignored) {
+            lyricsPosition = "BOTTOM_CENTER";
+        }
+        lyricsScale = clamp(lyricsScale, 50, 250);
+        lyricsOpacity = clamp(lyricsOpacity, 0, 100);
+        lyricsGlow = clamp(lyricsGlow, 0, 100);
         if (theme == null) theme = "nebula_aurora";
         if (font == null) font = "inter";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
