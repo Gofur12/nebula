@@ -874,6 +874,7 @@ tasks.register('compileLyricsZymuSnapshotAdapterContract', JavaCompile) {
     description = 'Compiles the source-neutral Lyrics Zymu playback-to-UI snapshot adapter contract.'
     source = files(
             'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/main/java/dev/nebula/client/music/model/LyricTiming.java',
             'src/main/java/dev/nebula/client/music/model/LyricsSnapshotMapper.java',
             'src/main/java/dev/nebula/client/music/model/LyricsZymuSnapshotAdapter.java',
             'src/test/java/dev/nebula/client/music/model/LyricsZymuSnapshotAdapterContractTest.java')
