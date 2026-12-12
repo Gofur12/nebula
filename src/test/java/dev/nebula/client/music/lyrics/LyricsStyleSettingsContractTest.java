@@ -24,9 +24,9 @@ public final class LyricsStyleSettingsContractTest {
         check("custom font".equals(clamped.font()), "font normalization");
 
         check(LyricsStyleSettings.Style.fromSourceName("World3DLyrics")
+                == LyricsStyleSettings.Style.WORLD_3D, "source renderer identifier maps correctly");
+        check(LyricsStyleSettings.Style.fromSourceName("unknown")
                 == LyricsStyleSettings.Style.KINETIC, "unknown source style safely falls back");
-        check(LyricsStyleSettings.Style.fromSourceName("World3DLyrics")
-                != LyricsStyleSettings.Style.WORLD_3D, "unknown source name is not misidentified");
     }
 
     private static boolean close(float actual, float expected) {
