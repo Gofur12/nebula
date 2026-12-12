@@ -55,6 +55,11 @@ public final class NebulaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        dev.nebula.client.music.LyricsZymuRuntimeBackend lyricsZymuBackend =
+                dev.nebula.client.music.LyricsZymuRuntimeBackend.createIfPresent();
+        if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
+            LOGGER.info("LyricsZymu MediaManager bridge detected; using its existing playback runtime");
+        }
         MUSIC_RUNTIME.initialize();
         PremiumLicense.initialize();
 
@@ -79,6 +84,9 @@ public final class NebulaClient implements ClientModInitializer {
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (lyricsZymuBackend != null) {
+                lyricsZymuBackend.tick();
+            }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
