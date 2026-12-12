@@ -1,5 +1,6 @@
 package dev.nebula.client.ui.pages;
 
+import dev.nebula.client.music.model.NowPlaying;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 
@@ -72,10 +73,14 @@ public final class MusicPage {
                 runtimeActive ? "Music backend active; lyric event binding remains separate." : "Connect a music backend before live lyric events can appear.");
         int cy = y + 75;
         cy = ui.section("Lyrics data", x, cy, w);
-        cy = row(ui, x, cy, w, "Current track", "Waiting for player connection");
-        cy = row(ui, x, cy, w, "Timed lines", "Not connected");
-        cy = row(ui, x, cy, w, "Word timing", "Not connected");
-        ui.paragraph("Lyrics will read the existing LyricsZymu playback state; Nebula will not create a second lyric fetcher.",
+        NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
+        String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "Waiting for player connection";
+        cy = row(ui, x, cy, w, "Current track", ui.fit(track, Math.max(45, w - 100)));
+        cy = row(ui, x, cy, w, "Timed lines", snapshot.lines.size() + " lines · " + snapshot.lyricsState);
+        int line = snapshot.lineIndex(snapshot.progressNow(0));
+        String currentLine = line >= 0 ? snapshot.lines.get(line).text() : "Waiting for synchronized line";
+        cy = row(ui, x, cy, w, "Current lyric", ui.fit(currentLine, Math.max(45, w - 100)));
+        ui.paragraph("Snapshots are read-only. Provider objects and lyric fetching remain owned by the installed backend.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
@@ -121,6 +126,9 @@ public final class MusicPage {
                 runtimeActive ? "Backend active; playback controls await the source player adapter." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
         cy = ui.section("Player sections", x, cy, w);
+        NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
+        String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "No active track";
+        cy = row(ui, x, cy, w, "Now playing", ui.fit(track, Math.max(45, w - 100)));
         cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
         cy = row(ui, x, cy, w, "Queue", "Snapshot bridge ready · commands pending");
         cy = row(ui, x, cy, w, "Playlist", "Snapshot bridge ready · source store pending");
