@@ -6,13 +6,7 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.ToLongFunction;
 
-/**
- * Copies source-owned lyric line/word timing into Nebula's immutable snapshot.
- *
- * <p>Generic extractors keep this adapter independent of the source mod's
- * intermediary Minecraft references. Call it only after source data has been
- * handed to the client thread.</p>
- */
+/** Copies source-owned lyric line/word timing into Nebula's immutable snapshot. */
 public final class LyricsSnapshotMapper {
     private LyricsSnapshotMapper() {
     }
@@ -25,8 +19,21 @@ public final class LyricsSnapshotMapper {
             ToLongFunction<? super W> wordStart,
             Function<? super W, String> wordText
     ) {
+        return copyOf(sourceLines, lineStart, ignored -> -1L, lineText, lineWords, wordStart, wordText);
+    }
+
+    public static <L, W> List<NowPlaying.Line> copyOf(
+            Iterable<? extends L> sourceLines,
+            ToLongFunction<? super L> lineStart,
+            ToLongFunction<? super L> lineEnd,
+            Function<? super L, String> lineText,
+            Function<? super L, ? extends Iterable<? extends W>> lineWords,
+            ToLongFunction<? super W> wordStart,
+            Function<? super W, String> wordText
+    ) {
         Objects.requireNonNull(sourceLines, "sourceLines");
         Objects.requireNonNull(lineStart, "lineStart");
+        Objects.requireNonNull(lineEnd, "lineEnd");
         Objects.requireNonNull(lineText, "lineText");
         Objects.requireNonNull(lineWords, "lineWords");
         Objects.requireNonNull(wordStart, "wordStart");
@@ -56,7 +63,11 @@ public final class LyricsSnapshotMapper {
                 }
             }
             snapshot.add(new NowPlaying.Line(
-                    lineStart.applyAsLong(sourceLine), text, wordArray, wordTimes
+                    lineStart.applyAsLong(sourceLine),
+                    lineEnd.applyAsLong(sourceLine),
+                    text,
+                    wordArray,
+                    wordTimes
             ));
         }
         return List.copyOf(snapshot);
