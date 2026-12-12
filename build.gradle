@@ -1002,3 +1002,29 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
+
+ 
+// Sequence-aware cover-art snapshot contract (pure Java, no Minecraft dependency).
+tasks.register('compileArtworkSnapshotStoreContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the isolated immutable artwork snapshot contract harness.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/ArtworkSnapshotStore.java',
+            'src/test/java/dev/nebula/client/music/ArtworkSnapshotStoreContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/artworkSnapshotStoreContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('artworkSnapshotStoreContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks defensive copies, sequence updates and cleanup for music artwork.'
+    dependsOn tasks.named('compileArtworkSnapshotStoreContract')
+    classpath = files(tasks.named('compileArtworkSnapshotStoreContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.ArtworkSnapshotStoreContractTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('artworkSnapshotStoreContractTest')
+}
