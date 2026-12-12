@@ -15,6 +15,7 @@ import java.util.Map;
  */
 public final class LyricTiming {
     private final long[][] wordStart;
+    private final long[][] wordEnd;
     public final double beatMs;
     public final double beatPhase;
     public final float confidence;
@@ -23,9 +24,10 @@ public final class LyricTiming {
     private static final Map<List<NowPlaying.Line>, LyricTiming> CACHE =
             Collections.synchronizedMap(new IdentityHashMap<>());
 
-    private LyricTiming(long[][] wordStarts, double beatMs, double beatPhase,
+    private LyricTiming(long[][] wordStarts, long[][] wordEnds, double beatMs, double beatPhase,
                         float confidence, float syllablesPerSecond) {
         this.wordStart = wordStarts;
+        this.wordEnd = wordEnds;
         this.beatMs = beatMs;
         this.beatPhase = beatPhase;
         this.confidence = confidence;
@@ -128,11 +130,22 @@ public final class LyricTiming {
 
         boolean useGrid = bestScore >= 0.45F && bestBeat > 0.0;
         long[][] wordStarts = new long[count][];
+        long[][] wordEnds = new long[count][];
 
         for (int lineIndex = 0; lineIndex < count; lineIndex++) {
             NowPlaying.Line line = lines.get(lineIndex);
             String[] words = line.words();
             wordStarts[lineIndex] = new long[words.length];
+            wordEnds[lineIndex] = new long[words.length];
+            long[] exactEnds = line.wordEnds();
+            if (exactEnds != null && exactEnds.length == words.length) {
+                for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
+                    wordEnds[lineIndex][wordIndex] = exactEnds[wordIndex] > 0L
+                            ? exactEnds[wordIndex] : -1L;
+                }
+            } else {
+                Arrays.fill(wordEnds[lineIndex], -1L);
+            }
             if (words.length == 0) {
                 continue;
             }
@@ -180,6 +193,7 @@ public final class LyricTiming {
 
         return new LyricTiming(
                 wordStarts,
+                wordEnds,
                 useGrid ? bestBeat : 0.0,
                 bestPhase,
                 useGrid ? Math.min(1.0F, bestScore) : 0.0F,
@@ -212,6 +226,11 @@ public final class LyricTiming {
         }
         if (index < 0) {
             return 0.0F;
+        }
+        long exactEnd = this.wordEnd[line][index];
+        if (exactEnd > starts[index]) {
+            float fraction = (float) (progress - starts[index]) / (float) (exactEnd - starts[index]);
+            return index + Math.max(0.0F, Math.min(0.999F, fraction));
         }
         if (index >= starts.length - 1) {
             long end = Math.max(starts[starts.length - 1] + 200L,

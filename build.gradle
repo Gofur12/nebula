@@ -940,6 +940,7 @@ tasks.register('musicSnapshotStoreContractTest', JavaExec) {
 }
 
 tasks.named('check') {
+    dependsOn tasks.named('lyricTimingContractTest')
     dependsOn tasks.named('lyricsZymuSnapshotBridgeContractTest')
     dependsOn tasks.named('lyricsZymuSnapshotAdapterContractTest')
     dependsOn tasks.named('musicSnapshotStoreContractTest')
