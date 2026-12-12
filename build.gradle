@@ -869,7 +869,8 @@ tasks.register('lyricsParserContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.lyrics.LyricsParserContractTest'
 }
 
-tasks.named('check') {\n    dependsOn tasks.named('lyricsParserContractTest')
+tasks.named('check') {
+    dependsOn tasks.named('lyricsParserContractTest')
     dependsOn tasks.named('musicRuntimeBootstrapContractTest')
     dependsOn tasks.named('lyricsZymuTrackMapperContractTest')
     dependsOn tasks.named('lyricsZymuPlaylistMapperContractTest')
