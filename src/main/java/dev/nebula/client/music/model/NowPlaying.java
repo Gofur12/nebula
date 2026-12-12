@@ -150,7 +150,7 @@ public final class NowPlaying {
      * Immutable lyric-line snapshot. Array inputs and outputs are copied so
      * source-owned timing buffers cannot mutate an already published snapshot.
      */
-    public record Line(long timeMs, long endMs, String text, String[] words, long[] wordTimes) {
+    public record Line(long timeMs, long endMs, String text, String[] words, long[] wordTimes, long[] wordEnds) {
         public Line {
             text = text == null ? "" : text;
             words = words == null ? new String[0] : words.clone();
@@ -158,14 +158,15 @@ public final class NowPlaying {
                 words[i] = words[i] == null ? "" : words[i];
             }
             wordTimes = wordTimes == null ? null : wordTimes.clone();
+            wordEnds = wordEnds == null ? null : wordEnds.clone();
         }
 
         public Line(long timeMs, String text, String[] words) {
-            this(timeMs, -1L, text, words, null);
+            this(timeMs, -1L, text, words, null, null);
         }
 
         public Line(long timeMs, String text, String[] words, long[] wordTimes) {
-            this(timeMs, -1L, text, words, wordTimes);
+            this(timeMs, -1L, text, words, wordTimes, null);
         }
 
         @Override
@@ -173,9 +174,18 @@ public final class NowPlaying {
             return this.words.clone();
         }
 
+        public Line(long timeMs, long endMs, String text, String[] words, long[] wordTimes) {
+            this(timeMs, endMs, text, words, wordTimes, null);
+        }
+
         @Override
         public long[] wordTimes() {
             return this.wordTimes == null ? null : this.wordTimes.clone();
+        }
+
+        @Override
+        public long[] wordEnds() {
+            return this.wordEnds == null ? null : this.wordEnds.clone();
         }
     }
 
