@@ -34,6 +34,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private final Method cover;
     private final Method coverSeq;
     private long lastArtworkSequence = Long.MIN_VALUE;
+    private Object lastSourceLyrics;
+    private List<NowPlaying.Line> lastMappedLines = List.of();
     private boolean initialized;
 
     private LyricsZymuRuntimeBackend(Class<?> managerType) throws ReflectiveOperationException {
@@ -90,6 +92,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             Object sourceTrack = track.invoke(manager);
             if (sourceTrack == null) {
                 NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
+                lastSourceLyrics = null;
+                lastMappedLines = List.of();
                 NebulaClient.publishMusicArtwork(-1L, new byte[0]);
                 lastArtworkSequence = Long.MIN_VALUE;
                 return;
@@ -105,7 +109,11 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             boolean playing = Boolean.TRUE.equals(isPlaying.invoke(manager));
 
             Object sourceLyrics = lyrics.invoke(manager);
-            List<NowPlaying.Line> lines = copyLines(sourceLyrics);
+            if (sourceLyrics != lastSourceLyrics) {
+                lastMappedLines = copyLines(sourceLyrics);
+                lastSourceLyrics = sourceLyrics;
+            }
+            List<NowPlaying.Line> lines = lastMappedLines;
             NowPlaying.LyricsState state = mapLyricsState(lyricsState.invoke(manager), sourceLyrics);
             long now = System.currentTimeMillis();
 
@@ -131,6 +139,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
                 NebulaClient.LOGGER.debug("LyricsZymu media backend cleanup failed", failure);
             }
             initialized = false;
+            lastSourceLyrics = null;
+            lastMappedLines = List.of();
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
             NebulaClient.publishMusicArtwork(-1L, new byte[0]);
             lastArtworkSequence = Long.MIN_VALUE;

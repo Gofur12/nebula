@@ -71,9 +71,9 @@ public final class LyricsHudRenderer {
         }
 
         int activeY = row * lineHeight + 5;
-        renderStyle(graphics, font, style, words, activeText, active, activeIndex,
-                progress, contentWidth, activeY, opacity, config.lyricsGlow,
-                config.lyricsAnimated, config.lyricsExtraEffects);
+        renderStyle(graphics, font, style, words, activeText, active,
+                snapshot.wordPosition(activeIndex, progress), contentWidth, activeY,
+                opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects);
         row++;
 
         if (!next.isEmpty()) {
@@ -86,30 +86,8 @@ public final class LyricsHudRenderer {
 
     private static void renderStyle(GuiGraphics g, Font font, LyricsStyleSettings.Style style,
                                     String[] words, String fallback, NowPlaying.Line line,
-                                    int lineIndex, long progress, int width, int y, float opacity,
+                                    float wordPosition, int width, int y, float opacity,
                                     int glow, boolean animated, boolean effects) {
-        float wordPosition = line.wordTimes() == null ? -1.0f
-                : new NowPlaying(lineIndex + "", "", "", 0L, false, 0L, 0L,
-                        java.util.List.of(line), NowPlaying.LyricsState.SYNCED)
-                        .wordPosition(0, progress);
-        // The line-local snapshot above is only a timing adapter; preserve exact source word
-        // timestamps and use a fallback whole-line reveal when word timing is absent.
-        if (wordPosition < 0.0f) {
-            long[] starts = line.wordTimes();
-            long[] ends = line.wordEnds();
-            if (starts != null && starts.length > 0) {
-                wordPosition = 0.0f;
-                for (int i = 0; i < starts.length; i++) {
-                    long end = ends != null && i < ends.length && ends[i] > starts[i]
-                            ? ends[i] : (i + 1 < starts.length ? starts[i + 1] : starts[i] + 450L);
-                    if (progress >= starts[i]) {
-                        wordPosition = i + (float) Math.max(0L, Math.min(1L, progress - starts[i]))
-                                / Math.max(1L, end - starts[i]);
-                    }
-                }
-            }
-        }
-
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, font.width(fallback));

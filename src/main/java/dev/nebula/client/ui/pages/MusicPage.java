@@ -216,7 +216,7 @@ public final class MusicPage {
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 25;
-        ui.paragraph("These controls persist now. Source-specific 2D / 3D animation rendering is still being ported; no fake renderer is enabled.",
+        ui.paragraph("Nebula HUD styles now use source-synced word timing. Exact source renderer parity and true world-space 3D remain in porting.",
                 x + 2, cy, w - 4, Ui.DIM);
     }
 
