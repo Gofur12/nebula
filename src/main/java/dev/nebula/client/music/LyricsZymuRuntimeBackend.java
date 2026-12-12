@@ -193,6 +193,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             Object wordValue = field(sourceLine, "words");
             List<String> words = new ArrayList<>();
             List<Long> wordTimes = new ArrayList<>();
+            List<Long> wordEnds = new ArrayList<>();
             if (wordValue instanceof Iterable<?> sourceWords) {
                 for (Object word : sourceWords) {
                     if (word == null) {
@@ -200,16 +201,20 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
                     }
                     words.add(stringField(word, "text"));
                     wordTimes.add(numberField(word, "start", startMs));
+                    wordEnds.add(numberField(word, "end", -1L));
                 }
             }
             long[] starts = null;
+            long[] ends = null;
             if (!wordTimes.isEmpty()) {
                 starts = new long[wordTimes.size()];
+                ends = new long[wordEnds.size()];
                 for (int i = 0; i < starts.length; i++) {
                     starts[i] = wordTimes.get(i);
+                    ends[i] = wordEnds.get(i);
                 }
             }
-            result.add(new NowPlaying.Line(startMs, endMs, text, words.toArray(String[]::new), starts));
+            result.add(new NowPlaying.Line(startMs, endMs, text, words.toArray(String[]::new), starts, ends));
         }
         return List.copyOf(result);
     }
