@@ -514,7 +514,7 @@ public final class MusicPage {
                 int trackShown = Math.min(6, selectedPlaylist.tracks().size());
                 int removeW = Math.max(38, Math.min(48, w / 5));
                 for (int i = 0; i < trackShown; i++) {
-                    var track = selectedPlaylist.tracks().get(i);
+                    var playlistTrack = selectedPlaylist.tracks().get(i);
                     ui.card(x, cy, w, 27, 7, false);
                     ui.text(ui.fit(track.title(), Math.max(35, w - removeW - 22)),
                             x + 7, cy + 4, Ui.TEXT);
