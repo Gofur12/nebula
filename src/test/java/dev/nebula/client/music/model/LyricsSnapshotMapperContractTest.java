@@ -44,6 +44,20 @@ public final class LyricsSnapshotMapperContractTest {
         check(exactEnds.get(0).endMs() == 640L, "copies exact source line end");
         check(exactEnds.get(0).timeMs() == 100L, "keeps source line start with exact end");
 
+        List<NowPlaying.Line> exactWordEnds = LyricsSnapshotMapper.copyOf(
+                List.of(new Line(100L, "timed words", List.of(
+                        new Word("timed", 100L, 330L), new Word("words", 340L, 620L)))),
+                line -> line.start, line -> 700L, line -> line.text, line -> line.words,
+                word -> word.start, word -> word.end, word -> word.text);
+        check(exactWordEnds.get(0).wordTimes()[1] == 340L, "copies exact word starts");
+        check(exactWordEnds.get(0).wordEnds()[0] == 330L
+                        && exactWordEnds.get(0).wordEnds()[1] == 620L,
+                "copies exact word ends");
+        long[] escapedEnds = exactWordEnds.get(0).wordEnds();
+        escapedEnds[0] = 99_999L;
+        check(exactWordEnds.get(0).wordEnds()[0] == 330L,
+                "word-end arrays are defensive copies");
+
         List<NowPlaying.Line> timedSnapshot = LyricsSnapshotMapper.copyOf(
                 List.of(new Line(100L, "timed", List.of(new Word("timed", 100L)))),
                 line -> line.start,
@@ -122,10 +136,16 @@ public final class LyricsSnapshotMapperContractTest {
     private static final class Word {
         private final String text;
         private long start;
+        private final long end;
 
         private Word(String text, long start) {
+            this(text, start, -1L);
+        }
+
+        private Word(String text, long start, long end) {
             this.text = text;
             this.start = start;
+            this.end = end;
         }
     }
 }
