@@ -1,0 +1,54 @@
+package dev.nebula.client.music.model;
+
+import java.util.List;
+
+/** Contract checks for copying Lyrics Zymu playback into Nebula's immutable snapshot. */
+public final class LyricsZymuSnapshotAdapterContractTest {
+    private LyricsZymuSnapshotAdapterContractTest() {}
+
+    public static void main(String[] args) {
+        LyricsZymuSnapshotAdapter<SourceTrack, SourceLine, SourceWord> adapter =
+                new LyricsZymuSnapshotAdapter<>(new LyricsZymuSnapshotAdapter.Access<>() {
+                    public String trackId(SourceTrack t) { return t.id; }
+                    public String title(SourceTrack t) { return t.title; }
+                    public String artist(SourceTrack t) { return t.artist; }
+                    public long durationMs(SourceTrack t) { return t.duration; }
+                    public long lineStartMs(SourceLine l) { return l.start; }
+                    public String lineText(SourceLine l) { return l.text; }
+                    public Iterable<? extends SourceWord> words(SourceLine l) { return l.words; }
+                    public long wordStartMs(SourceWord w) { return w.start; }
+                    public String wordText(SourceWord w) { return w.text; }
+                });
+
+        check(adapter.copy(null, List.of(), 0L, 1L, false,
+                NowPlaying.LyricsState.NONE) == NowPlaying.EMPTY, "null track clears snapshot");
+
+        SourceTrack track = new SourceTrack("artist\u0000song", "Song", "Artist", 120_000L);
+        SourceLine line = new SourceLine(4_000L, "hello world", List.of(
+                new SourceWord("hello", 4_000L), new SourceWord("world", 4_500L)));
+        NowPlaying snapshot = adapter.copy(track, List.of(line), 4_250L, 10_000L,
+                true, NowPlaying.LyricsState.SYNCED);
+
+        check("Song".equals(snapshot.title), "track title copied");
+        check("Artist".equals(snapshot.artist), "artist copied");
+        check(snapshot.progressMs == 4_250L, "already-adjusted playback position copied");
+        check(snapshot.playing, "playing state copied");
+        check(snapshot.lines.size() == 1, "lyric line copied");
+        check(snapshot.lines.get(0).wordTimes()[1] == 4_500L, "word timing copied");
+        check(snapshot.lyricsState == NowPlaying.LyricsState.SYNCED, "lyrics state copied");
+        check(snapshot.progressNow(0) >= 4_250L, "monotonic display progress supported");
+
+        long[] escaped = snapshot.lines.get(0).wordTimes();
+        escaped[1] = 99_999L;
+        check(snapshot.lines.get(0).wordTimes()[1] == 4_500L, "published word times are defensive copies");
+        System.out.println("Lyrics Zymu snapshot adapter contract checks passed.");
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+
+    private record SourceTrack(String id, String title, String artist, long duration) {}
+    private record SourceLine(long start, String text, List<SourceWord> words) {}
+    private record SourceWord(String text, long start) {}
+}
