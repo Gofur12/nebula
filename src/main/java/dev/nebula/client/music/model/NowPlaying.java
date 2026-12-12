@@ -112,7 +112,11 @@ public final class NowPlaying {
         if (index < 0 || index >= this.lines.size()) {
             return 0L;
         }
-        long start = this.lines.get(index).timeMs();
+        Line line = this.lines.get(index);
+        if (line.endMs() > line.timeMs()) {
+            return line.endMs();
+        }
+        long start = line.timeMs();
         long next = index + 1 < this.lines.size()
                 ? this.lines.get(index + 1).timeMs()
                 : start + 5_000L;
@@ -146,7 +150,7 @@ public final class NowPlaying {
      * Immutable lyric-line snapshot. Array inputs and outputs are copied so
      * source-owned timing buffers cannot mutate an already published snapshot.
      */
-    public record Line(long timeMs, String text, String[] words, long[] wordTimes) {
+    public record Line(long timeMs, long endMs, String text, String[] words, long[] wordTimes) {
         public Line {
             text = text == null ? "" : text;
             words = words == null ? new String[0] : words.clone();
@@ -157,7 +161,11 @@ public final class NowPlaying {
         }
 
         public Line(long timeMs, String text, String[] words) {
-            this(timeMs, text, words, null);
+            this(timeMs, -1L, text, words, null);
+        }
+
+        public Line(long timeMs, String text, String[] words, long[] wordTimes) {
+            this(timeMs, -1L, text, words, wordTimes);
         }
 
         @Override
