@@ -41,6 +41,9 @@ public final class NebulaClient implements ClientModInitializer {
             new dev.nebula.client.music.CatalogSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuCatalogBackend LYRICS_ZYMU_CATALOG;
     private static dev.nebula.client.music.LyricsZymuCatalogBackend LYRICS_ZYMU_LOCAL_CATALOG;
+    private static final dev.nebula.client.music.CatalogSnapshotStore SPOTIFY_CATALOG =
+            new dev.nebula.client.music.CatalogSnapshotStore();
+    private static dev.nebula.client.music.LyricsZymuSpotifyBackend LYRICS_ZYMU_SPOTIFY;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
@@ -85,6 +88,42 @@ public final class NebulaClient implements ClientModInitializer {
 
     public static boolean hasLocalMusicCatalogBackend() {
         return LYRICS_ZYMU_LOCAL_CATALOG != null;
+    }
+
+    public static boolean hasLyricsZymuSpotifyBackend() {
+        return LYRICS_ZYMU_SPOTIFY != null;
+    }
+
+    public static boolean spotifyConnected() {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.connected();
+    }
+
+    public static String spotifyClientId() {
+        return LYRICS_ZYMU_SPOTIFY == null ? "" : LYRICS_ZYMU_SPOTIFY.clientId();
+    }
+
+    public static String spotifyState() {
+        return LYRICS_ZYMU_SPOTIFY == null ? "unavailable" : LYRICS_ZYMU_SPOTIFY.state();
+    }
+
+    public static String spotifyMessage() {
+        return LYRICS_ZYMU_SPOTIFY == null ? "" : LYRICS_ZYMU_SPOTIFY.message();
+    }
+
+    public static boolean spotifyConnect(String clientId) {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.connect(clientId);
+    }
+
+    public static void searchSpotify(String query) {
+        if (LYRICS_ZYMU_SPOTIFY != null) LYRICS_ZYMU_SPOTIFY.search(query);
+    }
+
+    public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot spotifyCatalog() {
+        return SPOTIFY_CATALOG.current();
+    }
+
+    public static boolean playSpotifyResult(int index) {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.play(index);
     }
 
     public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot localMusicCatalog() {
@@ -216,10 +255,13 @@ public final class NebulaClient implements ClientModInitializer {
             LYRICS_ZYMU_COLLECTIONS = null;
             if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.close();
             if (LYRICS_ZYMU_LOCAL_CATALOG != null) LYRICS_ZYMU_LOCAL_CATALOG.close();
+            if (LYRICS_ZYMU_SPOTIFY != null) LYRICS_ZYMU_SPOTIFY.close();
             LYRICS_ZYMU_CATALOG = null;
             LYRICS_ZYMU_LOCAL_CATALOG = null;
+            LYRICS_ZYMU_SPOTIFY = null;
             MUSIC_CATALOG.clear();
             LOCAL_MUSIC_CATALOG.clear();
+            SPOTIFY_CATALOG.clear();
             MUSIC_SNAPSHOT.clear();
             MUSIC_ARTWORK.clear();
             MUSIC_COLLECTIONS.clear();
@@ -246,6 +288,8 @@ public final class NebulaClient implements ClientModInitializer {
                         loader, dispatcher, MUSIC_CATALOG);
                 LYRICS_ZYMU_LOCAL_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createLocalIfPresent(
                         loader, dispatcher, LOCAL_MUSIC_CATALOG);
+                LYRICS_ZYMU_SPOTIFY = dev.nebula.client.music.LyricsZymuSpotifyBackend.createIfPresent(
+                        loader, dispatcher, SPOTIFY_CATALOG);
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());

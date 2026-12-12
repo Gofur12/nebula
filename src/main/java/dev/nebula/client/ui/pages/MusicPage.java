@@ -271,14 +271,69 @@ public final class MusicPage {
     }
 
     private static void spotify(Ui ui, int x, int y, int w, boolean runtimeConfigured) {
-        statusCard(ui, x, y, w, "SPOTIFY", "Account and playback",
-                runtimeConfigured ? "Backend installed; Spotify account state is supplied by its adapter." : "OAuth adapters exist; install a provider backend to expose account state.");
+        boolean sourceReady = dev.nebula.client.NebulaClient.hasLyricsZymuSpotifyBackend();
+        boolean connected = dev.nebula.client.NebulaClient.spotifyConnected();
+        statusCard(ui, x, y, w, "SPOTIFY", "Account and catalog",
+                sourceReady ? connected ? "Connected to the source-owned Spotify session."
+                        : "Source bridge ready · Spotify login required."
+                        : "LyricsZymu Spotify runtime is not loaded in this JAR.");
         int cy = y + 75;
-        cy = ui.section("Integration", x, cy, w);
-        cy = row(ui, x, cy, w, "OAuth / credential vault", "Adapter foundation ready");
-        cy = row(ui, x, cy, w, "Catalog / devices", "Mapper ready · source not connected");
-        cy = row(ui, x, cy, w, "Playback state", "Pending source adapter");
-        ui.paragraph("Spotify client ID and Android context must be supplied by the host. No fake login state is shown.",
+        if (!sourceReady) {
+            cy = row(ui, x, cy, w, "Runtime", "Waiting for SpotifyWeb source classes");
+            ui.paragraph("Nebula will reuse LyricsZymu's OAuth session and Spotify API. No second token store or player is created.",
+                    x + 2, cy + 4, w - 4, Ui.DIM);
+            return;
+        }
+
+        if (!connected) {
+            cy = ui.section("Connect account", x, cy, w);
+            StringBuilder clientId = ui.textField("music:spotify:client-id", x, cy,
+                    Math.max(45, w - 78), 25, "Spotify application Client ID");
+            if (ui.button("music:spotify:connect", x + w - 72, cy, 72, 25, "Connect", true)) {
+                dev.nebula.client.NebulaClient.spotifyConnect(clientId.toString());
+            }
+            cy += 31;
+            String state = dev.nebula.client.NebulaClient.spotifyState();
+            String message = dev.nebula.client.NebulaClient.spotifyMessage();
+            cy = row(ui, x, cy, w, "Login state", state);
+            if (!message.isBlank()) {
+                ui.paragraph(ui.fit(message, w - 8), x + 2, cy + 3, w - 4, Ui.DIM);
+            } else {
+                ui.paragraph("Client ID is saved by LyricsZymu. The browser authorization returns to its existing callback listener.",
+                        x + 2, cy + 3, w - 4, Ui.DIM);
+            }
+            return;
+        }
+
+        cy = ui.section("Spotify search", x, cy, w);
+        StringBuilder query = ui.textField("music:spotify:query", x, cy,
+                Math.max(45, w - 72), 25, "Search tracks and playlists…");
+        if (ui.button("music:spotify:search", x + w - 66, cy, 66, 25, "Search", true)) {
+            dev.nebula.client.NebulaClient.searchSpotify(query.toString());
+        }
+        cy += 31;
+        var catalog = dev.nebula.client.NebulaClient.spotifyCatalog();
+        cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
+        int shown = Math.min(7, catalog.items().size());
+        for (int i = 0; i < shown; i++) {
+            var item = catalog.items().get(i);
+            int actionW = Math.max(38, Math.min(54, w / 5));
+            ui.card(x, cy, w, 28, 7, false);
+            ui.text(ui.fit(item.title(), Math.max(35, w - actionW - 20)),
+                    x + 7, cy + 4, Ui.TEXT);
+            ui.text(ui.fit(item.subtitle() + " · " + item.type().name().toLowerCase(java.util.Locale.ROOT),
+                    Math.max(35, w - actionW - 20)), x + 7, cy + 16, Ui.DIM);
+            if (ui.button("music:spotify:play:" + i, x + w - actionW - 4, cy + 3,
+                    actionW, 22, item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK
+                            ? "Play" : "Open", false)) {
+                dev.nebula.client.NebulaClient.playSpotifyResult(i);
+            }
+            cy += 32;
+        }
+        if (catalog.items().isEmpty()) {
+            cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading Spotify catalog…" : "Search to load results");
+        }
+        ui.paragraph("Search and playback are forwarded to LyricsZymu's existing SpotifyWeb session.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
