@@ -1051,3 +1051,27 @@ tasks.register('artworkSnapshotStoreContractTest', JavaExec) {
 tasks.named('check') {
     dependsOn tasks.named('artworkSnapshotStoreContractTest')
 }
+
+
+// Portable Lyrics style preference validation contract.
+tasks.register('compileLyricsStyleSettingsContract', JavaCompile) {
+    group = 'verification'
+    source = files(
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsStyleSettings.java',
+            'src/test/java/dev/nebula/client/music/lyrics/LyricsStyleSettingsContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsStyleSettingsContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsStyleSettingsContractTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('compileLyricsStyleSettingsContract')
+    classpath = files(tasks.named('compileLyricsStyleSettingsContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.lyrics.LyricsStyleSettingsContractTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('lyricsStyleSettingsContractTest')
+}
