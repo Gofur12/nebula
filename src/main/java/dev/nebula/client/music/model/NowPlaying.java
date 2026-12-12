@@ -13,6 +13,8 @@ public final class NowPlaying {
     public final String trackId;
     public final String title;
     public final String artist;
+    public final String album;
+    public final String sourceApp;
     public final long durationMs;
     public final boolean playing;
     public final long progressMs;
@@ -36,9 +38,27 @@ public final class NowPlaying {
             List<Line> lines,
             LyricsState lyricsState
     ) {
+        this(trackId, title, artist, "", "", durationMs, playing, progressMs, fetchedAt, lines, lyricsState);
+    }
+
+    public NowPlaying(
+            String trackId,
+            String title,
+            String artist,
+            String album,
+            String sourceApp,
+            long durationMs,
+            boolean playing,
+            long progressMs,
+            long fetchedAt,
+            List<Line> lines,
+            LyricsState lyricsState
+    ) {
         this.trackId = trackId;
         this.title = title == null ? "" : title;
         this.artist = artist == null ? "" : artist;
+        this.album = album == null ? "" : album;
+        this.sourceApp = sourceApp == null ? "" : sourceApp;
         this.durationMs = durationMs;
         this.playing = playing;
         this.progressMs = progressMs;
@@ -53,7 +73,7 @@ public final class NowPlaying {
 
     public NowPlaying withLyrics(List<Line> newLines, LyricsState newState) {
         return new NowPlaying(
-                this.trackId, this.title, this.artist, this.durationMs,
+                this.trackId, this.title, this.artist, this.album, this.sourceApp, this.durationMs,
                 this.playing, this.progressMs, this.fetchedAt, newLines, newState
         );
     }
