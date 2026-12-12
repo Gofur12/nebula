@@ -29,6 +29,7 @@ public final class NebulaClient implements ClientModInitializer {
             new dev.nebula.client.music.MusicRuntimeBootstrap();
     private static final dev.nebula.client.music.MusicSnapshotStore MUSIC_SNAPSHOT =
             new dev.nebula.client.music.MusicSnapshotStore();
+    private static dev.nebula.client.music.LyricsZymuRuntimeBackend LYRICS_ZYMU_BACKEND;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
@@ -52,12 +53,29 @@ public final class NebulaClient implements ClientModInitializer {
     public static boolean isMusicRuntimeActive() {
         return MUSIC_RUNTIME.isActive();
     }
+
+    public static boolean musicPlayPause() {
+        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.playPause();
+    }
+
+    public static boolean musicNext() {
+        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.next();
+    }
+
+    public static boolean musicPrevious() {
+        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.previous();
+    }
+
+    public static boolean musicSeek(long positionMs) {
+        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.seek(positionMs);
+    }
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
         dev.nebula.client.music.LyricsZymuRuntimeBackend lyricsZymuBackend =
                 dev.nebula.client.music.LyricsZymuRuntimeBackend.createIfPresent();
         if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
+            LYRICS_ZYMU_BACKEND = lyricsZymuBackend;
             LOGGER.info("LyricsZymu MediaManager bridge detected; using its existing playback runtime");
         }
         MUSIC_RUNTIME.initialize();
@@ -75,6 +93,7 @@ public final class NebulaClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MUSIC_RUNTIME.shutdown();
+            LYRICS_ZYMU_BACKEND = null;
             MUSIC_SNAPSHOT.clear();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
