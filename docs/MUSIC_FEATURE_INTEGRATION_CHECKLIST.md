@@ -73,3 +73,12 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - Added Java 21 contract harnesses for worker-thread deferral, client-thread-only source reads, order/state preservation, and immutable publication; both are wired into Gradle `check`.
 - These bridges are now reusable host-side seams, but they do not invoke `NativeAudioPlayer` or `PlaylistManager`; source model adaptation and actual lifecycle registration remain outstanding.
 - Playlist durability remains blocked by the source manager's lack of an awaitable persistence flush/close API. No second queue, audio thread, playlist store, or source feature implementation was introduced. Live-connected count remains 0/8.
+
+
+## Lyrics Zymu source metadata adapter batch
+
+- Added generic `LyricsZymuTrackMapper` for mapping source track identity, platform, title, artist, duration, artwork, external/provider URI, and preview state into `CatalogItem`.
+- Its accessor contract intentionally has no stream URL or local filesystem path accessors, so catalog/queue/playlist snapshots cannot accidentally copy those playback internals.
+- Added `LyricsZymuPlaylistMapper` to preserve playlist identity, display name, creation time, and ordered track metadata in `PlaylistSnapshot`.
+- Added isolated Java 21 contract harnesses for both mappers and wired them into Gradle `check`.
+- These adapters are source-neutral and do not import Lyrics Zymu classes. Actual typed binding and lifecycle invocation remain blocked on the source binary/remapping and runtime dependency boundary; this does not change the 0/8 live-connected count.
