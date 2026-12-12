@@ -28,7 +28,10 @@ public final class MusicPage {
         ui.card(px, cy, pw, 42, 9, true);
         ui.text("NEBULA MUSIC", px + 10, cy + 8, Ui.TEXT);
         ui.text("LyricsZymu integration", px + 10, cy + 23, Ui.DIM);
-        ui.chip("Nebula UI", px + pw - ui.tw("Nebula UI") - 20, cy + 12, true);
+        boolean runtimeActive = dev.nebula.client.NebulaClient.isMusicRuntimeActive();
+        boolean runtimeConfigured = dev.nebula.client.NebulaClient.isMusicRuntimeConfigured();
+        String runtimeLabel = runtimeActive ? "Connected" : runtimeConfigured ? "Starting" : "Not connected";
+        ui.chip(runtimeLabel, px + pw - ui.tw(runtimeLabel) - 20, cy + 12, runtimeActive);
         cy += 49;
 
         cy = ui.section("Music features", px, cy, pw);
@@ -66,7 +69,7 @@ public final class MusicPage {
 
     private static void lyrics(Ui ui, int x, int y, int w) {
         statusCard(ui, x, y, w, "LYRICS", "Synchronized lyrics",
-                "The source lyric clock and line/word events still need their live adapter.");
+                runtimeActive ? "Music backend active; lyric event binding remains separate." : "Connect a music backend before live lyric events can appear.");
         int cy = y + 75;
         cy = ui.section("Lyrics data", x, cy, w);
         cy = row(ui, x, cy, w, "Current track", "Waiting for player connection");
@@ -91,7 +94,7 @@ public final class MusicPage {
 
     private static void youtube(Ui ui, int x, int y, int w) {
         statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Catalog and playback",
-                "Search and catalog callbacks have not yet been connected to the source hub.");
+                runtimeActive ? "Backend active; provider catalog callbacks still need wiring." : "Connect a music backend before catalog search is available.");
         int cy = y + 75;
         cy = ui.section("Integration", x, cy, w);
         cy = row(ui, x, cy, w, "Search", "Pending source adapter");
@@ -103,7 +106,7 @@ public final class MusicPage {
 
     private static void spotify(Ui ui, int x, int y, int w) {
         statusCard(ui, x, y, w, "SPOTIFY", "Account and playback",
-                "Nebula has the Android OAuth and encrypted credential adapters; account UI is not wired.");
+                runtimeConfigured ? "Backend installed; Spotify account state is supplied by its adapter." : "OAuth adapters exist; install a provider backend to expose account state.");
         int cy = y + 75;
         cy = ui.section("Integration", x, cy, w);
         cy = row(ui, x, cy, w, "OAuth / credential vault", "Adapter foundation ready");
@@ -115,7 +118,7 @@ public final class MusicPage {
 
     private static void player(Ui ui, int x, int y, int w) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
-                "Player controls remain disabled until the source audio lifecycle is safely attached.");
+                runtimeActive ? "Backend active; playback controls await the source player adapter." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
         cy = ui.section("Player sections", x, cy, w);
         cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
