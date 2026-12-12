@@ -82,3 +82,11 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - Added `LyricsZymuPlaylistMapper` to preserve playlist identity, display name, creation time, and ordered track metadata in `PlaylistSnapshot`.
 - Added isolated Java 21 contract harnesses for both mappers and wired them into Gradle `check`.
 - These adapters are source-neutral and do not import Lyrics Zymu classes. Actual typed binding and lifecycle invocation remain blocked on the source binary/remapping and runtime dependency boundary; this does not change the 0/8 live-connected count.
+
+
+## Lyrics Zymu now-playing clock adapter batch
+
+- Added `LyricsZymuNowPlayingMapper` to copy source track title, artist, album, duration, and source update timestamp into Nebula's `Track` snapshot.
+- The adjusted and raw playback clocks are sampled by the host and passed separately with one monotonic sample timestamp. The mapper does not calculate or add lyric offsets; the source-adjusted clock is copied exactly.
+- Added contract coverage for metadata normalization, independent adjusted/raw clocks, paused playback, unavailable raw clock, duration cap, and null-source rejection. The test is wired into Gradle `check` and has its own CI step.
+- This is still a source-neutral mapper. It does not call `MediaManager.position()` or `positionRaw()`, fetch source metadata, or register a client lifecycle callback. Lyrics remains not-live-connected; total remains 0/8.
