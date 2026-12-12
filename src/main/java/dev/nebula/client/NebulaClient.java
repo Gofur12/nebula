@@ -73,6 +73,50 @@ public final class NebulaClient implements ClientModInitializer {
         return MUSIC_COLLECTIONS.current();
     }
 
+    public static boolean musicQueuePlay(int index) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.playQueueIndex(index);
+    }
+
+    public static boolean musicQueueRemove(int index) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.removeQueueIndex(index);
+    }
+
+    public static boolean musicQueueClear() {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.clearQueue();
+    }
+
+    public static boolean musicQueueCycleRepeat() {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.cycleRepeatMode();
+    }
+
+    public static boolean musicQueueToggleShuffle() {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.toggleShuffle();
+    }
+
+    public static boolean musicPlaylistSelect(String id) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.selectPlaylist(id);
+    }
+
+    public static boolean musicPlaylistPlay(String id) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.playPlaylist(id);
+    }
+
+    public static boolean musicPlaylistCreate(String name) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.createPlaylist(name);
+    }
+
+    public static boolean musicPlaylistDelete(String id) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.deletePlaylist(id);
+    }
+
+    public static boolean musicPlaylistAddCurrent(String id) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.addCurrentTrackToPlaylist(id);
+    }
+
+    public static boolean musicPlaylistRemoveTrack(String id, int index) {
+        return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.removePlaylistTrack(id, index);
+    }
+
     public static boolean isMusicRuntimeConfigured() {
         return MUSIC_RUNTIME.isConfigured();
     }

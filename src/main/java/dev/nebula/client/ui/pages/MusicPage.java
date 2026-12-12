@@ -294,29 +294,79 @@ public final class MusicPage {
         var queue = collections.queue();
         cy = row(ui, x, cy, w, "Queue", queue.tracks().size() + " tracks · repeat "
                 + queue.repeatMode() + " · shuffle " + (queue.shuffle() ? "on" : "off"));
+        int actionGap = 4;
+        int actionW = Math.max(28, (w - actionGap * 3) / 4);
+        if (ui.button("music:queue:repeat", x, cy, actionW, 22, "Repeat", false)) {
+            dev.nebula.client.NebulaClient.musicQueueCycleRepeat();
+        }
+        if (ui.button("music:queue:shuffle", x + actionW + actionGap, cy, actionW, 22, "Shuffle", queue.shuffle())) {
+            dev.nebula.client.NebulaClient.musicQueueToggleShuffle();
+        }
+        if (ui.button("music:queue:add-current", x + (actionW + actionGap) * 2, cy, actionW, 22, "Save", false)) {
+            dev.nebula.client.NebulaClient.musicPlaylistAddCurrent(collections.selectedPlaylistId());
+        }
+        if (ui.button("music:queue:clear", x + (actionW + actionGap) * 3, cy, actionW, 22, "Clear", false)) {
+            dev.nebula.client.NebulaClient.musicQueueClear();
+        }
+        cy += 27;
         if (!queue.tracks().isEmpty()) {
             cy = ui.section("Current queue", x, cy + 2, w);
-            int shown = Math.min(4, queue.tracks().size());
+            int shown = Math.min(6, queue.tracks().size());
+            int rowActionW = Math.max(28, Math.min(42, (w - 90) / 2));
             for (int i = 0; i < shown; i++) {
                 var item = queue.tracks().get(i);
                 String marker = i == queue.currentIndex() ? "▶ " : "  ";
-                cy = row(ui, x, cy, w, marker + item.title(),
-                        ui.fit(item.subtitle(), Math.max(45, w - 112)));
+                ui.card(x, cy, w, 25, 7, false);
+                ui.text(ui.fit(marker + item.title(), Math.max(35, w - rowActionW * 2 - 24)),
+                        x + 7, cy + 7, Ui.TEXT);
+                if (ui.button("music:queue:play:" + i, x + w - rowActionW * 2 - 4, cy + 2,
+                        rowActionW, 21, "Play", i == queue.currentIndex())) {
+                    dev.nebula.client.NebulaClient.musicQueuePlay(i);
+                }
+                if (ui.button("music:queue:remove:" + i, x + w - rowActionW - 2, cy + 2,
+                        rowActionW, 21, "Remove", false)) {
+                    dev.nebula.client.NebulaClient.musicQueueRemove(i);
+                }
+                cy += 29;
             }
             if (queue.tracks().size() > shown) {
                 cy = row(ui, x, cy, w, "More tracks", (queue.tracks().size() - shown) + " hidden");
             }
         }
         cy = ui.section("Playlists", x, cy + 2, w);
+        int playlistActionW = Math.max(30, Math.min(48, (w - 12) / 3));
+        if (ui.button("music:playlist:create", x, cy, playlistActionW, 22, "New", false)) {
+            dev.nebula.client.NebulaClient.musicPlaylistCreate("Nebula Playlist");
+        }
+        if (ui.button("music:playlist:save-current", x + playlistActionW + 4, cy, playlistActionW, 22,
+                "Add current", false)) {
+            dev.nebula.client.NebulaClient.musicPlaylistAddCurrent(collections.selectedPlaylistId());
+        }
+        if (ui.button("music:playlist:delete-selected", x + (playlistActionW + 4) * 2, cy, playlistActionW, 22,
+                "Delete", false)) {
+            dev.nebula.client.NebulaClient.musicPlaylistDelete(collections.selectedPlaylistId());
+        }
+        cy += 27;
         if (collections.playlists().isEmpty()) {
             cy = row(ui, x, cy, w, "Library", "No saved playlists yet");
         } else {
-            int shown = Math.min(4, collections.playlists().size());
+            int shown = Math.min(5, collections.playlists().size());
             for (int i = 0; i < shown; i++) {
                 var playlist = collections.playlists().get(i);
-                String selected = playlist.id().equals(collections.selectedPlaylistId()) ? " •" : "";
-                cy = row(ui, x, cy, w, playlist.name() + selected,
-                        playlist.tracks().size() + " tracks");
+                boolean selected = playlist.id().equals(collections.selectedPlaylistId());
+                int nameW = Math.max(35, w - playlistActionW * 2 - 18);
+                ui.card(x, cy, w, 25, 7, selected);
+                ui.text(ui.fit(playlist.name() + (selected ? " •" : ""), nameW),
+                        x + 7, cy + 7, Ui.TEXT);
+                if (ui.button("music:playlist:select:" + i, x + w - playlistActionW * 2 - 4,
+                        cy + 2, playlistActionW, 21, "Select", selected)) {
+                    dev.nebula.client.NebulaClient.musicPlaylistSelect(playlist.id());
+                }
+                if (ui.button("music:playlist:play:" + i, x + w - playlistActionW - 2,
+                        cy + 2, playlistActionW, 21, "Play", false)) {
+                    dev.nebula.client.NebulaClient.musicPlaylistPlay(playlist.id());
+                }
+                cy += 29;
             }
             if (collections.playlists().size() > shown) {
                 cy = row(ui, x, cy, w, "More playlists",

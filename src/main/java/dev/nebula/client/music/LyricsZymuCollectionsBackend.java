@@ -26,6 +26,18 @@ public final class LyricsZymuCollectionsBackend {
     private final Method playlistList;
     private final Method selectedPlaylistId;
     private final Method activePlaylistId;
+    private final Method playQueueIndex;
+    private final Method removeQueueIndex;
+    private final Method clearQueue;
+    private final Method cycleRepeatMode;
+    private final Method toggleShuffle;
+    private final Method enqueue;
+    private final Method selectPlaylist;
+    private final Method playPlaylist;
+    private final Method createPlaylist;
+    private final Method deletePlaylist;
+    private final Method addCurrentTrack;
+    private final Method removePlaylistTrack;
     private int tickCounter;
 
     private LyricsZymuCollectionsBackend(ClassLoader loader) throws ReflectiveOperationException {
@@ -40,6 +52,19 @@ public final class LyricsZymuCollectionsBackend {
         this.playlistList = playlistType.getMethod("playlists");
         this.selectedPlaylistId = playlistType.getMethod("selectedPlaylistId");
         this.activePlaylistId = playlistType.getMethod("activePlaylistId");
+        this.playQueueIndex = playerType.getMethod("playQueueIndex", int.class);
+        this.removeQueueIndex = playerType.getMethod("removeQueueIndex", int.class);
+        this.clearQueue = playerType.getMethod("clearQueue");
+        this.cycleRepeatMode = playerType.getMethod("cycleRepeatMode");
+        this.toggleShuffle = playerType.getMethod("toggleShuffle");
+        Class<?> nativeTrackType = Class.forName("Dev.lyricszymu.media.NativeAudioPlayer$NativeTrack", false, loader);
+        this.enqueue = playerType.getMethod("enqueue", nativeTrackType);
+        this.selectPlaylist = playlistType.getMethod("selectPlaylist", String.class);
+        this.playPlaylist = playlistType.getMethod("playPlaylist", String.class, int.class);
+        this.createPlaylist = playlistType.getMethod("createPlaylist", String.class);
+        this.deletePlaylist = playlistType.getMethod("deletePlaylist", String.class);
+        this.addCurrentTrack = playlistType.getMethod("addCurrentTrack", String.class);
+        this.removePlaylistTrack = playlistType.getMethod("removeTrack", String.class, int.class);
     }
 
     public static LyricsZymuCollectionsBackend createIfPresent(ClassLoader loader) {
@@ -85,6 +110,86 @@ public final class LyricsZymuCollectionsBackend {
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu collection snapshot update failed", failure);
         }
+    }
+
+    /** Start an existing queue entry through LyricsZymu's player. */
+    public boolean playQueueIndex(int index) {
+        return invoke(playQueueIndex, player, index);
+    }
+
+    public boolean removeQueueIndex(int index) {
+        return invoke(removeQueueIndex, player, index);
+    }
+
+    public boolean clearQueue() {
+        return invoke(clearQueue, player);
+    }
+
+    public boolean cycleRepeatMode() {
+        return invoke(cycleRepeatMode, player);
+    }
+
+    public boolean toggleShuffle() {
+        return invoke(toggleShuffle, player);
+    }
+
+    /** Append an existing source queue item; never constructs a second track/player. */
+    public boolean enqueue(int index) {
+        try {
+            Object raw = queue.invoke(player);
+            if (!(raw instanceof List<?> items) || index < 0 || index >= items.size()) return false;
+            Object track = items.get(index);
+            if (track == null) return false;
+            enqueue.invoke(player, track);
+            tickCounter = 9;
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure("enqueue", failure);
+            return false;
+        }
+    }
+
+    public boolean selectPlaylist(String id) {
+        return invoke(selectPlaylist, playlists, safe(id));
+    }
+
+    public boolean playPlaylist(String id) {
+        return invoke(playPlaylist, playlists, safe(id), 0);
+    }
+
+    public boolean createPlaylist(String name) {
+        return invoke(createPlaylist, playlists, safe(name));
+    }
+
+    public boolean deletePlaylist(String id) {
+        return invoke(deletePlaylist, playlists, safe(id));
+    }
+
+    public boolean addCurrentTrackToPlaylist(String id) {
+        return invoke(addCurrentTrack, playlists, safe(id));
+    }
+
+    public boolean removePlaylistTrack(String id, int index) {
+        return invoke(removePlaylistTrack, playlists, safe(id), index);
+    }
+
+    private boolean invoke(Method method, Object target, Object... args) {
+        try {
+            method.invoke(target, args);
+            tickCounter = 9;
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure(method.getName(), failure);
+            return false;
+        }
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static void logActionFailure(String action, Throwable failure) {
+        NebulaClient.LOGGER.debug("LyricsZymu collection action failed: " + action, failure);
     }
 
     private static List<CatalogItem> mapTracks(Object source) throws ReflectiveOperationException {
