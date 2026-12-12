@@ -939,6 +939,28 @@ tasks.register('musicSnapshotStoreContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.MusicSnapshotStoreContractTest'
 }
 
+// Exact source word-end timing contract for karaoke interpolation.
+tasks.register('compileLyricTimingContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the portable exact word-end timing contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/NowPlaying.java',
+            'src/main/java/dev/nebula/client/music/model/LyricTiming.java',
+            'src/test/java/dev/nebula/client/music/model/LyricTimingContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricTimingContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricTimingContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks exact word-end timing and legacy interpolation fallback.'
+    dependsOn tasks.named('compileLyricTimingContract')
+    classpath = files(tasks.named('compileLyricTimingContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.model.LyricTimingContractTest'
+}
+
 tasks.named('check') {
     dependsOn tasks.named('lyricTimingContractTest')
     dependsOn tasks.named('lyricsZymuSnapshotBridgeContractTest')
