@@ -502,6 +502,36 @@ public final class MusicPage {
                         (collections.playlists().size() - shown) + " hidden");
             }
         }
+
+        var selectedPlaylist = collections.playlists().stream()
+                .filter(playlist -> playlist.id().equals(collections.selectedPlaylistId()))
+                .findFirst().orElse(null);
+        if (selectedPlaylist != null) {
+            cy = ui.section("Tracks · " + selectedPlaylist.name(), x, cy + 2, w);
+            if (selectedPlaylist.tracks().isEmpty()) {
+                cy = row(ui, x, cy, w, "Playlist", "No tracks saved yet");
+            } else {
+                int trackShown = Math.min(6, selectedPlaylist.tracks().size());
+                int removeW = Math.max(38, Math.min(48, w / 5));
+                for (int i = 0; i < trackShown; i++) {
+                    var track = selectedPlaylist.tracks().get(i);
+                    ui.card(x, cy, w, 27, 7, false);
+                    ui.text(ui.fit(track.title(), Math.max(35, w - removeW - 22)),
+                            x + 7, cy + 4, Ui.TEXT);
+                    ui.text(ui.fit(track.subtitle(), Math.max(35, w - removeW - 22)),
+                            x + 7, cy + 16, Ui.DIM);
+                    if (ui.button("music:playlist:remove:" + i, x + w - removeW - 4,
+                            cy + 3, removeW, 21, "Remove", false)) {
+                        dev.nebula.client.NebulaClient.musicPlaylistRemoveTrack(selectedPlaylist.id(), i);
+                    }
+                    cy += 31;
+                }
+                if (selectedPlaylist.tracks().size() > trackShown) {
+                    cy = row(ui, x, cy, w, "More tracks",
+                            (selectedPlaylist.tracks().size() - trackShown) + " hidden");
+                }
+            }
+        }
         ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
