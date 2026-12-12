@@ -97,6 +97,9 @@ jobs:
       - name: Run isolated HTTP transport contract tests
         run: ./gradlew --no-daemon httpTransportContractTest --stacktrace
 
+      - name: Run music artwork snapshot contract tests
+        run: ./gradlew --no-daemon artworkSnapshotStoreContractTest --stacktrace
+
       - name: Run Queue snapshot bridge contract tests
         run: ./gradlew --no-daemon queueSnapshotBridgeContractTest --stacktrace
 
