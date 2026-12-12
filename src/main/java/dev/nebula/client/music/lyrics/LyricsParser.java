@@ -1,0 +1,217 @@
+package dev.nebula.client.music.lyrics;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/** Parser for LRC and enhanced-LRC timestamps. It performs no network or game-thread work. */
+public final class LyricsParser {
+    private static final Pattern LINE_TIME = Pattern.compile("\\[(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?]");
+    private static final Pattern WORD_TIME = Pattern.compile("<(\\d{1,3}):(\\d{1,2})(?:[.:](\\d{1,3}))?>");
+    private static final Pattern OFFSET = Pattern.compile("(?i)^\\[offset\\s*:\\s*([+-]?\\d+)\\]$");
+    private static final Pattern YRC_LINE = Pattern.compile("^\\[(\\d+),(\\d+)](.*)$");
+    private static final Pattern YRC_WORD = Pattern.compile("\\((\\d+),(\\d+),\\d+\\)([^()]*)");
+
+    private LyricsParser() {}
+
+    public static LyricsDocument parseLrc(String input, String source, long durationMs) {
+        if (input == null || input.isBlank()) {
+            return new LyricsDocument(List.of(), false, source, durationMs);
+        }
+
+        ArrayList<RawLine> raw = new ArrayList<>();
+        long offsetMs = 0L;
+        for (String row : input.replace("\r", "").split("\n")) {
+            String line = row.trim();
+            if (line.isEmpty()) continue;
+            Matcher offset = OFFSET.matcher(line);
+            if (offset.matches()) {
+                try { offsetMs = Long.parseLong(offset.group(1)); } catch (NumberFormatException ignored) {}
+                continue;
+            }
+
+            Matcher timestamp = LINE_TIME.matcher(line);
+            ArrayList<Long> starts = new ArrayList<>();
+            int contentStart = 0;
+            while (timestamp.find()) {
+                starts.add(parseTimestamp(timestamp.group(1), timestamp.group(2), timestamp.group(3)));
+                contentStart = timestamp.end();
+            }
+            if (starts.isEmpty()) continue;
+
+            String payload = line.substring(contentStart).trim();
+            if (payload.isEmpty()) continue;
+            List<LyricsLine.WordTiming> words = parseWordTimings(payload, offsetMs);
+            String plainText = stripWordTags(payload).trim();
+            if (plainText.isEmpty()) continue;
+            for (long start : starts) {
+                raw.add(new RawLine(Math.max(0L, start + offsetMs), plainText, words));
+            }
+        }
+
+        raw.sort(Comparator.comparingLong(RawLine::startMs));
+        ArrayList<LyricsLine> lines = new ArrayList<>(raw.size());
+        for (int i = 0; i < raw.size(); i++) {
+            RawLine current = raw.get(i);
+            long nextStart = i + 1 < raw.size() ? raw.get(i + 1).startMs : -1L;
+            long fallbackEnd = durationMs > current.startMs
+                    ? Math.min(durationMs, current.startMs + 6000L)
+                    : current.startMs + 5000L;
+            long end = nextStart > current.startMs ? nextStart : fallbackEnd;
+            end = Math.min(end, current.startMs + 9000L);
+            if (!current.words.isEmpty()) {
+                long lastWordEnd = current.words.get(current.words.size() - 1).endMs();
+                end = Math.max(end, lastWordEnd);
+            }
+            lines.add(new LyricsLine(i, current.text, current.startMs, end, current.words));
+        }
+        return new LyricsDocument(lines, !lines.isEmpty(), source, durationMs);
+    }
+
+    /**
+     * Parses NetEase YRC (word-timed) lyrics. YRC timestamps and durations are milliseconds,
+     * unlike the minute/second timestamps used by LRC. The grouping follows LyricsZymu's
+     * original behavior: split at whitespace and CJK glyph boundaries.
+     */
+    public static LyricsDocument parseYrc(String input, String source, long durationMs) {
+        if (input == null || input.isBlank()) {
+            return new LyricsDocument(List.of(), false, source, durationMs);
+        }
+
+        long offsetMs = extractOffsetMs(input);
+        ArrayList<LyricsLine> lines = new ArrayList<>();
+        for (String row : input.replace("\r", "").split("\\n")) {
+            Matcher lineMatcher = YRC_LINE.matcher(row.trim());
+            if (!lineMatcher.matches()) continue;
+
+            long startMs;
+            long lineDurationMs;
+            try {
+                startMs = Math.max(0L, Long.parseLong(lineMatcher.group(1)) - offsetMs);
+                lineDurationMs = Math.max(0L, Long.parseLong(lineMatcher.group(2)));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+
+            Matcher wordMatcher = YRC_WORD.matcher(lineMatcher.group(3));
+            ArrayList<LyricsLine.WordTiming> words = new ArrayList<>();
+            StringBuilder completeText = new StringBuilder();
+            StringBuilder pendingText = new StringBuilder();
+            long pendingStart = -1L;
+            long pendingEnd = -1L;
+            while (wordMatcher.find()) {
+                long wordStart;
+                long wordDuration;
+                try {
+                    wordStart = Math.max(0L, Long.parseLong(wordMatcher.group(1)) - offsetMs);
+                    wordDuration = Math.max(0L, Long.parseLong(wordMatcher.group(2)));
+                } catch (NumberFormatException ignored) {
+                    continue;
+                }
+                String fragment = wordMatcher.group(3);
+                if (pendingStart < 0L) pendingStart = wordStart;
+                pendingText.append(fragment);
+                pendingEnd = Math.max(wordStart, wordStart + wordDuration);
+                completeText.append(fragment);
+
+                if (endsYrcWord(fragment)) {
+                    addYrcWord(words, pendingText, pendingStart, pendingEnd);
+                    pendingStart = -1L;
+                    pendingEnd = -1L;
+                }
+            }
+            addYrcWord(words, pendingText, pendingStart, pendingEnd);
+
+            String text = completeText.toString().trim();
+            if (text.isEmpty() || words.isEmpty() || isYrcCreditLine(text)) continue;
+            long endMs = Math.max(startMs, startMs + lineDurationMs);
+            if (durationMs > 0L) endMs = Math.min(endMs, durationMs);
+            lines.add(new LyricsLine(lines.size(), text, startMs, endMs, words));
+        }
+        return new LyricsDocument(lines, !lines.isEmpty(), source == null ? "NetEase YRC" : source, durationMs);
+    }
+
+    private static long extractOffsetMs(String input) {
+        long offset = 0L;
+        for (String row : input.replace("\r", "").split("\\n")) {
+            Matcher matcher = OFFSET.matcher(row.trim());
+            if (matcher.matches()) {
+                try { offset = Long.parseLong(matcher.group(1)); }
+                catch (NumberFormatException ignored) { }
+            }
+        }
+        return offset;
+    }
+
+    private static boolean endsYrcWord(String fragment) {
+        if (fragment.endsWith(" ")) return true;
+        for (int i = 0; i < fragment.length(); i++) {
+            Character.UnicodeScript script = Character.UnicodeScript.of(fragment.charAt(i));
+            if (script == Character.UnicodeScript.HAN
+                    || script == Character.UnicodeScript.HIRAGANA
+                    || script == Character.UnicodeScript.KATAKANA
+                    || script == Character.UnicodeScript.HANGUL) return true;
+        }
+        return false;
+    }
+
+    private static void addYrcWord(List<LyricsLine.WordTiming> words, StringBuilder text,
+                                   long startMs, long endMs) {
+        String value = text.toString().trim();
+        if (!value.isEmpty() && startMs >= 0L) {
+            words.add(new LyricsLine.WordTiming(value, startMs, Math.max(startMs, endMs)));
+        }
+        text.setLength(0);
+    }
+
+    private static boolean isYrcCreditLine(String text) {
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        if (text.matches(".*[\\u4e00-\\u9fff].*[:：].*")) return true;
+        return lower.matches("\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*");
+    }
+
+    private static List<LyricsLine.WordTiming> parseWordTimings(String payload, long offsetMs) {
+        Matcher matcher = WORD_TIME.matcher(payload);
+        ArrayList<LyricsLine.WordTiming> words = new ArrayList<>();
+        ArrayList<Long> starts = new ArrayList<>();
+        ArrayList<String> tokens = new ArrayList<>();
+        int cursor = 0;
+        while (matcher.find()) {
+            if (!starts.isEmpty()) {
+                tokens.add(payload.substring(cursor, matcher.start()));
+            }
+            starts.add(Math.max(0L, parseTimestamp(matcher.group(1), matcher.group(2), matcher.group(3)) + offsetMs));
+            cursor = matcher.end();
+        }
+        if (starts.isEmpty()) return List.of();
+        tokens.add(payload.substring(cursor));
+        for (int i = 0; i < starts.size(); i++) {
+            String text = tokens.get(i).trim();
+            if (text.isEmpty()) continue;
+            long start = starts.get(i);
+            long end = i + 1 < starts.size() ? starts.get(i + 1) : start + 350L;
+            words.add(new LyricsLine.WordTiming(text, start, Math.max(start, end)));
+        }
+        return List.copyOf(words);
+    }
+
+    private static String stripWordTags(String payload) {
+        return WORD_TIME.matcher(payload).replaceAll("");
+    }
+
+    private static long parseTimestamp(String minutes, String seconds, String fraction) {
+        long min = Long.parseLong(minutes);
+        long sec = Long.parseLong(seconds);
+        long millis = 0L;
+        if (fraction != null && !fraction.isEmpty()) {
+            String normalized = fraction.length() == 1 ? fraction + "00"
+                    : fraction.length() == 2 ? fraction + "0" : fraction.substring(0, 3);
+            millis = Long.parseLong(normalized);
+        }
+        return min * 60_000L + sec * 1_000L + millis;
+    }
+
+    private record RawLine(long startMs, String text, List<LyricsLine.WordTiming> words) {}
+}
