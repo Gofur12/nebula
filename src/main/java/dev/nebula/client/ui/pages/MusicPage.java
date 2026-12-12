@@ -516,9 +516,9 @@ public final class MusicPage {
                 for (int i = 0; i < trackShown; i++) {
                     var playlistTrack = selectedPlaylist.tracks().get(i);
                     ui.card(x, cy, w, 27, 7, false);
-                    ui.text(ui.fit(track.title(), Math.max(35, w - removeW - 22)),
+                    ui.text(ui.fit(playlistTrack.title(), Math.max(35, w - removeW - 22)),
                             x + 7, cy + 4, Ui.TEXT);
-                    ui.text(ui.fit(track.subtitle(), Math.max(35, w - removeW - 22)),
+                    ui.text(ui.fit(playlistTrack.subtitle(), Math.max(35, w - removeW - 22)),
                             x + 7, cy + 16, Ui.DIM);
                     if (ui.button("music:playlist:remove:" + i, x + w - removeW - 4,
                             cy + 3, removeW, 21, "Remove", false)) {
