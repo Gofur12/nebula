@@ -129,7 +129,7 @@ public final class MusicPage {
         NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
         String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "No active track";
         cy = row(ui, x, cy, w, "Now playing", ui.fit(track, Math.max(45, w - 100)));
-        if (runtimeActive && snapshot.hasTrack()) {
+        if (dev.nebula.client.NebulaClient.hasLyricsZymuBackend() && runtimeActive && snapshot.hasTrack()) {
             int controlGap = 4;
             int controlW = Math.max(30, (w - controlGap * 2) / 3);
             if (ui.button("music:previous", x, cy, controlW, 24, "Previous", false)) {
