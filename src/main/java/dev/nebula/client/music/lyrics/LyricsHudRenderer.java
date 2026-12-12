@@ -60,9 +60,9 @@ public final class LyricsHudRenderer {
         int blockHeight = lineHeight * ((previous.isEmpty() ? 0 : 1) + 1 + (next.isEmpty() ? 0 : 1)) + 18;
         int x = horizontal(position, graphics.guiWidth(), (int) (contentWidth * scale));
         int y = vertical(position, graphics.guiHeight(), (int) (blockHeight * scale));
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0.0f);
-        graphics.pose().scale(scale, scale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
 
         int row = 0;
         if (!previous.isEmpty()) {
@@ -81,7 +81,7 @@ public final class LyricsHudRenderer {
                     row * lineHeight + 5, withAlpha(MUTED, (int) (opacity * 145)));
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     private static void renderStyle(GuiGraphics g, Font font, LyricsStyleSettings.Style style,
