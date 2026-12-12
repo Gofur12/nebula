@@ -290,7 +290,10 @@ public final class MusicPage {
             StringBuilder clientId = ui.textField("music:spotify:client-id", x, cy,
                     Math.max(45, w - 78), 25, "Spotify application Client ID");
             if (ui.button("music:spotify:connect", x + w - 72, cy, 72, 25, "Connect", true)) {
-                dev.nebula.client.NebulaClient.spotifyConnect(clientId.toString());
+                String enteredId = clientId.toString().trim();
+                String selectedId = enteredId.isEmpty()
+                        ? dev.nebula.client.NebulaClient.spotifyClientId() : enteredId;
+                dev.nebula.client.NebulaClient.spotifyConnect(selectedId);
             }
             cy += 31;
             String state = dev.nebula.client.NebulaClient.spotifyState();

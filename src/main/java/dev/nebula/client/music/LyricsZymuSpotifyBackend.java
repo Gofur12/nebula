@@ -137,7 +137,11 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         try {
             Object raw = items.invoke(null);
             List<CatalogItem> copied = copyItems(raw);
-            snapshots.publish(query, copied, false, message());
+            String statusText = message();
+            if (statusText.isBlank()) {
+                statusText = copied.isEmpty() ? "No Spotify results" : "Loaded " + copied.size() + " Spotify results";
+            }
+            snapshots.publish(query, copied, false, statusText);
         } catch (ReflectiveOperationException | RuntimeException failure) {
             snapshots.fail(query, "Spotify results could not be read: " + message(failure));
             NebulaClient.LOGGER.debug("LyricsZymu Spotify results could not be copied", failure);
