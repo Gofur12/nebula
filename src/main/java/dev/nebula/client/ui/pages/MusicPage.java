@@ -77,11 +77,68 @@ public final class MusicPage {
         String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "Waiting for player connection";
         cy = row(ui, x, cy, w, "Current track", ui.fit(track, Math.max(45, w - 100)));
         cy = row(ui, x, cy, w, "Timed lines", snapshot.lines.size() + " lines · " + snapshot.lyricsState);
-        int line = snapshot.lineIndex(snapshot.progressNow(0));
+        long progress = snapshot.progressNow(0);
+        int line = snapshot.lineIndex(progress);
         String currentLine = line >= 0 ? snapshot.lines.get(line).text() : "Waiting for synchronized line";
         cy = row(ui, x, cy, w, "Current lyric", ui.fit(currentLine, Math.max(45, w - 100)));
+        if (line >= 0) {
+            cy = ui.section("Karaoke", x, cy + 2, w);
+            cy = renderKaraokeLine(ui, snapshot, line, progress, x + 2, cy, w - 8);
+        }
         ui.paragraph("Snapshots are read-only. Provider objects and lyric fetching remain owned by the installed backend.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
+    }
+
+    /**
+     * Draws the active source-synchronized lyric line word by word. The current
+     * word is clipped by its exact start/end progress, so the fill advances
+     * smoothly without creating a second lyric clock or renderer.
+     */
+    private static int renderKaraokeLine(Ui ui, NowPlaying snapshot, int lineIndex,
+                                         long progress, int x, int y, int maxWidth) {
+        NowPlaying.Line line = snapshot.lines.get(lineIndex);
+        String[] words = line.words();
+        if (words.length == 0) {
+            words = line.text().trim().isEmpty() ? new String[0] : line.text().trim().split("\\s+");
+        }
+        if (words.length == 0) {
+            return y;
+        }
+
+        float position = snapshot.wordPosition(lineIndex, progress);
+        int activeWord = position < 0.0F ? -1 : (int) Math.floor(position);
+        float activeFraction = activeWord < 0 ? 0.0F : Math.max(0.0F,
+                Math.min(1.0F, position - activeWord));
+        int cursorX = x;
+        int lineY = y;
+        int lineHeight = ui.th() + 3;
+        for (int i = 0; i < words.length; i++) {
+            String word = words[i];
+            int wordWidth = ui.tw(word);
+            int spacing = i + 1 < words.length ? ui.tw(" ") : 0;
+            if (cursorX > x && cursorX + wordWidth > x + maxWidth) {
+                cursorX = x;
+                lineY += lineHeight;
+            }
+
+            int color = i < activeWord ? 0xFFBFA7F5 : Ui.DIM;
+            if (i == activeWord) {
+                color = Ui.DIM;
+            } else if (i > activeWord) {
+                color = Ui.TEXT;
+            }
+            ui.text(word, cursorX, lineY, color);
+            if (i == activeWord && activeFraction > 0.0F) {
+                int filledWidth = Math.min(wordWidth, Math.max(0, Math.round(wordWidth * activeFraction)));
+                if (filledWidth > 0) {
+                    ui.pushClip(cursorX, lineY, filledWidth, lineHeight);
+                    ui.text(word, cursorX, lineY, ui.accent());
+                    ui.popClip();
+                }
+            }
+            cursorX += wordWidth + spacing;
+        }
+        return lineY + lineHeight;
     }
 
     private static void styles(Ui ui, int x, int y, int w) {
