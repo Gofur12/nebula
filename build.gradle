@@ -845,7 +845,31 @@ tasks.register('musicRuntimeBootstrapContractTest', JavaExec) {
     mainClass = 'dev.nebula.client.music.MusicRuntimeBootstrapContractTest'
 }
 
-tasks.named('check') {
+tasks.register('compileLyricsParserContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the portable Lyrics Zymu LRC/YRC parser and playback snapshot contracts.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsLine.java',
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsDocument.java',
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsParser.java',
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsPlaybackSnapshot.java',
+            'src/main/java/dev/nebula/client/music/lyrics/LyricsStyleSettings.java',
+            'src/test/java/dev/nebula/client/music/lyrics/LyricsParserContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/lyricsParserContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('lyricsParserContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks LRC, enhanced-LRC, NetEase YRC and lyric playback snapshot behavior.'
+    dependsOn tasks.named('compileLyricsParserContract')
+    classpath = files(tasks.named('compileLyricsParserContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.lyrics.LyricsParserContractTest'
+}
+
+tasks.named('check') {\n    dependsOn tasks.named('lyricsParserContractTest')
     dependsOn tasks.named('musicRuntimeBootstrapContractTest')
     dependsOn tasks.named('lyricsZymuTrackMapperContractTest')
     dependsOn tasks.named('lyricsZymuPlaylistMapperContractTest')
