@@ -26,6 +26,7 @@ public final class LyricsZymuCollectionsBackend {
     private final Method playlistList;
     private final Method selectedPlaylistId;
     private final Method activePlaylistId;
+    private int tickCounter;
 
     private LyricsZymuCollectionsBackend(ClassLoader loader) throws ReflectiveOperationException {
         Class<?> playerType = Class.forName(PLAYER, false, loader);
@@ -54,6 +55,9 @@ public final class LyricsZymuCollectionsBackend {
 
     /** Called on the client tick; all published values are immutable display snapshots. */
     public void tick() {
+        // Playlist metadata is disk-backed in the source mod; sample at 2 Hz instead of
+        // copying the whole library on every render tick (important on Android).
+        if (++tickCounter % 10 != 0) return;
         try {
             List<CatalogItem> queueItems = mapTracks(queue.invoke(player));
             int index = number(queueIndex.invoke(player), -1);

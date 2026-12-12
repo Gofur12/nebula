@@ -290,8 +290,39 @@ public final class MusicPage {
             cy = row(ui, x, cy, w, "Position", progress);
         }
         cy = row(ui, x, cy, w, "Local Music", "Source scan / playback pending");
-        cy = row(ui, x, cy, w, "Queue", "Snapshot bridge ready · commands pending");
-        cy = row(ui, x, cy, w, "Playlist", "Snapshot bridge ready · source store pending");
+        var collections = dev.nebula.client.NebulaClient.musicCollections();
+        var queue = collections.queue();
+        cy = row(ui, x, cy, w, "Queue", queue.tracks().size() + " tracks · repeat "
+                + queue.repeatMode() + " · shuffle " + (queue.shuffle() ? "on" : "off"));
+        if (!queue.tracks().isEmpty()) {
+            cy = ui.section("Current queue", x, cy + 2, w);
+            int shown = Math.min(4, queue.tracks().size());
+            for (int i = 0; i < shown; i++) {
+                var item = queue.tracks().get(i);
+                String marker = i == queue.currentIndex() ? "▶ " : "  ";
+                cy = row(ui, x, cy, w, marker + item.title(),
+                        ui.fit(item.subtitle(), Math.max(45, w - 112)));
+            }
+            if (queue.tracks().size() > shown) {
+                cy = row(ui, x, cy, w, "More tracks", (queue.tracks().size() - shown) + " hidden");
+            }
+        }
+        cy = ui.section("Playlists", x, cy + 2, w);
+        if (collections.playlists().isEmpty()) {
+            cy = row(ui, x, cy, w, "Library", "No saved playlists yet");
+        } else {
+            int shown = Math.min(4, collections.playlists().size());
+            for (int i = 0; i < shown; i++) {
+                var playlist = collections.playlists().get(i);
+                String selected = playlist.id().equals(collections.selectedPlaylistId()) ? " •" : "";
+                cy = row(ui, x, cy, w, playlist.name() + selected,
+                        playlist.tracks().size() + " tracks");
+            }
+            if (collections.playlists().size() > shown) {
+                cy = row(ui, x, cy, w, "More playlists",
+                        (collections.playlists().size() - shown) + " hidden");
+            }
+        }
         ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
