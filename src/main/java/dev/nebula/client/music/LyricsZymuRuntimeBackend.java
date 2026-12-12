@@ -167,6 +167,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
                 continue;
             }
             long startMs = numberField(sourceLine, "start", 0L);
+            long endMs = numberField(sourceLine, "end", -1L);
             String text = stringField(sourceLine, "text");
             Object wordValue = field(sourceLine, "words");
             List<String> words = new ArrayList<>();
@@ -187,7 +188,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
                     starts[i] = wordTimes.get(i);
                 }
             }
-            result.add(new NowPlaying.Line(startMs, text, words.toArray(String[]::new), starts));
+            result.add(new NowPlaying.Line(startMs, endMs, text, words.toArray(String[]::new), starts));
         }
         return List.copyOf(result);
     }
