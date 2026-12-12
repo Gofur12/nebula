@@ -29,6 +29,7 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
                 : LyricsSnapshotMapper.copyOf(
                         lyricLines,
                         access::lineStartMs,
+                        access::lineEndMs,
                         access::lineText,
                         access::words,
                         access::wordStartMs,
@@ -67,6 +68,8 @@ public final class LyricsZymuSnapshotAdapter<T, L, W> {
         default String sourceApp(T track) { return ""; }
         long durationMs(T track);
         long lineStartMs(L line);
+        /** Exact source line end; negative values use Nebula's fallback timing. */
+        default long lineEndMs(L line) { return -1L; }
         String lineText(L line);
         Iterable<? extends W> words(L line);
         long wordStartMs(W word);
