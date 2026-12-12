@@ -27,10 +27,22 @@ public final class NebulaClient implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("NebulaClient");
     private static final dev.nebula.client.music.MusicRuntimeBootstrap MUSIC_RUNTIME =
             new dev.nebula.client.music.MusicRuntimeBootstrap();
+    private static final dev.nebula.client.music.MusicSnapshotStore MUSIC_SNAPSHOT =
+            new dev.nebula.client.music.MusicSnapshotStore();
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
         return MUSIC_RUNTIME.installBackend(backend);
+    }
+
+    /** Publishes a fully copied Nebula snapshot from the installed source adapter. */
+    public static void publishMusicSnapshot(dev.nebula.client.music.model.NowPlaying snapshot) {
+        MUSIC_SNAPSHOT.publish(snapshot);
+    }
+
+    /** Returns the latest immutable snapshot; this method never reads provider state. */
+    public static dev.nebula.client.music.model.NowPlaying musicSnapshot() {
+        return MUSIC_SNAPSHOT.current();
     }
 
     public static boolean isMusicRuntimeConfigured() {
@@ -58,6 +70,7 @@ public final class NebulaClient implements ClientModInitializer {
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MUSIC_RUNTIME.shutdown();
+            MUSIC_SNAPSHOT.clear();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
