@@ -32,6 +32,14 @@ public final class NebulaClient implements ClientModInitializer {
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
         return MUSIC_RUNTIME.installBackend(backend);
     }
+
+    public static boolean isMusicRuntimeConfigured() {
+        return MUSIC_RUNTIME.isConfigured();
+    }
+
+    public static boolean isMusicRuntimeActive() {
+        return MUSIC_RUNTIME.isActive();
+    }
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
