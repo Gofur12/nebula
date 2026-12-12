@@ -90,6 +90,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
 
             String title = stringField(sourceTrack, "title");
             String artist = stringField(sourceTrack, "artist");
+            String album = optionalStringField(sourceTrack, "album");
+            String sourceApp = optionalStringField(sourceTrack, "sourceApp");
             String trackId = invokeString(sourceTrack, "key", artist + "\u0000" + title);
             long duration = Math.max(0L, numberField(sourceTrack, "durationMs", 0L));
             long adjustedPosition = Math.max(0L, ((Number) position.invoke(manager)).longValue());
@@ -101,7 +103,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
             long now = System.currentTimeMillis();
 
             NebulaClient.publishMusicSnapshot(new NowPlaying(
-                    trackId, title, artist, duration, playing, adjustedPosition, now, lines, state));
+                    trackId, title, artist, album, sourceApp, duration, playing, adjustedPosition, now, lines, state));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu snapshot update failed", failure);
         }
@@ -216,6 +218,15 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private static String stringField(Object target, String name) throws ReflectiveOperationException {
         Object value = field(target, name);
         return value == null ? "" : value.toString();
+    }
+
+    private static String optionalStringField(Object target, String name) {
+        try {
+            Object value = field(target, name);
+            return value == null ? "" : value.toString();
+        } catch (ReflectiveOperationException ignored) {
+            return "";
+        }
     }
 
     private static long numberField(Object target, String name, long fallback) throws ReflectiveOperationException {
