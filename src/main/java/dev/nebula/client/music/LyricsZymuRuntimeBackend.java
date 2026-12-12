@@ -21,6 +21,7 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private static final String MANAGER_CLASS = "Dev.lyricszymu.media.MediaManager";
 
     private final Object manager;
+    private final Method loadConfig;
     private final Method start;
     private final Method stop;
     private final Method track;
@@ -33,6 +34,8 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
     private LyricsZymuRuntimeBackend(Class<?> managerType) throws ReflectiveOperationException {
         Method get = managerType.getMethod("get");
         this.manager = get.invoke(null);
+        Class<?> configType = Class.forName("Dev.lyricszymu.config.ConfigManager", false, managerType.getClassLoader());
+        this.loadConfig = configType.getMethod("load");
         this.start = managerType.getMethod("start");
         this.stop = managerType.getMethod("stop");
         this.track = managerType.getMethod("track");
@@ -60,6 +63,9 @@ public final class LyricsZymuRuntimeBackend implements MusicSubsystem.Backend {
         if (initialized) {
             return;
         }
+        // Load LyricsZymu settings (including the Android bridge port/URLs) before
+        // its worker starts polling. Nebula does not run LyricsZymuClient's initializer.
+        invoke(loadConfig);
         invoke(start);
         initialized = true;
     }
