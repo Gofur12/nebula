@@ -35,6 +35,9 @@ public final class NebulaClient implements ClientModInitializer {
     private static final dev.nebula.client.music.MusicCollectionsSnapshotStore MUSIC_COLLECTIONS =
             new dev.nebula.client.music.MusicCollectionsSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuCollectionsBackend LYRICS_ZYMU_COLLECTIONS;
+    private static final dev.nebula.client.music.CatalogSnapshotStore MUSIC_CATALOG =
+            new dev.nebula.client.music.CatalogSnapshotStore();
+    private static dev.nebula.client.music.LyricsZymuCatalogBackend LYRICS_ZYMU_CATALOG;
 
     /** Allows an installed music provider to supply its runtime before or after client startup. */
     public static boolean installMusicBackend(dev.nebula.client.music.MusicSubsystem.Backend backend) {
@@ -71,6 +74,26 @@ public final class NebulaClient implements ClientModInitializer {
 
     public static dev.nebula.client.music.MusicCollectionsSnapshotStore.Snapshot musicCollections() {
         return MUSIC_COLLECTIONS.current();
+    }
+
+    public static boolean hasYouTubeMusicCatalogBackend() {
+        return LYRICS_ZYMU_CATALOG != null;
+    }
+
+    public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot youtubeMusicCatalog() {
+        return MUSIC_CATALOG.current();
+    }
+
+    public static void searchYouTubeMusic(String query) {
+        if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.search(query);
+    }
+
+    public static void loadMoreYouTubeMusic() {
+        if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.loadMore();
+    }
+
+    public static boolean playYouTubeMusicResult(int index) {
+        return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.play(index);
     }
 
     public static boolean musicQueuePlay(int index) {
@@ -172,6 +195,9 @@ public final class NebulaClient implements ClientModInitializer {
             MUSIC_RUNTIME.shutdown();
             LYRICS_ZYMU_BACKEND = null;
             LYRICS_ZYMU_COLLECTIONS = null;
+            if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.close();
+            LYRICS_ZYMU_CATALOG = null;
+            MUSIC_CATALOG.clear();
             MUSIC_SNAPSHOT.clear();
             MUSIC_ARTWORK.clear();
             MUSIC_COLLECTIONS.clear();
@@ -189,6 +215,12 @@ public final class NebulaClient implements ClientModInitializer {
             }
             if (LYRICS_ZYMU_COLLECTIONS != null) {
                 LYRICS_ZYMU_COLLECTIONS.tick();
+            }
+            if (lyricsZymuBackend != null && LYRICS_ZYMU_CATALOG == null) {
+                dev.nebula.client.music.ClientThreadDispatcher dispatcher =
+                        new dev.nebula.client.music.ClientThreadDispatcher(client::execute, client::isSameThread);
+                LYRICS_ZYMU_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createIfPresent(
+                        NebulaClient.class.getClassLoader(), dispatcher, MUSIC_CATALOG);
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());

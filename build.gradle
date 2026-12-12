@@ -1075,3 +1075,28 @@ tasks.register('lyricsStyleSettingsContractTest', JavaExec) {
 tasks.named('check') {
     dependsOn tasks.named('lyricsStyleSettingsContractTest')
 }
+
+
+// Immutable YouTube Music catalog snapshot contract.
+tasks.register('compileCatalogSnapshotStoreContract', JavaCompile) {
+    group = 'verification'
+    source = files(
+            'src/main/java/dev/nebula/client/music/model/CatalogItem.java',
+            'src/main/java/dev/nebula/client/music/CatalogSnapshotStore.java',
+            'src/test/java/dev/nebula/client/music/CatalogSnapshotStoreContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/catalogSnapshotStoreContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('catalogSnapshotStoreContractTest', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('compileCatalogSnapshotStoreContract')
+    classpath = files(tasks.named('compileCatalogSnapshotStoreContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.CatalogSnapshotStoreContractTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('catalogSnapshotStoreContractTest')
+}

@@ -221,15 +221,53 @@ public final class MusicPage {
     }
 
     private static void youtube(Ui ui, int x, int y, int w, boolean runtimeActive) {
-        statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Catalog and playback",
-                runtimeActive ? "Backend active; provider catalog callbacks still need wiring." : "Connect a music backend before catalog search is available.");
+        boolean catalogReady = dev.nebula.client.NebulaClient.hasYouTubeMusicCatalogBackend();
+        statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Search the source catalog",
+                catalogReady ? "Uses LyricsZymu's existing YouTube Music search and player."
+                        : "YouTube Music source runtime is not loaded in this JAR.");
         int cy = y + 75;
-        cy = ui.section("Integration", x, cy, w);
-        cy = row(ui, x, cy, w, "Search", "Pending source adapter");
-        cy = row(ui, x, cy, w, "Catalog / artwork", "Mapper ready · source not connected");
-        cy = row(ui, x, cy, w, "Playback", "Pending shared player binding");
-        ui.paragraph("Search results and playback will remain owned by LyricsZymu's existing provider/player.",
-                x + 2, cy + 4, w - 4, Ui.DIM);
+        cy = ui.section("Search catalog", x, cy, w);
+        StringBuilder query = ui.textField("music:yt:query", x, cy, Math.max(45, w - 72), 25,
+                "Search songs, artists, albums…");
+        if (ui.button("music:yt:search", x + w - 66, cy, 66, 25, "Search", true)) {
+            dev.nebula.client.NebulaClient.searchYouTubeMusic(query.toString());
+        }
+        cy += 31;
+        if (!catalogReady) {
+            cy = row(ui, x, cy, w, "Search", "Waiting for LyricsZymu runtime");
+            ui.paragraph("No parallel player or provider client is created by this page.",
+                    x + 2, cy + 4, w - 4, Ui.DIM);
+            return;
+        }
+
+        var catalog = dev.nebula.client.NebulaClient.youtubeMusicCatalog();
+        cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
+        if (catalog.items().isEmpty()) {
+            cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
+        } else {
+            cy = ui.section("Results", x, cy + 2, w);
+            int shown = Math.min(8, catalog.items().size());
+            int playW = Math.max(36, Math.min(52, w / 5));
+            for (int i = 0; i < shown; i++) {
+                var item = catalog.items().get(i);
+                ui.card(x, cy, w, 29, 7, false);
+                ui.text(ui.fit(item.title(), Math.max(35, w - playW - 20)), x + 7, cy + 5, Ui.TEXT);
+                ui.text(ui.fit(item.subtitle(), Math.max(35, w - playW - 20)), x + 7, cy + 17, Ui.DIM);
+                if (ui.button("music:yt:play:" + i, x + w - playW - 4, cy + 4,
+                        playW, 21, "Play", false)) {
+                    dev.nebula.client.NebulaClient.playYouTubeMusicResult(i);
+                }
+                cy += 33;
+            }
+            if (catalog.items().size() > shown) {
+                cy = row(ui, x, cy, w, "More results", (catalog.items().size() - shown) + " hidden");
+            }
+        }
+        if (catalog.hasMore() && ui.button("music:yt:more", x, cy + 2, w, 23, "Load more", false)) {
+            dev.nebula.client.NebulaClient.loadMoreYouTubeMusic();
+        }
+        ui.paragraph("Search results are copied to immutable Nebula metadata. Playback stays in LyricsZymu.",
+                x + 2, cy + 30, w - 4, Ui.DIM);
     }
 
     private static void spotify(Ui ui, int x, int y, int w, boolean runtimeConfigured) {
