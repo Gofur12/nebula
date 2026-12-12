@@ -160,8 +160,8 @@ public final class MusicPage {
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 32;
-        cy = row(ui, x, cy, w, "Available styles", "Kinetic · World · World 3D · Air");
-        cy = row(ui, x, cy, w, "Additional styles", "Collage Pop · Sparkle Drift · Sticker Pulse");
+        cy = row(ui, x, cy, w, "Source styles", "Kinetic · Sky · Floating · Screen · Wall · World 3D");
+        cy = row(ui, x, cy, w, "Nebula styles", "World · Air · Collage Pop · Sparkle Drift · Sticker Pulse");
         cy = ui.section("Placement and effects", x, cy + 2, w);
 
         ui.text("Position", x + 2, cy + 3, Ui.TEXT);

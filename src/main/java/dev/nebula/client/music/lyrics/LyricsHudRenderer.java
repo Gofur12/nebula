@@ -109,9 +109,26 @@ public final class LyricsHudRenderer {
                 if (effects) g.fill(x - 7, y - 4, x + textWidth + 7, y + font.lineHeight + 5,
                         withAlpha(0xFF160E2A, (int) (opacity * 155)));
             }
-            case AIR -> {
+            case AIR, FLOATING -> {
                 int floatOffset = animated ? (int) Math.round(Math.sin(System.currentTimeMillis() / 260.0) * 2.0) : 0;
                 y += floatOffset;
+            }
+            case SKY -> {
+                g.fill(x - 10, y - 5, x + textWidth + 10, y + font.lineHeight + 5,
+                        withAlpha(0xFF17132D, (int) (opacity * 150)));
+                g.fill(x - 10, y - 5, x + textWidth + 10, y - 3, accent);
+            }
+            case SCREEN -> {
+                g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5,
+                        withAlpha(0xFF080A16, (int) (opacity * 205)));
+                g.renderOutline(x - 8, y - 4, textWidth + 16, font.lineHeight + 9,
+                        withAlpha(0xFF8B72D8, (int) (opacity * 180)));
+            }
+            case WALL -> {
+                for (int depth = 3; depth >= 1; depth--) {
+                    g.drawString(font, fallback, x + depth, y + depth,
+                            withAlpha(0xFF30244D, (int) (opacity * 175)), false);
+                }
             }
             case COLLAGE_POP -> {
                 g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5, background);

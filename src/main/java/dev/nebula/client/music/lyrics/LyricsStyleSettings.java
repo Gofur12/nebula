@@ -58,6 +58,10 @@ public record LyricsStyleSettings(
     /** Stable identifiers correspond to the renderer names in the LyricsZymu source. */
     public enum Style {
         KINETIC("KineticLyrics"),
+        SKY("SkyLyrics"),
+        FLOATING("FloatingLyrics"),
+        SCREEN("ScreenLyrics"),
+        WALL("WallLyrics"),
         WORLD("WorldLyrics"),
         WORLD_3D("World3DLyrics"),
         AIR("AirLyrics"),
@@ -78,6 +82,12 @@ public record LyricsStyleSettings(
         public static Style fromSourceName(String name) {
             if (name == null) return KINETIC;
             String candidate = name.trim().toLowerCase(Locale.ROOT);
+            if (candidate.equals("world3d") || candidate.equals("world3dlyrics")) return WORLD_3D;
+            if (candidate.equals("kinetic") || candidate.equals("kineticlyrics")) return KINETIC;
+            if (candidate.equals("sky") || candidate.equals("skylyrics")) return SKY;
+            if (candidate.equals("floating") || candidate.equals("floatinglyrics")) return FLOATING;
+            if (candidate.equals("screen") || candidate.equals("screenlyrics")) return SCREEN;
+            if (candidate.equals("wall") || candidate.equals("walllyrics")) return WALL;
             for (Style style : values()) {
                 if (style.sourceName.toLowerCase(Locale.ROOT).equals(candidate)
                         || style.name().toLowerCase(Locale.ROOT).equals(candidate)) {

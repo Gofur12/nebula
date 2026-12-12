@@ -27,6 +27,12 @@ public final class LyricsStyleSettingsContractTest {
                 == LyricsStyleSettings.Style.WORLD_3D, "source renderer identifier maps correctly");
         check(LyricsStyleSettings.Style.fromSourceName("unknown")
                 == LyricsStyleSettings.Style.KINETIC, "unknown source style safely falls back");
+        check(LyricsStyleSettings.Style.fromSourceName("SKY") == LyricsStyleSettings.Style.SKY, "source SKY mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("FloatingLyrics") == LyricsStyleSettings.Style.FLOATING, "source FLOATING mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("SCREEN") == LyricsStyleSettings.Style.SCREEN, "source SCREEN mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("WallLyrics") == LyricsStyleSettings.Style.WALL, "source WALL mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("WORLD_3D") == LyricsStyleSettings.Style.WORLD_3D, "source WORLD_3D mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("KineticLyrics") == LyricsStyleSettings.Style.KINETIC, "source KINETIC mode maps");
     }
 
     private static boolean close(float actual, float expected) {
