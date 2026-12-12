@@ -906,3 +906,12 @@ Nebula now has two generic read-side bridges for the inspected source APIs. `Que
 `PlaylistSnapshotBridge` reads the source playlist collection, converts each entry to a `PlaylistSnapshot`, and publishes an immutable ordered list in one client-thread task. Neither bridge owns provider state, starts a worker, invokes source operations, or adds playback/persistence commands.
 
 The contract harnesses verify worker callback deferral, client-thread-only source reads, ordering/state preservation, and immutable publication. They are included in Gradle `check`. These are generic host-side bridges only: no typed source classes are imported and no Fabric lifecycle callback is registered yet. The source's intermediary Minecraft references and native dependency closure still block safe direct binding. Playlist save durability remains unresolved because the source API exposes no awaitable flush/close operation. Therefore Queue and Playlist are still not live-connected and the total remains 0/8.
+
+
+## Lyrics Zymu source metadata adapters
+
+The source audit identified a common safe metadata shape shared by `NativeAudioPlayer.NativeTrack` and `PlaylistManager.PlaylistTrack`: provider ID/platform, title, artist, duration, artwork, external URI, Spotify URI or YouTube video ID, and preview flag. Nebula now exposes `LyricsZymuTrackMapper` with host-supplied accessors for exactly these metadata fields. It deliberately does not request `streamUrl` or `localPath`; those remain source playback internals and must not enter catalog snapshots.
+
+`LyricsZymuPlaylistMapper` converts the source playlist's ID, name, creation timestamp, and ordered track collection into an immutable `PlaylistSnapshot`. It delegates each track to the same metadata mapper, keeping queue and playlist catalog identity consistent.
+
+Both adapters have isolated Java 21 contract harnesses wired into Gradle `check`. They are not yet connected to concrete source classes: importing those classes would pull the intermediary Minecraft symbol/dependency graph into Nebula's mapped runtime. A future host binding can implement the accessor interfaces at a verified remapping boundary. No source repo code, source player, playlist manager, UI, or persistence behavior has been changed; live-connected remains 0/8.
