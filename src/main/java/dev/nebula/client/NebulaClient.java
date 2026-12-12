@@ -54,6 +54,10 @@ public final class NebulaClient implements ClientModInitializer {
         return MUSIC_RUNTIME.isActive();
     }
 
+    public static boolean hasLyricsZymuBackend() {
+        return LYRICS_ZYMU_BACKEND != null;
+    }
+
     public static boolean musicPlayPause() {
         return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.playPause();
     }
