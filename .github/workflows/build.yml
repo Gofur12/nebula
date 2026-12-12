@@ -112,7 +112,7 @@ jobs:
       - name: Run Lyrics Zymu now-playing mapper contract tests
         run: ./gradlew --no-daemon lyricsZymuNowPlayingMapperContractTest --stacktrace
 
-      - name: Build with Gradle
+      - name: Run Lyrics Zymu parser and playback contract tests\n        run: ./gradlew --no-daemon lyricsParserContractTest --stacktrace\n\n      - name: Build with Gradle
         run: ./gradlew --no-daemon clean build --stacktrace
 
       - name: Upload remapped mod JAR
