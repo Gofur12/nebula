@@ -90,3 +90,15 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - The adjusted and raw playback clocks are sampled by the host and passed separately with one monotonic sample timestamp. The mapper does not calculate or add lyric offsets; the source-adjusted clock is copied exactly.
 - Added contract coverage for metadata normalization, independent adjusted/raw clocks, paused playback, unavailable raw clock, duration cap, and null-source rejection. The test is wired into Gradle `check` and has its own CI step.
 - This is still a source-neutral mapper. It does not call `MediaManager.position()` or `positionRaw()`, fetch source metadata, or register a client lifecycle callback. Lyrics remains not-live-connected; total remains 0/8.
+
+
+## Nebula UI and runtime-status batch (2026-12-12)
+
+- Added the single Nebula navigation entry `Page.MUSIC` and routed it through the existing shared `Pages.render` dispatcher. Both portrait and landscape layouts therefore use the same page; no parallel screen tree or extra keybind was introduced.
+- Added the Nebula-native Music page with Lyrics, Style Lyrics, YouTube Music, Spotify, and Music Player tabs. The Player tab reserves the Local Music, Queue, and Playlist sections for their source-owned adapters.
+- The page deliberately does not fabricate search results, lyrics, account state, or playback controls. Until a concrete backend is installed, the UI reports that the music runtime is not connected.
+- Exposed read-only `NebulaClient.isMusicRuntimeConfigured()` and `isMusicRuntimeActive()` accessors. The Music page now displays the actual `MusicRuntimeBootstrap` state rather than a hard-coded connected indicator.
+- The one Nebula client entrypoint already owns bootstrap initialize/shutdown. This batch does not register source callbacks, source keybinds, source HUD elements, or a second audio runtime.
+- UI source and runtime-status commits: `a20ae7b`, `e721fd4`, `cbe65e1`.
+- Build for the initial UI commit was cancelled by the workflow's cancel-in-progress policy after subsequent commits. A fresh workflow for latest commit `cbe65e1` is running; do not mark the latest UI batch build-verified until it completes.
+- Live-connected feature count remains **0/8**. The new UI is a host presentation boundary, not a completed source feature connection.
