@@ -16,20 +16,11 @@ import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URLDecoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpClient.Redirect;
-import java.net.http.HttpRequest.BodyPublisher;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpRequest.Builder;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
@@ -44,7 +35,6 @@ import java.util.concurrent.Executors;
 public final class SpotifyWeb {
    public static final String REDIRECT = "http://127.0.0.1:8789/callback";
    private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played";
-   private static final HttpClient JSON_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5L)).followRedirects(Redirect.NORMAL).build();
    private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(var0 -> {
       Thread var1 = new Thread(var0, "LyricsZymu-SpotifyAction");
       var1.setDaemon(true);
@@ -1534,19 +1524,12 @@ public final class SpotifyWeb {
       return sAt;
    }
 
-   private static Http.Response sendJson(String var0, String var1, String var2, String var3) throws Exception {
-      BodyPublisher var4 = var3 == null ? BodyPublishers.noBody() : BodyPublishers.ofString(var3, StandardCharsets.UTF_8);
-      Builder var5 = HttpRequest.newBuilder(URI.create(var1))
-         .timeout(Duration.ofSeconds(8L))
-         .method(var0, var4)
-         .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)")
-         .header("Authorization", "Bearer " + var2);
-      if (var3 != null) {
-         var5.header("Content-Type", "application/json");
-      }
-
-      HttpResponse var6 = JSON_CLIENT.send(var5.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-      return new Http.Response(var6.statusCode(), (String)var6.body());
+   private static Http.Response sendJson(String method, String url, String token, String body) throws Exception {
+      Map<String, String> headers = Map.of(
+         "Authorization", "Bearer " + token,
+         "Content-Type", "application/json"
+      );
+      return Http.request(method, url, headers, body, 8000);
    }
 
    private static String str(JsonObject var0, String var1) {

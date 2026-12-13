@@ -1,24 +1,18 @@
 package Dev.lyricszymu.util;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpClient.Redirect;
-import java.net.http.HttpRequest.BodyPublisher;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpRequest.Builder;
-import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Map;
 import java.util.StringJoiner;
 import java.util.concurrent.TimeoutException;
 
 public final class Http {
    public static final String USER_AGENT = "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)";
-   private static final HttpClient CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(4L)).followRedirects(Redirect.NORMAL).build();
    public static final ThreadLocal<Long> DEADLINE = new ThreadLocal<>();
 
    private Http() {
@@ -39,53 +33,75 @@ public final class Http {
    }
 
    public static Http.Response get(String url, Map<String, String> headers) throws Exception {
-      long ms = 8000L;
-      Long dl = DEADLINE.get();
-      if (dl != null) {
-         ms = Math.min(ms, dl - System.currentTimeMillis());
-         if (ms < 300L) {
-            throw new TimeoutException("lyrics search time is up");
-         }
-      }
-
-      Builder b = HttpRequest.newBuilder(URI.create(url))
-         .timeout(Duration.ofMillis(ms))
-         .GET()
-         .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)");
-      if (headers != null) {
-         headers.forEach(b::header);
-      }
-
-      HttpResponse<String> r = CLIENT.send(b.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-      return new Http.Response(r.statusCode(), r.body());
+      return request("GET", url, headers, null, 8000);
    }
 
    public static byte[] getBytes(String url) throws Exception {
-      HttpRequest req = HttpRequest.newBuilder(URI.create(url))
-         .timeout(Duration.ofSeconds(10L))
-         .GET()
-         .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)")
-         .build();
-      HttpResponse<byte[]> r = CLIENT.send(req, BodyHandlers.ofByteArray());
-      return r.statusCode() == 200 ? r.body() : null;
+      HttpURLConnection connection = open("GET", url, null, 10000);
+      try {
+         int status = connection.getResponseCode();
+         if (status != HttpURLConnection.HTTP_OK) return null;
+         try (InputStream in = connection.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            in.transferTo(out);
+            return out.toByteArray();
+         }
+      } finally {
+         connection.disconnect();
+      }
    }
 
    public static Http.Response send(String method, String url, Map<String, String> headers, String form) throws Exception {
-      BodyPublisher body = form == null ? BodyPublishers.noBody() : BodyPublishers.ofString(form);
-      Builder b = HttpRequest.newBuilder(URI.create(url))
-         .timeout(Duration.ofSeconds(10L))
-         .method(method, body)
-         .header("User-Agent", "LyricsZymu/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)");
-      if (form != null) {
-         b.header("Content-Type", "application/x-www-form-urlencoded");
+      return request(method, url, headers, form, 10000);
+   }
+
+   private static Http.Response request(String method, String url, Map<String, String> headers, String body, int defaultTimeout) throws Exception {
+      int timeout = defaultTimeout;
+      Long deadline = DEADLINE.get();
+      if (deadline != null) {
+         long remaining = deadline - System.currentTimeMillis();
+         if (remaining < 300L) throw new TimeoutException("lyrics search time is up");
+         timeout = (int)Math.min(timeout, remaining);
       }
 
-      if (headers != null) {
-         headers.forEach(b::header);
-      }
+      HttpURLConnection connection = open(method, url, headers, timeout);
+      try {
+         if (body != null && !body.isEmpty()) {
+            connection.setDoOutput(true);
+            if (headers == null || !headers.keySet().stream().anyMatch(k -> "content-type".equalsIgnoreCase(k))) {
+               connection.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
+            }
+            byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(bytes.length);
+            try (OutputStream out = connection.getOutputStream()) {
+               out.write(bytes);
+            }
+         }
 
-      HttpResponse<String> r = CLIENT.send(b.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-      return new Http.Response(r.statusCode(), r.body());
+         int status = connection.getResponseCode();
+         InputStream stream = status >= 400 ? connection.getErrorStream() : connection.getInputStream();
+         String response = "";
+         if (stream != null) {
+            try (InputStream in = stream; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+               in.transferTo(out);
+               response = out.toString(StandardCharsets.UTF_8);
+            }
+         }
+         return new Http.Response(status, response);
+      } finally {
+         connection.disconnect();
+      }
+   }
+
+   private static HttpURLConnection open(String method, String url, Map<String, String> headers, int timeout) throws Exception {
+      HttpURLConnection connection = (HttpURLConnection)URI.create(url).toURL().openConnection();
+      connection.setRequestMethod(method);
+      connection.setConnectTimeout(timeout);
+      connection.setReadTimeout(timeout);
+      connection.setInstanceFollowRedirects(true);
+      connection.setRequestProperty("User-Agent", USER_AGENT);
+      connection.setRequestProperty("Accept", "application/json");
+      if (headers != null) headers.forEach(connection::setRequestProperty);
+      return connection;
    }
 
    public record Response(int code, String body) {
