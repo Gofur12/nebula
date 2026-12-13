@@ -7,6 +7,8 @@ public final class UiState {
     public UiMode mode = UiMode.IN_GAME;
     public Page page = Page.MAIN_MENU;
     public int musicHubTab = 0;
+    public int musicSpotifyVisibleCount = 7;
+    public int musicYouTubeVisibleCount = 8;
 
     // launcher carousel (portrait main menu)
     public int carouselIndex = 0;

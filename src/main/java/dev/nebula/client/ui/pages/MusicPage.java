@@ -50,8 +50,8 @@ public final class MusicPage {
         switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
             case 0 -> lyrics(ui, px, cy, pw, runtimeActive);
             case 1 -> styles(ui, px, cy, pw);
-            case 2 -> youtube(ui, px, cy, pw, runtimeActive);
-            case 3 -> spotify(ui, px, cy, pw, runtimeConfigured);
+            case 2 -> youtube(ui, state, px, cy, pw, runtimeActive);
+            case 3 -> spotify(ui, state, px, cy, pw, runtimeConfigured);
             case 4 -> player(ui, px, cy, pw, runtimeActive);
             default -> throw new IllegalStateException("Unknown music tab");
         }
@@ -220,7 +220,7 @@ public final class MusicPage {
                 x + 2, cy, w - 4, Ui.DIM);
     }
 
-    private static void youtube(Ui ui, int x, int y, int w, boolean runtimeActive) {
+    private static void youtube(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
         boolean catalogReady = dev.nebula.client.NebulaClient.hasYouTubeMusicCatalogBackend();
         statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Search the source catalog",
                 catalogReady ? "Uses LyricsZymu's existing YouTube Music search and player."
@@ -230,6 +230,7 @@ public final class MusicPage {
         StringBuilder query = ui.textField("music:yt:query", x, cy, Math.max(45, w - 72), 25,
                 "Search songs, artists, albums…");
         if (ui.button("music:yt:search", x + w - 66, cy, 66, 25, "Search", true)) {
+            state.musicYouTubeVisibleCount = 8;
             dev.nebula.client.NebulaClient.searchYouTubeMusic(query.toString());
         }
         cy += 31;
@@ -246,7 +247,7 @@ public final class MusicPage {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
             cy = ui.section("Results", x, cy + 2, w);
-            int shown = Math.min(8, catalog.items().size());
+            int shown = Math.min(Math.max(8, state.musicYouTubeVisibleCount), catalog.items().size());
             int playW = Math.max(36, Math.min(52, w / 5));
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
@@ -259,18 +260,21 @@ public final class MusicPage {
                 }
                 cy += 33;
             }
-            if (catalog.items().size() > shown) {
-                cy = row(ui, x, cy, w, "More results", (catalog.items().size() - shown) + " hidden");
-            }
         }
-        if (catalog.hasMore() && ui.button("music:yt:more", x, cy + 2, w, 23, "Load more", false)) {
+        if (catalog.items().size() > shown
+                && ui.button("music:yt:show-loaded", x, cy + 2, w, 23, "Show more loaded results", false)) {
+            state.musicYouTubeVisibleCount = Math.min(catalog.items().size(), shown + 8);
+        }
+        if (catalog.items().size() > shown) cy += 27;
+        if (catalog.hasMore() && ui.button("music:yt:more", x, cy + 2, w, 23, "Load more from YouTube Music", false)) {
             dev.nebula.client.NebulaClient.loadMoreYouTubeMusic();
+            state.musicYouTubeVisibleCount = shown + 8;
         }
         ui.paragraph("Search results are copied to immutable Nebula metadata. Playback stays in LyricsZymu.",
                 x + 2, cy + 30, w - 4, Ui.DIM);
     }
 
-    private static void spotify(Ui ui, int x, int y, int w, boolean runtimeConfigured) {
+    private static void spotify(Ui ui, UiState state, int x, int y, int w, boolean runtimeConfigured) {
         boolean sourceReady = dev.nebula.client.NebulaClient.hasLyricsZymuSpotifyBackend();
         boolean connected = dev.nebula.client.NebulaClient.spotifyConnected();
         statusCard(ui, x, y, w, "SPOTIFY", "Account and catalog",
@@ -312,12 +316,13 @@ public final class MusicPage {
         StringBuilder query = ui.textField("music:spotify:query", x, cy,
                 Math.max(45, w - 72), 25, "Search tracks and playlists…");
         if (ui.button("music:spotify:search", x + w - 66, cy, 66, 25, "Search", true)) {
+            state.musicSpotifyVisibleCount = 7;
             dev.nebula.client.NebulaClient.searchSpotify(query.toString());
         }
         cy += 31;
         var catalog = dev.nebula.client.NebulaClient.spotifyCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
-        int shown = Math.min(7, catalog.items().size());
+        int shown = Math.min(Math.max(7, state.musicSpotifyVisibleCount), catalog.items().size());
         for (int i = 0; i < shown; i++) {
             var item = catalog.items().get(i);
             int actionW = Math.max(38, Math.min(54, w / 5));
@@ -335,6 +340,12 @@ public final class MusicPage {
         }
         if (catalog.items().isEmpty()) {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading Spotify catalog…" : "Search to load results");
+        } else if (catalog.items().size() > shown) {
+            if (ui.button("music:spotify:show-more", x, cy + 2, w, 23,
+                    "Show more results (" + (catalog.items().size() - shown) + " remaining)", false)) {
+                state.musicSpotifyVisibleCount = Math.min(catalog.items().size(), shown + 7);
+            }
+            cy += 27;
         }
         ui.paragraph("Search and playback are forwarded to LyricsZymu's existing SpotifyWeb session.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
