@@ -93,6 +93,8 @@ public final class NebulaConfig {
 
     // ---- LyricsZymu full source configuration (persisted in this single Nebula file) ----
     public LZConfig lyricsZymu = new LZConfig();
+    /** True after the one-time import of config/lyricszymu/config.json. */
+    public boolean lyricsZymuLegacyMigrated = false;
 
     // ---- LyricsZymu presentation preferences (Nebula-owned, renderer-neutral) ----
     public String lyricsStyle = "KINETIC";
