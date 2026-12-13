@@ -9,6 +9,10 @@ public final class UiState {
     public int musicHubTab = 0;
     public int musicSpotifyVisibleCount = 7;
     public int musicYouTubeVisibleCount = 8;
+    public int musicLocalVisibleCount = 5;
+    public int musicQueueVisibleCount = 6;
+    public int musicPlaylistVisibleCount = 5;
+    public int musicPlaylistTrackVisibleCount = 6;
 
     // launcher carousel (portrait main menu)
     public int carouselIndex = 0;

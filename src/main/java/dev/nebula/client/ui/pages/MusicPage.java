@@ -52,7 +52,7 @@ public final class MusicPage {
             case 1 -> styles(ui, px, cy, pw);
             case 2 -> youtube(ui, state, px, cy, pw, runtimeActive);
             case 3 -> spotify(ui, state, px, cy, pw, runtimeConfigured);
-            case 4 -> player(ui, px, cy, pw, runtimeActive);
+            case 4 -> player(ui, state, px, cy, pw, runtimeActive);
             default -> throw new IllegalStateException("Unknown music tab");
         }
 
@@ -351,7 +351,7 @@ public final class MusicPage {
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
-    private static void player(Ui ui, int x, int y, int w, boolean runtimeActive) {
+    private static void player(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
                 runtimeActive ? "Controls use the existing LyricsZymu MediaManager; no second player is created." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
@@ -380,20 +380,29 @@ public final class MusicPage {
                 artworkTextX, cy + 31, Ui.DIM);
         cy += 64;
         if (dev.nebula.client.NebulaClient.hasLyricsZymuBackend() && runtimeActive && snapshot.hasTrack()) {
-            int controlGap = 4;
-            int controlW = Math.max(30, (w - controlGap * 2) / 3);
-            if (ui.button("music:previous", x, cy, controlW, 24, "Previous", false)) {
+            int controlGap = 3;
+            int controlW = Math.max(25, (w - controlGap * 4) / 5);
+            long currentPosition = snapshot.progressNow(0);
+            if (ui.button("music:seek-back", x, cy, controlW, 24, "-10s", false)) {
+                dev.nebula.client.NebulaClient.musicSeek(Math.max(0L, currentPosition - 10_000L));
+            }
+            if (ui.button("music:previous", x + controlW + controlGap, cy, controlW, 24, "Prev", false)) {
                 dev.nebula.client.NebulaClient.musicPrevious();
             }
-            if (ui.button("music:play-pause", x + controlW + controlGap, cy, controlW, 24,
+            if (ui.button("music:play-pause", x + (controlW + controlGap) * 2, cy, controlW, 24,
                     snapshot.playing ? "Pause" : "Play", true)) {
                 dev.nebula.client.NebulaClient.musicPlayPause();
             }
-            if (ui.button("music:next", x + (controlW + controlGap) * 2, cy, controlW, 24, "Next", false)) {
+            if (ui.button("music:next", x + (controlW + controlGap) * 3, cy, controlW, 24, "Next", false)) {
                 dev.nebula.client.NebulaClient.musicNext();
             }
+            if (ui.button("music:seek-forward", x + (controlW + controlGap) * 4, cy, controlW, 24, "+10s", false)) {
+                long target = currentPosition + 10_000L;
+                if (snapshot.durationMs > 0L) target = Math.min(snapshot.durationMs, target);
+                dev.nebula.client.NebulaClient.musicSeek(target);
+            }
             cy += 30;
-            String progress = formatTime(snapshot.progressNow(0)) + " / " + formatTime(snapshot.durationMs);
+            String progress = formatTime(currentPosition) + " / " + formatTime(snapshot.durationMs);
             cy = row(ui, x, cy, w, "Position", progress);
         }
         cy = ui.section("Local Music", x, cy + 2, w);
@@ -401,6 +410,7 @@ public final class MusicPage {
         StringBuilder localQuery = ui.textField("music:local:query", x, cy,
                 Math.max(45, w - 72), 25, "Search files on this device…");
         if (ui.button("music:local:search", x + w - 66, cy, 66, 25, "Scan", true)) {
+            state.musicLocalVisibleCount = 5;
             dev.nebula.client.NebulaClient.searchLocalMusic(localQuery.toString());
         }
         cy += 31;
@@ -410,7 +420,7 @@ public final class MusicPage {
             var localCatalog = dev.nebula.client.NebulaClient.localMusicCatalog();
             cy = row(ui, x, cy, w, "Scan status",
                     localCatalog.loading() ? "Scanning…" : localCatalog.status());
-            int localShown = Math.min(5, localCatalog.items().size());
+            int localShown = Math.min(Math.max(5, state.musicLocalVisibleCount), localCatalog.items().size());
             for (int i = 0; i < localShown; i++) {
                 var item = localCatalog.items().get(i);
                 int localPlayW = Math.max(38, Math.min(52, w / 5));
@@ -428,6 +438,11 @@ public final class MusicPage {
             if (localCatalog.items().isEmpty()) {
                 cy = row(ui, x, cy, w, "Device library",
                         localCatalog.loading() ? "Looking for audio files…" : "No local audio found");
+            } else if (localCatalog.items().size() > localShown) {
+                if (ui.button("music:local:show-more", x, cy + 2, w, 22, "Show more local tracks", false)) {
+                    state.musicLocalVisibleCount = Math.min(localCatalog.items().size(), localShown + 5);
+                }
+                cy += 26;
             }
         }
         var collections = dev.nebula.client.NebulaClient.musicCollections();
@@ -451,7 +466,7 @@ public final class MusicPage {
         cy += 27;
         if (!queue.tracks().isEmpty()) {
             cy = ui.section("Current queue", x, cy + 2, w);
-            int shown = Math.min(6, queue.tracks().size());
+            int shown = Math.min(Math.max(6, state.musicQueueVisibleCount), queue.tracks().size());
             int rowActionW = Math.max(28, Math.min(42, (w - 90) / 2));
             for (int i = 0; i < shown; i++) {
                 var item = queue.tracks().get(i);
@@ -470,7 +485,10 @@ public final class MusicPage {
                 cy += 29;
             }
             if (queue.tracks().size() > shown) {
-                cy = row(ui, x, cy, w, "More tracks", (queue.tracks().size() - shown) + " hidden");
+                if (ui.button("music:queue:show-more", x, cy + 2, w, 22, "Show more queue tracks", false)) {
+                    state.musicQueueVisibleCount = Math.min(queue.tracks().size(), shown + 6);
+                }
+                cy += 26;
             }
         }
         cy = ui.section("Playlists", x, cy + 2, w);
@@ -490,7 +508,7 @@ public final class MusicPage {
         if (collections.playlists().isEmpty()) {
             cy = row(ui, x, cy, w, "Library", "No saved playlists yet");
         } else {
-            int shown = Math.min(5, collections.playlists().size());
+            int shown = Math.min(Math.max(5, state.musicPlaylistVisibleCount), collections.playlists().size());
             for (int i = 0; i < shown; i++) {
                 var playlist = collections.playlists().get(i);
                 boolean selected = playlist.id().equals(collections.selectedPlaylistId());
@@ -500,6 +518,7 @@ public final class MusicPage {
                         x + 7, cy + 7, Ui.TEXT);
                 if (ui.button("music:playlist:select:" + i, x + w - playlistActionW * 2 - 4,
                         cy + 2, playlistActionW, 21, "Select", selected)) {
+                    state.musicPlaylistTrackVisibleCount = 6;
                     dev.nebula.client.NebulaClient.musicPlaylistSelect(playlist.id());
                 }
                 if (ui.button("music:playlist:play:" + i, x + w - playlistActionW - 2,
@@ -509,8 +528,10 @@ public final class MusicPage {
                 cy += 29;
             }
             if (collections.playlists().size() > shown) {
-                cy = row(ui, x, cy, w, "More playlists",
-                        (collections.playlists().size() - shown) + " hidden");
+                if (ui.button("music:playlist:show-more", x, cy + 2, w, 22, "Show more playlists", false)) {
+                    state.musicPlaylistVisibleCount = Math.min(collections.playlists().size(), shown + 5);
+                }
+                cy += 26;
             }
         }
 
@@ -522,7 +543,7 @@ public final class MusicPage {
             if (selectedPlaylist.tracks().isEmpty()) {
                 cy = row(ui, x, cy, w, "Playlist", "No tracks saved yet");
             } else {
-                int trackShown = Math.min(6, selectedPlaylist.tracks().size());
+                int trackShown = Math.min(Math.max(6, state.musicPlaylistTrackVisibleCount), selectedPlaylist.tracks().size());
                 int removeW = Math.max(38, Math.min(48, w / 5));
                 for (int i = 0; i < trackShown; i++) {
                     var playlistTrack = selectedPlaylist.tracks().get(i);
@@ -538,8 +559,12 @@ public final class MusicPage {
                     cy += 31;
                 }
                 if (selectedPlaylist.tracks().size() > trackShown) {
-                    cy = row(ui, x, cy, w, "More tracks",
-                            (selectedPlaylist.tracks().size() - trackShown) + " hidden");
+                    if (ui.button("music:playlist:tracks:show-more", x, cy + 2, w, 22,
+                            "Show more playlist tracks", false)) {
+                        state.musicPlaylistTrackVisibleCount = Math.min(
+                                selectedPlaylist.tracks().size(), trackShown + 6);
+                    }
+                    cy += 26;
                 }
             }
         }
