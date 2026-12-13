@@ -30,22 +30,43 @@ public final class SpotifyWebApi {
     }
 
     public SpotifyApiClient.Result search(String query) {
-        if (query == null || query.isBlank()) {
+        return search(query, 50, 0);
+    }
+
+    /** Search one page of tracks and playlists; Spotify accepts limits up to 50. */
+    public SpotifyApiClient.Result search(String query, int limit, int offset) {
+        if (query == null || query.isBlank() || !validPage(limit, offset)) {
             return invalid();
         }
-        return get("/v1/search?q=" + encode(query.trim()) + "&type=track%2Cplaylist&limit=50");
+        return get("/v1/search?q=" + encode(query.trim())
+                + "&type=track%2Cplaylist&limit=" + limit + "&offset=" + offset);
     }
 
     public SpotifyApiClient.Result likedTracks() {
-        return get("/v1/me/tracks?limit=50");
+        return likedTracks(50, 0);
+    }
+
+    public SpotifyApiClient.Result likedTracks(int limit, int offset) {
+        return validPage(limit, offset)
+                ? get("/v1/me/tracks?limit=" + limit + "&offset=" + offset) : invalid();
     }
 
     public SpotifyApiClient.Result playlists() {
-        return get("/v1/me/playlists?limit=50");
+        return playlists(50, 0);
+    }
+
+    public SpotifyApiClient.Result playlists(int limit, int offset) {
+        return validPage(limit, offset)
+                ? get("/v1/me/playlists?limit=" + limit + "&offset=" + offset) : invalid();
     }
 
     public SpotifyApiClient.Result recentlyPlayed() {
-        return get("/v1/me/player/recently-played?limit=50");
+        return recentlyPlayed(50, 0);
+    }
+
+    public SpotifyApiClient.Result recentlyPlayed(int limit, int offset) {
+        return validPage(limit, offset)
+                ? get("/v1/me/player/recently-played?limit=" + limit + "&offset=" + offset) : invalid();
     }
 
     public SpotifyApiClient.Result devices() {
@@ -129,6 +150,10 @@ public final class SpotifyWebApi {
 
     private SpotifyApiClient.Result request(String method, String endpoint, String body) {
         return api.request(method, endpoint, body, clientId, clock.nowMillis());
+    }
+
+    private static boolean validPage(int limit, int offset) {
+        return limit >= 1 && limit <= 50 && offset >= 0;
     }
 
     private static SpotifyApiClient.Result invalid() {
