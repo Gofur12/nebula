@@ -88,6 +88,11 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     /** Client ID is public application configuration; the source persists it in its own config. */
     public boolean connect(String value) {
         if (closed || value == null || value.isBlank()) return false;
+        // A new login can replace the active account/session. Invalidate any
+        // in-flight search before changing credentials so its callback cannot
+        // republish results from the previous Spotify session.
+        requestGate.invalidate();
+        snapshots.clear();
         try {
             setClientId.invoke(null, value.trim());
             login.invoke(null);
