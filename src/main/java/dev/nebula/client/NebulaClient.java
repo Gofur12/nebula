@@ -138,6 +138,10 @@ public final class NebulaClient implements ClientModInitializer {
         return LYRICS_ZYMU_LOCAL_CATALOG != null && LYRICS_ZYMU_LOCAL_CATALOG.play(index);
     }
 
+    public static boolean queueLocalMusicResult(int index) {
+        return LYRICS_ZYMU_LOCAL_CATALOG != null && LYRICS_ZYMU_LOCAL_CATALOG.enqueue(index);
+    }
+
     public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot youtubeMusicCatalog() {
         return MUSIC_CATALOG.current();
     }
@@ -152,6 +156,10 @@ public final class NebulaClient implements ClientModInitializer {
 
     public static boolean playYouTubeMusicResult(int index) {
         return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.play(index);
+    }
+
+    public static boolean queueYouTubeMusicResult(int index) {
+        return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.enqueue(index);
     }
 
     public static boolean musicQueuePlay(int index) {

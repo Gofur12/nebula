@@ -248,15 +248,20 @@ public final class MusicPage {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
             cy = ui.section("Results", x, cy + 2, w);
-            int playW = Math.max(36, Math.min(52, w / 5));
+            int actionW = Math.max(36, Math.min(48, w / 6));
+            int textW = Math.max(35, w - actionW * 2 - 24);
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
                 ui.card(x, cy, w, 29, 7, false);
-                ui.text(ui.fit(item.title(), Math.max(35, w - playW - 20)), x + 7, cy + 5, Ui.TEXT);
-                ui.text(ui.fit(item.subtitle(), Math.max(35, w - playW - 20)), x + 7, cy + 17, Ui.DIM);
-                if (ui.button("music:yt:play:" + i, x + w - playW - 4, cy + 4,
-                        playW, 21, "Play", false)) {
+                ui.text(ui.fit(item.title(), textW), x + 7, cy + 5, Ui.TEXT);
+                ui.text(ui.fit(item.subtitle(), textW), x + 7, cy + 17, Ui.DIM);
+                if (ui.button("music:yt:play:" + i, x + w - actionW * 2 - 5, cy + 4,
+                        actionW, 21, "Play", false)) {
                     dev.nebula.client.NebulaClient.playYouTubeMusicResult(i);
+                }
+                if (ui.button("music:yt:queue:" + i, x + w - actionW - 2, cy + 4,
+                        actionW, 21, "Queue", false)) {
+                    dev.nebula.client.NebulaClient.queueYouTubeMusicResult(i);
                 }
                 cy += 33;
             }
@@ -423,15 +428,18 @@ public final class MusicPage {
             int localShown = Math.min(Math.max(5, state.musicLocalVisibleCount), localCatalog.items().size());
             for (int i = 0; i < localShown; i++) {
                 var item = localCatalog.items().get(i);
-                int localPlayW = Math.max(38, Math.min(52, w / 5));
+                int localActionW = Math.max(34, Math.min(46, w / 6));
+                int localTextW = Math.max(35, w - localActionW * 2 - 24);
                 ui.card(x, cy, w, 27, 7, false);
-                ui.text(ui.fit(item.title(), Math.max(35, w - localPlayW - 18)),
-                        x + 7, cy + 4, Ui.TEXT);
-                ui.text(ui.fit(item.subtitle(), Math.max(35, w - localPlayW - 18)),
-                        x + 7, cy + 16, Ui.DIM);
-                if (ui.button("music:local:play:" + i, x + w - localPlayW - 4, cy + 3,
-                        localPlayW, 21, "Play", false)) {
+                ui.text(ui.fit(item.title(), localTextW), x + 7, cy + 4, Ui.TEXT);
+                ui.text(ui.fit(item.subtitle(), localTextW), x + 7, cy + 16, Ui.DIM);
+                if (ui.button("music:local:play:" + i, x + w - localActionW * 2 - 5, cy + 3,
+                        localActionW, 21, "Play", false)) {
                     dev.nebula.client.NebulaClient.playLocalMusicResult(i);
+                }
+                if (ui.button("music:local:queue:" + i, x + w - localActionW - 2, cy + 3,
+                        localActionW, 21, "Queue", false)) {
+                    dev.nebula.client.NebulaClient.queueLocalMusicResult(i);
                 }
                 cy += 31;
             }

@@ -20,6 +20,8 @@ public final class LyricsZymuCatalogBackend {
     private final Method search;
     private final Method tracks;
     private final Method play;
+    private final Object player;
+    private final Method enqueue;
     private final Method loading;
     private final Method status;
     private final Method hasMore;
@@ -40,6 +42,9 @@ public final class LyricsZymuCatalogBackend {
         this.search = hubType.getMethod("search", channelType, String.class, Runnable.class);
         this.tracks = hubType.getMethod("tracks", channelType);
         this.play = hubType.getMethod("play", trackType, channelType);
+        Class<?> playerType = Class.forName("Dev.lyricszymu.media.NativeAudioPlayer", false, loader);
+        this.player = playerType.getMethod("get").invoke(null);
+        this.enqueue = playerType.getMethod("enqueue", trackType);
         this.loading = hubType.getMethod("loading");
         this.status = hubType.getMethod("status");
         this.hasMore = hubType.getMethod("hasMore", channelType);
@@ -95,6 +100,22 @@ public final class LyricsZymuCatalogBackend {
             loadMore.invoke(null, channel, dispatcher.wrap(() -> publishIfCurrent(request, query)));
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu YouTube Music load-more failed", failure);
+        }
+    }
+
+    /** Add a catalog result to LyricsZymu's existing queue without replacing the current track. */
+    public boolean enqueue(int resultIndex) {
+        if (closed || resultIndex < 0) return false;
+        try {
+            Object raw = tracks.invoke(null, channel);
+            if (!(raw instanceof List<?> results) || resultIndex >= results.size()) return false;
+            Object track = results.get(resultIndex);
+            if (track == null) return false;
+            enqueue.invoke(player, track);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu catalog queue command failed", failure);
+            return false;
         }
     }
 
