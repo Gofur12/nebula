@@ -223,9 +223,9 @@ public final class LyricsFetcher {
 
    public static Lyrics fetch(String var0, String var1, String var2, long var3, double var5) {
       long var7 = System.currentTimeMillis() + 15000L;
-      List var9 = TitleCleaner.variants(var0, var1);
-      ArrayList var10 = new ArrayList();
-      ArrayList var11 = new ArrayList();
+      List<String[]> var9 = TitleCleaner.variants(var0, var1);
+      ArrayList<Callable<Lyrics>> var10 = new ArrayList<>();
+      ArrayList<Callable<Lyrics>> var11 = new ArrayList<>();
       String[] var12 = (String[])var9.get(0);
       String[] var13 = (String[])var9.get(var9.size() - 1);
       var10.add(() -> exact(var12, var3));
@@ -247,14 +247,14 @@ public final class LyricsFetcher {
       String var25 = var1 == null ? "" : var1;
       if (SPEED.matcher(var25).find()) {
          String[] var27 = new String[]{TitleCleaner.mainArtist(var0), TitleCleaner.clean(SPEED.matcher(var25).replaceAll(" "))};
-         ArrayList var28 = new ArrayList();
+         ArrayList<Callable<Lyrics>> var28 = new ArrayList<>();
          var28.add(() -> exact(var12, var3));
          var28.add(() -> stretched(var27, var3));
          return firstSynced(var28, var7);
       }
 
       boolean var26 = REMIX.matcher(var25).find();
-      Future var16 = POOL.submit(() -> {
+      Future<Lyrics> var16 = POOL.submit(() -> {
          Http.DEADLINE.set(var7);
          MAX_DIFF.set(var26 ? 2.0 : var5);
 
@@ -271,7 +271,7 @@ public final class LyricsFetcher {
 
          return (Lyrics)var8;
       });
-      Future var17 = POOL.submit(() -> {
+      Future<Lyrics> var17 = POOL.submit(() -> {
          Http.DEADLINE.set(var7);
          MAX_DIFF.set(var26 ? 2.0 : var5);
 
@@ -694,9 +694,9 @@ public final class LyricsFetcher {
    }
 
    private static Lyrics firstSynced(List<Callable<Lyrics>> var0, long var1, double var3) {
-      ArrayList var5 = new ArrayList();
+      ArrayList<Future<Lyrics>> var5 = new ArrayList<>();
 
-      for (Callable var7 : var0) {
+      for (Callable<Lyrics> var7 : var0) {
          var5.add(POOL.submit(() -> {
             Http.DEADLINE.set(var1);
             MAX_DIFF.set(var3);
@@ -719,7 +719,7 @@ public final class LyricsFetcher {
 
       Lyrics var12 = null;
 
-      for (Future var8 : var5) {
+      for (Future<Lyrics> var8 : var5) {
          if (var12 != null) {
             var8.cancel(true);
          } else {
@@ -997,7 +997,7 @@ public final class LyricsFetcher {
    public static Lyrics parseYrc(String var0, long var1) {
       ArrayList var3 = new ArrayList();
       ArrayList var4 = new ArrayList();
-      ArrayList var5 = new ArrayList();
+      ArrayList<Object[]> var5 = new ArrayList<>();
 
       for (String var9 : var0.split("\\r?\\n")) {
          Matcher var10 = YRC_LINE.matcher(var9.trim());
@@ -1128,7 +1128,7 @@ public final class LyricsFetcher {
 
       for (String var9 : var0.split("\\r?\\n")) {
          Matcher var10 = LRC.matcher(var9);
-         ArrayList var11 = new ArrayList();
+         ArrayList<Long> var11 = new ArrayList<>();
 
          int var12;
          for (var12 = 0; var10.find() && var10.start() == var12; var12 = var10.end()) {
@@ -1139,7 +1139,7 @@ public final class LyricsFetcher {
          if (!var11.isEmpty()) {
             String var25 = var9.substring(var12);
             String var14 = var25.replaceAll("<\\d{1,3}:\\d{1,2}(?:[.:]\\d+)?>", "").trim();
-            List var15 = enhancedWords(var25);
+            List<Lyrics.Word> var15 = enhancedWords(var25);
 
             for (long var17 : var11) {
                var5.add(new Object[]{var17, var14, var11.size() == 1 ? var15 : null});
