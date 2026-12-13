@@ -6,7 +6,6 @@ import dev.nebula.client.music.model.CatalogItem;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Optional adapter to LyricsZymu's existing SpotifyWeb session.
@@ -29,7 +28,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     private final Method playItem;
     private final ClientThreadDispatcher dispatcher;
     private final CatalogSnapshotStore snapshots;
-    private final AtomicLong requestSequence = new AtomicLong();
+    private final CatalogRequestGate requestGate = new CatalogRequestGate();
     private volatile boolean closed;
 
     private LyricsZymuSpotifyBackend(ClassLoader loader, ClientThreadDispatcher dispatcher,
@@ -100,11 +99,11 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     public void search(String query) {
         if (closed) return;
         String normalized = query == null ? "" : query.trim();
+        long request = requestGate.begin();
         if (!connected()) {
             snapshots.fail(normalized, "Spotify account is not connected. Reconnect and try again.");
             return;
         }
-        long request = requestSequence.incrementAndGet();
         snapshots.begin(normalized);
         try {
             search.invoke(null, normalized,
@@ -133,12 +132,12 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     @Override
     public void close() {
         closed = true;
-        requestSequence.incrementAndGet();
+        requestGate.invalidate();
         snapshots.clear();
     }
 
     private void publishIfCurrent(long request, String query) {
-        if (closed || request != requestSequence.get()) return;
+        if (closed || !requestGate.isCurrent(request)) return;
         try {
             Object raw = items.invoke(null);
             List<CatalogItem> copied = copyItems(raw);
