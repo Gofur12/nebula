@@ -23,6 +23,7 @@ public final class LyricsZymuCatalogBackend {
     private final Object player;
     private final Method enqueue;
     private final Method loading;
+    private final Method loadingMore;
     private final Method status;
     private final Method hasMore;
     private final Method loadMore;
@@ -46,6 +47,7 @@ public final class LyricsZymuCatalogBackend {
         this.player = playerType.getMethod("get").invoke(null);
         this.enqueue = playerType.getMethod("enqueue", trackType);
         this.loading = hubType.getMethod("loading");
+        this.loadingMore = hubType.getMethod("loadingMore", channelType);
         this.status = hubType.getMethod("status");
         this.hasMore = hubType.getMethod("hasMore", channelType);
         this.loadMore = hubType.getMethod("loadMore", channelType, Runnable.class);
@@ -93,7 +95,9 @@ public final class LyricsZymuCatalogBackend {
     }
 
     public void loadMore() {
-        if (closed || !snapshots.current().hasMore() || Boolean.TRUE.equals(call(loading, null))) return;
+        if (closed || !snapshots.current().hasMore()
+                || Boolean.TRUE.equals(call(loading, null))
+                || Boolean.TRUE.equals(call(loadingMore, null, channel))) return;
         long request = requestSequence.get();
         String query = snapshots.current().query();
         try {
@@ -184,9 +188,9 @@ public final class LyricsZymuCatalogBackend {
         return value == null ? "" : value.toString();
     }
 
-    private static Object call(Method method, Object target) {
+    private static Object call(Method method, Object target, Object... args) {
         try {
-            return method.invoke(target);
+            return method.invoke(target, args);
         } catch (ReflectiveOperationException | RuntimeException ignored) {
             return null;
         }
