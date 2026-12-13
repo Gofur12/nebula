@@ -40,7 +40,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import net.minecraft.Util;
 
 public final class SpotifyWeb {
    public static final String REDIRECT = "http://127.0.0.1:8789/callback";
@@ -355,7 +354,7 @@ public final class SpotifyWeb {
                )
             );
          lastAuthUrl = var7;
-         Util.getPlatform().openUri(URI.create(var7));
+         openPlatformUri(URI.create(var7));
          String var8 = null;
          String var9 = null;
 
@@ -445,7 +444,7 @@ public final class SpotifyWeb {
                   var2 = var2.substring(0, var6);
                }
 
-               Map var7 = parseQuery(var2);
+               Map<String, String> var7 = parseQuery(var2);
                var5 = var7.getOrDefault("code", "");
             } else if (!var3.contains(" ") && var3.length() > 20) {
                var5 = var3;
@@ -1185,6 +1184,18 @@ public final class SpotifyWeb {
       }
    }
 
+   private static void openPlatformUri(URI uri) {
+      for (String className : new String[]{"net.minecraft.Util", "net.minecraft.util.Util"}) {
+         try {
+            Class<?> utility = Class.forName(className);
+            Object platform = utility.getMethod("getPlatform").invoke(null);
+            platform.getClass().getMethod("openUri", URI.class).invoke(platform, uri);
+            return;
+         } catch (Throwable ignored) {
+         }
+      }
+   }
+
    public static void wakeSpotifyApp() {
       openUriInSpotify("spotify:");
    }
@@ -1192,7 +1203,7 @@ public final class SpotifyWeb {
    public static void openUriInSpotify(String var0) {
       if (var0 != null && !var0.isEmpty()) {
          try {
-            Util.getPlatform().openUri(URI.create(var0));
+            openPlatformUri(URI.create(var0));
          } catch (Throwable var2) {
          }
 
@@ -1214,7 +1225,7 @@ public final class SpotifyWeb {
    }
 
    private static boolean autoSelectDevice(String var0) {
-      List var1 = fetchDevices(var0);
+      List<Device> var1 = fetchDevices(var0);
       devices = var1;
       if (var1.isEmpty()) {
          return false;
