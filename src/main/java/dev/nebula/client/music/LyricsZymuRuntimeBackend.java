@@ -3,6 +3,7 @@ package dev.nebula.client.music;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.music.model.NowPlaying;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
