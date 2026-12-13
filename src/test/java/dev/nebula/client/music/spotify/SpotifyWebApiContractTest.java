@@ -42,10 +42,16 @@ public final class SpotifyWebApiContractTest {
         web.playlists(10, 10);
         check("/v1/me/playlists?limit=10&offset=10".equals(transport.endpoint), "playlist pagination");
         web.recentlyPlayed();
-        check("/v1/me/player/recently-played?limit=50&offset=0".equals(transport.endpoint), "recent history default page");
-        web.recentlyPlayed(15, 15);
-        check("/v1/me/player/recently-played?limit=15&offset=15".equals(transport.endpoint),
-                "recent history pagination");
+        check("/v1/me/player/recently-played?limit=50".equals(transport.endpoint), "recent history default page");
+        web.recentlyPlayed(15);
+        check("/v1/me/player/recently-played?limit=15".equals(transport.endpoint),
+                "recent history limit");
+        web.recentlyPlayedAfter(20, 1_700_000_000_000L);
+        check("/v1/me/player/recently-played?limit=20&after=1700000000000".equals(transport.endpoint),
+                "recent history after cursor uses milliseconds");
+        web.recentlyPlayedBefore(20, 1_700_000_000_000L);
+        check("/v1/me/player/recently-played?limit=20&before=1700000000000".equals(transport.endpoint),
+                "recent history before cursor uses milliseconds");
         web.devices();
         check("/v1/me/player/devices".equals(transport.endpoint), "devices endpoint");
 
