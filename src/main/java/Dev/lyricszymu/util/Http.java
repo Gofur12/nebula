@@ -54,7 +54,7 @@ public final class Http {
       return request(method, url, headers, form, 10000);
    }
 
-   private static Http.Response request(String method, String url, Map<String, String> headers, String body, int defaultTimeout) throws Exception {
+   static Http.Response request(String method, String url, Map<String, String> headers, String body, int defaultTimeout) throws Exception {
       int timeout = defaultTimeout;
       Long deadline = DEADLINE.get();
       if (deadline != null) {
