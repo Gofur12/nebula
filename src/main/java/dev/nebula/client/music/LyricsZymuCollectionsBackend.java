@@ -150,7 +150,9 @@ public final class LyricsZymuCollectionsBackend {
     }
 
     public boolean selectPlaylist(String id) {
-        return invoke(selectPlaylist, playlists, safe(id));
+        String playlistId = safe(id);
+        if (playlistId.isBlank() || !containsPlaylist(playlistId)) return false;
+        return invoke(selectPlaylist, playlists, playlistId);
     }
 
     public boolean playPlaylist(String id) {
@@ -177,11 +179,28 @@ public final class LyricsZymuCollectionsBackend {
     }
 
     public boolean deletePlaylist(String id) {
-        return invoke(deletePlaylist, playlists, safe(id));
+        String playlistId = safe(id);
+        if (playlistId.isBlank() || !containsPlaylist(playlistId)) return false;
+        return invoke(deletePlaylist, playlists, playlistId);
     }
 
     public boolean addCurrentTrackToPlaylist(String id) {
-        return invoke(addCurrentTrack, playlists, safe(id));
+        String playlistId = safe(id);
+        if (playlistId.isBlank() || !containsPlaylist(playlistId)) return false;
+        return invoke(addCurrentTrack, playlists, playlistId);
+    }
+
+    private boolean containsPlaylist(String id) {
+        try {
+            Object raw = playlistList.invoke(playlists);
+            if (!(raw instanceof Iterable<?> iterable)) return false;
+            for (Object playlist : iterable) {
+                if (playlist != null && id.equals(stringField(playlist, "id"))) return true;
+            }
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure("containsPlaylist", failure);
+        }
+        return false;
     }
 
     public boolean removePlaylistTrack(String id, int index) {
@@ -205,7 +224,9 @@ public final class LyricsZymuCollectionsBackend {
 
     private boolean invoke(Method method, Object target, Object... args) {
         try {
-            method.invoke(target, args);
+            Object result = method.invoke(target, args);
+            if (Boolean.FALSE.equals(result)) return false;
+            if (result == null && method.getReturnType() != void.class) return false;
             tickCounter = 9;
             return true;
         } catch (ReflectiveOperationException | RuntimeException failure) {
