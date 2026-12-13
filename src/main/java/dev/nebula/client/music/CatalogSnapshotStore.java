@@ -15,8 +15,9 @@ public final class CatalogSnapshotStore {
     }
 
     public void begin(String query) {
-        Snapshot previous = current.get();
-        current.set(new Snapshot(query, previous.items(), true, false, "Searching…"));
+        // Results belong to the previous query and must not remain actionable
+        // while a new provider request is in flight.
+        current.set(new Snapshot(query, List.of(), true, false, "Searching…"));
     }
 
     public void publish(String query, List<CatalogItem> items, boolean hasMore, String status) {
