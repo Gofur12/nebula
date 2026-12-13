@@ -243,11 +243,11 @@ public final class MusicPage {
 
         var catalog = dev.nebula.client.NebulaClient.youtubeMusicCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
+        int shown = Math.min(Math.max(8, state.musicYouTubeVisibleCount), catalog.items().size());
         if (catalog.items().isEmpty()) {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
             cy = ui.section("Results", x, cy + 2, w);
-            int shown = Math.min(Math.max(8, state.musicYouTubeVisibleCount), catalog.items().size());
             int playW = Math.max(36, Math.min(52, w / 5));
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
