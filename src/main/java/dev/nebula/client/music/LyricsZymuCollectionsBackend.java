@@ -154,7 +154,22 @@ public final class LyricsZymuCollectionsBackend {
     }
 
     public boolean playPlaylist(String id) {
-        return invoke(playPlaylist, playlists, safe(id), 0);
+        String playlistId = safe(id);
+        if (playlistId.isBlank()) return false;
+        try {
+            Object raw = playlistList.invoke(playlists);
+            if (!(raw instanceof Iterable<?> iterable)) return false;
+            for (Object playlist : iterable) {
+                if (playlist == null || !playlistId.equals(stringField(playlist, "id"))) continue;
+                Object rawTracks = field(playlist, "tracks");
+                return rawTracks instanceof List<?> tracks && !tracks.isEmpty()
+                        && invoke(playPlaylist, playlists, playlistId, 0);
+            }
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure("playPlaylist", failure);
+            return false;
+        }
     }
 
     public boolean createPlaylist(String name) {
@@ -170,7 +185,22 @@ public final class LyricsZymuCollectionsBackend {
     }
 
     public boolean removePlaylistTrack(String id, int index) {
-        return invoke(removePlaylistTrack, playlists, safe(id), index);
+        String playlistId = safe(id);
+        if (playlistId.isBlank() || index < 0) return false;
+        try {
+            Object raw = playlistList.invoke(playlists);
+            if (!(raw instanceof Iterable<?> iterable)) return false;
+            for (Object playlist : iterable) {
+                if (playlist == null || !playlistId.equals(stringField(playlist, "id"))) continue;
+                Object rawTracks = field(playlist, "tracks");
+                return rawTracks instanceof List<?> tracks && index < tracks.size()
+                        && invoke(removePlaylistTrack, playlists, playlistId, index);
+            }
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure("removePlaylistTrack", failure);
+            return false;
+        }
     }
 
     private boolean invoke(Method method, Object target, Object... args) {
