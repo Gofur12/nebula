@@ -1,5 +1,7 @@
 package dev.nebula.client.config;
 
+import Dev.lyricszymu.config.LZConfig;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.nebula.client.NebulaClient;
@@ -88,6 +90,9 @@ public final class NebulaConfig {
     public boolean starterKitPremiumLocal = false;
     public boolean survivalFlight = false;
     public boolean runFast = false;
+
+    // ---- LyricsZymu full source configuration (persisted in this single Nebula file) ----
+    public LZConfig lyricsZymu = new LZConfig();
 
     // ---- LyricsZymu presentation preferences (Nebula-owned, renderer-neutral) ----
     public String lyricsStyle = "KINETIC";
@@ -278,6 +283,7 @@ public final class NebulaConfig {
         starterKitPremiumLocal = d.starterKitPremiumLocal;
         survivalFlight = d.survivalFlight;
         runFast = d.runFast;
+        lyricsZymu = new LZConfig();
         lyricsStyle = d.lyricsStyle;
         lyricsPosition = d.lyricsPosition;
         lyricsScale = d.lyricsScale;
@@ -395,6 +401,7 @@ public final class NebulaConfig {
         starterKitPremiumLocal = p.starterKitPremiumLocal;
         survivalFlight = p.survivalFlight;
         runFast = p.runFast;
+        lyricsZymu = p.lyricsZymu == null ? new LZConfig() : GSON.fromJson(GSON.toJson(p.lyricsZymu), LZConfig.class);
         lyricsStyle = p.lyricsStyle;
         lyricsPosition = p.lyricsPosition;
         lyricsScale = p.lyricsScale;
@@ -472,6 +479,31 @@ public final class NebulaConfig {
         premiumDeviceId = premiumDeviceId == null ? "" : premiumDeviceId.trim();
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
+        if (lyricsZymu == null) lyricsZymu = new LZConfig();
+        if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();
+        if (lyricsZymu.source == null || lyricsZymu.source == LZConfig.Source.ANY || lyricsZymu.source == LZConfig.Source.SOUNDCLOUD) lyricsZymu.source = LZConfig.Source.SPOTIFY;
+        if (lyricsZymu.uiTheme == null) lyricsZymu.uiTheme = Dev.lyricszymu.gui.theme.UiTheme.OBSIDIAN_GOLD;
+        if (lyricsZymu.lyricsStyle == null || lyricsZymu.lyricsStyle == LZConfig.LyricsStyle.SCREEN || lyricsZymu.lyricsStyle == LZConfig.LyricsStyle.WALL) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
+        if (lyricsZymu.world3dLayout == null) lyricsZymu.world3dLayout = LZConfig.WorldLyricLayout.STACKED;
+        if (lyricsZymu.world3dColorMode == null) lyricsZymu.world3dColorMode = LZConfig.WorldLyricColorMode.THEME_SYNC;
+        if (lyricsZymu.world3dNeonColor == null) lyricsZymu.world3dNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
+        if (lyricsZymu.world3dExitMode == null) lyricsZymu.world3dExitMode = LZConfig.WorldLyricExitMode.DEFAULT_FADE;
+        if (lyricsZymu.kineticDimension == null) lyricsZymu.kineticDimension = LZConfig.KineticDimension.MODE_2D;
+        if (lyricsZymu.kineticColorMode == null) lyricsZymu.kineticColorMode = LZConfig.KineticColorMode.PASTEL;
+        if (lyricsZymu.kineticNeonColor == null) lyricsZymu.kineticNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
+        if (lyricsZymu.enterAnim == null) lyricsZymu.enterAnim = LZConfig.EnterAnim.WORD;
+        if (lyricsZymu.exitAnim == null) lyricsZymu.exitAnim = LZConfig.ExitAnim.FLOAT_UP;
+        if (lyricsZymu.topBarShape == null) lyricsZymu.topBarShape = LZConfig.TopBarShape.ISLAND;
+        if (lyricsZymu.topBarStyle == null) lyricsZymu.topBarStyle = LZConfig.TopBarStyle.KARAOKE;
+        if (lyricsZymu.textStyle == null) lyricsZymu.textStyle = LZConfig.TextStyle.NEON;
+        lyricsZymu.configVersion = 21;
+        lyricsZymu.uiVolume = Math.max(0.0F, Math.min(1.0F, lyricsZymu.uiVolume));
+        lyricsZymu.animSpeed = Math.max(0.1F, Math.min(3.0F, lyricsZymu.animSpeed));
+        lyricsZymu.textOpacity = Math.max(0.0F, Math.min(1.0F, lyricsZymu.textOpacity));
+        lyricsZymu.lyricsScale = Math.max(0.25F, Math.min(3.0F, lyricsZymu.lyricsScale));
+        lyricsZymu.maxLines = clamp(lyricsZymu.maxLines, 1, 8);
+        lyricsZymu.targetFps = clamp(lyricsZymu.targetFps, 20, 240);
+        lyricsZymu.quality = clamp(lyricsZymu.quality, 0, 2);
         if (lyricsStyle == null || lyricsStyle.isBlank()) lyricsStyle = "KINETIC";
         if (lyricsPosition == null || lyricsPosition.isBlank()) lyricsPosition = "BOTTOM_CENTER";
         lyricsStyle = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style
