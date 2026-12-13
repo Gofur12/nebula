@@ -753,6 +753,8 @@ public final class SpotifyWeb {
             var1.run();
          }
       } else {
+         // Do not leave the previous query visible while this request is pending.
+         items = Collections.emptyList();
          busy = true;
          uiMessage = "Mencari '" + var2 + "'...";
          EXEC.execute(
@@ -813,8 +815,10 @@ public final class SpotifyWeb {
                      return;
                   }
 
+                  items = Collections.emptyList();
                   uiMessage = friendlyApiError(var4.code(), var4.body(), "Pencarian");
                } catch (Throwable var15) {
+                  items = Collections.emptyList();
                   uiMessage = "Error mencari: " + var15.getMessage();
                   return;
                } finally {
