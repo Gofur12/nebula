@@ -61,12 +61,23 @@ public final class SpotifyWebApi {
     }
 
     public SpotifyApiClient.Result recentlyPlayed() {
-        return recentlyPlayed(50, 0);
+        return recentlyPlayed(50);
     }
 
-    public SpotifyApiClient.Result recentlyPlayed(int limit, int offset) {
-        return validPage(limit, offset)
-                ? get("/v1/me/player/recently-played?limit=" + limit + "&offset=" + offset) : invalid();
+    public SpotifyApiClient.Result recentlyPlayed(int limit) {
+        return validPage(limit, 0)
+                ? get("/v1/me/player/recently-played?limit=" + limit) : invalid();
+    }
+
+    /** Spotify's recently-played cursor is a Unix timestamp in milliseconds, not an offset. */
+    public SpotifyApiClient.Result recentlyPlayedAfter(int limit, long afterMs) {
+        if (!validPage(limit, 0) || afterMs < 0L) return invalid();
+        return get("/v1/me/player/recently-played?limit=" + limit + "&after=" + afterMs);
+    }
+
+    public SpotifyApiClient.Result recentlyPlayedBefore(int limit, long beforeMs) {
+        if (!validPage(limit, 0) || beforeMs < 0L) return invalid();
+        return get("/v1/me/player/recently-played?limit=" + limit + "&before=" + beforeMs);
     }
 
     public SpotifyApiClient.Result devices() {
