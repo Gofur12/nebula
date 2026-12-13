@@ -1100,3 +1100,28 @@ tasks.register('catalogSnapshotStoreContractTest', JavaExec) {
 tasks.named('check') {
     dependsOn tasks.named('catalogSnapshotStoreContractTest')
 }
+
+// Reject stale Spotify catalog callbacks, including requests rejected before provider dispatch.
+tasks.register('compileCatalogRequestGateContract', JavaCompile) {
+    group = 'verification'
+    description = 'Compiles the asynchronous catalog request generation gate contract.'
+    source = files(
+            'src/main/java/dev/nebula/client/music/CatalogRequestGate.java',
+            'src/test/java/dev/nebula/client/music/CatalogRequestGateContractTest.java')
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('classes/catalogRequestGateContract')
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+tasks.register('catalogRequestGateContractTest', JavaExec) {
+    group = 'verification'
+    description = 'Checks that newer and locally rejected catalog requests invalidate stale callbacks.'
+    dependsOn tasks.named('compileCatalogRequestGateContract')
+    classpath = files(tasks.named('compileCatalogRequestGateContract').flatMap { it.destinationDirectory })
+    mainClass = 'dev.nebula.client.music.CatalogRequestGateContractTest'
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('catalogRequestGateContractTest')
+}
