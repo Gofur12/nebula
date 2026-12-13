@@ -995,9 +995,9 @@ public final class LyricsFetcher {
    }
 
    public static Lyrics parseYrc(String var0, long var1) {
-      ArrayList var3 = new ArrayList();
-      ArrayList var4 = new ArrayList();
-      ArrayList<Object[]> var5 = new ArrayList<>();
+      ArrayList<long[]> var3 = new ArrayList<>();
+      ArrayList<String> var4 = new ArrayList<>();
+      ArrayList<List<Lyrics.Word>> var5 = new ArrayList<>();
 
       for (String var9 : var0.split("\\r?\\n")) {
          Matcher var10 = YRC_LINE.matcher(var9.trim());
@@ -1005,7 +1005,7 @@ public final class LyricsFetcher {
             long var11 = Long.parseLong(var10.group(1));
             long var13 = Long.parseLong(var10.group(2));
             Matcher var15 = YRC_WORD.matcher(var10.group(3));
-            ArrayList var16 = new ArrayList();
+            ArrayList<Lyrics.Word> var16 = new ArrayList<>();
             StringBuilder var17 = new StringBuilder();
             StringBuilder var18 = new StringBuilder();
             long var19 = -1L;
@@ -1122,9 +1122,9 @@ public final class LyricsFetcher {
    }
 
    public static Lyrics parseLrc(String var0, long var1) {
-      ArrayList var3 = new ArrayList();
-      ArrayList var4 = new ArrayList();
-      ArrayList var5 = new ArrayList();
+      ArrayList<long[]> var3 = new ArrayList<>();
+      ArrayList<String> var4 = new ArrayList<>();
+      ArrayList<Object[]> var5 = new ArrayList<>();
 
       for (String var9 : var0.split("\\r?\\n")) {
          Matcher var10 = LRC.matcher(var9);
@@ -1148,7 +1148,7 @@ public final class LyricsFetcher {
       }
 
       var5.sort((var0x, var1x) -> Long.compare((Long)var0x[0], (Long)var1x[0]));
-      ArrayList var19 = new ArrayList();
+      ArrayList<List<Lyrics.Word>> var19 = new ArrayList<>();
       boolean var20 = false;
 
       for (int var21 = 0; var21 < var5.size(); var21++) {
@@ -1169,7 +1169,7 @@ public final class LyricsFetcher {
 
             var3.add(var26);
             var4.add(var22);
-            List var29 = (List)((Object[])var5.get(var21))[2];
+            List<Lyrics.Word> var29 = (List<Lyrics.Word>) var5.get(var21)[2];
             if (var29 != null && !var29.isEmpty()) {
                var20 = true;
                Lyrics.Word var30 = (Lyrics.Word)var29.get(var29.size() - 1);
