@@ -76,7 +76,8 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     }
 
     public String message() {
-        return string(call(uiMessage));
+        String status = string(call(uiMessage));
+        return status.isBlank() ? error() : status;
     }
 
     public boolean connected() {
@@ -97,8 +98,12 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     }
 
     public void search(String query) {
-        if (closed || !connected()) return;
+        if (closed) return;
         String normalized = query == null ? "" : query.trim();
+        if (!connected()) {
+            snapshots.fail(normalized, "Spotify account is not connected. Reconnect and try again.");
+            return;
+        }
         long request = requestSequence.incrementAndGet();
         snapshots.begin(normalized);
         try {
