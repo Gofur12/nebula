@@ -23,15 +23,29 @@ public final class SpotifyWebApiContractTest {
         check("GET".equals(transport.method) && "/v1/me".equals(transport.endpoint), "current profile endpoint");
 
         web.search("a b & c");
-        check(transport.endpoint.contains("/v1/search?q=a%20b%20%26%20c&type=track%2Cplaylist&limit=50"),
-                "search query is URL encoded and preserves source filters");
+        check(transport.endpoint.contains("/v1/search?q=a%20b%20%26%20c&type=track%2Cplaylist&limit=50&offset=0"),
+                "default search page is URL encoded and preserves source filters");
+        web.search("next page", 25, 50);
+        check("/v1/search?q=next%20page&type=track%2Cplaylist&limit=25&offset=50".equals(transport.endpoint),
+                "search exposes bounded pagination");
+        int pageCalls = transport.calls;
+        web.search("invalid", 51, 0);
+        web.search("invalid", 25, -1);
+        check(transport.calls == pageCalls, "invalid search pages are rejected before transport");
 
         web.likedTracks();
-        check("/v1/me/tracks?limit=50".equals(transport.endpoint), "liked tracks endpoint");
+        check("/v1/me/tracks?limit=50&offset=0".equals(transport.endpoint), "liked tracks default page");
+        web.likedTracks(20, 40);
+        check("/v1/me/tracks?limit=20&offset=40".equals(transport.endpoint), "liked tracks pagination");
         web.playlists();
-        check("/v1/me/playlists?limit=50".equals(transport.endpoint), "playlists endpoint");
+        check("/v1/me/playlists?limit=50&offset=0".equals(transport.endpoint), "playlists default page");
+        web.playlists(10, 10);
+        check("/v1/me/playlists?limit=10&offset=10".equals(transport.endpoint), "playlist pagination");
         web.recentlyPlayed();
-        check("/v1/me/player/recently-played?limit=50".equals(transport.endpoint), "recent history endpoint");
+        check("/v1/me/player/recently-played?limit=50&offset=0".equals(transport.endpoint), "recent history default page");
+        web.recentlyPlayed(15, 15);
+        check("/v1/me/player/recently-played?limit=15&offset=15".equals(transport.endpoint),
+                "recent history pagination");
         web.devices();
         check("/v1/me/player/devices".equals(transport.endpoint), "devices endpoint");
 
