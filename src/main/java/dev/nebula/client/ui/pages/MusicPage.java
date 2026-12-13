@@ -300,9 +300,9 @@ public final class MusicPage {
                 dev.nebula.client.NebulaClient.spotifyConnect(selectedId);
             }
             cy += 31;
-            String state = dev.nebula.client.NebulaClient.spotifyState();
+            String loginState = dev.nebula.client.NebulaClient.spotifyState();
             String message = dev.nebula.client.NebulaClient.spotifyMessage();
-            cy = row(ui, x, cy, w, "Login state", state);
+            cy = row(ui, x, cy, w, "Login state", loginState);
             if (!message.isBlank()) {
                 ui.paragraph(ui.fit(message, w - 8), x + 2, cy + 3, w - 4, Ui.DIM);
             } else {
