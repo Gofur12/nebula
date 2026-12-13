@@ -9,6 +9,7 @@ public final class LyricsParserContractTest {
     public static void main(String[] args) {
         lrcParsesOffsetsAndMultipleTimestamps();
         enhancedLrcPreservesWordTiming();
+        enhancedLrcNormalizesOutOfOrderWordTiming();
         yrcParsesMillisecondWordTimingAndCjk();
         playbackSnapshotTracksLineAndWordProgress();
         System.out.println("Lyrics parser contract checks passed.");
@@ -34,6 +35,23 @@ public final class LyricsParserContractTest {
         check(line.words().get(0).startMs() == 1_000L, "preserves first word time");
         check(line.words().get(1).startMs() == 1_600L, "preserves second word time");
         check("Hello world".equals(line.text()), "strips inline word tags from line text");
+    }
+
+
+    private static void enhancedLrcNormalizesOutOfOrderWordTiming() {
+        LyricsDocument document = LyricsParser.parseLrc(
+                "[00:01.00]<00:02.00>later <00:01.00>earlier",
+                "test", 5_000L);
+        LyricsLine line = document.lines().get(0);
+        check(line.words().get(0).startMs() == 1_000L,
+                "normalizes enhanced-LRC word timestamps into playback order");
+        check("earlier".equals(line.words().get(0).text()),
+                "keeps each word paired with its original timestamp");
+        check("later".equals(line.words().get(1).text()),
+                "retains later word after sorting");
+        LyricsPlaybackSnapshot sample = LyricsPlaybackSnapshot.sample(document, 1_500L, 250L);
+        check(sample.activeWordIndex() == 0,
+                "karaoke playback selects chronologically active word after normalization");
     }
 
     private static void yrcParsesMillisecondWordTimingAndCjk() {
