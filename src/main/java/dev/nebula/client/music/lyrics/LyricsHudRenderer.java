@@ -35,7 +35,7 @@ public final class LyricsHudRenderer {
         LyricsStyleSettings.Position position;
         try {
             position = LyricsStyleSettings.Position.valueOf(config.lyricsPosition);
-        } catch (IllegalArgumentException ignored) {
+        } catch (IllegalArgumentException | NullPointerException ignored) {
             position = LyricsStyleSettings.Position.BOTTOM_CENTER;
         }
 
@@ -49,13 +49,14 @@ public final class LyricsHudRenderer {
         float opacity = Math.max(0.0f, Math.min(1.0f, config.lyricsOpacity / 100.0f));
         if (opacity <= 0.01f) return;
 
-        int maxWidth = Math.max(80, (int) (graphics.guiWidth() * 0.78f / scale));
+        // Keep the overlay inside the usable viewport, including narrow mobile layouts.
+        int maxWidth = Math.max(1, (int) (graphics.guiWidth() * 0.78f / scale));
         String previous = activeIndex > 0 ? snapshot.lines.get(activeIndex - 1).text().trim() : "";
         String next = activeIndex + 1 < snapshot.lines.size()
                 ? snapshot.lines.get(activeIndex + 1).text().trim() : "";
 
-        int contentWidth = Math.min(maxWidth, Math.max(font.width(activeText),
-                Math.max(font.width(previous), font.width(next))));
+        int contentWidth = Math.max(1, Math.min(maxWidth, Math.max(font.width(activeText),
+                Math.max(font.width(previous), font.width(next)))));
         int lineHeight = font.lineHeight + 5;
         int blockHeight = lineHeight * ((previous.isEmpty() ? 0 : 1) + 1 + (next.isEmpty() ? 0 : 1)) + 18;
         int x = horizontal(position, graphics.guiWidth(), (int) (contentWidth * scale));
@@ -71,9 +72,13 @@ public final class LyricsHudRenderer {
         }
 
         int activeY = row * lineHeight + 5;
+        // Source word timings can describe a line wider than the viewport. Clip the
+        // complete styled line instead of letting its trailing words overlap other HUDs.
+        graphics.enableScissor(0, activeY - 5, contentWidth, activeY + font.lineHeight + 7);
         renderStyle(graphics, font, style, words, activeText, active,
                 snapshot.wordPosition(activeIndex, progress), contentWidth, activeY,
                 opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects);
+        graphics.disableScissor();
         row++;
 
         if (!next.isEmpty()) {
