@@ -287,7 +287,18 @@ public final class NebulaClient implements ClientModInitializer {
         });
 
         boolean[] firstOptionsSync = {false};
+        boolean[] spotifyBackendDiscoveryAttempted = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!spotifyBackendDiscoveryAttempted[0]) {
+                spotifyBackendDiscoveryAttempted[0] = true;
+                dev.nebula.client.music.ClientThreadDispatcher dispatcher =
+                        new dev.nebula.client.music.ClientThreadDispatcher(client::execute, client::isSameThread);
+                LYRICS_ZYMU_SPOTIFY = dev.nebula.client.music.LyricsZymuSpotifyBackend.createIfPresent(
+                        NebulaClient.class.getClassLoader(), dispatcher, SPOTIFY_CATALOG);
+                if (LYRICS_ZYMU_SPOTIFY != null) {
+                    LOGGER.info("LyricsZymu Spotify bridge detected");
+                }
+            }
             if (lyricsZymuBackend != null) {
                 lyricsZymuBackend.tick();
             }
@@ -302,8 +313,6 @@ public final class NebulaClient implements ClientModInitializer {
                         loader, dispatcher, MUSIC_CATALOG);
                 LYRICS_ZYMU_LOCAL_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createLocalIfPresent(
                         loader, dispatcher, LOCAL_MUSIC_CATALOG);
-                LYRICS_ZYMU_SPOTIFY = dev.nebula.client.music.LyricsZymuSpotifyBackend.createIfPresent(
-                        loader, dispatcher, SPOTIFY_CATALOG);
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
