@@ -21,6 +21,7 @@ public final class LyricsZymuCollectionsBackend {
     private final Object playlists;
     private final Method queue;
     private final Method queueIndex;
+    private final Method activeTrack;
     private final Method repeatMode;
     private final Method shuffle;
     private final Method playlistList;
@@ -36,7 +37,7 @@ public final class LyricsZymuCollectionsBackend {
     private final Method playPlaylist;
     private final Method createPlaylist;
     private final Method deletePlaylist;
-    private final Method addCurrentTrack;
+    private final Method addTrack;
     private final Method removePlaylistTrack;
     private int tickCounter;
 
@@ -47,6 +48,7 @@ public final class LyricsZymuCollectionsBackend {
         this.playlists = playlistType.getMethod("get").invoke(null);
         this.queue = playerType.getMethod("queue");
         this.queueIndex = playerType.getMethod("queueIndex");
+        this.activeTrack = playerType.getMethod("activeTrack");
         this.repeatMode = playerType.getMethod("repeatMode");
         this.shuffle = playerType.getMethod("shuffle");
         this.playlistList = playlistType.getMethod("playlists");
@@ -63,7 +65,7 @@ public final class LyricsZymuCollectionsBackend {
         this.playPlaylist = playlistType.getMethod("playPlaylist", String.class, int.class);
         this.createPlaylist = playlistType.getMethod("createPlaylist", String.class);
         this.deletePlaylist = playlistType.getMethod("deletePlaylist", String.class);
-        this.addCurrentTrack = playlistType.getMethod("addCurrentTrack", String.class);
+        this.addTrack = playlistType.getMethod("addTrack", String.class, nativeTrackType);
         this.removePlaylistTrack = playlistType.getMethod("removeTrack", String.class, int.class);
     }
 
@@ -166,7 +168,16 @@ public final class LyricsZymuCollectionsBackend {
     }
 
     public boolean addCurrentTrackToPlaylist(String id) {
-        return invoke(addCurrentTrack, playlists, safe(id));
+        try {
+            Object current = activeTrack.invoke(player);
+            if (current == null) return false;
+            addTrack.invoke(playlists, safe(id), current);
+            tickCounter = 9;
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            logActionFailure("addTrack", failure);
+            return false;
+        }
     }
 
     public boolean removePlaylistTrack(String id, int index) {
