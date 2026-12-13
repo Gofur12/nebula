@@ -102,6 +102,12 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         if (closed) return;
         String normalized = query == null ? "" : query.trim();
         long request = requestGate.begin();
+        if (normalized.isEmpty()) {
+            // SpotifyWeb keeps its previous static result list when an empty
+            // query is submitted. Never republish those stale items into Nebula.
+            snapshots.publish("", List.of(), false, "Ketik judul lagu, artis, atau playlist.");
+            return;
+        }
         if (!connected()) {
             snapshots.fail(normalized, "Spotify account is not connected. Reconnect and try again.");
             return;
