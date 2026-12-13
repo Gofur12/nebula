@@ -330,15 +330,20 @@ public final class MusicPage {
         int shown = Math.min(Math.max(7, state.musicSpotifyVisibleCount), catalog.items().size());
         for (int i = 0; i < shown; i++) {
             var item = catalog.items().get(i);
-            int actionW = Math.max(38, Math.min(54, w / 5));
+            boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
+            int actionW = Math.max(34, Math.min(48, w / (trackResult ? 6 : 5)));
             ui.card(x, cy, w, 28, 7, false);
-            ui.text(ui.fit(item.title(), Math.max(35, w - actionW - 20)),
-                    x + 7, cy + 4, Ui.TEXT);
+            int textW = Math.max(35, w - actionW * (trackResult ? 2 : 1) - 24);
+            ui.text(ui.fit(item.title(), textW), x + 7, cy + 4, Ui.TEXT);
             ui.text(ui.fit(item.subtitle() + " · " + item.type().name().toLowerCase(java.util.Locale.ROOT),
-                    Math.max(35, w - actionW - 20)), x + 7, cy + 16, Ui.DIM);
-            if (ui.button("music:spotify:play:" + i, x + w - actionW - 4, cy + 3,
-                    actionW, 22, item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK
-                            ? "Play" : "Open", false)) {
+                    textW), x + 7, cy + 16, Ui.DIM);
+            if (trackResult && ui.button("music:spotify:queue:" + i,
+                    x + w - actionW - 4, cy + 3, actionW, 22, "Queue", false)) {
+                dev.nebula.client.NebulaClient.queueSpotifyResult(i);
+            }
+            int playX = x + w - actionW - 4 - (trackResult ? actionW + 3 : 0);
+            if (ui.button("music:spotify:play:" + i, playX, cy + 3,
+                    actionW, 22, trackResult ? "Play" : "Open", false)) {
                 dev.nebula.client.NebulaClient.playSpotifyResult(i);
             }
             cy += 32;

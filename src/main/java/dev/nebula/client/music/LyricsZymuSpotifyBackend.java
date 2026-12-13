@@ -26,6 +26,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     private final Method search;
     private final Method items;
     private final Method playItem;
+    private final Method queueItem;
     private final ClientThreadDispatcher dispatcher;
     private final CatalogSnapshotStore snapshots;
     private final CatalogRequestGate requestGate = new CatalogRequestGate();
@@ -45,6 +46,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         this.items = type.getMethod("items");
         Class<?> itemType = Class.forName(SPOTIFY + "$Item", false, loader);
         this.playItem = type.getMethod("playItem", itemType, Runnable.class);
+        this.queueItem = type.getMethod("queueItem", itemType, Runnable.class);
         this.dispatcher = dispatcher;
         this.snapshots = snapshots;
     }
@@ -125,6 +127,22 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
             return true;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu Spotify playback command failed", failure);
+            return false;
+        }
+    }
+
+    /** Add a Spotify track to Spotify's remote device queue; it is not a local-player queue entry. */
+    public boolean enqueue(int index) {
+        if (closed || index < 0 || !connected()) return false;
+        try {
+            Object raw = items.invoke(null);
+            if (!(raw instanceof List<?> results) || index >= results.size()) return false;
+            Object item = results.get(index);
+            if (item == null) return false;
+            queueItem.invoke(null, item, (Object) null);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu Spotify queue command failed", failure);
             return false;
         }
     }
