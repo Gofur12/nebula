@@ -240,6 +240,8 @@ public final class NebulaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        // Import LyricsZymu's legacy settings into Nebula's single config owner.
+        Dev.lyricszymu.config.ConfigManager.load();
         dev.nebula.client.music.LyricsZymuRuntimeBackend lyricsZymuBackend =
                 dev.nebula.client.music.LyricsZymuRuntimeBackend.createIfPresent();
         if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
