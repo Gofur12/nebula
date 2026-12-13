@@ -102,3 +102,13 @@ A successful compile or adapter unit test alone does not satisfy runtime verific
 - UI source and runtime-status commits: `a20ae7b`, `e721fd4`, `cbe65e1`.
 - Build for the initial UI commit was cancelled by the workflow's cancel-in-progress policy after subsequent commits. A fresh workflow for latest commit `cbe65e1` is running; do not mark the latest UI batch build-verified until it completes.
 - Live-connected feature count remains **0/8**. The new UI is a host presentation boundary, not a completed source feature connection.
+
+## Runtime bridge and CI audit (2026-12-13)
+
+- The Nebula branch now contains a reflective `LyricsZymuRuntimeBackend` and a single-owner lifecycle hookup in `NebulaClient`. The bridge delegates playback and shutdown to the source `MediaManager`; it does not create a second audio player or register the source Fabric initializer.
+- The bridge is currently dormant in the checked-in Nebula tree: recursive source-tree inspection confirms that `Dev.lyricszymu.media.MediaManager`, `NativeAudioPlayer`, and `NativeMusicHub` are not present in this repository. `createIfPresent()` therefore returns `null` until those source classes are integrated.
+- The source repository's decompiled code still uses intermediary Minecraft symbols (for example `net.minecraft.class_310`). It cannot be copied directly into this official-Mojang-mapped project. A deterministic remapping/translation step and compile check are still required.
+- The source playback dependency graph also includes JAAD and LWJGL/OpenAL/STB APIs. The destination currently nests JLayer only; this is not enough evidence to claim the complete source audio runtime is integrated or Android-compatible.
+- Source `MediaManager.stop()` shuts down its singleton lyrics executor permanently. The current integration must be treated as one-shot for the client process; do not attempt hot restart after shutdown without adapting and testing the executor lifecycle.
+- CI run [49048161952](https://github.com/Gofur12/nebula/actions/runs/49048161952) completed successfully for commit `e1f547737d88264b5811d787c6a0a924bce56f50`: all configured contract harnesses passed, `:compileJava`/Gradle build passed, and the remapped mod JAR artifact uploaded. This verifies the current Nebula branch build, not source-package presence or in-game/Android runtime behavior.
+- Live-connected count remains **0/8** until the source manager and its playback/provider dependency graph are actually present and runtime-tested.
