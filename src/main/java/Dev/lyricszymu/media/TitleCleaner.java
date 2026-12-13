@@ -78,11 +78,11 @@ public final class TitleCleaner {
    }
 
    public static List<String[]> variants(String var0, String var1) {
-      LinkedHashSet var2 = new LinkedHashSet();
-      ArrayList var3 = new ArrayList();
+      LinkedHashSet<String> var2 = new LinkedHashSet<>();
+      List<String[]> var3 = new ArrayList<>();
       String var4 = var0 == null ? "" : var0;
       String var5 = var1 == null ? "" : var1;
-      ArrayList var6 = new ArrayList();
+      ArrayList<String[]> var6 = new ArrayList<>();
       var6.add(new String[]{var4, var5});
       var6.add(new String[]{var4, FEAT.matcher(var5).replaceAll(" ").trim()});
       var6.add(new String[]{var4, clean(var5)});
