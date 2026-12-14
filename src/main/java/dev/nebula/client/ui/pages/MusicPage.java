@@ -423,21 +423,23 @@ public final class MusicPage {
         } else {
             cy = ui.section("Results", x, cy + 2, w);
             int actionW = Math.max(36, Math.min(48, w / 6));
-            int textW = Math.max(35, w - actionW * 2 - 24);
+            int textW = Math.max(35, w - actionW * 2 - 56);
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
-                ui.card(x, cy, w, 29, 7, false);
-                ui.text(ui.fit(item.title(), textW), x + 7, cy + 5, Ui.TEXT);
-                ui.text(ui.fit(item.subtitle(), textW), x + 7, cy + 17, Ui.DIM);
-                if (ui.button("music:yt:play:" + i, x + w - actionW * 2 - 5, cy + 4,
-                        actionW, 21, "Play", false)) {
+                ui.card(x, cy, w, 40, 7, false);
+                dev.nebula.client.music.CatalogArtworkTextureCache.render(
+                        ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+                ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
+                ui.text(ui.fit(item.subtitle(), textW), x + 43, cy + 22, Ui.DIM);
+                if (ui.button("music:yt:play:" + i, x + w - actionW * 2 - 5, cy + 9,
+                        actionW, 22, "Play", false)) {
                     dev.nebula.client.NebulaClient.playYouTubeMusicResult(i);
                 }
-                if (ui.button("music:yt:queue:" + i, x + w - actionW - 2, cy + 4,
-                        actionW, 21, "Queue", false)) {
+                if (ui.button("music:yt:queue:" + i, x + w - actionW - 2, cy + 9,
+                        actionW, 22, "Queue", false)) {
                     dev.nebula.client.NebulaClient.queueYouTubeMusicResult(i);
                 }
-                cy += 33;
+                cy += 44;
             }
         }
         if (catalog.items().size() > shown
@@ -509,21 +511,23 @@ public final class MusicPage {
             var item = catalog.items().get(i);
             boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
             int actionW = Math.max(34, Math.min(48, w / (trackResult ? 6 : 5)));
-            ui.card(x, cy, w, 28, 7, false);
-            int textW = Math.max(35, w - actionW * (trackResult ? 2 : 1) - 24);
-            ui.text(ui.fit(item.title(), textW), x + 7, cy + 4, Ui.TEXT);
+            ui.card(x, cy, w, 40, 7, false);
+            dev.nebula.client.music.CatalogArtworkTextureCache.render(
+                    ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+            int textW = Math.max(35, w - actionW * (trackResult ? 2 : 1) - 58);
+            ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
             ui.text(ui.fit(item.subtitle() + " · " + item.type().name().toLowerCase(java.util.Locale.ROOT),
-                    textW), x + 7, cy + 16, Ui.DIM);
+                    textW), x + 43, cy + 22, Ui.DIM);
             if (trackResult && ui.button("music:spotify:queue:" + i,
-                    x + w - actionW - 4, cy + 3, actionW, 22, "Queue", false)) {
+                    x + w - actionW - 4, cy + 9, actionW, 22, "Queue", false)) {
                 dev.nebula.client.NebulaClient.queueSpotifyResult(i);
             }
             int playX = x + w - actionW - 4 - (trackResult ? actionW + 3 : 0);
-            if (ui.button("music:spotify:play:" + i, playX, cy + 3,
+            if (ui.button("music:spotify:play:" + i, playX, cy + 9,
                     actionW, 22, trackResult ? "Play" : "Open", false)) {
                 dev.nebula.client.NebulaClient.playSpotifyResult(i);
             }
-            cy += 32;
+            cy += 44;
         }
         if (catalog.items().isEmpty()) {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading Spotify catalog…" : "Search to load results");
