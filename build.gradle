@@ -26,6 +26,8 @@ dependencies {
     // Pure-Java MP3 decoder used by the LyricsZymu reference implementation.
     // Nested in the mod jar; it does not use Java Sound or native audio APIs.
     include(implementation("javazoom:jlayer:1.0.1"))
+    // Pure-Java AAC/MP4 decoder required by the LyricsZymu NativeAudioPlayer.
+    include(implementation("de.sfuhrm:jaad:0.8.7"))
 }
 
 processResources {
