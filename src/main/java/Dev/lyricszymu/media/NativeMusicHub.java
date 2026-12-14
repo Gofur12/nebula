@@ -1669,7 +1669,7 @@ public final class NativeMusicHub {
 
    private static String resolveViaUnifiedNetease(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
       try {
-         ArrayList var4 = new ArrayList();
+         ArrayList<NativeMusicHub.Candidate> var4 = new ArrayList<>();
          long var5 = var2 != null ? var2.durationMs : 0L;
          if (var2 != null && var2.id != null && var2.id.startsWith("ne-")) {
             String var7 = var2.id.substring(3).trim();
@@ -1848,7 +1848,7 @@ public final class NativeMusicHub {
             return "";
          }
 
-         ArrayList var7 = new ArrayList();
+         ArrayList<NativeMusicHub.Candidate> var7 = new ArrayList<>();
 
          for (JsonElement var9 : var6.getAsJsonArray("results")) {
             if (var9.isJsonObject()) {
@@ -1924,7 +1924,7 @@ public final class NativeMusicHub {
             return "";
          }
 
-         ArrayList var7 = new ArrayList();
+         ArrayList<NativeMusicHub.Candidate> var7 = new ArrayList<>();
 
          for (JsonElement var9 : var6.getAsJsonArray("data")) {
             if (var9.isJsonObject()) {
