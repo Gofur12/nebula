@@ -1106,9 +1106,9 @@ public final class NativeAudioPlayer {
                         var21 = true;
 
                         try {
-                           var46 = (int)Math.min(2147483647L, var8);
-                           if (var46 > 0) {
-                              long var25 = Math.round(var23.total_ms(var46));
+                           int frameRate = (int)Math.min(2147483647L, var8);
+                           if (frameRate > 0) {
+                              long var25 = Math.round(var23.total_ms(frameRate));
                               if (var25 > 0L) {
                                  this.estimatedTotalMs = var25;
                                  if (var1.durationMs <= 0L) {
@@ -1236,8 +1236,8 @@ public final class NativeAudioPlayer {
                      boolean var10 = false;
                      var11 = new RandomAccessFile(var2.toFile(), "r");
 
-                     try (MP4InputStream var12 = MP4InputStream.open(var11)) {
-                        MP4Container var13 = new MP4Container(var12);
+                     try {
+                        MP4Container var13 = new MP4Container(var11);
                         Movie var14 = var13.getMovie();
                         if (var14 == null) {
                            throw new IOException("MP4 tidak memiliki atom movie yang valid");
