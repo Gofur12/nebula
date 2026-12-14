@@ -37,7 +37,6 @@ import net.sourceforge.jaad.mp4.api.Frame;
 import net.sourceforge.jaad.mp4.api.Movie;
 import net.sourceforge.jaad.mp4.api.Type;
 import net.sourceforge.jaad.mp4.api.AudioTrack.AudioCodec;
-import net.sourceforge.jaad.aac.SampleBuffer;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryUtil;
@@ -630,7 +629,7 @@ public final class NativeAudioPlayer {
                   var7 = var38.format();
                } catch (Throwable var29) {
                   dev.nebula.client.NebulaClient.LOGGER.warn("[LyricsZymu] Stream download failed ({}), trying fallback for {}", new Object[]{var29.toString(), var1.title});
-                  String var10 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  String var10 = resolveFallbackAudioUrl(var1.artist, var1.title, var1);
                   if (var10 == null || var10.isBlank() || var10.equals(var8) || this.generation != var2 || !this.active) {
                      throw var29;
                   }
@@ -668,7 +667,7 @@ public final class NativeAudioPlayer {
                   dev.nebula.client.NebulaClient.LOGGER.warn("[LyricsZymu] Decode failed ({}), trying fallback stream for {}", new Object[]{var30.toString(), var1.title});
                   String var39 = var1.streamUrl;
                   var1.streamUrl = "";
-                  String var40 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  String var40 = resolveFallbackAudioUrl(var1.artist, var1.title, var1);
                   if (var40 != null && !var40.isBlank() && !var40.equals(var39)) {
                      if (var5 != null) {
                         try {
@@ -1267,7 +1266,7 @@ public final class NativeAudioPlayer {
                         }
 
                         net.sourceforge.jaad.aac.Decoder var19 = new net.sourceforge.jaad.aac.Decoder(var16.getDecoderSpecificInfo());
-                        net.sourceforge.jaad.aac.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
+                        net.sourceforge.jaad.aac.SampleBuffer var20 = new net.sourceforge.jaad.aac.SampleBuffer();
                         var20.setBigEndian(false);
                         int var21 = 0;
                         int var22 = Math.max(8000, var16.getSampleRate());
@@ -1401,7 +1400,7 @@ public final class NativeAudioPlayer {
             ADTSDemultiplexer demultiplexer = new ADTSDemultiplexer(input);
             net.sourceforge.jaad.aac.Decoder decoder =
                new net.sourceforge.jaad.aac.Decoder(demultiplexer.getDecoderSpecificInfo());
-            net.sourceforge.jaad.SampleBuffer sampleBuffer = new net.sourceforge.jaad.SampleBuffer();
+            net.sourceforge.jaad.aac.SampleBuffer sampleBuffer = new net.sourceforge.jaad.aac.SampleBuffer();
             sampleBuffer.setBigEndian(false);
 
             while (this.generation == generation && this.active) {
