@@ -32,12 +32,12 @@ import javazoom.jl.decoder.Header;
 import javazoom.jl.decoder.SampleBuffer;
 import net.sourceforge.jaad.adts.ADTSDemultiplexer;
 import net.sourceforge.jaad.mp4.MP4Container;
-import net.sourceforge.jaad.mp4.MP4InputStream;
 import net.sourceforge.jaad.mp4.api.AudioTrack;
 import net.sourceforge.jaad.mp4.api.Frame;
 import net.sourceforge.jaad.mp4.api.Movie;
 import net.sourceforge.jaad.mp4.api.Type;
 import net.sourceforge.jaad.mp4.api.AudioTrack.AudioCodec;
+import net.sourceforge.jaad.aac.SampleBuffer;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryUtil;
@@ -550,7 +550,7 @@ public final class NativeAudioPlayer {
                }
 
                if (var3 == null || var3.length < 64) {
-                  var3 = NativeMusicHub.fetchCoverForQuery(var1.artist + " " + var1.title);
+                  var3 = fetchCoverForQuery(var1.artist + " " + var1.title);
                }
 
                if (var3 != null && var3.length >= 64 && var2.equals(this.activeCoverKey) && this.active) {
@@ -576,7 +576,7 @@ public final class NativeAudioPlayer {
          } else {
             if (var1.preview || var1.streamUrl == null || var1.streamUrl.isBlank()) {
                this.statusMessage = "Mencari audio & lirik: " + var1.title;
-               NativeMusicHub.resolveFullAudio(var1);
+               resolveFullAudio(var1);
             }
 
             if (var1.localPath != null && Files.exists(var1.localPath)) {
@@ -587,7 +587,7 @@ public final class NativeAudioPlayer {
                String var8 = var1.streamUrl;
                if ((var8 == null || var8.isBlank()) && !var1.ytVideoId.isEmpty()) {
                   this.statusMessage = "Menghubungkan YT Music: " + var1.title;
-                  String var36 = NativeMusicHub.resolveYoutubeAudioUrl(var1.ytVideoId, var1.artist, var1.title, var1);
+                  String var36 = resolveYoutubeAudioUrl(var1.ytVideoId, var1.artist, var1.title, var1);
                   if (var36 != null && !var36.isBlank()) {
                      var8 = var36;
                      var1.streamUrl = var36;
@@ -596,7 +596,7 @@ public final class NativeAudioPlayer {
 
                if (var8 == null || var8.isBlank()) {
                   this.statusMessage = "Mencari stream alternatif: " + var1.title;
-                  String var37 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  String var37 = resolveFallbackAudioUrl(var1.artist, var1.title, var1);
                   if (var37 != null && !var37.isBlank()) {
                      var8 = var37;
                      var1.streamUrl = var37;
@@ -629,7 +629,7 @@ public final class NativeAudioPlayer {
                   var6 = var5;
                   var7 = var38.format();
                } catch (Throwable var29) {
-                  LyricsZymu.LOG.warn("[LyricsZymu] Stream download failed ({}), trying fallback for {}", new Object[]{var29.toString(), var1.title});
+                  dev.nebula.client.NebulaClient.LOGGER.warn("[LyricsZymu] Stream download failed ({}), trying fallback for {}", new Object[]{var29.toString(), var1.title});
                   String var10 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
                   if (var10 == null || var10.isBlank() || var10.equals(var8) || this.generation != var2 || !this.active) {
                      throw var29;
@@ -665,7 +665,7 @@ public final class NativeAudioPlayer {
          } catch (Throwable var30) {
             label468: {
                if (var1.localPath == null && this.generation == var2 && this.active) {
-                  LyricsZymu.LOG.warn("[LyricsZymu] Decode failed ({}), trying fallback stream for {}", new Object[]{var30.toString(), var1.title});
+                  dev.nebula.client.NebulaClient.LOGGER.warn("[LyricsZymu] Decode failed ({}), trying fallback stream for {}", new Object[]{var30.toString(), var1.title});
                   String var39 = var1.streamUrl;
                   var1.streamUrl = "";
                   String var40 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
@@ -696,7 +696,7 @@ public final class NativeAudioPlayer {
          }
       } catch (Throwable var31) {
          if (this.generation == var2 && this.active) {
-            LyricsZymu.LOG.warn("[LyricsZymu] Native playback error for {}: {}", new Object[]{var1.title, var31.toString()});
+            dev.nebula.client.NebulaClient.LOGGER.warn("[LyricsZymu] Native playback error for {}: {}", new Object[]{var1.title, var31.toString()});
             String var9 = var31.getMessage() != null ? var31.getMessage() : var31.getClass().getSimpleName();
             this.playing = false;
             this.buffering = false;
@@ -1081,7 +1081,7 @@ public final class NativeAudioPlayer {
          this.decodedMs = 0L;
          BufferedInputStream var11 = new BufferedInputStream(Files.newInputStream(var2), 32768);
 
-         int var46;
+         boolean var46;
          label246: {
             try {
                Bitstream var12 = new Bitstream(var11);
@@ -1266,8 +1266,8 @@ public final class NativeAudioPlayer {
                            var16.seek(var6 / 1000.0);
                         }
 
-                        net.sourceforge.jaad.aac.Decoder var19 = net.sourceforge.jaad.aac.Decoder.create(var16.getDecoderSpecificInfo().getData());
-                        net.sourceforge.jaad.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
+                        net.sourceforge.jaad.aac.Decoder var19 = new net.sourceforge.jaad.aac.Decoder(var16.getDecoderSpecificInfo());
+                        net.sourceforge.jaad.aac.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
                         var20.setBigEndian(false);
                         int var21 = 0;
                         int var22 = Math.max(8000, var16.getSampleRate());
@@ -1400,7 +1400,7 @@ public final class NativeAudioPlayer {
          try (BufferedInputStream input = new BufferedInputStream(Files.newInputStream(path), 16384)) {
             ADTSDemultiplexer demultiplexer = new ADTSDemultiplexer(input);
             net.sourceforge.jaad.aac.Decoder decoder =
-               net.sourceforge.jaad.aac.Decoder.create(demultiplexer.getDecoderInfo());
+               new net.sourceforge.jaad.aac.Decoder(demultiplexer.getDecoderSpecificInfo());
             net.sourceforge.jaad.SampleBuffer sampleBuffer = new net.sourceforge.jaad.SampleBuffer();
             sampleBuffer.setBigEndian(false);
 
@@ -2111,6 +2111,38 @@ public final class NativeAudioPlayer {
       } catch (Throwable var17) {
          return null;
       }
+   }
+
+
+   private static Object invokeMusicHub(String name, Class<?>[] parameterTypes, Object... arguments) {
+      try {
+         Class<?> hub = Class.forName("Dev.lyricszymu.media.NativeMusicHub");
+         return hub.getMethod(name, parameterTypes).invoke(null, arguments);
+      } catch (ReflectiveOperationException | LinkageError unavailable) {
+         return null;
+      }
+   }
+
+   private static byte[] fetchCoverForQuery(String query) {
+      Object value = invokeMusicHub("fetchCoverForQuery", new Class<?>[]{String.class}, query);
+      return value instanceof byte[] bytes ? bytes : null;
+   }
+
+   private static void resolveFullAudio(NativeTrack track) {
+      invokeMusicHub("resolveFullAudio", new Class<?>[]{NativeTrack.class}, track);
+   }
+
+   private static String resolveYoutubeAudioUrl(String videoId, String artist, String title, NativeTrack track) {
+      Object value = invokeMusicHub("resolveYoutubeAudioUrl",
+              new Class<?>[]{String.class, String.class, String.class, NativeTrack.class},
+              videoId, artist, title, track);
+      return value instanceof String text ? text : null;
+   }
+
+   private static String resolveFallbackAudioUrl(String artist, String title, NativeTrack track) {
+      Object value = invokeMusicHub("resolveFallbackAudioUrl",
+              new Class<?>[]{String.class, String.class, NativeTrack.class}, artist, title, track);
+      return value instanceof String text ? text : null;
    }
 
    public static final class NativeTrack {
