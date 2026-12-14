@@ -54,7 +54,6 @@ import java.util.zip.GZIPInputStream;
 import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Util;
 
 public final class NativeMusicHub {
    public static final int INITIAL_SEARCH_TARGET = 65;
@@ -436,11 +435,6 @@ public final class NativeMusicHub {
          } else {
             String var2 = URLEncoder.encode((var0.artist + " " + var0.title).trim(), StandardCharsets.UTF_8);
             var1 = !var0.ytVideoId.isEmpty() ? "https://music.youtube.com/watch?v=" + var0.ytVideoId : "https://music.youtube.com/search?q=" + var2;
-         }
-
-         try {
-            Util.getOperatingSystem().open(var1);
-         } catch (Throwable var3) {
          }
 
          sendMacroCommand("open_uri", var1);
@@ -1763,7 +1757,7 @@ public final class NativeMusicHub {
             }
          }
 
-         var4.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
+         var4.sort((NativeMusicHub.Candidate var0x, NativeMusicHub.Candidate var1x) -> Integer.compare(var1x.score, var0x.score));
          String var30 = "";
          NativeMusicHub.Candidate var32 = null;
          int var34 = var4.isEmpty() ? 0 : ((NativeMusicHub.Candidate)var4.get(0)).score;
@@ -1892,7 +1886,7 @@ public final class NativeMusicHub {
             }
          }
 
-         var7.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
+         var7.sort((NativeMusicHub.Candidate var0x, NativeMusicHub.Candidate var1x) -> Integer.compare(var1x.score, var0x.score));
 
          for (int var21 = 0; var21 < Math.min(2, var7.size()); var21++) {
             NativeMusicHub.Candidate var22 = (NativeMusicHub.Candidate)var7.get(var21);
@@ -1948,7 +1942,7 @@ public final class NativeMusicHub {
             }
          }
 
-         var7.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
+         var7.sort((NativeMusicHub.Candidate var0x, NativeMusicHub.Candidate var1x) -> Integer.compare(var1x.score, var0x.score));
 
          for (int var18 = 0; var18 < Math.min(2, var7.size()); var18++) {
             NativeMusicHub.Candidate var19 = (NativeMusicHub.Candidate)var7.get(var18);
@@ -2539,7 +2533,7 @@ public final class NativeMusicHub {
 
          try {
             if (Files.isDirectory(var5)) {
-               try (Stream var6 = Files.walk(var5, 3)) {
+               try (Stream<Path> var6 = Files.walk(var5, 3)) {
                   var6.filter(var0x -> Files.isRegularFile(var0x)).forEach(var3x -> addLocalFile(var1, var3, var2, var3x));
                }
             }
