@@ -275,6 +275,7 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
+        dev.nebula.client.music.lyrics.WorldSpaceLyricsRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MUSIC_RUNTIME.shutdown();
