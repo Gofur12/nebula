@@ -110,6 +110,13 @@ public final class CatalogArtworkTextureCache {
         }
     }
 
+    public static void close(Minecraft minecraft) {
+        for (Entry entry : CACHE.values()) {
+            if (entry.texture != null) minecraft.getTextureManager().release(entry.id);
+        }
+        CACHE.clear();
+    }
+
     private static void placeholder(GuiGraphics graphics, int x, int y, int size) {
         graphics.fill(x + 2, y + 2, x + size - 2, y + size - 2, 0xFF24183B);
         graphics.drawCenteredString(Minecraft.getInstance().font, "♪",

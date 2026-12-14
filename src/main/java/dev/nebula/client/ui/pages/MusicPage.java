@@ -427,8 +427,10 @@ public final class MusicPage {
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
                 ui.card(x, cy, w, 40, 7, false);
-                dev.nebula.client.music.CatalogArtworkTextureCache.render(
-                        ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+                if (!dev.nebula.client.ui.render.Draw.culled(cy, 40)) {
+                    dev.nebula.client.music.CatalogArtworkTextureCache.render(
+                            ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+                }
                 ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
                 ui.text(ui.fit(item.subtitle(), textW), x + 43, cy + 22, Ui.DIM);
                 if (ui.button("music:yt:play:" + i, x + w - actionW * 2 - 5, cy + 9,
@@ -512,8 +514,10 @@ public final class MusicPage {
             boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
             int actionW = Math.max(34, Math.min(48, w / (trackResult ? 6 : 5)));
             ui.card(x, cy, w, 40, 7, false);
-            dev.nebula.client.music.CatalogArtworkTextureCache.render(
-                    ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+            if (!dev.nebula.client.ui.render.Draw.culled(cy, 40)) {
+                dev.nebula.client.music.CatalogArtworkTextureCache.render(
+                        ui.g, item.artworkUri(), x + 5, cy + 4, 32);
+            }
             int textW = Math.max(35, w - actionW * (trackResult ? 2 : 1) - 58);
             ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
             ui.text(ui.fit(item.subtitle() + " · " + item.type().name().toLowerCase(java.util.Locale.ROOT),

@@ -294,6 +294,7 @@ public final class NebulaClient implements ClientModInitializer {
             MUSIC_ARTWORK.clear();
             MUSIC_COLLECTIONS.clear();
             dev.nebula.client.music.MusicArtworkTextureCache.close(client);
+            dev.nebula.client.music.CatalogArtworkTextureCache.close(client);
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
