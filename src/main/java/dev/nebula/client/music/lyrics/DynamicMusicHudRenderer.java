@@ -29,7 +29,7 @@ public final class DynamicMusicHudRenderer {
         NebulaConfig cfg = NebulaConfig.get();
         Theme theme = ThemeManager.current();
         int sw = g.guiWidth();
-        int width = Math.min(286, Math.max(190, sw - 20));
+        int width = Math.max(1, Math.min(286, sw - 16));
         int height = 62;
         int x = (sw - width) / 2;
         int y = 8;
@@ -71,14 +71,14 @@ public final class DynamicMusicHudRenderer {
             Draw.outline(g, x, y, width, height, radius, Draw.argb(theme.accent(), 0.55f));
         }
 
-        int cover = 44;
+        int cover = Math.min(44, Math.max(20, width / 4));
         int coverX = x + 9;
         int coverY = y + 9;
         Draw.round(g, coverX - 1, coverY - 1, cover + 2, cover + 2, 9, Draw.argb(0xFFFFFF, 0.16f));
         MusicArtworkTextureCache.render(g, NebulaClient.musicArtwork(), coverX, coverY, cover, cover);
 
         int textX = coverX + cover + 10;
-        int textWidth = Math.max(20, width - (textX - x) - 12);
+        int textWidth = Math.max(1, width - (textX - x) - 12);
         String title = fit(mc, track.title.isBlank() ? "Unknown track" : track.title, textWidth);
         String artist = fit(mc, track.artist.isBlank() ? track.sourceApp : track.artist, textWidth);
         g.drawString(mc.font, title, textX, y + 10, TEXT, true);
@@ -92,7 +92,7 @@ public final class DynamicMusicHudRenderer {
 
         int barX = textX;
         int barY = y + 54;
-        int barW = Math.max(20, textWidth);
+        int barW = Math.max(1, textWidth);
         Draw.round(g, barX, barY, barW, 2, 1, Draw.argb(0xFFFFFF, cfg.liquidGlass ? 0.15f : 0.20f));
         if (track.durationMs > 0L) {
             int filled = (int) (barW * Math.min(1.0, Math.max(0.0, progress / (double) track.durationMs)));
