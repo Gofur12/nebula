@@ -33,6 +33,10 @@ public final class LyricsStyleSettingsContractTest {
         check(LyricsStyleSettings.Style.fromSourceName("WallLyrics") == LyricsStyleSettings.Style.WALL, "source WALL mode maps");
         check(LyricsStyleSettings.Style.fromSourceName("WORLD_3D") == LyricsStyleSettings.Style.WORLD_3D, "source WORLD_3D mode maps");
         check(LyricsStyleSettings.Style.fromSourceName("KineticLyrics") == LyricsStyleSettings.Style.KINETIC, "source KINETIC mode maps");
+        check(LyricsStyleSettings.Style.fromSourceName("CinematicTypography") == LyricsStyleSettings.Style.CINEMATIC, "cinematic typography maps");
+        check(LyricsStyleSettings.Style.fromSourceName("TypewriterLyrics") == LyricsStyleSettings.Style.TYPEWRITER, "typewriter typography maps");
+        check(LyricsStyleSettings.Style.fromSourceName("GlitchTypography") == LyricsStyleSettings.Style.GLITCH, "glitch typography maps");
+        check(LyricsStyleSettings.Style.fromSourceName("VerticalTypography") == LyricsStyleSettings.Style.VERTICAL, "vertical typography maps");
     }
 
     private static boolean close(float actual, float expected) {

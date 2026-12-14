@@ -102,6 +102,41 @@ public final class LyricsHudRenderer {
         int accent = withAlpha(VIOLET, (int) (opacity * 255));
         int background = withAlpha(0xFF100B20, (int) (opacity * 190));
 
+        if (style == LyricsStyleSettings.Style.TYPEWRITER) {
+            int revealWords = Math.max(0, activeWord);
+            int revealChars = activeWord < 0 ? 0 : Math.round(words[activeWord].length() * fraction);
+            StringBuilder typed = new StringBuilder();
+            for (int i = 0; i < Math.min(words.length, revealWords); i++) typed.append(words[i]).append(' ');
+            if (activeWord >= 0 && activeWord < words.length) typed.append(words[activeWord], 0, Math.min(words[activeWord].length(), revealChars));
+            g.drawString(font, typed.toString(), x, y, accent, true);
+            return;
+        }
+        if (style == LyricsStyleSettings.Style.VERTICAL) {
+            String vertical = fallback.replace(" ", "");
+            int step = Math.max(font.lineHeight, 8);
+            int startY = y - Math.max(0, (vertical.length() - 1) * step / 2);
+            for (int i = 0; i < vertical.length(); i++) {
+                String glyph = vertical.substring(i, i + 1);
+                g.drawString(font, glyph, Math.max(0, (width - font.width(glyph)) / 2), startY + i * step,
+                        i <= activeWord ? accent : base, true);
+            }
+            return;
+        }
+        if (style == LyricsStyleSettings.Style.SPLIT) {
+            String[] halves = fallback.split(" ", 2);
+            String left = halves.length > 0 ? halves[0] : fallback;
+            String right = halves.length > 1 ? halves[1] : "";
+            g.drawString(font, left, Math.max(0, x - 12), y, accent, true);
+            if (!right.isEmpty()) g.drawString(font, right,
+                    Math.min(width - font.width(right), x + font.width(left) + 22), y + font.lineHeight / 2, base, true);
+            return;
+        }
+        if (style == LyricsStyleSettings.Style.GLITCH && effects) {
+            long phase = System.currentTimeMillis() / 90L;
+            int offset = (int) Math.floorMod(phase, 3L) - 1;
+            g.drawString(font, fallback, x - offset, y, withAlpha(0xFF5CEBFF, (int) (opacity * 105)), false);
+            g.drawString(font, fallback, x + offset, y + 1, withAlpha(0xFFFF4FA3, (int) (opacity * 100)), false);
+        }
         switch (style) {
             case WORLD -> {
                 g.fill(x - 12, y - 5, x + textWidth + 12, y + font.lineHeight + 7, background);
@@ -136,6 +171,21 @@ public final class LyricsHudRenderer {
                             withAlpha(0xFF30244D, (int) (opacity * 175)), false);
                 }
             }
+            case CINEMATIC -> {
+                g.fill(x - 18, y - 8, x + textWidth + 18, y + font.lineHeight + 10, withAlpha(0xFF090713, (int) (opacity * 205)));
+                g.fill(x - 18, y - 8, x + textWidth + 18, y - 6, accent);
+                g.fill(x - 18, y + font.lineHeight + 8, x + textWidth + 18, y + font.lineHeight + 10, withAlpha(0xFFB56CFF, (int) (opacity * 160)));
+            }
+            case MASK_REVEAL -> {
+                g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5, background);
+                float reveal = words.length == 0 ? 0f : Math.max(0f, Math.min(1f, wordPosition / words.length));
+                g.fill(x - 8, y + font.lineHeight + 3, x - 8 + Math.round((textWidth + 16) * reveal), y + font.lineHeight + 5, accent);
+            }
+            case STACKED -> {
+                g.fill(x - 10, y - 5, x + textWidth + 10, y + font.lineHeight + 6, background);
+                g.fill(x - 10, y + font.lineHeight + 4, x + textWidth + 10, y + font.lineHeight + 6, accent);
+            }
+            case MINIMAL -> { }
             case COLLAGE_POP -> {
                 g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5, background);
                 g.fill(x - 5, y - 2, x + textWidth + 5, y + font.lineHeight + 3,
@@ -163,7 +213,15 @@ public final class LyricsHudRenderer {
             }
         }
 
-        if (glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D) {
+        if (style == LyricsStyleSettings.Style.CINEMATIC) {
+            drawTracked(g, font, fallback, x, y, accent, 1);
+            return;
+        }
+        if (style == LyricsStyleSettings.Style.MINIMAL) {
+            g.drawString(font, fallback, x, y, base, true);
+            return;
+        }
+        if (glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
             int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f);
             if (glowAlpha > 0) {
                 g.drawString(font, fallback, x, y + 1, withAlpha(0xFF9A5CFF, glowAlpha), false);
@@ -187,6 +245,15 @@ public final class LyricsHudRenderer {
                 g.disableScissor();
             }
             cursor += wordWidth + font.width(" ");
+        }
+    }
+
+    private static void drawTracked(GuiGraphics g, Font font, String text, int x, int y, int color, int tracking) {
+        int cursor = x;
+        for (int i = 0; i < text.length(); i++) {
+            String glyph = text.substring(i, i + 1);
+            g.drawString(font, glyph, cursor, y, color, true);
+            cursor += font.width(glyph) + tracking;
         }
     }
 

@@ -67,7 +67,15 @@ public record LyricsStyleSettings(
         AIR("AirLyrics"),
         COLLAGE_POP("CollagePopLyrics"),
         SPARKLE_DRIFT("SparkleDriftLyrics"),
-        STICKER_PULSE("StickerPulseLyrics");
+        STICKER_PULSE("StickerPulseLyrics"),
+        CINEMATIC("CinematicTypography"),
+        TYPEWRITER("TypewriterLyrics"),
+        VERTICAL("VerticalTypography"),
+        SPLIT("SplitTypography"),
+        MASK_REVEAL("MaskRevealLyrics"),
+        STACKED("StackedTypography"),
+        MINIMAL("MinimalLyrics"),
+        GLITCH("GlitchTypography");
 
         private final String sourceName;
 

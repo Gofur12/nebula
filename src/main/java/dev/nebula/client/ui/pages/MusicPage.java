@@ -154,83 +154,83 @@ public final class MusicPage {
 
     private static int styles(Ui ui, int x, int y, int w) {
         var cfg = ui.cfg;
-        statusCard(ui, x, y, w, "STYLE LYRICS", "Lyrics presentation",
-                "Nebula-owned style preferences · saved across restarts and profiles.");
+        statusCard(ui, x, y, w, "STYLE LYRICS", "Typography studio",
+                "Pilih gaya teks, lihat preview langsung, lalu atur posisi dan intensitas.");
         int cy = y + 75;
-        cy = ui.section("Renderer style", x, cy, w);
+        cy = ui.section("Typography presets", x, cy, w);
         var styles = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.values();
         var selected = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.fromSourceName(cfg.lyricsStyle);
-        int selectedIndex = selected.ordinal();
-        int half = Math.max(40, (w - 6) / 2);
-        if (ui.button("music:style:previous", x, cy, half, 25, "‹ Style", false)) {
-            cfg.lyricsStyle = styles[(selectedIndex + styles.length - 1) % styles.length].name();
-            dev.nebula.client.config.NebulaConfig.save();
+        int gap = 6;
+        int tileW = Math.max(48, (w - gap) / 2);
+        for (int i = 0; i < styles.length; i += 2) {
+            for (int col = 0; col < 2 && i + col < styles.length; col++) {
+                var style = styles[i + col];
+                int tx = x + col * (tileW + gap);
+                boolean active = style == selected;
+                boolean picked = ui.button("music:style:pick:" + style.name(), tx, cy, tileW, 42, "", false);
+                ui.card(tx, cy, tileW, 42, 8, active);
+                String name = style.name().replace('_', ' ');
+                String sample = switch (style) {
+                    case KINETIC -> "WORD / BEAT";
+                    case SKY -> "✦ floating sky";
+                    case FLOATING -> "soft drifting";
+                    case SCREEN -> "▰ SCREEN";
+                    case WALL, WORLD, WORLD_3D -> "DEPTH / SPACE";
+                    case AIR -> "airborne type";
+                    case COLLAGE_POP -> "CUT + PASTE";
+                    case SPARKLE_DRIFT -> "✧ sparkle ✧";
+                    case STICKER_PULSE -> "✿ STICKER";
+                    case CINEMATIC -> "C I N E M A";
+                    case TYPEWRITER -> "typewriter_";
+                    case VERTICAL -> "VERTICAL";
+                    case SPLIT -> "SPLIT / FRAME";
+                    case MASK_REVEAL -> "MASK ▰▰▱";
+                    case STACKED -> "LINE 01 / 02";
+                    case MINIMAL -> "less is more";
+                    case GLITCH -> "GL!TCH //";
+                };
+                ui.text(sample, tx + 7, cy + 7, active ? ui.accent() : Ui.TEXT);
+                ui.text(name, tx + 7, cy + 25, active ? ui.accent() : Ui.DIM);
+                if (picked) {
+                    cfg.lyricsStyle = style.name();
+                    dev.nebula.client.config.NebulaConfig.save();
+                }
+            }
+            cy += 47;
         }
-        if (ui.button("music:style:next", x + half + 6, cy, half, 25,
-                selected.name().replace('_', ' ' ) + "  ›", true)) {
-            cfg.lyricsStyle = styles[(selectedIndex + 1) % styles.length].name();
-            dev.nebula.client.config.NebulaConfig.save();
-        }
-        cy += 32;
-        cy = row(ui, x, cy, w, "Source styles", "Kinetic · Sky · Floating · Screen · Wall · World 3D");
-        cy = row(ui, x, cy, w, "Nebula styles", "World · Air · Collage Pop · Sparkle Drift · Sticker Pulse");
-        cy = ui.section("Placement and effects", x, cy + 2, w);
 
+        cy = ui.section("Placement and typography", x, cy + 2, w);
         ui.text("Position", x + 2, cy + 3, Ui.TEXT);
-        if (ui.button("music:style:position", x + w - 126, cy - 2, 124, 23,
-                cfg.lyricsPosition.replace('_', ' '), false)) {
+        if (ui.button("music:style:position", x + w - 126, cy - 2, 124, 23, cfg.lyricsPosition.replace('_', ' '), false)) {
             var positions = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.values();
-            int index = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position
-                    .valueOf(cfg.lyricsPosition).ordinal();
+            int index = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.valueOf(cfg.lyricsPosition).ordinal();
             cfg.lyricsPosition = positions[(index + 1) % positions.length].name();
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 27;
-
-        ui.text("Scale  " + cfg.lyricsScale + "%", x + 2, cy + 1, Ui.DIM);
-        int nextScale = ui.slider("music:style:scale", x + 88, cy, Math.max(45, w - 94),
-                cfg.lyricsScale, 50, 250);
-        if (nextScale != cfg.lyricsScale) {
-            cfg.lyricsScale = nextScale;
-            dev.nebula.client.config.NebulaConfig.save();
-        }
+        ui.text("Size  " + cfg.lyricsScale + "%", x + 2, cy + 1, Ui.DIM);
+        int nextScale = ui.slider("music:style:scale", x + 88, cy, Math.max(45, w - 94), cfg.lyricsScale, 50, 250);
+        if (nextScale != cfg.lyricsScale) { cfg.lyricsScale = nextScale; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 23;
-
         ui.text("Opacity  " + cfg.lyricsOpacity + "%", x + 2, cy + 1, Ui.DIM);
-        int nextOpacity = ui.slider("music:style:opacity", x + 88, cy, Math.max(45, w - 94),
-                cfg.lyricsOpacity, 0, 100);
-        if (nextOpacity != cfg.lyricsOpacity) {
-            cfg.lyricsOpacity = nextOpacity;
-            dev.nebula.client.config.NebulaConfig.save();
-        }
+        int nextOpacity = ui.slider("music:style:opacity", x + 88, cy, Math.max(45, w - 94), cfg.lyricsOpacity, 0, 100);
+        if (nextOpacity != cfg.lyricsOpacity) { cfg.lyricsOpacity = nextOpacity; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 23;
-
         ui.text("Glow  " + cfg.lyricsGlow + "%", x + 2, cy + 1, Ui.DIM);
-        int nextGlow = ui.slider("music:style:glow", x + 88, cy, Math.max(45, w - 94),
-                cfg.lyricsGlow, 0, 100);
-        if (nextGlow != cfg.lyricsGlow) {
-            cfg.lyricsGlow = nextGlow;
-            dev.nebula.client.config.NebulaConfig.save();
-        }
+        int nextGlow = ui.slider("music:style:glow", x + 88, cy, Math.max(45, w - 94), cfg.lyricsGlow, 0, 100);
+        if (nextGlow != cfg.lyricsGlow) { cfg.lyricsGlow = nextGlow; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 24;
-
         boolean animated = ui.toggle("music:style:animated", x + w - 28, cy + 1, cfg.lyricsAnimated);
         ui.text("Animated transitions", x + 2, cy, Ui.TEXT);
-        if (animated != cfg.lyricsAnimated) {
-            cfg.lyricsAnimated = animated;
-            dev.nebula.client.config.NebulaConfig.save();
-        }
+        if (animated != cfg.lyricsAnimated) { cfg.lyricsAnimated = animated; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 22;
         boolean effects = ui.toggle("music:style:effects", x + w - 28, cy + 1, cfg.lyricsExtraEffects);
-        ui.text("Extra particles / effects", x + 2, cy, Ui.TEXT);
-        if (effects != cfg.lyricsExtraEffects) {
-            cfg.lyricsExtraEffects = effects;
-            dev.nebula.client.config.NebulaConfig.save();
-        }
+        ui.text("Particles and visual accents", x + 2, cy, Ui.TEXT);
+        if (effects != cfg.lyricsExtraEffects) { cfg.lyricsExtraEffects = effects; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 25;
-        cy = ui.paragraph("Nebula HUD styles now use source-synced word timing. Exact source renderer parity and true world-space 3D remain in porting.",
+        cy = ui.paragraph("Preset previews are rendered natively. Word timing stays synchronized to the single active player; true world-space 3D remains a separate renderer task.",
                 x + 2, cy, w - 4, Ui.DIM);
-            return cy;
+        return cy;
     }
 
     private static int youtube(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
