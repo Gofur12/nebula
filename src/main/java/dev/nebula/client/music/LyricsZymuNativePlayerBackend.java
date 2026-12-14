@@ -24,6 +24,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
     private String currentTrackKey = "";
     private Lyrics currentLyrics;
     private CompletableFuture<Lyrics> lyricsRequest;
+    private boolean lyricsResolved;
     private long artworkSequence = Long.MIN_VALUE;
 
     @Override
@@ -42,6 +43,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             currentTrackKey = "";
             currentLyrics = null;
             lyricsRequest = null;
+            lyricsResolved = false;
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
             publishArtwork(-1L, new byte[0]);
             return;
@@ -53,9 +55,10 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             currentLyrics = LyricsFetcher.getPairedLyrics(
                     track.id, track.artist, track.title, track.durationMs);
             lyricsRequest = null;
+            lyricsResolved = currentLyrics != null;
         }
 
-        if (currentLyrics == null && lyricsRequest == null) {
+        if (currentLyrics == null && !lyricsResolved && lyricsRequest == null) {
             String id = track.id;
             String artist = track.artist;
             String title = track.title;
@@ -71,6 +74,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
                 NebulaClient.LOGGER.debug("LyricsZymu native lyric lookup failed", failure);
             }
             lyricsRequest = null;
+            lyricsResolved = true;
         }
 
         List<NowPlaying.Line> lines = currentLyrics == null ? List.of() : copyLines(currentLyrics);
@@ -106,6 +110,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
         currentTrackKey = "";
         currentLyrics = null;
         lyricsRequest = null;
+        lyricsResolved = false;
         artworkSequence = Long.MIN_VALUE;
         NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
         NebulaClient.publishMusicArtwork(-1L, new byte[0]);
