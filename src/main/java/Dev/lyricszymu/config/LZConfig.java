@@ -65,6 +65,25 @@ public class LZConfig {
    public boolean ultraPerf = false;
    public int targetFps = 60;
    public int quality = 1;
+   // Migrated LyricsZymu HUD/performance settings retained for profile compatibility.
+   public int profile = 0;
+   public boolean fpsBoost = false;
+   public String boostBefore = "";
+   public boolean hudKeys = false;
+   public boolean hudCps = false;
+   public boolean hudPlayer = false;
+   public boolean hudPlayerLyrics = true;
+   public float keysX = -1.0F;
+   public float keysY = -1.0F;
+   public float cpsX = -1.0F;
+   public float cpsY = -1.0F;
+   public float playerX = -1.0F;
+   public float playerY = -1.0F;
+   public float keysScale = 1.0F;
+   public float cpsScale = 1.0F;
+   public float playerScale = 1.0F;
+   public int hudColorMode = 0;
+   public Map<String, String> profiles = new java.util.LinkedHashMap<>();
    public float textOpacity = 1.0F;
    public LZConfig.EnterAnim enterAnim = LZConfig.EnterAnim.WORD;
    public LZConfig.ExitAnim exitAnim = LZConfig.ExitAnim.FLOAT_UP;

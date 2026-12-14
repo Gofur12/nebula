@@ -93,7 +93,7 @@ public final class ConfigManager {
         JsonObject other = new JsonObject();
         for (Entry<String, JsonElement> entry : flat.entrySet()) {
             if (!used.contains(entry.getKey()) && !DROP.contains(entry.getKey())
-                    && !entry.getKey().equals("profiles")) other.add(entry.getKey(), entry.getValue());
+                    ) other.add(entry.getKey(), entry.getValue());
         }
         if (!other.isEmpty()) grouped.add("other", other);
         return grouped;
@@ -146,6 +146,10 @@ public final class ConfigManager {
         if (value.lyricsStyle == null || value.lyricsStyle == LZConfig.LyricsStyle.SCREEN
                 || value.lyricsStyle == LZConfig.LyricsStyle.WALL) value.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
         if (value.songOffsets == null) value.songOffsets = new LinkedHashMap<>();
+        if (value.profiles == null) value.profiles = new LinkedHashMap<>();
+        value.keysScale = Math.max(0.25F, Math.min(3.0F, value.keysScale));
+        value.cpsScale = Math.max(0.25F, Math.min(3.0F, value.cpsScale));
+        value.playerScale = Math.max(0.25F, Math.min(3.0F, value.playerScale));
         value.configVersion = 21;
     }
 
@@ -290,7 +294,9 @@ public final class ConfigManager {
         GROUPS.put("style", new String[]{"font","textStyle","theme","customTheme","singleColor","customMain","customA","customB","twoColor","twoColorStrength","twoColorColor","glow","beatGlow","accentColor"});
         GROUPS.put("sky", new String[]{"chroma","chromaColor"});
         GROUPS.put("topBar", new String[]{"showTopBar","topBarShape","customHotbar","hotbarColor","hotbarBarColor","topBarStyle","topBarFont","topBarScale","barColor","clock","ping","fps","showOnlyWhenPlaying","hideWhenStopped","dimWhenIdle"});
-        GROUPS.put("performance", new String[]{"autoPerf","ultraPerf","targetFps","quality"});
+        GROUPS.put("performance", new String[]{"autoPerf","ultraPerf","targetFps","quality","profile","fpsBoost","boostBefore"});
+        GROUPS.put("extraHud", new String[]{"hudKeys","hudCps","hudPlayer","hudPlayerLyrics","keysX","keysY","cpsX","cpsY","playerX","playerY","keysScale","cpsScale","playerScale","hudColorMode"});
+        GROUPS.put("profiles", new String[]{"profiles"});
         GROUPS.put("positions", new String[]{"topBarX","topBarY","screenLyricsX","screenLyricsY"});
     }
 }
