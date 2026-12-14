@@ -2,6 +2,8 @@ package dev.nebula.client.music;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.music.model.CatalogItem;
+import Dev.lyricszymu.media.LyricsZymuDownloader;
+import Dev.lyricszymu.media.NativeAudioPlayer;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -155,6 +157,53 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         } catch (ReflectiveOperationException | RuntimeException failure) {
             NebulaClient.LOGGER.debug("LyricsZymu Spotify queue command failed", failure);
             return false;
+        }
+    }
+
+
+    /** Download a Spotify search result through the original LyricsZymu resolver and downloader. */
+    public synchronized boolean download(int index) {
+        NativeAudioPlayer.NativeTrack track = nativeTrack(index);
+        if (track == null) return false;
+        try {
+            LyricsZymuDownloader.download(track);
+            return true;
+        } catch (RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu Spotify download command failed", failure);
+            return false;
+        }
+    }
+
+    public synchronized boolean isDownloaded(int index) {
+        NativeAudioPlayer.NativeTrack track = nativeTrack(index);
+        if (track == null) return false;
+        try {
+            LyricsZymuDownloader.warmIndexAsync();
+            return LyricsZymuDownloader.isDownloaded(track);
+        } catch (RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu Spotify download status unavailable", failure);
+            return false;
+        }
+    }
+
+    private NativeAudioPlayer.NativeTrack nativeTrack(int index) {
+        if (closed || index < 0) return null;
+        try {
+            Object raw = items.invoke(null);
+            if (!(raw instanceof List<?> results) || index >= results.size()) return null;
+            Object item = results.get(index);
+            if (item == null || !"track".equalsIgnoreCase(field(item, "type"))) return null;
+            String uri = field(item, "uri");
+            String title = field(item, "title");
+            String artist = field(item, "subtitle");
+            if (title.isBlank()) return null;
+            Object duration = item.getClass().getField("durationMs").get(item);
+            long durationMs = duration instanceof Number number ? number.longValue() : 0L;
+            return new NativeAudioPlayer.NativeTrack(field(item, "id"), "Spotify", title, artist, "",
+                    durationMs, "", null, "", uri, uri, "", false);
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu Spotify result could not be adapted for download", failure);
+            return null;
         }
     }
 

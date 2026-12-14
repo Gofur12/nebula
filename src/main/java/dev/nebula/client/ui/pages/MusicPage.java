@@ -321,24 +321,34 @@ public final class MusicPage {
         for (int i = 0; i < shown; i++) {
             var item = catalog.items().get(i);
             boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
-            int actionW = Math.max(34, Math.min(48, w / (trackResult ? 6 : 5)));
+            int actionCount = trackResult ? 3 : 1;
+            int actionW = Math.max(30, Math.min(42, w / (trackResult ? 8 : 5)));
             ui.card(x, cy, w, 40, 7, false);
             if (!dev.nebula.client.ui.render.Draw.culled(cy, 40)) {
                 dev.nebula.client.music.CatalogArtworkTextureCache.render(
                         ui.g, item.artworkUri(), x + 5, cy + 4, 32);
             }
-            int textW = Math.max(35, w - actionW * (trackResult ? 2 : 1) - 58);
+            int textW = Math.max(35, w - actionW * actionCount - 58);
             ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
             ui.text(ui.fit(item.subtitle() + " · " + item.type().name().toLowerCase(java.util.Locale.ROOT),
                     textW), x + 43, cy + 22, Ui.DIM);
+            int rightX = x + w - actionW - 4;
             if (trackResult && ui.button("music:spotify:queue:" + i,
-                    x + w - actionW - 4, cy + 9, actionW, 22, "Queue", false)) {
+                    rightX, cy + 9, actionW, 22, "Queue", false)) {
                 dev.nebula.client.NebulaClient.queueSpotifyResult(i);
             }
-            int playX = x + w - actionW - 4 - (trackResult ? actionW + 3 : 0);
+            int playX = rightX - (trackResult ? actionW + 3 : 0);
             if (ui.button("music:spotify:play:" + i, playX, cy + 9,
                     actionW, 22, trackResult ? "Play" : "Open", false)) {
                 dev.nebula.client.NebulaClient.playSpotifyResult(i);
+            }
+            if (trackResult) {
+                int saveX = playX - actionW - 3;
+                boolean downloaded = dev.nebula.client.NebulaClient.isSpotifyResultDownloaded(i);
+                if (ui.button("music:spotify:download:" + i, saveX, cy + 9,
+                        actionW, 22, downloaded ? "Saved" : "Save", downloaded)) {
+                    dev.nebula.client.NebulaClient.downloadSpotifyResult(i);
+                }
             }
             cy += 44;
         }

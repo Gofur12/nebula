@@ -131,6 +131,14 @@ public final class NebulaClient implements ClientModInitializer {
         return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.enqueue(index);
     }
 
+    public static boolean downloadSpotifyResult(int index) {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.download(index);
+    }
+
+    public static boolean isSpotifyResultDownloaded(int index) {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.isDownloaded(index);
+    }
+
     public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot localMusicCatalog() {
         return LOCAL_MUSIC_CATALOG.current();
     }
