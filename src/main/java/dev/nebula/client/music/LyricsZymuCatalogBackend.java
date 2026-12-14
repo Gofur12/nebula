@@ -36,8 +36,10 @@ public final class LyricsZymuCatalogBackend {
     private LyricsZymuCatalogBackend(ClassLoader loader, String channelName,
                                      ClientThreadDispatcher dispatcher, CatalogSnapshotStore snapshots)
             throws ReflectiveOperationException {
-        Class<?> hubType = Class.forName(HUB, false, loader);
-        Class<?> channelType = Class.forName(HUB + "$Channel", false, loader);
+        String hubClassName = "LOCAL".equals(channelName)
+                ? "Dev.lyricszymu.media.LocalMusicLibrary" : HUB;
+        Class<?> hubType = Class.forName(hubClassName, false, loader);
+        Class<?> channelType = Class.forName(hubClassName + "$Channel", false, loader);
         Class<?> trackType = Class.forName(TRACK, false, loader);
         this.channel = Enum.valueOf((Class<? extends Enum>) channelType.asSubclass(Enum.class), channelName);
         this.search = hubType.getMethod("search", channelType, String.class, Runnable.class);
