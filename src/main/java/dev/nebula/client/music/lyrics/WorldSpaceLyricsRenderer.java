@@ -87,7 +87,7 @@ public final class WorldSpaceLyricsRenderer {
             case THEME_SYNC -> config.customTheme ? config.customMain : 0xFFBE83FF;
             case RAINBOW -> {
                 float hue = (System.currentTimeMillis() % 6000L) / 6000.0f;
-                yield java.awt.Color.HSBtoRGB(hue, 0.72f, 1.0f) | 0xFF000000;
+                yield rainbowColor(hue);
             }
             case NEON_BLINK -> (System.currentTimeMillis() / 350L & 1L) == 0L
                     ? config.world3dNeonColor.argb : 0xFFBE83FF;
@@ -101,4 +101,22 @@ public final class WorldSpaceLyricsRenderer {
             }
         };
     }
+    private static int rainbowColor(float hue) {
+        float h = (hue - (float) Math.floor(hue)) * 6.0f;
+        float c = 0.72f;
+        float x = c * (1.0f - Math.abs(h % 2.0f - 1.0f));
+        float m = 0.28f;
+        float r = 0.0f, g = 0.0f, b = 0.0f;
+        if (h < 1.0f) { r = c; g = x; }
+        else if (h < 2.0f) { r = x; g = c; }
+        else if (h < 3.0f) { g = c; b = x; }
+        else if (h < 4.0f) { g = x; b = c; }
+        else if (h < 5.0f) { r = x; b = c; }
+        else { r = c; b = x; }
+        int red = Math.round((r + m) * 255.0f);
+        int green = Math.round((g + m) * 255.0f);
+        int blue = Math.round((b + m) * 255.0f);
+        return 0xFF000000 | red << 16 | green << 8 | blue;
+    }
+
 }
