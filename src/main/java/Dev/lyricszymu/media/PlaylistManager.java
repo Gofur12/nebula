@@ -44,7 +44,7 @@ public final class PlaylistManager {
          Throwable var1 = var4;
 
          try {
-            LyricsZymu.LOG.warn("[LyricsZymu] Gagal menjadwalkan load playlist awal, fallback sinkron", var1);
+            NebulaClient.LOGGER.warn("[LyricsZymu] Gagal menjadwalkan load playlist awal, fallback sinkron", var1);
          } catch (Throwable var3) {
          }
 
@@ -153,7 +153,7 @@ public final class PlaylistManager {
                Throwable var2 = var9;
 
                try {
-                  LyricsZymu.LOG.warn("[LyricsZymu] Gagal memuat playlists.json", var2);
+                  NebulaClient.LOGGER.warn("[LyricsZymu] Gagal memuat playlists.json", var2);
                } catch (Throwable var8) {
                }
             }
@@ -188,7 +188,7 @@ public final class PlaylistManager {
          Throwable var2 = var7;
 
          try {
-            LyricsZymu.LOG.warn("[LyricsZymu] Gagal serialisasi playlists.json", var2);
+            NebulaClient.LOGGER.warn("[LyricsZymu] Gagal serialisasi playlists.json", var2);
          } catch (Throwable var5) {
          }
 
@@ -228,7 +228,7 @@ public final class PlaylistManager {
             Throwable var1x = var11;
 
             try {
-               LyricsZymu.LOG.warn("[LyricsZymu] Gagal menyimpan playlists.json", var1x);
+               NebulaClient.LOGGER.warn("[LyricsZymu] Gagal menyimpan playlists.json", var1x);
             } catch (Throwable var7x) {
             }
          }
