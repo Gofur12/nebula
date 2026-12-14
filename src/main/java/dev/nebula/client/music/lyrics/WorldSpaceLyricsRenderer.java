@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
 
 /**
  * Camera-facing, world-space lyrics pass for the WORLD_3D preset.
@@ -56,7 +57,11 @@ public final class WorldSpaceLyricsRenderer {
         pose.translate(-cameraPosition.x, -cameraPosition.y, -cameraPosition.z);
         pose.translate(playerPosition.x, playerPosition.y + mc.player.getBbHeight() + 0.35 + heightOffset,
                 playerPosition.z);
-        pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+        if (config.lyricsZymu.world3dFollowCamera) {
+            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+        } else {
+            pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-mc.player.getYRot())));
+        }
         float worldScale = 0.025f * scale;
         pose.scale(-worldScale, -worldScale, worldScale);
 
@@ -72,7 +77,13 @@ public final class WorldSpaceLyricsRenderer {
     }
 
     private static int resolveColor(Dev.lyricszymu.config.LZConfig config) {
-        return switch (config.world3dColorMode) {
+        var mode = config.world3dColorMode == null
+                ? Dev.lyricszymu.config.LZConfig.WorldLyricColorMode.THEME_SYNC
+                : config.world3dColorMode;
+        var neon = config.world3dNeonColor == null
+                ? Dev.lyricszymu.config.LZConfig.WorldLyricNeonColor.CYAN
+                : config.world3dNeonColor;
+        return switch (mode) {
             case THEME_SYNC -> config.customTheme ? config.customMain : 0xFFBE83FF;
             case RAINBOW -> {
                 float hue = (System.currentTimeMillis() % 6000L) / 6000.0f;
