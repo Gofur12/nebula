@@ -28,7 +28,6 @@ public final class MusicPage {
 
         ui.card(px, cy, pw, 42, 9, true);
         ui.text("NEBULA MUSIC", px + 10, cy + 8, Ui.TEXT);
-        ui.text("LyricsZymu integration", px + 10, cy + 23, Ui.DIM);
         boolean runtimeActive = dev.nebula.client.NebulaClient.isMusicRuntimeActive();
         boolean runtimeConfigured = dev.nebula.client.NebulaClient.isMusicRuntimeConfigured();
         String runtimeLabel = runtimeActive ? "Connected" : runtimeConfigured ? "Starting" : "Not connected";
