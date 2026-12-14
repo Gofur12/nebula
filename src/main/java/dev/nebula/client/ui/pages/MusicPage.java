@@ -180,6 +180,93 @@ public final class MusicPage {
         return lineY + lineHeight;
     }
 
+    /** Small live typography specimen; intentionally uses Nebula's existing GUI draw path. */
+    private static void drawStylePreview(Ui ui,
+            dev.nebula.client.music.lyrics.LyricsStyleSettings.Style style,
+            int x, int y, int width, boolean active) {
+        int accent = active ? ui.accent() : 0xFFB98AEF;
+        int soft = active ? 0xFFEDE2FF : 0xFFB9B0C9;
+        int mid = x + width / 2;
+        String specimen = switch (style) {
+            case KINETIC -> "MOVE  WITH  BEAT";
+            case SKY -> "✦ above the sky";
+            case FLOATING, AIR -> "drift away";
+            case SCREEN -> "SCREEN / TYPE";
+            case WALL, WORLD -> "IN YOUR WORLD";
+            case WORLD_3D -> "DEPTH  3D";
+            case COLLAGE_POP -> "CUT! PASTE!";
+            case SPARKLE_DRIFT -> "✧ stardust ✧";
+            case STICKER_PULSE -> "✿ lovely ✿";
+            case CINEMATIC -> "C I N E M A";
+            case TYPEWRITER -> "writing...";
+            case VERTICAL -> "V E R T I C A L";
+            case SPLIT -> "THIS / THAT";
+            case MASK_REVEAL -> "REVEAL ▰▰▱";
+            case STACKED -> "ONE MORE LINE";
+            case MINIMAL -> "just words";
+            case GLITCH -> "GL!TCH_01";
+        };
+        switch (style) {
+            case KINETIC -> {
+                ui.g.fill(x + 2, y + 2, x + width - 2, y + 4, accent);
+                ui.textScaled("MOVE", x + width / 4, y + 8, 0.78f, soft);
+                ui.textScaled("BEAT", x + width * 3 / 4, y + 5, 1.08f, accent);
+            }
+            case WORLD_3D, WORLD, WALL -> {
+                ui.g.fill(x + 3, y + 3, x + width - 3, y + 21, 0x552C1B49);
+                ui.g.fill(x + 6, y + 6, x + width - 6, y + 8, accent);
+                ui.textScaled(specimen, mid + 2, y + 8, 0.78f, 0xFF715A9A);
+                ui.textScaled(specimen, mid, y + 6, 0.78f, soft);
+            }
+            case GLITCH -> {
+                ui.textScaled(specimen, mid - 1, y + 7, 0.72f, 0xFF61DFF4);
+                ui.textScaled(specimen, mid + 1, y + 9, 0.72f, 0xFFFF72B8);
+                ui.textScaled(specimen, mid, y + 8, 0.72f, soft);
+            }
+            case VERTICAL -> {
+                ui.g.fill(mid - 1, y + 2, mid + 1, y + 23, accent);
+                ui.textScaled("V E R T", mid, y + 8, 0.58f, soft);
+            }
+            case SPLIT -> {
+                ui.g.fill(x + 3, y + 3, mid - 3, y + 20, 0x553D285C);
+                ui.g.fill(mid + 3, y + 3, x + width - 3, y + 20, 0x553D285C);
+                ui.textScaled("THIS", x + width / 4, y + 8, 0.72f, accent);
+                ui.textScaled("THAT", x + width * 3 / 4, y + 11, 0.72f, soft);
+            }
+            case MASK_REVEAL -> {
+                ui.g.fill(x + 4, y + 4, x + width - 4, y + 19, 0x553D285C);
+                ui.g.fill(x + 4, y + 18, x + width * 3 / 5, y + 20, accent);
+                ui.textScaled("REVEAL", mid, y + 8, 0.8f, soft);
+            }
+            case STACKED -> {
+                ui.textScaled("ONE MORE", mid, y + 3, 0.72f, soft);
+                ui.textScaled("LINE", mid, y + 13, 0.95f, accent);
+            }
+            case CINEMATIC -> {
+                ui.g.fill(x + 4, y + 3, x + width - 4, y + 5, accent);
+                ui.textScaled(specimen, mid, y + 8, 0.68f, soft);
+                ui.g.fill(x + 4, y + 20, x + width - 4, y + 22, accent);
+            }
+            case SPARKLE_DRIFT, STICKER_PULSE -> {
+                ui.textScaled(specimen, mid, y + 8, 0.78f, accent);
+                ui.textScaled("✦", x + 8, y + 2, 0.55f, soft);
+                ui.textScaled("✧", x + width - 8, y + 15, 0.55f, soft);
+            }
+            default -> {
+                ui.textScaled(specimen, mid, y + 8,
+                        style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.MINIMAL ? 0.72f : 0.82f,
+                        style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.MINIMAL ? soft : accent);
+                if (style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.TYPEWRITER) {
+                    ui.g.fill(x + width - 12, y + 20, x + width - 7, y + 22, accent);
+                } else if (style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.SKY
+                        || style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.FLOATING
+                        || style == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.AIR) {
+                    ui.g.fill(x + 5, y + 20, x + width - 5, y + 21, 0x557F62B7);
+                }
+            }
+        }
+    }
+
     private static int styles(Ui ui, int x, int y, int w) {
         var cfg = ui.cfg;
         statusCard(ui, x, y, w, "STYLE LYRICS", "Typography studio",
@@ -190,41 +277,25 @@ public final class MusicPage {
         var selected = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.fromSourceName(cfg.lyricsStyle);
         int gap = 6;
         int tileW = Math.max(48, (w - gap) / 2);
+        int tileH = 56;
         for (int i = 0; i < styles.length; i += 2) {
             for (int col = 0; col < 2 && i + col < styles.length; col++) {
                 var style = styles[i + col];
                 int tx = x + col * (tileW + gap);
                 boolean active = style == selected;
-                boolean picked = ui.button("music:style:pick:" + style.name(), tx, cy, tileW, 42, "", false);
-                ui.card(tx, cy, tileW, 42, 8, active);
+                ui.card(tx, cy, tileW, tileH, 8, active);
+                boolean picked = ui.button("music:style:pick:" + style.name(),
+                        tx, cy, tileW, tileH, "", false);
+                drawStylePreview(ui, style, tx + 5, cy + 4, tileW - 10, active);
                 String name = style.name().replace('_', ' ');
-                String sample = switch (style) {
-                    case KINETIC -> "WORD / BEAT";
-                    case SKY -> "✦ floating sky";
-                    case FLOATING -> "soft drifting";
-                    case SCREEN -> "▰ SCREEN";
-                    case WALL, WORLD, WORLD_3D -> "DEPTH / SPACE";
-                    case AIR -> "airborne type";
-                    case COLLAGE_POP -> "CUT + PASTE";
-                    case SPARKLE_DRIFT -> "✧ sparkle ✧";
-                    case STICKER_PULSE -> "✿ STICKER";
-                    case CINEMATIC -> "C I N E M A";
-                    case TYPEWRITER -> "typewriter_";
-                    case VERTICAL -> "VERTICAL";
-                    case SPLIT -> "SPLIT / FRAME";
-                    case MASK_REVEAL -> "MASK ▰▰▱";
-                    case STACKED -> "LINE 01 / 02";
-                    case MINIMAL -> "less is more";
-                    case GLITCH -> "GL!TCH //";
-                };
-                ui.text(sample, tx + 7, cy + 7, active ? ui.accent() : Ui.TEXT);
-                ui.text(name, tx + 7, cy + 25, active ? ui.accent() : Ui.DIM);
+                ui.text(ui.fit(name, tileW - 14), tx + 7, cy + 39,
+                        active ? ui.accent() : Ui.DIM);
                 if (picked) {
                     cfg.lyricsStyle = style.name();
                     dev.nebula.client.config.NebulaConfig.save();
                 }
             }
-            cy += 47;
+            cy += tileH + 5;
         }
 
         cy = ui.section("Placement and typography", x, cy + 2, w);
