@@ -84,7 +84,7 @@ public final class LyricsZymuCatalogBackend {
         }
     }
 
-    public void search(String query) {
+    public synchronized void search(String query) {
         if (closed) return;
         String normalized = query == null ? "" : query.trim();
         long request = requestSequence.incrementAndGet();
@@ -92,12 +92,14 @@ public final class LyricsZymuCatalogBackend {
         try {
             search.invoke(null, channel, normalized, dispatcher.wrap(() -> publishIfCurrent(request, normalized)));
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            snapshots.fail(normalized, "Search could not start: " + message(failure));
+            if (!closed && request == requestSequence.get()) {
+                snapshots.fail(normalized, "Search could not start: " + message(failure));
+            }
             NebulaClient.LOGGER.debug("LyricsZymu YouTube Music search failed to start", failure);
         }
     }
 
-    public void loadMore() {
+    public synchronized void loadMore() {
         if (closed || !snapshots.current().hasMore()
                 || Boolean.TRUE.equals(call(loading, null))
                 || Boolean.TRUE.equals(call(loadingMore, null, channel))) return;
@@ -111,7 +113,7 @@ public final class LyricsZymuCatalogBackend {
     }
 
     /** Add a catalog result to LyricsZymu's existing queue without replacing the current track. */
-    public boolean enqueue(int resultIndex) {
+    public synchronized boolean enqueue(int resultIndex) {
         if (closed || resultIndex < 0) return false;
         try {
             Object raw = tracks.invoke(null, channel);
@@ -126,7 +128,7 @@ public final class LyricsZymuCatalogBackend {
         }
     }
 
-    public boolean play(int resultIndex) {
+    public synchronized boolean play(int resultIndex) {
         if (closed || resultIndex < 0) return false;
         try {
             Object raw = tracks.invoke(null, channel);
@@ -141,13 +143,13 @@ public final class LyricsZymuCatalogBackend {
         }
     }
 
-    public void close() {
+    public synchronized void close() {
         closed = true;
         requestSequence.incrementAndGet();
         snapshots.clear();
     }
 
-    private void publishIfCurrent(long request, String query) {
+    private synchronized void publishIfCurrent(long request, String query) {
         if (closed || request != requestSequence.get()) return;
         try {
             Object raw = tracks.invoke(null, channel);
@@ -156,7 +158,9 @@ public final class LyricsZymuCatalogBackend {
             boolean more = Boolean.TRUE.equals(hasMore.invoke(null, channel));
             snapshots.publish(query, items, more, currentStatus);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            snapshots.fail(query, "Could not read search results: " + message(failure));
+            if (!closed && request == requestSequence.get()) {
+                snapshots.fail(query, "Could not read search results: " + message(failure));
+            }
             NebulaClient.LOGGER.debug("LyricsZymu YouTube Music results could not be copied", failure);
         }
     }
