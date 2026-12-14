@@ -69,8 +69,20 @@ public final class MusicPage {
 
     private static int lyrics(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "LYRICS", "Synchronized lyrics",
-                runtimeActive ? "Music backend active; lyric event binding remains separate." : "Connect a music backend before live lyric events can appear.");
+                runtimeActive ? "Waiting for timed lines from the active track." : "Connect a music backend before synchronized lyrics can appear.");
         int cy = y + 75;
+        var lyricConfig = ui.cfg.lyricsZymu;
+        boolean overlayEnabled = lyricConfig.enabled && lyricConfig.lyricsShown();
+        ui.card(x, cy, w, 24, 7, false);
+        ui.text("In-game lyrics overlay", x + 8, cy + 7, Ui.TEXT);
+        boolean nextOverlayEnabled = ui.toggle("music:lyrics:overlay", x + w - 29, cy + 6, overlayEnabled);
+        if (nextOverlayEnabled != overlayEnabled) {
+            lyricConfig.enabled = nextOverlayEnabled;
+            lyricConfig.lyricsOn = nextOverlayEnabled;
+            lyricConfig.showLyrics = nextOverlayEnabled;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 30;
         cy = ui.section("Lyrics data", x, cy, w);
         NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
         String track = snapshot.hasTrack() ? snapshot.title + " · " + snapshot.artist : "Waiting for player connection";
