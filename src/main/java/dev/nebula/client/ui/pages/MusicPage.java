@@ -754,8 +754,10 @@ public final class MusicPage {
             var localCatalog = dev.nebula.client.NebulaClient.localMusicCatalog();
             cy = row(ui, x, cy, w, "Scan status",
                     localCatalog.loading() ? "Scanning…" : localCatalog.status());
-            // Local files are part of the same vertical catalog; expose every scanned result.
-            int localShown = localCatalog.items().size();
+            // Keep the local catalog progressive on small screens; the show-more
+            // action below must remain reachable in both portrait and landscape.
+            int localShown = Math.min(localCatalog.items().size(),
+                    Math.max(5, state.musicLocalVisibleCount));
             for (int i = 0; i < localShown; i++) {
                 var item = localCatalog.items().get(i);
                 int localActionW = Math.max(34, Math.min(46, w / 6));
