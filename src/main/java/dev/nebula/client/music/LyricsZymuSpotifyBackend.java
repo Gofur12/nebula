@@ -86,7 +86,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     }
 
     /** Client ID is public application configuration; the source persists it in its own config. */
-    public boolean connect(String value) {
+    public synchronized boolean connect(String value) {
         if (closed || value == null || value.isBlank()) return false;
         // A new login can replace the active account/session. Invalidate any
         // in-flight search before changing credentials so its callback cannot
@@ -103,7 +103,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         }
     }
 
-    public void search(String query) {
+    public synchronized void search(String query) {
         if (closed) return;
         String normalized = query == null ? "" : query.trim();
         long request = requestGate.begin();
@@ -127,7 +127,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         }
     }
 
-    public boolean play(int index) {
+    public synchronized boolean play(int index) {
         if (closed || index < 0) return false;
         try {
             Object raw = items.invoke(null);
@@ -143,7 +143,7 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     }
 
     /** Add a Spotify track to Spotify's remote device queue; it is not a local-player queue entry. */
-    public boolean enqueue(int index) {
+    public synchronized boolean enqueue(int index) {
         if (closed || index < 0 || !connected()) return false;
         try {
             Object raw = items.invoke(null);
@@ -159,13 +159,13 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
         closed = true;
         requestGate.invalidate();
         snapshots.clear();
     }
 
-    private void publishIfCurrent(long request, String query) {
+    private synchronized void publishIfCurrent(long request, String query) {
         if (closed || !requestGate.isCurrent(request)) return;
         try {
             Object raw = items.invoke(null);
@@ -176,7 +176,9 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
             }
             snapshots.publish(query, copied, false, statusText);
         } catch (ReflectiveOperationException | RuntimeException failure) {
-            snapshots.fail(query, "Spotify results could not be read: " + message(failure));
+            if (!closed && requestGate.isCurrent(request)) {
+                snapshots.fail(query, "Spotify results could not be read: " + message(failure));
+            }
             NebulaClient.LOGGER.debug("LyricsZymu Spotify results could not be copied", failure);
         }
     }
