@@ -13,7 +13,7 @@ import dev.nebula.client.ui.UiState;
  */
 public final class MusicPage {
     private static final String[] TABS = {
-            "Lyrics", "Style Lyrics", "YouTube Music", "Spotify", "Music Player"
+            "Lyrics", "Style Lyrics", "YouTube Music", "Spotify", "Music Player", "Local Music", "Queue", "Playlist"
     };
 
     private MusicPage() {
@@ -36,15 +36,18 @@ public final class MusicPage {
 
         cy = ui.section("Music features", px, cy, pw);
         int gap = 3;
-        int tabW = Math.max(34, (pw - gap * (TABS.length - 1)) / TABS.length);
+        int columns = pw >= 720 ? TABS.length : 4;
+        int tabW = Math.max(48, (pw - gap * (columns - 1)) / columns);
+        int tabRows = (TABS.length + columns - 1) / columns;
         for (int i = 0; i < TABS.length; i++) {
-            int tx = px + i * (tabW + gap);
-            if (ui.button("music:tab:" + i, tx, cy, tabW, 25,
+            int tx = px + (i % columns) * (tabW + gap);
+            int ty = cy + (i / columns) * 27;
+            if (ui.button("music:tab:" + i, tx, ty, tabW, 24,
                     compactLabel(TABS[i]), state.musicHubTab == i)) {
                 state.musicHubTab = i;
             }
         }
-        cy += 32;
+        cy += tabRows * 27 + 5;
 
         int contentBottom = switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
             case 0 -> lyrics(ui, px, cy, pw, runtimeActive);
@@ -52,6 +55,9 @@ public final class MusicPage {
             case 2 -> youtube(ui, state, px, cy, pw, runtimeActive);
             case 3 -> spotify(ui, state, px, cy, pw, runtimeConfigured);
             case 4 -> player(ui, state, px, cy, pw, runtimeActive);
+            case 5 -> localMusic(ui, state, px, cy, pw);
+            case 6 -> queue(ui, state, px, cy, pw);
+            case 7 -> playlists(ui, state, px, cy, pw);
             default -> throw new IllegalStateException("Unknown music tab");
         };
 
@@ -63,6 +69,8 @@ public final class MusicPage {
             case "Style Lyrics" -> "Styles";
             case "YouTube Music" -> "YT Music";
             case "Music Player" -> "Player";
+            case "Local Music" -> "Local";
+            case "Playlist" -> "Lists";
             default -> label;
         };
     }
@@ -633,6 +641,13 @@ public final class MusicPage {
             String progress = formatTime(currentPosition) + " / " + formatTime(snapshot.durationMs);
             cy = row(ui, x, cy, w, "Position", progress);
         }
+        cy = ui.paragraph("The same playback session powers Local Music, Queue and Playlists in their own tabs.",
+                x + 2, cy + 4, w - 4, Ui.DIM);
+        return cy;
+    }
+
+    private static int localMusic(Ui ui, UiState state, int x, int y, int w) {
+        int cy = y;
         cy = ui.section("Local Music", x, cy + 2, w);
         boolean localReady = dev.nebula.client.NebulaClient.hasLocalMusicCatalogBackend();
         StringBuilder localQuery = ui.textField("music:local:query", x, cy,
@@ -677,6 +692,11 @@ public final class MusicPage {
                 cy += 26;
             }
         }
+        return cy;
+    }
+
+    private static int queue(Ui ui, UiState state, int x, int y, int w) {
+        int cy = y;
         var collections = dev.nebula.client.NebulaClient.musicCollections();
         var queue = collections.queue();
         cy = row(ui, x, cy, w, "Queue", queue.tracks().size() + " tracks · repeat "
@@ -723,6 +743,12 @@ public final class MusicPage {
                 cy += 26;
             }
         }
+        return cy;
+    }
+
+    private static int playlists(Ui ui, UiState state, int x, int y, int w) {
+        int cy = y;
+        var collections = dev.nebula.client.NebulaClient.musicCollections();
         cy = ui.section("Playlists", x, cy + 2, w);
         int playlistActionW = Math.max(30, Math.min(48, (w - 12) / 3));
         if (ui.button("music:playlist:create", x, cy, playlistActionW, 22, "New", false)) {
@@ -800,9 +826,9 @@ public final class MusicPage {
                 }
             }
         }
-        cy = ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
+        cy = ui.paragraph("Playlists remain backed by the single shared collection manager.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
-            return cy;
+        return cy;
     }
 
     private static int hueFromRgb(int color) {
