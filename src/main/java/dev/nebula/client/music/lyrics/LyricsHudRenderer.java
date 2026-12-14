@@ -255,12 +255,28 @@ public final class LyricsHudRenderer {
         for (int i = 0; i < words.length; i++) {
             String word = words[i];
             int wordWidth = font.width(word);
-            int color = i < activeWord ? accent : withAlpha(WHITE, (int) (opacity * 220));
-            drawText(g, font, word, cursor, y, color, true);
+            float blend = words.length <= 1 ? 0f : i / (float) (words.length - 1);
+            int gradientColor = lyricConfig != null && lyricConfig.twoColor
+                    ? withAlpha(lerpRgb(baseColor, accentColor, blend * lyricConfig.twoColorStrength), (int) (opacity * 220))
+                    : withAlpha(WHITE, (int) (opacity * 220));
+            int color = i < activeWord ? (lyricConfig != null && lyricConfig.twoColor ? gradientColor : accent) : gradientColor;
+            int wordY = y + (lyricConfig != null && lyricConfig.arcLayout
+                    ? Math.round((float) Math.sin(i * 0.62f) * 3.0f) : 0);
+            float wordScale = lyricConfig != null && lyricConfig.varySizes && i != activeWord
+                    ? 0.94f + 0.10f * (float) Math.sin(i * 1.17f + beatPulse * 2.0f) : 1.0f;
+            if (wordScale != 1.0f) {
+                g.pose().pushMatrix();
+                g.pose().translate(cursor, wordY);
+                g.pose().scale(wordScale, wordScale);
+                drawText(g, font, word, 0, 0, color, true);
+                g.pose().popMatrix();
+            } else {
+                drawText(g, font, word, cursor, wordY, color, true);
+            }
             if (i == activeWord && fraction > 0.0f) {
                 int reveal = Math.round(wordWidth * fraction);
-                g.enableScissor(cursor, y, cursor + reveal, y + font.lineHeight);
-                drawText(g, font, word, cursor, y, base, true);
+                g.enableScissor(cursor, wordY, cursor + reveal, wordY + font.lineHeight);
+                drawText(g, font, word, cursor, wordY, base, true);
                 g.disableScissor();
             }
             cursor += wordWidth + font.width(" ");
@@ -317,6 +333,14 @@ public final class LyricsHudRenderer {
             case CENTER_LEFT, CENTER, CENTER_RIGHT -> Math.max(0, (screen - height) / 2);
             default -> Math.max(0, screen - height - 54);
         };
+    }
+
+    private static int lerpRgb(int from, int to, float amount) {
+        float t = Math.max(0f, Math.min(1f, amount));
+        int r = Math.round(((from >> 16) & 255) + (((to >> 16) & 255) - ((from >> 16) & 255)) * t);
+        int g = Math.round(((from >> 8) & 255) + (((to >> 8) & 255) - ((from >> 8) & 255)) * t);
+        int b = Math.round((from & 255) + ((to & 255) - (from & 255)) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static int withAlpha(int color, int alpha) {
