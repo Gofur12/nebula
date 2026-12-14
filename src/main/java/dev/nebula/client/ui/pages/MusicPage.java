@@ -228,6 +228,90 @@ public final class MusicPage {
         ui.text("Particles and visual accents", x + 2, cy, Ui.TEXT);
         if (effects != cfg.lyricsExtraEffects) { cfg.lyricsExtraEffects = effects; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 25;
+        var zymu = cfg.lyricsZymu;
+        if (zymu == null) {
+            zymu = new Dev.lyricszymu.config.LZConfig();
+            cfg.lyricsZymu = zymu;
+        }
+        cy = ui.section("Animation", x, cy + 2, w);
+        int optionW = Math.max(48, (w - 6) / 2);
+        ui.text("Appear", x + 2, cy + 3, Ui.TEXT);
+        if (ui.button("music:style:appear", x + w - optionW, cy - 2, optionW, 23,
+                zymu.enterAnim.name().replace('_', ' '), false)) {
+            var options = Dev.lyricszymu.config.LZConfig.EnterAnim.values();
+            zymu.enterAnim = options[(zymu.enterAnim.ordinal() + 1) % options.length];
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+        ui.text("Disappear", x + 2, cy + 3, Ui.TEXT);
+        if (ui.button("music:style:disappear", x + w - optionW, cy - 2, optionW, 23,
+                zymu.exitAnim.name().replace('_', ' '), false)) {
+            var options = Dev.lyricszymu.config.LZConfig.ExitAnim.values();
+            zymu.exitAnim = options[(zymu.exitAnim.ordinal() + 1) % options.length];
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+        ui.text("Animation speed  " + String.format(java.util.Locale.ROOT, "%.2fx", zymu.animSpeed), x + 2, cy + 1, Ui.DIM);
+        int speed = ui.slider("music:style:speed", x + 112, cy, Math.max(40, w - 118),
+                Math.round(zymu.animSpeed * 100), 25, 300);
+        if (speed != Math.round(zymu.animSpeed * 100)) {
+            zymu.animSpeed = speed / 100.0F;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 23;
+        ui.text("Lines at once  " + zymu.maxLines, x + 2, cy + 1, Ui.DIM);
+        int lines = ui.slider("music:style:lines", x + 112, cy, Math.max(40, w - 118), zymu.maxLines, 1, 8);
+        if (lines != zymu.maxLines) { zymu.maxLines = lines; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 25;
+
+        cy = ui.section("Lyric sync offset", x, cy + 2, w);
+        int offset = zymu.lyricOffsetMs;
+        int buttonGap = 3;
+        int offsetW = Math.max(28, (w - buttonGap * 4) / 5);
+        int[] changes = {-100, -25, 0, 25, 100};
+        String[] labels = {"-100", "-25", offset + " ms", "+25", "+100"};
+        for (int i = 0; i < changes.length; i++) {
+            if (ui.button("music:style:offset:" + i, x + i * (offsetW + buttonGap), cy,
+                    offsetW, 22, labels[i], i == 2)) {
+                zymu.lyricOffsetMs = i == 2 ? 0 : Math.max(-5000, Math.min(5000, offset + changes[i]));
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+        }
+        cy += 27;
+
+        cy = ui.section("Advanced", x, cy + 2, w);
+        boolean underground = ui.toggle("music:style:underground", x + w - 28, cy + 1, zymu.showUnderground);
+        ui.text("Show lyrics through blocks", x + 2, cy, Ui.TEXT);
+        if (underground != zymu.showUnderground) { zymu.showUnderground = underground; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean notes = ui.toggle("music:style:notes", x + w - 28, cy + 1, zymu.musicNotes);
+        ui.text("Music notes for instrumental parts", x + 2, cy, Ui.TEXT);
+        if (notes != zymu.musicNotes) { zymu.musicNotes = notes; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        ui.text("World 3D layout", x + 2, cy + 3, Ui.TEXT);
+        if (ui.button("music:style:world-layout", x + w - optionW, cy - 2, optionW, 23,
+                zymu.world3dLayout.name().replace('_', ' '), false)) {
+            var options = Dev.lyricszymu.config.LZConfig.WorldLyricLayout.values();
+            zymu.world3dLayout = options[(zymu.world3dLayout.ordinal() + 1) % options.length];
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+        ui.text("World 3D color", x + 2, cy + 3, Ui.TEXT);
+        if (ui.button("music:style:world-color", x + w - optionW, cy - 2, optionW, 23,
+                zymu.world3dColorMode.name().replace('_', ' '), false)) {
+            var options = Dev.lyricszymu.config.LZConfig.WorldLyricColorMode.values();
+            zymu.world3dColorMode = options[(zymu.world3dColorMode.ordinal() + 1) % options.length];
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+        ui.text("World 3D exit", x + 2, cy + 3, Ui.TEXT);
+        if (ui.button("music:style:world-exit", x + w - optionW, cy - 2, optionW, 23,
+                zymu.world3dExitMode.name().replace('_', ' '), false)) {
+            var options = Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.values();
+            zymu.world3dExitMode = options[(zymu.world3dExitMode.ordinal() + 1) % options.length];
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
         cy = ui.paragraph("Preset previews are rendered natively. Word timing stays synchronized to the single active player; true world-space 3D remains a separate renderer task.",
                 x + 2, cy, w - 4, Ui.DIM);
         return cy;
