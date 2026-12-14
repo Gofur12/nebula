@@ -24,43 +24,62 @@ public final class MusicPage {
         int top = ui.beginScroll(scrollId, x, y, w, h);
         int px = x + 4;
         int pw = Math.max(80, w - 14);
-        int cy = top + 2;
 
+        if (pw >= 620) {
+            int gap = 8;
+            int playerW = Math.max(150, (pw - gap) * 30 / 100);
+            int contentX = px + playerW + gap;
+            int contentW = Math.max(120, pw - playerW - gap);
+            int bottomLeft = renderNowPlayingPanel(ui, px, top + 2, playerW);
+            int bottomRight = renderMusicContent(ui, state, contentX, top + 2, contentW);
+            ui.endScroll(scrollId, x, y, w, h, Math.max(bottomLeft, bottomRight) + 12);
+            return;
+        }
+
+        int cy = renderNowPlayingPanel(ui, px, top + 2, pw);
+        int contentBottom = renderMusicContent(ui, state, px, cy + 5, pw);
+        ui.endScroll(scrollId, x, y, w, h, contentBottom + 12);
+    }
+
+    private static int renderNowPlayingPanel(Ui ui, int x, int y, int w) {
         boolean runtimeActive = dev.nebula.client.NebulaClient.isMusicRuntimeActive();
         boolean runtimeConfigured = dev.nebula.client.NebulaClient.isMusicRuntimeConfigured();
         String runtimeLabel = runtimeActive ? "Connected" : runtimeConfigured ? "Starting" : "Not connected";
         NowPlaying nowPlaying = dev.nebula.client.NebulaClient.musicSnapshot();
         var activeArtwork = dev.nebula.client.NebulaClient.musicArtwork();
-        ui.card(px, cy, pw, 50, 9, true);
+        ui.card(x, y, w, 66, 9, true);
         dev.nebula.client.music.MusicArtworkTextureCache.render(
-                ui.g, activeArtwork, px + 6, cy + 7, 36, 36);
-        int nowTextX = px + 50;
-        int nowTextW = Math.max(40, pw - 142);
+                ui.g, activeArtwork, x + 7, y + 7, 52, 52);
+        int textX = x + 66;
+        int textW = Math.max(40, w - 76);
         String nowTitle = nowPlaying.hasTrack() ? nowPlaying.title : "Nothing playing";
         String nowArtist = nowPlaying.hasTrack()
                 ? (nowPlaying.artist.isBlank() ? nowPlaying.sourceApp : nowPlaying.artist)
                 : "Start a song from YouTube Music or Spotify";
-        ui.text(ui.fit(nowTitle, nowTextW), nowTextX, cy + 8, Ui.TEXT);
-        ui.text(ui.fit(nowArtist, nowTextW), nowTextX, cy + 23, Ui.DIM);
-        ui.chip(runtimeLabel, px + pw - ui.tw(runtimeLabel) - 20, cy + 8, runtimeActive);
+        ui.text(ui.fit(nowTitle, textW), textX, y + 12, Ui.TEXT);
+        ui.text(ui.fit(nowArtist, textW), textX, y + 29, Ui.DIM);
+        ui.chip(runtimeLabel, textX, y + 45, runtimeActive);
         if (nowPlaying.hasTrack() && nowPlaying.durationMs > 0L) {
             long position = nowPlaying.progressNow(0);
-            int barX = nowTextX;
-            int barY = cy + 41;
-            int barW = Math.max(20, pw - 62);
+            int barX = x + 7;
+            int barY = y + 62;
+            int barW = Math.max(20, w - 14);
             ui.g.fill(barX, barY, barX + barW, barY + 2, 0x665F5870);
-            int filled = (int) (barW * Math.min(1.0, Math.max(0.0, position / (double) nowPlaying.durationMs)));
+            int filled = (int) (barW * Math.min(1.0,
+                    Math.max(0.0, position / (double) nowPlaying.durationMs)));
             if (filled > 0) ui.g.fill(barX, barY, barX + filled, barY + 2, ui.accent());
         }
-        cy += 57;
+        return y + 72;
+    }
 
-        cy = ui.section("Music features", px, cy, pw);
+    private static int renderMusicContent(Ui ui, UiState state, int x, int y, int w) {
+        int cy = ui.section("Music features", x, y, w);
         int gap = 3;
-        int columns = pw >= 720 ? TABS.length : 4;
-        int tabW = Math.max(48, (pw - gap * (columns - 1)) / columns);
+        int columns = w >= 500 ? TABS.length : 4;
+        int tabW = Math.max(48, (w - gap * (columns - 1)) / columns);
         int tabRows = (TABS.length + columns - 1) / columns;
         for (int i = 0; i < TABS.length; i++) {
-            int tx = px + (i % columns) * (tabW + gap);
+            int tx = x + (i % columns) * (tabW + gap);
             int ty = cy + (i / columns) * 27;
             if (ui.button("music:tab:" + i, tx, ty, tabW, 24,
                     compactLabel(TABS[i]), state.musicHubTab == i)) {
@@ -68,20 +87,19 @@ public final class MusicPage {
             }
         }
         cy += tabRows * 27 + 5;
-
-        int contentBottom = switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
-            case 0 -> lyrics(ui, px, cy, pw, runtimeActive);
-            case 1 -> styles(ui, px, cy, pw);
-            case 2 -> youtube(ui, state, px, cy, pw, runtimeActive);
-            case 3 -> spotify(ui, state, px, cy, pw, runtimeConfigured);
-            case 4 -> player(ui, state, px, cy, pw, runtimeActive);
-            case 5 -> localMusic(ui, state, px, cy, pw);
-            case 6 -> queue(ui, state, px, cy, pw);
-            case 7 -> playlists(ui, state, px, cy, pw);
+        boolean runtimeActive = dev.nebula.client.NebulaClient.isMusicRuntimeActive();
+        boolean runtimeConfigured = dev.nebula.client.NebulaClient.isMusicRuntimeConfigured();
+        return switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
+            case 0 -> lyrics(ui, x, cy, w, runtimeActive);
+            case 1 -> styles(ui, x, cy, w);
+            case 2 -> youtube(ui, state, x, cy, w, runtimeActive);
+            case 3 -> spotify(ui, state, x, cy, w, runtimeConfigured);
+            case 4 -> player(ui, state, x, cy, w, runtimeActive);
+            case 5 -> localMusic(ui, state, x, cy, w);
+            case 6 -> queue(ui, state, x, cy, w);
+            case 7 -> playlists(ui, state, x, cy, w);
             default -> throw new IllegalStateException("Unknown music tab");
         };
-
-        ui.endScroll(scrollId, x, y, w, h, contentBottom + 12);
     }
 
     private static String compactLabel(String label) {
