@@ -249,6 +249,7 @@ public final class NebulaScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
+        ui.drag(lx(event.x()), ly(event.y()));
         if (dragging && layout.draggable()) {
             NebulaConfig cfg = NebulaConfig.get();
             float rx = Math.max(1f, width - pw);
