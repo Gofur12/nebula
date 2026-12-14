@@ -198,18 +198,15 @@ public final class SettingsPage {
         ui.text("Liquid Glass", x + 4, cy + 2, Ui.TEXT);
         c.liquidGlass = ui.toggle("set:glass", x + w - 30, cy, c.liquidGlass);
         cy += 20;
-        if (!c.liquidGlass) {
-            ui.text("OFF: solid dark surfaces", x + 4, cy, Ui.DIM);
-            cy += 14;
-        }
-        cy = sliderRow(ui, "set:blur", "Blur Strength", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
+        cy = ui.paragraph("One shared glass profile for Nebula menus and the in-game Dynamic Music Island.", x + 2, cy, w - 4, Ui.DIM);
+        cy = sliderRow(ui, "set:blur", "Frost / Blur", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
         cy = sliderRow(ui, "set:transp", "Transparency", x, cy, w, c.transparency, 0, 100, "%", v -> c.transparency = v);
         cy = sliderRow(ui, "set:gstr", "Glass Strength", x, cy, w, c.glassStrength, 0, 100, "%", v -> c.glassStrength = v);
         cy = sliderRow(ui, "set:glow", "Glow Intensity", x, cy, w, c.glow, 0, 100, "%", v -> c.glow = v);
         ui.text("Glossy highlight", x + 4, cy + 2, Ui.TEXT);
         c.glossyEnabled = ui.toggle("set:glossy", x + w - 30, cy, c.glossyEnabled);
         cy += 20;
-        ui.text("Blur uses a light frosted fallback (no shader).", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
+        ui.text("Shared settings · no separate HUD glass profile", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
         return cy + ui.th() + 2;
     }
 
