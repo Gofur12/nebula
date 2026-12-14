@@ -32,6 +32,7 @@ public final class NebulaClient implements ClientModInitializer {
     private static final dev.nebula.client.music.ArtworkSnapshotStore MUSIC_ARTWORK =
             new dev.nebula.client.music.ArtworkSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuRuntimeBackend LYRICS_ZYMU_BACKEND;
+    private static dev.nebula.client.music.LyricsZymuNativePlayerBackend LYRICS_ZYMU_NATIVE_BACKEND;
     private static final dev.nebula.client.music.MusicCollectionsSnapshotStore MUSIC_COLLECTIONS =
             new dev.nebula.client.music.MusicCollectionsSnapshotStore();
     private static dev.nebula.client.music.LyricsZymuCollectionsBackend LYRICS_ZYMU_COLLECTIONS;
@@ -219,23 +220,27 @@ public final class NebulaClient implements ClientModInitializer {
     }
 
     public static boolean hasLyricsZymuBackend() {
-        return LYRICS_ZYMU_BACKEND != null;
+        return LYRICS_ZYMU_BACKEND != null || LYRICS_ZYMU_NATIVE_BACKEND != null;
     }
 
     public static boolean musicPlayPause() {
-        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.playPause();
+        return LYRICS_ZYMU_BACKEND != null ? LYRICS_ZYMU_BACKEND.playPause()
+                : LYRICS_ZYMU_NATIVE_BACKEND != null && LYRICS_ZYMU_NATIVE_BACKEND.playPause();
     }
 
     public static boolean musicNext() {
-        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.next();
+        return LYRICS_ZYMU_BACKEND != null ? LYRICS_ZYMU_BACKEND.next()
+                : LYRICS_ZYMU_NATIVE_BACKEND != null && LYRICS_ZYMU_NATIVE_BACKEND.next();
     }
 
     public static boolean musicPrevious() {
-        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.previous();
+        return LYRICS_ZYMU_BACKEND != null ? LYRICS_ZYMU_BACKEND.previous()
+                : LYRICS_ZYMU_NATIVE_BACKEND != null && LYRICS_ZYMU_NATIVE_BACKEND.previous();
     }
 
     public static boolean musicSeek(long positionMs) {
-        return LYRICS_ZYMU_BACKEND != null && LYRICS_ZYMU_BACKEND.seek(positionMs);
+        return LYRICS_ZYMU_BACKEND != null ? LYRICS_ZYMU_BACKEND.seek(positionMs)
+                : LYRICS_ZYMU_NATIVE_BACKEND != null && LYRICS_ZYMU_NATIVE_BACKEND.seek(positionMs);
     }
     @Override
     public void onInitializeClient() {
@@ -247,6 +252,13 @@ public final class NebulaClient implements ClientModInitializer {
         if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
             LYRICS_ZYMU_BACKEND = lyricsZymuBackend;
             LOGGER.info("LyricsZymu MediaManager bridge detected; using its existing playback runtime");
+        } else {
+            dev.nebula.client.music.LyricsZymuNativePlayerBackend nativeBackend =
+                    new dev.nebula.client.music.LyricsZymuNativePlayerBackend();
+            if (installMusicBackend(nativeBackend)) {
+                LYRICS_ZYMU_NATIVE_BACKEND = nativeBackend;
+                LOGGER.info("LyricsZymu NativeAudioPlayer bridge initialized; using the migrated single playback engine");
+            }
         }
         // Queue and playlists belong to the migrated NativeAudioPlayer, not MediaManager.
         LYRICS_ZYMU_COLLECTIONS = dev.nebula.client.music.LyricsZymuCollectionsBackend
@@ -267,6 +279,7 @@ public final class NebulaClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             MUSIC_RUNTIME.shutdown();
             LYRICS_ZYMU_BACKEND = null;
+            LYRICS_ZYMU_NATIVE_BACKEND = null;
             LYRICS_ZYMU_COLLECTIONS = null;
             if (LYRICS_ZYMU_CATALOG != null) LYRICS_ZYMU_CATALOG.close();
             if (LYRICS_ZYMU_LOCAL_CATALOG != null) LYRICS_ZYMU_LOCAL_CATALOG.close();
@@ -302,6 +315,8 @@ public final class NebulaClient implements ClientModInitializer {
             }
             if (lyricsZymuBackend != null) {
                 lyricsZymuBackend.tick();
+            } else if (LYRICS_ZYMU_NATIVE_BACKEND != null) {
+                LYRICS_ZYMU_NATIVE_BACKEND.tick();
             }
             if (LYRICS_ZYMU_COLLECTIONS != null) {
                 LYRICS_ZYMU_COLLECTIONS.tick();
