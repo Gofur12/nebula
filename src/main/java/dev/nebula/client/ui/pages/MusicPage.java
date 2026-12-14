@@ -243,7 +243,9 @@ public final class MusicPage {
 
         var catalog = dev.nebula.client.NebulaClient.youtubeMusicCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
-        int shown = Math.min(Math.max(8, state.musicYouTubeVisibleCount), catalog.items().size());
+        // Render every result already loaded by the provider. The page itself is vertically scrollable;
+        // limiting the catalog to eight rows made the remaining loaded songs appear unreachable.
+        int shown = catalog.items().size();
         if (catalog.items().isEmpty()) {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
@@ -327,7 +329,9 @@ public final class MusicPage {
         cy += 31;
         var catalog = dev.nebula.client.NebulaClient.spotifyCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
-        int shown = Math.min(Math.max(7, state.musicSpotifyVisibleCount), catalog.items().size());
+        // Keep the complete loaded Spotify catalog in the scroll content instead of hiding it
+        // behind a second "show more" interaction.
+        int shown = catalog.items().size();
         for (int i = 0; i < shown; i++) {
             var item = catalog.items().get(i);
             boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
@@ -430,7 +434,8 @@ public final class MusicPage {
             var localCatalog = dev.nebula.client.NebulaClient.localMusicCatalog();
             cy = row(ui, x, cy, w, "Scan status",
                     localCatalog.loading() ? "Scanning…" : localCatalog.status());
-            int localShown = Math.min(Math.max(5, state.musicLocalVisibleCount), localCatalog.items().size());
+            // Local files are part of the same vertical catalog; expose every scanned result.
+            int localShown = localCatalog.items().size();
             for (int i = 0; i < localShown; i++) {
                 var item = localCatalog.items().get(i);
                 int localActionW = Math.max(34, Math.min(46, w / 6));
