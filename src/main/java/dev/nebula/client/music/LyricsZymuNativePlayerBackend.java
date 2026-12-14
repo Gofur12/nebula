@@ -23,6 +23,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
     private volatile boolean initialized;
     private String currentTrackKey = "";
     private Lyrics currentLyrics;
+    private List<NowPlaying.Line> currentLines = List.of();
     private CompletableFuture<Lyrics> lyricsRequest;
     private boolean lyricsResolved;
     private long artworkSequence = Long.MIN_VALUE;
@@ -42,6 +43,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
         if (track == null || !player.isActive()) {
             currentTrackKey = "";
             currentLyrics = null;
+            currentLines = List.of();
             lyricsRequest = null;
             lyricsResolved = false;
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
@@ -54,6 +56,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             currentTrackKey = key;
             currentLyrics = LyricsFetcher.getPairedLyrics(
                     track.id, track.artist, track.title, track.durationMs);
+            currentLines = copyLines(currentLyrics);
             lyricsRequest = null;
             lyricsResolved = currentLyrics != null;
         }
@@ -74,10 +77,11 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
                 NebulaClient.LOGGER.debug("LyricsZymu native lyric lookup failed", failure);
             }
             lyricsRequest = null;
+            currentLines = copyLines(currentLyrics);
             lyricsResolved = true;
         }
 
-        List<NowPlaying.Line> lines = currentLyrics == null ? List.of() : copyLines(currentLyrics);
+        List<NowPlaying.Line> lines = currentLines;
         NowPlaying.LyricsState lyricsState = currentLyrics != null && currentLyrics.synced
                 ? NowPlaying.LyricsState.SYNCED
                 : lyricsRequest != null ? NowPlaying.LyricsState.LOADING
@@ -109,6 +113,7 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
         player.stop();
         currentTrackKey = "";
         currentLyrics = null;
+        currentLines = List.of();
         lyricsRequest = null;
         lyricsResolved = false;
         artworkSequence = Long.MIN_VALUE;
