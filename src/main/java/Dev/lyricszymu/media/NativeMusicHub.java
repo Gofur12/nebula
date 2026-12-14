@@ -54,7 +54,7 @@ import java.util.zip.GZIPInputStream;
 import javax.crypto.Cipher;
 import javax.crypto.spec.SecretKeySpec;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 public final class NativeMusicHub {
    public static final int INITIAL_SEARCH_TARGET = 65;
@@ -483,8 +483,8 @@ public final class NativeMusicHub {
       int var3 = Math.min(100, var1);
       CompletableFuture var4 = CompletableFuture.supplyAsync(() -> collectDeezerRaw(var0, var3, 3), HUB_IO_POOL);
       CompletableFuture var5 = CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var3, 2), HUB_IO_POOL);
-      List var6 = Collections.emptyList();
-      List var7 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var6 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var7 = Collections.emptyList();
 
       try {
          var6 = (List)var4.join();
@@ -547,8 +547,8 @@ public final class NativeMusicHub {
          CompletableFuture var6 = var0.itunesHasMore
             ? CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var13, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         List var7 = Collections.emptyList();
-         List var8 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var7 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var8 = Collections.emptyList();
 
          try {
             var7 = (List)var5.join();
@@ -784,8 +784,8 @@ public final class NativeMusicHub {
       int var6 = var3 ? 3 : 2;
       CompletableFuture var7 = CompletableFuture.supplyAsync(() -> collectYoutubeMusicRaw(var0, var4, var5), HUB_IO_POOL);
       CompletableFuture var8 = CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var2, var6), HUB_IO_POOL);
-      List var9 = Collections.emptyList();
-      List var10 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var9 = Collections.emptyList();
+      List<NativeAudioPlayer.NativeTrack> var10 = Collections.emptyList();
 
       try {
          var9 = (List)var7.join();
@@ -859,8 +859,8 @@ public final class NativeMusicHub {
          CompletableFuture var9 = var5
             ? CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var7, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         List var10 = Collections.emptyList();
-         List var11 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var10 = Collections.emptyList();
+         List<NativeAudioPlayer.NativeTrack> var11 = Collections.emptyList();
 
          try {
             var10 = (List)var8.join();
@@ -1059,7 +1059,7 @@ public final class NativeMusicHub {
       if (var0 != null && !var0.isBlank()) {
          try {
             JsonElement var3 = JsonParser.parseString(var0);
-            ArrayList var4 = new ArrayList();
+            ArrayList<JsonObject> var4 = new ArrayList<>();
             collectRenderers(var3, var4);
             var2 = extractContinuationToken(var3);
             LinkedHashSet var5 = new LinkedHashSet();
@@ -1138,7 +1138,7 @@ public final class NativeMusicHub {
       if (var0 != null && !var0.isBlank()) {
          try {
             JsonElement var7 = JsonParser.parseString(var0);
-            ArrayList var8 = new ArrayList();
+            ArrayList<JsonObject> var8 = new ArrayList<>();
             collectVideoRenderers(var7, var8);
             var4 = extractContinuationToken(var7);
             LinkedHashSet var9 = new LinkedHashSet();
@@ -2471,7 +2471,7 @@ public final class NativeMusicHub {
          for (Path var5 : localMusicDirs()) {
             try {
                if (Files.isDirectory(var5)) {
-                  try (Stream var6 = Files.walk(var5, 3)) {
+                  try (Stream<Path> var6 = Files.walk(var5, 3)) {
                      for (Path var8 : var6.filter(var0x -> Files.isRegularFile(var0x)).toList()) {
                         String var9 = var8.getFileName().toString();
                         String var10 = var9.toLowerCase(Locale.ROOT);
@@ -2501,7 +2501,7 @@ public final class NativeMusicHub {
    }
 
    private static Set<Path> localMusicDirs() {
-      LinkedHashSet var0 = new LinkedHashSet();
+      LinkedHashSet<Path> var0 = new LinkedHashSet<>();
 
       try {
          Path var1 = ConfigManager.dir().resolve("music");
@@ -2528,9 +2528,9 @@ public final class NativeMusicHub {
    }
 
    private static List<NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
-      ArrayList var1 = new ArrayList();
+      ArrayList<NativeAudioPlayer.NativeTrack> var1 = new ArrayList<>();
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT).trim();
-      LinkedHashSet var3 = new LinkedHashSet();
+      LinkedHashSet<String> var3 = new LinkedHashSet<>();
 
       for (Path var5 : localMusicDirs()) {
          if (var1.size() >= 300) {
