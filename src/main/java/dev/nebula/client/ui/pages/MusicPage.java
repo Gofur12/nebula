@@ -312,6 +312,81 @@ public final class MusicPage {
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 27;
+        cy = ui.section("Font family", x, cy + 2, w);
+        var fontOptions = dev.nebula.client.font.NebulaFont.values();
+        int currentFont = 0;
+        for (int i = 0; i < fontOptions.length; i++) if (fontOptions[i].id.equals(zymu.font)) currentFont = i;
+        if (ui.button("music:style:font", x, cy, w, 25,
+                fontOptions[currentFont].display + "  ›", true)) {
+            zymu.font = fontOptions[(currentFont + 1) % fontOptions.length].id;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 31;
+        int shadow = Math.max(0, Math.min(2, zymu.textShadow));
+        String[] shadowNames = {"Off", "Soft", "Strong"};
+        if (ui.button("music:style:shadow", x, cy, w, 23, "Shadow  ·  " + shadowNames[shadow], false)) {
+            zymu.textShadow = (shadow + 1) % 3;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+        boolean allCaps = ui.toggle("music:style:all-caps", x + w - 28, cy + 1, zymu.allCaps);
+        ui.text("All caps", x + 2, cy, Ui.TEXT);
+        if (allCaps != zymu.allCaps) { zymu.allCaps = allCaps; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean neon = zymu.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.NEON;
+        if (ui.button("music:style:text-style", x, cy, w, 23, "Text treatment  ·  " + (neon ? "Neon" : "Clean"), false)) {
+            zymu.textStyle = neon ? Dev.lyricszymu.config.LZConfig.TextStyle.CLEAN : Dev.lyricszymu.config.LZConfig.TextStyle.NEON;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 27;
+
+        cy = ui.section("Color presets", x, cy + 2, w);
+        String[] paletteNames = {"Lavender", "Galaxy", "Aurora", "Neon Pink", "Ice Blue", "Sunset", "Sakura", "Matrix"};
+        String[] paletteIds = {"lavender", "galaxy", "aurora", "neon_pink", "ice_blue", "sunset", "sakura", "matrix"};
+        int[] paletteMain = {0xFFF4EFFF, 0xFFE6D8FF, 0xFFE8FFF6, 0xFFFFEAF6, 0xFFEAF8FF, 0xFFFFF0E4, 0xFFFFEAF2, 0xFFE7FFE9};
+        int[] paletteAccent = {0xFFB56CFF, 0xFF8D63FF, 0xFF39D6A0, 0xFFFF4FA3, 0xFF55C7FF, 0xFFFF9A55, 0xFFFF83B7, 0xFF43D17D};
+        int[] paletteGlow = {0xFF8A4DFF, 0xFF5A35D6, 0xFF24B88A, 0xFFFF2D91, 0xFF318DFF, 0xFFFF5E45, 0xFFFF5E9C, 0xFF00A84F};
+        int paletteW = Math.max(48, (w - 6) / 2);
+        for (int i = 0; i < paletteNames.length; i += 2) {
+            for (int col = 0; col < 2; col++) {
+                int index = i + col;
+                int tx = x + col * (paletteW + 6);
+                if (ui.button("music:style:palette:" + paletteIds[index], tx, cy, paletteW, 23,
+                        "●  " + paletteNames[index], false)) {
+                    zymu.theme = paletteIds[index];
+                    zymu.customTheme = true;
+                    zymu.customMain = paletteMain[index];
+                    zymu.customA = paletteAccent[index];
+                    zymu.customB = paletteGlow[index];
+                    dev.nebula.client.config.NebulaConfig.save();
+                }
+            }
+            cy += 27;
+        }
+        boolean customColors = ui.toggle("music:style:custom-colors", x + w - 28, cy + 1, zymu.customTheme);
+        ui.text("Use custom colors", x + 2, cy, Ui.TEXT);
+        if (customColors != zymu.customTheme) { zymu.customTheme = customColors; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 24;
+        ui.text("Letter hue  " + hueFromRgb(zymu.customMain) + "°", x + 2, cy + 1, Ui.DIM);
+        int letterHue = ui.slider("music:style:letter-hue", x + 104, cy, Math.max(40, w - 110), hueFromRgb(zymu.customMain), 0, 359);
+        if (letterHue != hueFromRgb(zymu.customMain)) { zymu.customMain = hueColor(letterHue, 0.20f, 1f); zymu.customTheme = true; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        ui.text("Glow hue  " + hueFromRgb(zymu.customA) + "°", x + 2, cy + 1, Ui.DIM);
+        int glowHue = ui.slider("music:style:glow-hue", x + 104, cy, Math.max(40, w - 110), hueFromRgb(zymu.customA), 0, 359);
+        if (glowHue != hueFromRgb(zymu.customA)) { zymu.customA = hueColor(glowHue, 0.70f, 1f); zymu.customTheme = true; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        ui.text("Glow 2 hue  " + hueFromRgb(zymu.customB) + "°", x + 2, cy + 1, Ui.DIM);
+        int glow2Hue = ui.slider("music:style:glow2-hue", x + 104, cy, Math.max(40, w - 110), hueFromRgb(zymu.customB), 0, 359);
+        if (glow2Hue != hueFromRgb(zymu.customB)) { zymu.customB = hueColor(glow2Hue, 0.80f, 1f); zymu.customTheme = true; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean beatGlow = ui.toggle("music:style:beat-glow", x + w - 28, cy + 1, zymu.beatGlow);
+        ui.text("Glow reacts to lyric timing", x + 2, cy, Ui.TEXT);
+        if (beatGlow != zymu.beatGlow) { zymu.beatGlow = beatGlow; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean glowEnabled = ui.toggle("music:style:source-glow", x + w - 28, cy + 1, zymu.glow);
+        ui.text("Enable glow", x + 2, cy, Ui.TEXT);
+        if (glowEnabled != zymu.glow) { zymu.glow = glowEnabled; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 24;
         cy = ui.paragraph("Preset previews are rendered natively. Word timing stays synchronized to the single active player; true world-space 3D remains a separate renderer task.",
                 x + 2, cy, w - 4, Ui.DIM);
         return cy;
@@ -688,6 +763,26 @@ public final class MusicPage {
         cy = ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
             return cy;
+    }
+
+    private static int hueFromRgb(int color) {
+        float r = ((color >> 16) & 255) / 255f, g = ((color >> 8) & 255) / 255f, b = (color & 255) / 255f;
+        float max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), delta = max - min;
+        if (delta == 0f) return 270;
+        float hue = max == r ? 60f * (((g - b) / delta) % 6f)
+                : max == g ? 60f * ((b - r) / delta + 2f) : 60f * ((r - g) / delta + 4f);
+        return Math.floorMod(Math.round(hue), 360);
+    }
+
+    private static int hueColor(int hue, float saturation, float value) {
+        float h = Math.floorMod(hue, 360) / 60f;
+        float c = value * saturation, x = c * (1f - Math.abs(h % 2f - 1f)), m = value - c;
+        float r = 0f, g = 0f, b = 0f;
+        if (h < 1f) { r = c; g = x; } else if (h < 2f) { r = x; g = c; }
+        else if (h < 3f) { g = c; b = x; } else if (h < 4f) { g = x; b = c; }
+        else if (h < 5f) { r = x; b = c; } else { r = c; b = x; }
+        return 0xFF000000 | (Math.round((r + m) * 255f) << 16)
+                | (Math.round((g + m) * 255f) << 8) | Math.round((b + m) * 255f);
     }
 
     private static String formatTime(long milliseconds) {

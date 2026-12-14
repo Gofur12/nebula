@@ -2,6 +2,8 @@ package dev.nebula.client.music.lyrics;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
 import dev.nebula.client.music.model.NowPlaying;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -43,7 +45,11 @@ public final class LyricsHudRenderer {
         Font font = mc.font;
         NowPlaying.Line active = snapshot.lines.get(activeIndex);
         String[] words = words(active);
-        String activeText = active.text().trim();
+        if (config.lyricsZymu.allCaps) {
+            for (int i = 0; i < words.length; i++) words[i] = words[i].toUpperCase(java.util.Locale.ROOT);
+        }
+        String activeText = config.lyricsZymu.allCaps
+                ? active.text().trim().toUpperCase(java.util.Locale.ROOT) : active.text().trim();
         if (activeText.isEmpty()) return;
 
         float scale = Math.max(0.5f, Math.min(2.5f, config.lyricsScale / 100.0f));
@@ -78,7 +84,8 @@ public final class LyricsHudRenderer {
         graphics.enableScissor(0, activeY - 5, contentWidth, activeY + font.lineHeight + 7);
         renderStyle(graphics, font, style, words, activeText, active,
                 snapshot.wordPosition(activeIndex, progress), contentWidth, activeY,
-                opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects);
+                opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects,
+                snapshot.beatPulse(progress));
         graphics.disableScissor();
         row++;
 
@@ -93,13 +100,18 @@ public final class LyricsHudRenderer {
     private static void renderStyle(GuiGraphics g, Font font, LyricsStyleSettings.Style style,
                                     String[] words, String fallback, NowPlaying.Line line,
                                     float wordPosition, int width, int y, float opacity,
-                                    int glow, boolean animated, boolean effects) {
+                                    int glow, boolean animated, boolean effects, float beatPulse) {
+        var lyricConfig = NebulaConfig.get().lyricsZymu;
+        boolean shadow = lyricConfig != null && lyricConfig.textShadow > 0;
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, font.width(fallback));
         int x = Math.max(0, (width - textWidth) / 2);
-        int base = withAlpha(WHITE, (int) (opacity * 255));
-        int accent = withAlpha(VIOLET, (int) (opacity * 255));
+        int baseColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customMain : WHITE;
+        int accentColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customA : VIOLET;
+        int glowColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customB : 0xFF9A5CFF;
+        int base = withAlpha(baseColor, (int) (opacity * 255));
+        int accent = withAlpha(accentColor, (int) (opacity * 255));
         int background = withAlpha(0xFF100B20, (int) (opacity * 190));
 
         if (style == LyricsStyleSettings.Style.TYPEWRITER) {
@@ -221,10 +233,12 @@ public final class LyricsHudRenderer {
             g.drawString(font, fallback, x, y, base, true);
             return;
         }
-        if (glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
-            int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f);
+        boolean glowAllowed = lyricConfig == null || lyricConfig.glow;
+        if (lyricConfig != null && lyricConfig.beatGlow) glowAllowed &= beatPulse > 0.12f;
+        if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
+            int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f * (lyricConfig != null && lyricConfig.beatGlow ? Math.max(0.2f, beatPulse) : 1f));
             if (glowAlpha > 0) {
-                g.drawString(font, fallback, x, y + 1, withAlpha(0xFF9A5CFF, glowAlpha), false);
+                g.drawString(font, fallback, x, y + 1, withAlpha(glowColor, glowAlpha), false);
             }
         }
 
@@ -246,6 +260,17 @@ public final class LyricsHudRenderer {
             }
             cursor += wordWidth + font.width(" ");
         }
+    }
+
+    private static void drawText(GuiGraphics g, Font font, String text, int x, int y, int color, boolean shadow) {
+        var config = NebulaConfig.get();
+        String fontId = config.lyricsZymu == null ? "inter" : config.lyricsZymu.font;
+        drawStringWithFont(g, font, text, x, y, color, shadow, NebulaFont.byId(fontId));
+    }
+
+    private static void drawStringWithFont(GuiGraphics g, Font font, String text, int x, int y,
+                                           int color, boolean shadow, NebulaFont family) {
+        g.drawString(font, FontManager.styled(text, family), x, y, color, shadow);
     }
 
     private static void drawTracked(GuiGraphics g, Font font, String text, int x, int y, int color, int tracking) {
