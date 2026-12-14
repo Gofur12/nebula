@@ -207,6 +207,18 @@ public final class LyricsZymuSpotifyBackend implements AutoCloseable {
         }
     }
 
+
+    public synchronized boolean isDownloading(int index) {
+        NativeAudioPlayer.NativeTrack track = nativeTrack(index);
+        return track != null && LyricsZymuDownloader.isDownloading(track);
+    }
+
+    public synchronized int downloadProgress(int index) {
+        NativeAudioPlayer.NativeTrack track = nativeTrack(index);
+        return track == null ? 0 : Math.max(0, Math.min(100,
+                Math.round(LyricsZymuDownloader.progress(track) * 100.0f)));
+    }
+
     @Override
     public synchronized void close() {
         closed = true;

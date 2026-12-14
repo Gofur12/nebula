@@ -247,8 +247,11 @@ public final class MusicPage {
                     dev.nebula.client.NebulaClient.queueYouTubeMusicResult(i);
                 }
                 boolean downloaded = dev.nebula.client.NebulaClient.isYouTubeMusicResultDownloaded(i);
+                boolean downloading = dev.nebula.client.NebulaClient.isYouTubeMusicResultDownloading(i);
+                String downloadLabel = downloaded ? "Saved" : downloading
+                        ? dev.nebula.client.NebulaClient.youtubeMusicDownloadProgress(i) + "%" : "Save";
                 if (ui.button("music:yt:download:" + i, actionX + (actionW + 2) * 2, cy + 9,
-                        actionW, 22, downloaded ? "Saved" : "Save", downloaded)) {
+                        actionW, 22, downloadLabel, downloaded || downloading)) {
                     dev.nebula.client.NebulaClient.downloadYouTubeMusicResult(i);
                 }
                 cy += 44;
@@ -345,8 +348,11 @@ public final class MusicPage {
             if (trackResult) {
                 int saveX = playX - actionW - 3;
                 boolean downloaded = dev.nebula.client.NebulaClient.isSpotifyResultDownloaded(i);
+                boolean downloading = dev.nebula.client.NebulaClient.isSpotifyResultDownloading(i);
+                String downloadLabel = downloaded ? "Saved" : downloading
+                        ? dev.nebula.client.NebulaClient.spotifyDownloadProgress(i) + "%" : "Save";
                 if (ui.button("music:spotify:download:" + i, saveX, cy + 9,
-                        actionW, 22, downloaded ? "Saved" : "Save", downloaded)) {
+                        actionW, 22, downloadLabel, downloaded || downloading)) {
                     dev.nebula.client.NebulaClient.downloadSpotifyResult(i);
                 }
             }

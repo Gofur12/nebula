@@ -181,6 +181,33 @@ public final class LyricsZymuCatalogBackend {
         }
     }
 
+
+    public synchronized boolean isDownloading(int resultIndex) {
+        return downloadState(resultIndex, "isDownloading", Boolean.class);
+    }
+
+    public synchronized int downloadProgress(int resultIndex) {
+        Number value = downloadState(resultIndex, "progress", Number.class);
+        return value == null ? 0 : Math.max(0, Math.min(100, Math.round(value.floatValue() * 100.0f)));
+    }
+
+    private synchronized <T> T downloadState(int resultIndex, String methodName, Class<T> resultType) {
+        if (closed || resultIndex < 0) return null;
+        try {
+            Object raw = tracks.invoke(null, channel);
+            if (!(raw instanceof List<?> resultTracks) || resultIndex >= resultTracks.size()) return null;
+            Object track = resultTracks.get(resultIndex);
+            if (track == null) return null;
+            Class<?> downloader = Class.forName("Dev.lyricszymu.media.LyricsZymuDownloader",
+                    false, track.getClass().getClassLoader());
+            Object value = downloader.getMethod(methodName, track.getClass()).invoke(null, track);
+            return resultType.isInstance(value) ? resultType.cast(value) : null;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu download progress unavailable", failure);
+            return null;
+        }
+    }
+
     public synchronized void close() {
         closed = true;
         requestSequence.incrementAndGet();

@@ -139,6 +139,14 @@ public final class NebulaClient implements ClientModInitializer {
         return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.isDownloaded(index);
     }
 
+    public static boolean isSpotifyResultDownloading(int index) {
+        return LYRICS_ZYMU_SPOTIFY != null && LYRICS_ZYMU_SPOTIFY.isDownloading(index);
+    }
+
+    public static int spotifyDownloadProgress(int index) {
+        return LYRICS_ZYMU_SPOTIFY == null ? 0 : LYRICS_ZYMU_SPOTIFY.downloadProgress(index);
+    }
+
     public static dev.nebula.client.music.CatalogSnapshotStore.Snapshot localMusicCatalog() {
         return LOCAL_MUSIC_CATALOG.current();
     }
@@ -181,6 +189,14 @@ public final class NebulaClient implements ClientModInitializer {
 
     public static boolean isYouTubeMusicResultDownloaded(int index) {
         return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.isDownloaded(index);
+    }
+
+    public static boolean isYouTubeMusicResultDownloading(int index) {
+        return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.isDownloading(index);
+    }
+
+    public static int youtubeMusicDownloadProgress(int index) {
+        return LYRICS_ZYMU_CATALOG == null ? 0 : LYRICS_ZYMU_CATALOG.downloadProgress(index);
     }
 
     public static boolean musicQueuePlay(int index) {
