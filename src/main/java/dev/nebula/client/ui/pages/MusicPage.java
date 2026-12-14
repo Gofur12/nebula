@@ -312,6 +312,14 @@ public final class MusicPage {
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 27;
+        ui.text("Text opacity  " + Math.round(zymu.textOpacity * 100f) + "%", x + 2, cy + 1, Ui.DIM);
+        int textOpacity = ui.slider("music:style:text-opacity", x + 112, cy,
+                Math.max(40, w - 118), Math.round(zymu.textOpacity * 100f), 0, 100);
+        if (textOpacity != Math.round(zymu.textOpacity * 100f)) {
+            zymu.textOpacity = textOpacity / 100.0F;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 25;
         cy = ui.section("Font family", x, cy + 2, w);
         var fontOptions = dev.nebula.client.font.NebulaFont.values();
         int currentFont = 0;
@@ -382,6 +390,30 @@ public final class MusicPage {
         boolean beatGlow = ui.toggle("music:style:beat-glow", x + w - 28, cy + 1, zymu.beatGlow);
         ui.text("Glow reacts to lyric timing", x + 2, cy, Ui.TEXT);
         if (beatGlow != zymu.beatGlow) { zymu.beatGlow = beatGlow; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean twoColor = ui.toggle("music:style:two-color", x + w - 28, cy + 1, zymu.twoColor);
+        ui.text("Two-color lyric gradient", x + 2, cy, Ui.TEXT);
+        if (twoColor != zymu.twoColor) { zymu.twoColor = twoColor; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        ui.text("Gradient strength  " + Math.round(zymu.twoColorStrength * 100f) + "%", x + 2, cy + 1, Ui.DIM);
+        int gradientStrength = ui.slider("music:style:gradient-strength", x + 124, cy,
+                Math.max(40, w - 130), Math.round(zymu.twoColorStrength * 100f), 0, 100);
+        if (gradientStrength != Math.round(zymu.twoColorStrength * 100f)) {
+            zymu.twoColorStrength = gradientStrength / 100.0F;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 25;
+        boolean varySizes = ui.toggle("music:style:vary-sizes", x + w - 28, cy + 1, zymu.varySizes);
+        ui.text("Vary word sizes", x + 2, cy, Ui.TEXT);
+        if (varySizes != zymu.varySizes) { zymu.varySizes = varySizes; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean arcLayout = ui.toggle("music:style:arc-layout", x + w - 28, cy + 1, zymu.arcLayout);
+        ui.text("Arc typography layout", x + 2, cy, Ui.TEXT);
+        if (arcLayout != zymu.arcLayout) { zymu.arcLayout = arcLayout; dev.nebula.client.config.NebulaConfig.save(); }
+        cy += 23;
+        boolean followCamera = ui.toggle("music:style:follow-camera", x + w - 28, cy + 1, zymu.world3dFollowCamera);
+        ui.text("World 3D follows camera", x + 2, cy, Ui.TEXT);
+        if (followCamera != zymu.world3dFollowCamera) { zymu.world3dFollowCamera = followCamera; dev.nebula.client.config.NebulaConfig.save(); }
         cy += 23;
         boolean glowEnabled = ui.toggle("music:style:source-glow", x + w - 28, cy + 1, zymu.glow);
         ui.text("Enable glow", x + 2, cy, Ui.TEXT);
