@@ -45,7 +45,8 @@ public final class ModulePage {
             e("FPS Display", "Live frame rate"),
             e("Ping Display", "Network latency"),
             e("Coordinates HUD", "World position"),
-            e("Direction HUD", "Cardinal direction")
+            e("Direction HUD", "Cardinal direction"),
+            e("Dynamic Music HUD", "Animated music island with cover art, title, artist and playback time")
         ),
         Page.CUSTOM_SKY, List.of(e("Custom Sky", "Layered procedural sky and time-based color controls")),
         Page.COMBAT, List.of(
