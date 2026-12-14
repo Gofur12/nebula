@@ -26,6 +26,8 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
     private List<NowPlaying.Line> currentLines = List.of();
     private CompletableFuture<Lyrics> lyricsRequest;
     private boolean lyricsResolved;
+    private int lyricsAttempts;
+    private long nextLyricsRetryAtMs;
     private long artworkSequence = Long.MIN_VALUE;
 
     @Override
@@ -46,6 +48,8 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             currentLines = List.of();
             lyricsRequest = null;
             lyricsResolved = false;
+            lyricsAttempts = 0;
+            nextLyricsRetryAtMs = 0L;
             NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
             publishArtwork(-1L, new byte[0]);
             return;
@@ -59,14 +63,19 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             currentLines = copyLines(currentLyrics);
             lyricsRequest = null;
             lyricsResolved = currentLyrics != null;
+            lyricsAttempts = 0;
+            nextLyricsRetryAtMs = 0L;
         }
 
-        if (currentLyrics == null && !lyricsResolved && lyricsRequest == null) {
+        long nowMs = System.currentTimeMillis();
+        if (currentLyrics == null && !lyricsResolved && lyricsRequest == null
+                && nowMs >= nextLyricsRetryAtMs) {
             String id = track.id;
             String artist = track.artist;
             String title = track.title;
             String album = track.album;
             long duration = track.durationMs;
+            lyricsAttempts++;
             lyricsRequest = CompletableFuture.supplyAsync(
                     () -> LyricsFetcher.fetchUnified(id, artist, title, album, duration));
         }
@@ -78,13 +87,19 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
             }
             lyricsRequest = null;
             currentLines = copyLines(currentLyrics);
-            lyricsResolved = true;
+            lyricsResolved = currentLyrics != null;
+            if (!lyricsResolved) {
+                // A transient provider/network miss must not permanently disable lyrics for this track.
+                long retryDelay = Math.min(60_000L, 5_000L << Math.min(4, Math.max(0, lyricsAttempts - 1)));
+                nextLyricsRetryAtMs = System.currentTimeMillis() + retryDelay;
+            }
         }
 
         List<NowPlaying.Line> lines = currentLines;
         NowPlaying.LyricsState lyricsState = currentLyrics != null && currentLyrics.synced
                 ? NowPlaying.LyricsState.SYNCED
-                : lyricsRequest != null ? NowPlaying.LyricsState.LOADING
+                : lyricsRequest != null || (currentLyrics == null && !lyricsResolved && lyricsAttempts > 0)
+                    ? NowPlaying.LyricsState.LOADING
                 : currentLyrics == null ? NowPlaying.LyricsState.NOT_FOUND
                 : NowPlaying.LyricsState.NONE;
 
@@ -116,6 +131,8 @@ public final class LyricsZymuNativePlayerBackend implements MusicSubsystem.Backe
         currentLines = List.of();
         lyricsRequest = null;
         lyricsResolved = false;
+        lyricsAttempts = 0;
+        nextLyricsRetryAtMs = 0L;
         artworkSequence = Long.MIN_VALUE;
         NebulaClient.publishMusicSnapshot(NowPlaying.EMPTY);
         NebulaClient.publishMusicArtwork(-1L, new byte[0]);
