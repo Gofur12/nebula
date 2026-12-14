@@ -27,8 +27,6 @@ public final class NebulaHud {
                 && NebulaFeatureRuntime.enabled("damage_tint")) {
             g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x22FF253F);
         }
-        // Lyrics have their own visibility setting and must not depend on the general Nebula HUD toggle.
-        dev.nebula.client.music.lyrics.LyricsHudRenderer.render(g);
         if (!cfg.hudEnabled) return;
 
         List<String> rows = new ArrayList<>();
