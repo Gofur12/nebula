@@ -23,6 +23,7 @@ public final class LyricsHudRenderer {
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
 
         NebulaConfig config = NebulaConfig.get();
+        if (config.lyricsZymu == null || !config.lyricsZymu.enabled || !config.lyricsZymu.lyricsShown()) return;
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (!snapshot.hasTrack() || snapshot.lines.isEmpty()) return;
 
