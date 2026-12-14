@@ -81,7 +81,10 @@ public final class LocalMusicLibrary {
             if (result.size() >= MAX_TRACKS) break;
             if (!Files.isDirectory(directory)) continue;
             try (Stream<Path> files = Files.walk(directory, 3)) {
-                files.filter(Files::isRegularFile)
+                // Stop traversing as soon as the bounded catalog is full. Without takeWhile,
+                // broad Android Download roots could still be walked in their entirety.
+                files.takeWhile(path -> result.size() < MAX_TRACKS)
+                        .filter(Files::isRegularFile)
                         .filter(LocalMusicLibrary::isSupportedAudio)
                         .forEach(path -> addTrack(result, seen, filter, path));
             } catch (Exception ignored) {
