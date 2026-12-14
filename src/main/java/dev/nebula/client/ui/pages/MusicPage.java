@@ -26,13 +26,33 @@ public final class MusicPage {
         int pw = Math.max(80, w - 14);
         int cy = top + 2;
 
-        ui.card(px, cy, pw, 42, 9, true);
-        ui.text("NEBULA MUSIC", px + 10, cy + 8, Ui.TEXT);
         boolean runtimeActive = dev.nebula.client.NebulaClient.isMusicRuntimeActive();
         boolean runtimeConfigured = dev.nebula.client.NebulaClient.isMusicRuntimeConfigured();
         String runtimeLabel = runtimeActive ? "Connected" : runtimeConfigured ? "Starting" : "Not connected";
-        ui.chip(runtimeLabel, px + pw - ui.tw(runtimeLabel) - 20, cy + 12, runtimeActive);
-        cy += 49;
+        NowPlaying nowPlaying = dev.nebula.client.NebulaClient.musicSnapshot();
+        var activeArtwork = dev.nebula.client.NebulaClient.musicArtwork();
+        ui.card(px, cy, pw, 50, 9, true);
+        dev.nebula.client.music.MusicArtworkTextureCache.render(
+                ui.g, activeArtwork, px + 6, cy + 7, 36);
+        int nowTextX = px + 50;
+        int nowTextW = Math.max(40, pw - 142);
+        String nowTitle = nowPlaying.hasTrack() ? nowPlaying.title : "Nothing playing";
+        String nowArtist = nowPlaying.hasTrack()
+                ? (nowPlaying.artist.isBlank() ? nowPlaying.sourceApp : nowPlaying.artist)
+                : "Start a song from YouTube Music or Spotify";
+        ui.text(ui.fit(nowTitle, nowTextW), nowTextX, cy + 8, Ui.TEXT);
+        ui.text(ui.fit(nowArtist, nowTextW), nowTextX, cy + 23, Ui.DIM);
+        ui.chip(runtimeLabel, px + pw - ui.tw(runtimeLabel) - 20, cy + 8, runtimeActive);
+        if (nowPlaying.hasTrack() && nowPlaying.durationMs > 0L) {
+            long position = nowPlaying.progressNow(0);
+            int barX = nowTextX;
+            int barY = cy + 41;
+            int barW = Math.max(20, pw - 62);
+            ui.g.fill(barX, barY, barX + barW, barY + 2, 0x665F5870);
+            int filled = (int) (barW * Math.min(1.0, Math.max(0.0, position / (double) nowPlaying.durationMs)));
+            if (filled > 0) ui.g.fill(barX, barY, barX + filled, barY + 2, ui.accent());
+        }
+        cy += 57;
 
         cy = ui.section("Music features", px, cy, pw);
         int gap = 3;
