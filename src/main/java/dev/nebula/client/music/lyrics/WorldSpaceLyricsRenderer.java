@@ -90,10 +90,10 @@ public final class WorldSpaceLyricsRenderer {
                 yield rainbowColor(hue);
             }
             case NEON_BLINK -> (System.currentTimeMillis() / 350L & 1L) == 0L
-                    ? config.world3dNeonColor.argb : 0xFFBE83FF;
+                    ? neon.argb : 0xFFBE83FF;
             case NEON_PULSE -> {
                 float pulse = (float) ((Math.sin(System.currentTimeMillis() / 240.0) + 1.0) * 0.5);
-                int base = config.world3dNeonColor.argb;
+                int base = neon.argb;
                 int red = Math.min(255, ((base >> 16) & 255) + Math.round(70 * pulse));
                 int green = Math.min(255, ((base >> 8) & 255) + Math.round(45 * pulse));
                 int blue = Math.min(255, (base & 255) + Math.round(90 * pulse));
