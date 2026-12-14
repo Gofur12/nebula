@@ -357,13 +357,13 @@ public final class MusicPage {
             }
             cy += 27;
         }
-        ui.paragraph("Search and playback are forwarded to LyricsZymu's existing SpotifyWeb session.",
+        ui.paragraph("Spotify playback is controlled through the existing SpotifyWeb session and active Spotify device; its queue is Spotify's remote queue.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
     }
 
     private static void player(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
-                runtimeActive ? "Controls use the existing LyricsZymu MediaManager; no second player is created." : "Player controls stay unavailable until a source audio backend is installed.");
+                runtimeActive ? "Controls use the existing LyricsZymu playback backend; no second player is created." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
         cy = ui.section("Player sections", x, cy, w);
         NowPlaying snapshot = dev.nebula.client.NebulaClient.musicSnapshot();
