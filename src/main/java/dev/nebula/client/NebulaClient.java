@@ -247,9 +247,10 @@ public final class NebulaClient implements ClientModInitializer {
         if (lyricsZymuBackend != null && installMusicBackend(lyricsZymuBackend)) {
             LYRICS_ZYMU_BACKEND = lyricsZymuBackend;
             LOGGER.info("LyricsZymu MediaManager bridge detected; using its existing playback runtime");
-            LYRICS_ZYMU_COLLECTIONS = dev.nebula.client.music.LyricsZymuCollectionsBackend
-                    .createIfPresent(NebulaClient.class.getClassLoader());
         }
+        // Queue and playlists belong to the migrated NativeAudioPlayer, not MediaManager.
+        LYRICS_ZYMU_COLLECTIONS = dev.nebula.client.music.LyricsZymuCollectionsBackend
+                .createIfPresent(NebulaClient.class.getClassLoader());
         MUSIC_RUNTIME.initialize();
         PremiumLicense.initialize();
 
@@ -305,14 +306,18 @@ public final class NebulaClient implements ClientModInitializer {
             if (LYRICS_ZYMU_COLLECTIONS != null) {
                 LYRICS_ZYMU_COLLECTIONS.tick();
             }
-            if (lyricsZymuBackend != null && LYRICS_ZYMU_CATALOG == null) {
+            if (LYRICS_ZYMU_CATALOG == null || LYRICS_ZYMU_LOCAL_CATALOG == null) {
                 dev.nebula.client.music.ClientThreadDispatcher dispatcher =
                         new dev.nebula.client.music.ClientThreadDispatcher(client::execute, client::isSameThread);
                 ClassLoader loader = NebulaClient.class.getClassLoader();
-                LYRICS_ZYMU_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createIfPresent(
-                        loader, dispatcher, MUSIC_CATALOG);
-                LYRICS_ZYMU_LOCAL_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createLocalIfPresent(
-                        loader, dispatcher, LOCAL_MUSIC_CATALOG);
+                if (LYRICS_ZYMU_CATALOG == null) {
+                    LYRICS_ZYMU_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createIfPresent(
+                            loader, dispatcher, MUSIC_CATALOG);
+                }
+                if (LYRICS_ZYMU_LOCAL_CATALOG == null) {
+                    LYRICS_ZYMU_LOCAL_CATALOG = dev.nebula.client.music.LyricsZymuCatalogBackend.createLocalIfPresent(
+                            loader, dispatcher, LOCAL_MUSIC_CATALOG);
+                }
             }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
