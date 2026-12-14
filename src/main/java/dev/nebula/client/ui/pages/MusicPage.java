@@ -46,16 +46,16 @@ public final class MusicPage {
         }
         cy += 32;
 
-        switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
+        int contentBottom = switch (Math.max(0, Math.min(TABS.length - 1, state.musicHubTab))) {
             case 0 -> lyrics(ui, px, cy, pw, runtimeActive);
             case 1 -> styles(ui, px, cy, pw);
             case 2 -> youtube(ui, state, px, cy, pw, runtimeActive);
             case 3 -> spotify(ui, state, px, cy, pw, runtimeConfigured);
             case 4 -> player(ui, state, px, cy, pw, runtimeActive);
             default -> throw new IllegalStateException("Unknown music tab");
-        }
+        };
 
-        ui.endScroll(scrollId, x, y, w, h, cy + 150);
+        ui.endScroll(scrollId, x, y, w, h, contentBottom + 12);
     }
 
     private static String compactLabel(String label) {
@@ -67,7 +67,7 @@ public final class MusicPage {
         };
     }
 
-    private static void lyrics(Ui ui, int x, int y, int w, boolean runtimeActive) {
+    private static int lyrics(Ui ui, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "LYRICS", "Synchronized lyrics",
                 runtimeActive ? "Music backend active; lyric event binding remains separate." : "Connect a music backend before live lyric events can appear.");
         int cy = y + 75;
@@ -84,8 +84,9 @@ public final class MusicPage {
             cy = ui.section("Karaoke", x, cy + 2, w);
             cy = renderKaraokeLine(ui, snapshot, line, progress, x + 2, cy, w - 8);
         }
-        ui.paragraph("Snapshots are read-only. Provider objects and lyric fetching remain owned by the installed backend.",
+        cy = ui.paragraph("Snapshots are read-only. Provider objects and lyric fetching remain owned by the installed backend.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
+            return cy;
     }
 
     /**
@@ -139,7 +140,7 @@ public final class MusicPage {
         return lineY + lineHeight;
     }
 
-    private static void styles(Ui ui, int x, int y, int w) {
+    private static int styles(Ui ui, int x, int y, int w) {
         var cfg = ui.cfg;
         statusCard(ui, x, y, w, "STYLE LYRICS", "Lyrics presentation",
                 "Nebula-owned style preferences · saved across restarts and profiles.");
@@ -215,11 +216,12 @@ public final class MusicPage {
             dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 25;
-        ui.paragraph("Nebula HUD styles now use source-synced word timing. Exact source renderer parity and true world-space 3D remain in porting.",
+        cy = ui.paragraph("Nebula HUD styles now use source-synced word timing. Exact source renderer parity and true world-space 3D remain in porting.",
                 x + 2, cy, w - 4, Ui.DIM);
+            return cy;
     }
 
-    private static void youtube(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
+    private static int youtube(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
         boolean catalogReady = dev.nebula.client.NebulaClient.hasYouTubeMusicCatalogBackend();
         statusCard(ui, x, y, w, "YOUTUBE MUSIC", "Search the source catalog",
                 catalogReady ? "Uses LyricsZymu's existing YouTube Music search and player."
@@ -235,9 +237,9 @@ public final class MusicPage {
         cy += 31;
         if (!catalogReady) {
             cy = row(ui, x, cy, w, "Search", "Waiting for LyricsZymu runtime");
-            ui.paragraph("No parallel player or provider client is created by this page.",
+        cy = ui.paragraph("No parallel player or provider client is created by this page.",
                     x + 2, cy + 4, w - 4, Ui.DIM);
-            return;
+            return cy;
         }
 
         var catalog = dev.nebula.client.NebulaClient.youtubeMusicCatalog();
@@ -276,11 +278,12 @@ public final class MusicPage {
             dev.nebula.client.NebulaClient.loadMoreYouTubeMusic();
             state.musicYouTubeVisibleCount = shown + 8;
         }
-        ui.paragraph("Search results are copied to immutable Nebula metadata. Playback stays in LyricsZymu.",
+        cy = ui.paragraph("Search results are copied to immutable Nebula metadata. Playback stays in LyricsZymu.",
                 x + 2, cy + 30, w - 4, Ui.DIM);
+            return cy;
     }
 
-    private static void spotify(Ui ui, UiState state, int x, int y, int w, boolean runtimeConfigured) {
+    private static int spotify(Ui ui, UiState state, int x, int y, int w, boolean runtimeConfigured) {
         boolean sourceReady = dev.nebula.client.NebulaClient.hasLyricsZymuSpotifyBackend();
         boolean connected = dev.nebula.client.NebulaClient.spotifyConnected();
         statusCard(ui, x, y, w, "SPOTIFY", "Account and catalog",
@@ -290,9 +293,9 @@ public final class MusicPage {
         int cy = y + 75;
         if (!sourceReady) {
             cy = row(ui, x, cy, w, "Runtime", "Waiting for SpotifyWeb source classes");
-            ui.paragraph("Nebula will reuse LyricsZymu's OAuth session and Spotify API. No second token store or player is created.",
+        cy = ui.paragraph("Nebula will reuse LyricsZymu's OAuth session and Spotify API. No second token store or player is created.",
                     x + 2, cy + 4, w - 4, Ui.DIM);
-            return;
+            return cy;
         }
 
         if (!connected) {
@@ -310,12 +313,12 @@ public final class MusicPage {
             String message = dev.nebula.client.NebulaClient.spotifyMessage();
             cy = row(ui, x, cy, w, "Login state", loginState);
             if (!message.isBlank()) {
-                ui.paragraph(ui.fit(message, w - 8), x + 2, cy + 3, w - 4, Ui.DIM);
+        cy = ui.paragraph(ui.fit(message, w - 8), x + 2, cy + 3, w - 4, Ui.DIM);
             } else {
-                ui.paragraph("Client ID is saved by LyricsZymu. The browser authorization returns to its existing callback listener.",
+        cy = ui.paragraph("Client ID is saved by LyricsZymu. The browser authorization returns to its existing callback listener.",
                         x + 2, cy + 3, w - 4, Ui.DIM);
             }
-            return;
+            return cy;
         }
 
         cy = ui.section("Spotify search", x, cy, w);
@@ -360,11 +363,12 @@ public final class MusicPage {
             }
             cy += 27;
         }
-        ui.paragraph("Spotify playback is controlled through the existing SpotifyWeb session and active Spotify device; its queue is Spotify's remote queue.",
+        cy = ui.paragraph("Spotify playback is controlled through the existing SpotifyWeb session and active Spotify device; its queue is Spotify's remote queue.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
+            return cy;
     }
 
-    private static void player(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
+    private static int player(Ui ui, UiState state, int x, int y, int w, boolean runtimeActive) {
         statusCard(ui, x, y, w, "MUSIC PLAYER", "One shared playback owner",
                 runtimeActive ? "Controls use the existing LyricsZymu playback backend; no second player is created." : "Player controls stay unavailable until a source audio backend is installed.");
         int cy = y + 75;
@@ -585,8 +589,9 @@ public final class MusicPage {
                 }
             }
         }
-        ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
+        cy = ui.paragraph("No second queue, playlist store, decoder or OpenAL context will be created in Nebula.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
+            return cy;
     }
 
     private static String formatTime(long milliseconds) {
