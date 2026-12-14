@@ -102,7 +102,7 @@ public final class LyricsHudRenderer {
                                     float wordPosition, int width, int y, float opacity,
                                     int glow, boolean animated, boolean effects, float beatPulse) {
         var lyricConfig = NebulaConfig.get().lyricsZymu;
-        boolean shadow = lyricConfig != null && lyricConfig.textShadow > 0;
+        if (lyricConfig != null) opacity *= Math.max(0.0f, Math.min(1.0f, lyricConfig.textOpacity));
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, font.width(fallback));
@@ -120,7 +120,7 @@ public final class LyricsHudRenderer {
             StringBuilder typed = new StringBuilder();
             for (int i = 0; i < Math.min(words.length, revealWords); i++) typed.append(words[i]).append(' ');
             if (activeWord >= 0 && activeWord < words.length) typed.append(words[activeWord], 0, Math.min(words[activeWord].length(), revealChars));
-            g.drawString(font, typed.toString(), x, y, accent, true);
+            drawText(g, font, typed.toString(), x, y, accent, true);
             return;
         }
         if (style == LyricsStyleSettings.Style.VERTICAL) {
@@ -129,7 +129,7 @@ public final class LyricsHudRenderer {
             int startY = y - Math.max(0, (vertical.length() - 1) * step / 2);
             for (int i = 0; i < vertical.length(); i++) {
                 String glyph = vertical.substring(i, i + 1);
-                g.drawString(font, glyph, Math.max(0, (width - font.width(glyph)) / 2), startY + i * step,
+                drawText(g, font, glyph, Math.max(0, (width - font.width(glyph)) / 2), startY + i * step,
                         i <= activeWord ? accent : base, true);
             }
             return;
@@ -138,16 +138,16 @@ public final class LyricsHudRenderer {
             String[] halves = fallback.split(" ", 2);
             String left = halves.length > 0 ? halves[0] : fallback;
             String right = halves.length > 1 ? halves[1] : "";
-            g.drawString(font, left, Math.max(0, x - 12), y, accent, true);
-            if (!right.isEmpty()) g.drawString(font, right,
+            drawText(g, font, left, Math.max(0, x - 12), y, accent, true);
+            if (!right.isEmpty()) drawText(g, font, right,
                     Math.min(width - font.width(right), x + font.width(left) + 22), y + font.lineHeight / 2, base, true);
             return;
         }
         if (style == LyricsStyleSettings.Style.GLITCH && effects) {
             long phase = System.currentTimeMillis() / 90L;
             int offset = (int) Math.floorMod(phase, 3L) - 1;
-            g.drawString(font, fallback, x - offset, y, withAlpha(0xFF5CEBFF, (int) (opacity * 105)), false);
-            g.drawString(font, fallback, x + offset, y + 1, withAlpha(0xFFFF4FA3, (int) (opacity * 100)), false);
+            drawText(g, font, fallback, x - offset, y, withAlpha(0xFF5CEBFF, (int) (opacity * 105)), false);
+            drawText(g, font, fallback, x + offset, y + 1, withAlpha(0xFFFF4FA3, (int) (opacity * 100)), false);
         }
         switch (style) {
             case WORLD -> {
@@ -156,7 +156,7 @@ public final class LyricsHudRenderer {
             }
             case WORLD_3D -> {
                 for (int depth = 5; depth >= 1; depth--) {
-                    g.drawString(font, fallback, x + depth, y + depth,
+                    drawText(g, font, fallback, x + depth, y + depth,
                             withAlpha(0xFF39205D, (int) (opacity * 190)), false);
                 }
                 if (effects) g.fill(x - 7, y - 4, x + textWidth + 7, y + font.lineHeight + 5,
@@ -179,7 +179,7 @@ public final class LyricsHudRenderer {
             }
             case WALL -> {
                 for (int depth = 3; depth >= 1; depth--) {
-                    g.drawString(font, fallback, x + depth, y + depth,
+                    drawText(g, font, fallback, x + depth, y + depth,
                             withAlpha(0xFF30244D, (int) (opacity * 175)), false);
                 }
             }
@@ -230,20 +230,21 @@ public final class LyricsHudRenderer {
             return;
         }
         if (style == LyricsStyleSettings.Style.MINIMAL) {
-            g.drawString(font, fallback, x, y, base, true);
+            drawText(g, font, fallback, x, y, base, true);
             return;
         }
-        boolean glowAllowed = lyricConfig == null || lyricConfig.glow;
+        boolean glowAllowed = lyricConfig == null || (lyricConfig.glow
+                && lyricConfig.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.NEON);
         if (lyricConfig != null && lyricConfig.beatGlow) glowAllowed &= beatPulse > 0.12f;
         if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
             int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f * (lyricConfig != null && lyricConfig.beatGlow ? Math.max(0.2f, beatPulse) : 1f));
             if (glowAlpha > 0) {
-                g.drawString(font, fallback, x, y + 1, withAlpha(glowColor, glowAlpha), false);
+                drawText(g, font, fallback, x, y + 1, withAlpha(glowColor, glowAlpha), false);
             }
         }
 
         if (words.length == 0) {
-            g.drawString(font, fallback, x, y, base, true);
+            drawText(g, font, fallback, x, y, base, true);
             return;
         }
         int cursor = x;
@@ -251,11 +252,11 @@ public final class LyricsHudRenderer {
             String word = words[i];
             int wordWidth = font.width(word);
             int color = i < activeWord ? accent : withAlpha(WHITE, (int) (opacity * 220));
-            g.drawString(font, word, cursor, y, color, true);
+            drawText(g, font, word, cursor, y, color, true);
             if (i == activeWord && fraction > 0.0f) {
                 int reveal = Math.round(wordWidth * fraction);
                 g.enableScissor(cursor, y, cursor + reveal, y + font.lineHeight);
-                g.drawString(font, word, cursor, y, base, true);
+                drawText(g, font, word, cursor, y, base, true);
                 g.disableScissor();
             }
             cursor += wordWidth + font.width(" ");
@@ -270,14 +271,15 @@ public final class LyricsHudRenderer {
 
     private static void drawStringWithFont(GuiGraphics g, Font font, String text, int x, int y,
                                            int color, boolean shadow, NebulaFont family) {
-        g.drawString(font, FontManager.styled(text, family), x, y, color, shadow);
+        g.drawString(font, FontManager.styled(text, family), x, y, color,
+                shadow && (NebulaConfig.get().lyricsZymu == null || NebulaConfig.get().lyricsZymu.textShadow > 0));
     }
 
     private static void drawTracked(GuiGraphics g, Font font, String text, int x, int y, int color, int tracking) {
         int cursor = x;
         for (int i = 0; i < text.length(); i++) {
             String glyph = text.substring(i, i + 1);
-            g.drawString(font, glyph, cursor, y, color, true);
+            drawText(g, font, glyph, cursor, y, color, true);
             cursor += font.width(glyph) + tracking;
         }
     }
@@ -290,7 +292,7 @@ public final class LyricsHudRenderer {
     }
 
     private static void drawCentered(GuiGraphics g, Font font, String text, int width, int y, int color) {
-        g.drawString(font, text, Math.max(0, (width - font.width(text)) / 2), y, color, true);
+        drawText(g, font, text, Math.max(0, (width - font.width(text)) / 2), y, color, true);
     }
 
     private static String fit(Font font, String text, int width) {
