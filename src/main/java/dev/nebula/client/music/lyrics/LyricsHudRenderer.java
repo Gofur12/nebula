@@ -58,14 +58,19 @@ public final class LyricsHudRenderer {
 
         // Keep the overlay inside the usable viewport, including narrow mobile layouts.
         int maxWidth = Math.max(1, (int) (graphics.guiWidth() * 0.78f / scale));
-        String previous = activeIndex > 0 ? snapshot.lines.get(activeIndex - 1).text().trim() : "";
-        String next = activeIndex + 1 < snapshot.lines.size()
-                ? snapshot.lines.get(activeIndex + 1).text().trim() : "";
-
-        int contentWidth = Math.max(1, Math.min(maxWidth, Math.max(font.width(activeText),
-                Math.max(font.width(previous), font.width(next)))));
+        int maxLines = Math.max(1, Math.min(8, config.lyricsZymu.maxLines));
+        int firstLine = Math.max(0, activeIndex - (maxLines - 1) / 2);
+        int lastLine = Math.min(snapshot.lines.size(), firstLine + maxLines);
+        firstLine = Math.max(0, lastLine - maxLines);
+        int visibleLines = Math.max(1, lastLine - firstLine);
+        int contentWidth = 1;
+        for (int i = firstLine; i < lastLine; i++) {
+            String value = snapshot.lines.get(i).text().trim();
+            if (config.lyricsZymu.allCaps) value = value.toUpperCase(java.util.Locale.ROOT);
+            contentWidth = Math.max(contentWidth, Math.min(maxWidth, font.width(value)));
+        }
         int lineHeight = font.lineHeight + 5;
-        int blockHeight = lineHeight * ((previous.isEmpty() ? 0 : 1) + 1 + (next.isEmpty() ? 0 : 1)) + 18;
+        int blockHeight = lineHeight * visibleLines + 18;
         int x = horizontal(position, graphics.guiWidth(), (int) (contentWidth * scale));
         int y = vertical(position, graphics.guiHeight(), (int) (blockHeight * scale));
         graphics.pose().pushMatrix();
@@ -73,25 +78,24 @@ public final class LyricsHudRenderer {
         graphics.pose().scale(scale, scale);
 
         int row = 0;
-        if (!previous.isEmpty()) {
-            drawCentered(graphics, font, fit(font, previous, maxWidth), contentWidth,
-                    row++ * lineHeight + 5, withAlpha(MUTED, (int) (opacity * 145)));
-        }
-
-        int activeY = row * lineHeight + 5;
-        // Source word timings can describe a line wider than the viewport. Clip the
-        // complete styled line instead of letting its trailing words overlap other HUDs.
-        graphics.enableScissor(0, activeY - 5, contentWidth, activeY + font.lineHeight + 7);
-        renderStyle(graphics, font, style, words, activeText, active,
-                snapshot.wordPosition(activeIndex, progress), contentWidth, activeY,
-                opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects,
-                snapshot.beatPulse(progress));
-        graphics.disableScissor();
-        row++;
-
-        if (!next.isEmpty()) {
-            drawCentered(graphics, font, fit(font, next, maxWidth), contentWidth,
-                    row * lineHeight + 5, withAlpha(MUTED, (int) (opacity * 145)));
+        for (int index = firstLine; index < lastLine; index++) {
+            NowPlaying.Line visible = snapshot.lines.get(index);
+            String visibleText = visible.text().trim();
+            if (config.lyricsZymu.allCaps) visibleText = visibleText.toUpperCase(java.util.Locale.ROOT);
+            int lineY = row++ * lineHeight + 5;
+            if (index != activeIndex) {
+                drawCentered(graphics, font, fit(font, visibleText, maxWidth), contentWidth,
+                        lineY, withAlpha(MUTED, (int) (opacity * 145)));
+                continue;
+            }
+            // Source word timings can describe a line wider than the viewport. Clip the
+            // complete styled line instead of letting its trailing words overlap other HUDs.
+            graphics.enableScissor(0, lineY - 5, contentWidth, lineY + font.lineHeight + 7);
+            renderStyle(graphics, font, style, words, activeText, active,
+                    snapshot.wordPosition(activeIndex, progress), contentWidth, lineY,
+                    opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects,
+                    snapshot.beatPulse(progress));
+            graphics.disableScissor();
         }
 
         graphics.pose().popMatrix();
