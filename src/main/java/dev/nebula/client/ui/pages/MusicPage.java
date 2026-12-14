@@ -33,7 +33,7 @@ public final class MusicPage {
         var activeArtwork = dev.nebula.client.NebulaClient.musicArtwork();
         ui.card(px, cy, pw, 50, 9, true);
         dev.nebula.client.music.MusicArtworkTextureCache.render(
-                ui.g, activeArtwork, px + 6, cy + 7, 36);
+                ui.g, activeArtwork, px + 6, cy + 7, 36, 36);
         int nowTextX = px + 50;
         int nowTextW = Math.max(40, pw - 142);
         String nowTitle = nowPlaying.hasTrack() ? nowPlaying.title : "Nothing playing";
