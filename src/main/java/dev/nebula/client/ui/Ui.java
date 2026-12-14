@@ -55,6 +55,9 @@ public final class Ui {
     private final Map<String, StringBuilder> texts = new HashMap<>();
     public String focusText;
     private final Map<String, float[]> scrolls = new HashMap<>(); // [offset, target, contentH]
+    private String scrollDragId;
+    private double scrollDragLastY;
+    private int scrollDragHeight;
 
     // ------------------------------------------------------------------ frame
 
@@ -92,7 +95,27 @@ public final class Ui {
 
     public void release() {
         mouseDown = false;
+        scrollDragId = null;
     }
+
+    /** Updates touch/mouse drag scrolling for the scroll container where the gesture began. */
+    public void drag(double logicalX, double logicalY) {
+        if (!inputEnabled || !mouseDown || scrollDragId == null) return;
+        // A control consumed the initial press (button, slider, text field), so it owns this gesture.
+        if (clickConsumed || (activeId != null && !activeId.equals(scrollDragId))) {
+            scrollDragId = null;
+            return;
+        }
+        float[] state = scrolls.get(scrollDragId);
+        if (state == null) {
+            scrollDragId = null;
+            return;
+        }
+        float max = Math.max(0f, state[2] - scrollDragHeight);
+        state[1] = Math.max(0f, Math.min(max, state[1] + (float) (scrollDragLastY - logicalY)));
+        scrollDragLastY = logicalY;
+    }
+
 
     public void scroll(double amount) {
         wheel += amount;
@@ -497,6 +520,12 @@ public final class Ui {
     /** @return y at which content should start drawing (already shifted by the scroll offset). */
     public int beginScroll(String id, int x, int y, int w, int h) {
         float[] s = scrolls.computeIfAbsent(id, k -> new float[] {0, 0, 0});
+        if (mouseDown && clickPending && !clickConsumed && scrollDragId == null
+                && clickX >= x && clickX < x + w && clickY >= y && clickY < y + h) {
+            scrollDragId = id;
+            scrollDragLastY = my;
+            scrollDragHeight = h;
+        }
         float max = Math.max(0, s[2] - h);
         if (inputEnabled && wheel != 0 && mx >= x && mx < x + w && my >= y && my < y + h) {
             s[1] -= (float) wheel * 26f;
