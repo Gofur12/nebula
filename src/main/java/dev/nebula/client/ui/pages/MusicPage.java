@@ -546,9 +546,9 @@ public final class MusicPage {
 
         var catalog = dev.nebula.client.NebulaClient.youtubeMusicCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
-        // Render every result already loaded by the provider. The page itself is vertically scrollable;
-        // limiting the catalog to eight rows made the remaining loaded songs appear unreachable.
-        int shown = catalog.items().size();
+        // Keep the first page compact on mobile; the existing vertical scroll and
+        // explicit show-more action expose the rest without flooding the whole Hub.
+        int shown = Math.min(catalog.items().size(), Math.max(8, state.musicYouTubeVisibleCount));
         if (catalog.items().isEmpty()) {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
@@ -637,9 +637,8 @@ public final class MusicPage {
         cy += 31;
         var catalog = dev.nebula.client.NebulaClient.spotifyCatalog();
         cy = row(ui, x, cy, w, "Status", catalog.loading() ? "Searching…" : catalog.status());
-        // Keep the complete loaded Spotify catalog in the scroll content instead of hiding it
-        // behind a second "show more" interaction.
-        int shown = catalog.items().size();
+        // Match the YouTube catalog: show a compact first page and reveal more on demand.
+        int shown = Math.min(catalog.items().size(), Math.max(7, state.musicSpotifyVisibleCount));
         for (int i = 0; i < shown; i++) {
             var item = catalog.items().get(i);
             boolean trackResult = item.type() == dev.nebula.client.music.model.CatalogItem.Type.TRACK;
