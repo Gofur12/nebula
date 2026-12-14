@@ -226,8 +226,8 @@ public final class MusicPage {
             cy = row(ui, x, cy, w, "Results", catalog.loading() ? "Loading catalog…" : "No results yet");
         } else {
             cy = ui.section("Results", x, cy + 2, w);
-            int actionW = Math.max(36, Math.min(48, w / 6));
-            int textW = Math.max(35, w - actionW * 2 - 56);
+            int actionW = Math.max(34, Math.min(44, w / 8));
+            int textW = Math.max(35, w - actionW * 3 - 60);
             for (int i = 0; i < shown; i++) {
                 var item = catalog.items().get(i);
                 ui.card(x, cy, w, 40, 7, false);
@@ -237,13 +237,19 @@ public final class MusicPage {
                 }
                 ui.text(ui.fit(item.title(), textW), x + 43, cy + 7, Ui.TEXT);
                 ui.text(ui.fit(item.subtitle(), textW), x + 43, cy + 22, Ui.DIM);
-                if (ui.button("music:yt:play:" + i, x + w - actionW * 2 - 5, cy + 9,
+                int actionX = x + w - actionW * 3 - 7;
+                if (ui.button("music:yt:play:" + i, actionX, cy + 9,
                         actionW, 22, "Play", false)) {
                     dev.nebula.client.NebulaClient.playYouTubeMusicResult(i);
                 }
-                if (ui.button("music:yt:queue:" + i, x + w - actionW - 2, cy + 9,
+                if (ui.button("music:yt:queue:" + i, actionX + actionW + 2, cy + 9,
                         actionW, 22, "Queue", false)) {
                     dev.nebula.client.NebulaClient.queueYouTubeMusicResult(i);
+                }
+                boolean downloaded = dev.nebula.client.NebulaClient.isYouTubeMusicResultDownloaded(i);
+                if (ui.button("music:yt:download:" + i, actionX + (actionW + 2) * 2, cy + 9,
+                        actionW, 22, downloaded ? "Saved" : "Save", downloaded)) {
+                    dev.nebula.client.NebulaClient.downloadYouTubeMusicResult(i);
                 }
                 cy += 44;
             }

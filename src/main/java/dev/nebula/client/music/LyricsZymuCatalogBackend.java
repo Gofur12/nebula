@@ -145,6 +145,42 @@ public final class LyricsZymuCatalogBackend {
         }
     }
 
+
+    /** Download a YouTube Music result using the original LyricsZymu download pipeline. */
+    public synchronized boolean download(int resultIndex) {
+        if (closed || resultIndex < 0) return false;
+        try {
+            Object raw = tracks.invoke(null, channel);
+            if (!(raw instanceof List<?> resultTracks) || resultIndex >= resultTracks.size()) return false;
+            Object track = resultTracks.get(resultIndex);
+            if (track == null) return false;
+            Class<?> downloader = Class.forName("Dev.lyricszymu.media.LyricsZymuDownloader",
+                    false, track.getClass().getClassLoader());
+            downloader.getMethod("download", track.getClass()).invoke(null, track);
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu download command failed", failure);
+            return false;
+        }
+    }
+
+    /** True when the selected result is already available in the LyricsZymu download folder. */
+    public synchronized boolean isDownloaded(int resultIndex) {
+        if (closed || resultIndex < 0) return false;
+        try {
+            Object raw = tracks.invoke(null, channel);
+            if (!(raw instanceof List<?> resultTracks) || resultIndex >= resultTracks.size()) return false;
+            Object track = resultTracks.get(resultIndex);
+            if (track == null) return false;
+            Class<?> downloader = Class.forName("Dev.lyricszymu.media.LyricsZymuDownloader",
+                    false, track.getClass().getClassLoader());
+            return Boolean.TRUE.equals(downloader.getMethod("isDownloaded", track.getClass()).invoke(null, track));
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            NebulaClient.LOGGER.debug("LyricsZymu download status unavailable", failure);
+            return false;
+        }
+    }
+
     public synchronized void close() {
         closed = true;
         requestSequence.incrementAndGet();

@@ -167,6 +167,14 @@ public final class NebulaClient implements ClientModInitializer {
         return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.enqueue(index);
     }
 
+    public static boolean downloadYouTubeMusicResult(int index) {
+        return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.download(index);
+    }
+
+    public static boolean isYouTubeMusicResultDownloaded(int index) {
+        return LYRICS_ZYMU_CATALOG != null && LYRICS_ZYMU_CATALOG.isDownloaded(index);
+    }
+
     public static boolean musicQueuePlay(int index) {
         return LYRICS_ZYMU_COLLECTIONS != null && LYRICS_ZYMU_COLLECTIONS.playQueueIndex(index);
     }
