@@ -72,6 +72,9 @@ public final class LyricsZymuCollectionsBackend {
             return new LyricsZymuCollectionsBackend(loader);
         } catch (ClassNotFoundException absent) {
             return null;
+        } catch (LinkageError missingDependency) {
+            NebulaClient.LOGGER.warn("LyricsZymu LyricsZymuCollectionsBackend could not load because a runtime dependency is missing or incompatible", missingDependency);
+            return null;
         } catch (ReflectiveOperationException incompatible) {
             NebulaClient.LOGGER.warn("LyricsZymu collection APIs are incompatible with the Nebula adapter", incompatible);
             return null;
