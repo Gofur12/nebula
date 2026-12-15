@@ -6,6 +6,7 @@ import java.util.List;
 /** Fonts offered in the UI. All are SIL OFL 1.1. */
 public enum NebulaFont {
     INTER("inter", "Inter", Category.MODERN),
+    RIGHTEOUS("righteous", "Righteous", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
