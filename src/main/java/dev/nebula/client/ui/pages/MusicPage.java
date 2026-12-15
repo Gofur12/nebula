@@ -147,9 +147,11 @@ public final class MusicPage {
         int half = Math.max(28, (w - 6) / 2);
         if (ui.button("music:lyrics:style:previous", x, cy, half, 23, "‹ Style", false)) {
             ui.cfg.lyricsStyle = styles[Math.floorMod(styleIndex - 1, styles.length)].name();
+            dev.nebula.client.config.NebulaConfig.save();
         }
         if (ui.button("music:lyrics:style:next", x + half + 6, cy, half, 23, "Style ›", true)) {
             ui.cfg.lyricsStyle = styles[(styleIndex + 1) % styles.length].name();
+            dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 25;
         ui.text("Selected: " + selectedStyle.sourceName(), x + 3, cy + 2, ui.accent());
@@ -161,9 +163,11 @@ public final class MusicPage {
         int positionIndex = selectedPosition.ordinal();
         if (ui.button("music:lyrics:position:previous", x, cy, half, 23, "‹ Position", false)) {
             ui.cfg.lyricsPosition = positions[Math.floorMod(positionIndex - 1, positions.length)].name();
+            dev.nebula.client.config.NebulaConfig.save();
         }
         if (ui.button("music:lyrics:position:next", x + half + 6, cy, half, 23, "Position ›", false)) {
             ui.cfg.lyricsPosition = positions[(positionIndex + 1) % positions.length].name();
+            dev.nebula.client.config.NebulaConfig.save();
         }
         cy += 25;
         ui.text("Anchor: " + selectedPosition.name().replace('_', ' '), x + 3, cy + 2, Ui.DIM);
