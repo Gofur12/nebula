@@ -184,6 +184,31 @@ public final class MusicPage {
         cy = toggleRow(ui, x, cy, w, "Extra visual effects", "music:lyrics:effects", ui.cfg.lyricsExtraEffects,
                 value -> ui.cfg.lyricsExtraEffects = value);
 
+        cy = ui.section("Lyrics colors & theme", x, cy + 4, w);
+        var themeIds = Dev.lyricszymu.render.Themes.ALL.stream()
+                .map(Dev.lyricszymu.render.Themes.Theme::id).toList();
+        int themeIndex = Math.max(0, themeIds.indexOf(lyricConfig.theme));
+        int themeButtonWidth = Math.max(34, Math.min(48, (w - 8) / 3));
+        int themeButtonX = x + w - themeButtonWidth * 2 - 6;
+        ui.text("Palette: " + lyricConfig.theme.replace('_', ' '), x + 3, cy + 7, Ui.TEXT);
+        if (ui.button("music:lyrics:theme:previous", themeButtonX, cy + 5, themeButtonWidth, 22, "‹", false)) {
+            lyricConfig.theme = themeIds.get(Math.floorMod(themeIndex - 1, themeIds.size()));
+            lyricConfig.customTheme = false;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        if (ui.button("music:lyrics:theme:next", themeButtonX + themeButtonWidth + 6, cy + 5, themeButtonWidth, 22, "›", false)) {
+            lyricConfig.theme = themeIds.get((themeIndex + 1) % themeIds.size());
+            lyricConfig.customTheme = false;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 34;
+        cy = toggleRow(ui, x, cy, w, "Use custom lyric colors", "music:lyrics:custom-theme",
+                lyricConfig.customTheme, value -> lyricConfig.customTheme = value);
+        cy = toggleRow(ui, x, cy, w, "Single-color palette override", "music:lyrics:single-color",
+                lyricConfig.singleColor != 0, value -> {
+                    lyricConfig.singleColor = value ? Dev.lyricszymu.render.Themes.SINGLE[0] : 0;
+                });
+
         cy = ui.section("Lyrics font", x, cy + 4, w);
         var lyricFonts = dev.nebula.client.font.NebulaFont.values();
         var selectedFont = dev.nebula.client.font.NebulaFont.byId(lyricConfig.font);
