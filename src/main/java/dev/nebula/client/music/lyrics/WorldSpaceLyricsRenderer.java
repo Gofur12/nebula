@@ -176,7 +176,7 @@ public final class WorldSpaceLyricsRenderer {
         float billboardYaw;
         float billboardPitch;
         if (style == LyricsStyleSettings.Style.KINETIC || lyrics.world3dFollowCamera
-                || (style == LyricsStyleSettings.Style.SKY && lyrics.skyFollow)) {
+                || (style == LyricsStyleSettings.Style.SKY && !lyrics.viewLock)) {
             billboardYaw = horizontalDistance < 1.0E-4
                     ? placement.fixedYaw() : (float) Math.atan2(toCamera.x, toCamera.z);
             billboardPitch = horizontalDistance < 1.0E-4
@@ -386,8 +386,9 @@ public final class WorldSpaceLyricsRenderer {
         boolean kinetic = style == LyricsStyleSettings.Style.KINETIC;
         boolean floating = style == LyricsStyleSettings.Style.FLOATING;
 
-        // Keep Sky lyrics attached to the live view direction when camera-follow is enabled.
-        if (sky && lyrics.skyFollow) {
+        // LyricsZymu's SKY renderer uses viewLock as the anchor switch: unlocked lines
+        // track the live view, while locked lines retain the initial world anchor.
+        if (sky && !lyrics.viewLock) {
             Vec3 look = mc.player.getViewVector(1.0F);
             double distance = skyDistance(mc, lyrics);
             Vec3 eye = mc.player.getEyePosition();
