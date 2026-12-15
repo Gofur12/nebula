@@ -48,8 +48,7 @@ public final class WorldSpaceLyricsRenderer {
         if (lyrics == null || !lyrics.enabled || !lyrics.lyricsShown()
                 || (style != LyricsStyleSettings.Style.WORLD_3D
                 && style != LyricsStyleSettings.Style.SKY
-                && style != LyricsStyleSettings.Style.FLOATING
-                && style != LyricsStyleSettings.Style.AIR)) return;
+                && style != LyricsStyleSettings.Style.FLOATING)) return;
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) {
@@ -337,7 +336,7 @@ public final class WorldSpaceLyricsRenderer {
 
         // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
         // Their deterministic orbit avoids per-frame allocation of random particle state.
-        if ((style == LyricsStyleSettings.Style.FLOATING || style == LyricsStyleSettings.Style.AIR)
+        if (style == LyricsStyleSettings.Style.FLOATING
                 && lyrics.musicNotes) {
             long now = System.currentTimeMillis();
             for (int i = 0; i < 4; i++) {
@@ -370,8 +369,7 @@ public final class WorldSpaceLyricsRenderer {
                 + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
         Placement cached = placements.get(lineKey);
         boolean sky = style == LyricsStyleSettings.Style.SKY;
-        boolean floating = style == LyricsStyleSettings.Style.FLOATING
-                || style == LyricsStyleSettings.Style.AIR;
+        boolean floating = style == LyricsStyleSettings.Style.FLOATING;
 
         // Keep Sky lyrics attached to the live view direction when camera-follow is enabled.
         if (sky && lyrics.skyFollow) {

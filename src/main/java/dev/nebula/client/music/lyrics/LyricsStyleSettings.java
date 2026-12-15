@@ -62,20 +62,7 @@ public record LyricsStyleSettings(
         FLOATING("FloatingLyrics"),
         SCREEN("ScreenLyrics"),
         WALL("WallLyrics"),
-        WORLD("WorldLyrics"),
-        WORLD_3D("World3DLyrics"),
-        AIR("AirLyrics"),
-        COLLAGE_POP("CollagePopLyrics"),
-        SPARKLE_DRIFT("SparkleDriftLyrics"),
-        STICKER_PULSE("StickerPulseLyrics"),
-        CINEMATIC("CinematicTypography"),
-        TYPEWRITER("TypewriterLyrics"),
-        VERTICAL("VerticalTypography"),
-        SPLIT("SplitTypography"),
-        MASK_REVEAL("MaskRevealLyrics"),
-        STACKED("StackedTypography"),
-        MINIMAL("MinimalLyrics"),
-        GLITCH("GlitchTypography");
+        WORLD_3D("World3DLyrics");
 
         private final String sourceName;
 

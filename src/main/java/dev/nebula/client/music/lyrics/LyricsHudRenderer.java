@@ -38,7 +38,7 @@ public final class LyricsHudRenderer {
         if (style == LyricsStyleSettings.Style.WORLD_3D
                 || style == LyricsStyleSettings.Style.SKY
                 || style == LyricsStyleSettings.Style.FLOATING
-                || style == LyricsStyleSettings.Style.AIR) return;
+                ) return;
         LyricsStyleSettings.Position position =
                 LyricsStyleSettings.Position.fromName(config.lyricsPosition);
 
@@ -150,55 +150,11 @@ public final class LyricsHudRenderer {
             drawText(g, font, "> ", Math.max(0, x - 8), y, withAlpha(0xFF43E59A, (int)(opacity*230)), false);
         }
 
-        if (style == LyricsStyleSettings.Style.TYPEWRITER) {
-            int revealWords = Math.max(0, activeWord);
-            int revealChars = activeWord < 0 ? 0 : Math.round(words[activeWord].length() * fraction);
-            StringBuilder typed = new StringBuilder();
-            for (int i = 0; i < Math.min(words.length, revealWords); i++) typed.append(words[i]).append(' ');
-            if (activeWord >= 0 && activeWord < words.length) typed.append(words[activeWord], 0, Math.min(words[activeWord].length(), revealChars));
-            drawText(g, font, typed.toString(), x, y, accent, true);
-            return;
-        }
-        if (style == LyricsStyleSettings.Style.VERTICAL) {
-            String vertical = fallback.replace(" ", "");
-            int step = Math.max(font.lineHeight, 8);
-            int startY = y - Math.max(0, (vertical.length() - 1) * step / 2);
-            for (int i = 0; i < vertical.length(); i++) {
-                String glyph = vertical.substring(i, i + 1);
-                drawText(g, font, glyph, Math.max(0, (width - textWidth(font, glyph)) / 2), startY + i * step,
-                        i <= activeWord ? accent : base, true);
-            }
-            return;
-        }
-        if (style == LyricsStyleSettings.Style.SPLIT) {
-            String[] halves = fallback.split(" ", 2);
-            String left = halves.length > 0 ? halves[0] : fallback;
-            String right = halves.length > 1 ? halves[1] : "";
-            drawText(g, font, left, Math.max(0, x - 12), y, accent, true);
-            if (!right.isEmpty()) drawText(g, font, right,
-                    Math.min(width - textWidth(font, right), x + textWidth(font, left) + 22), y + font.lineHeight / 2, base, true);
-            return;
-        }
-        if (style == LyricsStyleSettings.Style.GLITCH && effects) {
-            long phase = System.currentTimeMillis() / 90L;
-            int offset = (int) Math.floorMod(phase, 3L) - 1;
-            drawText(g, font, fallback, x - offset, y, withAlpha(0xFF5CEBFF, (int) (opacity * 105)), false);
-            drawText(g, font, fallback, x + offset, y + 1, withAlpha(0xFFFF4FA3, (int) (opacity * 100)), false);
-        }
         switch (style) {
-            case WORLD -> {
-                g.fill(x - 12, y - 5, x + textWidth + 12, y + font.lineHeight + 7, background);
-                g.fill(x - 12, y - 5, x + textWidth + 12, y - 3, accent);
-            }
             case WORLD_3D -> {
-                for (int depth = 5; depth >= 1; depth--) {
-                    drawText(g, font, fallback, x + depth, y + depth,
-                            withAlpha(0xFF39205D, (int) (opacity * 190)), false);
-                }
-                if (effects) g.fill(x - 7, y - 4, x + textWidth + 7, y + font.lineHeight + 5,
-                        withAlpha(0xFF160E2A, (int) (opacity * 155)));
+                // World-space pass owns this source style; the HUD returns above.
             }
-            case AIR, FLOATING -> {
+            case FLOATING -> {
                 int floatOffset = animated ? (int) Math.round(Math.sin(System.currentTimeMillis() / 260.0) * 2.0) : 0;
                 y += floatOffset;
             }
@@ -219,63 +175,18 @@ public final class LyricsHudRenderer {
                             withAlpha(0xFF30244D, (int) (opacity * 175)), false);
                 }
             }
-            case CINEMATIC -> {
-                g.fill(x - 18, y - 8, x + textWidth + 18, y + font.lineHeight + 10, withAlpha(0xFF090713, (int) (opacity * 205)));
-                g.fill(x - 18, y - 8, x + textWidth + 18, y - 6, accent);
-                g.fill(x - 18, y + font.lineHeight + 8, x + textWidth + 18, y + font.lineHeight + 10, withAlpha(0xFFB56CFF, (int) (opacity * 160)));
-            }
-            case MASK_REVEAL -> {
-                g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5, background);
-                float reveal = words.length == 0 ? 0f : Math.max(0f, Math.min(1f, wordPosition / words.length));
-                g.fill(x - 8, y + font.lineHeight + 3, x - 8 + Math.round((textWidth + 16) * reveal), y + font.lineHeight + 5, accent);
-            }
-            case STACKED -> {
-                g.fill(x - 10, y - 5, x + textWidth + 10, y + font.lineHeight + 6, background);
-                g.fill(x - 10, y + font.lineHeight + 4, x + textWidth + 10, y + font.lineHeight + 6, accent);
-            }
-            case MINIMAL -> { }
-            case COLLAGE_POP -> {
-                g.fill(x - 8, y - 4, x + textWidth + 8, y + font.lineHeight + 5, background);
-                g.fill(x - 5, y - 2, x + textWidth + 5, y + font.lineHeight + 3,
-                        withAlpha(0xFF28143F, (int) (opacity * 170)));
-            }
-            case SPARKLE_DRIFT -> {
-                if (effects) {
-                    long tick = System.currentTimeMillis() / 180L;
-                    for (int i = 0; i < 4; i++) {
-                        int sx = x - 8 + Math.floorMod((int) (tick + i * 17), Math.max(1, textWidth + 16));
-                        int sy = y - 4 + (i % 2) * (font.lineHeight + 3);
-                        g.fill(sx, sy, sx + 2, sy + 2, accent);
-                    }
-                }
-            }
-            case STICKER_PULSE -> {
-                int pulse = animated ? (int) (Math.sin(System.currentTimeMillis() / 190.0) * 2.0) : 0;
-                g.fill(x - 10 - pulse, y - 5 - pulse, x + textWidth + 10 + pulse,
-                        y + font.lineHeight + 6 + pulse, background);
-                g.renderOutline(x - 10 - pulse, y - 5 - pulse, textWidth + 20 + pulse * 2,
-                        font.lineHeight + 11 + pulse * 2, accent);
-            }
-            default -> {
+            case KINETIC -> {
                 // Kinetic uses the source-timed word fill below.
             }
         }
 
-        if (style == LyricsStyleSettings.Style.CINEMATIC) {
-            drawTracked(g, font, fallback, x, y, accent, 1);
-            return;
-        }
-        if (style == LyricsStyleSettings.Style.MINIMAL) {
-            drawText(g, font, fallback, x, y, base, true);
-            return;
-        }
         boolean glowAllowed = lyricConfig == null || (lyricConfig.glow
                 && lyricConfig.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.NEON);
         if (style == LyricsStyleSettings.Style.KINETIC && lyricConfig != null
                 && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.NEON)
             glowAllowed = true;
         if (lyricConfig != null && lyricConfig.beatGlow) glowAllowed &= beatPulse > 0.12f;
-        if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
+        if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D) {
             int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f * (lyricConfig != null && lyricConfig.beatGlow ? Math.max(0.2f, beatPulse) : 1f));
             if (glowAlpha > 0) {
                 drawText(g, font, fallback, x, y + 1, withAlpha(glowColor, glowAlpha), false);

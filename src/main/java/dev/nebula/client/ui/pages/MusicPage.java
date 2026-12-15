@@ -339,8 +339,7 @@ public final class MusicPage {
                     Math.round(lyricConfig.skyDistance), 25, 300,
                     value -> lyricConfig.skyDistance = value);
         }
-        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.FLOATING
-                || selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.AIR) {
+        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.FLOATING) {
             cy = toggleRow(ui, x, cy, w, "Random floating position", "music:lyrics:floating-random",
                     lyricConfig.randomPosition, value -> lyricConfig.randomPosition = value);
             cy = toggleRow(ui, x, cy, w, "Music note particles", "music:lyrics:floating-notes",
