@@ -10,6 +10,7 @@ public enum NebulaFont {
     BEBAS("bebas", "Bebas", Category.MODERN),
     COMFORTAA("comfortaa", "Comfortaa", Category.MODERN),
     COURGETTE("courgette", "Courgette", Category.MODERN),
+    DAMION("damion", "Damion", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
