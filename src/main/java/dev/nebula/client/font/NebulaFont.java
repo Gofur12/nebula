@@ -19,6 +19,8 @@ public enum NebulaFont {
     LYRICSZYMUSCRIPT("lyricszymu_script", "LyricsZymu Script", Category.MODERN),
     MARCK("marck", "Marck Script", Category.MODERN),
     NORICAN("norican", "Norican", Category.MODERN),
+    QUICKSAND("quicksand", "Quicksand", Category.MODERN),
+    SYNE("syne", "Syne", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
