@@ -2,6 +2,8 @@ package dev.nebula.client.music.lyrics;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.font.FontManager;
+import dev.nebula.client.font.NebulaFont;
 import dev.nebula.client.music.model.NowPlaying;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -192,6 +194,7 @@ public final class WorldSpaceLyricsRenderer {
         long lineEnd = snapshot.lineEnd(lineIndex);
         long lineDuration = Math.max(260L, lineEnd - line.timeMs());
         float emScale = Math.max(0.55f, Math.min(1.8f, lyrics.lyricsScale));
+        NebulaFont fontFamily = NebulaFont.byId(lyrics.font);
         float glyphHeight = font.lineHeight;
         int wordCount = words.length;
         float[] wordWidths = new float[wordCount];
@@ -200,10 +203,10 @@ public final class WorldSpaceLyricsRenderer {
         float[] wordY = new float[wordCount];
         boolean singleLine = lyrics.world3dLayout
                 == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE;
-        float spaceWidth = Math.max(1.0f, font.width(" "));
+        float spaceWidth = Math.max(1.0f, font.width(FontManager.styled(" ", fontFamily)));
         float totalWidth = 0.0f;
         for (int w = 0; w < wordCount; w++) {
-            wordWidths[w] = font.width(words[w] == null ? "" : words[w]);
+            wordWidths[w] = font.width(FontManager.styled(words[w] == null ? "" : words[w], fontFamily));
             wordScales[w] = singleLine ? 1.0f : (w == 0 ? 1.9f : 1.0f);
             totalWidth += wordWidths[w] * wordScales[w];
             if (w > 0) totalWidth += spaceWidth;
@@ -282,7 +285,7 @@ public final class WorldSpaceLyricsRenderer {
             while (offset < word.length()) {
                 int codePoint = word.codePointAt(offset);
                 String glyph = new String(Character.toChars(codePoint));
-                int glyphWidth = font.width(glyph);
+                int glyphWidth = font.width(FontManager.styled(glyph, fontFamily));
                 float localAge = progress - revealAt;
                 float popDuration = Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
                 float pop = Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
@@ -313,7 +316,7 @@ public final class WorldSpaceLyricsRenderer {
                         float glyphScale = emScale * wordScales[wordIndex] * back;
                         pose.scale(glyphScale, glyphScale, glyphScale);
                         int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
-                        font.drawInBatch(glyph, 0.0f, 0.0f, glyphColor, true,
+                        font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f, glyphColor, true,
                                 pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
                         pose.popPose();
                     }
