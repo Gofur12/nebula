@@ -199,6 +199,7 @@ public final class LyricsHudRenderer {
             return;
         }
         int cursor = x;
+        int kineticCharacterOffset = 0;
         for (int i = 0; i < words.length; i++) {
             String word = words[i];
             int wordWidth = textWidth(font, word);
@@ -234,7 +235,7 @@ public final class LyricsHudRenderer {
             if (kineticPerCharacter) {
                 drawKineticCharacters(g, font, word, cursor, wordY, wordScale,
                         colorMode, lyricConfig == null ? 0xFF39D98A : lyricConfig.kineticNeonColor.argb,
-                        now, opacity);
+                        now, opacity, kineticCharacterOffset);
             } else if (wordScale != 1.0f || kinetic3d) {
                 g.pose().pushMatrix();
                 g.pose().translate(cursor, wordY);
@@ -258,6 +259,7 @@ public final class LyricsHudRenderer {
                 g.disableScissor();
             }
             cursor += wordWidth + textWidth(font, " ");
+            kineticCharacterOffset += word.codePointCount(0, word.length());
         }
         if (effects && lyricConfig != null && lyricConfig.kineticColorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
             long sparklePhase = now / 190L;
@@ -278,7 +280,8 @@ public final class LyricsHudRenderer {
     private static void drawKineticCharacters(GuiGraphics g, Font font, String word,
                                                int x, int y, float scale,
                                                Dev.lyricszymu.config.LZConfig.KineticColorMode mode,
-                                               int neon, long nowMs, float opacity) {
+                                               int neon, long nowMs, float opacity,
+                                               int characterOffset) {
         double seconds = nowMs / 1000.0;
         int cursor = x;
         int character = 0;
@@ -286,7 +289,7 @@ public final class LyricsHudRenderer {
             int codePoint = word.codePointAt(offset);
             String glyph = new String(Character.toChars(codePoint));
             int glyphWidth = textWidth(font, glyph);
-            int globalIndex = character++;
+            int globalIndex = characterOffset + character++;
             int color;
             if (mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.RAINBOW) {
                 float hue = (float) ((seconds * 0.44 - globalIndex * 0.055) % 1.0);
