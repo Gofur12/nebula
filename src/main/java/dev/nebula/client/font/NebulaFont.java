@@ -21,6 +21,8 @@ public enum NebulaFont {
     NORICAN("norican", "Norican", Category.MODERN),
     QUICKSAND("quicksand", "Quicksand", Category.MODERN),
     SYNE("syne", "Syne", Category.MODERN),
+    YELLOWTAIL("yellowtail", "Yellowtail", Category.MODERN),
+    YESTERYEAR("yesteryear", "Yesteryear", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
