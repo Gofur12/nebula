@@ -509,7 +509,7 @@ public final class NebulaConfig {
         if (lyricsZymu.world3dExitMode == null) lyricsZymu.world3dExitMode = LZConfig.WorldLyricExitMode.DEFAULT_FADE;
         if (lyricsZymu.lyricsStyle == null) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
         if (lyricsZymu.source == null) lyricsZymu.source = LZConfig.Source.SPOTIFY;
-        if (lyricsZymu.font == null || lyricsZymu.font.isBlank()) lyricsZymu.font = "righteous";
+        if (lyricsZymu.font == null || lyricsZymu.font.isBlank()) lyricsZymu.font = "inter";
         if (lyricsZymu.theme == null || lyricsZymu.theme.isBlank()) lyricsZymu.theme = "lavender";
         if (lyricsZymu.profiles == null) lyricsZymu.profiles = new LinkedHashMap<>();
         if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();

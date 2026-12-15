@@ -65,7 +65,7 @@ public final class LyricsHudRenderer {
         for (int i = firstLine; i < lastLine; i++) {
             String value = snapshot.lines.get(i).text().trim();
             if (config.lyricsZymu.allCaps) value = value.toUpperCase(java.util.Locale.ROOT);
-            contentWidth = Math.max(contentWidth, Math.min(maxWidth, font.width(value)));
+            contentWidth = Math.max(contentWidth, Math.min(maxWidth, textWidth(font, value)));
         }
         int lineHeight = font.lineHeight + 5;
         int blockHeight = lineHeight * visibleLines + 18;
@@ -124,7 +124,7 @@ public final class LyricsHudRenderer {
         }
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
-        int textWidth = Math.min(width, font.width(fallback));
+        int textWidth = Math.min(width, textWidth(font, fallback));
         int x = Math.max(0, (width - textWidth) / 2);
         int baseColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customMain : WHITE;
         int accentColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customA : VIOLET;
@@ -160,7 +160,7 @@ public final class LyricsHudRenderer {
             int startY = y - Math.max(0, (vertical.length() - 1) * step / 2);
             for (int i = 0; i < vertical.length(); i++) {
                 String glyph = vertical.substring(i, i + 1);
-                drawText(g, font, glyph, Math.max(0, (width - font.width(glyph)) / 2), startY + i * step,
+                drawText(g, font, glyph, Math.max(0, (width - textWidth(font, glyph)) / 2), startY + i * step,
                         i <= activeWord ? accent : base, true);
             }
             return;
@@ -171,7 +171,7 @@ public final class LyricsHudRenderer {
             String right = halves.length > 1 ? halves[1] : "";
             drawText(g, font, left, Math.max(0, x - 12), y, accent, true);
             if (!right.isEmpty()) drawText(g, font, right,
-                    Math.min(width - font.width(right), x + font.width(left) + 22), y + font.lineHeight / 2, base, true);
+                    Math.min(width - textWidth(font, right), x + textWidth(font, left) + 22), y + font.lineHeight / 2, base, true);
             return;
         }
         if (style == LyricsStyleSettings.Style.GLITCH && effects) {
@@ -284,7 +284,7 @@ public final class LyricsHudRenderer {
         int cursor = x;
         for (int i = 0; i < words.length; i++) {
             String word = words[i];
-            int wordWidth = font.width(word);
+            int wordWidth = textWidth(font, word);
             float blend = words.length <= 1 ? 0f : i / (float) (words.length - 1);
             int gradientColor = lyricConfig != null && lyricConfig.twoColor
                     ? lerpRgb(baseColor, accentColor, blend * lyricConfig.twoColorStrength)
@@ -333,7 +333,7 @@ public final class LyricsHudRenderer {
                 drawText(g, font, word, cursor, wordY, base, true);
                 g.disableScissor();
             }
-            cursor += wordWidth + font.width(" ");
+            cursor += wordWidth + textWidth(font, " ");
         }
         if (effects && lyricConfig != null && lyricConfig.kineticColorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
             long sparklePhase = now / 190L;
@@ -363,7 +363,7 @@ public final class LyricsHudRenderer {
         for (int i = 0; i < text.length(); i++) {
             String glyph = text.substring(i, i + 1);
             drawText(g, font, glyph, cursor, y, color, true);
-            cursor += font.width(glyph) + tracking;
+            cursor += textWidth(font, glyph) + tracking;
         }
     }
 
@@ -375,11 +375,27 @@ public final class LyricsHudRenderer {
     }
 
     private static void drawCentered(GuiGraphics g, Font font, String text, int width, int y, int color) {
-        drawText(g, font, text, Math.max(0, (width - font.width(text)) / 2), y, color, true);
+        drawText(g, font, text, Math.max(0, (width - textWidth(font, text)) / 2), y, color, true);
+    }
+
+    private static NebulaFont lyricsFont() {
+        var config = NebulaConfig.get();
+        return NebulaFont.byId(config.lyricsZymu == null ? "inter" : config.lyricsZymu.font);
+    }
+
+    private static int textWidth(Font font, String text) {
+        return font.width(FontManager.styled(text, lyricsFont()));
     }
 
     private static String fit(Font font, String text, int width) {
-        return font.plainSubstrByWidth(text, width);
+        if (textWidth(font, text) <= width) return text;
+        int end = 0;
+        while (end < text.length()) {
+            int next = text.offsetByCodePoints(end, 1);
+            if (textWidth(font, text.substring(0, next)) > width) break;
+            end = next;
+        }
+        return end == 0 ? "" : text.substring(0, end);
     }
 
     private static int horizontal(LyricsStyleSettings.Position p, int screen, int width) {

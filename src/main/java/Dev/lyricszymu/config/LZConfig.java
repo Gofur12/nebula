@@ -49,7 +49,7 @@ public class LZConfig {
    public boolean varySizes = true;
    public boolean arcLayout = true;
    public int maxLines = 1;
-   public String font = "righteous";
+   public String font = "inter";
    public LZConfig.TextStyle textStyle = LZConfig.TextStyle.NEON;
    public String theme = "lavender";
    public boolean customTheme = false;
