@@ -20,7 +20,7 @@ public final class MusicPage {
     }
 
     public static void render(Ui ui, UiState state, int x, int y, int w, int h) {
-        String scrollId = "scroll:music";
+        String scrollId = "scroll:music:" + state.musicHubTab;
         int top = ui.beginScroll(scrollId, x, y, w, h);
         int px = x + 4;
         int pw = Math.max(80, w - 14);
