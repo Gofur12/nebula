@@ -38,7 +38,8 @@ public final class LyricsHudRenderer {
         if (style == LyricsStyleSettings.Style.WORLD_3D
                 || style == LyricsStyleSettings.Style.SKY
                 || style == LyricsStyleSettings.Style.FLOATING
-                ) return;
+                || (style == LyricsStyleSettings.Style.KINETIC
+                && config.lyricsZymu.kineticDimension == Dev.lyricszymu.config.LZConfig.KineticDimension.MODE_3D)) return;
         LyricsStyleSettings.Position position =
                 LyricsStyleSettings.Position.fromName(config.lyricsPosition);
 

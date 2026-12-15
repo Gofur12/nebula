@@ -45,10 +45,14 @@ public final class WorldSpaceLyricsRenderer {
         NebulaConfig config = NebulaConfig.get();
         var lyrics = config.lyricsZymu;
         LyricsStyleSettings.Style style = LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle);
+        boolean kineticWorld = style == LyricsStyleSettings.Style.KINETIC
+                && lyrics != null
+                && lyrics.kineticDimension == Dev.lyricszymu.config.LZConfig.KineticDimension.MODE_3D;
         if (lyrics == null || !lyrics.enabled || !lyrics.lyricsShown()
                 || (style != LyricsStyleSettings.Style.WORLD_3D
                 && style != LyricsStyleSettings.Style.SKY
-                && style != LyricsStyleSettings.Style.FLOATING)) return;
+                && style != LyricsStyleSettings.Style.FLOATING
+                && !kineticWorld)) return;
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) {
@@ -166,7 +170,7 @@ public final class WorldSpaceLyricsRenderer {
         double horizontalDistance = Math.sqrt(toCamera.x * toCamera.x + toCamera.z * toCamera.z);
         float billboardYaw;
         float billboardPitch;
-        if (lyrics.world3dFollowCamera
+        if (style == LyricsStyleSettings.Style.KINETIC || lyrics.world3dFollowCamera
                 || (style == LyricsStyleSettings.Style.SKY && lyrics.skyFollow)) {
             billboardYaw = horizontalDistance < 1.0E-4
                     ? placement.fixedYaw() : (float) Math.atan2(toCamera.x, toCamera.z);
@@ -181,10 +185,14 @@ public final class WorldSpaceLyricsRenderer {
             billboardPitch = 0.0f;
         }
         pose.mulPose(new Quaternionf().rotationYXZ(billboardYaw, billboardPitch, 0.0f));
-        float worldScale = 0.025f * scale * (verticalOffset == 0.0f ? 1.0f : 0.72f);
+        float worldScale = (style == LyricsStyleSettings.Style.KINETIC ? 0.021f : 0.025f)
+                * (style == LyricsStyleSettings.Style.KINETIC
+                ? Math.max(0.55f, Math.min(2.25f, lyrics.lyricsScale)) * 1.32f : scale)
+                * (verticalOffset == 0.0f ? 1.0f : 0.72f);
         pose.scale(-worldScale, -worldScale, worldScale);
 
-        int color = resolveColor(lyrics);
+        int color = style == LyricsStyleSettings.Style.KINETIC
+                ? resolveKineticColor(lyrics) : resolveColor(lyrics);
         int alpha = Math.max(0, Math.min(255,
                 Math.round(lyrics.textOpacity * 255.0f * alphaMultiplier)));
         int background = lyrics.showUnderground ? 0 : ((alpha / 3) << 24) | 0x00080012;
@@ -207,8 +215,8 @@ public final class WorldSpaceLyricsRenderer {
         float[] wordScales = new float[wordCount];
         float[] wordX = new float[wordCount];
         float[] wordY = new float[wordCount];
-        boolean singleLine = lyrics.world3dLayout
-                == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE
+        boolean singleLine = style == LyricsStyleSettings.Style.KINETIC
+                || lyrics.world3dLayout == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE
                 || (style == LyricsStyleSettings.Style.SKY && lyrics.skyWords);
         float spaceWidth = Math.max(1.0f, font.width(FontManager.styled(" ", fontFamily)));
         float totalWidth = 0.0f;
@@ -220,7 +228,8 @@ public final class WorldSpaceLyricsRenderer {
         }
 
         if (singleLine) {
-            float fit = totalWidth > 240.0f ? Math.max(0.32f, 240.0f / totalWidth) : 1.0f;
+            float maxWidth = style == LyricsStyleSettings.Style.KINETIC ? 185.0f : 240.0f;
+            float fit = totalWidth > maxWidth ? Math.max(0.32f, maxWidth / totalWidth) : 1.0f;
             totalWidth = 0.0f;
             for (int w = 0; w < wordCount; w++) {
                 wordScales[w] *= fit;
@@ -369,6 +378,7 @@ public final class WorldSpaceLyricsRenderer {
                 + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
         Placement cached = placements.get(lineKey);
         boolean sky = style == LyricsStyleSettings.Style.SKY;
+        boolean kinetic = style == LyricsStyleSettings.Style.KINETIC;
         boolean floating = style == LyricsStyleSettings.Style.FLOATING;
 
         // Keep Sky lyrics attached to the live view direction when camera-follow is enabled.
@@ -384,13 +394,16 @@ public final class WorldSpaceLyricsRenderer {
         if (cached != null) return cached;
 
         float yaw = (float) Math.toRadians(mc.player.getYRot());
-        float pitch = sky ? (float) Math.toRadians(mc.player.getXRot()) : 0.0F;
+        float pitch = sky ? (float) Math.toRadians(mc.player.getXRot())
+                : (kinetic ? (float) Math.toRadians(mc.player.getXRot()) * 0.55f : 0.0F);
         double forwardX = -Math.sin(yaw) * Math.cos(pitch);
         double forwardY = -Math.sin(pitch);
         double forwardZ = Math.cos(yaw) * Math.cos(pitch);
         double distance;
         if (sky) {
             distance = skyDistance(mc, lyrics);
+        } else if (kinetic) {
+            distance = Math.max(2.5, Math.min(6.0, 3.6 * lyrics.lyricsDistance));
         } else if (floating) {
             distance = lyrics.randomPosition ? 6.5 + unitHash(seed * 31L + 7L) * 8.5 : 9.0;
         } else {
@@ -407,8 +420,9 @@ public final class WorldSpaceLyricsRenderer {
         double sideX = Math.cos(yaw);
         double sideZ = Math.sin(yaw);
         double x = eye.x + forwardX * distance + sideX * lateral;
-        double y = eye.y + forwardY * distance + (floating
-                ? (unitHash(seed * 31L + 13L) - 0.5) * 1.8 : 0.0);
+        double y = eye.y + forwardY * distance + (kinetic
+                ? 0.25 + lyrics.floatHeight * 0.35
+                : (floating ? (unitHash(seed * 31L + 13L) - 0.5) * 1.8 : 0.0));
         double z = eye.z + forwardZ * distance + sideZ * lateral;
 
         // Nearby world lyrics are clipped against solid blocks; sky text remains unobstructed.
@@ -456,6 +470,28 @@ public final class WorldSpaceLyricsRenderer {
         mixed *= 0xc4ceb9fe1a85ec53L;
         mixed ^= mixed >>> 33;
         return (mixed & 0x1fffffffffffffL) / (double) 0x20000000000000L;
+    }
+
+    private static int resolveKineticColor(Dev.lyricszymu.config.LZConfig config) {
+        var mode = config.kineticColorMode == null
+                ? Dev.lyricszymu.config.LZConfig.KineticColorMode.PASTEL : config.kineticColorMode;
+        var neon = config.kineticNeonColor == null
+                ? Dev.lyricszymu.config.LZConfig.WorldLyricNeonColor.CYAN : config.kineticNeonColor;
+        long now = System.currentTimeMillis();
+        return switch (mode) {
+            case PASTEL -> resolveColor(config);
+            case RAINBOW -> rainbowColor((now % 6000L) / 6000.0f);
+            case NEON_BLINK -> (now / 350L & 1L) == 0L ? neon.argb : 0xFFBE83FF;
+            case NEON_PULSE -> {
+                float pulse = (float) ((Math.sin(now / 240.0) + 1.0) * 0.5);
+                int base = neon.argb;
+                int red = Math.min(255, ((base >> 16) & 255) + Math.round(70 * pulse));
+                int green = Math.min(255, ((base >> 8) & 255) + Math.round(45 * pulse));
+                int blue = Math.min(255, (base & 255) + Math.round(90 * pulse));
+                yield 0xFF000000 | red << 16 | green << 8 | blue;
+            }
+            case TERMINAL -> 0xFF43E59A;
+        };
     }
 
     private static int resolveColor(Dev.lyricszymu.config.LZConfig config) {
