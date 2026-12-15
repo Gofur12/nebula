@@ -199,9 +199,111 @@ public final class MusicPage {
                 value -> lyricConfig.maxLines = value);
         cy = sliderRow(ui, x, cy, w, "Lyric offset (ms)", "music:lyrics:offset", lyricConfig.lyricOffsetMs, -5000, 5000,
                 value -> lyricConfig.lyricOffsetMs = value);
+
+        cy = ui.section("Style-specific settings", x, cy + 4, w);
+        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.KINETIC) {
+            cy = enumRow(ui, x, cy, w, "Kinetic dimension", "music:lyrics:kinetic-dimension",
+                    lyricConfig.kineticDimension, Dev.lyricszymu.config.LZConfig.KineticDimension.values(),
+                    value -> lyricConfig.kineticDimension = value);
+            cy = enumRow(ui, x, cy, w, "Kinetic colors", "music:lyrics:kinetic-color",
+                    lyricConfig.kineticColorMode, Dev.lyricszymu.config.LZConfig.KineticColorMode.values(),
+                    value -> lyricConfig.kineticColorMode = value);
+            cy = enumRow(ui, x, cy, w, "Kinetic neon", "music:lyrics:kinetic-neon",
+                    lyricConfig.kineticNeonColor, Dev.lyricszymu.config.LZConfig.WorldLyricNeonColor.values(),
+                    value -> lyricConfig.kineticNeonColor = value);
+        }
+        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.WORLD_3D) {
+            cy = enumRow(ui, x, cy, w, "World 3D layout", "music:lyrics:world-layout",
+                    lyricConfig.world3dLayout, Dev.lyricszymu.config.LZConfig.WorldLyricLayout.values(),
+                    value -> lyricConfig.world3dLayout = value);
+            cy = enumRow(ui, x, cy, w, "World 3D colors", "music:lyrics:world-color",
+                    lyricConfig.world3dColorMode, Dev.lyricszymu.config.LZConfig.WorldLyricColorMode.values(),
+                    value -> lyricConfig.world3dColorMode = value);
+            cy = enumRow(ui, x, cy, w, "World 3D neon", "music:lyrics:world-neon",
+                    lyricConfig.world3dNeonColor, Dev.lyricszymu.config.LZConfig.WorldLyricNeonColor.values(),
+                    value -> lyricConfig.world3dNeonColor = value);
+            cy = enumRow(ui, x, cy, w, "World 3D exit", "music:lyrics:world-exit",
+                    lyricConfig.world3dExitMode, Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.values(),
+                    value -> lyricConfig.world3dExitMode = value);
+            cy = toggleRow(ui, x, cy, w, "Follow camera", "music:lyrics:world-follow-camera",
+                    lyricConfig.world3dFollowCamera, value -> lyricConfig.world3dFollowCamera = value);
+            cy = toggleRow(ui, x, cy, w, "Show through blocks", "music:lyrics:world-underground",
+                    lyricConfig.showUnderground, value -> lyricConfig.showUnderground = value);
+            cy = toggleRow(ui, x, cy, w, "Random world placement", "music:lyrics:world-random",
+                    lyricConfig.randomPosition, value -> lyricConfig.randomPosition = value);
+            cy = toggleRow(ui, x, cy, w, "Lock world placement", "music:lyrics:world-lock",
+                    lyricConfig.viewLock, value -> lyricConfig.viewLock = value);
+            cy = toggleRow(ui, x, cy, w, "Follow player view", "music:lyrics:world-follow-view",
+                    lyricConfig.followView, value -> lyricConfig.followView = value);
+            cy = sliderRow(ui, x, cy, w, "World height (x100)", "music:lyrics:world-height",
+                    Math.round(lyricConfig.floatHeight * 100), -100, 300,
+                    value -> lyricConfig.floatHeight = value / 100.0F);
+            cy = sliderRow(ui, x, cy, w, "World distance (x10)", "music:lyrics:world-distance",
+                    Math.round(lyricConfig.lyricsDistance * 10), 10, 100,
+                    value -> lyricConfig.lyricsDistance = value / 10.0F);
+        }
+        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.SKY) {
+            cy = toggleRow(ui, x, cy, w, "Sky follows camera", "music:lyrics:sky-follow",
+                    lyricConfig.skyFollow, value -> lyricConfig.skyFollow = value);
+            cy = toggleRow(ui, x, cy, w, "Sky word particles", "music:lyrics:sky-words",
+                    lyricConfig.skyWords, value -> lyricConfig.skyWords = value);
+            cy = sliderRow(ui, x, cy, w, "Sky distance", "music:lyrics:sky-distance",
+                    Math.round(lyricConfig.skyDistance), 25, 300,
+                    value -> lyricConfig.skyDistance = value);
+        }
+        if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.FLOATING
+                || selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.AIR) {
+            cy = toggleRow(ui, x, cy, w, "Random floating position", "music:lyrics:floating-random",
+                    lyricConfig.randomPosition, value -> lyricConfig.randomPosition = value);
+            cy = toggleRow(ui, x, cy, w, "Music note particles", "music:lyrics:floating-notes",
+                    lyricConfig.musicNotes, value -> lyricConfig.musicNotes = value);
+            cy = sliderRow(ui, x, cy, w, "Floating height (x100)", "music:lyrics:floating-height",
+                    Math.round(lyricConfig.floatHeight * 100), -100, 300,
+                    value -> lyricConfig.floatHeight = value / 100.0F);
+        }
+        cy = enumRow(ui, x, cy, w, "Text style", "music:lyrics:text-style",
+                lyricConfig.textStyle, Dev.lyricszymu.config.LZConfig.TextStyle.values(),
+                value -> lyricConfig.textStyle = value);
+        cy = enumRow(ui, x, cy, w, "Enter animation", "music:lyrics:enter-animation",
+                lyricConfig.enterAnim, Dev.lyricszymu.config.LZConfig.EnterAnim.values(),
+                value -> lyricConfig.enterAnim = value);
+        cy = enumRow(ui, x, cy, w, "Exit animation", "music:lyrics:exit-animation",
+                lyricConfig.exitAnim, Dev.lyricszymu.config.LZConfig.ExitAnim.values(),
+                value -> lyricConfig.exitAnim = value);
+        cy = sliderRow(ui, x, cy, w, "Animation speed (x100)", "music:lyrics:animation-speed",
+                Math.round(lyricConfig.animSpeed * 100), 30, 300,
+                value -> lyricConfig.animSpeed = value / 100.0F);
+        cy = sliderRow(ui, x, cy, w, "Text opacity", "music:lyrics:text-opacity",
+                Math.round(lyricConfig.textOpacity * 100), 0, 100,
+                value -> lyricConfig.textOpacity = value / 100.0F);
+        cy = toggleRow(ui, x, cy, w, "Two-color gradient", "music:lyrics:two-color",
+                lyricConfig.twoColor, value -> lyricConfig.twoColor = value);
+        cy = sliderRow(ui, x, cy, w, "Gradient strength", "music:lyrics:two-color-strength",
+                Math.round(lyricConfig.twoColorStrength * 100), 0, 100,
+                value -> lyricConfig.twoColorStrength = value / 100.0F);
         cy = ui.paragraph("Lyrics presentation and source settings are saved in the shared Nebula configuration.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
         return cy;
+    }
+
+    private static <E extends Enum<E>> int enumRow(Ui ui, int x, int y, int w,
+                                                         String label, String id, E value,
+                                                         E[] values, java.util.function.Consumer<E> setter) {
+        int buttonWidth = Math.max(34, Math.min(48, (w - 8) / 3));
+        int left = x + w - buttonWidth * 2 - 6;
+        ui.text(label, x + 3, y + 7, Ui.TEXT);
+        ui.text(ui.fit(value.name().replace('_', ' '), Math.max(35, left - x - 8)),
+                x + 3, y + 20, Ui.DIM);
+        int index = value.ordinal();
+        if (ui.button(id + ":previous", left, y + 5, buttonWidth, 22, "‹", false)) {
+            setter.accept(values[Math.floorMod(index - 1, values.length)]);
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        if (ui.button(id + ":next", left + buttonWidth + 6, y + 5, buttonWidth, 22, "›", false)) {
+            setter.accept(values[(index + 1) % values.length]);
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        return y + 34;
     }
 
     private static int sliderRow(Ui ui, int x, int y, int w, String label, String id,
