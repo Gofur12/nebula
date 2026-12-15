@@ -27,8 +27,15 @@ public final class WorldSpaceLyricsRenderer {
     private static String cachedTrackId;
     private static long lastProgressMs = -1L;
     private static final Map<Long, Placement> placements = new LinkedHashMap<>();
+    private static final Map<Long, SkyOrientation> skyOrientations = new LinkedHashMap<>();
+    private static long lastSkyFrameNs;
 
     private record Placement(double x, double y, double z, float fixedYaw) {}
+    private static final class SkyOrientation {
+        double yaw;
+        double elevation;
+        SkyOrientation(double yaw, double elevation) { this.yaw = yaw; this.elevation = elevation; }
+    }
 
     private WorldSpaceLyricsRenderer() {}
 
@@ -61,6 +68,8 @@ public final class WorldSpaceLyricsRenderer {
             cachedTrackId = null;
             lastProgressMs = -1L;
             placements.clear();
+            skyOrientations.clear();
+            lastSkyFrameNs = 0L;
             return;
         }
 
@@ -76,6 +85,8 @@ public final class WorldSpaceLyricsRenderer {
         // created for lines from the abandoned playback position.
         if (lastProgressMs >= 0L && progress < lastProgressMs - 1500L) {
             placements.clear();
+            skyOrientations.clear();
+            lastSkyFrameNs = 0L;
         }
         lastProgressMs = progress;
         int lineIndex = snapshot.lineIndex(progress);
@@ -389,12 +400,38 @@ public final class WorldSpaceLyricsRenderer {
         // LyricsZymu's SKY renderer uses viewLock as the anchor switch: unlocked lines
         // track the live view, while locked lines retain the initial world anchor.
         if (sky && !lyrics.viewLock) {
-            Vec3 look = mc.player.getViewVector(1.0F);
-            double distance = skyDistance(mc, lyrics);
             Vec3 eye = mc.player.getEyePosition();
-            double x = eye.x + look.x * distance;
-            double y = eye.y + look.y * distance;
-            double z = eye.z + look.z * distance;
+            SkyOrientation orientation = skyOrientations.get(lineKey);
+            double targetYaw = mc.player.getYRot();
+            double targetElevation = Math.max(-6.0, Math.min(60.0, -mc.player.getXRot() + 3.0));
+            if (orientation == null) {
+                orientation = new SkyOrientation(targetYaw, targetElevation);
+                skyOrientations.put(lineKey, orientation);
+                while (skyOrientations.size() > 3) {
+                    skyOrientations.remove(skyOrientations.keySet().iterator().next());
+                }
+            } else {
+                long nowNs = System.nanoTime();
+                float deltaSeconds = lastSkyFrameNs == 0L ? 0.016f
+                        : Math.max(0.0f, Math.min(0.1f, (nowNs - lastSkyFrameNs) / 1_000_000_000.0f));
+                double yawDifference = wrapDegrees(targetYaw - orientation.yaw);
+                if (Math.abs(yawDifference) > 26.0) {
+                    double yawAlpha = 1.0 - Math.exp(-3.0 * deltaSeconds);
+                    orientation.yaw += (yawDifference - Math.signum(yawDifference) * 26.0) * yawAlpha;
+                }
+                double elevationDifference = targetElevation - orientation.elevation;
+                double elevationRate = Math.abs(elevationDifference) > 6.0 ? 4.0 : 1.5;
+                double elevationAlpha = 1.0 - Math.exp(-elevationRate * deltaSeconds);
+                orientation.elevation += elevationDifference * elevationAlpha;
+            }
+            lastSkyFrameNs = System.nanoTime();
+            double yawRadians = Math.toRadians(orientation.yaw);
+            double elevationRadians = Math.toRadians(orientation.elevation);
+            double distance = skyDistance(mc, lyrics);
+            double horizontal = Math.cos(elevationRadians) * distance;
+            double x = eye.x - Math.sin(yawRadians) * horizontal;
+            double y = eye.y + Math.sin(elevationRadians) * distance;
+            double z = eye.z + Math.cos(yawRadians) * horizontal;
             return new Placement(x, y, z, (float) Math.atan2(eye.x - x, eye.z - z));
         }
         if (cached != null) return cached;
@@ -450,6 +487,10 @@ public final class WorldSpaceLyricsRenderer {
         placements.put(lineKey, created);
         while (placements.size() > 2) placements.remove(placements.keySet().iterator().next());
         return created;
+    }
+
+    private static double wrapDegrees(double degrees) {
+        return (degrees % 360.0 + 540.0) % 360.0 - 180.0;
     }
 
     private static double skyDistance(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics) {
