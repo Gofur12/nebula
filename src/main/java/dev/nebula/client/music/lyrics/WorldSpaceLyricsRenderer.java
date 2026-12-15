@@ -73,29 +73,52 @@ public final class WorldSpaceLyricsRenderer {
         int lineIndex = snapshot.lineIndex(progress);
         if (lineIndex < 0 || lineIndex >= snapshot.lines.size()) return;
 
-        drawLine(context, mc, lyrics, snapshot, lineIndex, progress, 0.0f, 1.0f, -1L);
+        // LyricsZymu retires a line either when the next line starts or
+        // 280 ms after its own end, then applies the selected exit animation.
+        long nextStart = lineIndex + 1 < snapshot.lines.size()
+                ? snapshot.lines.get(lineIndex + 1).timeMs() : Long.MAX_VALUE;
+        long naturalExitAt = snapshot.lineEnd(lineIndex) + 280L;
+        long currentExitAt = nextStart <= progress ? nextStart
+                : (progress > naturalExitAt ? naturalExitAt : -1L);
+        if (currentExitAt < 0L) {
+            drawLine(context, mc, lyrics, snapshot, lineIndex, progress,
+                    0.0f, 1.0f, -1L);
+        } else {
+            long exitAge = progress - currentExitAt;
+            long exitDuration = exitDurationMs(lyrics,
+                    snapshot.lines.get(lineIndex).text());
+            if (exitAge <= exitDuration) {
+                drawLine(context, mc, lyrics, snapshot, lineIndex, progress,
+                        0.0f, 1.0f, exitAge);
+            }
+        }
 
-        // Keep the previous line alive briefly after the next one begins. The
-        // source renderer supports two simultaneous spatial lines; this gives
-        // Nebula the same overlap instead of hard-cutting every lyric change.
+        // Keep the outgoing line alive while the incoming line starts. Its
+        // exit clock begins at the incoming line's timestamp (not the previous
+        // line's end), matching the source renderer's active-line lifecycle.
         if (lineIndex > 0) {
-            long previousEnd = snapshot.lineEnd(lineIndex - 1);
-            long exitAge = progress - previousEnd;
-            NowPlaying.Line previous = snapshot.lines.get(lineIndex - 1);
-            int glyphCount = Math.max(1, previous.text().codePointCount(0, previous.text().length()));
-            boolean cascade = lyrics.world3dExitMode
-                    == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL;
-            long exitDuration = cascade
-                    ? 210L + Math.min(175L, Math.max(0, glyphCount - 1) * 20L)
-                    : 300L;
+            long previousExitAt = snapshot.lines.get(lineIndex).timeMs();
+            long exitAge = progress - previousExitAt;
+            String previousText = snapshot.lines.get(lineIndex - 1).text();
+            long exitDuration = exitDurationMs(lyrics, previousText);
             if (exitAge >= 0L && exitAge <= exitDuration) {
-                float fade = cascade ? 1.0f : 1.0f - (exitAge / (float) exitDuration);
                 float verticalOffset = lyrics.world3dLayout
                         == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE ? 0.0f : 0.62f;
                 drawLine(context, mc, lyrics, snapshot, lineIndex - 1, progress,
-                        verticalOffset, fade * 0.72f, exitAge);
+                        verticalOffset, 0.72f, exitAge);
             }
         }
+    }
+
+    private static long exitDurationMs(Dev.lyricszymu.config.LZConfig lyrics, String text) {
+        boolean cascade = lyrics.world3dExitMode
+                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL;
+        if (!cascade) return 300L;
+        int glyphs = Math.max(1, text.codePointCount(0, text.length()));
+        float speed = Math.max(0.3f, lyrics.animSpeed);
+        long stagger = Math.round(Math.min(20.0f, 175.0f / Math.max(1, glyphs - 1)) / speed);
+        long fall = Math.round(210.0f / speed);
+        return stagger * Math.max(0, glyphs - 1) + fall + 30L;
     }
 
     private static void drawLine(WorldRenderContext context, Minecraft mc,
@@ -110,6 +133,13 @@ public final class WorldSpaceLyricsRenderer {
         Font font = mc.font;
         float scale = Math.max(0.5f, Math.min(2.0f, lyrics.lyricsScale));
         float heightOffset = Math.max(-1.0f, Math.min(3.0f, lyrics.floatHeight));
+        if (exitAgeMs >= 0L
+                && lyrics.world3dExitMode != Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
+            float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / 300.0f));
+            float eased = exitProgress * exitProgress * (3.0f - 2.0f * exitProgress);
+            alphaMultiplier *= 1.0f - eased;
+            heightOffset += 0.055f * (1.0f - (float) Math.pow(1.0f - exitProgress, 3.0));
+        }
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
         Placement placement = placement(mc, lyrics, snapshot, lineIndex);
         double worldX = placement.x();
