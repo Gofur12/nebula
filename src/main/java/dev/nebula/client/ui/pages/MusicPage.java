@@ -184,6 +184,25 @@ public final class MusicPage {
         cy = toggleRow(ui, x, cy, w, "Extra visual effects", "music:lyrics:effects", ui.cfg.lyricsExtraEffects,
                 value -> ui.cfg.lyricsExtraEffects = value);
 
+        cy = ui.section("Lyrics font", x, cy + 4, w);
+        var lyricFonts = dev.nebula.client.font.NebulaFont.values();
+        var selectedFont = dev.nebula.client.font.NebulaFont.byId(lyricConfig.font);
+        int fontIndex = selectedFont.ordinal();
+        int fontButtonWidth = Math.max(34, Math.min(48, (w - 8) / 3));
+        int fontButtonX = x + w - fontButtonWidth * 2 - 6;
+        ui.text(selectedFont.display, x + 3, cy + 7, Ui.TEXT);
+        ui.text(selectedFont.category.label, x + 3, cy + 20, Ui.DIM);
+        if (ui.button("music:lyrics:font:previous", fontButtonX, cy + 5, fontButtonWidth, 22, "‹", false)) {
+            lyricConfig.font = lyricFonts[Math.floorMod(fontIndex - 1, lyricFonts.length)].id;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        if (ui.button("music:lyrics:font:next", fontButtonX + fontButtonWidth + 6, cy + 5,
+                fontButtonWidth, 22, "›", false)) {
+            lyricConfig.font = lyricFonts[(fontIndex + 1) % lyricFonts.length].id;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        cy += 34;
+
         cy = ui.section("Text behavior", x, cy + 4, w);
         cy = toggleRow(ui, x, cy, w, "All caps", "music:lyrics:all-caps", lyricConfig.allCaps,
                 value -> lyricConfig.allCaps = value);
