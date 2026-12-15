@@ -228,7 +228,14 @@ public final class LyricsHudRenderer {
             boolean kinetic3d = style == LyricsStyleSettings.Style.KINETIC
                     && lyricConfig != null
                     && lyricConfig.kineticDimension == Dev.lyricszymu.config.LZConfig.KineticDimension.MODE_3D;
-            if (wordScale != 1.0f || kinetic3d) {
+            boolean kineticPerCharacter = style == LyricsStyleSettings.Style.KINETIC
+                    && colorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.PASTEL
+                    && colorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL;
+            if (kineticPerCharacter) {
+                drawKineticCharacters(g, font, word, cursor, wordY, wordScale,
+                        colorMode, lyricConfig == null ? 0xFF39D98A : lyricConfig.kineticNeonColor.argb,
+                        now, opacity);
+            } else if (wordScale != 1.0f || kinetic3d) {
                 g.pose().pushMatrix();
                 g.pose().translate(cursor, wordY);
                 g.pose().scale(wordScale, wordScale);
@@ -260,6 +267,62 @@ public final class LyricsHudRenderer {
                 int sparkle = withAlpha(i == 1 ? accentColor : glowColor, (int)(opacity * 165));
                 g.fill(sx, sy, sx + 2, sy + 2, sparkle);
             }
+        }
+    }
+
+    /**
+     * Kinetic's source renderer colors non-pastel words per Unicode character.
+     * Keep glyph positioning in Nebula's selected font while retaining the
+     * source's staggered rainbow/neon phase and subtle colored edge passes.
+     */
+    private static void drawKineticCharacters(GuiGraphics g, Font font, String word,
+                                               int x, int y, float scale,
+                                               Dev.lyricszymu.config.LZConfig.KineticColorMode mode,
+                                               int neon, long nowMs, float opacity) {
+        double seconds = nowMs / 1000.0;
+        int cursor = x;
+        int character = 0;
+        for (int offset = 0; offset < word.length();) {
+            int codePoint = word.codePointAt(offset);
+            String glyph = new String(Character.toChars(codePoint));
+            int glyphWidth = textWidth(font, glyph);
+            int globalIndex = character++;
+            int color;
+            if (mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.RAINBOW) {
+                float hue = (float) ((seconds * 0.44 - globalIndex * 0.055) % 1.0);
+                if (hue < 0.0f) hue += 1.0f;
+                color = withAlpha(rainbowColor(hue * 360.0f), (int) (opacity * 245));
+                int edge = withAlpha(color, (int) (opacity * 78));
+                drawText(g, font, glyph, cursor + 1, y + 1, edge, false);
+            } else {
+                double phase = (seconds + (globalIndex % 3) * 0.035) % 2.4;
+                float pulse;
+                if (mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.NEON_BLINK) {
+                    pulse = phase < 2.02 ? 0.97f + 0.03f * (float) Math.sin(seconds * 46.0 + globalIndex * 0.4)
+                            : phase < 2.08 ? 0.24f : phase < 2.14 ? 1.0f
+                            : phase < 2.2 ? 0.34f : 1.0f;
+                } else {
+                    pulse = 0.56f + 0.44f * (float) Math.sin(seconds * 3.0 - globalIndex * 0.14);
+                }
+                color = withAlpha(lerpRgb(neon, WHITE,
+                        mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.NEON_BLINK
+                                ? 0.42f * pulse : 0.38f * pulse),
+                        Math.max(6, (int) (opacity * (mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.NEON_BLINK
+                                ? 255.0f * pulse : 255.0f * (0.58f + 0.42f * pulse)))));
+                int edgeAlpha = (int) (opacity * pulse * 96.0f);
+                if (edgeAlpha >= 10) {
+                    int edge = withAlpha(neon, edgeAlpha);
+                    drawText(g, font, glyph, cursor - 1, y - 1, edge, false);
+                    drawText(g, font, glyph, cursor + 1, y + 1, edge, false);
+                }
+            }
+            g.pose().pushMatrix();
+            g.pose().translate(cursor, y);
+            g.pose().scale(scale, scale);
+            drawText(g, font, glyph, 0, 0, color, true);
+            g.pose().popMatrix();
+            cursor += Math.max(1, Math.round(glyphWidth * scale));
+            offset += Character.charCount(codePoint);
         }
     }
 
