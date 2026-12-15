@@ -113,7 +113,7 @@ public final class WorldSpaceLyricsRenderer {
     private static long exitDurationMs(Dev.lyricszymu.config.LZConfig lyrics, String text) {
         boolean cascade = lyrics.world3dExitMode
                 == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL;
-        if (!cascade) return 300L;
+        if (!cascade) return Math.round(300.0f / Math.max(0.3f, lyrics.animSpeed));
         int glyphs = Math.max(1, text.codePointCount(0, text.length()));
         float speed = Math.max(0.3f, lyrics.animSpeed);
         long stagger = Math.round(Math.min(20.0f, 175.0f / Math.max(1, glyphs - 1)) / speed);
@@ -135,7 +135,8 @@ public final class WorldSpaceLyricsRenderer {
         float heightOffset = Math.max(-1.0f, Math.min(3.0f, lyrics.floatHeight));
         if (exitAgeMs >= 0L
                 && lyrics.world3dExitMode != Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
-            float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / 300.0f));
+            float exitDuration = Math.max(1.0f, 300.0f / Math.max(0.3f, lyrics.animSpeed));
+            float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / exitDuration));
             float eased = exitProgress * exitProgress * (3.0f - 2.0f * exitProgress);
             alphaMultiplier *= 1.0f - eased;
             heightOffset += 0.055f * (1.0f - (float) Math.pow(1.0f - exitProgress, 3.0));
