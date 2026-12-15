@@ -307,10 +307,9 @@ public final class LyricsHudRenderer {
             if (style == LyricsStyleSettings.Style.KINETIC && i == activeWord
                     && lyricConfig != null
                     && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.WORD) {
+                // Keep the source-timed scissor reveal aligned with the glyphs:
+                // animate the baseline, not the glyph width or layout cursor.
                 float pop = Math.max(0.0f, Math.min(1.0f, fraction * 2.8f));
-                float easedPop = 1.0f + 0.12f * (float) Math.sin(pop * Math.PI)
-                        * (1.0f - pop);
-                wordScale *= easedPop;
                 wordY -= Math.round((1.0f - pop) * 2.0f);
             }
             if (wordScale != 1.0f) {
