@@ -514,10 +514,30 @@ public final class NebulaConfig {
         if (lyricsZymu.profiles == null) lyricsZymu.profiles = new LinkedHashMap<>();
         if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();
         lyricsZymu.configVersion = 21;
-        lyricsZymu.uiVolume = Math.max(0.0F, Math.min(1.0F, lyricsZymu.uiVolume));
-        lyricsZymu.animSpeed = Math.max(0.1F, Math.min(3.0F, lyricsZymu.animSpeed));
-        lyricsZymu.textOpacity = Math.max(0.0F, Math.min(1.0F, lyricsZymu.textOpacity));
-        lyricsZymu.lyricsScale = Math.max(0.25F, Math.min(3.0F, lyricsZymu.lyricsScale));
+        // Clamp persisted LyricsZymu values defensively. Math.min/max alone
+        // preserve NaN, which can otherwise poison render transforms and HUD layout.
+        lyricsZymu.uiVolume = clampFinite(lyricsZymu.uiVolume, 0.0F, 1.0F, 0.6F);
+        lyricsZymu.animSpeed = clampFinite(lyricsZymu.animSpeed, 0.1F, 3.0F, 1.0F);
+        lyricsZymu.textOpacity = clampFinite(lyricsZymu.textOpacity, 0.0F, 1.0F, 1.0F);
+        lyricsZymu.lyricsScale = clampFinite(lyricsZymu.lyricsScale, 0.25F, 3.0F, 0.8F);
+        lyricsZymu.floatHeight = clampFinite(lyricsZymu.floatHeight, -6.0F, 12.0F, 0.0F);
+        lyricsZymu.lyricsDistance = clampFinite(lyricsZymu.lyricsDistance, 0.75F, 1.35F, 1.0F);
+        lyricsZymu.skyDistance = clampFinite(lyricsZymu.skyDistance, 20.0F, 300.0F, 150.0F);
+        lyricsZymu.twoColorStrength = clampFinite(lyricsZymu.twoColorStrength, 0.0F, 1.0F, 0.6F);
+        lyricsZymu.topBarScale = clampFinite(lyricsZymu.topBarScale, 0.5F, 2.0F, 1.0F);
+        lyricsZymu.topBarX = clampFinite(lyricsZymu.topBarX, 0.0F, 1.0F, 0.5F);
+        lyricsZymu.topBarY = clampFinite(lyricsZymu.topBarY, 0.0F, 1.0F, 0.02F);
+        lyricsZymu.screenLyricsX = clampFinite(lyricsZymu.screenLyricsX, 0.0F, 1.0F, 0.5F);
+        lyricsZymu.screenLyricsY = clampFinite(lyricsZymu.screenLyricsY, 0.0F, 1.0F, 0.32F);
+        lyricsZymu.keysScale = clampFinite(lyricsZymu.keysScale, 0.5F, 2.0F, 1.0F);
+        lyricsZymu.cpsScale = clampFinite(lyricsZymu.cpsScale, 0.5F, 2.0F, 1.0F);
+        lyricsZymu.playerScale = clampFinite(lyricsZymu.playerScale, 0.5F, 2.0F, 1.0F);
+        lyricsZymu.keysX = clampFinite(lyricsZymu.keysX, -1.0F, 1.0F, -1.0F);
+        lyricsZymu.keysY = clampFinite(lyricsZymu.keysY, -1.0F, 1.0F, -1.0F);
+        lyricsZymu.cpsX = clampFinite(lyricsZymu.cpsX, -1.0F, 1.0F, -1.0F);
+        lyricsZymu.cpsY = clampFinite(lyricsZymu.cpsY, -1.0F, 1.0F, -1.0F);
+        lyricsZymu.playerX = clampFinite(lyricsZymu.playerX, -1.0F, 1.0F, -1.0F);
+        lyricsZymu.playerY = clampFinite(lyricsZymu.playerY, -1.0F, 1.0F, -1.0F);
         lyricsZymu.maxLines = clamp(lyricsZymu.maxLines, 1, 8);
         lyricsZymu.targetFps = clamp(lyricsZymu.targetFps, 20, 240);
         lyricsZymu.quality = clamp(lyricsZymu.quality, 0, 2);
@@ -637,5 +657,10 @@ public final class NebulaConfig {
 
     private static int clamp(int v, int lo, int hi) {
         return Math.max(lo, Math.min(hi, v));
+    }
+
+    private static float clampFinite(float value, float lo, float hi, float fallback) {
+        if (!Float.isFinite(value)) value = fallback;
+        return Math.max(lo, Math.min(hi, value));
     }
 }
