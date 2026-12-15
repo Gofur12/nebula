@@ -145,20 +145,91 @@ public final class WorldSpaceLyricsRenderer {
         long lineDuration = Math.max(260L, lineEnd - line.timeMs());
         float emScale = Math.max(0.55f, Math.min(1.8f, lyrics.lyricsScale));
         float glyphHeight = font.lineHeight;
-        float cursor = -font.width(text) * 0.5f;
+        int wordCount = words.length;
+        float[] wordWidths = new float[wordCount];
+        float[] wordScales = new float[wordCount];
+        float[] wordX = new float[wordCount];
+        float[] wordY = new float[wordCount];
+        boolean singleLine = lyrics.world3dLayout
+                == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE;
+        float spaceWidth = Math.max(1.0f, font.width(" "));
+        float totalWidth = 0.0f;
+        for (int w = 0; w < wordCount; w++) {
+            wordWidths[w] = font.width(words[w] == null ? "" : words[w]);
+            wordScales[w] = singleLine ? 1.0f : (w == 0 ? 1.9f : 1.0f);
+            totalWidth += wordWidths[w] * wordScales[w];
+            if (w > 0) totalWidth += spaceWidth;
+        }
+
+        if (singleLine) {
+            float fit = totalWidth > 240.0f ? Math.max(0.32f, 240.0f / totalWidth) : 1.0f;
+            totalWidth = 0.0f;
+            for (int w = 0; w < wordCount; w++) {
+                wordScales[w] *= fit;
+                totalWidth += wordWidths[w] * wordScales[w];
+                if (w > 0) totalWidth += spaceWidth * fit;
+            }
+            float x = -totalWidth * 0.5f;
+            for (int w = 0; w < wordCount; w++) {
+                float width = wordWidths[w] * wordScales[w];
+                wordX[w] = x + width * 0.5f;
+                wordY[w] = 0.0f;
+                x += width + spaceWidth * wordScales[w];
+            }
+        } else if (wordCount == 1) {
+            wordX[0] = 0.0f;
+            wordY[0] = 0.0f;
+        } else {
+            wordX[0] = 0.0f;
+            wordY[0] = 0.62f * glyphHeight;
+            float maxRowWidth = 7.6f * glyphHeight;
+            java.util.ArrayList<int[]> rows = new java.util.ArrayList<>();
+            int rowStart = 1;
+            float rowWidth = 0.0f;
+            for (int w = 1; w < wordCount; w++) {
+                float add = wordWidths[w] * wordScales[w] + (w > rowStart ? spaceWidth : 0.0f);
+                if (w > rowStart && rowWidth + add > maxRowWidth) {
+                    rows.add(new int[]{rowStart, w});
+                    rowStart = w;
+                    rowWidth = wordWidths[w];
+                } else {
+                    rowWidth += add;
+                }
+            }
+            rows.add(new int[]{rowStart, wordCount});
+            for (int row = 0; row < rows.size(); row++) {
+                int from = rows.get(row)[0], to = rows.get(row)[1];
+                float rowWidthTotal = 0.0f;
+                for (int w = from; w < to; w++) {
+                    rowWidthTotal += wordWidths[w] * wordScales[w];
+                    if (w > from) rowWidthTotal += spaceWidth;
+                }
+                float x = -rowWidthTotal * 0.5f;
+                float y = rows.size() == 1 ? -0.62f * glyphHeight
+                        : (-0.5f - row * 0.96f) * glyphHeight;
+                for (int w = from; w < to; w++) {
+                    float width = wordWidths[w] * wordScales[w];
+                    wordX[w] = x + width * 0.5f;
+                    wordY[w] = y;
+                    x += width + spaceWidth;
+                }
+            }
+        }
+
         int glyphIndex = 0;
         int totalGlyphs = Math.max(1, text.codePointCount(0, text.length()));
-        for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
+        for (int wordIndex = 0; wordIndex < wordCount; wordIndex++) {
             String word = words[wordIndex] == null ? "" : words[wordIndex];
             if (word.isEmpty()) continue;
             long revealAt = wordStarts != null && wordIndex < wordStarts.length
                     && wordStarts[wordIndex] >= line.timeMs()
                     ? wordStarts[wordIndex]
-                    : line.timeMs() + (lineDuration * 8L / 10L) * wordIndex / Math.max(1, words.length);
+                    : line.timeMs() + (lineDuration * 8L / 10L) * wordIndex / Math.max(1, wordCount);
             long wordEnd = wordEnds != null && wordIndex < wordEnds.length
                     && wordEnds[wordIndex] > revealAt
                     ? wordEnds[wordIndex]
-                    : Math.min(lineEnd, revealAt + Math.max(180L, lineDuration / Math.max(1, words.length)));
+                    : Math.min(lineEnd, revealAt + Math.max(180L, lineDuration / Math.max(1, wordCount)));
+            float glyphCursor = wordX[wordIndex] - wordWidths[wordIndex] * wordScales[wordIndex] * 0.5f;
             int offset = 0;
             while (offset < word.length()) {
                 int codePoint = word.codePointAt(offset);
@@ -179,7 +250,7 @@ public final class WorldSpaceLyricsRenderer {
                         float fallProgress = Math.max(0.0f, Math.min(1.0f,
                                 (exitAgeMs - glyphIndex * stagger) / 210.0f));
                         if (fallProgress >= 1.0f) {
-                            cursor += glyphWidth;
+                            glyphCursor += glyphWidth * wordScales[wordIndex];
                             glyphIndex++;
                             offset += Character.charCount(codePoint);
                             continue;
@@ -190,8 +261,8 @@ public final class WorldSpaceLyricsRenderer {
                     }
                     if (glyphAlpha >= 4.0f) {
                         pose.pushPose();
-                        pose.translate(cursor, fall, 0.0f);
-                        float glyphScale = emScale * back;
+                        pose.translate(glyphCursor, wordY[wordIndex] + fall, 0.0f);
+                        float glyphScale = emScale * wordScales[wordIndex] * back;
                         pose.scale(glyphScale, glyphScale, glyphScale);
                         int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
                         font.drawInBatch(glyph, 0.0f, 0.0f, glyphColor, true,
@@ -199,11 +270,11 @@ public final class WorldSpaceLyricsRenderer {
                         pose.popPose();
                     }
                 }
-                cursor += glyphWidth;
+                glyphCursor += glyphWidth * wordScales[wordIndex];
                 glyphIndex++;
                 offset += Character.charCount(codePoint);
             }
-            if (wordIndex + 1 < words.length) cursor += font.width(" ");
+        }
         }
         pose.popPose();
     }
