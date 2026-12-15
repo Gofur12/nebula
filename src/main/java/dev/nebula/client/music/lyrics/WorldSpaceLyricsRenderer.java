@@ -57,7 +57,7 @@ public final class WorldSpaceLyricsRenderer {
         int lineIndex = snapshot.lineIndex(progress);
         if (lineIndex < 0 || lineIndex >= snapshot.lines.size()) return;
 
-        drawLine(context, mc, lyrics, snapshot, lineIndex, progress, 0.0f, 1.0f);
+        drawLine(context, mc, lyrics, snapshot, lineIndex, progress, 0.0f, 1.0f, -1L);
 
         // Keep the previous line alive briefly after the next one begins. The
         // source renderer supports two simultaneous spatial lines; this gives
@@ -70,7 +70,7 @@ public final class WorldSpaceLyricsRenderer {
                 float verticalOffset = lyrics.world3dLayout
                         == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE ? 0.0f : 0.62f;
                 drawLine(context, mc, lyrics, snapshot, lineIndex - 1, progress,
-                        verticalOffset, fade * 0.72f);
+                        verticalOffset, fade * 0.72f, exitAge);
             }
         }
     }
@@ -78,8 +78,9 @@ public final class WorldSpaceLyricsRenderer {
     private static void drawLine(WorldRenderContext context, Minecraft mc,
                                   Dev.lyricszymu.config.LZConfig lyrics, NowPlaying snapshot,
                                   int lineIndex, long progress, float verticalOffset,
-                                  float alphaMultiplier) {
-        String text = snapshot.lines.get(lineIndex).text().trim();
+                                  float alphaMultiplier, long exitAgeMs) {
+        NowPlaying.Line line = snapshot.lines.get(lineIndex);
+        String text = line.text().trim();
         if (lyrics.allCaps) text = text.toUpperCase(java.util.Locale.ROOT);
         if (text.isEmpty() || alphaMultiplier <= 0.01f) return;
 
@@ -107,12 +108,80 @@ public final class WorldSpaceLyricsRenderer {
         int color = resolveColor(lyrics);
         int alpha = Math.max(0, Math.min(255,
                 Math.round(lyrics.textOpacity * 255.0f * alphaMultiplier)));
-        color = (alpha << 24) | (color & 0x00FFFFFF);
         int background = lyrics.showUnderground ? 0 : ((alpha / 3) << 24) | 0x00080012;
         Font.DisplayMode displayMode = lyrics.showUnderground
                 ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL;
-        font.drawInBatch(text, -font.width(text) / 2.0f, 0.0f, color, true,
-                pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
+
+        // Draw individual Unicode code points, retaining source word timestamps.
+        // Each glyph gets the same short pop-in window as the original source renderer.
+        String[] words = line.words();
+        if (words.length == 0) words = text.split(" ", -1);
+        long[] wordStarts = line.wordTimes();
+        long[] wordEnds = line.wordEnds();
+        long lineEnd = snapshot.lineEnd(lineIndex);
+        long lineDuration = Math.max(260L, lineEnd - line.timeMs());
+        float emScale = Math.max(0.55f, Math.min(1.8f, lyrics.lyricsScale));
+        float glyphHeight = font.lineHeight;
+        float cursor = -font.width(text) * 0.5f;
+        int glyphIndex = 0;
+        int totalGlyphs = Math.max(1, text.codePointCount(0, text.length()));
+        for (int wordIndex = 0; wordIndex < words.length; wordIndex++) {
+            String word = words[wordIndex] == null ? "" : words[wordIndex];
+            if (word.isEmpty()) continue;
+            long revealAt = wordStarts != null && wordIndex < wordStarts.length
+                    && wordStarts[wordIndex] >= line.timeMs()
+                    ? wordStarts[wordIndex]
+                    : line.timeMs() + (lineDuration * 8L / 10L) * wordIndex / Math.max(1, words.length);
+            long wordEnd = wordEnds != null && wordIndex < wordEnds.length
+                    && wordEnds[wordIndex] > revealAt
+                    ? wordEnds[wordIndex]
+                    : Math.min(lineEnd, revealAt + Math.max(180L, lineDuration / Math.max(1, words.length)));
+            int offset = 0;
+            while (offset < word.length()) {
+                int codePoint = word.codePointAt(offset);
+                String glyph = new String(Character.toChars(codePoint));
+                int glyphWidth = font.width(glyph);
+                float localAge = progress - revealAt;
+                float popDuration = Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
+                float pop = Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
+                if (pop > 0.0f) {
+                    float eased = 1.0f - (float) Math.pow(1.0f - pop, 3.0);
+                    float back = (float) (0.42 + 0.58 * easeOutBack(pop));
+                    float glyphAlpha = alpha * eased;
+                    float fall = 0.0f;
+                    if (exitAgeMs >= 0L
+                            && lyrics.world3dExitMode == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
+                        float stagger = totalGlyphs <= 1 ? 0.0f
+                                : Math.min(20.0f, 175.0f / (totalGlyphs - 1));
+                        float fallProgress = Math.max(0.0f, Math.min(1.0f,
+                                (exitAgeMs - glyphIndex * stagger) / 210.0f));
+                        if (fallProgress >= 1.0f) {
+                            cursor += glyphWidth;
+                            glyphIndex++;
+                            offset += Character.charCount(codePoint);
+                            continue;
+                        }
+                        glyphAlpha *= 1.0f - fallProgress * fallProgress * fallProgress;
+                        fall = 1.15f * glyphHeight * fallProgress * fallProgress;
+                        back *= 1.0f - 0.12f * fallProgress;
+                    }
+                    if (glyphAlpha >= 4.0f) {
+                        pose.pushPose();
+                        pose.translate(cursor, fall, 0.0f);
+                        float glyphScale = emScale * back;
+                        pose.scale(glyphScale, glyphScale, glyphScale);
+                        int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
+                        font.drawInBatch(glyph, 0.0f, 0.0f, glyphColor, true,
+                                pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
+                        pose.popPose();
+                    }
+                }
+                cursor += glyphWidth;
+                glyphIndex++;
+                offset += Character.charCount(codePoint);
+            }
+            if (wordIndex + 1 < words.length) cursor += font.width(" ");
+        }
         pose.popPose();
     }
 
@@ -160,6 +229,13 @@ public final class WorldSpaceLyricsRenderer {
             placements.remove(oldest);
         }
         return created;
+    }
+
+    private static float easeOutBack(float value) {
+        float c1 = 1.70158f;
+        float c3 = c1 + 1.0f;
+        float x = value - 1.0f;
+        return 1.0f + c3 * x * x * x + c1 * x * x;
     }
 
     private static double unitHash(long value) {
