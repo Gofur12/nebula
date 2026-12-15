@@ -7,6 +7,8 @@ import java.util.List;
 public enum NebulaFont {
     INTER("inter", "Inter", Category.MODERN),
     RIGHTEOUS("righteous", "Righteous", Category.MODERN),
+    BEBAS("bebas", "Bebas", Category.MODERN),
+    COMFORTAA("comfortaa", "Comfortaa", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
