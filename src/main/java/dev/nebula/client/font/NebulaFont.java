@@ -27,6 +27,8 @@ public enum NebulaFont {
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
     OUTFIT("outfit", "Outfit", Category.MODERN),
+    OUTFIT_BOLD("outfit_bold", "Outfit Bold", Category.MODERN),
+    PACIFICO("pacifico", "Pacifico", Category.MODERN),
     PLUS_JAKARTA("plusjakartasans", "Plus Jakarta Sans", Category.MODERN),
     MANROPE("manrope", "Manrope", Category.MODERN),
     URBANIST("urbanist", "Urbanist", Category.MODERN),
