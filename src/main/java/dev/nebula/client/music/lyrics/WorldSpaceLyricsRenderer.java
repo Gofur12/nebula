@@ -65,8 +65,15 @@ public final class WorldSpaceLyricsRenderer {
         if (lineIndex > 0) {
             long previousEnd = snapshot.lineEnd(lineIndex - 1);
             long exitAge = progress - previousEnd;
-            if (exitAge >= 0L && exitAge <= 300L) {
-                float fade = 1.0f - (exitAge / 300.0f);
+            NowPlaying.Line previous = snapshot.lines.get(lineIndex - 1);
+            int glyphCount = Math.max(1, previous.text().codePointCount(0, previous.text().length()));
+            boolean cascade = lyrics.world3dExitMode
+                    == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL;
+            long exitDuration = cascade
+                    ? 210L + Math.min(175L, Math.max(0, glyphCount - 1) * 20L)
+                    : 300L;
+            if (exitAge >= 0L && exitAge <= exitDuration) {
+                float fade = cascade ? 1.0f : 1.0f - (exitAge / (float) exitDuration);
                 float verticalOffset = lyrics.world3dLayout
                         == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE ? 0.0f : 0.62f;
                 drawLine(context, mc, lyrics, snapshot, lineIndex - 1, progress,
