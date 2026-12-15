@@ -23,7 +23,7 @@ import org.joml.Quaternionf;
 public final class WorldSpaceLyricsRenderer {
     private static boolean initialized;
     private static String cachedTrackId;
-    private static final Map<Integer, Placement> placements = new LinkedHashMap<>();
+    private static final Map<Long, Placement> placements = new LinkedHashMap<>();
 
     private record Placement(double x, double y, double z, float fixedYaw) {}
 
@@ -194,10 +194,14 @@ public final class WorldSpaceLyricsRenderer {
 
     private static Placement placement(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics,
                                        NowPlaying snapshot, int lineIndex) {
-        Placement cached = placements.get(lineIndex);
+        NowPlaying.Line line = snapshot.lines.get(lineIndex);
+        // A line index is reused after seeks and across lyric refreshes. Its
+        // timestamp is the stable identity within the current track snapshot.
+        long lineKey = line.timeMs();
+        Placement cached = placements.get(lineKey);
         if (cached != null) return cached;
 
-        long seed = ((long) lineIndex * 7919L)
+        long seed = (lineKey * 7919L)
                 + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
         double distance = 3.5 + unitHash(seed * 31L + 7L) * 1.5;
         distance *= Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance));
@@ -230,9 +234,9 @@ public final class WorldSpaceLyricsRenderer {
 
         float fixedYaw = (float) Math.atan2(player.x - x, player.z - z);
         Placement created = new Placement(x, y, z, fixedYaw);
-        placements.put(lineIndex, created);
+        placements.put(lineKey, created);
         while (placements.size() > 2) {
-            Integer oldest = placements.keySet().iterator().next();
+            Long oldest = placements.keySet().iterator().next();
             placements.remove(oldest);
         }
         return created;
