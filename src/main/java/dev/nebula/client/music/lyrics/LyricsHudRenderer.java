@@ -126,9 +126,12 @@ public final class LyricsHudRenderer {
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, textWidth(font, fallback));
         int x = Math.max(0, (width - textWidth) / 2);
-        int baseColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customMain : WHITE;
-        int accentColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customA : VIOLET;
-        int glowColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customB : 0xFF9A5CFF;
+        Dev.lyricszymu.render.Themes.Theme palette = Dev.lyricszymu.render.Themes.byId(
+                lyricConfig == null ? "lavender" : lyricConfig.theme);
+        int baseColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customMain : palette.main();
+        int accentColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customA : palette.a();
+        int glowColor = lyricConfig != null && lyricConfig.customTheme ? lyricConfig.customB : palette.b();
+        if (lyricConfig != null && lyricConfig.singleColor != 0) baseColor = lyricConfig.singleColor;
         int base = withAlpha(baseColor, (int) (opacity * 255));
         int accent = withAlpha(accentColor, (int) (opacity * 255));
         int background = withAlpha(0xFF100B20, (int) (opacity * 190));
