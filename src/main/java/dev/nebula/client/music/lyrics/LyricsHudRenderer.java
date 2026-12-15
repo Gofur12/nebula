@@ -302,6 +302,17 @@ public final class LyricsHudRenderer {
                     ? Math.round((float) Math.sin(i * 0.62f) * 3.0f) : 0);
             float wordScale = lyricConfig != null && lyricConfig.varySizes && i != activeWord
                     ? 0.94f + 0.10f * (float) Math.sin(i * 1.17f + beatPulse * 2.0f) : 1.0f;
+            // The source Kinetic renderer gives each newly active word a short
+            // back-eased pop instead of switching its highlight at full size.
+            if (style == LyricsStyleSettings.Style.KINETIC && i == activeWord
+                    && lyricConfig != null
+                    && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.WORD) {
+                float pop = Math.max(0.0f, Math.min(1.0f, fraction * 2.8f));
+                float easedPop = 1.0f + 0.12f * (float) Math.sin(pop * Math.PI)
+                        * (1.0f - pop);
+                wordScale *= easedPop;
+                wordY -= Math.round((1.0f - pop) * 2.0f);
+            }
             if (wordScale != 1.0f) {
                 g.pose().pushMatrix();
                 g.pose().translate(cursor, wordY);

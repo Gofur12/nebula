@@ -77,7 +77,9 @@ public final class WorldSpaceLyricsRenderer {
         // 280 ms after its own end, then applies the selected exit animation.
         long nextStart = lineIndex + 1 < snapshot.lines.size()
                 ? snapshot.lines.get(lineIndex + 1).timeMs() : Long.MAX_VALUE;
-        long naturalExitAt = snapshot.lineEnd(lineIndex) + 280L;
+        long naturalExitAt = snapshot.lineEnd(lineIndex)
+                + (lyrics.world3dExitMode
+                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L);
         long currentExitAt = nextStart <= progress ? nextStart
                 : (progress > naturalExitAt ? naturalExitAt : -1L);
         if (currentExitAt < 0L) {
@@ -138,8 +140,10 @@ public final class WorldSpaceLyricsRenderer {
             float exitDuration = Math.max(1.0f, 300.0f / Math.max(0.3f, lyrics.animSpeed));
             float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / exitDuration));
             float eased = exitProgress * exitProgress * (3.0f - 2.0f * exitProgress);
+            float easeOut = 1.0f - (float) Math.pow(1.0f - exitProgress, 3.0);
             alphaMultiplier *= 1.0f - eased;
-            heightOffset += 0.055f * (1.0f - (float) Math.pow(1.0f - exitProgress, 3.0));
+            heightOffset += 0.22f * scale * easeOut;
+            scale *= 1.0f - 0.14f * exitProgress * exitProgress;
         }
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
         Placement placement = placement(mc, lyrics, snapshot, lineIndex);
