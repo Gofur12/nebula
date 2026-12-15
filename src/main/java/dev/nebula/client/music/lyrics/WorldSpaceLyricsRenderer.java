@@ -11,8 +11,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 /**
- * Camera-facing, world-space lyrics pass for the WORLD_3D preset.
- * It reads the same immutable NowPlaying snapshot as the HUD and never owns playback state.
+ * Nebula-owned world-space lyrics pass for WORLD_3D.
+ * Uses the shared immutable playback snapshot; it never owns playback state.
  */
 public final class WorldSpaceLyricsRenderer {
     private static boolean initialized;
@@ -30,34 +30,52 @@ public final class WorldSpaceLyricsRenderer {
         if (mc.player == null || mc.level == null) return;
 
         NebulaConfig config = NebulaConfig.get();
-        if (config.lyricsZymu == null || !config.lyricsZymu.enabled
-                || !config.lyricsZymu.lyricsShown()
+        var lyrics = config.lyricsZymu;
+        if (lyrics == null || !lyrics.enabled || !lyrics.lyricsShown()
                 || LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle)
                 != LyricsStyleSettings.Style.WORLD_3D) return;
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) return;
 
-        long progress = snapshot.progressNow(config.lyricsZymu.lyricOffsetMs);
+        long progress = snapshot.progressNow(lyrics.lyricOffsetMs);
         int lineIndex = snapshot.lineIndex(progress);
         if (lineIndex < 0 || lineIndex >= snapshot.lines.size()) return;
 
         String text = snapshot.lines.get(lineIndex).text().trim();
-        if (config.lyricsZymu.allCaps) text = text.toUpperCase(java.util.Locale.ROOT);
+        if (lyrics.allCaps) text = text.toUpperCase(java.util.Locale.ROOT);
         if (text.isEmpty()) return;
 
         Font font = mc.font;
-        float scale = Math.max(0.5f, Math.min(2.0f, config.lyricsZymu.lyricsScale));
-        float heightOffset = Math.max(-1.0f, Math.min(3.0f, config.lyricsZymu.floatHeight));
+        float scale = Math.max(0.5f, Math.min(2.0f, lyrics.lyricsScale));
+        float heightOffset = Math.max(-1.0f, Math.min(3.0f, lyrics.floatHeight));
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
         Vec3 playerPosition = mc.player.position();
+
+        // Match the source renderer's spatial placement: lyrics sit a few blocks
+        // ahead of the player, rather than being pinned directly above their head.
+        long placementSeed = ((long) lineIndex * 7919L) + (snapshot.trackId == null
+                ? 0L : snapshot.trackId.hashCode() * 104729L);
+        double distanceJitter = unitHash(placementSeed * 31L + 7L);
+        double lateralJitter = unitHash(placementSeed * 31L + 29L);
+        double distance = 3.5 + distanceJitter * 1.5;
+        distance *= Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance));
+        distance = Math.max(3.5, Math.min(5.0, distance));
+        float yaw = (float) Math.toRadians(mc.player.getYRot());
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        double lateral = lyrics.randomPosition ? (lateralJitter - 0.5) * 0.55 : 0.0;
+        double worldX = playerPosition.x + forwardX * distance + Math.cos(yaw) * lateral;
+        double worldZ = playerPosition.z + forwardZ * distance + Math.sin(yaw) * lateral;
+        double worldY = playerPosition.y + mc.player.getBbHeight() * 0.5
+                + 0.95 + (lyrics.randomPosition ? unitHash(placementSeed * 31L + 13L) * 0.6 : 0.3)
+                + heightOffset;
 
         var pose = context.matrices();
         pose.pushPose();
         pose.translate(-cameraPosition.x, -cameraPosition.y, -cameraPosition.z);
-        pose.translate(playerPosition.x, playerPosition.y + mc.player.getBbHeight() + 0.35 + heightOffset,
-                playerPosition.z);
-        if (config.lyricsZymu.world3dFollowCamera) {
+        pose.translate(worldX, worldY, worldZ);
+        if (lyrics.world3dFollowCamera) {
             pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
         } else {
             pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-mc.player.getYRot())));
@@ -65,15 +83,25 @@ public final class WorldSpaceLyricsRenderer {
         float worldScale = 0.025f * scale;
         pose.scale(-worldScale, -worldScale, worldScale);
 
-        int color = resolveColor(config.lyricsZymu);
-        int alpha = Math.max(0, Math.min(255, Math.round(config.lyricsZymu.textOpacity * 255.0f)));
+        int color = resolveColor(lyrics);
+        int alpha = Math.max(0, Math.min(255, Math.round(lyrics.textOpacity * 255.0f)));
         color = (alpha << 24) | (color & 0x00FFFFFF);
-        int background = config.lyricsZymu.showUnderground ? 0 : 0x66080012;
-        Font.DisplayMode displayMode = config.lyricsZymu.showUnderground
+        int background = lyrics.showUnderground ? 0 : 0x66080012;
+        Font.DisplayMode displayMode = lyrics.showUnderground
                 ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL;
         font.drawInBatch(text, -font.width(text) / 2.0f, 0.0f, color, true,
                 pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
         pose.popPose();
+    }
+
+    private static double unitHash(long value) {
+        long mixed = value;
+        mixed ^= mixed >>> 33;
+        mixed *= 0xff51afd7ed558ccdL;
+        mixed ^= mixed >>> 33;
+        mixed *= 0xc4ceb9fe1a85ec53L;
+        mixed ^= mixed >>> 33;
+        return (mixed & 0x1fffffffffffffL) / (double) 0x20000000000000L;
     }
 
     private static int resolveColor(Dev.lyricszymu.config.LZConfig config) {
@@ -85,10 +113,7 @@ public final class WorldSpaceLyricsRenderer {
                 : config.world3dNeonColor;
         return switch (mode) {
             case THEME_SYNC -> config.customTheme ? config.customMain : 0xFFBE83FF;
-            case RAINBOW -> {
-                float hue = (System.currentTimeMillis() % 6000L) / 6000.0f;
-                yield rainbowColor(hue);
-            }
+            case RAINBOW -> rainbowColor((System.currentTimeMillis() % 6000L) / 6000.0f);
             case NEON_BLINK -> (System.currentTimeMillis() / 350L & 1L) == 0L
                     ? neon.argb : 0xFFBE83FF;
             case NEON_PULSE -> {
@@ -101,6 +126,7 @@ public final class WorldSpaceLyricsRenderer {
             }
         };
     }
+
     private static int rainbowColor(float hue) {
         float h = (hue - (float) Math.floor(hue)) * 6.0f;
         float c = 0.72f;
@@ -118,5 +144,4 @@ public final class WorldSpaceLyricsRenderer {
         int blue = Math.round((b + m) * 255.0f);
         return 0xFF000000 | red << 16 | green << 8 | blue;
     }
-
 }
