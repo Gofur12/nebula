@@ -155,11 +155,24 @@ public final class WorldSpaceLyricsRenderer {
         pose.pushPose();
         pose.translate(-cameraPosition.x, -cameraPosition.y, -cameraPosition.z);
         pose.translate(worldX, worldY, worldZ);
+        Vec3 toCamera = cameraPosition.subtract(worldX, worldY, worldZ);
+        double horizontalDistance = Math.sqrt(toCamera.x * toCamera.x + toCamera.z * toCamera.z);
+        float billboardYaw;
+        float billboardPitch;
         if (lyrics.world3dFollowCamera) {
-            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+            billboardYaw = horizontalDistance < 1.0E-4
+                    ? placement.fixedYaw() : (float) Math.atan2(toCamera.x, toCamera.z);
+            billboardPitch = horizontalDistance < 1.0E-4
+                    ? 0.0f : (float) Math.atan2(-toCamera.y, horizontalDistance);
+            billboardPitch = Math.max(-0.85f, Math.min(0.85f, billboardPitch));
         } else {
-            pose.mulPose(new Quaternionf().rotateY(placement.fixedYaw()));
+            double facing = Math.sin(placement.fixedYaw()) * toCamera.x
+                    + Math.cos(placement.fixedYaw()) * toCamera.z;
+            billboardYaw = facing < 0.0
+                    ? placement.fixedYaw() + (float) Math.PI : placement.fixedYaw();
+            billboardPitch = 0.0f;
         }
+        pose.mulPose(new Quaternionf().rotationYXZ(billboardYaw, billboardPitch, 0.0f));
         float worldScale = 0.025f * scale * (verticalOffset == 0.0f ? 1.0f : 0.72f);
         pose.scale(-worldScale, -worldScale, worldScale);
 
@@ -336,8 +349,9 @@ public final class WorldSpaceLyricsRenderer {
         double z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
         // LyricsZymu anchors world lyrics 1.85 blocks above the player's
         // eye position (not 1.85 blocks above the feet).
-        double y = mc.player.getEyeY() + 1.85
-                + (lyrics.randomPosition ? unitHash(seed * 31L + 13L) * 0.6 : 0.3);
+        // Source placement is feet-relative (eyeY - standing eye height),
+        // then raised by 1.85 blocks with a deterministic 0..0.6 variation.
+        double y = player.y + 1.85 + unitHash(seed * 31L + 13L) * 0.6;
 
         // Match LyricsZymu's spawn-time clearance check. Raycasting once per line
         // avoids a per-frame world query and keeps the line's anchor stable.
