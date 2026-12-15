@@ -115,6 +115,15 @@ public record LyricsStyleSettings(
         CENTER_RIGHT,
         BOTTOM_LEFT,
         BOTTOM_CENTER,
-        BOTTOM_RIGHT
+        BOTTOM_RIGHT;
+
+        public static Position fromName(String name) {
+            if (name == null || name.isBlank()) return BOTTOM_CENTER;
+            try {
+                return valueOf(name.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                return BOTTOM_CENTER;
+            }
+        }
     }
 }

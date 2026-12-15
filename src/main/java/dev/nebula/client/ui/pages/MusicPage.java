@@ -159,7 +159,7 @@ public final class MusicPage {
 
         cy = ui.section("Position & appearance", x, cy + 3, w);
         var positions = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.values();
-        var selectedPosition = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.valueOf(ui.cfg.lyricsPosition);
+        var selectedPosition = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.fromName(ui.cfg.lyricsPosition);
         int positionIndex = selectedPosition.ordinal();
         if (ui.button("music:lyrics:position:previous", x, cy, half, 23, "‹ Position", false)) {
             ui.cfg.lyricsPosition = positions[Math.floorMod(positionIndex - 1, positions.length)].name();
