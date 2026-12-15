@@ -485,7 +485,7 @@ public final class NebulaConfig {
         if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();
         if (lyricsZymu.source == null || lyricsZymu.source == LZConfig.Source.ANY || lyricsZymu.source == LZConfig.Source.SOUNDCLOUD) lyricsZymu.source = LZConfig.Source.SPOTIFY;
         if (lyricsZymu.uiTheme == null) lyricsZymu.uiTheme = Dev.lyricszymu.gui.theme.UiTheme.OBSIDIAN_GOLD;
-        if (lyricsZymu.lyricsStyle == null || lyricsZymu.lyricsStyle == LZConfig.LyricsStyle.SCREEN || lyricsZymu.lyricsStyle == LZConfig.LyricsStyle.WALL) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
+        if (lyricsZymu.lyricsStyle == null) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
         if (lyricsZymu.world3dLayout == null) lyricsZymu.world3dLayout = LZConfig.WorldLyricLayout.STACKED;
         if (lyricsZymu.world3dColorMode == null) lyricsZymu.world3dColorMode = LZConfig.WorldLyricColorMode.THEME_SYNC;
         if (lyricsZymu.world3dNeonColor == null) lyricsZymu.world3dNeonColor = LZConfig.WorldLyricNeonColor.CYAN;

@@ -143,8 +143,7 @@ public final class ConfigManager {
         if (value.topBarShape == null) value.topBarShape = LZConfig.TopBarShape.ISLAND;
         if (value.topBarStyle == null) value.topBarStyle = LZConfig.TopBarStyle.KARAOKE;
         if (value.textStyle == null) value.textStyle = LZConfig.TextStyle.NEON;
-        if (value.lyricsStyle == null || value.lyricsStyle == LZConfig.LyricsStyle.SCREEN
-                || value.lyricsStyle == LZConfig.LyricsStyle.WALL) value.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
+        if (value.lyricsStyle == null) value.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
         if (value.songOffsets == null) value.songOffsets = new LinkedHashMap<>();
         if (value.profiles == null) value.profiles = new LinkedHashMap<>();
         value.keysScale = Math.max(0.25F, Math.min(3.0F, value.keysScale));

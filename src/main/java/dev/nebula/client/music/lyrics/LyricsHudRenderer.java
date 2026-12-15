@@ -93,10 +93,12 @@ public final class LyricsHudRenderer {
             // Source word timings can describe a line wider than the viewport. Clip the
             // complete styled line instead of letting its trailing words overlap other HUDs.
             graphics.enableScissor(0, lineY - 5, contentWidth, lineY + font.lineHeight + 7);
+            long lineAgeMs = Math.max(0L, progress - active.timeMs());
+            long lineRemainingMs = Math.max(0L, snapshot.lineEnd(activeIndex) - progress);
             renderStyle(graphics, font, style, words, activeText, active,
                     snapshot.wordPosition(activeIndex, progress), contentWidth, lineY,
                     opacity, config.lyricsGlow, config.lyricsAnimated, config.lyricsExtraEffects,
-                    snapshot.beatPulse(progress));
+                    snapshot.beatPulse(progress), lineAgeMs, lineRemainingMs);
             graphics.disableScissor();
         }
 
@@ -106,9 +108,22 @@ public final class LyricsHudRenderer {
     private static void renderStyle(GuiGraphics g, Font font, LyricsStyleSettings.Style style,
                                     String[] words, String fallback, NowPlaying.Line line,
                                     float wordPosition, int width, int y, float opacity,
-                                    int glow, boolean animated, boolean effects, float beatPulse) {
+                                    int glow, boolean animated, boolean effects, float beatPulse,
+                                    long lineAgeMs, long lineRemainingMs) {
         var lyricConfig = NebulaConfig.get().lyricsZymu;
         if (lyricConfig != null) opacity *= Math.max(0.0f, Math.min(1.0f, lyricConfig.textOpacity));
+        long now = System.currentTimeMillis();
+        float speed = Math.max(0.3f, Math.min(3.0f, lyricConfig == null ? 1.0f : lyricConfig.animSpeed));
+        float enter = Math.max(0.0f, Math.min(1.0f, lineAgeMs / (360.0f / speed)));
+        float leave = Math.max(0.0f, Math.min(1.0f, lineRemainingMs / (300.0f / speed)));
+        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.FADE) opacity *= enter;
+        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FADE) opacity *= leave;
+        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FLOAT_UP)
+            y -= Math.round((1.0f - leave) * 8.0f);
+        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.DRIFT)
+            y += Math.round((1.0f - leave) * 5.0f);
+        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.RISE)
+            y += Math.round((1.0f - enter) * 10.0f);
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, font.width(fallback));
@@ -119,6 +134,18 @@ public final class LyricsHudRenderer {
         int base = withAlpha(baseColor, (int) (opacity * 255));
         int accent = withAlpha(accentColor, (int) (opacity * 255));
         int background = withAlpha(0xFF100B20, (int) (opacity * 190));
+        Dev.lyricszymu.config.LZConfig.KineticColorMode colorMode = lyricConfig == null
+                || lyricConfig.kineticColorMode == null
+                ? Dev.lyricszymu.config.LZConfig.KineticColorMode.PASTEL : lyricConfig.kineticColorMode;
+        if (colorMode == Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
+            int left = Math.max(0, x - 12);
+            int top = Math.max(0, y - 6);
+            g.fill(left, top, Math.min(width, x + textWidth + 12), y + font.lineHeight + 7,
+                    withAlpha(0xFF071711, (int) (opacity * 225)));
+            g.renderOutline(left, top, Math.min(width - left, textWidth + 24), font.lineHeight + 13,
+                    withAlpha(0xFF38D98B, (int) (opacity * 190)));
+            drawText(g, font, "> ", Math.max(0, x - 8), y, withAlpha(0xFF43E59A, (int)(opacity*230)), false);
+        }
 
         if (style == LyricsStyleSettings.Style.TYPEWRITER) {
             int revealWords = Math.max(0, activeWord);
@@ -241,6 +268,8 @@ public final class LyricsHudRenderer {
         }
         boolean glowAllowed = lyricConfig == null || (lyricConfig.glow
                 && lyricConfig.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.NEON);
+        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.NEON)
+            glowAllowed = true;
         if (lyricConfig != null && lyricConfig.beatGlow) glowAllowed &= beatPulse > 0.12f;
         if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
             int glowAlpha = (int) (Math.min(100, glow) * opacity * 1.2f * (lyricConfig != null && lyricConfig.beatGlow ? Math.max(0.2f, beatPulse) : 1f));
@@ -259,9 +288,13 @@ public final class LyricsHudRenderer {
             int wordWidth = font.width(word);
             float blend = words.length <= 1 ? 0f : i / (float) (words.length - 1);
             int gradientColor = lyricConfig != null && lyricConfig.twoColor
-                    ? withAlpha(lerpRgb(baseColor, accentColor, blend * lyricConfig.twoColorStrength), (int) (opacity * 220))
-                    : withAlpha(WHITE, (int) (opacity * 220));
-            int color = i < activeWord ? (lyricConfig != null && lyricConfig.twoColor ? gradientColor : accent) : gradientColor;
+                    ? lerpRgb(baseColor, accentColor, blend * lyricConfig.twoColorStrength)
+                    : WHITE;
+            int color = resolveKineticWordColor(colorMode, i, words.length, now, gradientColor,
+                    accentColor, lyricConfig == null ? 0xFF39D98A : lyricConfig.kineticNeonColor.argb,
+                    opacity);
+            if (i < activeWord && colorMode == Dev.lyricszymu.config.LZConfig.KineticColorMode.PASTEL)
+                color = withAlpha(lerpRgb(baseColor, accentColor, blend * Math.max(0.0f, lyricConfig == null ? 0.6f : lyricConfig.twoColorStrength)), (int)(opacity * 230));
             int wordY = y + (lyricConfig != null && lyricConfig.arcLayout
                     ? Math.round((float) Math.sin(i * 0.62f) * 3.0f) : 0);
             float wordScale = lyricConfig != null && lyricConfig.varySizes && i != activeWord
@@ -282,6 +315,15 @@ public final class LyricsHudRenderer {
                 g.disableScissor();
             }
             cursor += wordWidth + font.width(" ");
+        }
+        if (effects && lyricConfig != null && lyricConfig.kineticColorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
+            long sparklePhase = now / 190L;
+            for (int i = 0; i < 3; i++) {
+                int sx = x - 5 + Math.floorMod((int)(sparklePhase * 3L + i * 19L), Math.max(1, textWidth + 10));
+                int sy = y - 4 + (i % 2 == 0 ? 0 : font.lineHeight + 2);
+                int sparkle = withAlpha(i == 1 ? accentColor : glowColor, (int)(opacity * 165));
+                g.fill(sx, sy, sx + 2, sy + 2, sparkle);
+            }
         }
     }
 
@@ -343,6 +385,44 @@ public final class LyricsHudRenderer {
         int g = Math.round(((from >> 8) & 255) + (((to >> 8) & 255) - ((from >> 8) & 255)) * t);
         int b = Math.round((from & 255) + ((to & 255) - (from & 255)) * t);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private static int resolveKineticWordColor(Dev.lyricszymu.config.LZConfig.KineticColorMode mode,
+                                                  int index, int count, long now, int pastel,
+                                                  int accent, int neon, float opacity) {
+        float alpha = Math.max(0.0f, Math.min(1.0f, opacity));
+        return switch (mode) {
+            case RAINBOW -> withAlpha(rainbowColor((now / 28.0f + index * 34.0f) % 360.0f), (int)(alpha * 245));
+            case NEON_BLINK -> {
+                long phase = (now / 100L + index * 3L) % 24L;
+                float blink = phase == 20L ? 0.22f : phase == 21L ? 0.45f : 1.0f;
+                yield withAlpha(lerpRgb(neon, WHITE, 0.28f * blink), (int)(alpha * (100 + 145 * blink)));
+            }
+            case NEON_PULSE -> {
+                float pulse = 0.58f + 0.42f * (float)Math.sin(now / 170.0 + index * 0.42);
+                yield withAlpha(lerpRgb(neon, WHITE, 0.34f * pulse), (int)(alpha * (120 + 135 * pulse)));
+            }
+            case TERMINAL -> withAlpha(index == count - 1 ? 0xFFB5FFD8 : 0xFF45D98C, (int)(alpha * 240));
+            case PASTEL -> withAlpha(pastel, (int)(alpha * 230));
+        };
+    }
+
+    private static int rainbowColor(float hueDegrees) {
+        float hue = (hueDegrees % 360.0f) / 60.0f;
+        int sector = (int)Math.floor(hue);
+        float fraction = hue - sector;
+        float q = 1.0f - fraction;
+        float t = fraction;
+        float r, g, b;
+        switch (sector) {
+            case 0 -> { r = 1.0f; g = t; b = 0.0f; }
+            case 1 -> { r = q; g = 1.0f; b = 0.0f; }
+            case 2 -> { r = 0.0f; g = 1.0f; b = t; }
+            case 3 -> { r = 0.0f; g = q; b = 1.0f; }
+            case 4 -> { r = t; g = 0.0f; b = 1.0f; }
+            default -> { r = 1.0f; g = 0.0f; b = q; }
+        }
+        return 0xFF000000 | (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
     }
 
     private static int withAlpha(int color, int alpha) {
