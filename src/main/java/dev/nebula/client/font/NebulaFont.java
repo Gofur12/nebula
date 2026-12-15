@@ -13,6 +13,8 @@ public enum NebulaFont {
     DAMION("damion", "Damion", Category.MODERN),
     GRAND_HOTEL("grandhotel", "Grand Hotel", Category.MODERN),
     KAUSHAN("kaushan", "Kaushan Script", Category.MODERN),
+    CAVEAT_BRUSH("caveatbrush", "Caveat Brush", Category.MODERN),
+    FREDOKA("fredoka", "Fredoka", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
