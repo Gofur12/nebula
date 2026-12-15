@@ -154,8 +154,6 @@ public final class WorldSpaceLyricsRenderer {
             scale *= 1.0f - 0.14f * exitProgress * exitProgress;
         }
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
-        LyricsStyleSettings.Style style = LyricsStyleSettings.Style.fromSourceName(
-                NebulaConfig.get().lyricsStyle);
         Placement placement = placement(mc, lyrics, snapshot, lineIndex, style);
         double worldX = placement.x();
         double worldY = placement.y() + heightOffset + verticalOffset;
