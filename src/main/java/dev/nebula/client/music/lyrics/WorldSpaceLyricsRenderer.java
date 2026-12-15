@@ -86,8 +86,9 @@ public final class WorldSpaceLyricsRenderer {
         long nextStart = lineIndex + 1 < snapshot.lines.size()
                 ? snapshot.lines.get(lineIndex + 1).timeMs() : Long.MAX_VALUE;
         long naturalExitAt = snapshot.lineEnd(lineIndex)
-                + (lyrics.world3dExitMode
-                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L);
+                + (style == LyricsStyleSettings.Style.SKY ? 400L
+                : (lyrics.world3dExitMode
+                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L));
         long currentExitAt = nextStart <= progress ? nextStart
                 : (progress > naturalExitAt ? naturalExitAt : -1L);
         if (currentExitAt < 0L) {
@@ -121,6 +122,10 @@ public final class WorldSpaceLyricsRenderer {
     }
 
     private static long exitDurationMs(Dev.lyricszymu.config.LZConfig lyrics, String text) {
+        // AirLyrics (the source SKY renderer) holds outgoing sky lines for 520 ms.
+        // Its visible fade/slide is 480 ms; retain that source lifecycle here.
+        if (LyricsStyleSettings.Style.fromSourceName(NebulaConfig.get().lyricsStyle)
+                == LyricsStyleSettings.Style.SKY) return 480L;
         boolean cascade = lyrics.world3dExitMode
                 == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL;
         if (!cascade) return Math.round(300.0f / Math.max(0.3f, lyrics.animSpeed));
