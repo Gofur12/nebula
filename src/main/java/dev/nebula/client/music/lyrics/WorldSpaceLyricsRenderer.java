@@ -376,8 +376,7 @@ public final class WorldSpaceLyricsRenderer {
         // Keep Sky lyrics attached to the live view direction when camera-follow is enabled.
         if (sky && lyrics.skyFollow) {
             Vec3 look = mc.player.getViewVector(1.0F);
-            double distance = Float.isFinite(lyrics.skyDistance)
-                    ? Math.max(20.0, Math.min(300.0, lyrics.skyDistance)) : 150.0;
+            double distance = skyDistance(mc, lyrics);
             Vec3 eye = mc.player.getEyePosition();
             double x = eye.x + look.x * distance;
             double y = eye.y + look.y * distance;
@@ -393,8 +392,7 @@ public final class WorldSpaceLyricsRenderer {
         double forwardZ = Math.cos(yaw) * Math.cos(pitch);
         double distance;
         if (sky) {
-            distance = Float.isFinite(lyrics.skyDistance)
-                    ? Math.max(20.0, Math.min(300.0, lyrics.skyDistance)) : 150.0;
+            distance = skyDistance(mc, lyrics);
         } else if (floating) {
             distance = lyrics.randomPosition ? 6.5 + unitHash(seed * 31L + 7L) * 8.5 : 9.0;
         } else {
@@ -434,6 +432,15 @@ public final class WorldSpaceLyricsRenderer {
         placements.put(lineKey, created);
         while (placements.size() > 2) placements.remove(placements.keySet().iterator().next());
         return created;
+    }
+
+    private static double skyDistance(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics) {
+        double configured = Float.isFinite(lyrics.skyDistance)
+                ? Math.max(20.0, Math.min(300.0, lyrics.skyDistance)) : 150.0;
+        // Match LyricsZymu: keep Sky lyrics inside the active client render horizon.
+        int renderDistanceChunks = mc.options.renderDistance().get();
+        double renderHorizon = Math.max(20.0, renderDistanceChunks * 16.0 * 0.85);
+        return Math.min(configured, renderHorizon);
     }
 
     private static float easeOutBack(float value) {
