@@ -28,6 +28,12 @@ public final class LyricsHudRenderer {
         boolean active;
     }
 
+    static {
+        for (int i = 0; i < KINETIC_PARTICLES.length; i++) {
+            KINETIC_PARTICLES[i] = new KineticParticle();
+        }
+    }
+
     private LyricsHudRenderer() {}
 
     public static void render(GuiGraphics graphics) {
@@ -111,7 +117,7 @@ public final class LyricsHudRenderer {
             graphics.disableScissor();
         }
 
-        if (style == LyricsStyleSettings.Style.KINETIC && config.lyricsZymu.extraEffects) {
+        if (style == LyricsStyleSettings.Style.KINETIC && config.lyricsExtraEffects) {
             renderKineticParticles(graphics, contentWidth, blockHeight, opacity, snapshot.trackId);
         } else {
             clearKineticParticles();
