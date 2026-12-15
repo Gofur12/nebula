@@ -195,7 +195,6 @@ public final class MusicPage {
                 value -> lyricConfig.maxLines = value);
         cy = sliderRow(ui, x, cy, w, "Lyric offset (ms)", "music:lyrics:offset", lyricConfig.lyricOffsetMs, -5000, 5000,
                 value -> lyricConfig.lyricOffsetMs = value);
-        dev.nebula.client.config.NebulaConfig.save();
         cy = ui.paragraph("Lyrics presentation and source settings are saved in the shared Nebula configuration.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
         return cy;
@@ -205,7 +204,10 @@ public final class MusicPage {
                                  int value, int min, int max, java.util.function.IntConsumer setter) {
         ui.text(label + ": " + value, x + 3, y + 2, Ui.TEXT);
         int next = ui.slider(id, x + 3, y + 17, Math.max(30, w - 10), value, min, max);
-        if (next != value) setter.accept(next);
+        if (next != value) {
+            setter.accept(next);
+            dev.nebula.client.config.NebulaConfig.save();
+        }
         return y + 34;
     }
 
@@ -213,7 +215,10 @@ public final class MusicPage {
                                  boolean value, java.util.function.Consumer<Boolean> setter) {
         ui.text(label, x + 3, y + 3, Ui.TEXT);
         boolean next = ui.toggle(id, x + w - 29, y + 4, value);
-        if (next != value) setter.accept(next);
+        if (next != value) {
+            setter.accept(next);
+            dev.nebula.client.config.NebulaConfig.save();
+        }
         return y + 22;
     }
 
