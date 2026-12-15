@@ -140,9 +140,81 @@ public final class MusicPage {
             cy = ui.section("Karaoke", x, cy + 2, w);
             cy = renderKaraokeLine(ui, snapshot, line, progress, x + 2, cy, w - 8);
         }
-        cy = ui.paragraph("Snapshots are read-only. Provider objects and lyric fetching remain owned by the installed backend.",
+        cy = ui.section("Lyrics style", x, cy + 5, w);
+        var styles = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.values();
+        var selectedStyle = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.fromSourceName(ui.cfg.lyricsStyle);
+        int styleIndex = selectedStyle.ordinal();
+        int half = Math.max(28, (w - 6) / 2);
+        if (ui.button("music:lyrics:style:previous", x, cy, half, 23, "‹ Style", false)) {
+            ui.cfg.lyricsStyle = styles[Math.floorMod(styleIndex - 1, styles.length)].name();
+        }
+        if (ui.button("music:lyrics:style:next", x + half + 6, cy, half, 23, "Style ›", true)) {
+            ui.cfg.lyricsStyle = styles[(styleIndex + 1) % styles.length].name();
+        }
+        cy += 25;
+        ui.text("Selected: " + selectedStyle.sourceName(), x + 3, cy + 2, ui.accent());
+        cy += 17;
+
+        cy = ui.section("Position & appearance", x, cy + 3, w);
+        var positions = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.values();
+        var selectedPosition = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position.valueOf(ui.cfg.lyricsPosition);
+        int positionIndex = selectedPosition.ordinal();
+        if (ui.button("music:lyrics:position:previous", x, cy, half, 23, "‹ Position", false)) {
+            ui.cfg.lyricsPosition = positions[Math.floorMod(positionIndex - 1, positions.length)].name();
+        }
+        if (ui.button("music:lyrics:position:next", x + half + 6, cy, half, 23, "Position ›", false)) {
+            ui.cfg.lyricsPosition = positions[(positionIndex + 1) % positions.length].name();
+        }
+        cy += 25;
+        ui.text("Anchor: " + selectedPosition.name().replace('_', ' '), x + 3, cy + 2, Ui.DIM);
+        cy += 17;
+
+        cy = sliderRow(ui, x, cy, w, "Scale", "music:lyrics:scale", ui.cfg.lyricsScale, 50, 250,
+                value -> ui.cfg.lyricsScale = value);
+        cy = sliderRow(ui, x, cy, w, "Opacity", "music:lyrics:opacity", ui.cfg.lyricsOpacity, 0, 100,
+                value -> ui.cfg.lyricsOpacity = value);
+        cy = sliderRow(ui, x, cy, w, "Glow", "music:lyrics:glow", ui.cfg.lyricsGlow, 0, 100,
+                value -> ui.cfg.lyricsGlow = value);
+        cy = toggleRow(ui, x, cy, w, "Animated transitions", "music:lyrics:animated", ui.cfg.lyricsAnimated,
+                value -> ui.cfg.lyricsAnimated = value);
+        cy = toggleRow(ui, x, cy, w, "Extra visual effects", "music:lyrics:effects", ui.cfg.lyricsExtraEffects,
+                value -> ui.cfg.lyricsExtraEffects = value);
+
+        cy = ui.section("Text behavior", x, cy + 4, w);
+        cy = toggleRow(ui, x, cy, w, "All caps", "music:lyrics:all-caps", lyricConfig.allCaps,
+                value -> lyricConfig.allCaps = value);
+        cy = toggleRow(ui, x, cy, w, "Vary word sizes", "music:lyrics:vary-sizes", lyricConfig.varySizes,
+                value -> lyricConfig.varySizes = value);
+        cy = toggleRow(ui, x, cy, w, "Arc layout", "music:lyrics:arc-layout", lyricConfig.arcLayout,
+                value -> lyricConfig.arcLayout = value);
+        cy = toggleRow(ui, x, cy, w, "Neon glow", "music:lyrics:neon-glow", lyricConfig.glow,
+                value -> lyricConfig.glow = value);
+        cy = toggleRow(ui, x, cy, w, "Beat-reactive glow", "music:lyrics:beat-glow", lyricConfig.beatGlow,
+                value -> lyricConfig.beatGlow = value);
+        cy = sliderRow(ui, x, cy, w, "Visible lines", "music:lyrics:max-lines", lyricConfig.maxLines, 1, 8,
+                value -> lyricConfig.maxLines = value);
+        cy = sliderRow(ui, x, cy, w, "Lyric offset (ms)", "music:lyrics:offset", lyricConfig.lyricOffsetMs, -5000, 5000,
+                value -> lyricConfig.lyricOffsetMs = value);
+        dev.nebula.client.config.NebulaConfig.save();
+        cy = ui.paragraph("Lyrics presentation and source settings are saved in the shared Nebula configuration.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
-            return cy;
+        return cy;
+    }
+
+    private static int sliderRow(Ui ui, int x, int y, int w, String label, String id,
+                                 int value, int min, int max, java.util.function.IntConsumer setter) {
+        ui.text(label + ": " + value, x + 3, y + 2, Ui.TEXT);
+        int next = ui.slider(id, x + 3, y + 17, Math.max(30, w - 10), value, min, max);
+        if (next != value) setter.accept(next);
+        return y + 34;
+    }
+
+    private static int toggleRow(Ui ui, int x, int y, int w, String label, String id,
+                                 boolean value, java.util.function.Consumer<Boolean> setter) {
+        ui.text(label, x + 3, y + 3, Ui.TEXT);
+        boolean next = ui.toggle(id, x + w - 29, y + 4, value);
+        if (next != value) setter.accept(next);
+        return y + 22;
     }
 
     /**
