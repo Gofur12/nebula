@@ -209,7 +209,8 @@ public final class WorldSpaceLyricsRenderer {
         float[] wordX = new float[wordCount];
         float[] wordY = new float[wordCount];
         boolean singleLine = lyrics.world3dLayout
-                == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE;
+                == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE
+                || (style == LyricsStyleSettings.Style.SKY && lyrics.skyWords);
         float spaceWidth = Math.max(1.0f, font.width(FontManager.styled(" ", fontFamily)));
         float totalWidth = 0.0f;
         for (int w = 0; w < wordCount; w++) {
@@ -331,6 +332,30 @@ public final class WorldSpaceLyricsRenderer {
                 glyphCursor += glyphWidth * wordScales[wordIndex];
                 glyphIndex++;
                 offset += Character.charCount(codePoint);
+            }
+        }
+
+        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
+        // Their deterministic orbit avoids per-frame allocation of random particle state.
+        if ((style == LyricsStyleSettings.Style.FLOATING || style == LyricsStyleSettings.Style.AIR)
+                && lyrics.musicNotes) {
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < 4; i++) {
+                double phase = now / 620.0 + i * 1.57 + unitHash(line.timeMs() + i * 97L) * 2.0;
+                float noteX = (i - 1.5f) * glyphHeight * 1.45f;
+                float noteY = (float) Math.sin(phase) * glyphHeight * 0.9f
+                        + (float) Math.cos(phase * 0.7) * glyphHeight * 0.25f;
+                float noteAlpha = alpha * (0.28f + 0.22f
+                        * (float) ((Math.sin(phase) + 1.0) * 0.5));
+                if (noteAlpha < 5.0f) continue;
+                pose.pushPose();
+                pose.translate(noteX, noteY, 0.12f);
+                pose.scale(0.72f, 0.72f, 0.72f);
+                int noteColor = ((int) noteAlpha << 24) | (color & 0x00FFFFFF);
+                font.drawInBatch(FontManager.styled(i % 2 == 0 ? "♪" : "♫", fontFamily),
+                        0.0f, 0.0f, noteColor, true, pose.last().pose(),
+                        context.consumers(), displayMode, background, 0xF000F0);
+                pose.popPose();
             }
         }
         pose.popPose();
