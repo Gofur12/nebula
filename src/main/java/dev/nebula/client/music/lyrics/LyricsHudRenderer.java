@@ -29,7 +29,7 @@ public final class LyricsHudRenderer {
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (!snapshot.hasTrack() || snapshot.lines.isEmpty()) return;
 
-        long progress = snapshot.progressNow(0);
+        long progress = snapshot.progressNow(config.lyricsZymu.lyricOffsetMs);
         int activeIndex = snapshot.lineIndex(progress);
         if (activeIndex < 0 || activeIndex >= snapshot.lines.size()) return;
 
@@ -116,14 +116,16 @@ public final class LyricsHudRenderer {
         float speed = Math.max(0.3f, Math.min(3.0f, lyricConfig == null ? 1.0f : lyricConfig.animSpeed));
         float enter = Math.max(0.0f, Math.min(1.0f, lineAgeMs / (360.0f / speed)));
         float leave = Math.max(0.0f, Math.min(1.0f, lineRemainingMs / (300.0f / speed)));
-        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.FADE) opacity *= enter;
-        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FADE) opacity *= leave;
-        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FLOAT_UP)
-            y -= Math.round((1.0f - leave) * 8.0f);
-        if (lyricConfig != null && lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.DRIFT)
-            y += Math.round((1.0f - leave) * 5.0f);
-        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.RISE)
-            y += Math.round((1.0f - enter) * 10.0f);
+        if (style == LyricsStyleSettings.Style.KINETIC && lyricConfig != null) {
+            if (lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.FADE) opacity *= enter;
+            if (lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FADE) opacity *= leave;
+            if (lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.FLOAT_UP)
+                y -= Math.round((1.0f - leave) * 8.0f);
+            if (lyricConfig.exitAnim == Dev.lyricszymu.config.LZConfig.ExitAnim.DRIFT)
+                y += Math.round((1.0f - leave) * 5.0f);
+            if (lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.RISE)
+                y += Math.round((1.0f - enter) * 10.0f);
+        }
         int activeWord = wordPosition < 0.0f ? -1 : Math.min(words.length - 1, (int) wordPosition);
         float fraction = activeWord < 0 ? 0.0f : Math.max(0.0f, Math.min(1.0f, wordPosition - activeWord));
         int textWidth = Math.min(width, font.width(fallback));
@@ -134,8 +136,8 @@ public final class LyricsHudRenderer {
         int base = withAlpha(baseColor, (int) (opacity * 255));
         int accent = withAlpha(accentColor, (int) (opacity * 255));
         int background = withAlpha(0xFF100B20, (int) (opacity * 190));
-        Dev.lyricszymu.config.LZConfig.KineticColorMode colorMode = lyricConfig == null
-                || lyricConfig.kineticColorMode == null
+        Dev.lyricszymu.config.LZConfig.KineticColorMode colorMode = style != LyricsStyleSettings.Style.KINETIC
+                || lyricConfig == null || lyricConfig.kineticColorMode == null
                 ? Dev.lyricszymu.config.LZConfig.KineticColorMode.PASTEL : lyricConfig.kineticColorMode;
         if (colorMode == Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
             int left = Math.max(0, x - 12);
@@ -268,7 +270,8 @@ public final class LyricsHudRenderer {
         }
         boolean glowAllowed = lyricConfig == null || (lyricConfig.glow
                 && lyricConfig.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.NEON);
-        if (lyricConfig != null && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.NEON)
+        if (style == LyricsStyleSettings.Style.KINETIC && lyricConfig != null
+                && lyricConfig.enterAnim == Dev.lyricszymu.config.LZConfig.EnterAnim.NEON)
             glowAllowed = true;
         if (lyricConfig != null && lyricConfig.beatGlow) glowAllowed &= beatPulse > 0.12f;
         if (glowAllowed && glow > 0 && style != LyricsStyleSettings.Style.WORLD_3D && style != LyricsStyleSettings.Style.GLITCH) {
