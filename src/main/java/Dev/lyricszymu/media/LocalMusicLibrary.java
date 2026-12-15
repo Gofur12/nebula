@@ -1,6 +1,7 @@
 package Dev.lyricszymu.media;
 
 import net.fabricmc.loader.api.FabricLoader;
+import dev.nebula.client.music.MusicStableId;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -146,7 +147,7 @@ public final class LocalMusicLibrary {
             String album = parent == null || parent.getFileName() == null
                     ? "Local" : parent.getFileName().toString();
             result.add(new NativeAudioPlayer.NativeTrack(
-                    "loc-" + Integer.toHexString(absolute.hashCode()), "Musik HP",
+                    "loc-" + MusicStableId.sha256(absolute), "Musik HP",
                     title, artist, album, 0L, "", path, "", "", "", "", false));
         } catch (RuntimeException ignored) {}
     }

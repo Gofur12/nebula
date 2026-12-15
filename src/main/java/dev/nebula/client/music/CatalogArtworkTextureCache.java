@@ -10,6 +10,7 @@ import net.minecraft.resources.Identifier;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import dev.nebula.client.music.MusicStableId;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -134,7 +135,7 @@ public final class CatalogArtworkTextureCache {
 
         private Entry(String uri) {
             this.id = Identifier.fromNamespaceAndPath("nebulaclient",
-                    "music/catalog/" + Integer.toHexString(uri.hashCode()));
+                    "music/catalog/" + MusicStableId.sha256(uri));
         }
     }
 }
