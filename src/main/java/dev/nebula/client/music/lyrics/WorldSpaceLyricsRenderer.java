@@ -407,7 +407,9 @@ public final class WorldSpaceLyricsRenderer {
                 ? Dev.lyricszymu.config.LZConfig.WorldLyricNeonColor.CYAN
                 : config.world3dNeonColor;
         return switch (mode) {
-            case THEME_SYNC -> config.customTheme ? config.customMain : Dev.lyricszymu.render.Themes.byId(config.theme).main();
+            case THEME_SYNC -> config.singleColor != 0 ? config.singleColor
+                    : (config.customTheme ? config.customMain
+                    : Dev.lyricszymu.render.Themes.byId(config.theme).main());
             case RAINBOW -> rainbowColor((System.currentTimeMillis() % 6000L) / 6000.0f);
             case NEON_BLINK -> (System.currentTimeMillis() / 350L & 1L) == 0L
                     ? neon.argb : 0xFFBE83FF;

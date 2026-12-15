@@ -208,6 +208,50 @@ public final class MusicPage {
                 lyricConfig.singleColor != 0, value -> {
                     lyricConfig.singleColor = value ? Dev.lyricszymu.render.Themes.SINGLE[0] : 0;
                 });
+        if (lyricConfig.customTheme) {
+            int[] customColors = Dev.lyricszymu.render.Themes.SINGLE;
+            int colorButtonWidth = Math.max(34, Math.min(48, (w - 8) / 3));
+            int colorButtonX = x + w - colorButtonWidth * 2 - 6;
+            int mainIndex = colorIndex(customColors, lyricConfig.customMain);
+            int accentIndex = colorIndex(customColors, lyricConfig.customA);
+            int glowIndex = colorIndex(customColors, lyricConfig.customB);
+            ui.text("Custom main  #" + String.format(java.util.Locale.ROOT, "%06X", lyricConfig.customMain & 0xFFFFFF),
+                    x + 3, cy + 7, Ui.TEXT);
+            if (ui.button("music:lyrics:custom-main:previous", colorButtonX, cy + 5, colorButtonWidth, 22, "‹", false)) {
+                lyricConfig.customMain = customColors[Math.floorMod(mainIndex - 1, customColors.length)];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            if (ui.button("music:lyrics:custom-main:next", colorButtonX + colorButtonWidth + 6, cy + 5,
+                    colorButtonWidth, 22, "›", false)) {
+                lyricConfig.customMain = customColors[(mainIndex + 1) % customColors.length];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            cy += 31;
+            ui.text("Custom accent  #" + String.format(java.util.Locale.ROOT, "%06X", lyricConfig.customA & 0xFFFFFF),
+                    x + 3, cy + 7, Ui.TEXT);
+            if (ui.button("music:lyrics:custom-accent:previous", colorButtonX, cy + 5, colorButtonWidth, 22, "‹", false)) {
+                lyricConfig.customA = customColors[Math.floorMod(accentIndex - 1, customColors.length)];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            if (ui.button("music:lyrics:custom-accent:next", colorButtonX + colorButtonWidth + 6, cy + 5,
+                    colorButtonWidth, 22, "›", false)) {
+                lyricConfig.customA = customColors[(accentIndex + 1) % customColors.length];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            cy += 31;
+            ui.text("Custom glow  #" + String.format(java.util.Locale.ROOT, "%06X", lyricConfig.customB & 0xFFFFFF),
+                    x + 3, cy + 7, Ui.TEXT);
+            if (ui.button("music:lyrics:custom-glow:previous", colorButtonX, cy + 5, colorButtonWidth, 22, "‹", false)) {
+                lyricConfig.customB = customColors[Math.floorMod(glowIndex - 1, customColors.length)];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            if (ui.button("music:lyrics:custom-glow:next", colorButtonX + colorButtonWidth + 6, cy + 5,
+                    colorButtonWidth, 22, "›", false)) {
+                lyricConfig.customB = customColors[(glowIndex + 1) % customColors.length];
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            cy += 31;
+        }
 
         cy = ui.section("Lyrics font", x, cy + 4, w);
         var lyricFonts = dev.nebula.client.font.NebulaFont.values();
@@ -843,6 +887,13 @@ public final class MusicPage {
         cy = ui.paragraph("Playlists remain backed by the single shared collection manager.",
                 x + 2, cy + 4, w - 4, Ui.DIM);
         return cy;
+    }
+
+    private static int colorIndex(int[] colors, int selected) {
+        for (int i = 0; i < colors.length; i++) {
+            if (colors[i] == selected) return i;
+        }
+        return 0;
     }
 
     private static int hueFromRgb(int color) {
