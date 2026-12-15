@@ -54,8 +54,12 @@ public final class LyricsZymuFontParityTest {
     private static String read(String path) throws IOException {
         try (InputStream input = LyricsZymuFontParityTest.class.getResourceAsStream(path)) {
             if (input == null) throw new AssertionError("Missing migrated font resource: " + path);
-            if (path.endsWith(".ttf")) return "";
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            byte[] bytes = input.readAllBytes();
+            if (path.endsWith(".ttf")) {
+                if (bytes.length == 0) throw new AssertionError("Empty migrated font file: " + path);
+                return "";
+            }
+            return new String(bytes, StandardCharsets.UTF_8);
         }
     }
 
