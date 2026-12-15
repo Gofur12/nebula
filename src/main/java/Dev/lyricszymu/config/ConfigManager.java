@@ -186,9 +186,11 @@ public final class ConfigManager {
         if (version < 9) value.beatGlow = false;
         if (version < 11) value.twoColorStrength = value.twoColor ? 0.6F : 0.0F;
         if (version < 10) value.customHotbar = false;
-        value.viewLock = false;
-        if (version < 12) value.followView = false;
-        value.randomPosition = true;
+        // Preserve explicitly imported user choices. Older migrations used to
+        // overwrite these values unconditionally, silently resetting profiles.
+        if (!source.has("viewLock")) value.viewLock = false;
+        if (version < 12 && !source.has("followView")) value.followView = false;
+        if (!source.has("randomPosition")) value.randomPosition = true;
         if (version < 14) value.syncOffsetMs = 0;
         if (version < 15) value.font = "poppins";
         if (version < 16) { value.theme = "lavender"; value.customTheme = false; value.accentColor = 0; value.barColor = 0; }
