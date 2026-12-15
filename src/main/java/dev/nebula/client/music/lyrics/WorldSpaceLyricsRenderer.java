@@ -213,7 +213,9 @@ public final class WorldSpaceLyricsRenderer {
         Vec3 player = mc.player.position();
         double x = player.x + forwardX * distance + Math.cos(playerYaw) * lateral;
         double z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
-        double y = player.y + mc.player.getBbHeight() * 0.5 + 0.95
+        // LyricsZymu anchors world lyrics 1.85 blocks above the player's
+        // eye position (not 1.85 blocks above the feet).
+        double y = mc.player.getEyeY() + 1.85
                 + (lyrics.randomPosition ? unitHash(seed * 31L + 13L) * 0.6 : 0.3);
 
         // Match LyricsZymu's spawn-time clearance check. Raycasting once per line
