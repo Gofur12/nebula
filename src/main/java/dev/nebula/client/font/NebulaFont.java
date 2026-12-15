@@ -15,6 +15,8 @@ public enum NebulaFont {
     KAUSHAN("kaushan", "Kaushan Script", Category.MODERN),
     CAVEAT_BRUSH("caveatbrush", "Caveat Brush", Category.MODERN),
     FREDOKA("fredoka", "Fredoka", Category.MODERN),
+    LOBSTER("lobster", "Lobster", Category.MODERN),
+    LYRICSZYMUSCRIPT("lyricszymu_script", "LyricsZymu Script", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
     MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
