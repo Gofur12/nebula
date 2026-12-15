@@ -128,7 +128,7 @@ public final class LocalMusicLibrary {
         String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
         return !name.startsWith(".") && !name.contains(".trashed")
                 && (name.endsWith(".mp3") || name.endsWith(".m4a")
-                || name.endsWith(".aac") || name.endsWith(".ogg") || name.endsWith(".wav"));
+                || name.endsWith(".mp4") || name.endsWith(".aac") || name.endsWith(".ogg") || name.endsWith(".wav"));
     }
 
     private static void addTrack(List<NativeAudioPlayer.NativeTrack> result, Set<String> seen,
