@@ -548,6 +548,10 @@ public final class Ui {
         s[2] = Math.max(0, contentBottom - top + 6);
         popClip();
         float max = Math.max(0, s[2] - h);
+        // Re-clamp both the target and animated offset after measuring this frame's
+        // content. Music tabs can change height when catalogs load or settings expand.
+        s[1] = Math.max(0f, Math.min(max, s[1]));
+        s[0] = Math.max(0f, Math.min(max, s[0]));
         if (max > 0) {
             int tx = x + w - 4;
             int thumb = Math.max(18, (int) (h * h / s[2]));
