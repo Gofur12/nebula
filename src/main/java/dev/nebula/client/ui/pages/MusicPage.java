@@ -283,6 +283,8 @@ public final class MusicPage {
                 value -> lyricConfig.glow = value);
         cy = toggleRow(ui, x, cy, w, "Beat-reactive glow", "music:lyrics:beat-glow", lyricConfig.beatGlow,
                 value -> lyricConfig.beatGlow = value);
+        cy = toggleRow(ui, x, cy, w, "Text shadow", "music:lyrics:text-shadow", lyricConfig.textShadow > 0,
+                value -> lyricConfig.textShadow = value ? 1 : 0);
         cy = sliderRow(ui, x, cy, w, "Visible lines", "music:lyrics:max-lines", lyricConfig.maxLines, 1, 8,
                 value -> lyricConfig.maxLines = value);
         cy = sliderRow(ui, x, cy, w, "Lyric offset (ms)", "music:lyrics:offset", lyricConfig.lyricOffsetMs, -5000, 5000,
