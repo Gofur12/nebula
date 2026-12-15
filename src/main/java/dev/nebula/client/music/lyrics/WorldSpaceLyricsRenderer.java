@@ -47,7 +47,14 @@ public final class WorldSpaceLyricsRenderer {
                 != LyricsStyleSettings.Style.WORLD_3D) return;
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
-        if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) return;
+        if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) {
+            // A stopped or not-yet-loaded track ends the previous spatial
+            // lifecycle. Do not carry its cached anchors into a later resume.
+            cachedTrackId = null;
+            lastProgressMs = -1L;
+            placements.clear();
+            return;
+        }
 
         if (!java.util.Objects.equals(cachedTrackId, snapshot.trackId)) {
             cachedTrackId = snapshot.trackId;
