@@ -17,23 +17,6 @@ public final class LyricsHudRenderer {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int MUTED = 0xFFB9B4CA;
     private static final int VIOLET = 0xFFBE83FF;
-    private static final KineticParticle[] KINETIC_PARTICLES = new KineticParticle[24];
-    private static long kineticParticleTrack = Long.MIN_VALUE;
-    private static long kineticParticleEmitAt;
-    private static long kineticParticleFrameAt;
-
-    private static final class KineticParticle {
-        float x, y, vx, vy, age, life, size;
-        int color;
-        boolean active;
-    }
-
-    static {
-        for (int i = 0; i < KINETIC_PARTICLES.length; i++) {
-            KINETIC_PARTICLES[i] = new KineticParticle();
-        }
-    }
-
     private LyricsHudRenderer() {}
 
     public static void render(GuiGraphics graphics) {
@@ -117,79 +100,7 @@ public final class LyricsHudRenderer {
             graphics.disableScissor();
         }
 
-        if (style == LyricsStyleSettings.Style.KINETIC && config.lyricsExtraEffects) {
-            renderKineticParticles(graphics, contentWidth, blockHeight, opacity, snapshot.trackId);
-        } else {
-            clearKineticParticles();
-        }
         graphics.pose().popMatrix();
-    }
-
-    /**
-     * Lightweight 2D ambient sparkles from the source Kinetic style. A fixed pool keeps
-     * allocations and per-frame work bounded on mobile GPUs.
-     */
-    private static void renderKineticParticles(GuiGraphics g, int width, int height,
-                                               float opacity, String trackId) {
-        long now = System.currentTimeMillis();
-        long trackKey = trackId == null ? 0L : trackId.hashCode();
-        if (kineticParticleTrack != trackKey) {
-            clearKineticParticles();
-            kineticParticleTrack = trackKey;
-            kineticParticleEmitAt = 0L;
-            kineticParticleFrameAt = now;
-        }
-        float dt = Math.max(0.0f, Math.min(0.05f, (now - kineticParticleFrameAt) / 1000.0f));
-        kineticParticleFrameAt = now;
-        if (now - kineticParticleEmitAt >= 145L) {
-            kineticParticleEmitAt = now;
-            java.util.concurrent.ThreadLocalRandom random = java.util.concurrent.ThreadLocalRandom.current();
-            for (int n = 0; n < 2; n++) {
-                KineticParticle particle = null;
-                for (KineticParticle candidate : KINETIC_PARTICLES) {
-                    if (!candidate.active) { particle = candidate; break; }
-                }
-                if (particle == null) break;
-                particle.x = (random.nextFloat() - 0.5f) * Math.max(24, width * 0.9f);
-                particle.y = (random.nextBoolean() ? -1f : 1f) * (height * 0.22f + random.nextFloat() * 5f);
-                particle.vx = (random.nextFloat() - 0.5f) * 7.0f;
-                particle.vy = -3.0f - random.nextFloat() * 5.0f;
-                particle.age = 0.0f;
-                particle.life = 0.75f + random.nextFloat() * 0.65f;
-                particle.size = 1.0f + random.nextFloat() * 1.5f;
-                particle.color = random.nextBoolean() ? 0xFFBE83FF : 0xFFFFFFFF;
-                particle.active = true;
-            }
-        }
-        float centerX = width * 0.5f;
-        float centerY = height * 0.5f;
-        for (KineticParticle particle : KINETIC_PARTICLES) {
-            if (!particle.active) continue;
-            particle.age += dt;
-            if (particle.age >= particle.life) {
-                particle.active = false;
-                continue;
-            }
-            particle.x += particle.vx * dt;
-            particle.y += particle.vy * dt;
-            float life = particle.age / particle.life;
-            float fade = (float) Math.sin(life * Math.PI) * opacity;
-            int alpha = Math.max(0, Math.min(255, Math.round(fade * 210.0f)));
-            if (alpha < 5) continue;
-            int color = withAlpha(particle.color, alpha);
-            int x = Math.round(centerX + particle.x);
-            int y = Math.round(centerY + particle.y);
-            int size = Math.max(1, Math.round(particle.size));
-            g.fill(x - size, y, x + size + 1, y + 1, withAlpha(color, alpha / 3));
-            g.fill(x, y - size, x + 1, y + size + 1, color);
-            g.fill(x, y, x + 1, y + 1, withAlpha(WHITE, alpha));
-        }
-    }
-
-    private static void clearKineticParticles() {
-        for (KineticParticle particle : KINETIC_PARTICLES) {
-            if (particle != null) particle.active = false;
-        }
     }
 
     private static void renderStyle(GuiGraphics g, Font font, LyricsStyleSettings.Style style,
