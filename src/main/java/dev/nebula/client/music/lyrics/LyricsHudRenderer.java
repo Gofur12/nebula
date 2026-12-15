@@ -37,12 +37,8 @@ public final class LyricsHudRenderer {
                 LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle);
         // WORLD_3D is rendered by the world-space pass, not duplicated in the screen HUD.
         if (style == LyricsStyleSettings.Style.WORLD_3D) return;
-        LyricsStyleSettings.Position position;
-        try {
-            position = LyricsStyleSettings.Position.valueOf(config.lyricsPosition);
-        } catch (IllegalArgumentException | NullPointerException ignored) {
-            position = LyricsStyleSettings.Position.BOTTOM_CENTER;
-        }
+        LyricsStyleSettings.Position position =
+                LyricsStyleSettings.Position.fromName(config.lyricsPosition);
 
         Font font = mc.font;
         NowPlaying.Line active = snapshot.lines.get(activeIndex);
@@ -312,10 +308,20 @@ public final class LyricsHudRenderer {
                 float pop = Math.max(0.0f, Math.min(1.0f, fraction * 2.8f));
                 wordY -= Math.round((1.0f - pop) * 2.0f);
             }
-            if (wordScale != 1.0f) {
+            boolean kinetic3d = style == LyricsStyleSettings.Style.KINETIC
+                    && lyricConfig != null
+                    && lyricConfig.kineticDimension == Dev.lyricszymu.config.LZConfig.KineticDimension.MODE_3D;
+            if (wordScale != 1.0f || kinetic3d) {
                 g.pose().pushMatrix();
                 g.pose().translate(cursor, wordY);
                 g.pose().scale(wordScale, wordScale);
+                if (kinetic3d) {
+                    int depthColor = withAlpha(lyricConfig.kineticNeonColor.argb,
+                            (int) (opacity * 105));
+                    for (int depth = 4; depth >= 1; depth--) {
+                        drawText(g, font, word, depth, depth, depthColor, false);
+                    }
+                }
                 drawText(g, font, word, 0, 0, color, true);
                 g.pose().popMatrix();
             } else {
