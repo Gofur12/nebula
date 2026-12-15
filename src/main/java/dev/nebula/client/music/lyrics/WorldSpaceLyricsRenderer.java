@@ -340,9 +340,12 @@ public final class WorldSpaceLyricsRenderer {
 
         long seed = (lineKey * 7919L)
                 + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
-        double distance = 3.5 + unitHash(seed * 31L + 7L) * 1.5;
-        distance *= Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance));
-        distance = Math.max(3.5, Math.min(5.0, distance));
+        // Keep the source renderer's distance multiplier effective. The old
+        // 3.5..5.0 clamp erased most of the configured 0.75..1.35 adjustment.
+        float distanceScale = Float.isFinite(lyrics.lyricsDistance)
+                ? Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance)) : 1.0f;
+        double distance = (3.5 + unitHash(seed * 31L + 7L) * 1.5) * distanceScale;
+        distance = Math.max(2.6, Math.min(6.75, distance));
         float playerYaw = (float) Math.toRadians(mc.player.getYRot());
         double forwardX = -Math.sin(playerYaw);
         double forwardZ = Math.cos(playerYaw);

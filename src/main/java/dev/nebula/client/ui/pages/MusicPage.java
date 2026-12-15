@@ -326,9 +326,9 @@ public final class MusicPage {
             cy = sliderRow(ui, x, cy, w, "World height (x100)", "music:lyrics:world-height",
                     Math.round(lyricConfig.floatHeight * 100), -100, 300,
                     value -> lyricConfig.floatHeight = value / 100.0F);
-            cy = sliderRow(ui, x, cy, w, "World distance (x10)", "music:lyrics:world-distance",
-                    Math.round(lyricConfig.lyricsDistance * 10), 10, 100,
-                    value -> lyricConfig.lyricsDistance = value / 10.0F);
+            cy = sliderRow(ui, x, cy, w, "World distance (%)", "music:lyrics:world-distance",
+                    Math.round(lyricConfig.lyricsDistance * 100), 75, 135,
+                    value -> lyricConfig.lyricsDistance = value / 100.0F);
         }
         if (selectedStyle == dev.nebula.client.music.lyrics.LyricsStyleSettings.Style.SKY) {
             cy = toggleRow(ui, x, cy, w, "Sky follows camera", "music:lyrics:sky-follow",
