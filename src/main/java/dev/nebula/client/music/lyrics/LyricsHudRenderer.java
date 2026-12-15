@@ -35,8 +35,11 @@ public final class LyricsHudRenderer {
 
         LyricsStyleSettings.Style style =
                 LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle);
-        // WORLD_3D is rendered by the world-space pass, not duplicated in the screen HUD.
-        if (style == LyricsStyleSettings.Style.WORLD_3D) return;
+        // World-anchored styles are rendered by the shared world-space pass.
+        if (style == LyricsStyleSettings.Style.WORLD_3D
+                || style == LyricsStyleSettings.Style.SKY
+                || style == LyricsStyleSettings.Style.FLOATING
+                || style == LyricsStyleSettings.Style.AIR) return;
         LyricsStyleSettings.Position position =
                 LyricsStyleSettings.Position.fromName(config.lyricsPosition);
 

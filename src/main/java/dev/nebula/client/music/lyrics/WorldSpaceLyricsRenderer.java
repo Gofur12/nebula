@@ -44,9 +44,12 @@ public final class WorldSpaceLyricsRenderer {
 
         NebulaConfig config = NebulaConfig.get();
         var lyrics = config.lyricsZymu;
+        LyricsStyleSettings.Style style = LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle);
         if (lyrics == null || !lyrics.enabled || !lyrics.lyricsShown()
-                || LyricsStyleSettings.Style.fromSourceName(config.lyricsStyle)
-                != LyricsStyleSettings.Style.WORLD_3D) return;
+                || (style != LyricsStyleSettings.Style.WORLD_3D
+                && style != LyricsStyleSettings.Style.SKY
+                && style != LyricsStyleSettings.Style.FLOATING
+                && style != LyricsStyleSettings.Style.AIR)) return;
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) {
@@ -136,7 +139,10 @@ public final class WorldSpaceLyricsRenderer {
 
         Font font = mc.font;
         float scale = Math.max(0.5f, Math.min(2.0f, lyrics.lyricsScale));
-        float heightOffset = Math.max(-1.0f, Math.min(3.0f, lyrics.floatHeight));
+        LyricsStyleSettings.Style style = LyricsStyleSettings.Style.fromSourceName(
+                NebulaConfig.get().lyricsStyle);
+        float heightOffset = Math.max(-6.0f, Math.min(12.0f, lyrics.floatHeight));
+        if (style == LyricsStyleSettings.Style.SKY) heightOffset = 0.0f;
         if (exitAgeMs >= 0L
                 && lyrics.world3dExitMode != Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
             float exitDuration = Math.max(1.0f, 300.0f / Math.max(0.3f, lyrics.animSpeed));
@@ -148,7 +154,9 @@ public final class WorldSpaceLyricsRenderer {
             scale *= 1.0f - 0.14f * exitProgress * exitProgress;
         }
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
-        Placement placement = placement(mc, lyrics, snapshot, lineIndex);
+        LyricsStyleSettings.Style style = LyricsStyleSettings.Style.fromSourceName(
+                NebulaConfig.get().lyricsStyle);
+        Placement placement = placement(mc, lyrics, snapshot, lineIndex, style);
         double worldX = placement.x();
         double worldY = placement.y() + heightOffset + verticalOffset;
         double worldZ = placement.z();
@@ -161,7 +169,8 @@ public final class WorldSpaceLyricsRenderer {
         double horizontalDistance = Math.sqrt(toCamera.x * toCamera.x + toCamera.z * toCamera.z);
         float billboardYaw;
         float billboardPitch;
-        if (lyrics.world3dFollowCamera) {
+        if (lyrics.world3dFollowCamera
+                || (style == LyricsStyleSettings.Style.SKY && lyrics.skyFollow)) {
             billboardYaw = horizontalDistance < 1.0E-4
                     ? placement.fixedYaw() : (float) Math.atan2(toCamera.x, toCamera.z);
             billboardPitch = horizontalDistance < 1.0E-4
@@ -330,58 +339,77 @@ public final class WorldSpaceLyricsRenderer {
     }
 
     private static Placement placement(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics,
-                                       NowPlaying snapshot, int lineIndex) {
+                                       NowPlaying snapshot, int lineIndex,
+                                       LyricsStyleSettings.Style style) {
         NowPlaying.Line line = snapshot.lines.get(lineIndex);
-        // A line index is reused after seeks and across lyric refreshes. Its
-        // timestamp is the stable identity within the current track snapshot.
         long lineKey = line.timeMs();
+        long seed = lineKey * 7919L
+                + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
         Placement cached = placements.get(lineKey);
+        boolean sky = style == LyricsStyleSettings.Style.SKY;
+        boolean floating = style == LyricsStyleSettings.Style.FLOATING
+                || style == LyricsStyleSettings.Style.AIR;
+
+        // Keep Sky lyrics attached to the live view direction when camera-follow is enabled.
+        if (sky && lyrics.skyFollow) {
+            Vec3 look = mc.player.getViewVector(1.0F);
+            double distance = Float.isFinite(lyrics.skyDistance)
+                    ? Math.max(20.0, Math.min(300.0, lyrics.skyDistance)) : 150.0;
+            Vec3 eye = mc.player.getEyePosition();
+            double x = eye.x + look.x * distance;
+            double y = eye.y + look.y * distance;
+            double z = eye.z + look.z * distance;
+            return new Placement(x, y, z, (float) Math.atan2(eye.x - x, eye.z - z));
+        }
         if (cached != null) return cached;
 
-        long seed = (lineKey * 7919L)
-                + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
-        // Keep the source renderer's distance multiplier effective. The old
-        // 3.5..5.0 clamp erased most of the configured 0.75..1.35 adjustment.
-        float distanceScale = Float.isFinite(lyrics.lyricsDistance)
-                ? Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance)) : 1.0f;
-        double distance = (3.5 + unitHash(seed * 31L + 7L) * 1.5) * distanceScale;
-        distance = Math.max(2.6, Math.min(6.75, distance));
-        float playerYaw = (float) Math.toRadians(mc.player.getYRot());
-        double forwardX = -Math.sin(playerYaw);
-        double forwardZ = Math.cos(playerYaw);
-        double lateral = lyrics.randomPosition ? (unitHash(seed * 31L + 29L) - 0.5) * 0.55 : 0.0;
-        Vec3 player = mc.player.position();
-        double x = player.x + forwardX * distance + Math.cos(playerYaw) * lateral;
-        double z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
-        // LyricsZymu anchors world lyrics 1.85 blocks above the player's
-        // eye position (not 1.85 blocks above the feet).
-        // Source placement is feet-relative (eyeY - standing eye height),
-        // then raised by 1.85 blocks with a deterministic 0..0.6 variation.
-        double y = player.y + 1.85 + unitHash(seed * 31L + 13L) * 0.6;
+        float yaw = (float) Math.toRadians(mc.player.getYRot());
+        float pitch = sky ? (float) Math.toRadians(mc.player.getXRot()) : 0.0F;
+        double forwardX = -Math.sin(yaw) * Math.cos(pitch);
+        double forwardY = -Math.sin(pitch);
+        double forwardZ = Math.cos(yaw) * Math.cos(pitch);
+        double distance;
+        if (sky) {
+            distance = Float.isFinite(lyrics.skyDistance)
+                    ? Math.max(20.0, Math.min(300.0, lyrics.skyDistance)) : 150.0;
+        } else if (floating) {
+            distance = lyrics.randomPosition ? 6.5 + unitHash(seed * 31L + 7L) * 8.5 : 9.0;
+        } else {
+            float distanceScale = Float.isFinite(lyrics.lyricsDistance)
+                    ? Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance)) : 1.0f;
+            distance = (3.5 + unitHash(seed * 31L + 7L) * 1.5) * distanceScale;
+            distance = Math.max(2.6, Math.min(6.75, distance));
+        }
 
-        // Match LyricsZymu's spawn-time clearance check. Raycasting once per line
-        // avoids a per-frame world query and keeps the line's anchor stable.
-        Vec3 start = new Vec3(player.x, y, player.z);
-        Vec3 direction = new Vec3(forwardX, 0.0, forwardZ);
-        Vec3 end = start.add(direction.scale(distance + 0.5));
-        BlockHitResult hit = mc.level.clip(new ClipContext(start, end,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
-        if (hit.getType() == HitResult.Type.BLOCK) {
-            double clear = Math.sqrt(hit.getLocation().distanceToSqr(start));
-            if (clear < distance + 0.25) {
-                distance = Math.max(2.0, clear - 0.45);
-                x = player.x + forwardX * distance + Math.cos(playerYaw) * lateral;
-                z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
+        Vec3 eye = mc.player.getEyePosition();
+        double lateral = floating && lyrics.randomPosition
+                ? (unitHash(seed * 31L + 29L) - 0.5) * 7.0
+                : (lyrics.randomPosition && !sky ? (unitHash(seed * 31L + 29L) - 0.5) * 0.55 : 0.0);
+        double sideX = Math.cos(yaw);
+        double sideZ = Math.sin(yaw);
+        double x = eye.x + forwardX * distance + sideX * lateral;
+        double y = eye.y + forwardY * distance + (floating
+                ? (unitHash(seed * 31L + 13L) - 0.5) * 1.8 : 0.0);
+        double z = eye.z + forwardZ * distance + sideZ * lateral;
+
+        // Nearby world lyrics are clipped against solid blocks; sky text remains unobstructed.
+        if (!sky) {
+            BlockHitResult hit = mc.level.clip(new ClipContext(eye, new Vec3(x, y, z),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() == HitResult.Type.BLOCK) {
+                double clear = Math.sqrt(hit.getLocation().distanceToSqr(eye));
+                if (clear < distance + Math.abs(lateral)) {
+                    double safe = Math.max(2.0, clear - 0.45);
+                    x = eye.x + forwardX * safe + sideX * lateral;
+                    y = eye.y + forwardY * safe;
+                    z = eye.z + forwardZ * safe + sideZ * lateral;
+                }
             }
         }
 
-        float fixedYaw = (float) Math.atan2(player.x - x, player.z - z);
-        Placement created = new Placement(x, y, z, fixedYaw);
+        Placement created = new Placement(x, y, z, (float) Math.atan2(eye.x - x, eye.z - z));
         placements.put(lineKey, created);
-        while (placements.size() > 2) {
-            Long oldest = placements.keySet().iterator().next();
-            placements.remove(oldest);
-        }
+        while (placements.size() > 2) placements.remove(placements.keySet().iterator().next());
         return created;
     }
 
