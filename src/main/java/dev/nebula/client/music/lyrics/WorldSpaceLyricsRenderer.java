@@ -275,7 +275,6 @@ public final class WorldSpaceLyricsRenderer {
                 offset += Character.charCount(codePoint);
             }
         }
-        }
         pose.popPose();
     }
 
