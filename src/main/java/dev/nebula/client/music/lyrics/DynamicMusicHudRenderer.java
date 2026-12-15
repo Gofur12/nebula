@@ -98,7 +98,7 @@ public final class DynamicMusicHudRenderer {
             int filled = (int) (barW * Math.min(1.0, Math.max(0.0, progress / (double) track.durationMs)));
             if (filled > 0) Draw.roundGradient(g, barX, barY, filled, 2, 1, accent, accent2);
         }
-        g.drawString(mc.font, track.playing ? "▶" : "Ⅱ", x + width - 19, y + 3, accent, false);
+        g.drawString(mc.font, track.playing ? "Ⅱ" : "▶", x + width - 19, y + 3, accent, false);
     }
 
     private static String fit(Minecraft mc, String value, int width) {
