@@ -23,6 +23,7 @@ import org.joml.Quaternionf;
 public final class WorldSpaceLyricsRenderer {
     private static boolean initialized;
     private static String cachedTrackId;
+    private static long lastProgressMs = -1L;
     private static final Map<Long, Placement> placements = new LinkedHashMap<>();
 
     private record Placement(double x, double y, double z, float fixedYaw) {}
@@ -50,10 +51,18 @@ public final class WorldSpaceLyricsRenderer {
 
         if (!java.util.Objects.equals(cachedTrackId, snapshot.trackId)) {
             cachedTrackId = snapshot.trackId;
+            lastProgressMs = -1L;
             placements.clear();
         }
 
         long progress = snapshot.progressNow(lyrics.lyricOffsetMs);
+        // Match the source renderer's seek-reset behavior: a backward seek
+        // starts a fresh spatial-line lifecycle instead of reusing anchors
+        // created for lines from the abandoned playback position.
+        if (lastProgressMs >= 0L && progress < lastProgressMs - 1500L) {
+            placements.clear();
+        }
+        lastProgressMs = progress;
         int lineIndex = snapshot.lineIndex(progress);
         if (lineIndex < 0 || lineIndex >= snapshot.lines.size()) return;
 
