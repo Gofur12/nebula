@@ -1,6 +1,7 @@
 package Dev.lyricszymu.media;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import dev.nebula.client.music.MusicStableId;
 
 import java.nio.file.Files;
@@ -42,7 +43,7 @@ public final class LocalMusicLibrary {
         loading = true;
         status = "Memindai musik lokal...";
         SCAN_EXEC.execute(() -> {
-            List<NativeAudioPlayer.NativeTrack> result = scan(normalized);
+            List<NativeAudioPlayer.NativeTrack> result = scan(normalized, request);
             synchronized (LocalMusicLibrary.class) {
                 if (request != GENERATION.get()) return;
                 tracks = List.copyOf(result);
@@ -51,7 +52,11 @@ public final class LocalMusicLibrary {
                         ? "Tidak ada musik lokal. Letakkan file di config/lyricszymu/music."
                         : result.size() + " lagu lokal ditemukan";
             }
-            if (callback != null) callback.run();
+            if (callback != null) {
+                Minecraft.getInstance().execute(() -> {
+                    if (request == GENERATION.get()) callback.run();
+                });
+            }
         });
     }
 
@@ -74,17 +79,17 @@ public final class LocalMusicLibrary {
         return true;
     }
 
-    private static List<NativeAudioPlayer.NativeTrack> scan(String query) {
+    private static List<NativeAudioPlayer.NativeTrack> scan(String query, long request) {
         List<NativeAudioPlayer.NativeTrack> result = new ArrayList<>();
         Set<String> seen = new LinkedHashSet<>();
         String filter = query.toLowerCase(Locale.ROOT);
         for (Path directory : musicDirectories()) {
-            if (result.size() >= MAX_TRACKS) break;
+            if (request != GENERATION.get() || result.size() >= MAX_TRACKS) break;
             if (!Files.isDirectory(directory)) continue;
             try (Stream<Path> files = Files.walk(directory, 3)) {
                 // Stop traversing as soon as the bounded catalog is full. Without takeWhile,
                 // broad Android Download roots could still be walked in their entirety.
-                files.takeWhile(path -> result.size() < MAX_TRACKS)
+                files.takeWhile(path -> request == GENERATION.get() && result.size() < MAX_TRACKS)
                         .filter(Files::isRegularFile)
                         .filter(LocalMusicLibrary::isSupportedAudio)
                         .forEach(path -> addTrack(result, seen, filter, path));
