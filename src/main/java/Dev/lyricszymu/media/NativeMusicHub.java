@@ -2471,7 +2471,7 @@ public final class NativeMusicHub {
                         String var10 = var9.toLowerCase(Locale.ROOT);
                         if (!var9.startsWith(".")
                            && !var9.contains(".trashed")
-                           && (var10.endsWith(".mp3") || var10.endsWith(".m4a") || var10.endsWith(".aac") || var10.endsWith(".ogg") || var10.endsWith(".wav"))) {
+                           && (var10.endsWith(".mp3") || var10.endsWith(".m4a") || var10.endsWith(".mp4") || var10.endsWith(".aac") || var10.endsWith(".ogg") || var10.endsWith(".wav"))) {
                            String var11 = normalizeMatch(var9);
                            if (var11.contains(var2) && (var3.isEmpty() || var11.contains(var3))) {
                               return var8;
@@ -2550,7 +2550,7 @@ public final class NativeMusicHub {
          String var5 = var4.toLowerCase(Locale.ROOT);
          if (!var4.startsWith(".")
             && !var4.contains(".trashed")
-            && (var5.endsWith(".mp3") || var5.endsWith(".m4a") || var5.endsWith(".aac") || var5.endsWith(".ogg") || var5.endsWith(".wav"))) {
+            && (var5.endsWith(".mp3") || var5.endsWith(".m4a") || var5.endsWith(".mp4") || var5.endsWith(".aac") || var5.endsWith(".ogg") || var5.endsWith(".wav"))) {
             String var6 = var3.toAbsolutePath().normalize().toString();
             if (var1.add(var6)) {
                String var7 = var4.substring(0, var4.lastIndexOf(46));
