@@ -8,6 +8,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.joml.Quaternionf;
 
 /**
@@ -16,6 +22,10 @@ import org.joml.Quaternionf;
  */
 public final class WorldSpaceLyricsRenderer {
     private static boolean initialized;
+    private static String cachedTrackId;
+    private static final Map<Integer, Placement> placements = new LinkedHashMap<>();
+
+    private record Placement(double x, double y, double z, float fixedYaw) {}
 
     private WorldSpaceLyricsRenderer() {}
 
@@ -37,6 +47,11 @@ public final class WorldSpaceLyricsRenderer {
 
         NowPlaying snapshot = NebulaClient.musicSnapshot();
         if (snapshot == null || !snapshot.hasTrack() || snapshot.lines.isEmpty()) return;
+
+        if (!java.util.Objects.equals(cachedTrackId, snapshot.trackId)) {
+            cachedTrackId = snapshot.trackId;
+            placements.clear();
+        }
 
         long progress = snapshot.progressNow(lyrics.lyricOffsetMs);
         int lineIndex = snapshot.lineIndex(progress);
@@ -72,23 +87,10 @@ public final class WorldSpaceLyricsRenderer {
         float scale = Math.max(0.5f, Math.min(2.0f, lyrics.lyricsScale));
         float heightOffset = Math.max(-1.0f, Math.min(3.0f, lyrics.floatHeight));
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
-        Vec3 playerPosition = mc.player.position();
-        long placementSeed = ((long) lineIndex * 7919L)
-                + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
-        double distanceJitter = unitHash(placementSeed * 31L + 7L);
-        double lateralJitter = unitHash(placementSeed * 31L + 29L);
-        double distance = 3.5 + distanceJitter * 1.5;
-        distance *= Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance));
-        distance = Math.max(3.5, Math.min(5.0, distance));
-        float yaw = (float) Math.toRadians(mc.player.getYRot());
-        double forwardX = -Math.sin(yaw);
-        double forwardZ = Math.cos(yaw);
-        double lateral = lyrics.randomPosition ? (lateralJitter - 0.5) * 0.55 : 0.0;
-        double worldX = playerPosition.x + forwardX * distance + Math.cos(yaw) * lateral;
-        double worldZ = playerPosition.z + forwardZ * distance + Math.sin(yaw) * lateral;
-        double worldY = playerPosition.y + mc.player.getBbHeight() * 0.5 + 0.95
-                + (lyrics.randomPosition ? unitHash(placementSeed * 31L + 13L) * 0.6 : 0.3)
-                + heightOffset + verticalOffset;
+        Placement placement = placement(mc, lyrics, snapshot, lineIndex);
+        double worldX = placement.x();
+        double worldY = placement.y() + heightOffset + verticalOffset;
+        double worldZ = placement.z();
 
         var pose = context.matrices();
         pose.pushPose();
@@ -97,7 +99,7 @@ public final class WorldSpaceLyricsRenderer {
         if (lyrics.world3dFollowCamera) {
             pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
         } else {
-            pose.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-mc.player.getYRot())));
+            pose.mulPose(new Quaternionf().rotateY(placement.fixedYaw()));
         }
         float worldScale = 0.025f * scale * (verticalOffset == 0.0f ? 1.0f : 0.72f);
         pose.scale(-worldScale, -worldScale, worldScale);
@@ -112,6 +114,52 @@ public final class WorldSpaceLyricsRenderer {
         font.drawInBatch(text, -font.width(text) / 2.0f, 0.0f, color, true,
                 pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
         pose.popPose();
+    }
+
+    private static Placement placement(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics,
+                                       NowPlaying snapshot, int lineIndex) {
+        Placement cached = placements.get(lineIndex);
+        if (cached != null) return cached;
+
+        long seed = ((long) lineIndex * 7919L)
+                + (snapshot.trackId == null ? 0L : snapshot.trackId.hashCode() * 104729L);
+        double distance = 3.5 + unitHash(seed * 31L + 7L) * 1.5;
+        distance *= Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance));
+        distance = Math.max(3.5, Math.min(5.0, distance));
+        float playerYaw = (float) Math.toRadians(mc.player.getYRot());
+        double forwardX = -Math.sin(playerYaw);
+        double forwardZ = Math.cos(playerYaw);
+        double lateral = lyrics.randomPosition ? (unitHash(seed * 31L + 29L) - 0.5) * 0.55 : 0.0;
+        Vec3 player = mc.player.position();
+        double x = player.x + forwardX * distance + Math.cos(playerYaw) * lateral;
+        double z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
+        double y = player.y + mc.player.getBbHeight() * 0.5 + 0.95
+                + (lyrics.randomPosition ? unitHash(seed * 31L + 13L) * 0.6 : 0.3);
+
+        // Match LyricsZymu's spawn-time clearance check. Raycasting once per line
+        // avoids a per-frame world query and keeps the line's anchor stable.
+        Vec3 start = new Vec3(player.x, y, player.z);
+        Vec3 direction = new Vec3(forwardX, 0.0, forwardZ);
+        Vec3 end = start.add(direction.scale(distance + 0.5));
+        BlockHitResult hit = mc.level.clip(new ClipContext(start, end,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() == HitResult.Type.BLOCK) {
+            double clear = Math.sqrt(hit.getLocation().distanceToSqr(start));
+            if (clear < distance + 0.25) {
+                distance = Math.max(2.0, clear - 0.45);
+                x = player.x + forwardX * distance + Math.cos(playerYaw) * lateral;
+                z = player.z + forwardZ * distance + Math.sin(playerYaw) * lateral;
+            }
+        }
+
+        float fixedYaw = (float) Math.atan2(player.x - x, player.z - z);
+        Placement created = new Placement(x, y, z, fixedYaw);
+        placements.put(lineIndex, created);
+        while (placements.size() > 2) {
+            Integer oldest = placements.keySet().iterator().next();
+            placements.remove(oldest);
+        }
+        return created;
     }
 
     private static double unitHash(long value) {
