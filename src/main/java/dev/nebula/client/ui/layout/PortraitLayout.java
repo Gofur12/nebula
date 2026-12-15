@@ -47,6 +47,18 @@ public final class PortraitLayout extends Layout {
     public void render(Ui ui, UiState st) {
         ui.panel(0, 0, W, H, 18);
 
+        // Horizontal wheel gestures navigate between module pages; vertical wheel stays
+        // reserved for the content currently being viewed.
+        double horizontal = ui.takeHorizontalWheel(0, 0, W, H);
+        if (horizontal != 0) {
+            int direction = horizontal > 0 ? 1 : -1;
+            if (st.page == Page.MAIN_MENU) {
+                st.carouselIndex += direction;
+            } else {
+                st.page = adjacentPage(st.page, direction);
+            }
+        }
+
         // cosmic background
 
         if (st.page == Page.MAIN_MENU) {
@@ -179,6 +191,12 @@ public final class PortraitLayout extends Layout {
 
     private String lastQuery = "";
     private int lastSelPop = -1;
+
+    private Page adjacentPage(Page current, int direction) {
+        int count = pages.length - 1; // keep the launcher out of the module cycle
+        int index = Math.max(0, current.ordinal() - 1);
+        return pages[1 + Math.floorMod(index + direction, count)];
+    }
 
     private static int nearest(int unwrappedTarget, int index, int n) {
         int base = Math.floorDiv(unwrappedTarget, n) * n + index;

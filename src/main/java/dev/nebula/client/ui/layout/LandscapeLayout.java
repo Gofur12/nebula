@@ -36,6 +36,14 @@ public final class LandscapeLayout extends Layout {
     public void render(Ui ui, UiState st) {
         ui.panel(0, 0, W, H, 18);
 
+        // Horizontal wheel gestures switch modules directly instead of merely
+        // scrolling the sidebar or page content.
+        double horizontal = ui.takeHorizontalWheel(0, 0, W, H);
+        if (horizontal != 0) {
+            int count = pages.length - 1;
+            int index = Math.max(0, st.page.ordinal() - 1);
+            st.page = pages[1 + Math.floorMod(index + (horizontal > 0 ? 1 : -1), count)];
+        }
 
         sidebar(ui, st);
         content(ui, st);
