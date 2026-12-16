@@ -201,7 +201,7 @@ public final class OreScannerRenderer {
         for (int i = 0; i < Math.min(256, espFound.size()); i++) {
             cachedEspBlocks.add(espFound.get(i));
         }
-        baseUtilities.sort(java.util.Comparator.comparingLong(pos -> pos.distSqr(origin)));
+        baseUtilities.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)));
         if (baseUtilities.size() > 320) {
             baseUtilities = new ArrayList<>(baseUtilities.subList(0, 320));
         }
@@ -254,7 +254,8 @@ public final class OreScannerRenderer {
                 || state.is(Blocks.ENCHANTING_TABLE) || state.is(Blocks.LOOM)
                 || state.is(Blocks.CARTOGRAPHY_TABLE) || state.is(Blocks.SMITHING_TABLE)
                 || state.is(Blocks.STONECUTTER) || state.is(Blocks.GRINDSTONE)
-                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER);
+                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER)
+                || isBaseAutomationBlock(state);
     }
 
     private static boolean isChest(BlockState state) {
