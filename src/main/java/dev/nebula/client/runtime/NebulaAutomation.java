@@ -951,6 +951,9 @@ public final class NebulaAutomation {
                 for (int dz = -radius; dz <= radius; dz++) {
                     if (dx * dx + dy * dy + dz * dz > radiusSq) continue;
                     BlockPos pos = base.offset(dx, dy, dz);
+                    // Only inspect chunks already present on the client. Auto Mining must
+                    // never force-load terrain while searching for a selected ore.
+                    if (!level.hasChunkAt(pos)) continue;
                     if (!wantedOre(level.getBlockState(pos), mask) || miningUnsafeGoals.contains(pos)) continue;
                     double distance = eye.distanceToSqr(Vec3.atCenterOf(pos));
                     if (distance < nearestDistance) {
@@ -1170,6 +1173,12 @@ public final class NebulaAutomation {
             boolean unsafe = false;
             double obstructionPenalty = 0;
             for (BlockPos pos : clear) {
+                // Route candidates must remain inside client-loaded terrain too.
+                if (!mc.level.hasChunkAt(pos) || !mc.level.hasChunkAt(pos.relative(dir))
+                        || !mc.level.hasChunkAt(pos.above())) {
+                    unsafe = true;
+                    break;
+                }
                 if (fluidAt(mc, pos) || fluidAt(mc, pos.relative(dir)) || fluidAt(mc, pos.above())
                         || lavaHazardNear(mc, pos)) {
                     unsafe = true;
@@ -1186,8 +1195,8 @@ public final class NebulaAutomation {
                 }
             }
             BlockPos floor = dy < 0 ? next.below(2) : (up ? next : next.below());
-            if (fluidAt(mc, floor) || !mc.level.getBlockState(floor)
-                    .isFaceSturdy(mc.level, floor, Direction.UP)) unsafe = true;
+            if (!mc.level.hasChunkAt(floor) || fluidAt(mc, floor)
+                    || !mc.level.getBlockState(floor).isFaceSturdy(mc.level, floor, Direction.UP)) unsafe = true;
             if (unsafe) continue;
 
             int remainingX = Math.abs(goal.getX() - next.getX());
