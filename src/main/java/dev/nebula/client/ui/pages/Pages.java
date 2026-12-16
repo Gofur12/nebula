@@ -26,7 +26,6 @@ public final class Pages {
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case CYBERSPACE -> CyberspacePage.render(ui, st, x, y, w, h);
             case IRIS_SHADERS -> IrisShadersPage.render(ui, st, x, y, w, h);
-            case MUSIC -> MusicPage.render(ui, st, x, y, w, h);
             case CUSTOM_SKY -> ModulePage.render(ui, st, page, x, y, w, h);
             case HUD_EDITOR -> CustomPages.hud(ui, st, x, y, w, h);
             case SETTINGS -> SettingsPage.render(ui, st, x, y, w, h);
@@ -110,7 +109,6 @@ public final class Pages {
         cy = infoRow(ui, px, cy, pw, "Render distance", c.renderDistance + " chunks");
         cy = infoRow(ui, px, cy, pw, "Open / close key", NebulaKeybinds.displayName());
         cy += 5;
-        if (ui.button("home:music", px, cy, pw, 22, "Open Music Hub", true)) st.page = Page.MUSIC;
         cy += 28;
         if (ui.button("home:performance", px, cy, pw, 22, "Open Performance Center", false)) st.page = Page.PERFORMANCE;
         cy += 28;

@@ -6,13 +6,6 @@ import dev.nebula.client.font.NebulaFont;
 public final class UiState {
     public UiMode mode = UiMode.IN_GAME;
     public Page page = Page.MAIN_MENU;
-    public int musicHubTab = 0;
-    public int musicSpotifyVisibleCount = 7;
-    public int musicYouTubeVisibleCount = 8;
-    public int musicLocalVisibleCount = 5;
-    public int musicQueueVisibleCount = 6;
-    public int musicPlaylistVisibleCount = 5;
-    public int musicPlaylistTrackVisibleCount = 6;
 
     // launcher carousel (portrait main menu)
     public int carouselIndex = 0;

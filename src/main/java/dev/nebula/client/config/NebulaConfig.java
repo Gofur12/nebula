@@ -1,7 +1,5 @@
 package dev.nebula.client.config;
 
-import Dev.lyricszymu.config.LZConfig;
-
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.nebula.client.NebulaClient;
@@ -90,20 +88,6 @@ public final class NebulaConfig {
     public boolean starterKitPremiumLocal = false;
     public boolean survivalFlight = false;
     public boolean runFast = false;
-
-    // ---- LyricsZymu full source configuration (persisted in this single Nebula file) ----
-    public LZConfig lyricsZymu = new LZConfig();
-    /** True after the one-time import of config/lyricszymu/config.json. */
-    public boolean lyricsZymuLegacyMigrated = false;
-
-    // ---- LyricsZymu presentation preferences (Nebula-owned, renderer-neutral) ----
-    public String lyricsStyle = "KINETIC";
-    public String lyricsPosition = "BOTTOM_CENTER";
-    public int lyricsScale = 100;       // 50..250 percent
-    public int lyricsOpacity = 100;     // 0..100 percent
-    public int lyricsGlow = 35;         // 0..100 percent
-    public boolean lyricsAnimated = true;
-    public boolean lyricsExtraEffects = true;
 
     // ---- Cyberspace visual module ----
     public boolean cyberspaceEnabled = false;
@@ -285,14 +269,6 @@ public final class NebulaConfig {
         starterKitPremiumLocal = d.starterKitPremiumLocal;
         survivalFlight = d.survivalFlight;
         runFast = d.runFast;
-        lyricsZymu = new LZConfig();
-        lyricsStyle = d.lyricsStyle;
-        lyricsPosition = d.lyricsPosition;
-        lyricsScale = d.lyricsScale;
-        lyricsOpacity = d.lyricsOpacity;
-        lyricsGlow = d.lyricsGlow;
-        lyricsAnimated = d.lyricsAnimated;
-        lyricsExtraEffects = d.lyricsExtraEffects;
         cyberspaceEnabled = d.cyberspaceEnabled;
         cyberspaceGroundEnabled = d.cyberspaceGroundEnabled;
         cyberspaceSkyEnabled = d.cyberspaceSkyEnabled;
@@ -403,14 +379,6 @@ public final class NebulaConfig {
         starterKitPremiumLocal = p.starterKitPremiumLocal;
         survivalFlight = p.survivalFlight;
         runFast = p.runFast;
-        lyricsZymu = p.lyricsZymu == null ? new LZConfig() : GSON.fromJson(GSON.toJson(p.lyricsZymu), LZConfig.class);
-        lyricsStyle = p.lyricsStyle;
-        lyricsPosition = p.lyricsPosition;
-        lyricsScale = p.lyricsScale;
-        lyricsOpacity = p.lyricsOpacity;
-        lyricsGlow = p.lyricsGlow;
-        lyricsAnimated = p.lyricsAnimated;
-        lyricsExtraEffects = p.lyricsExtraEffects;
         cyberspaceEnabled = p.cyberspaceEnabled;
         cyberspaceGroundEnabled = p.cyberspaceGroundEnabled;
         cyberspaceSkyEnabled = p.cyberspaceSkyEnabled;
@@ -481,79 +449,6 @@ public final class NebulaConfig {
         premiumDeviceId = premiumDeviceId == null ? "" : premiumDeviceId.trim();
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
-        if (lyricsZymu == null) lyricsZymu = new LZConfig();
-        if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();
-        if (lyricsZymu.source == null || lyricsZymu.source == LZConfig.Source.ANY || lyricsZymu.source == LZConfig.Source.SOUNDCLOUD) lyricsZymu.source = LZConfig.Source.SPOTIFY;
-        if (lyricsZymu.uiTheme == null) lyricsZymu.uiTheme = Dev.lyricszymu.gui.theme.UiTheme.OBSIDIAN_GOLD;
-        if (lyricsZymu.lyricsStyle == null) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
-        if (lyricsZymu.world3dLayout == null) lyricsZymu.world3dLayout = LZConfig.WorldLyricLayout.STACKED;
-        if (lyricsZymu.world3dColorMode == null) lyricsZymu.world3dColorMode = LZConfig.WorldLyricColorMode.THEME_SYNC;
-        if (lyricsZymu.world3dNeonColor == null) lyricsZymu.world3dNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
-        if (lyricsZymu.world3dExitMode == null) lyricsZymu.world3dExitMode = LZConfig.WorldLyricExitMode.DEFAULT_FADE;
-        if (lyricsZymu.kineticDimension == null) lyricsZymu.kineticDimension = LZConfig.KineticDimension.MODE_2D;
-        if (lyricsZymu.kineticColorMode == null) lyricsZymu.kineticColorMode = LZConfig.KineticColorMode.PASTEL;
-        if (lyricsZymu.kineticNeonColor == null) lyricsZymu.kineticNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
-        if (lyricsZymu.enterAnim == null) lyricsZymu.enterAnim = LZConfig.EnterAnim.WORD;
-        if (lyricsZymu.exitAnim == null) lyricsZymu.exitAnim = LZConfig.ExitAnim.FLOAT_UP;
-        if (lyricsZymu.topBarShape == null) lyricsZymu.topBarShape = LZConfig.TopBarShape.ISLAND;
-        if (lyricsZymu.topBarStyle == null) lyricsZymu.topBarStyle = LZConfig.TopBarStyle.KARAOKE;
-        if (lyricsZymu.textStyle == null) lyricsZymu.textStyle = LZConfig.TextStyle.NEON;
-        if (lyricsZymu.enterAnim == null) lyricsZymu.enterAnim = LZConfig.EnterAnim.WORD;
-        if (lyricsZymu.exitAnim == null) lyricsZymu.exitAnim = LZConfig.ExitAnim.FLOAT_UP;
-        if (lyricsZymu.kineticDimension == null) lyricsZymu.kineticDimension = LZConfig.KineticDimension.MODE_2D;
-        if (lyricsZymu.kineticColorMode == null) lyricsZymu.kineticColorMode = LZConfig.KineticColorMode.PASTEL;
-        if (lyricsZymu.kineticNeonColor == null) lyricsZymu.kineticNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
-        if (lyricsZymu.world3dLayout == null) lyricsZymu.world3dLayout = LZConfig.WorldLyricLayout.STACKED;
-        if (lyricsZymu.world3dColorMode == null) lyricsZymu.world3dColorMode = LZConfig.WorldLyricColorMode.THEME_SYNC;
-        if (lyricsZymu.world3dNeonColor == null) lyricsZymu.world3dNeonColor = LZConfig.WorldLyricNeonColor.CYAN;
-        if (lyricsZymu.world3dExitMode == null) lyricsZymu.world3dExitMode = LZConfig.WorldLyricExitMode.DEFAULT_FADE;
-        if (lyricsZymu.lyricsStyle == null) lyricsZymu.lyricsStyle = LZConfig.LyricsStyle.FLOATING;
-        if (lyricsZymu.source == null) lyricsZymu.source = LZConfig.Source.SPOTIFY;
-        if (lyricsZymu.font == null || lyricsZymu.font.isBlank()) lyricsZymu.font = "inter";
-        if (lyricsZymu.theme == null || Dev.lyricszymu.render.Themes.ALL.stream().noneMatch(theme -> theme.id().equals(lyricsZymu.theme))) lyricsZymu.theme = "lavender";
-        if (lyricsZymu.profiles == null) lyricsZymu.profiles = new LinkedHashMap<>();
-        if (lyricsZymu.songOffsets == null) lyricsZymu.songOffsets = new LinkedHashMap<>();
-        lyricsZymu.configVersion = 21;
-        // Clamp persisted LyricsZymu values defensively. Math.min/max alone
-        // preserve NaN, which can otherwise poison render transforms and HUD layout.
-        lyricsZymu.uiVolume = clampFinite(lyricsZymu.uiVolume, 0.0F, 1.0F, 0.6F);
-        lyricsZymu.animSpeed = clampFinite(lyricsZymu.animSpeed, 0.1F, 3.0F, 1.0F);
-        lyricsZymu.textOpacity = clampFinite(lyricsZymu.textOpacity, 0.0F, 1.0F, 1.0F);
-        lyricsZymu.lyricsScale = clampFinite(lyricsZymu.lyricsScale, 0.25F, 3.0F, 0.8F);
-        lyricsZymu.floatHeight = clampFinite(lyricsZymu.floatHeight, -6.0F, 12.0F, 0.0F);
-        lyricsZymu.lyricsDistance = clampFinite(lyricsZymu.lyricsDistance, 0.75F, 1.35F, 1.0F);
-        lyricsZymu.skyDistance = clampFinite(lyricsZymu.skyDistance, 20.0F, 300.0F, 150.0F);
-        lyricsZymu.twoColorStrength = clampFinite(lyricsZymu.twoColorStrength, 0.0F, 1.0F, 0.6F);
-        lyricsZymu.topBarScale = clampFinite(lyricsZymu.topBarScale, 0.5F, 2.0F, 1.0F);
-        lyricsZymu.topBarX = clampFinite(lyricsZymu.topBarX, 0.0F, 1.0F, 0.5F);
-        lyricsZymu.topBarY = clampFinite(lyricsZymu.topBarY, 0.0F, 1.0F, 0.02F);
-        lyricsZymu.screenLyricsX = clampFinite(lyricsZymu.screenLyricsX, 0.0F, 1.0F, 0.5F);
-        lyricsZymu.screenLyricsY = clampFinite(lyricsZymu.screenLyricsY, 0.0F, 1.0F, 0.32F);
-        lyricsZymu.keysScale = clampFinite(lyricsZymu.keysScale, 0.5F, 2.0F, 1.0F);
-        lyricsZymu.cpsScale = clampFinite(lyricsZymu.cpsScale, 0.5F, 2.0F, 1.0F);
-        lyricsZymu.playerScale = clampFinite(lyricsZymu.playerScale, 0.5F, 2.0F, 1.0F);
-        lyricsZymu.keysX = clampFinite(lyricsZymu.keysX, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.keysY = clampFinite(lyricsZymu.keysY, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.cpsX = clampFinite(lyricsZymu.cpsX, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.cpsY = clampFinite(lyricsZymu.cpsY, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.playerX = clampFinite(lyricsZymu.playerX, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.playerY = clampFinite(lyricsZymu.playerY, -1.0F, 1.0F, -1.0F);
-        lyricsZymu.maxLines = clamp(lyricsZymu.maxLines, 1, 8);
-        lyricsZymu.targetFps = clamp(lyricsZymu.targetFps, 20, 240);
-        lyricsZymu.quality = clamp(lyricsZymu.quality, 0, 2);
-        if (lyricsStyle == null || lyricsStyle.isBlank()) lyricsStyle = "KINETIC";
-        if (lyricsPosition == null || lyricsPosition.isBlank()) lyricsPosition = "BOTTOM_CENTER";
-        lyricsStyle = dev.nebula.client.music.lyrics.LyricsStyleSettings.Style
-                .fromSourceName(lyricsStyle).name();
-        try {
-            lyricsPosition = dev.nebula.client.music.lyrics.LyricsStyleSettings.Position
-                    .valueOf(lyricsPosition.trim().toUpperCase(java.util.Locale.ROOT)).name();
-        } catch (IllegalArgumentException ignored) {
-            lyricsPosition = "BOTTOM_CENTER";
-        }
-        lyricsScale = clamp(lyricsScale, 50, 250);
-        lyricsOpacity = clamp(lyricsOpacity, 0, 100);
-        lyricsGlow = clamp(lyricsGlow, 0, 100);
         if (theme == null) theme = "nebula_aurora";
         if (font == null) font = "inter";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
