@@ -10,6 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 
 /**
@@ -119,6 +120,10 @@ public final class CyberspaceRenderer {
         drawConversionWave(mc, lines, pose, centerX, centerZ, groundY,
                 radius, time, speed, opacity);
         if (cfg.cyberspaceCircuitEnabled) {
+            drawBlockSurfaceCircuits(mc, lines, pose, centerX, centerZ,
+                    density, time, speed, opacity);
+        }
+        if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
@@ -180,6 +185,53 @@ public final class CyberspaceRenderer {
             double cap = 0.10 + wobble * 0.08;
             line(out, pose, x - cap, groundY + height, z,
                     x + cap, groundY + height, z, core);
+        }
+    }
+
+    /**
+     * Small PCB traces placed on real top surfaces instead of a single player-height plane.
+     * The scan is deliberately radius-bounded for mobile GPUs and uses the no-leaves
+     * heightmap so tree canopies do not become a second circuit floor.
+     */
+    private static void drawBlockSurfaceCircuits(Minecraft mc, MultiBufferSource out,
+                                                 PoseStack.Pose pose, double centerX, double centerZ,
+                                                 int density, double time, double speed, double opacity) {
+        int radius = density >= 75 ? 9 : density >= 45 ? 7 : 5;
+        int baseX = (int) Math.floor(centerX);
+        int baseZ = (int) Math.floor(centerZ);
+        for (int x = baseX - radius; x <= baseX + radius; x++) {
+            for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int surfaceY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (surfaceY <= mc.level.getMinY()) continue;
+                double y = surfaceY + 0.028;
+                long hash = mix(((long) x * 0x9E3779B97F4A7C15L) ^ ((long) z * 0xC2B2AE3D27D4EB4FL));
+                double inset = 0.16 + ((hash >>> 8) & 3L) * 0.025;
+                double x0 = x + inset;
+                double x1 = x + 1.0 - inset;
+                double z0 = z + inset;
+                double z1 = z + 1.0 - inset;
+                double cx = x + 0.5;
+                double cz = z + 0.5;
+                double pulse = 0.72 + 0.28 * Math.sin(time * speed * 2.0 + (hash & 1023L) * 0.018);
+                int alpha = (int) (opacity * (42 + pulse * 76));
+                boolean cyan = (hash & 7L) == 0L;
+                int color = cyan
+                        ? argb(alpha, 80, 205, 255)
+                        : argb(alpha, 132 + (int) ((hash >>> 16) & 35L),
+                                92 + (int) ((hash >>> 24) & 25L), 238 + (int) ((hash >>> 32) & 17L));
+                // A compact right-angle trace and a plated center contact fit inside each block.
+                boolean routeFromWest = (hash & 1L) == 0L;
+                if (routeFromWest) {
+                    line(out, pose, x0, y, cz, cx - 0.08, y, cz, color);
+                    line(out, pose, cx - 0.08, y, cz, cx - 0.08, y, z0, color);
+                } else {
+                    line(out, pose, cx + 0.08, y, z1, cx + 0.08, y, cz, color);
+                    line(out, pose, cx + 0.08, y, cz, x1, y, cz, color);
+                }
+                int nodeColor = argb((int) (alpha * 1.35), 205, 180, 255);
+                line(out, pose, cx - 0.075, y + 0.006, cz, cx + 0.075, y + 0.006, cz, nodeColor);
+                line(out, pose, cx, y + 0.006, cz - 0.075, cx, y + 0.006, cz + 0.075, nodeColor);
+            }
         }
     }
 
