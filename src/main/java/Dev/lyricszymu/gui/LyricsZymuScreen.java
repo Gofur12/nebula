@@ -349,16 +349,7 @@ public class LyricsZymuScreen extends class_437 {
       String var62 = var23 ? "> NEBULA" : "NEBULA";
       Gfx.text(var1, var62, Ui.FB, var60, var61, 6.5F, Col.alpha(var21, var58));
       float var55 = Gfx.textWidth(var62, Ui.FB, 6.5F);
-      String var38 = "EARLY ACCESS";
-      float var39 = Gfx.textWidth(var38, Ui.FB, 5.2F);
-      float var40 = var60 + var55 + 4.5F;
-      float var41 = var61 - 1.4F;
-      float var42 = var39 + 7.0F;
-      float var43 = 9.0F;
-      Gfx.round(var1, var40, var41, var42, var43, var23 ? 2.0F : 3.0F, Col.alpha(Col.lerp(var20.cardBg, var21, 0.22F), var58 * 0.92F));
-      Gfx.roundOutline(var1, var40, var41, var42, var43, var23 ? 2.0F : 3.0F, 0.6F, Col.alpha(var21, var58 * 0.85F));
-      Gfx.text(var1, var38, Ui.FB, var40 + 3.5F, var41 + 1.9F, 5.2F, Col.alpha(var21, var58));
-      Gfx.text(var1, "  \u2022  " + this.tab.subtitle(), Ui.F, var40 + var42, var61, 6.5F, Col.alpha(var20.textMuted, var58));
+      Gfx.text(var1, "  \u2022  " + this.tab.subtitle(), Ui.F, var60 + var55 + 4.5F, var61, 6.5F, Col.alpha(var20.textMuted, var58));
       Gfx.rect(var1, this.contentX, this.py + 42.0F, this.contentW, 0.6F, Col.alpha(var30, var6));
       float var44 = 8.5F;
       float var54 = this.px + this.pw - 18.0F;
