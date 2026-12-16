@@ -1,7 +1,6 @@
 package dev.nebula.client.ui;
 
 import dev.nebula.client.NebulaClient;
-import Dev.lyricszymu.LyricsZymuRuntime;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.font.FontManager;
 import dev.nebula.client.input.NebulaKeybinds;
@@ -211,7 +210,7 @@ public final class NebulaScreen extends Screen {
         if (lastPage != null && lastPage != st.page) ui.springSet("pagein", 0f);
         if (lastPage != null && lastPage != st.page) NebulaSounds.play(NebulaSounds.Kind.SWITCH, ui.theme.id());
         if (lastPage != st.page && st.page == Page.MUSIC_HUB) {
-            LyricsZymuRuntime.openScreen();
+            dev.nebula.client.music.LyricsZymuBridge.openScreen();
         }
         lastPage = st.page;
         int sel = Math.floorMod(Math.round(st.carouselPos), Page.values().length);
