@@ -208,6 +208,47 @@ public final class ModulePage {
         c.customSkyEnabled = false;
     }
 
+    private static int renderEspLegend(Ui ui, int x, int y, int w) {
+        y = ui.section("ESP color legend", x, y, w);
+        y = ui.paragraph("Each container type has its own marker color so nearby storage blocks are easy to tell apart. These colors apply to ESP Chest.", x + 3, y, w - 6, Ui.DIM);
+        y += 4;
+
+        String[][] groups = {
+                {"Containers", "Chest (normal)", "Trapped Chest", "Ender Chest", "Barrel"},
+                {"Shulker Boxes", "White Shulker", "Orange Shulker", "Magenta Shulker", "Light Blue Shulker",
+                        "Yellow Shulker", "Lime Shulker", "Pink Shulker", "Gray Shulker", "Light Gray Shulker",
+                        "Cyan Shulker", "Purple Shulker", "Blue Shulker", "Brown Shulker", "Green Shulker",
+                        "Red Shulker", "Black Shulker"}
+        };
+        int[] colors = {
+                0xFFFFC56E, 0xFFFF4545, 0xFFB56BFF, 0xFF45D9FF,
+                0xFFF2F2F2, 0xFFFF9B45, 0xFFE85BCE, 0xFF65CFFF,
+                0xFFFFE05A, 0xFF9BEB55, 0xFFFF91C8, 0xFF858B98,
+                0xFFC7CDD6, 0xFF35D5C5, 0xFF9B6BFF, 0xFF477BFF,
+                0xFFAA754E, 0xFF45B96B, 0xFFFF5555, 0xFF55515F
+        };
+        int colorIndex = 0;
+        for (String[] group : groups) {
+            y = ui.section(group[0], x, y, w);
+            for (int i = 1; i < group.length; i++) {
+                int color = colors[colorIndex++];
+                int rowY = y + 2;
+                ui.g.fill(x + 5, rowY + 2, x + 14, rowY + 11, color);
+                ui.g.fill(x + 5, rowY + 2, x + 14, rowY + 3, 0xFFFFFFFF);
+                ui.text(group[i], x + 21, rowY + 2, Ui.TEXT);
+                y += 14;
+            }
+            y += 3;
+        }
+        y = ui.section("Other ESP markers", x, y, w);
+        ui.g.fill(x + 5, y + 4, x + 14, y + 13, 0xFFB58CFF);
+        ui.text("Xray ores — purple", x + 21, y + 4, Ui.TEXT);
+        y += 16;
+        ui.g.fill(x + 5, y + 4, x + 14, y + 13, 0xFF65DFFF);
+        ui.text("ESP Base candidate — cyan", x + 21, y + 4, Ui.TEXT);
+        return y + 18;
+    }
+
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
 
         if (page == Page.COMBAT) {
@@ -468,6 +509,8 @@ public final class ModulePage {
         }
 
         if (page == Page.RENDERER) {
+            cy = renderEspLegend(ui, px, cy, pw);
+            cy += 5;
             cy = ui.section("Crosshair settings", px, cy, pw);
             cy = crosshairSlider(ui, "render:crosshair-size", "Crosshair Size", px, cy, pw,
                     cfg.crosshairSize, 25, 300, "%", v -> cfg.crosshairSize = v);
