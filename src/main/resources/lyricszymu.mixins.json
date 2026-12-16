@@ -1,0 +1,27 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "Dev.lyricszymu.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "FontTextureMixin",
+    "GameRendererAccessor",
+    "GameRendererMixin",
+    "GuiHotbarMixin",
+    "KeyboardHandlerMixin",
+    "LevelRendererMixin",
+    "PackRepositoryMixin",
+    "PostChainAccessor",
+    "PostPassAccessor",
+    "ClientPacketListenerAccessor",
+    "PingDebugMonitorMixin",
+    "ChatScreenMixin",
+    "PressableWidgetMixin",
+    "SliderWidgetMixin",
+    "TitleScreenMixin",
+    "GameMenuScreenMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}
