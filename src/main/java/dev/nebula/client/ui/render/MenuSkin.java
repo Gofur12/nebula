@@ -22,7 +22,7 @@ public final class MenuSkin {
         return NebulaConfig.get().menuSkin && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen);
     }
 
-    /** Only plain text buttons are replaced; icon buttons, checkboxes and sliders stay vanilla. */
+    /** Plain text buttons and cycle controls use the Nebula glass treatment. */
     public static boolean skinButton(AbstractWidget w) {
         if (!NebulaConfig.get().menuSkin) return false;
         if (!(w instanceof Button) && !(w instanceof CycleButton)) return false;
