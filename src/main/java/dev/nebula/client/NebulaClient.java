@@ -2,6 +2,7 @@ package dev.nebula.client;
 
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.input.NebulaKeybinds;
+import dev.nebula.client.music.MusicHubRuntime;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
@@ -34,6 +35,7 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
+        MusicHubRuntime.initialize();
         CustomSkyAssets.initialize();
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
@@ -41,6 +43,7 @@ public final class NebulaClient implements ClientModInitializer {
         OreScannerRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            MusicHubRuntime.close();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
