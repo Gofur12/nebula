@@ -152,7 +152,7 @@ public final class OreScannerRenderer {
         for (BlockPos espPos : cachedEspBlocks) {
             BlockState espState = mc.level.getBlockState(espPos);
             if (isChest(espState)) {
-                drawChestMarker(builder, pose, espPos, 0xFFFFB86B);
+                drawChestMarker(builder, pose, espPos, containerColor(espState));
             } else {
                 drawBox(builder, pose, espPos, 0xFFB58CFF);
             }
@@ -286,6 +286,34 @@ public final class OreScannerRenderer {
                 || state.getBlock() instanceof ShulkerBoxBlock;
     }
 
+    /**
+     * Stable, high-contrast palette so visually similar storage blocks are never
+     * represented by the same ESP color. Trapped chests are deliberately red;
+     * ordinary chests are gold, ender chests violet, and barrels cyan.
+     */
+    private static int containerColor(BlockState state) {
+        if (state.is(Blocks.TRAPPED_CHEST)) return 0xFFFF4545;
+        if (state.getBlock() instanceof EnderChestBlock) return 0xFFB56BFF;
+        if (state.getBlock() instanceof BarrelBlock) return 0xFF45D9FF;
+        if (state.is(Blocks.WHITE_SHULKER_BOX)) return 0xFFF2F2F2;
+        if (state.is(Blocks.ORANGE_SHULKER_BOX)) return 0xFFFF9B45;
+        if (state.is(Blocks.MAGENTA_SHULKER_BOX)) return 0xFFE85BCE;
+        if (state.is(Blocks.LIGHT_BLUE_SHULKER_BOX)) return 0xFF65CFFF;
+        if (state.is(Blocks.YELLOW_SHULKER_BOX)) return 0xFFFFE05A;
+        if (state.is(Blocks.LIME_SHULKER_BOX)) return 0xFF9BEB55;
+        if (state.is(Blocks.PINK_SHULKER_BOX)) return 0xFFFF91C8;
+        if (state.is(Blocks.GRAY_SHULKER_BOX)) return 0xFF858B98;
+        if (state.is(Blocks.LIGHT_GRAY_SHULKER_BOX)) return 0xFFC7CDD6;
+        if (state.is(Blocks.CYAN_SHULKER_BOX)) return 0xFF35D5C5;
+        if (state.is(Blocks.PURPLE_SHULKER_BOX)) return 0xFF9B6BFF;
+        if (state.is(Blocks.BLUE_SHULKER_BOX)) return 0xFF477BFF;
+        if (state.is(Blocks.BROWN_SHULKER_BOX)) return 0xFFAA754E;
+        if (state.is(Blocks.GREEN_SHULKER_BOX)) return 0xFF45B96B;
+        if (state.is(Blocks.RED_SHULKER_BOX)) return 0xFFFF5555;
+        if (state.is(Blocks.BLACK_SHULKER_BOX)) return 0xFF55515F;
+        return 0xFFFFC56E; // ordinary chest
+    }
+
     private static boolean isOre(BlockState state) {
         return state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
                 || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)
@@ -346,11 +374,18 @@ public final class OreScannerRenderer {
         float latchX = (x0 + x1) * 0.5F;
         float latchZ = z0 - 0.012F;
         edge(out, pose, latchX - 0.07F, seam - 0.08F, latchZ,
-                latchX + 0.07F, seam - 0.08F, latchZ, 0xFFFFE0A8);
+                latchX + 0.07F, seam - 0.08F, latchZ, brighten(color));
         edge(out, pose, latchX - 0.07F, seam - 0.08F, latchZ,
-                latchX - 0.07F, seam + 0.10F, latchZ, 0xFFFFE0A8);
+                latchX - 0.07F, seam + 0.10F, latchZ, brighten(color));
         edge(out, pose, latchX + 0.07F, seam - 0.08F, latchZ,
-                latchX + 0.07F, seam + 0.10F, latchZ, 0xFFFFE0A8);
+                latchX + 0.07F, seam + 0.10F, latchZ, brighten(color));
+    }
+
+    private static int brighten(int color) {
+        int r = Math.min(255, ((color >>> 16) & 0xFF) + 55);
+        int g = Math.min(255, ((color >>> 8) & 0xFF) + 55);
+        int b = Math.min(255, (color & 0xFF) + 55);
+        return (color & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     /**
