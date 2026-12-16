@@ -4,6 +4,7 @@ import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -20,7 +21,10 @@ public abstract class EntityGlowMixin {
         Entity self = (Entity) (Object) this;
         if (hit.getEntity() != self) return;
 
-        if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
+        if (self instanceof Player other && other != mc.player && other.isAlive()
+                && NebulaFeatureRuntime.enabled("esp_player")) {
+            cir.setReturnValue(true);
+        } else if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
             cir.setReturnValue(true);
         } else if (!(self instanceof ItemEntity) && NebulaFeatureRuntime.enabled("entity_highlight")) {
             cir.setReturnValue(true);
