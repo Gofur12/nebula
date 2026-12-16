@@ -2,7 +2,6 @@ package dev.nebula.client;
 
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.input.NebulaKeybinds;
-import dev.nebula.client.music.MusicHubRuntime;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.pages.PerformancePage;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
@@ -35,7 +34,9 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
-        MusicHubRuntime.initialize();
+        // LyricsZymuBridge owns the imported Music Hub and its Android media backend.
+        // Do not start the legacy Nebula provider runtime as well: it binds the same
+        // localhost receiver port and competes with the original Fix implementation.
         dev.nebula.client.music.LyricsZymuBridge.initialize();
         CustomSkyAssets.initialize();
         CyberspaceRenderer.initialize();
@@ -44,7 +45,6 @@ public final class NebulaClient implements ClientModInitializer {
         OreScannerRenderer.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            MusicHubRuntime.close();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
