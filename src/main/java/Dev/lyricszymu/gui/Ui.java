@@ -961,7 +961,8 @@ public final class Ui {
          int var13 = this.dot != null ? this.dot.getAsInt() : 0;
          float valueLimit = Math.max(0.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 38.0F - (var13 != 0 ? 11.0F : 0.0F));
          float var14 = Math.min(valueLimit, Gfx.textWidth(var10, var11, var12)) + (var13 != 0 ? 11.0F : 0.0F);
-         this.bw = Math.min(Math.max(42.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 4.0F), var14 + 34.0F);
+         float controlLimit = Math.max(1.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 4.0F);
+         this.bw = Math.min(controlLimit, Math.max(1.0F, var14 + 34.0F));
          this.bx = var2 + this.x + this.w - this.bw - 2.0F;
          float var15 = var3 + this.y + (this.h - 16.0F) / 2.0F;
          float var16 = 0.0F;
@@ -1015,7 +1016,8 @@ public final class Ui {
             var19 += 11.0F;
          }
 
-         Gfx.text(var1, Gfx.ellipsize(var10, var11, var12, 110.0F), var11, var19, var15 + 3.6F, var12, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
+         float visibleValueWidth = Math.max(0.0F, this.bw - 34.0F - (var13 != 0 ? 11.0F : 0.0F));
+         Gfx.text(var1, Gfx.ellipsize(var10, var11, var12, visibleValueWidth), var11, var19, var15 + 3.6F, var12, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
       }
 
       @Override
