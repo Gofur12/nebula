@@ -2,9 +2,8 @@ package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
-import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 
-import java.net.URI;
 
 /**
  * Dedicated Music Hub landing page. The full Fix media engine is being migrated
@@ -27,11 +26,11 @@ public final class MusicHubPage {
         cy += 62;
 
         cy = ui.section("Streaming platforms", px, cy, pw);
-        if (ui.button("music:spotify", px, cy, pw, 25, "Open Spotify", true)) {
+        if (ui.button("music:spotify", px, cy, pw, 25, "Copy Spotify URL", true)) {
             open("https://open.spotify.com/");
         }
         cy += 30;
-        if (ui.button("music:youtube", px, cy, pw, 25, "Open YouTube Music", false)) {
+        if (ui.button("music:youtube", px, cy, pw, 25, "Copy YouTube Music URL", false)) {
             open("https://music.youtube.com/");
         }
         cy += 34;
@@ -57,9 +56,9 @@ public final class MusicHubPage {
 
     private static void open(String url) {
         try {
-            Util.getPlatform().openUri(URI.create(url));
+            Minecraft.getInstance().keyboardHandler.setClipboard(url);
         } catch (RuntimeException ignored) {
-            // Keep the in-game screen usable if the platform cannot open external links.
+            // Clipboard access may be unavailable on restricted platforms.
         }
     }
 }
