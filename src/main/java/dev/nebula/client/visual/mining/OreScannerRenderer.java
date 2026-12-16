@@ -163,6 +163,61 @@ public final class OreScannerRenderer {
     }
 
 
+    private static void refreshEspCache(Minecraft mc, boolean chestEsp, boolean xray) {
+        long now = mc.level.getGameTime();
+        if (cachedLevel == mc.level && now - lastEspScan < 10) return;
+        cachedLevel = mc.level;
+        lastEspScan = now;
+        cachedEspBlocks.clear();
+        BlockPos origin = mc.player.blockPosition();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        int radius = 10;
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -6; y <= 6; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
+                    if (!mc.level.hasChunkAt(cursor)) continue;
+                    BlockState state = mc.level.getBlockState(cursor);
+                    if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
+                        cachedEspBlocks.add(cursor.immutable());
+                        if (cachedEspBlocks.size() >= 160) return;
+                    }
+                }
+            }
+        }
+    }
+
+    private static boolean isChest(BlockState state) {
+        return state.getBlock() instanceof ChestBlock
+                || state.getBlock() instanceof EnderChestBlock
+                || state.getBlock() instanceof BarrelBlock
+                || state.getBlock() instanceof ShulkerBoxBlock;
+    }
+
+    private static boolean isOre(BlockState state) {
+        return state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)
+                || state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)
+                || state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE)
+                || state.is(Blocks.GOLD_ORE) || state.is(Blocks.DEEPSLATE_GOLD_ORE)
+                || state.is(Blocks.REDSTONE_ORE) || state.is(Blocks.DEEPSLATE_REDSTONE_ORE)
+                || state.is(Blocks.LAPIS_ORE) || state.is(Blocks.DEEPSLATE_LAPIS_ORE)
+                || state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE)
+                || state.is(Blocks.EMERALD_ORE) || state.is(Blocks.DEEPSLATE_EMERALD_ORE)
+                || state.is(Blocks.NETHER_QUARTZ_ORE) || state.is(Blocks.NETHER_GOLD_ORE)
+                || state.is(Blocks.ANCIENT_DEBRIS);
+    }
+
+    private static void drawBox(BufferBuilder out, PoseStack.Pose pose, BlockPos pos, int color) {
+        float x0 = pos.getX() + 0.04F, y0 = pos.getY() + 0.04F, z0 = pos.getZ() + 0.04F;
+        float x1 = pos.getX() + 0.96F, y1 = pos.getY() + 0.96F, z1 = pos.getZ() + 0.96F;
+        edge(out, pose, x0,y0,z0, x1,y0,z0,color); edge(out, pose, x1,y0,z0, x1,y0,z1,color);
+        edge(out, pose, x1,y0,z1, x0,y0,z1,color); edge(out, pose, x0,y0,z1, x0,y0,z0,color);
+        edge(out, pose, x0,y1,z0, x1,y1,z0,color); edge(out, pose, x1,y1,z0, x1,y1,z1,color);
+        edge(out, pose, x1,y1,z1, x0,y1,z1,color); edge(out, pose, x0,y1,z1, x0,y1,z0,color);
+        edge(out, pose, x0,y0,z0, x0,y1,z0,color); edge(out, pose, x1,y0,z0, x1,y1,z0,color);
+        edge(out, pose, x1,y0,z1, x1,y1,z1,color); edge(out, pose, x0,y0,z1, x0,y1,z1,color);
+    }
+
     /**
      * Re-renders only the active target's vanilla block model when a solid block
      * occludes it. All other world geometry keeps the normal depth test.
