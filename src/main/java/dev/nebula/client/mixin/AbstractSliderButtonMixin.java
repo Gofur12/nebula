@@ -43,8 +43,16 @@ public abstract class AbstractSliderButtonMixin {
         Component label = self.getMessage();
         var font = Minecraft.getInstance().font;
         int tw = font.width(label);
-        g.drawString(font, label, x + (w - tw) / 2, y - font.lineHeight - 2,
-                Draw.col(self.isActive() ? 0xFFF4EEFF : 0xFF8F83A6), false);
+        // Keep the option value inside the slider's own hitbox; drawing it above
+        // the widget caused adjacent rows to collide on compact Android layouts.
+        int labelX = x + Math.max(6, (w - tw) / 2);
+        g.enableScissor(x + 4, y, x + w - 4, y + h);
+        try {
+            g.drawString(font, label, labelX, y + (h - font.lineHeight) / 2,
+                    Draw.col(self.isActive() ? 0xFFF4EEFF : 0xFF8F83A6), false);
+        } finally {
+            g.disableScissor();
+        }
         ci.cancel();
     }
 }
