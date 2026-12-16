@@ -203,13 +203,13 @@ public class LyricsZymuScreen extends class_437 {
          float var14 = 1.0F - var10;
          boolean var15 = Gfx.isUltraPerf();
          if (var15) {
-            Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -1442379506, var11));
+            Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.getPanelBg(), var11));
          } else if (ThemeRenderer.isLiquidGlass()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1174537743, var11), Col.alpha(1644233737, var11));
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.getPanelBg(), var11 * 0.62F), Col.alpha(ThemeRenderer.getPanelBgBottom(), var11 * 0.78F));
          } else if (ThemeRenderer.isTerminal()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-570292732, var11), Col.alpha(-335278840, var11));
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.getPanelBg(), var11), Col.alpha(ThemeRenderer.getPanelBgBottom(), var11));
          } else {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-1442379506, var11), Col.alpha(-670363881, var11));
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.getPanelBg(), var11), Col.alpha(ThemeRenderer.getPanelBgBottom(), var11));
          }
 
          float var16 = var15 ? 0.0F : (float)Math.sin(var7 / 1150.0) * 2.2F * var13;
