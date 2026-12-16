@@ -83,9 +83,15 @@ public final class Ui {
    public static List<String> wrap(String var0, String var1, float var2, float var3) {
       ArrayList<String> var4 = new ArrayList<>();
       float var5 = Math.max(1.0F, var3);
+      if (var0 == null || var0.isEmpty()) {
+         var4.add("");
+         return var4;
+      }
+
       for (String var8 : var0.split("\\n", -1)) {
          StringBuilder var9 = new StringBuilder();
-         for (String var13 : var8.split(" ")) {
+         String[] var10 = var8.trim().isEmpty() ? new String[0] : var8.trim().split("\\s+");
+         for (String var13 : var10) {
             String var14 = var9.isEmpty() ? var13 : var9 + " " + var13;
             if (Gfx.textWidth(var14, var1, var2) <= var5) {
                var9.setLength(0);
