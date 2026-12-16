@@ -16,6 +16,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.runtime.NebulaAutomation;
+import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import dev.nebula.client.mixin.RenderPipelinesAccessor;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -34,6 +35,14 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.BarrelBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.Level;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.level.block.state.BlockState;
 import com.mojang.blaze3d.textures.FilterMode;
 import org.joml.Matrix4f;
@@ -63,11 +72,17 @@ public final class OreScannerRenderer {
     private static MappableRingBuffer vertexBuffer;
     private static MappableRingBuffer blockVertexBuffer;
     private static boolean registered;
+    private static final List<BlockPos> cachedEspBlocks = new ArrayList<>();
+    private static Level cachedLevel;
+    private static long lastEspScan = Long.MIN_VALUE;
 
     private OreScannerRenderer() {}
 
     public static void close() {
         ALLOCATOR.close();
+        cachedEspBlocks.clear();
+        cachedLevel = null;
+        lastEspScan = Long.MIN_VALUE;
         BLOCK_ALLOCATOR.close();
         if (vertexBuffer != null) {
             vertexBuffer.close();
@@ -88,8 +103,13 @@ public final class OreScannerRenderer {
     private static void render(WorldRenderContext context) {
         Minecraft mc = Minecraft.getInstance();
         BlockPos target = NebulaAutomation.oreScanTarget();
-        if (target == null || mc.player == null || mc.level == null || context.matrices() == null) return;
-        if (!mc.level.hasChunkAt(target)) return;
+        boolean chestEsp = NebulaFeatureRuntime.enabled("esp_chest");
+        boolean xray = NebulaFeatureRuntime.enabled("xray");
+        if (mc.player == null || mc.level == null || context.matrices() == null
+                || (target == null && !chestEsp && !xray)) return;
+        if (target != null && !mc.level.hasChunkAt(target)) target = null;
+        if (chestEsp || xray) refreshEspCache(mc, chestEsp, xray);
+        if (target == null && cachedEspBlocks.isEmpty()) return;
 
         PoseStack matrices = context.matrices();
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
@@ -102,9 +122,10 @@ public final class OreScannerRenderer {
         float pulse = (float) (0.5 + 0.5 * Math.sin(time * 5.0));
         int core = 0xFF00DFFF;
         int scan = ((int) (100 + pulse * 110) << 24) | 0x65DFFF;
+        PoseStack.Pose pose = matrices.last();
+        if (target != null) {
         float x0 = target.getX() + 0.035F, y0 = target.getY() + 0.035F, z0 = target.getZ() + 0.035F;
         float x1 = target.getX() + 0.965F, y1 = target.getY() + 0.965F, z1 = target.getZ() + 0.965F;
-        PoseStack.Pose pose = matrices.last();
         edge(builder, pose, x0,y0,z0, x1,y0,z0, core);
         edge(builder, pose, x1,y0,z0, x1,y0,z1, core);
         edge(builder, pose, x1,y0,z1, x0,y0,z1, core);
@@ -124,13 +145,18 @@ public final class OreScannerRenderer {
         edge(builder, pose, x1,scanY,z0, x1,scanY,z1, scan);
         edge(builder, pose, x1,scanY,z1, x0,scanY,z1, scan);
         edge(builder, pose, x0,scanY,z1, x0,scanY,z0, scan);
+        }
+        for (BlockPos espPos : cachedEspBlocks) {
+            int color = isChest( mc.level.getBlockState(espPos)) ? 0xFFFFB86B : 0xFFB58CFF;
+            drawBox(builder, pose, espPos, color);
+        }
         matrices.popPose();
 
         MeshData mesh = builder.build();
         if (mesh == null) return;
         try {
             draw(mc, mesh);
-            renderTargetOreThroughWalls(mc, context, target);
+            if (target != null) renderTargetOreThroughWalls(mc, context, target);
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
         }
