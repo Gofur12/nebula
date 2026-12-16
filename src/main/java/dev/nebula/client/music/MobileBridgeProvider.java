@@ -129,7 +129,8 @@ public final class MobileBridgeProvider implements MusicPlaybackProvider {
         }
         if ((path.equals("/state") || path.equals("/api/bridge/state") || path.equals("/update"))
                 && (method.equals("POST") || method.equals("PUT"))) {
-            response(socket, accept(body) ? 200 : 400, accept(body) ? "{\"ok\":true}" : "{\"ok\":false}"); return;
+            boolean accepted = accept(body);
+            response(socket, accepted ? 200 : 400, accepted ? "{\"ok\":true}" : "{\"ok\":false}"); return;
         }
         response(socket, 200, "{\"ok\":true,\"service\":\"Nebula-MobileBridge\",\"port\":" + port + "}");
     }
@@ -158,7 +159,7 @@ public final class MobileBridgeProvider implements MusicPlaybackProvider {
     }
     private static long num(JsonObject root, String... keys) {
         for (String k : keys) { JsonElement v = root.get(k); if (v != null && v.isJsonPrimitive()) {
-            try { return v.getAsLong(); } catch (RuntimeException ignored) { try { double d=v.getAsDouble(); return d > 0 && d <= 10000 ? Math.round(d*1000) : Math.round(d); } catch (RuntimeException ignoredAgain) {} }
+            try { double d = v.getAsDouble(); return d > 0 && d <= 10000 ? Math.round(d * 1000.0) : Math.round(d); } catch (RuntimeException ignored) {}
         }} return 0;
     }
     private static boolean bool(JsonObject root, String... keys) {
