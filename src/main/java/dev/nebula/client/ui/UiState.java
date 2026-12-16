@@ -13,7 +13,7 @@ public final class UiState {
     public float tabOffset = 0f;
 
     // settings
-    public NebulaFont.Category fontCategory = NebulaFont.Category.MODERN;
+    public NebulaFont.Category fontCategory = NebulaFont.Category.FUTURISTIC;
     public int colorSlot = 0;
     public String moduleFilter = "All";
 
