@@ -336,7 +336,7 @@ public final class WorldSpaceLyricsRenderer {
                     && wordEnds[wordIndex] > revealAt
                     ? wordEnds[wordIndex]
                     : Math.min(lineEnd, revealAt + Math.max(180L, lineDuration / Math.max(1, wordCount)));
-            long particleKey = line.timeMs() * 31L + wordIndex * 97L;
+            long particleKey = line.timeMs() * 65_536L + wordIndex;
             if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs < 0L
                     && progress >= revealAt && kineticRevealParticles.add(particleKey)) {
                 double seed = unitHash(particleKey + 0x51EDL);
@@ -413,8 +413,8 @@ public final class WorldSpaceLyricsRenderer {
 
 
         if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs < 0L) {
-            renderKineticWorldParticles(mc, lyrics, line, text, words, wordStarts,
-                    progress, alpha, color, font, fontFamily, pose, context, displayMode, background);
+            renderKineticWorldParticles(lyrics, line, text, words, wordStarts,
+                    progress, alpha, font, fontFamily, pose, context, displayMode, background);
         }
 
         // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
@@ -454,9 +454,9 @@ public final class WorldSpaceLyricsRenderer {
         kineticExitParticles.clear();
     }
 
-    private static void renderKineticWorldParticles(Minecraft mc,
-            Dev.lyricszymu.config.LZConfig lyrics, NowPlaying.Line line, String text,
-            String[] words, long[] wordStarts, long progress, float alpha, int baseColor,
+    private static void renderKineticWorldParticles(Dev.lyricszymu.config.LZConfig lyrics,
+            NowPlaying.Line line, String text, String[] words, long[] wordStarts,
+            long progress, float alpha,
             Font font, NebulaFont fontFamily, com.mojang.blaze3d.vertex.PoseStack pose,
             WorldRenderContext context, Font.DisplayMode displayMode, int background) {
         long lineTime = line.timeMs();
@@ -482,7 +482,7 @@ public final class WorldSpaceLyricsRenderer {
         if (nowMs - lastKineticParticleEmitMs >= 145L && words.length > 0) {
             int revealedCount = 0;
             for (int i = 0; i < words.length; i++) {
-                long revealAt = i < wordStarts.length ? wordStarts[i] : lineTime;
+                long revealAt = wordStarts != null && i < wordStarts.length ? wordStarts[i] : lineTime;
                 if (progress >= revealAt) revealedCount++;
             }
             if (revealedCount > 0) {
