@@ -852,5 +852,7 @@
   "lyricszymu.playlist.play": "Play Playlist",
   "lyricszymu.queue.clear": "Clear Queue",
   "lyricszymu.player.stop_native": "Stop Native Player",
-  "lyricszymu.connection.connecting": "Connecting %s..."
+  "lyricszymu.connection.connecting": "Connecting %s...",
+  "lyricszymu.connection.buffering": "Buffering %s...",
+  "lyricszymu.connection.waiting_audio": "Waiting for audio..."
 }
