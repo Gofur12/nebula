@@ -83,10 +83,8 @@ public final class MobileBridgeProvider implements MusicPlaybackProvider {
                 }
                 return false;
             }
-            long duration = num(track, "durationMs", "duration_ms", "duration");
-            long position = num(track, "positionMs", "position_ms", "position", "currentTime");
-            if (duration > 0 && duration <= 10000) duration *= 1000;
-            if (position > 0 && position <= 10000) position *= 1000;
+            long duration = timeMs(track, "durationMs", "duration_ms", "duration");
+            long position = timeMs(track, "positionMs", "position_ms", "position", "currentTime");
             latest.set(new MusicTrack(title, str(track, "artist", "artistName", "artists", "author"),
                     str(track, "album", "albumName"), str(track, "source", "sourceApp"), duration, position,
                     bool(track, "playing", "isPlaying", "is_playing")));
@@ -157,10 +155,20 @@ public final class MobileBridgeProvider implements MusicPlaybackProvider {
             if (v.isJsonPrimitive()) return v.getAsString(); if (v.isJsonArray() && !v.getAsJsonArray().isEmpty()) return v.getAsJsonArray().get(0).getAsString(); }
         return "";
     }
-    private static long num(JsonObject root, String... keys) {
-        for (String k : keys) { JsonElement v = root.get(k); if (v != null && v.isJsonPrimitive()) {
-            try { double d = v.getAsDouble(); return d > 0 && d <= 10000 ? Math.round(d * 1000.0) : Math.round(d); } catch (RuntimeException ignored) {}
-        }} return 0;
+    private static long timeMs(JsonObject root, String... keys) {
+        for (String k : keys) {
+            JsonElement v = root.get(k);
+            if (v == null || !v.isJsonPrimitive()) continue;
+            try {
+                double value = v.getAsDouble();
+                if (!Double.isFinite(value) || value <= 0) return 0;
+                // Explicit *Ms fields are always milliseconds; generic duration/position fields are seconds.
+                boolean explicitlyMillis = k.endsWith("Ms") || k.endsWith("_ms");
+                double millis = explicitlyMillis ? value : value * 1000.0;
+                return millis >= Long.MAX_VALUE ? Long.MAX_VALUE : Math.round(millis);
+            } catch (RuntimeException ignored) { return 0; }
+        }
+        return 0;
     }
     private static boolean bool(JsonObject root, String... keys) {
         for (String k : keys) { JsonElement v=root.get(k); if(v!=null && v.isJsonPrimitive()) {
