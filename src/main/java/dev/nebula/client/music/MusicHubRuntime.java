@@ -1,7 +1,6 @@
 package dev.nebula.client.music;
 
 import net.fabricmc.loader.api.FabricLoader;
-
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,6 +21,7 @@ public final class MusicHubRuntime {
         if (initialized) return;
         initialized = true;
         REGISTRY.register(ANDROID);
+        ANDROID.start();
         executor = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "Nebula-MusicBridge");
             thread.setDaemon(true);
@@ -36,6 +36,10 @@ public final class MusicHubRuntime {
     public static MusicPlaybackState state() { return REGISTRY.state(); }
     public static MusicProviderRegistry registry() { return REGISTRY; }
     public static String providerStatus() { return ANDROID.status(); }
+    public static void playPause() { ANDROID.playPause(); }
+    public static void next() { ANDROID.next(); }
+    public static void previous() { ANDROID.previous(); }
+    public static void seek(long positionMs) { ANDROID.seek(positionMs); }
 
     public static synchronized void close() {
         if (executor != null) {
@@ -58,7 +62,7 @@ public final class MusicHubRuntime {
                 }
             } else {
                 Files.createDirectories(config.getParent());
-                Files.writeString(config, "{\n  \"endpoint\": \"http://127.0.0.1:3000/api/bridge/state\"\n}\n", StandardCharsets.UTF_8);
+                Files.writeString(config, "{\n  \"endpoint\": \"http://127.0.0.1:3000/api/bridge/state\",\n  \"commandPort\": 8765\n}\n", StandardCharsets.UTF_8);
             }
         } catch (Exception ignored) {}
         return "http://127.0.0.1:3000/api/bridge/state";
