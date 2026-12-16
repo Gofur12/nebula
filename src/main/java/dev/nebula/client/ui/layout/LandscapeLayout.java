@@ -65,10 +65,18 @@ public final class LandscapeLayout extends Layout {
             int e = ui.squish("side:" + p.name());
             float hv = ui.anim("side:" + p.name(), ui.hover(x + 6, iy, w - 12, ih) ? 1f : 0f, 14f);
             if (sel) {
-                Draw.round(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 8, ui.accentA(0.22f));
-                Draw.round(ui.g, x + 6, iy + 4, 2, ih - 8, 1, ui.accent());
+                Draw.roundGradient(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                        Draw.argb(ui.theme.accent(), 0.30f), Draw.argb(ui.theme.accent2(), 0.16f));
+                Draw.roundGradient(ui.g, x + 7, iy + 1, w - 14, Math.max(2, ih / 2), 8,
+                        Draw.argb(0xFFFFFF, 0.18f), Draw.argb(0xFFFFFF, 0f));
+                Draw.outline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                        Draw.argb(0xFFFFFF, 0.24f));
+                Draw.roundGradient(ui.g, x + 6, iy + 4, 2, ih - 8, 1,
+                        Draw.argb(ui.theme.accent(), 0.95f), Draw.argb(ui.theme.accent2(), 0.65f));
             } else if (hv > 0.01f) {
-                Draw.round(ui.g, x + 6, iy, w - 12, ih, 8, Draw.argb(0xFFFFFF, 0.06f * hv));
+                Draw.roundGradient(ui.g, x + 6, iy, w - 12, ih, 9,
+                        Draw.argb(0xFFFFFF, 0.11f * hv), Draw.argb(ui.theme.accent2(), 0.035f * hv));
+                Draw.outline(ui.g, x + 6, iy, w - 12, ih, 9, Draw.argb(0xFFFFFF, 0.12f * hv));
             }
             ui.icon(p.icon, x + 19, iy + ih / 2, 4, sel ? 0xFFFFFFFF : Ui.DIM);
             ui.text(ui.fit(p.title, w - 39), x + 29, iy + 4, sel ? Ui.TEXT : Ui.DIM);
@@ -91,7 +99,8 @@ public final class LandscapeLayout extends Layout {
         ui.chip(tag, x + w - 34 - cw - 6, y + 11, p.implemented);
         if (ui.button("close", x + w - 28, y + 6, 24, 24, "", false)) closeRequested = true;
         ui.icon(Icons.CLOSE, x + w - 16, y + 18, 5, Ui.TEXT);
-        Draw.rect(ui.g, x + 4, y + 40, w - 8, 1, Draw.argb(0xFFFFFF, 0.08f));
+        Draw.roundGradient(ui.g, x + 4, y + 40, w - 8, 1, 1,
+                Draw.argb(0xFFFFFF, 0.24f), Draw.argb(ui.theme.accent2(), 0.08f));
 
         int by = y + 48;
         int bh = h - 48 - 28;
@@ -109,7 +118,8 @@ public final class LandscapeLayout extends Layout {
         }
 
         // footer status
-        Draw.rect(ui.g, x + 4, y + h - 24, w - 8, 1, Draw.argb(0xFFFFFF, 0.08f));
+        Draw.roundGradient(ui.g, x + 4, y + h - 24, w - 8, 1, 1,
+                Draw.argb(0xFFFFFF, 0.20f), Draw.argb(ui.theme.accent2(), 0.06f));
         ui.text("Mod Menu mode  -  fixed layout", x + 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
         ui.textRight("Esc / key to close", x + w - 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
     }
