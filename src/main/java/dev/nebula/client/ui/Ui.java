@@ -505,8 +505,14 @@ public final class Ui {
         if (click(x, y, w, h)) focusText = id;
         boolean focused = id.equals(focusText);
         float f = anim(id + ":f", focused ? 1f : 0f, 14f);
-        card(x, y, w, h, 6, false);
-        Draw.outline(g, x, y, w, h, 6, Draw.argb(theme.accent(), 0.2f + 0.7f * f));
+        Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
+                Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.34f),
+                Draw.argb(theme.bgBottom(), 0.58f));
+        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.min(11, h / 2),
+                Draw.argb(0xFFFFFF, 0.12f + 0.06f * f), Draw.argb(0xFFFFFF, 0f));
+        Draw.outline(g, x, y, w, h, Math.min(12, h / 2), Draw.argb(0xFFFFFF, 0.24f));
+        Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, Math.min(11, h / 2 - 1)),
+                Draw.argb(theme.accent(), 0.22f + 0.58f * f));
         String shown = sb.toString();
         int ty = y + (h - th()) / 2;
         if (shown.isEmpty() && !focused) {
@@ -534,9 +540,13 @@ public final class Ui {
         s = tr(s);
         int w = tw(s) + 12;
         int h = th() + 5;
-        Draw.round(g, x, y, w, h, h / 2, accent ? accentA(0.22f) : Draw.argb(0xFFFFFF, 0.07f));
-        Draw.outline(g, x, y, w, h, h / 2, accent ? accentA(0.6f) : Draw.argb(0xFFFFFF, 0.12f));
-        text(s, x + 6, y + 3, accent ? 0xFFE9D5FF : DIM);
+        Draw.roundGradient(g, x, y, w, h, h / 2,
+                accent ? Draw.argb(theme.accent(), 0.30f) : Draw.argb(0xFFFFFF, 0.13f),
+                Draw.argb(theme.bgBottom(), 0.30f));
+        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), h / 2,
+                Draw.argb(0xFFFFFF, 0.18f), Draw.argb(0xFFFFFF, 0f));
+        Draw.outline(g, x, y, w, h, h / 2, Draw.argb(0xFFFFFF, 0.26f));
+        text(s, x + 6, y + 3, accent ? 0xFFF4E8FF : DIM);
         return w;
     }
 
@@ -612,9 +622,10 @@ public final class Ui {
     /** Draws a section title with an accent bar. @return next y. */
     public int section(String title, int x, int y, int w) {
         title = tr(title);
-        Draw.rect(g, x, y + 1, 2, th(), accent());
-        text(title.toUpperCase(), x + 6, y + 1, 0xFFC9B4F0);
-        return y + th() + 8;
+        Draw.roundGradient(g, x, y + 1, 3, Math.max(8, th() - 1), 2,
+                Draw.argb(theme.accent(), 0.98f), Draw.argb(theme.accent2(), 0.62f));
+        text(title, x + 10, y, 0xFFF1E9FF);
+        return y + th() + 11;
     }
 
 }
