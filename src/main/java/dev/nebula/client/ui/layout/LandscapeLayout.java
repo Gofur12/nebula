@@ -120,7 +120,7 @@ public final class LandscapeLayout extends Layout {
         // footer status
         Draw.roundGradient(ui.g, x + 4, y + h - 24, w - 8, 1, 1,
                 Draw.argb(0xFFFFFF, 0.20f), Draw.argb(ui.theme.accent2(), 0.06f));
-        ui.text("Mod Menu mode  -  fixed layout", x + 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
+        ui.text("Nebula Client  •  Landscape", x + 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
         ui.textRight("Esc / key to close", x + w - 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
     }
 
