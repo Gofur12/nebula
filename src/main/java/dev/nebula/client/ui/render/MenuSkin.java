@@ -110,9 +110,12 @@ public final class MenuSkin {
         else Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
         Draw.outline(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), Math.max(1, r - 1),
                 Draw.argb(t.accent(), hov ? 0.38f : 0.12f));
+        boolean cycle = w instanceof CycleButton<?>;
+        int textLeft = x + 8;
+        int textRight = x + bw - (cycle ? 25 : 8);
+        int maxTextWidth = Math.max(0, textRight - textLeft);
         String raw = w.getMessage().getString();
         var font = Minecraft.getInstance().font;
-        int maxTextWidth = Math.max(0, bw - 16);
         String shown = raw;
         while (!shown.isEmpty() && font.width(FontManager.styled(shown)) > maxTextWidth) {
             shown = shown.substring(0, shown.length() - 1);
@@ -120,13 +123,21 @@ public final class MenuSkin {
         if (!shown.equals(raw) && maxTextWidth >= font.width("…")) shown += "…";
         Component label = FontManager.styled(shown);
         int tw = font.width(label);
-        // Clip to the widget bounds as a final guard against long translated labels.
-        g.enableScissor(x + 6, y, x + bw - 6, y + bh);
+        // CycleButton is Minecraft's dropdown-like selector: reserve space for a clear chevron.
+        g.enableScissor(textLeft, y, textRight, y + bh);
         try {
-            g.drawString(font, label, x + (bw - tw) / 2, y + (bh - font.lineHeight) / 2,
+            g.drawString(font, label, textLeft + Math.max(0, (maxTextWidth - tw) / 2),
+                    y + (bh - font.lineHeight) / 2,
                     Draw.col(act ? 0xFFF4EEFF : 0xFF7F7396), false);
         } finally {
             g.disableScissor();
+        }
+        if (cycle) {
+            int cx = x + bw - 14;
+            int cy = y + bh / 2;
+            int arrow = Draw.argb(act ? t.accent2() : 0x887F7396, hov ? 0.98f : 0.72f);
+            Draw.line(g, cx - 3, cy - 1, cx, cy + 2, arrow);
+            Draw.line(g, cx, cy + 2, cx + 3, cy - 1, arrow);
         }
     }
 }
