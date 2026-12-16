@@ -1249,8 +1249,8 @@ final class Pages {
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 12.0F, false, var9x);
          Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(0xFF000000 | theme.accent(), var9x));
          Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(0xFF000000 | theme.accent2(), var9x));
-         Gfx.text(var0x, "Nebula Theme: " + theme.name(), Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9x));
-         Gfx.text(var0x, "Music Hub mengikuti tema utama Nebula Client", Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9x));
+         Gfx.text(var0x, Ui.tr("lyricszymu.theme.current", theme.name()), Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9x));
+         Gfx.text(var0x, Ui.tr("lyricszymu.theme.follow_main"), Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9x));
       }, null));
       var0.add(new Ui.Section("lyricszymu.section.presets"));
       List var9 = List.of(
@@ -1317,7 +1317,7 @@ final class Pages {
       for (PresetItem var12 : (List<PresetItem>)var9) {
          PresetItem var13 = var12;
          boolean var8 = c().theme.equals(var13.theme) && c().textStyle == var13.style;
-         var10.add(new Ui.Button(var13.name, var13.desc, () -> var8 ? "ACTIVE" : "APPLY", "themes", var8, () -> {
+         var10.add(new Ui.Button(var13.name, var13.desc, () -> var8 ? Ui.tr("lyricszymu.button.active") : Ui.tr("lyricszymu.button.apply"), "themes", var8, () -> {
             LZConfig var2x = c();
             var2x.textStyle = var13.style;
             var2x.enterAnim = var13.anim;
@@ -1335,7 +1335,7 @@ final class Pages {
       }
 
       var0.add(var10);
-      var0.add(new Ui.Section("PREVIEW"));
+      var0.add(new Ui.Section("lyricszymu.section.preview"));
       var0.add(new Ui.Card().add(new Ui.Custom(var0x -> 56.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 10.0F, false, var9x);
          Themes.Theme var10x = Themes.current();

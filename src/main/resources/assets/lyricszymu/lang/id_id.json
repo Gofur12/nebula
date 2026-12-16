@@ -840,5 +840,9 @@
   "lyricszymu.opt.kinetic_neon_color": "Warna dasar neon",
   "lyricszymu.opt.kinetic_neon_color.desc": "Preset warna glow untuk mode Neon Kedip dan Neon Napas",
   "lyricszymu.section.sync_offset": "Sinkronisasi Lirik",
-  "lyricszymu.sync_offset.adjust": "Atur waktu lirik"
+  "lyricszymu.sync_offset.adjust": "Atur waktu lirik",
+  "lyricszymu.theme.current": "Tema Nebula: %s",
+  "lyricszymu.theme.follow_main": "Music Hub mengikuti tema utama Nebula Client",
+  "lyricszymu.button.active": "AKTIF",
+  "lyricszymu.section.preview": "PRATINJAU"
 }
