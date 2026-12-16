@@ -46,6 +46,8 @@ public final class WorldSpaceLyricsRenderer {
 
 
     private record Placement(double x, double y, double z, float fixedYaw) {}
+    private record SkyChunk(int from, int to, float size, float offsetX, float offsetY,
+                            float yawTilt, float roll) {}
     private static final class SkyOrientation {
         double yaw;
         double elevation;
@@ -333,6 +335,19 @@ public final class WorldSpaceLyricsRenderer {
             }
         }
 
+        SkyChunk[] skyChunks = style == LyricsStyleSettings.Style.SKY
+                ? buildSkyChunks(words, wordWidths, spaceWidth, line.timeMs(), glyphHeight,
+                        mc, lyrics, placement, worldScale)
+                : new SkyChunk[0];
+        int[] skyChunkForWord = new int[wordCount];
+        java.util.Arrays.fill(skyChunkForWord, -1);
+        for (int chunkIndex = 0; chunkIndex < skyChunks.length; chunkIndex++) {
+            SkyChunk chunk = skyChunks[chunkIndex];
+            for (int word = chunk.from(); word < chunk.to() && word < wordCount; word++) {
+                skyChunkForWord[word] = chunkIndex;
+            }
+        }
+
         int glyphIndex = 0;
         int totalGlyphs = Math.max(1, text.codePointCount(0, text.length()));
         for (int wordIndex = 0; wordIndex < wordCount; wordIndex++) {
@@ -422,8 +437,16 @@ public final class WorldSpaceLyricsRenderer {
                     }
                     if (glyphAlpha >= 4.0f) {
                         pose.pushPose();
+                        int chunkIndex = skyChunkForWord[wordIndex];
+                        if (chunkIndex >= 0) {
+                            SkyChunk chunk = skyChunks[chunkIndex];
+                            pose.translate(chunk.offsetX(), chunk.offsetY(), 0.0f);
+                            pose.mulPose(new Quaternionf().rotationYXZ(
+                                    chunk.yawTilt(), 0.0f, chunk.roll()));
+                        }
                         pose.translate(glyphCursor + scatterX, wordY[wordIndex] + fall, 0.0f);
-                        float glyphScale = emScale * wordScales[wordIndex] * back;
+                        float glyphScale = emScale * wordScales[wordIndex] * back
+                                * (chunkIndex >= 0 ? skyChunks[chunkIndex].size() : 1.0f);
                         pose.scale(glyphScale, glyphScale, glyphScale);
                         int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
                         font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f, glyphColor, true,
@@ -704,6 +727,107 @@ public final class WorldSpaceLyricsRenderer {
         placements.put(lineKey, created);
         while (placements.size() > 2) placements.remove(placements.keySet().iterator().next());
         return created;
+    }
+
+    /**
+     * Recreates AirLyrics.SkyLine's compact word chunks and staggered sky rows.
+     * The source uses per-line random placement; a stable line seed keeps the
+     * same composition across frames and devices in Nebula.
+     */
+    private static SkyChunk[] buildSkyChunks(String[] words, float[] widths, float spaceWidth,
+                                              long lineTime, float glyphHeight, Minecraft mc,
+                                              Dev.lyricszymu.config.LZConfig lyrics,
+                                              Placement placement, float worldScale) {
+        if (words.length == 0) return new SkyChunk[0];
+        java.util.ArrayList<int[]> ranges = new java.util.ArrayList<>();
+        int from = 0;
+        while (from < words.length) {
+            int chars = words[from] == null ? 0 : words[from].length();
+            int to = from + 1;
+            while (to < words.length && to - from < 3) {
+                int nextLength = words[to] == null ? 0 : words[to].length();
+                int limit = to - from == 1 ? 12 : 9;
+                if (chars + nextLength > limit) break;
+                chars += nextLength;
+                to++;
+            }
+            ranges.add(new int[]{from, to});
+            from = to;
+        }
+        int count = ranges.size();
+        long seed = lineTime ^ 0x6A09E667F3BCC909L;
+        int rows = count <= 2 ? 1 : (count >= 6 && unitHash(seed + 3L) < 0.35 ? 3 : 2);
+        if (count == 3 && unitHash(seed + 7L) < 0.35) rows = 1;
+        rows = Math.min(rows, count);
+        java.util.ArrayList<int[]> groups = new java.util.ArrayList<>();
+        int cursor = 0;
+        for (int row = 0; row < rows; row++) {
+            int remaining = count - cursor;
+            int rowsLeft = rows - row;
+            int take = rowsLeft == 1 ? remaining
+                    : Math.max(1, Math.min(remaining - (rowsLeft - 1),
+                    Math.round((float) remaining / rowsLeft
+                            + (float) ((unitHash(seed + row * 13L) - 0.5) * 1.2))));
+            groups.add(new int[]{cursor, cursor + take});
+            cursor += take;
+        }
+        int standout = Math.min(count - 1, (int) (unitHash(seed + 19L) * count));
+        double scale = Math.max(0.5, Math.min(2.0, lyrics.lyricsScale));
+        double gap = spaceWidth * 2.4 * scale;
+        double rowStep = 17.0 * Math.max(0.1, glyphHeight / 9.25 * scale);
+        double side = (unitHash(seed + 29L) * 2.0 - 1.0) * 20.0;
+        double rowSlope = (unitHash(seed + 31L) < 0.5 ? -1.0 : 1.0)
+                * (5.0 + unitHash(seed + 37L) * 8.0);
+        double degPerUnit = Math.toDegrees(1.6 * scale
+                / (Math.max(1, mc.getWindow().getHeight()) / 2.0 / Math.tan(Math.toRadians(35.0))));
+        double angularPixels = Math.toRadians(degPerUnit) * skyDistance(mc, lyrics)
+                / Math.max(0.001, worldScale);
+        java.util.ArrayList<SkyChunk> result = new java.util.ArrayList<>();
+        for (int row = 0; row < groups.size(); row++) {
+            int[] group = groups.get(row);
+            double rowWidth = 0.0;
+            for (int index = group[0]; index < group[1]; index++) {
+                int[] range = ranges.get(index);
+                double width = 0.0;
+                for (int word = range[0]; word < range[1]; word++) {
+                    width += widths[word] + (word > range[0] ? spaceWidth : 0.0);
+                }
+                double chunkSize = (index == standout ? 1.22 : 0.86)
+                        + unitHash(seed + index * 41L) * 0.2;
+                rowWidth += width * scale * chunkSize + gap;
+            }
+            double maxWidth = 58.0 * glyphHeight / 9.25;
+            double fit = rowWidth > maxWidth ? maxWidth / rowWidth : 1.0;
+            rowWidth = Math.min(rowWidth, maxWidth);
+            double rowCenter = side + row * rowSlope
+                    + (unitHash(seed + row * 53L) - 0.5) * 4.0;
+            rowCenter = Math.max(-Math.max(0.0, 46.0 - rowWidth / 2.0),
+                    Math.min(Math.max(0.0, 46.0 - rowWidth / 2.0), rowCenter));
+            double elevation = 2.5 + (groups.size() - 1 - row) * rowStep
+                    + (unitHash(seed + row * 67L) - 0.5) * rowStep * 0.15;
+            double x = rowCenter - rowWidth / 2.0;
+            for (int index = group[0]; index < group[1]; index++) {
+                int[] range = ranges.get(index);
+                double width = 0.0;
+                for (int word = range[0]; word < range[1]; word++) {
+                    width += widths[word] + (word > range[0] ? spaceWidth : 0.0);
+                }
+                float size = (float) (((index == standout ? 1.22 : 0.86)
+                        + unitHash(seed + index * 41L) * 0.2) * fit);
+                double chunkWidth = width * scale * size;
+                double centerAz = x + chunkWidth / 2.0;
+                double centerEl = elevation + ((index - group[0]) % 2 == 0 ? 0.8 : -0.6)
+                        + (unitHash(seed + index * 71L) - 0.5) * 0.8;
+                float yawTilt = (float) Math.toRadians((unitHash(seed + index * 79L) < 0.5 ? -1 : 1)
+                        * (5.0 + unitHash(seed + index * 83L) * 14.0));
+                float roll = (float) Math.toRadians((unitHash(seed + index * 89L) - 0.5) * 9.0);
+                result.add(new SkyChunk(range[0], range[1], size,
+                        (float) (centerAz * angularPixels), (float) (centerEl * angularPixels),
+                        yawTilt, roll));
+                x += chunkWidth + gap;
+            }
+        }
+        return result.toArray(new SkyChunk[0]);
     }
 
     private static double wrapDegrees(double degrees) {
