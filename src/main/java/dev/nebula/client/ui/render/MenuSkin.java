@@ -32,7 +32,7 @@ public final class MenuSkin {
     }
 
     /** Fit labels by Unicode code point and keep the ellipsis inside the available width. */
-    private static String fitLabel(String raw, net.minecraft.client.gui.Font font, int maxWidth) {
+    public static String fitLabel(String raw, net.minecraft.client.gui.Font font, int maxWidth) {
         if (raw == null || raw.isEmpty() || maxWidth <= 0) return "";
         if (font.width(FontManager.styled(raw)) <= maxWidth) return raw;
 
