@@ -15,8 +15,16 @@ public final class MenuBackdrop {
         Draw.quality = c.quality;
         Draw.alpha = 1f;
         if (inGame) {
-            // in a world: keep the game visible, just tint it (no blur shader)
-            g.fillGradient(0, 0, w, h, Draw.argb(t.bgTop(), 0.60f), Draw.argb(t.bgBottom(), 0.82f));
+            // Keep the world visible behind pause/options screens while adding restrained,
+            // theme-aware depth at the edges rather than an opaque flat color wash.
+            g.fillGradient(0, 0, w, h, Draw.argb(t.bgTop(), 0.34f), Draw.argb(t.bgBottom(), 0.54f));
+            int glow = ThemeManager.mixRgb(t.accent(), t.accent2(), 0.38f);
+            if (Draw.quality > 0) {
+                Draw.radial(g, w / 6, h / 5, Math.max(80, Math.min(w, h) / 3), glow, 0.10f);
+                Draw.radial(g, w * 5 / 6, h * 4 / 5, Math.max(80, Math.min(w, h) / 3), t.accent2(), 0.08f);
+            }
+            g.fillGradient(0, 0, w, Math.max(1, h / 10), Draw.argb(0x05020D, 0.18f), 0x0005020D);
+            g.fillGradient(0, h - Math.max(1, h / 9), w, h, 0x0005020D, Draw.argb(0x05020D, 0.24f));
             return;
         }
         g.fillGradient(0, 0, w, h, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
