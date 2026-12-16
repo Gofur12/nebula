@@ -285,7 +285,11 @@ public final class WorldSpaceLyricsRenderer {
         float totalWidth = 0.0f;
         for (int w = 0; w < wordCount; w++) {
             wordWidths[w] = font.width(FontManager.styled(words[w] == null ? "" : words[w], fontFamily));
-            wordScales[w] = singleLine ? 1.0f : (w == 0 ? 1.9f : 1.0f);
+            // AirLyrics SKY chunks use a uniform font scale per chunk;
+            // the enlarged first-word treatment belongs to the generic multi-line
+            // world layout, not to SKY's independently centered word groups.
+            wordScales[w] = singleLine || style == LyricsStyleSettings.Style.SKY
+                    ? 1.0f : (w == 0 ? 1.9f : 1.0f);
             totalWidth += wordWidths[w] * wordScales[w];
             if (w > 0) totalWidth += spaceWidth;
         }
@@ -364,13 +368,15 @@ public final class WorldSpaceLyricsRenderer {
             for (SkyChunk chunk : skyChunks) {
                 float chunkWidth = 0.0f;
                 for (int word = chunk.from(); word < chunk.to() && word < wordCount; word++) {
-                    chunkWidth += wordWidths[word] + (word > chunk.from() ? spaceWidth : 0.0f);
+                    chunkWidth += wordWidths[word] * wordScales[word]
+                            + (word > chunk.from() ? spaceWidth * wordScales[word] : 0.0f);
                 }
                 float localX = -chunkWidth * 0.5f;
                 for (int word = chunk.from(); word < chunk.to() && word < wordCount; word++) {
-                    wordX[word] = localX + wordWidths[word] * 0.5f;
+                    float scaledWidth = wordWidths[word] * wordScales[word];
+                    wordX[word] = localX + scaledWidth * 0.5f;
                     wordY[word] = 0.0f;
-                    localX += wordWidths[word] + spaceWidth;
+                    localX += scaledWidth + spaceWidth * wordScales[word];
                 }
             }
         }
