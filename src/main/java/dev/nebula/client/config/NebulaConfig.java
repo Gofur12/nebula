@@ -35,7 +35,7 @@ public final class NebulaConfig {
     public int glow = 70;              // 0..100
 
     // ---- font ----
-    public String font = "inter";
+    public String font = "poppins";
     /** UI language is a client preference and is intentionally not copied from profiles. */
     public String language = "en_us";
 
@@ -450,7 +450,7 @@ public final class NebulaConfig {
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
         if (theme == null) theme = "nebula_aurora";
-        if (font == null) font = "inter";
+        if (font == null || !font.equals("poppins") && !font.equals("montserrat") && !font.equals("roboto")) font = "poppins";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
