@@ -37,6 +37,9 @@ public final class WorldSpaceLyricsRenderer {
     private static final Set<Long> kineticExitParticles = new HashSet<>();
     private static long lastKineticParticleEmitMs;
     private static long lastKineticParticleUpdateNs;
+    private static boolean kineticAnchorInitialized;
+    private static double kineticAnchorX, kineticAnchorY, kineticAnchorZ;
+    private static long lastKineticAnchorNs;
     private static final class KineticParticle {
         boolean active;
         float x, y, vx, vy, age, life, size;
@@ -88,6 +91,7 @@ public final class WorldSpaceLyricsRenderer {
             skyOrientations.clear();
             clearKineticParticles();
             lastSkyFrameNs = 0L;
+            resetKineticAnchor();
             return;
         }
 
@@ -101,6 +105,7 @@ public final class WorldSpaceLyricsRenderer {
             skyOrientations.clear();
             lastSkyFrameNs = 0L;
             clearKineticParticles();
+            resetKineticAnchor();
         }
 
         long progress = snapshot.progressNow(lyrics.lyricOffsetMs);
@@ -112,6 +117,7 @@ public final class WorldSpaceLyricsRenderer {
             skyOrientations.clear();
             clearKineticParticles();
             lastSkyFrameNs = 0L;
+            resetKineticAnchor();
         }
         lastProgressMs = progress;
         // AirLyrics evaluates SKY line selection and word timing 60 ms ahead
@@ -688,6 +694,47 @@ public final class WorldSpaceLyricsRenderer {
         boolean kinetic = style == LyricsStyleSettings.Style.KINETIC;
         boolean floating = style == LyricsStyleSettings.Style.FLOATING;
 
+        // KineticLyrics.updateWorldAnchor() continuously eases one shared 3D
+        // anchor toward the player's view instead of freezing each lyric line
+        // at the camera position where that line first appeared.
+        if (kinetic) {
+            Vec3 eye = mc.player.getEyePosition();
+            double distance = Math.max(2.5, Math.min(6.0, 3.6 * lyrics.lyricsDistance));
+            double yaw = Math.toRadians(mc.player.getYRot());
+            double pitch = Math.toRadians(mc.player.getXRot()) * 0.55;
+            double targetX = eye.x - Math.sin(yaw) * Math.cos(pitch) * distance;
+            double targetY = eye.y - Math.sin(pitch) * distance
+                    + 0.25 + lyrics.floatHeight * 0.35;
+            double targetZ = eye.z + Math.cos(yaw) * Math.cos(pitch) * distance;
+            long nowNs = System.nanoTime();
+            float deltaSeconds = lastKineticAnchorNs == 0L ? 0.016f
+                    : Math.max(0.0f, Math.min(0.1f,
+                    (nowNs - lastKineticAnchorNs) / 1_000_000_000.0f));
+            lastKineticAnchorNs = nowNs;
+            if (!kineticAnchorInitialized) {
+                kineticAnchorX = targetX;
+                kineticAnchorY = targetY;
+                kineticAnchorZ = targetZ;
+                kineticAnchorInitialized = true;
+            } else {
+                double dx = targetX - kineticAnchorX;
+                double dy = targetY - kineticAnchorY;
+                double dz = targetZ - kineticAnchorZ;
+                if (dx * dx + dy * dy + dz * dz > 144.0) {
+                    kineticAnchorX = targetX;
+                    kineticAnchorY = targetY;
+                    kineticAnchorZ = targetZ;
+                } else {
+                    double alpha = 1.0 - Math.exp(-8.5 * deltaSeconds);
+                    kineticAnchorX += dx * alpha;
+                    kineticAnchorY += dy * alpha;
+                    kineticAnchorZ += dz * alpha;
+                }
+            }
+            return new Placement(kineticAnchorX, kineticAnchorY, kineticAnchorZ,
+                    (float) Math.atan2(eye.x - kineticAnchorX, eye.z - kineticAnchorZ));
+        }
+
         // LyricsZymu's SKY renderer uses viewLock as the anchor switch: unlocked lines
         // track the live view, while locked lines retain the initial world anchor.
         if (sky && !lyrics.viewLock) {
@@ -949,6 +996,11 @@ public final class WorldSpaceLyricsRenderer {
             }
         }
         return result.toArray(new SkyChunk[0]);
+    }
+
+    private static void resetKineticAnchor() {
+        kineticAnchorInitialized = false;
+        lastKineticAnchorNs = 0L;
     }
 
     private static double wrapDegrees(double degrees) {
