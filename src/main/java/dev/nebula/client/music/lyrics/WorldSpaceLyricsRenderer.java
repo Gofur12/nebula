@@ -29,6 +29,19 @@ public final class WorldSpaceLyricsRenderer {
     private static final Map<Long, Placement> placements = new LinkedHashMap<>();
     private static final Map<Long, SkyOrientation> skyOrientations = new LinkedHashMap<>();
     private static long lastSkyFrameNs;
+    private static final KineticParticle[] kineticParticles = new KineticParticle[42];
+    private static int kineticParticleCursor;
+    private static long lastKineticParticleEmitMs;
+    private static long lastKineticParticleUpdateNs;
+    private static long lastKineticParticleLine = Long.MIN_VALUE;
+    private static final class KineticParticle {
+        boolean active;
+        long lineTime;
+        float x, y, vx, vy, age, life, size;
+        boolean star;
+        int color;
+    }
+
 
     private record Placement(double x, double y, double z, float fixedYaw) {}
     private static final class SkyOrientation {
@@ -380,7 +393,12 @@ public final class WorldSpaceLyricsRenderer {
             }
         }
 
-        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
+
+        if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs < 0L) {
+            renderKineticWorldParticles(mc, lyrics, line, text, words, wordStarts,
+                    progress, alpha, color, fontFamily, pose, context, displayMode, background);
+        }
+\n        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
         // Their deterministic orbit avoids per-frame allocation of random particle state.
         if (style == LyricsStyleSettings.Style.FLOATING
                 && lyrics.musicNotes) {
@@ -404,6 +422,103 @@ public final class WorldSpaceLyricsRenderer {
             }
         }
         pose.popPose();
+    }
+
+
+    private static void clearKineticParticles() {
+        for (KineticParticle particle : kineticParticles) {
+            if (particle != null) particle.active = false;
+        }
+        lastKineticParticleEmitMs = 0L;
+        lastKineticParticleUpdateNs = 0L;
+        lastKineticParticleLine = Long.MIN_VALUE;
+    }
+
+    private static void renderKineticWorldParticles(Minecraft mc,
+            Dev.lyricszymu.config.LZConfig lyrics, NowPlaying.Line line, String text,
+            String[] words, long[] wordStarts, long progress, float alpha, int baseColor,
+            NebulaFont fontFamily, com.mojang.blaze3d.vertex.PoseStack pose,
+            WorldRenderContext context, Font.DisplayMode displayMode, int background) {
+        long lineTime = line.timeMs();
+        if (lastKineticParticleLine != lineTime) {
+            for (KineticParticle particle : kineticParticles) {
+                if (particle != null) particle.active = false;
+            }
+            lastKineticParticleLine = lineTime;
+            lastKineticParticleEmitMs = 0L;
+        }
+
+        long nowNs = System.nanoTime();
+        float delta = lastKineticParticleUpdateNs == 0L ? 0.016f
+                : Math.max(0.0f, Math.min(0.05f,
+                (nowNs - lastKineticParticleUpdateNs) / 1_000_000_000.0f));
+        lastKineticParticleUpdateNs = nowNs;
+        for (KineticParticle particle : kineticParticles) {
+            if (particle == null || !particle.active) continue;
+            particle.age += delta;
+            if (particle.age >= particle.life) {
+                particle.active = false;
+                continue;
+            }
+            particle.x += particle.vx * delta;
+            particle.y += particle.vy * delta;
+            particle.vx *= 0.985f;
+        }
+
+        long nowMs = System.currentTimeMillis();
+        if (nowMs - lastKineticParticleEmitMs >= 145L && words.length > 0) {
+            int chosen = -1;
+            for (int i = words.length - 1; i >= 0; i--) {
+                long revealAt = i < wordStarts.length ? wordStarts[i] : lineTime;
+                if (progress >= revealAt) { chosen = i; break; }
+            }
+            if (chosen >= 0) {
+                String word = words[chosen];
+                float x = -font.width(text) * 0.5f;
+                for (int i = 0; i < chosen; i++) x += font.width(words[i] + " ");
+                x += font.width(word) * 0.5f;
+                double seed = unitHash(lineTime * 31L + nowMs / 145L * 97L);
+                spawnKineticParticle(lineTime, x + (float)((seed - 0.5) * Math.max(2, font.width(word))),
+                        (float)((unitHash(lineTime + nowMs / 145L * 13L) - 0.5) * 8.0),
+                        seed > 0.55, baseColor, seed);
+                lastKineticParticleEmitMs = nowMs;
+            }
+        }
+
+        for (KineticParticle particle : kineticParticles) {
+            if (particle == null || !particle.active || particle.lineTime != lineTime) continue;
+            float life = particle.age / particle.life;
+            float fade = (float)Math.sin(life * Math.PI) * alpha / 255.0f;
+            int particleAlpha = Math.max(0, Math.min(255, Math.round(fade * 255.0f)));
+            if (particleAlpha < 12) continue;
+            float scale = particle.size * (particle.star ? 0.72f : 0.55f);
+            pose.pushPose();
+            pose.translate(particle.x, particle.y, -0.02f);
+            pose.scale(scale, scale, scale);
+            int particleColor = (particleAlpha << 24) | (particle.color & 0x00FFFFFF);
+            font.drawInBatch(FontManager.styled(particle.star ? "✦" : "·", fontFamily),
+                    -2.0f, -4.0f, particleColor, false, pose.last().pose(),
+                    context.consumers(), displayMode, background, 0xF000F0);
+            pose.popPose();
+        }
+    }
+
+    private static void spawnKineticParticle(long lineTime, float x, float y,
+                                               boolean star, int baseColor, double seed) {
+        int slot = kineticParticleCursor++ % kineticParticles.length;
+        KineticParticle particle = kineticParticles[slot];
+        if (particle == null) kineticParticles[slot] = particle = new KineticParticle();
+        particle.active = true;
+        particle.lineTime = lineTime;
+        particle.x = x;
+        particle.y = y;
+        particle.vx = (float)((unitHash(lineTime + slot * 19L + 5L) - 0.5) * 8.0);
+        particle.vy = (float)(-3.5 - unitHash(lineTime + slot * 23L + 11L) * 5.5);
+        particle.age = 0.0f;
+        particle.life = 0.9f + (float)(seed * 0.65);
+        particle.size = 0.75f + (float)(unitHash(lineTime + slot * 29L) * 0.45);
+        particle.star = star;
+        particle.color = star ? 0xFFFFFFFF : (baseColor & 0x00FFFFFF);
     }
 
     private static double skyElevation(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics) {
