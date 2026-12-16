@@ -33,11 +33,20 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Gated Nebula-native runtime for combat, inventory, and defensive modules. */
 public final class NebulaPvp {
     private static final Map<String, String> STATUS = new ConcurrentHashMap<>();
+    private static final Set<String> SUPPORTED_MODULES = Set.of(
+            "kill_aura", "bed_aura", "bowaimbot", "aimassist", "bowspam",
+            "auto_totem", "arrowdodge", "auto_armor", "auto_weapon", "offhand",
+            "anti_anvil", "anti_bed", "autolog", "autoexp", "auto_trap",
+            "quiver", "auto_web", "auto_anvil", "criticals", "auto_city",
+            "self_trap", "self_web", "surround", "self_anvil", "hole_filler",
+            "burrow", "hitboxes", "anti_hunger", "server_spoof", "entity_control"
+    );
     private static boolean failedOnce;
     private static int autoLogTotemPops;
     private static BlockPos antiBedBreakingPos;
@@ -105,7 +114,7 @@ public final class NebulaPvp {
             for (PvpModules.Mod module : PvpModules.MODULES) {
                 String id = module.id();
                 if (!PvpUtil.on(id)) STATUS.put(id, "Off");
-                else if (!id.equals("kill_aura") && !id.equals("bed_aura") && !id.equals("bowaimbot") && !id.equals("aimassist") && !id.equals("bowspam") && !id.equals("auto_totem") && !id.equals("arrowdodge") && !id.equals("auto_armor") && !id.equals("auto_weapon") && !id.equals("offhand") && !id.equals("anti_anvil") && !id.equals("anti_bed") && !id.equals("autolog") && !id.equals("autoexp") && !id.equals("auto_trap") && !id.equals("quiver") && !id.equals("auto_web") && !id.equals("auto_anvil") && !id.equals("criticals") && !id.equals("auto_city") && !id.equals("self_trap") && !id.equals("self_web") && !id.equals("surround") && !id.equals("self_anvil") && !id.equals("hole_filler") && !id.equals("burrow") && !id.equals("hitboxes") && !id.equals("anti_hunger") && !id.equals("server_spoof") && !id.equals("entity_control"))
+                else if (!SUPPORTED_MODULES.contains(id))
                     STATUS.put(id, "Not implemented yet");
             }
         } catch (Throwable t) {
