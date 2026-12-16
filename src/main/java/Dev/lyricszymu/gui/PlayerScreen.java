@@ -609,7 +609,7 @@ public class PlayerScreen extends class_437 {
       Gfx.roundOutline(var1, var68, var69, var64, 14.5F, 6.5F, 0.5F, Col.alpha(this.pickPlaylistOpen ? var67 : 654311423, var11));
       Gfx.textCentered(
          var1,
-         this.pickPlaylistOpen ? "Tutup Pilihan" : "+ Add to Playlist",
+         Ui.tr(this.pickPlaylistOpen ? "lyricszymu.playlist.close_picker" : "lyricszymu.playlist.add"),
          Ui.FB,
          var68 + var64 / 2.0F,
          var69 + 4.0F,
@@ -617,13 +617,13 @@ public class PlayerScreen extends class_437 {
          Col.alpha(this.pickPlaylistOpen ? -16052716 : -856070, var11)
       );
       Gfx.round(var1, var68 + var64 + 4.0F, var69, var63, 14.5F, 6.5F, Col.alpha(var66 ? var67 : ThemeRenderer.getSurfaceAltBg(), var11));
-      Gfx.textCentered(var1, "+ Cepat", Ui.FB, var68 + var64 + 4.0F + var63 / 2.0F, var69 + 4.0F, 5.8F, Col.alpha(var66 ? -16052716 : -6515020, var11));
+      Gfx.textCentered(var1, Ui.tr("lyricszymu.playlist.quick_add"), Ui.FB, var68 + var64 + 4.0F + var63 / 2.0F, var69 + 4.0F, 5.8F, Col.alpha(var66 ? -16052716 : -6515020, var11));
    }
 
    private void drawPlaylistPickerOverlay(class_332 var1, float var2, float var3, float var4, float var5, double var6, double var8, float var10) {
       Gfx.round(var1, var2, var3, var4, var5, 8.0F, Col.alpha(-15593447, Math.min(1.0F, var10 * 0.96F)));
       Gfx.roundOutline(var1, var2, var3, var4, var5, 8.0F, 0.8F, Col.alpha(ThemeRenderer.getAccent(), var10 * 0.85F));
-      Gfx.text(var1, "Pilih Playlist Target", Ui.FB, var2 + 7.0F, var3 + 6.0F, 6.4F, Col.alpha(-856070, var10));
+      Gfx.text(var1, Ui.tr("lyricszymu.playlist.choose_target"), Ui.FB, var2 + 7.0F, var3 + 6.0F, 6.4F, Col.alpha(-856070, var10));
       boolean var12 = Ui.inside(var6, var8, var2 + var4 - 18.0F, var3 + 3.0F, 15.0F, 13.0F);
       Gfx.round(var1, var2 + var4 - 18.0F, var3 + 3.0F, 15.0F, 13.0F, 4.0F, Col.alpha(var12 ? -2349530 : ThemeRenderer.getSurfaceBg(), var10));
       Gfx.textCentered(var1, "X", Ui.FB, var2 + var4 - 10.5F, var3 + 6.0F, 6.0F, Col.alpha(-1, var10));
@@ -632,7 +632,7 @@ public class PlayerScreen extends class_437 {
       float var15 = Math.max(24.0F, var5 - 42.0F);
       var1.method_44379((int)var2 + 4, (int)var14, (int)Math.ceil(var2 + var4 - 4.0F), (int)Math.ceil(var14 + var15));
       if (var13.isEmpty()) {
-         Gfx.textCentered(var1, "Belum ada playlist", Ui.F, var2 + var4 / 2.0F, var14 + var15 / 2.0F - 3.0F, 6.0F, Col.alpha(-6515020, var10));
+         Gfx.textCentered(var1, Ui.tr("lyricszymu.playlist.empty"), Ui.F, var2 + var4 / 2.0F, var14 + var15 / 2.0F - 3.0F, 6.0F, Col.alpha(-6515020, var10));
       } else {
          float var11 = 16.0F;
          float var16 = Math.max(0.0F, var13.size() * (var11 + 2.0F) - var15);
@@ -765,7 +765,7 @@ public class PlayerScreen extends class_437 {
       float var63 = var22 - var62 - var59 - 6.0F;
       boolean var58 = Ui.inside(var5, var7, var20, var61, var62, var60);
       Gfx.round(var1, var20, var61, var62, var60, 5.5F, Col.alpha(var58 ? Col.brighten(var24, 0.1F) : var24, var9));
-      Gfx.textCentered(var1, "Putar Playlist", Ui.FB, var20 + var62 / 2.0F, var61 + 4.5F, 5.8F, Col.alpha(-16052716, var9));
+      Gfx.textCentered(var1, Ui.tr("lyricszymu.playlist.play"), Ui.FB, var20 + var62 / 2.0F, var61 + 4.5F, 5.8F, Col.alpha(-16052716, var9));
       boolean var57 = NativeAudioPlayer.get().isActive() ? NativeAudioPlayer.get().shuffle() : SpotifyWeb.shuffle();
       boolean var64 = Ui.inside(var5, var7, var20 + var62 + 3.0F, var61, var59, var60);
       Gfx.round(
@@ -1397,10 +1397,10 @@ public class PlayerScreen extends class_437 {
       boolean var16 = Ui.inside(var4, var6, var11, var13, var14, var15);
       boolean var17 = Ui.inside(var4, var6, var11 + var14 + 4.0F, var13, var14, var15);
       ThemeRenderer.drawGlassActionPill(var1, var11, var13, var14, var15, 7.0F, false, var16, false, var10, var8);
-      Gfx.textCentered(var1, "Bersihkan Antrean", Ui.FB, var11 + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var16 ? -1 : -1906448) : -6515020, var8));
+      Gfx.textCentered(var1, Ui.tr("lyricszymu.queue.clear"), Ui.FB, var11 + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var16 ? -1 : -1906448) : -6515020, var8));
       ThemeRenderer.drawGlassActionPill(var1, var11 + var14 + 4.0F, var13, var14, var15, 7.0F, false, var17, true, -2349530, var8);
       Gfx.textCentered(
-         var1, "Stop Player Native", Ui.FB, var11 + var14 + 4.0F + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var17 ? -1 : -219739) : -6515020, var8)
+         var1, Ui.tr("lyricszymu.player.stop_native"), Ui.FB, var11 + var14 + 4.0F + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var17 ? -1 : -219739) : -6515020, var8)
       );
       float var18 = this.rightListBottom();
       float var41;

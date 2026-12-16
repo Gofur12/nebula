@@ -157,7 +157,7 @@ public final class NowPlaying {
 
       Gfx.text(var0, var14, Ui.FB, var21 + 18.0F, var23 + 0.5F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
       if (var24) {
-         Gfx.text(var0, "Connecting " + var14 + "...", Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(-10496, var9));
+         Gfx.text(var0, Ui.tr("lyricszymu.connection.connecting", var14), Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(-10496, var9));
       } else {
          Gfx.text(var0, Ui.tr("lyricszymu.hero.now_playing"), Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
       }

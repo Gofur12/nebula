@@ -794,7 +794,7 @@
   "lyricszymu.perf.ultra": "Mode Performa Ultra (GL4ES)",
   "lyricszymu.perf.ultra.desc": "Matikan blur, glow, shadow berlapis, dan partikel berat untuk GPU mobile",
   "lyricszymu.playlist.title": "Playlist Lokal",
-  "lyricszymu.playlist.add": "+ Playlist",
+  "lyricszymu.playlist.add": "+ Add to Playlist",
   "lyricszymu.section.ui_theme": "UI Theme Selector",
   "lyricszymu.style.world_3d": "World 3D",
   "lyricszymu.opt.world3d_follow": "World 3D follow camera",
@@ -844,5 +844,13 @@
   "lyricszymu.theme.current": "Nebula Theme: %s",
   "lyricszymu.theme.follow_main": "Music Hub follows the main Nebula Client theme",
   "lyricszymu.button.active": "ACTIVE",
-  "lyricszymu.section.preview": "PREVIEW"
+  "lyricszymu.section.preview": "PREVIEW",
+  "lyricszymu.playlist.close_picker": "Close picker",
+  "lyricszymu.playlist.quick_add": "+ Quick",
+  "lyricszymu.playlist.choose_target": "Choose target playlist",
+  "lyricszymu.playlist.empty": "No playlists yet",
+  "lyricszymu.playlist.play": "Play Playlist",
+  "lyricszymu.queue.clear": "Clear Queue",
+  "lyricszymu.player.stop_native": "Stop Native Player",
+  "lyricszymu.connection.connecting": "Connecting %s..."
 }
