@@ -483,12 +483,18 @@ public final class Ui {
         if (glass) {
             if (primary) {
                 Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glowEnabled ? 0.34f * cfg.glow / 100f : 0f);
-                Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv),
-                        Draw.lerp(0xFF000000 | theme.accent2(), 0xFF000000 | theme.accent(), 0.18f));
+                if (Draw.quality > 0) {
+                    Draw.glassRound(g, x, y, w, h, r,
+                            Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv));
+                } else {
+                    Draw.roundGradient(g, x, y, w, h, r,
+                            Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv),
+                            Draw.lerp(0xFF000000 | theme.accent2(), 0xFF000000 | theme.accent(), 0.18f));
+                }
                 Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, h / 2), Math.max(1, r - 1),
                         Draw.argb(0xFFFFFF, 0.28f), Draw.argb(0xFFFFFF, 0f));
-                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
+                if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
+                else Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
                 Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), accentA(0.65f));
             } else {
                 card(x, y, w, h, r, false);
@@ -509,8 +515,13 @@ public final class Ui {
         int w = 28, h = 16;
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
         int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
-        Draw.roundGradient(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f), track);
-        Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+        if (Draw.quality > 0) {
+            Draw.glassRound(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
+            Draw.glassOutline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+        } else {
+            Draw.roundGradient(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f), track);
+            Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+        }
         if (value && cfg.glowEnabled) Draw.glow(g, x, y, w, h, 8, theme.accent(), 0.22f * cfg.glow / 100f);
         int knobX = x + 8 + (int) (12 * t);
         Draw.circle(g, knobX, y + 8, 6, Draw.argb(0xFFFFFF, 0.22f));
@@ -555,12 +566,18 @@ public final class Ui {
         if (click(x, y, w, h)) focusText = id;
         boolean focused = id.equals(focusText);
         float f = anim(id + ":f", focused ? 1f : 0f, 14f);
-        Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
-                Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.34f),
-                Draw.argb(theme.bgBottom(), 0.58f));
+        if (Draw.quality > 0) {
+            Draw.glassRound(g, x, y, w, h, Math.min(12, h / 2),
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.58f));
+        } else {
+            Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.34f),
+                    Draw.argb(theme.bgBottom(), 0.58f));
+        }
         Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.min(11, h / 2),
                 Draw.argb(0xFFFFFF, 0.12f + 0.06f * f), Draw.argb(0xFFFFFF, 0f));
-        Draw.outline(g, x, y, w, h, Math.min(12, h / 2), Draw.argb(0xFFFFFF, 0.24f));
+        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, Math.min(12, h / 2), Draw.argb(0xFFFFFF, 0.24f));
+        else Draw.outline(g, x, y, w, h, Math.min(12, h / 2), Draw.argb(0xFFFFFF, 0.24f));
         Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, Math.min(11, h / 2 - 1)),
                 Draw.argb(theme.accent(), 0.22f + 0.58f * f));
         String shown = sb.toString();
@@ -590,12 +607,18 @@ public final class Ui {
         s = tr(s);
         int w = tw(s) + 12;
         int h = th() + 5;
-        Draw.roundGradient(g, x, y, w, h, h / 2,
-                accent ? Draw.argb(theme.accent(), 0.30f) : Draw.argb(0xFFFFFF, 0.13f),
-                Draw.argb(theme.bgBottom(), 0.30f));
+        if (Draw.quality > 0) {
+            Draw.glassRound(g, x, y, w, h, h / 2,
+                    accent ? Draw.argb(theme.accent(), 0.30f) : Draw.argb(0xFFFFFF, 0.13f));
+        } else {
+            Draw.roundGradient(g, x, y, w, h, h / 2,
+                    accent ? Draw.argb(theme.accent(), 0.30f) : Draw.argb(0xFFFFFF, 0.13f),
+                    Draw.argb(theme.bgBottom(), 0.30f));
+        }
         Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), h / 2,
                 Draw.argb(0xFFFFFF, 0.18f), Draw.argb(0xFFFFFF, 0f));
-        Draw.outline(g, x, y, w, h, h / 2, Draw.argb(0xFFFFFF, 0.26f));
+        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, h / 2, Draw.argb(0xFFFFFF, 0.26f));
+        else Draw.outline(g, x, y, w, h, h / 2, Draw.argb(0xFFFFFF, 0.26f));
         text(s, x + 6, y + 3, accent ? 0xFFF4E8FF : DIM);
         return w;
     }
