@@ -57,10 +57,23 @@ public final class MenuSkin {
         else Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
         Draw.outline(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), Math.max(1, r - 1),
                 Draw.argb(t.accent(), hov ? 0.38f : 0.12f));
-        Component label = FontManager.styled(w.getMessage().getString());
+        String raw = w.getMessage().getString();
         var font = Minecraft.getInstance().font;
+        int maxTextWidth = Math.max(0, bw - 16);
+        String shown = raw;
+        while (!shown.isEmpty() && font.width(FontManager.styled(shown)) > maxTextWidth) {
+            shown = shown.substring(0, shown.length() - 1);
+        }
+        if (!shown.equals(raw) && maxTextWidth >= font.width("…")) shown += "…";
+        Component label = FontManager.styled(shown);
         int tw = font.width(label);
-        g.drawString(font, label, x + (bw - tw) / 2, y + (bh - font.lineHeight) / 2,
-                Draw.col(act ? 0xFFF4EEFF : 0xFF7F7396), false);
+        // Clip to the widget bounds as a final guard against long translated labels.
+        g.enableScissor(x + 6, y, x + bw - 6, y + bh);
+        try {
+            g.drawString(font, label, x + (bw - tw) / 2, y + (bh - font.lineHeight) / 2,
+                    Draw.col(act ? 0xFFF4EEFF : 0xFF7F7396), false);
+        } finally {
+            g.disableScissor();
+        }
     }
 }
