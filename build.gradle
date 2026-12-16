@@ -53,6 +53,8 @@ sourceSets {
         java {
             srcDir 'src/main/java'
             include 'Dev/lyricszymu/**/*.java'
+            // Nebula already owns the Mod Menu entrypoint; this legacy adapter uses Mojang Screen types.
+            exclude 'Dev/lyricszymu/compat/ModMenuEntry.java'
         }
         resources.setSrcDirs([])
     }
