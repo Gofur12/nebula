@@ -36,6 +36,7 @@ public final class MusicHubRuntime {
     public static MusicPlaybackState state() { return REGISTRY.state(); }
     public static MusicProviderRegistry registry() { return REGISTRY; }
     public static String providerStatus() { return ANDROID.status(); }
+    public static String receiverAddress() { return ANDROID.receiverAddress(); }
     public static MusicLyrics lyrics() { return MusicLyricsStore.current(); }
     public static void playPause() { ANDROID.playPause(); }
     public static void next() { ANDROID.next(); }
