@@ -73,6 +73,7 @@ public final class OreScannerRenderer {
     private static MappableRingBuffer blockVertexBuffer;
     private static boolean registered;
     private static final List<BlockPos> cachedEspBlocks = new ArrayList<>();
+    private static final List<BlockPos> cachedBaseCandidates = new ArrayList<>();
     private static Level cachedLevel;
     private static long lastEspScan = Long.MIN_VALUE;
 
@@ -81,6 +82,7 @@ public final class OreScannerRenderer {
     public static void close() {
         ALLOCATOR.close();
         cachedEspBlocks.clear();
+        cachedBaseCandidates.clear();
         cachedLevel = null;
         lastEspScan = Long.MIN_VALUE;
         BLOCK_ALLOCATOR.close();
@@ -105,11 +107,12 @@ public final class OreScannerRenderer {
         BlockPos target = NebulaAutomation.oreScanTarget();
         boolean chestEsp = NebulaFeatureRuntime.enabled("esp_chest");
         boolean xray = NebulaFeatureRuntime.enabled("xray");
+        boolean baseEsp = NebulaFeatureRuntime.enabled("esp_base");
         if (mc.player == null || mc.level == null || context.matrices() == null
-                || (target == null && !chestEsp && !xray)) return;
+                || (target == null && !chestEsp && !xray && !baseEsp)) return;
         if (target != null && !mc.level.hasChunkAt(target)) target = null;
-        if (chestEsp || xray) refreshEspCache(mc, chestEsp, xray);
-        if (target == null && cachedEspBlocks.isEmpty()) return;
+        if (chestEsp || xray || baseEsp) refreshEspCache(mc, chestEsp, xray, baseEsp);
+        if (target == null && cachedEspBlocks.isEmpty() && cachedBaseCandidates.isEmpty()) return;
 
         PoseStack matrices = context.matrices();
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
@@ -147,9 +150,10 @@ public final class OreScannerRenderer {
         edge(builder, pose, x0,scanY,z1, x0,scanY,z0, scan);
         }
         for (BlockPos espPos : cachedEspBlocks) {
-            int color = isChest( mc.level.getBlockState(espPos)) ? 0xFFFFB86B : 0xFFB58CFF;
+            int color = isChest(mc.level.getBlockState(espPos)) ? 0xFFFFB86B : 0xFFB58CFF;
             drawBox(builder, pose, espPos, color);
         }
+        for (BlockPos basePos : cachedBaseCandidates) drawBox(builder, pose, basePos, 0xFF65DFFF);
         matrices.popPose();
 
         MeshData mesh = builder.build();
@@ -163,12 +167,14 @@ public final class OreScannerRenderer {
     }
 
 
-    private static void refreshEspCache(Minecraft mc, boolean chestEsp, boolean xray) {
+    private static void refreshEspCache(Minecraft mc, boolean chestEsp, boolean xray, boolean baseEsp) {
         long now = mc.level.getGameTime();
         if (cachedLevel == mc.level && now - lastEspScan < 10) return;
         cachedLevel = mc.level;
         lastEspScan = now;
         cachedEspBlocks.clear();
+        cachedBaseCandidates.clear();
+        List<BlockPos> baseUtilities = new ArrayList<>();
         BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         int radius = 10;
@@ -180,11 +186,39 @@ public final class OreScannerRenderer {
                     BlockState state = mc.level.getBlockState(cursor);
                     if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
                         cachedEspBlocks.add(cursor.immutable());
-                        if (cachedEspBlocks.size() >= 160) return;
+                        if (cachedEspBlocks.size() >= 160) continue;
+                    }
+                    if (baseEsp && isBaseUtility(state) && baseUtilities.size() < 240) {
+                        baseUtilities.add(cursor.immutable());
                     }
                 }
             }
         }
+        if (baseEsp) {
+            for (BlockPos candidate : baseUtilities) {
+                if (!isChest(mc.level.getBlockState(candidate))) continue;
+                int nearby = 0;
+                for (BlockPos utility : baseUtilities) {
+                    if (Math.abs(candidate.getX() - utility.getX()) <= 6
+                            && Math.abs(candidate.getY() - utility.getY()) <= 4
+                            && Math.abs(candidate.getZ() - utility.getZ()) <= 6) nearby++;
+                    if (nearby >= 4) break;
+                }
+                if (nearby >= 4) cachedBaseCandidates.add(candidate);
+                if (cachedBaseCandidates.size() >= 24) break;
+            }
+        }
+    }
+
+    private static boolean isBaseUtility(BlockState state) {
+        return isChest(state) || state.is(Blocks.FURNACE) || state.is(Blocks.BLAST_FURNACE)
+                || state.is(Blocks.SMOKER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.is(Blocks.ANVIL) || state.is(Blocks.CHIPPED_ANVIL)
+                || state.is(Blocks.DAMAGED_ANVIL) || state.is(Blocks.BREWING_STAND)
+                || state.is(Blocks.ENCHANTING_TABLE) || state.is(Blocks.LOOM)
+                || state.is(Blocks.CARTOGRAPHY_TABLE) || state.is(Blocks.SMITHING_TABLE)
+                || state.is(Blocks.STONECUTTER) || state.is(Blocks.GRINDSTONE)
+                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER);
     }
 
     private static boolean isChest(BlockState state) {
