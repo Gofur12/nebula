@@ -192,10 +192,10 @@ public final class CustomSkyRenderer {
                 nebulaPreset = cloudPreset;
             }
 
-            float brightness = config.customSkyBrightness / 100.0F;
-            float opacity = config.customSkyOpacity / 100.0F;
+            float brightness = secretPreset ? 1.0F : config.customSkyBrightness / 100.0F;
+            float opacity = secretPreset ? 1.0F : config.customSkyOpacity / 100.0F;
             float nightFactor = getNightFactor(minecraft);
-            float rotationDegrees = config.customSkyRotation
+            float rotationDegrees = secretPreset ? 0.0F : config.customSkyRotation
                     + (System.currentTimeMillis() % 3_600_000L)
                     * config.customSkySpeed * 0.00004F;
             float radius = BASE_RADIUS * config.customSkyScale / 100.0F;
@@ -246,7 +246,9 @@ public final class CustomSkyRenderer {
 
                 GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
                         modelView,
-                        new Vector4f(brightness * tintRed, brightness * tintGreen, brightness * tintBlue, opacity),
+                        new Vector4f(secretPreset ? 1.0F : brightness * tintRed,
+                        secretPreset ? 1.0F : brightness * tintGreen,
+                        secretPreset ? 1.0F : brightness * tintBlue, opacity),
                         new Vector3f(),
                         new Matrix4f()
                 );
@@ -271,6 +273,8 @@ public final class CustomSkyRenderer {
                     }
                 }
 
+                // Secret Sky is a plain panorama: no gradients, stars, clouds, aurora, or overlays.
+                if (!secretPreset) {
                 // Draw the procedural atmosphere AFTER the optional panorama so
                 // its gradient cannot be hidden by the larger texture sphere.
                 if ("anime_cumulus".equals(selectedPreset) || customMix && config.customSkyGradientEnabled) {
@@ -504,6 +508,7 @@ public final class CustomSkyRenderer {
                     int indexCount = TOTAL_STAR_COUNT * 6;
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
+                }
                 }
                 }
             } finally {
