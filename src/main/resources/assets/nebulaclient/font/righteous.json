@@ -2,14 +2,14 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "lyricszymu:font/ttf/righteous.ttf",
+      "file": "lyricszymu:ttf/righteous.ttf",
       "size": 16.0,
       "oversample": 2.0,
       "shift": [0.0, 0.0]
     },
     {
       "type": "ttf",
-      "file": "lyricszymu:font/ttf/arabic.ttf",
+      "file": "lyricszymu:ttf/arabic.ttf",
       "size": 16.0,
       "oversample": 2.0,
       "shift": [0.0, 0.0]

@@ -20,6 +20,9 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Runtime libraries used by the imported LyricsZymu audio decoders.
+    implementation files('libs/bundled-libs.jar')
 }
 
 processResources {
@@ -88,6 +91,13 @@ jar {
     // Mod Menu API stubs are only used for compiling the optional integration.
     // The real classes are provided by Mod Menu at runtime (never a hard dependency).
     exclude 'com/terraformersmc/**'
+
+    // Bundle LyricsZymu's decoder dependencies into the distributable mod JAR.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(zipTree('libs/bundled-libs.jar')) {
+        exclude 'META-INF/**'
+    }
+
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
