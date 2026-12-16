@@ -99,6 +99,7 @@ public final class MusicLibrary {
             for (MusicPlaylist playlist : playlists) {
                 if (playlist != null && playlist.id.equals(id)) {
                     selectedId = id;
+                    saveLocked();
                     return;
                 }
             }
