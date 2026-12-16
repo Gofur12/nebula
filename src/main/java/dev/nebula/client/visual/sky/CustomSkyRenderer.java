@@ -157,6 +157,10 @@ public final class CustomSkyRenderer {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
             String selectedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
+            if ("nebula_secret".equals(selectedPreset)) {
+                // Secret preset deliberately shares the advanced procedural mixer; its identity stays masked in the UI.
+                selectedPreset = PremiumLicense.isActive() ? "custom" : "cosmic_sunset";
+            }
             if ("custom".equals(selectedPreset) && !PremiumLicense.isActive()) selectedPreset = "cosmic_sunset";
             if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
