@@ -53,7 +53,7 @@ public final class Pages {
 
         ui.card(px, cy, pw, 64, 10, true);
         ui.text("NEBULA CLIENT", px + 10, cy + 8, Ui.TEXT);
-        ui.text("by devzb (enzo x brezze)", px + 10, cy + 23, 0xFFD8D0FF);
+        ui.text("by DevZB (enzo x brezze)", px + 10, cy + 23, 0xFFD8D0FF);
         ui.text("v" + version() + "  ·  " + minecraftVersion(), px + 10, cy + 40, Ui.DIM);
         ui.chip(c.performancePreset, px + pw - ui.tw(c.performancePreset) - 24, cy + 8, true);
         cy += 72;
@@ -172,7 +172,7 @@ public final class Pages {
         ui.text("Version " + version(), px + 10, cy + 24, Ui.DIM);
         cy += 52;
         cy = ui.section("Credits", px, cy, pw);
-        cy = ui.paragraph("Dibuat oleh devzb (enzo x brezze).", px + 2, cy, pw - 4, Ui.TEXT);
+        cy = ui.paragraph("Dibuat oleh DevZB (enzo x brezze).", px + 2, cy, pw - 4, Ui.TEXT);
         cy += 5;
         cy = ui.section("Environment", px, cy, pw);
         cy = infoRow(ui, px, cy, pw, "Minecraft", minecraftVersion());
