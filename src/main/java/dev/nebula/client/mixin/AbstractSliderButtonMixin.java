@@ -44,12 +44,12 @@ public abstract class AbstractSliderButtonMixin {
         var font = Minecraft.getInstance().font;
         String raw = label.getString();
         int available = Math.max(0, w - 8);
-        while (!raw.isEmpty() && font.width(raw) > available) raw = raw.substring(0, raw.length() - 1);
-        if (!raw.equals(label.getString()) && available >= font.width("…")) raw += "…";
+        String fitted = dev.nebula.client.ui.render.MenuSkin.fitLabel(raw, font, available);
+        Component fittedLabel = dev.nebula.client.font.FontManager.styled(fitted);
         // The value is now on its own top line; the track and thumb sit below it.
         g.enableScissor(x + 4, y, x + w - 4, y + h - 6);
         try {
-            g.drawString(font, raw, x + 4, y + 1,
+            g.drawString(font, fittedLabel, x + 4, y + 1,
                     Draw.col(self.isActive() ? 0xFFF4EEFF : 0xFF8F83A6), false);
         } finally {
             g.disableScissor();
