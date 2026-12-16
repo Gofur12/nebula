@@ -349,7 +349,9 @@ public class LyricsZymuScreen extends class_437 {
       String var62 = var23 ? "> NEBULA" : "NEBULA";
       Gfx.text(var1, var62, Ui.FB, var60, var61, 6.5F, Col.alpha(var21, var58));
       float var55 = Gfx.textWidth(var62, Ui.FB, 6.5F);
-      Gfx.text(var1, "  \u2022  " + this.tab.subtitle(), Ui.F, var60 + var55 + 4.5F, var61, 6.5F, Col.alpha(var20.textMuted, var58));
+      float subtitleX = var60 + var55 + 4.5F;
+      float subtitleWidth = Math.max(0.0F, this.contentX + this.contentW - subtitleX - 12.0F);
+      if (subtitleWidth > 8.0F) Gfx.text(var1, Gfx.ellipsize("  \u2022  " + this.tab.subtitle(), Ui.F, 6.5F, subtitleWidth), Ui.F, subtitleX, var61, 6.5F, Col.alpha(var20.textMuted, var58));
       Gfx.rect(var1, this.contentX, this.py + 42.0F, this.contentW, 0.6F, Col.alpha(var30, var6));
       float var44 = 8.5F;
       float var54 = this.px + this.pw - 18.0F;
