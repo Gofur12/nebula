@@ -1060,29 +1060,28 @@ public final class NebulaAutomation {
             return;
         }
 
-        // Pick the way forward: toward the goal, or the explore direction when nothing is visible.
+        // Never tunnel blindly. Movement is only allowed while a selected ore has
+        // been found by the scanner; otherwise remain still and keep searching loaded blocks.
+        if (miningGoal == null) {
+            releaseWalk(mc);
+            miningStatus = "Scanning for selected ores...";
+            return;
+        }
+
         BlockPos feet = p.blockPosition();
         Direction dir;
         int dy = 0;
-        if (miningGoal != null) {
-            int gx = miningGoal.getX() - feet.getX();
-            int gz = miningGoal.getZ() - feet.getZ();
-            dy = miningGoal.getY() - feet.getY();
-            if (gx == 0 && gz == 0) {
-                releaseWalk(mc);
-                miningStatus = "Ore is directly above/below; waiting until it is in reach";
-                return;
-            }
-            if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
-            else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
-            miningStatus = "Active: moving toward " + oreName(level.getBlockState(miningGoal));
-        } else {
-            // No selected ore is currently visible: keep tunnelling horizontally in the
-            // player's facing direction so Auto Mining continues exploring instead of idling.
-            float yaw = p.getYRot();
-            dir = Direction.fromYRot(yaw);
-            miningStatus = "Active: exploring for ores";
+        int gx = miningGoal.getX() - feet.getX();
+        int gz = miningGoal.getZ() - feet.getZ();
+        dy = miningGoal.getY() - feet.getY();
+        if (gx == 0 && gz == 0) {
+            releaseWalk(mc);
+            miningStatus = "Ore found above/below; adjusting position";
+            return;
         }
+        if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
+        else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
+        miningStatus = "Searching route to " + oreName(level.getBlockState(miningGoal));
 
         // Cells to clear for this step: level tunnel, a staircase down, or a staircase up.
         BlockPos a = feet.relative(dir);
