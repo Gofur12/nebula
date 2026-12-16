@@ -385,6 +385,14 @@ public final class WorldSpaceLyricsRenderer {
         pose.popPose();
     }
 
+    private static double skyElevation(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics) {
+        double elevation = -mc.player.getXRot() + 3.0;
+        boolean skyOpen = mc.level == null
+                || mc.level.getBlockState(mc.player.blockPosition().above()).isAir();
+        return lyrics.showUnderground && !skyOpen
+                ? elevation : Math.max(-6.0, Math.min(60.0, elevation));
+    }
+
     private static Placement placement(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics,
                                        NowPlaying snapshot, int lineIndex,
                                        LyricsStyleSettings.Style style) {
@@ -403,7 +411,7 @@ public final class WorldSpaceLyricsRenderer {
             Vec3 eye = mc.player.getEyePosition();
             SkyOrientation orientation = skyOrientations.get(lineKey);
             double targetYaw = mc.player.getYRot();
-            double targetElevation = Math.max(-6.0, Math.min(60.0, -mc.player.getXRot() + 3.0));
+            double targetElevation = skyElevation(mc, lyrics);
             if (orientation == null) {
                 orientation = new SkyOrientation(targetYaw, targetElevation);
                 skyOrientations.put(lineKey, orientation);
@@ -437,7 +445,7 @@ public final class WorldSpaceLyricsRenderer {
         if (cached != null) return cached;
 
         float yaw = (float) Math.toRadians(mc.player.getYRot());
-        float pitch = sky ? (float) Math.toRadians(mc.player.getXRot())
+        float pitch = sky ? (float) Math.toRadians(skyElevation(mc, lyrics))
                 : (kinetic ? (float) Math.toRadians(mc.player.getXRot()) * 0.55f : 0.0F);
         double forwardX = -Math.sin(yaw) * Math.cos(pitch);
         double forwardY = -Math.sin(pitch);
