@@ -98,8 +98,8 @@ public final class WorldSpaceLyricsRenderer {
                 ? snapshot.lines.get(lineIndex + 1).timeMs() : Long.MAX_VALUE;
         long naturalExitAt = snapshot.lineEnd(lineIndex)
                 + (style == LyricsStyleSettings.Style.SKY ? 400L
-                : (lyrics.world3dExitMode
-                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L));
+                : (kineticWorld ? 420L : (lyrics.world3dExitMode
+                == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L)));
         long currentExitAt = nextStart <= progress ? nextStart
                 : (progress > naturalExitAt ? naturalExitAt : -1L);
         if (currentExitAt < 0L) {
@@ -133,6 +133,12 @@ public final class WorldSpaceLyricsRenderer {
     }
 
     private static long exitDurationMs(Dev.lyricszymu.config.LZConfig lyrics, String text) {
+        if (LyricsStyleSettings.Style.fromSourceName(NebulaConfig.get().lyricsStyle)
+                == LyricsStyleSettings.Style.KINETIC
+                && lyrics.kineticDimension == Dev.lyricszymu.config.LZConfig.KineticDimension.MODE_3D) {
+            int words = Math.max(1, text.trim().split("\\s+").length);
+            return (words - 1L) * 36L + 580L;
+        }
         // AirLyrics (the source SKY renderer) holds outgoing sky lines for 520 ms.
         // Its visible fade/slide is 480 ms; retain that source lifecycle here.
         if (LyricsStyleSettings.Style.fromSourceName(NebulaConfig.get().lyricsStyle)
@@ -320,12 +326,26 @@ public final class WorldSpaceLyricsRenderer {
                 int glyphWidth = font.width(FontManager.styled(glyph, fontFamily));
                 float localAge = progress - revealAt;
                 float popDuration = Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
-                float pop = Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
+                boolean kineticExit = style == LyricsStyleSettings.Style.KINETIC && exitAgeMs >= 0L;
+                float pop = kineticExit ? 1.0f : Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
                 if (pop > 0.0f) {
                     float eased = 1.0f - (float) Math.pow(1.0f - pop, 3.0);
                     float back = (float) (0.42 + 0.58 * easeOutBack(pop));
                     float glyphAlpha = alpha * eased;
                     float fall = 0.0f;
+                    float scatterX = 0.0f;
+                    if (kineticExit) {
+                        float exitProgress = Math.max(0.0f, Math.min(1.0f,
+                                (exitAgeMs - wordIndex * 36.0f) / 580.0f));
+                        float seedX = (float) (unitHash(line.timeMs() * 31L + wordIndex * 97L + 11L) - 0.5);
+                        float seedY = (float) unitHash(line.timeMs() * 31L + wordIndex * 97L + 23L);
+                        float easedExit = exitProgress * exitProgress;
+                        scatterX = seedX * 34.0f * exitProgress * 0.65f;
+                        fall = -((18.0f + seedY * 24.0f) * exitProgress * 0.65f)
+                                - 10.0f * easedExit;
+                        glyphAlpha *= 1.0f - easedExit;
+                        back *= 1.0f - 0.1f * exitProgress;
+                    }
                     if (exitAgeMs >= 0L
                             && lyrics.world3dExitMode == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
                         float stagger = totalGlyphs <= 1 ? 0.0f
@@ -344,7 +364,7 @@ public final class WorldSpaceLyricsRenderer {
                     }
                     if (glyphAlpha >= 4.0f) {
                         pose.pushPose();
-                        pose.translate(glyphCursor, wordY[wordIndex] + fall, 0.0f);
+                        pose.translate(glyphCursor + scatterX, wordY[wordIndex] + fall, 0.0f);
                         float glyphScale = emScale * wordScales[wordIndex] * back;
                         pose.scale(glyphScale, glyphScale, glyphScale);
                         int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
