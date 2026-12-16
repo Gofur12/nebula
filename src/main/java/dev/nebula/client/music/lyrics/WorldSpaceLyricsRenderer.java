@@ -95,6 +95,11 @@ public final class WorldSpaceLyricsRenderer {
             cachedTrackId = snapshot.trackId;
             lastProgressMs = -1L;
             placements.clear();
+            // AirLyrics.clear() resets the active SKY line on every song change.
+            // Drop its camera-follow state too, so a new track never inherits
+            // the previous track's smoothed azimuth/elevation.
+            skyOrientations.clear();
+            lastSkyFrameNs = 0L;
             clearKineticParticles();
         }
 
