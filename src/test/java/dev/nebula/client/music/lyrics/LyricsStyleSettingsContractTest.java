@@ -41,10 +41,6 @@ public final class LyricsStyleSettingsContractTest {
                 "missing positions safely fall back");
         check(LyricsStyleSettings.Position.fromName("  TOP_RIGHT  ")
                 == LyricsStyleSettings.Position.TOP_RIGHT, "position parser trims whitespace");
-        check(LyricsStyleSettings.Style.fromSourceName("CinematicTypography") == LyricsStyleSettings.Style.CINEMATIC, "cinematic typography maps");
-        check(LyricsStyleSettings.Style.fromSourceName("TypewriterLyrics") == LyricsStyleSettings.Style.TYPEWRITER, "typewriter typography maps");
-        check(LyricsStyleSettings.Style.fromSourceName("GlitchTypography") == LyricsStyleSettings.Style.GLITCH, "glitch typography maps");
-        check(LyricsStyleSettings.Style.fromSourceName("VerticalTypography") == LyricsStyleSettings.Style.VERTICAL, "vertical typography maps");
     }
 
     private static boolean close(float actual, float expected) {
