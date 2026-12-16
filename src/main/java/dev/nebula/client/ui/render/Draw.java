@@ -2,8 +2,7 @@ package dev.nebula.client.ui.render;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.class_2960;
-import Dev.lyricszymu.LyricsZymu;
+import net.minecraft.resources.Identifier;
 
 /**
  * Small immediate-mode drawing toolkit built only on GuiGraphics.fill / fillGradient.
@@ -36,8 +35,8 @@ public final class Draw {
 
     private static final int[][] INSETS = new int[64][];
     // Shared high-resolution masks used by the LyricsZymu Music Hub glass renderer.
-    private static final class_2960 GLASS_ROUND = LyricsZymu.id("textures/gui/shape/round.png");
-    private static final class_2960 GLASS_RING = LyricsZymu.id("textures/gui/shape/ring.png");
+    private static final Identifier GLASS_ROUND = Identifier.fromNamespaceAndPath("lyricszymu", "textures/gui/shape/round.png");
+    private static final Identifier GLASS_RING = Identifier.fromNamespaceAndPath("lyricszymu", "textures/gui/shape/ring.png");
 
     /** inset[i] for each corner row i of a corner with radius r (cached). */
     private static int[] insets(int r) {
@@ -117,7 +116,7 @@ public final class Draw {
         nineSlice(g, GLASS_RING, x, y, w, h, radius, tint);
     }
 
-    private static void nineSlice(GuiGraphics g, class_2960 texture,
+    private static void nineSlice(GuiGraphics g, Identifier texture,
                                   int x, int y, int w, int h, int radius, int tint) {
         if (w <= 0 || h <= 0 || ((tint >>> 24) & 255) == 0) return;
         int c = Math.max(1, Math.min(Math.max(1, radius), Math.min(w, h) / 2));
@@ -136,7 +135,7 @@ public final class Draw {
         blitSlice(g, texture, x + w - c, y + h - c, 72, 72, c, c, 64, 64, tint);
     }
 
-    private static void blitSlice(GuiGraphics g, class_2960 texture,
+    private static void blitSlice(GuiGraphics g, Identifier texture,
                                   int x, int y, int u, int v, int w, int h,
                                   int sourceW, int sourceH, int tint) {
         if (w <= 0 || h <= 0) return;
