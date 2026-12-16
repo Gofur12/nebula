@@ -31,16 +31,25 @@ public final class MenuSkin {
         return !w.getMessage().getString().isEmpty();
     }
 
-    /** Fit labels by Unicode code point so emoji and supplementary glyphs are never split. */
+    /** Fit labels by Unicode code point and keep the ellipsis inside the available width. */
     private static String fitLabel(String raw, net.minecraft.client.gui.Font font, int maxWidth) {
-        if (maxWidth <= 0) return "";
-        String shown = raw;
-        while (!shown.isEmpty() && font.width(FontManager.styled(shown)) > maxWidth) {
-            int end = shown.offsetByCodePoints(shown.length(), -1);
-            shown = shown.substring(0, end);
+        if (raw == null || raw.isEmpty() || maxWidth <= 0) return "";
+        if (font.width(FontManager.styled(raw)) <= maxWidth) return raw;
+
+        final String ellipsis = "…";
+        final int ellipsisWidth = font.width(ellipsis);
+        if (ellipsisWidth > maxWidth) return "";
+
+        int low = 0;
+        int high = raw.codePointCount(0, raw.length());
+        while (low < high) {
+            int mid = (low + high + 1) >>> 1;
+            int end = raw.offsetByCodePoints(0, mid);
+            String candidate = raw.substring(0, end) + ellipsis;
+            if (font.width(FontManager.styled(candidate)) <= maxWidth) low = mid;
+            else high = mid - 1;
         }
-        if (!shown.equals(raw) && maxWidth >= font.width("…")) shown += "…";
-        return shown;
+        return raw.substring(0, raw.offsetByCodePoints(0, low)) + ellipsis;
     }
 
     /** Draw a vanilla Checkbox with a Nebula glass box while preserving its real click behavior. */
