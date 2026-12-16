@@ -356,14 +356,29 @@ public final class WorldSpaceLyricsRenderer {
                 String glyph = new String(Character.toChars(codePoint));
                 int glyphWidth = font.width(FontManager.styled(glyph, fontFamily));
                 float localAge = progress - revealAt;
-                float popDuration = Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
-                boolean kineticExit = style == LyricsStyleSettings.Style.KINETIC && exitAgeMs >= 0L;
+                boolean kinetic = style == LyricsStyleSettings.Style.KINETIC;
+                float popDuration = kinetic ? 400.0f
+                        : Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
+                boolean kineticExit = kinetic && exitAgeMs >= 0L;
                 float pop = kineticExit ? 1.0f : Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
                 if (pop > 0.0f) {
                     float eased = 1.0f - (float) Math.pow(1.0f - pop, 3.0);
-                    float back = (float) (0.42 + 0.58 * easeOutBack(pop));
+                    float back = kinetic ? 1.0f : (float) (0.42 + 0.58 * easeOutBack(pop));
+                    float revealLift = 0.0f;
+                    if (kinetic && !kineticExit) {
+                        float revealSeconds = Math.max(0.0f, localAge) / 1000.0f;
+                        float bounce = -(float) Math.sin(revealSeconds * 13.5f)
+                                * (float) Math.exp(-5.4f * revealSeconds) * 5.2f;
+                        float wobble = (float) Math.sin(System.currentTimeMillis() / 1000.0 * 3.0
+                                - wordIndex * 0.62 + (line.timeMs() & 1L) * 1.4) * 1.35f;
+                        revealLift = (1.0f - eased) * 8.5f + bounce + wobble;
+                        if (progress >= revealAt && progress <= wordEnd + 90L) {
+                            float pulse = Math.max(0.0f, Math.min(1.0f, localAge / 220.0f));
+                            back *= 1.0f + 0.075f * (float) Math.sin(pulse * Math.PI * 0.5);
+                        }
+                    }
                     float glyphAlpha = alpha * eased;
-                    float fall = 0.0f;
+                    float fall = revealLift;
                     float scatterX = 0.0f;
                     if (kineticExit) {
                         float exitProgress = Math.max(0.0f, Math.min(1.0f,
