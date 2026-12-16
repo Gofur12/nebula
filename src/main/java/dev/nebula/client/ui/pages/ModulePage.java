@@ -36,6 +36,7 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
+            e("ESP Chest", "Highlight chest, trapped chest, ender chest, barrel and shulker when targeted"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
