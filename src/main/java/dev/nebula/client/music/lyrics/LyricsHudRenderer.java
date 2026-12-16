@@ -17,6 +17,13 @@ public final class LyricsHudRenderer {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int MUTED = 0xFFB9B4CA;
     private static final int VIOLET = 0xFFBE83FF;
+    private static final KineticParticle[] KINETIC_PARTICLES = new KineticParticle[42];
+    private static long kineticParticleTickMs;
+    private static long kineticParticleEmitMs;
+    private static int kineticParticleCursor;
+    static {
+        for (int i = 0; i < KINETIC_PARTICLES.length; i++) KINETIC_PARTICLES[i] = new KineticParticle();
+    }
     private LyricsHudRenderer() {}
 
     public static void render(GuiGraphics graphics) {
@@ -261,15 +268,72 @@ public final class LyricsHudRenderer {
             cursor += wordWidth + textWidth(font, " ");
             kineticCharacterOffset += word.codePointCount(0, word.length());
         }
-        if (effects && lyricConfig != null && lyricConfig.kineticColorMode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL) {
-            long sparklePhase = now / 190L;
-            for (int i = 0; i < 3; i++) {
-                int sx = x - 5 + Math.floorMod((int)(sparklePhase * 3L + i * 19L), Math.max(1, textWidth + 10));
-                int sy = y - 4 + (i % 2 == 0 ? 0 : font.lineHeight + 2);
-                int sparkle = withAlpha(i == 1 ? accentColor : glowColor, (int)(opacity * 165));
-                g.fill(sx, sy, sx + 2, sy + 2, sparkle);
+        if (style == LyricsStyleSettings.Style.KINETIC && effects && lyricConfig != null) {
+            renderKineticParticles(g, x, y, textWidth, font.lineHeight, opacity,
+                    lyricConfig.kineticColorMode, accentColor, glowColor, now);
+        }
+    }
+
+
+    /** Source-style ambient sparkle pool for Kinetic 2D. */
+    private static void renderKineticParticles(GuiGraphics g, int x, int y, int width, int lineHeight,
+                                               float opacity,
+                                               Dev.lyricszymu.config.LZConfig.KineticColorMode mode,
+                                               int accent, int glow, long now) {
+        float dt = kineticParticleTickMs == 0L ? 0.016f
+                : Math.max(0.0f, Math.min(0.1f, (now - kineticParticleTickMs) / 1000.0f));
+        kineticParticleTickMs = now;
+        for (KineticParticle particle : KINETIC_PARTICLES) {
+            if (!particle.active) continue;
+            particle.age += dt;
+            if (particle.age >= particle.life) { particle.active = false; continue; }
+            particle.x += particle.vx * dt;
+            particle.y += particle.vy * dt;
+            particle.vx *= 0.985f;
+            float life = particle.age / particle.life;
+            int alpha = Math.max(0, Math.min(255, Math.round((float)Math.sin(life * Math.PI) * opacity * 255.0f)));
+            if (alpha < 6) continue;
+            int color = alpha << 24 | particle.color & 0x00FFFFFF;
+            int px = x + Math.round(particle.x), py = y + Math.round(particle.y);
+            if (particle.star) {
+                g.fill(px - 1, py - 1, px + 2, py + 2, withAlpha(WHITE, alpha));
+                g.fill(px, py - 3, px + 1, py + 4, color);
+                g.fill(px - 3, py, px + 4, py + 1, color);
+            } else {
+                int size = particle.size > 0.9f ? 2 : 1;
+                g.fill(px, py, px + size, py + size, color);
             }
         }
+        if (now - kineticParticleEmitMs >= 145L) {
+            kineticParticleEmitMs = now;
+            long seed = now / 145L * 0x9E3779B97F4A7C15L;
+            KineticParticle particle = KINETIC_PARTICLES[Math.floorMod(kineticParticleCursor++, KINETIC_PARTICLES.length)];
+            particle.active = true;
+            particle.x = (float)((unitNoise(seed) - 0.5) * Math.max(16, width));
+            particle.y = (float)((unitNoise(seed ^ 0xD1B54A32D192ED03L) - 0.5) * (lineHeight + 12));
+            particle.vx = (float)((unitNoise(seed ^ 0x94D049BB133111EBL) - 0.5) * 8.0);
+            particle.vy = -(7.0f + (float)unitNoise(seed ^ 0xBF58476D1CE4E5B9L) * 11.0f);
+            particle.age = 0.0f;
+            particle.life = 0.9f + (float)unitNoise(seed ^ 0x632BE59BD9B4E019L) * 0.65f;
+            particle.star = mode != Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL
+                    && unitNoise(seed ^ 0x8CB92BA72F3D8DD7L) < 0.55;
+            particle.size = 0.65f + (float)unitNoise(seed ^ 0xDB4F0B9175AE2165L) * 0.45f;
+            particle.color = mode == Dev.lyricszymu.config.LZConfig.KineticColorMode.TERMINAL
+                    ? 0xFF45D98C : (unitNoise(seed ^ 0xBBE0563303A4615FL) < 0.5 ? accent : glow);
+        }
+    }
+
+    private static double unitNoise(long value) {
+        value ^= value >>> 30; value *= 0xBF58476D1CE4E5B9L;
+        value ^= value >>> 27; value *= 0x94D049BB133111EBL;
+        value ^= value >>> 31;
+        return (value >>> 11) * 0x1.0p-53;
+    }
+
+    private static final class KineticParticle {
+        boolean active, star;
+        float x, y, vx, vy, age, life, size;
+        int color;
     }
 
     /**
