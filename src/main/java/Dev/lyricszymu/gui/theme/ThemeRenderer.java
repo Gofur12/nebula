@@ -620,7 +620,7 @@ public final class ThemeRenderer {
          }
 
          if (var5 != null) {
-            Gfx.text(var0, var5, Ui.FB, var23, var17 + (var15 - 7.4F) / 2.0F - 0.3F, 7.4F, Col.alpha(-1, var10));
+            Gfx.text(var0, Gfx.ellipsize(var5, Ui.FB, 7.4F, Math.max(0.0F, var3 - (var6 != null ? 30.0F : 16.0F))), Ui.FB, var23, var17 + (var15 - 7.4F) / 2.0F - 0.3F, 7.4F, Col.alpha(-1, var10));
          }
       } else {
          int var19 = var7 ? getAccent() : (var11 == UiTheme.TERMINAL ? -435743987 : getCardBg());
@@ -658,7 +658,7 @@ public final class ThemeRenderer {
          }
 
          if (var5 != null) {
-            Gfx.text(var0, var5, Ui.FB, var22, var17 + (var15 - 7.4F) / 2.0F - 0.3F, 7.4F, Col.alpha(var21, var10));
+            Gfx.text(var0, Gfx.ellipsize(var5, Ui.FB, 7.4F, Math.max(0.0F, var3 - (var6 != null ? 30.0F : 16.0F))), Ui.FB, var22, var17 + (var15 - 7.4F) / 2.0F - 0.3F, 7.4F, Col.alpha(var21, var10));
          }
       }
    }

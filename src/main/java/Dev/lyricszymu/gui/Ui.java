@@ -135,7 +135,8 @@ public final class Ui {
       }
 
       private float bw() {
-         return Gfx.textWidth(this.button.get(), Ui.FB, 7.4F) + (this.icon != null ? 26 : 16);
+         float desired = Gfx.textWidth(this.button.get(), Ui.FB, 7.4F) + (this.icon != null ? 26.0F : 16.0F);
+         return Math.min(Math.max(1.0F, this.w - 4.0F), desired);
       }
 
       @Override
