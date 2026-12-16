@@ -160,7 +160,7 @@ public final class OreScannerRenderer {
         if (mesh == null) return;
         try {
             draw(mc, mesh);
-            renderCachedBlockModelsThroughWalls(mc, context);
+            renderCachedBlockModelsThroughWalls(mc, context, target);
             if (target != null) renderTargetOreThroughWalls(mc, context, target);
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
@@ -295,7 +295,8 @@ public final class OreScannerRenderer {
      * This gives ore Xray a real textured 3D model instead of only a wireframe cube.
      * Entity-animated containers (such as chests) are left to their dedicated renderer.
      */
-    private static void renderCachedBlockModelsThroughWalls(Minecraft mc, WorldRenderContext context) {
+    private static void renderCachedBlockModelsThroughWalls(Minecraft mc, WorldRenderContext context,
+                                                                  BlockPos activeTarget) {
         if (cachedEspBlocks.isEmpty()) return;
         PoseStack matrices = context.matrices();
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
@@ -307,6 +308,10 @@ public final class OreScannerRenderer {
         int rendered = 0;
         try {
             for (BlockPos pos : cachedEspBlocks) {
+                // The active mining target has its own occlusion-aware render pass below.
+                // Skip it here to avoid drawing the same textured model twice.
+                if (activeTarget != null && activeTarget.equals(pos)) continue;
+                if (!mc.level.hasChunkAt(pos)) continue;
                 BlockState state = mc.level.getBlockState(pos);
                 if (state.isAir() || state.getRenderShape() != RenderShape.MODEL) continue;
                 matrices.pushPose();
@@ -314,7 +319,7 @@ public final class OreScannerRenderer {
                 mc.getBlockRenderer().renderSingleBlock(state, matrices, buffers,
                         LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
                 matrices.popPose();
-                if (++rendered >= 192) break;
+                if (++rendered >= 128) break;
             }
             MeshData mesh = blockBuilder.build();
             if (mesh != null) drawBlock(mc, mesh);
