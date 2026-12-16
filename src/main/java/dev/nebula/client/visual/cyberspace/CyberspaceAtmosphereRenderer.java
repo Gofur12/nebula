@@ -89,8 +89,9 @@ public final class CyberspaceAtmosphereRenderer {
                     argb(alpha, 105, 205, 255));
         }
 
-        // Curved vertical meridians connect the horizon bands into a continuous
-        // translucent lattice wall, rather than three isolated glowing circles.
+        // Straight vertical meridians: keep each longitude fixed in X/Z from bottom to top.
+        // Only the horizontal latitude rings curve around the player; verticals must read as
+        // clean upright pillars instead of sinusoidal/bowed strands.
         int meridians = density >= 75 ? 40 : density >= 45 ? 32 : 24;
         int tiers = density >= 75 ? 5 : 4;
         double lower = cy + 0.8;
@@ -101,21 +102,9 @@ public final class CyberspaceAtmosphereRenderer {
             double radius = 11.0 + (i % 3) * 3.5;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
-            for (int tier = 0; tier < tiers; tier++) {
-                double t0 = tier / (double) tiers;
-                double t1 = (tier + 1) / (double) tiers;
-                double y0 = lower + (upper - lower) * t0;
-                double y1 = lower + (upper - lower) * t1;
-                double bend = Math.sin(t0 * Math.PI) * 0.42;
-                double bendNext = Math.sin(t1 * Math.PI) * 0.42;
-                double x0 = x + Math.cos(angle + Math.PI * 0.5) * bend;
-                double z0 = z + Math.sin(angle + Math.PI * 0.5) * bend;
-                double x1 = x + Math.cos(angle + Math.PI * 0.5) * bendNext;
-                double z1 = z + Math.sin(angle + Math.PI * 0.5) * bendNext;
-                int a = (int) (opacity * (62.0 + wave * 105.0) * (1.0 - t0 * 0.28));
-                line(out, pose, x0, y0, z0, x1, y1, z1,
-                        argb(a, 105, 175, 255));
-            }
+            int a = (int) (opacity * (62.0 + wave * 105.0));
+            line(out, pose, x, lower, z, x, upper, z,
+                    argb(a, 105, 175, 255));
         }
 
         // Fine horizontal cross-links make the volume read as a digital atmosphere grid.
