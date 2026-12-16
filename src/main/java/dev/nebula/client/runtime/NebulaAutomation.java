@@ -1069,28 +1069,25 @@ public final class NebulaAutomation {
         }
 
         BlockPos feet = p.blockPosition();
-        Direction dir;
-        int dy = 0;
-        int gx = miningGoal.getX() - feet.getX();
-        int gz = miningGoal.getZ() - feet.getZ();
-        dy = miningGoal.getY() - feet.getY();
-        if (gx == 0 && gz == 0) {
+        int dy = miningGoal.getY() - feet.getY();
+        Direction dir = chooseMiningRoute(mc, feet, miningGoal, dy);
+        if (dir == null) {
             releaseWalk(mc);
-            miningStatus = "Ore found above/below; adjusting position";
+            miningStatus = "No safe route to " + oreName(level.getBlockState(miningGoal)) + "; rescanning";
+            miningUnsafeGoals.add(miningGoal.immutable());
+            miningGoal = null;
+            miningScanWait = 0;
             return;
         }
-        if (Math.abs(gx) >= Math.abs(gz)) dir = gx > 0 ? Direction.EAST : Direction.WEST;
-        else dir = gz > 0 ? Direction.SOUTH : Direction.NORTH;
-        miningStatus = "Searching route to " + oreName(level.getBlockState(miningGoal));
+        miningStatus = "Navigating toward " + oreName(level.getBlockState(miningGoal));
 
-        // Cells to clear for this step: level tunnel, a staircase down, or a staircase up.
+        // Clear only the next step on the selected safe route.
         BlockPos a = feet.relative(dir);
         List<BlockPos> clear = new ArrayList<>(3);
-        boolean up = false;
+        boolean up = dy > 0;
         if (dy < 0) {
             clear.add(a); clear.add(a.above()); clear.add(a.below());
-        } else if (dy > 0) {
-            up = true;
+        } else if (up) {
             clear.add(feet.above(2)); clear.add(a.above()); clear.add(a.above(2));
         } else {
             clear.add(a); clear.add(a.above());
@@ -1147,6 +1144,64 @@ public final class NebulaAutomation {
         mc.options.keyUp.setDown(true);
         mc.options.keyJump.setDown(up && p.onGround());
         miningWalking = true;
+    }
+
+    /**
+     * Scores all four horizontal next-steps instead of committing to the dominant
+     * X/Z axis. It prefers progress toward the selected ore while rejecting lava,
+     * water, drops and unbreakable obstructions. A breakable obstruction is allowed
+     * with a small penalty so the existing step miner can clear it safely.
+     */
+    private static Direction chooseMiningRoute(Minecraft mc, BlockPos feet, BlockPos goal, int dy) {
+        Direction best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST}) {
+            BlockPos next = feet.relative(dir);
+            List<BlockPos> clear = new ArrayList<>(3);
+            boolean up = dy > 0;
+            if (dy < 0) {
+                clear.add(next); clear.add(next.above()); clear.add(next.below());
+            } else if (up) {
+                clear.add(feet.above(2)); clear.add(next.above()); clear.add(next.above(2));
+            } else {
+                clear.add(next); clear.add(next.above());
+            }
+
+            boolean unsafe = false;
+            double obstructionPenalty = 0;
+            for (BlockPos pos : clear) {
+                if (fluidAt(mc, pos) || fluidAt(mc, pos.relative(dir)) || fluidAt(mc, pos.above())
+                        || lavaHazardNear(mc, pos)) {
+                    unsafe = true;
+                    break;
+                }
+                BlockState state = mc.level.getBlockState(pos);
+                if (!state.isAir()) {
+                    float hardness = state.getDestroySpeed(mc.level, pos);
+                    if (hardness < 0) {
+                        unsafe = true;
+                        break;
+                    }
+                    obstructionPenalty += 2.5;
+                }
+            }
+            BlockPos floor = dy < 0 ? next.below(2) : (up ? next : next.below());
+            if (fluidAt(mc, floor) || !mc.level.getBlockState(floor)
+                    .isFaceSturdy(mc.level, floor, Direction.UP)) unsafe = true;
+            if (unsafe) continue;
+
+            int remainingX = Math.abs(goal.getX() - next.getX());
+            int remainingZ = Math.abs(goal.getZ() - next.getZ());
+            int remainingY = Math.abs(goal.getY() - next.getY());
+            double score = remainingX + remainingZ + remainingY * 1.35 + obstructionPenalty;
+            // Small preference for maintaining the current heading to avoid jitter.
+            if (dir == Direction.fromYRot(mc.player.getYRot())) score -= 0.15;
+            if (score < bestScore) {
+                bestScore = score;
+                best = dir;
+            }
+        }
+        return best;
     }
 
     private static String oreName(BlockState s) {
