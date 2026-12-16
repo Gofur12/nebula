@@ -386,6 +386,7 @@ public final class ModulePage {
                     st.page = Page.PREMIUM_LICENSE;
                 } else {
                     cfg.customSkyPreset = "nebula_secret";
+                    cfg.customSkyPngEnabled = true;
                     save(cfg);
                 }
             }
