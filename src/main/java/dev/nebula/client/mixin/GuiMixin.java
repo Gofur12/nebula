@@ -1,8 +1,6 @@
 package dev.nebula.client.mixin;
 
 import dev.nebula.client.config.NebulaConfig;
-import dev.nebula.client.music.lyrics.LyricsHudRenderer;
-import dev.nebula.client.music.lyrics.DynamicMusicHudRenderer;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
@@ -21,8 +19,6 @@ public abstract class GuiMixin {
 
     @Inject(method = "render", at = @At("TAIL"))
     private void nebula$renderLyricsOverlay(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
-        LyricsHudRenderer.render(graphics);
-        DynamicMusicHudRenderer.render(graphics);
     }
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
