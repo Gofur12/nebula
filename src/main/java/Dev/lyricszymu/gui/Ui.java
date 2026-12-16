@@ -391,7 +391,7 @@ public final class Ui {
             boolean var17 = Ui.inside(var4, var6, var9, var13, this.cw[var12], 15.0F);
             int var18 = var16
                ? (var14 ? ThemeRenderer.getAccent() : -1)
-               : (var17 ? (var14 ? ThemeRenderer.getSurfaceHoverBg() : -14015176) : (var14 ? ThemeRenderer.getInputBg() : -15659240));
+               : (var17 ? (var14 ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceBg()) : (var14 ? ThemeRenderer.getInputBg() : ThemeRenderer.getSurfaceBg()));
             Gfx.round(var1, var9, var13, this.cw[var12], 15.0F, var15, Col.alpha(var18, var8));
             if (var14) {
                Gfx.roundOutline(
@@ -852,16 +852,16 @@ public final class Ui {
             var13 + var11 / 2.0F,
             var14 + (var12 - 7.6F) / 2.0F - 0.3F,
             7.6F,
-            Col.alpha(this.mapping.method_1415() && !this.listening ? -6515020 : -856070, var8)
+            Col.alpha(this.mapping.method_1415() && !this.listening ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8)
          );
          if (var15) {
             boolean var21 = Ui.inside(var4, var6, var16 - 7.0F, var17 - 7.0F, 14.0F, 14.0F);
-            Gfx.circle(var1, var16, var17, 7.0F, Col.alpha(var21 ? 956301311 : 486539263, var8));
-            Icons.draw(var1, "refresh", var16, var17, 6.5F, Col.alpha(var21 ? -856070 : -6515020, var8));
+            Gfx.circle(var1, var16, var17, 7.0F, Col.alpha(var21 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getBorder(), var8));
+            Icons.draw(var1, "refresh", var16, var17, 6.5F, Col.alpha(var21 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8));
          }
 
          if (this.listening) {
-            Gfx.text(var1, Ui.tr("lyricszymu.menu.esc_unbind"), Ui.F, var2 + this.x + 10.0F, var3 + this.y + this.h - 7.0F, 5.6F, Col.alpha(-9541498, var8));
+            Gfx.text(var1, Ui.tr("lyricszymu.menu.esc_unbind"), Ui.F, var2 + this.x + 10.0F, var3 + this.y + this.h - 7.0F, 5.6F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
          }
       }
 
@@ -1223,7 +1223,7 @@ public final class Ui {
          float var16 = this.trackY(var3);
          boolean var17 = ThemeRenderer.isTerminal();
          float var18 = var17 ? 1.0F : 1.5F;
-         Gfx.round(var1, var14, var16 - 1.5F, var15, 3.0F, var18, Col.alpha(var17 ? ThemeRenderer.getTrackBg() : -12962480, var8));
+         Gfx.round(var1, var14, var16 - 1.5F, var15, 3.0F, var18, Col.alpha(ThemeRenderer.getTrackBg(), var8));
          Gfx.round(var1, var14, var16 - 1.5F, Math.max(3.0F, var15 * this.shown), 3.0F, var18, Col.alpha(ThemeRenderer.getAccent(), var8));
          boolean var19 = Ui.inside(var4, var6, var14 - 4.0F, var16 - 7.0F, var15 + 8.0F, 14.0F);
          this.thumb = Anim.approach(this.thumb, this.dragging ? 1.4F : (var19 ? 1.18F : 1.0F), 18.0F);
@@ -1571,7 +1571,7 @@ public final class Ui {
          float var20 = var12 + 1.7F + (var10 - 3.4F - var19) * Anim.easeInOut(this.knob);
          float var21 = var14 ? 1.8F : var18 / 2.0F;
          Gfx.shadow(var1, var20, var13 + 1.7F, var19, var18, var21, 1.5F, Col.alpha(-16777216, var8 * 0.4F));
-         Gfx.round(var1, var20, var13 + 1.7F, var19, var18, var21, Col.alpha(var14 && this.knob > 0.5F ? -16575990 : -1, var8));
+         Gfx.round(var1, var20, var13 + 1.7F, var19, var18, var21, Col.alpha(var14 && this.knob > 0.5F ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary(), var8));
       }
 
       @Override
