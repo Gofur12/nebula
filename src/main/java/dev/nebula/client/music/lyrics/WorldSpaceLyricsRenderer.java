@@ -357,14 +357,15 @@ public final class WorldSpaceLyricsRenderer {
                 int glyphWidth = font.width(FontManager.styled(glyph, fontFamily));
                 float localAge = progress - revealAt;
                 boolean kinetic = style == LyricsStyleSettings.Style.KINETIC;
-                float popDuration = kinetic ? 400.0f
+                boolean sky = style == LyricsStyleSettings.Style.SKY;
+                float popDuration = kinetic ? 400.0f : sky ? 450.0f
                         : Math.max(75.0f, Math.min(200.0f, (wordEnd - revealAt) * 0.36f));
                 boolean kineticExit = kinetic && exitAgeMs >= 0L;
                 float pop = kineticExit ? 1.0f : Math.max(0.0f, Math.min(1.0f, localAge / popDuration));
                 if (pop > 0.0f) {
                     float eased = 1.0f - (float) Math.pow(1.0f - pop, 3.0);
-                    float back = kinetic ? 1.0f : (float) (0.42 + 0.58 * easeOutBack(pop));
-                    float revealLift = 0.0f;
+                    float back = kinetic || sky ? 1.0f : (float) (0.42 + 0.58 * easeOutBack(pop));
+                    float revealLift = sky && !kineticExit ? (1.0f - eased) * 3.0f : 0.0f;
                     if (kinetic && !kineticExit) {
                         float revealSeconds = Math.max(0.0f, localAge) / 1000.0f;
                         float bounce = -(float) Math.sin(revealSeconds * 13.5f)
