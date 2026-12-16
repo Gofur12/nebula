@@ -9,7 +9,11 @@ import java.util.Map;
 
 /** Nebula-native catalogue and option storage for the 30 migrated Combat modules. */
 public final class PvpModules {
-    public record Opt(String key, String label, int def, int min, int max, String suffix, String[] choices) {}
+    public record Opt(String key, String label, int def, int min, int max, String suffix, String[] choices, boolean toggle) {
+        public Opt(String key, String label, int def, int min, int max, String suffix, String[] choices) {
+            this(key, label, def, min, max, suffix, choices, false);
+        }
+    }
     public record Mod(String id, String name, String detail, List<Opt> opts) {}
     private PvpModules() {}
 
@@ -17,7 +21,7 @@ public final class PvpModules {
         return new Opt(key, label, def, min, max, suffix, null);
     }
     private static Opt flag(String key, String label, boolean def) {
-        return new Opt(key, label, def ? 1 : 0, 0, 1, "", null);
+        return new Opt(key, label, def ? 1 : 0, 0, 1, "", null, true);
     }
     private static Mod mod(String name, String detail, Opt... opts) {
         // Explicit IDs match the keys consumed by NebulaPvp and NebulaPacketRuntime.
