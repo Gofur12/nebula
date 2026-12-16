@@ -80,7 +80,7 @@ public final class MusicHubPage {
         cy += 62;
 
         ui.card(px, cy, pw, 44, 8, false);
-        ui.text("Bridge receiver: 127.0.0.1:8765", px + 9, cy + 7, Ui.TEXT);
+        ui.text("Bridge receiver: " + MusicHubRuntime.receiverAddress(), px + 9, cy + 7, Ui.TEXT);
         ui.paragraph("Companion app can POST track state and poll /command for playback requests.", px + 9, cy + 21, pw - 18, Ui.DIM);
         cy += 52;
         ui.endScroll(id, x, y, w, h, cy);
