@@ -41,15 +41,22 @@ public final class MenuSkin {
         boolean hov = act && (w.isFocused() || (mouseX >= x && mouseX < x + bw && mouseY >= y && mouseY < y + bh));
         int r = Math.min(6, bh / 2);
         if (c.liquidGlass) {
-            Draw.round(g, x, y, bw, bh, r, Draw.argb(0xFFFFFF, act ? 0.07f : 0.03f));
+            Draw.glassRound(g, x, y, bw, bh, r, Draw.argb(t.bgTop(), act ? 0.62f : 0.44f));
+            Draw.roundGradient(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh / 2), Math.max(1, r - 1),
+                    Draw.argb(0xFFFFFF, hov ? 0.18f : 0.10f), Draw.argb(0xFFFFFF, 0f));
         } else {
-            Draw.round(g, x, y, bw, bh, r, 0xFF000000 | ThemeManager.mixRgb(t.bgTop(), 0x2B2150, 0.35f));
+            Draw.roundGradient(g, x, y, bw, bh, r,
+                    Draw.argb(ThemeManager.mixRgb(t.bgTop(), 0xFFFFFF, 0.08f), 0.96f),
+                    0xFF000000 | ThemeManager.mixRgb(t.bgBottom(), 0x090611, 0.30f));
         }
         if (hov) {
-            Draw.glow(g, x, y, bw, bh, r, t.accent(), 0.35f * c.glow / 100f);
-            Draw.round(g, x, y, bw, bh, r, Draw.argb(t.accent(), 0.20f));
+            Draw.glow(g, x, y, bw, bh, r, t.accent(), 0.38f * c.glow / 100f);
+            Draw.round(g, x, y, bw, bh, r, Draw.argb(t.accent(), 0.18f));
         }
-        Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
+        if (c.liquidGlass) Draw.glassOutline(g, x, y, bw, bh, r, Draw.argb(0xFFFFFF, hov ? 0.62f : act ? 0.36f : 0.20f));
+        else Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
+        Draw.outline(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), Math.max(1, r - 1),
+                Draw.argb(t.accent(), hov ? 0.38f : 0.12f));
         Component label = FontManager.styled(w.getMessage().getString());
         var font = Minecraft.getInstance().font;
         int tw = font.width(label);
