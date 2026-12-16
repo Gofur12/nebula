@@ -916,15 +916,16 @@ public final class WorldSpaceLyricsRenderer {
         java.util.ArrayList<int[]> ranges = new java.util.ArrayList<>();
         int from = 0;
         while (from < words.length) {
-            int chars = words[from] == null ? 0 : words[from].length();
-            int to = from + 1;
-            while (to < words.length && to - from < 3) {
-                int nextLength = words[to] == null ? 0 : words[to].length();
-                int limit = to - from == 1 ? 12 : 9;
-                if (chars + nextLength > limit) break;
-                chars += nextLength;
-                to++;
+            String cleaned = cleanSkyWord(words[from]);
+            if (cleaned.isEmpty()) {
+                if (ranges.isEmpty()) ranges.add(new int[]{from, from + 1});
+                else ranges.get(ranges.size() - 1)[1] = from + 1;
+                from++;
+                continue;
             }
+            int to = from + 1;
+            String nextCleaned = to < words.length ? cleanSkyWord(words[to]) : "";
+            if (cleaned.length() <= 3 && !nextCleaned.isEmpty()) to++;
             ranges.add(new int[]{from, to});
             from = to;
         }
@@ -1002,6 +1003,19 @@ public final class WorldSpaceLyricsRenderer {
             }
         }
         return result.toArray(new SkyChunk[0]);
+    }
+
+    private static String cleanSkyWord(String value) {
+        if (value == null || value.isEmpty()) return "";
+        int start = 0;
+        int end = value.length();
+        while (start < end && !keepSkyCharacter(value.charAt(start))) start++;
+        while (end > start && !keepSkyCharacter(value.charAt(end - 1))) end--;
+        return value.substring(start, end);
+    }
+
+    private static boolean keepSkyCharacter(char value) {
+        return Character.isLetterOrDigit(value) || value == '*' || value == '\\'';
     }
 
     private static void resetKineticAnchor() {
