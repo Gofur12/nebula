@@ -692,37 +692,61 @@ public final class WorldSpaceLyricsRenderer {
         }
         if (cached != null) return cached;
 
-        float yaw = (float) Math.toRadians(mc.player.getYRot());
-        float pitch = sky ? (float) Math.toRadians(skyElevation(mc, lyrics))
-                : (kinetic ? (float) Math.toRadians(mc.player.getXRot()) * 0.55f : 0.0F);
-        double forwardX = -Math.sin(yaw) * Math.cos(pitch);
-        double forwardY = -Math.sin(pitch);
-        double forwardZ = Math.cos(yaw) * Math.cos(pitch);
+        Vec3 eye = mc.player.getEyePosition();
         double distance;
-        if (sky) {
-            distance = skyDistance(mc, lyrics);
-        } else if (kinetic) {
-            distance = Math.max(2.5, Math.min(6.0, 3.6 * lyrics.lyricsDistance));
-        } else if (floating) {
-            distance = lyrics.randomPosition ? 6.5 + unitHash(seed * 31L + 7L) * 8.5 : 9.0;
+        double forwardX;
+        double forwardY;
+        double forwardZ;
+        if (floating) {
+            // Port LyricsZymu's FLOATING placement angles: choose a stable
+            // off-centre yaw/pitch, then anchor the line at its configured range.
+            double randomYaw = lyrics.randomPosition ? unitHash(seed * 31L + 29L) * 2.0 - 1.0 : 0.0;
+            double randomPitch = lyrics.randomPosition ? unitHash(seed * 31L + 13L) : 0.5;
+            double randomDistance = lyrics.randomPosition ? unitHash(seed * 31L + 7L) : 0.5;
+            double playerYaw = mc.player.getYRot();
+            double playerPitch = mc.player.getXRot();
+            double yawDegrees = !lyrics.followView && !lyrics.viewLock
+                    ? playerYaw + Math.copySign(8.0 + Math.abs(randomYaw) * 26.0,
+                            randomYaw == 0.0 ? 1.0 : randomYaw)
+                    : (lyrics.viewLock ? 0.0 : playerYaw) + randomYaw * 13.0;
+            double pitchDegrees = Math.max(-40.0, Math.min(28.0,
+                    (lyrics.viewLock ? 0.0 : playerPitch * 0.6)
+                            + (randomPitch - 0.5) * 26.0 - 9.0));
+            if (lyrics.viewLock) {
+                yawDegrees += playerYaw;
+                pitchDegrees += playerPitch;
+            }
+            double yawRadians = Math.toRadians(yawDegrees);
+            double pitchRadians = Math.toRadians(pitchDegrees);
+            double distanceScale = Float.isFinite(lyrics.lyricsDistance)
+                    ? Math.max(0.4, Math.min(2.0, lyrics.lyricsDistance)) : 1.0;
+            distance = (5.0 + randomDistance * 2.5) * distanceScale;
+            forwardX = -Math.sin(yawRadians) * Math.cos(pitchRadians);
+            forwardY = -Math.sin(pitchRadians);
+            forwardZ = Math.cos(yawRadians) * Math.cos(pitchRadians);
         } else {
-            float distanceScale = Float.isFinite(lyrics.lyricsDistance)
-                    ? Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance)) : 1.0f;
-            distance = (3.5 + unitHash(seed * 31L + 7L) * 1.5) * distanceScale;
-            distance = Math.max(2.6, Math.min(6.75, distance));
+            float yaw = (float) Math.toRadians(mc.player.getYRot());
+            float pitch = sky ? (float) Math.toRadians(skyElevation(mc, lyrics))
+                    : (kinetic ? (float) Math.toRadians(mc.player.getXRot()) * 0.55f : 0.0F);
+            forwardX = -Math.sin(yaw) * Math.cos(pitch);
+            forwardY = -Math.sin(pitch);
+            forwardZ = Math.cos(yaw) * Math.cos(pitch);
+            if (sky) {
+                distance = skyDistance(mc, lyrics);
+            } else if (kinetic) {
+                distance = Math.max(2.5, Math.min(6.0, 3.6 * lyrics.lyricsDistance));
+            } else {
+                float distanceScale = Float.isFinite(lyrics.lyricsDistance)
+                        ? Math.max(0.75f, Math.min(1.35f, lyrics.lyricsDistance)) : 1.0f;
+                distance = (3.5 + unitHash(seed * 31L + 7L) * 1.5) * distanceScale;
+                distance = Math.max(2.6, Math.min(6.75, distance));
+            }
         }
 
-        Vec3 eye = mc.player.getEyePosition();
-        double lateral = floating && lyrics.randomPosition
-                ? (unitHash(seed * 31L + 29L) - 0.5) * 7.0
-                : (lyrics.randomPosition && !sky ? (unitHash(seed * 31L + 29L) - 0.5) * 0.55 : 0.0);
-        double sideX = Math.cos(yaw);
-        double sideZ = Math.sin(yaw);
-        double x = eye.x + forwardX * distance + sideX * lateral;
-        double y = eye.y + forwardY * distance + (kinetic
-                ? 0.25 + lyrics.floatHeight * 0.35
-                : (floating ? (unitHash(seed * 31L + 13L) - 0.5) * 1.8 : 0.0));
-        double z = eye.z + forwardZ * distance + sideZ * lateral;
+        double x = eye.x + forwardX * distance;
+        double y = eye.y + forwardY * distance
+                + (kinetic ? 0.25 + lyrics.floatHeight * 0.35 : (floating ? lyrics.floatHeight : 0.0));
+        double z = eye.z + forwardZ * distance;
 
         // Nearby world lyrics are clipped against solid blocks; sky text remains unobstructed.
         if (!sky) {
@@ -730,11 +754,11 @@ public final class WorldSpaceLyricsRenderer {
                     ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
             if (hit.getType() == HitResult.Type.BLOCK) {
                 double clear = Math.sqrt(hit.getLocation().distanceToSqr(eye));
-                if (clear < distance + Math.abs(lateral)) {
-                    double safe = Math.max(2.0, clear - 0.45);
-                    x = eye.x + forwardX * safe + sideX * lateral;
-                    y = eye.y + forwardY * safe;
-                    z = eye.z + forwardZ * safe + sideZ * lateral;
+                if (clear < distance) {
+                    double safe = Math.max(1.8, clear - 0.8);
+                    x = eye.x + forwardX * safe;
+                    y = eye.y + forwardY * safe + (floating ? lyrics.floatHeight : 0.0);
+                    z = eye.z + forwardZ * safe;
                 }
             }
         }
