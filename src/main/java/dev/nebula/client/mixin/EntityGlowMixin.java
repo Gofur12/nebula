@@ -17,14 +17,15 @@ public abstract class EntityGlowMixin {
     @Inject(method = "isCurrentlyGlowing", at = @At("RETURN"), cancellable = true)
     private void nebula$highlightCrosshairTarget(CallbackInfoReturnable<Boolean> cir) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !(mc.hitResult instanceof EntityHitResult hit)) return;
+        if (mc.player == null) return;
         Entity self = (Entity) (Object) this;
-        if (hit.getEntity() != self) return;
-
         if (self instanceof Player other && other != mc.player && other.isAlive()
                 && NebulaFeatureRuntime.enabled("esp_player")) {
             cir.setReturnValue(true);
-        } else if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
+            return;
+        }
+        if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != self) return;
+        if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
             cir.setReturnValue(true);
         } else if (!(self instanceof ItemEntity) && NebulaFeatureRuntime.enabled("entity_highlight")) {
             cir.setReturnValue(true);
