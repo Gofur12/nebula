@@ -578,7 +578,7 @@ public final class Ui {
          var12 += 3.0F;
          float var31 = this.segH();
          if (this.stacked && var12 > this.w - 4.0F) {
-            float var10 = (this.w - 4.0F - 6.0F) / (var12 - 6.0F);
+            float var10 = Math.min(1.0F, Math.max(0.01F, (this.w - 10.0F) / Math.max(1.0F, var12 - 6.0F)));
             int var14 = 0;
 
             while (var14 < var11) {
@@ -1410,7 +1410,7 @@ public final class Ui {
          if (this.desc != null) {
             Gfx.text(
                var1,
-               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w),
+               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, Math.max(1.0F, this.w - 4.0F)),
                Ui.F,
                var2 + this.x + 2.0F,
                var3 + this.y + 14.5F,
