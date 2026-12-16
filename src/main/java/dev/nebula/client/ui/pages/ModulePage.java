@@ -364,6 +364,32 @@ public final class ModulePage {
                 }
             }
             cy += 3 * 22 + 3;
+            cy = ui.section("Hidden preset", px, cy, pw);
+            int secretY = cy + 2;
+            int secretH = 42;
+            int secretW = Math.min(pw, 188);
+            int secretX = px + (pw - secretW) / 2;
+            boolean secretSelected = "nebula_secret".equals(cfg.customSkyPreset);
+            ui.g.fill(secretX, secretY, secretX + secretW, secretY + secretH,
+                    secretSelected ? 0xFF39215F : 0xFF171126);
+            ui.g.fill(secretX, secretY, secretX + secretW, secretY + 1, 0xFF9E79E8);
+            ui.g.fill(secretX, secretY + secretH - 1, secretX + secretW, secretY + secretH, 0xFF9E79E8);
+            ui.g.fill(secretX, secretY, secretX + 1, secretY + secretH, 0xFF9E79E8);
+            ui.g.fill(secretX + secretW - 1, secretY, secretX + secretW, secretY + secretH, 0xFF9E79E8);
+            ui.text("?", secretX + secretW / 2 - 3, secretY + 5, 0xFFE8DFFF);
+            ui.text("???", secretX + secretW / 2 - 10, secretY + 25, 0xFFE8DFFF);
+            if (ui.click(secretX, secretY, secretW, secretH)
+                    || ui.button("custom-sky:preset:nebula-secret", secretX, secretY + secretH + 2,
+                    secretW, 19, "???", secretSelected)) {
+                if (!PremiumLicense.isActive()) {
+                    st.toast("Premium license required", true);
+                    st.page = Page.PREMIUM_LICENSE;
+                } else {
+                    cfg.customSkyPreset = "nebula_secret";
+                    save(cfg);
+                }
+            }
+            cy += secretH + 25;
             cy = ui.section("Quality preset", px, cy, pw);
             String[] qualityNames = {"Potato", "Low", "Medium", "High", "Ultra"};
             int[] brightness = {78, 88, 100, 112, 125};
