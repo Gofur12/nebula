@@ -6,6 +6,9 @@ import Dev.lyricszymu.gui.Icons;
 import Dev.lyricszymu.gui.Ui;
 import Dev.lyricszymu.render.Gfx;
 import Dev.lyricszymu.util.Col;
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.theme.Theme;
+import dev.nebula.client.theme.ThemeManager;
 import net.minecraft.class_332;
 
 public final class ThemeRenderer {
@@ -83,9 +86,17 @@ public final class ThemeRenderer {
    private ThemeRenderer() {
    }
 
+   /** Music Hub follows Nebula's single theme source. Liquid Glass is a renderer style toggle, not a separate theme. */
    public static UiTheme getTheme() {
-      LZConfig var0 = ConfigManager.get();
-      return var0 != null && var0.uiTheme != null ? var0.uiTheme : UiTheme.OBSIDIAN_GOLD;
+      return NebulaConfig.get().liquidGlass ? UiTheme.LIQUID_GLASS : UiTheme.OBSIDIAN_GOLD;
+   }
+
+   private static int nebulaColor(int rgb, int alpha) {
+      return (Math.max(0, Math.min(255, alpha)) << 24) | (rgb & 0xFFFFFF);
+   }
+
+   private static Theme activeTheme() {
+      return ThemeManager.current();
    }
 
    public static boolean isLiquidGlass() {
@@ -101,43 +112,43 @@ public final class ThemeRenderer {
    }
 
    public static int getAccent() {
-      return getTheme().accentPrimary;
+      return nebulaColor(activeTheme().accent(), 255);
    }
 
    public static int getAccentSecondary() {
-      return getTheme().accentSecondary;
+      return nebulaColor(activeTheme().accent2(), 255);
    }
 
    public static int getPanelBg() {
-      return getTheme().panelBg;
+      return nebulaColor(activeTheme().bgTop(), 232);
    }
 
    public static int getPanelBgBottom() {
-      return getTheme().panelBgBottom;
+      return nebulaColor(activeTheme().bgBottom(), 244);
    }
 
    public static int getCardBg() {
-      return getTheme().cardBg;
+      return nebulaColor(activeTheme().bgBottom(), 224);
    }
 
    public static int getCardBgHover() {
-      return getTheme().cardBgHover;
+      return nebulaColor(activeTheme().bgTop(), 246);
    }
 
    public static int getBorder() {
-      return getTheme().borderNormal;
+      return nebulaColor(activeTheme().accent(), 116);
    }
 
    public static int getBorderHover() {
-      return getTheme().borderHover;
+      return nebulaColor(activeTheme().accent2(), 190);
    }
 
    public static int getTextPrimary() {
-      return getTheme().textPrimary;
+      return 0xFFF4EEFF;
    }
 
    public static int getTextMuted() {
-      return getTheme().textMuted;
+      return 0xFFA99BC7;
    }
 
    public static int getOnAccentText() {
@@ -248,13 +259,13 @@ public final class ThemeRenderer {
       UiTheme var7 = getTheme();
       boolean var8 = Gfx.isUltraPerf();
       if (var8 && var7 != UiTheme.TERMINAL) {
-         Gfx.round(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), Col.alpha(var7.panelBg, var6));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), 0.8F, Col.alpha(var7.borderNormal, var6));
+         Gfx.round(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), Col.alpha(getPanelBg(), var6));
+         Gfx.roundOutline(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), 0.8F, Col.alpha(getBorder(), var6));
       } else {
          switch (var7) {
             case LIQUID_GLASS:
                float var11 = Math.max(var5, 18.0F);
-               Gfx.roundGradient(var0, var1, var2, var3, var4, var11, Col.alpha(var7.panelBg, var6), Col.alpha(var7.panelBgBottom, var6));
+               Gfx.roundGradient(var0, var1, var2, var3, var4, var11, Col.alpha(getPanelBg(), var6), Col.alpha(getPanelBgBottom(), var6));
                float var12 = Math.min(var4 * 0.34F, 44.0F);
                if (var12 > 10.0F && var3 > 12.0F) {
                   Gfx.roundGradient(var0, var1 + 1.2F, var2 + 1.2F, var3 - 2.4F, var12, Math.max(6.0F, var11 - 1.2F), Col.alpha(553648127, var6), 16777215);
@@ -319,8 +330,8 @@ public final class ThemeRenderer {
 
    public static void drawCard(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, float var7) {
       UiTheme var8 = getTheme();
-      int var9 = var6 ? var8.cardBgHover : var8.cardBg;
-      int var10 = var6 ? var8.borderHover : var8.borderNormal;
+      int var9 = var6 ? getCardBgHover() : getCardBg();
+      int var10 = var6 ? getBorderHover() : getBorder();
       boolean var11 = Gfx.isUltraPerf() || var8.isFlat;
       if (var8 == UiTheme.TERMINAL) {
          float var15 = Math.min(var5, 2.5F);
