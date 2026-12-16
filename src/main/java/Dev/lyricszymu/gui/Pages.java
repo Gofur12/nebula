@@ -311,7 +311,7 @@ final class Pages {
             )
             .add(new Ui.Slider("lyricszymu.opt.anim_speed", 0.5, 2.0, 0.05, () -> c().animSpeed, var0x -> c().animSpeed = (float)var0x, Pages::mult))
       );
-      var0.add(new Ui.Section("Sync Offset Lirik"));
+      var0.add(new Ui.Section("lyricszymu.section.sync_offset"));
       var0.add(
          new Ui.Card()
             .add(
@@ -319,12 +319,12 @@ final class Pages {
                   var0x -> 34.0F,
                   (var0x, var1x, var2x, var3, var4, var5, var7, var9) -> {
                      int var10 = c().lyricOffsetMs;
-                     Gfx.text(var0x, "Geser Waktu Lirik", Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(-856070, var9));
+                     Gfx.text(var0x, Ui.tr("lyricszymu.sync_offset.adjust"), Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(-856070, var9));
                      float var11 = Math.min(48.0F, (var3 - 28.0F) / 6.0F);
                      float var12 = 4.0F;
                      float var13 = var1x + 4.0F;
                      float var14 = var2x + 14.0F;
-                     String[] var15 = new String[]{"-100ms", "-25ms", (var10 > 0 ? "+" : "") + var10 + "ms", "+25ms", "+100ms", "Reset"};
+                     String[] var15 = new String[]{"-100ms", "-25ms", (var10 > 0 ? "+" : "") + var10 + "ms", "+25ms", "+100ms", Ui.tr("lyricszymu.button.reset")};
 
                      for (int var16 = 0; var16 < var15.length; var16++) {
                         float var17 = var13 + var16 * (var11 + var12);
@@ -966,11 +966,12 @@ final class Pages {
             String[] var6 = new String[]{(String)var4.getKey()};
             Ui.Card var7 = new Ui.Card();
             var7.add(new Ui.TextField("lyricszymu.opt.profile_name", null, "lyricszymu.profile.name_hint", () -> var6[0], var2x -> {
-               var5[0] = var2x;
-               String var3x = var2x.trim();
-               if (!var3x.isEmpty() && !var3x.equals(var5[0]) && !c().profiles.containsKey(var3x)) {
-                  renameProfile(var5[0], var3x);
-                  var6[0] = var3x;
+               String oldName = var5[0];
+               String newName = var2x.trim();
+               if (!newName.isEmpty() && !newName.equals(oldName) && !c().profiles.containsKey(newName)) {
+                  renameProfile(oldName, newName);
+                  var5[0] = newName;
+                  var6[0] = newName;
                }
             }));
             var7.add(new Ui.Button("lyricszymu.opt.load_profile", null, () -> Ui.tr("lyricszymu.button.load"), "check", true, () -> {
