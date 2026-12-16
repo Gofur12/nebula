@@ -490,7 +490,7 @@ public final class WorldSpaceLyricsRenderer {
                 int selection = Math.min(revealedCount - 1, (int)(seed * revealedCount));
                 int chosen = 0;
                 for (int i = 0; i < words.length; i++) {
-                    long revealAt = i < wordStarts.length ? wordStarts[i] : lineTime;
+                    long revealAt = wordStarts != null && i < wordStarts.length ? wordStarts[i] : lineTime;
                     if (progress >= revealAt && selection-- == 0) { chosen = i; break; }
                 }
                 String word = words[chosen];
