@@ -14,7 +14,6 @@ public final class MusicHubRuntime {
     private static final MobileBridgeProvider ANDROID = new MobileBridgeProvider(loadEndpoint());
     private static ScheduledExecutorService executor;
     private static boolean initialized;
-
     private MusicHubRuntime() {}
 
     public static synchronized void initialize() {
@@ -30,22 +29,21 @@ public final class MusicHubRuntime {
         executor.scheduleWithFixedDelay(() -> {
             ANDROID.refresh();
             REGISTRY.pollSelected();
+            MusicLyricsStore.refresh(state().current());
         }, 0L, 2L, TimeUnit.SECONDS);
     }
 
     public static MusicPlaybackState state() { return REGISTRY.state(); }
     public static MusicProviderRegistry registry() { return REGISTRY; }
     public static String providerStatus() { return ANDROID.status(); }
+    public static MusicLyrics lyrics() { return MusicLyricsStore.current(); }
     public static void playPause() { ANDROID.playPause(); }
     public static void next() { ANDROID.next(); }
     public static void previous() { ANDROID.previous(); }
     public static void seek(long positionMs) { ANDROID.seek(positionMs); }
 
     public static synchronized void close() {
-        if (executor != null) {
-            executor.shutdownNow();
-            executor = null;
-        }
+        if (executor != null) { executor.shutdownNow(); executor = null; }
         REGISTRY.close();
         initialized = false;
     }
