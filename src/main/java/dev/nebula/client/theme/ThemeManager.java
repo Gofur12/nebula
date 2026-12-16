@@ -13,8 +13,8 @@ public final class ThemeManager {
             new Theme("nebula_purple", "Nebula Purple", 0x1E0C3A, 0x08040F, 0xA855F7, 0x7C3AED),
             new Theme("midnight_violet", "Midnight Violet", 0x161233, 0x050612, 0x8B7CFF, 0x5B4BDB),
             new Theme("dark_magenta", "Dark Magenta", 0x2E0B2B, 0x0C040C, 0xE040C8, 0xA0188C),
-            new Theme("deep_space", "Deep Space", 0x0B1535, 0x02040A, 0x5EA2FF, 0x6D5BFF),
-            new Theme("amoled_black", "AMOLED Black", 0x000000, 0x000000, 0xB7A2FF, 0x44C9E8));
+            new Theme("deep_space", "Deep Space", 0x160F30, 0x050411, 0xA78BFA, 0x7C3AED),
+            new Theme("amoled_black", "AMOLED Black", 0x000000, 0x000000, 0xB7A2FF, 0x7C3AED));
 
     /** Unsaved custom colours being edited (bg, accent, gradient). Null when not editing. */
     private static int[] draft;
