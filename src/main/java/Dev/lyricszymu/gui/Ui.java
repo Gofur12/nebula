@@ -845,7 +845,7 @@ public final class Ui {
          boolean var15 = !this.mapping.method_1427();
          float var16 = var13 - 18.0F;
          float var17 = var3 + this.y + this.h / 2.0F;
-         this.drawLabel(var1, var2, var3, var8, this.w - var11 - (var15 ? 30 : 12));
+         this.drawLabel(var1, var2, var3, var8, Math.max(1.0F, this.w - var11 - (var15 ? 30 : 12)));
          int var18 = ThemeRenderer.getInputBg();
          int var19 = this.listening ? Col.lerp(var18, ThemeRenderer.getAccent(), (float)(0.5 + 0.5 * Math.sin(Anim.seconds() * 6.0))) : var18;
          float var20 = ThemeRenderer.radius(5.0F, 2.5F);
@@ -984,7 +984,7 @@ public final class Ui {
             var1.method_51448().popMatrix();
          }
 
-         this.drawLabel(var1, var2, var3, var8, this.w - this.bw - 12.0F - var16);
+         this.drawLabel(var1, var2, var3, var8, Math.max(1.0F, this.w - this.bw - 12.0F - var16));
          this.flash = Anim.approach(this.flash, 0.0F, 8.0F);
          float var21 = ThemeRenderer.radius(8.0F, 2.5F);
          Gfx.round(
