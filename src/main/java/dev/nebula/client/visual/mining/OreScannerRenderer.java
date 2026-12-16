@@ -150,8 +150,12 @@ public final class OreScannerRenderer {
         edge(builder, pose, x0,scanY,z1, x0,scanY,z0, scan);
         }
         for (BlockPos espPos : cachedEspBlocks) {
-            int color = isChest(mc.level.getBlockState(espPos)) ? 0xFFFFB86B : 0xFFB58CFF;
-            drawBox(builder, pose, espPos, color);
+            BlockState espState = mc.level.getBlockState(espPos);
+            if (isChest(espState)) {
+                drawChestMarker(builder, pose, espPos, 0xFFFFB86B);
+            } else {
+                drawBox(builder, pose, espPos, 0xFFB58CFF);
+            }
         }
         for (BlockPos basePos : cachedBaseCandidates) drawBox(builder, pose, basePos, 0xFF65DFFF);
         matrices.popPose();
@@ -304,6 +308,49 @@ public final class OreScannerRenderer {
         edge(out, pose, x1,y1,z1, x0,y1,z1,color); edge(out, pose, x0,y1,z1, x0,y1,z0,color);
         edge(out, pose, x0,y0,z0, x0,y1,z0,color); edge(out, pose, x1,y0,z0, x1,y1,z0,color);
         edge(out, pose, x1,y0,z1, x1,y1,z1,color); edge(out, pose, x0,y0,z1, x0,y1,z1,color);
+    }
+
+    /**
+     * Distinct compact chest silhouette for containers whose animated block-entity
+     * renderer cannot be replayed through the vanilla block-model path. The marker
+     * remains a lightweight line mesh and is visible through walls like the ESP box.
+     */
+    private static void drawChestMarker(BufferBuilder out, PoseStack.Pose pose,
+                                        BlockPos pos, int color) {
+        float x0 = pos.getX() + 0.09F, x1 = pos.getX() + 0.91F;
+        float y0 = pos.getY() + 0.08F, seam = pos.getY() + 0.66F;
+        float y1 = pos.getY() + 0.91F;
+        float z0 = pos.getZ() + 0.09F, z1 = pos.getZ() + 0.91F;
+        // Lower container body.
+        edge(out, pose, x0,y0,z0, x1,y0,z0,color);
+        edge(out, pose, x1,y0,z0, x1,y0,z1,color);
+        edge(out, pose, x1,y0,z1, x0,y0,z1,color);
+        edge(out, pose, x0,y0,z1, x0,y0,z0,color);
+        edge(out, pose, x0,seam,z0, x1,seam,z0,color);
+        edge(out, pose, x1,seam,z0, x1,seam,z1,color);
+        edge(out, pose, x1,seam,z1, x0,seam,z1,color);
+        edge(out, pose, x0,seam,z1, x0,seam,z0,color);
+        edge(out, pose, x0,y0,z0, x0,seam,z0,color);
+        edge(out, pose, x1,y0,z0, x1,seam,z0,color);
+        edge(out, pose, x1,y0,z1, x1,seam,z1,color);
+        edge(out, pose, x0,y0,z1, x0,seam,z1,color);
+        // Raised lid and center latch make it read as a chest, not a generic cube.
+        edge(out, pose, x0,seam,z0, x0,y1,z0,color);
+        edge(out, pose, x1,seam,z0, x1,y1,z0,color);
+        edge(out, pose, x1,seam,z1, x1,y1,z1,color);
+        edge(out, pose, x0,seam,z1, x0,y1,z1,color);
+        edge(out, pose, x0,y1,z0, x1,y1,z0,color);
+        edge(out, pose, x1,y1,z0, x1,y1,z1,color);
+        edge(out, pose, x1,y1,z1, x0,y1,z1,color);
+        edge(out, pose, x0,y1,z1, x0,y1,z0,color);
+        float latchX = (x0 + x1) * 0.5F;
+        float latchZ = z0 - 0.012F;
+        edge(out, pose, latchX - 0.07F, seam - 0.08F, latchZ,
+                latchX + 0.07F, seam - 0.08F, latchZ, 0xFFFFE0A8);
+        edge(out, pose, latchX - 0.07F, seam - 0.08F, latchZ,
+                latchX - 0.07F, seam + 0.10F, latchZ, 0xFFFFE0A8);
+        edge(out, pose, latchX + 0.07F, seam - 0.08F, latchZ,
+                latchX + 0.07F, seam + 0.10F, latchZ, 0xFFFFE0A8);
     }
 
     /**
