@@ -448,9 +448,16 @@ public class LyricsZymuScreen extends class_437 {
    private float[] modeBox() {
       float var1 = 14.0F;
       String[] var2 = this.getModeLabels();
-      float var3 = Gfx.textWidth(var2[0], Ui.FB, 6.4F) + 14.0F;
-      float var4 = Gfx.textWidth(var2[1], Ui.FB, 6.4F) + 14.0F;
+      float var3 = Math.max(32.0F, Gfx.textWidth(var2[0], Ui.FB, 6.4F) + 14.0F);
+      float var4 = Math.max(32.0F, Gfx.textWidth(var2[1], Ui.FB, 6.4F) + 14.0F);
       float var5 = var3 + var4;
+      float maxWidth = Math.max(64.0F, Math.min(150.0F, this.pw - 112.0F));
+      if (var5 > maxWidth) {
+         float scale = maxWidth / var5;
+         var3 = Math.max(32.0F, var3 * scale);
+         var4 = Math.max(32.0F, maxWidth - var3);
+         var5 = var3 + var4;
+      }
       float var6 = this.px + this.pw - 36.0F - var5;
       float var7 = this.py + 11.0F;
       this.modeBoxCache[0] = var6;
@@ -515,7 +522,8 @@ public class LyricsZymuScreen extends class_437 {
          int var19 = var17 == var8
             ? ThemeRenderer.getPillText(true)
             : Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), this.modeHover[var17]);
-         Gfx.textCentered(var1, var15[var17], Ui.FB, var16 + var7[4 + var17] / 2.0F, var7[1] + 3.6F, 6.4F, Col.alpha(var19, var6));
+         float labelWidth = Math.max(0.0F, var7[4 + var17] - 8.0F);
+         Gfx.textCentered(var1, Gfx.ellipsize(var15[var17], Ui.FB, 6.4F, labelWidth), Ui.FB, var16 + var7[4 + var17] / 2.0F, var7[1] + 3.6F, 6.4F, Col.alpha(var19, var6));
          var16 += var7[4 + var17];
       }
    }
