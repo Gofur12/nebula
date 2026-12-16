@@ -177,18 +177,20 @@ public final class OreScannerRenderer {
         List<BlockPos> baseUtilities = new ArrayList<>();
         BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int radius = 10;
+        // Wider local scan catches more nearby base layouts without loading new chunks.
+        // The cache refresh remains throttled, so the extra block reads are amortized.
+        int radius = 12;
         for (int x = -radius; x <= radius; x++) {
-            for (int y = -6; y <= 6; y++) {
+            for (int y = -8; y <= 8; y++) {
                 for (int z = -radius; z <= radius; z++) {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     if (!mc.level.hasChunkAt(cursor)) continue;
                     BlockState state = mc.level.getBlockState(cursor);
                     if (((chestEsp && isChest(state)) || (xray && isOre(state)))
-                            && cachedEspBlocks.size() < 160) {
+                            && cachedEspBlocks.size() < 256) {
                         cachedEspBlocks.add(cursor.immutable());
                     }
-                    if (baseEsp && isBaseUtility(state) && baseUtilities.size() < 240) {
+                    if (baseEsp && isBaseUtility(state) && baseUtilities.size() < 320) {
                         baseUtilities.add(cursor.immutable());
                     }
                 }
@@ -199,13 +201,13 @@ public final class OreScannerRenderer {
                 if (!isChest(mc.level.getBlockState(candidate))) continue;
                 int nearby = 0;
                 for (BlockPos utility : baseUtilities) {
-                    if (Math.abs(candidate.getX() - utility.getX()) <= 6
-                            && Math.abs(candidate.getY() - utility.getY()) <= 4
-                            && Math.abs(candidate.getZ() - utility.getZ()) <= 6) nearby++;
+                    if (Math.abs(candidate.getX() - utility.getX()) <= 7
+                            && Math.abs(candidate.getY() - utility.getY()) <= 5
+                            && Math.abs(candidate.getZ() - utility.getZ()) <= 7) nearby++;
                     if (nearby >= 4) break;
                 }
                 if (nearby >= 4) cachedBaseCandidates.add(candidate);
-                if (cachedBaseCandidates.size() >= 24) break;
+                if (cachedBaseCandidates.size() >= 32) break;
             }
         }
     }
