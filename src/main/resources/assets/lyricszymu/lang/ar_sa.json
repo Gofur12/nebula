@@ -837,5 +837,20 @@
   "lyricszymu.kinetic.color.neon_pulse": "Neon Pulse",
   "lyricszymu.kinetic.color.terminal": "Terminal",
   "lyricszymu.opt.kinetic_neon_color": "Kinetic neon color",
-  "lyricszymu.opt.kinetic_neon_color.desc": "Base neon glow color used for Neon Blink and Neon Pulse modes"
+  "lyricszymu.opt.kinetic_neon_color.desc": "Base neon glow color used for Neon Blink and Neon Pulse modes",
+  "lyricszymu.section.ui_theme": "UI Theme Selector",
+  "lyricszymu.section.sync_offset": "Lyrics Sync Offset",
+  "lyricszymu.sync_offset.adjust": "Adjust lyric timing",
+  "lyricszymu.theme.current": "Nebula Theme: %s",
+  "lyricszymu.theme.follow_main": "Music Hub follows the main Nebula Client theme",
+  "lyricszymu.button.active": "ACTIVE",
+  "lyricszymu.section.preview": "PREVIEW",
+  "lyricszymu.playlist.close_picker": "Close picker",
+  "lyricszymu.playlist.quick_add": "+ Quick",
+  "lyricszymu.playlist.choose_target": "Choose target playlist",
+  "lyricszymu.playlist.empty": "No playlists yet",
+  "lyricszymu.playlist.play": "Play Playlist",
+  "lyricszymu.queue.clear": "Clear Queue",
+  "lyricszymu.player.stop_native": "Stop Native Player",
+  "lyricszymu.connection.connecting": "Connecting %s..."
 }
