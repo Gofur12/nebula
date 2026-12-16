@@ -398,7 +398,8 @@ public final class WorldSpaceLyricsRenderer {
             renderKineticWorldParticles(mc, lyrics, line, text, words, wordStarts,
                     progress, alpha, color, font, fontFamily, pose, context, displayMode, background);
         }
-\n        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
+
+        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
         // Their deterministic orbit avoids per-frame allocation of random particle state.
         if (style == LyricsStyleSettings.Style.FLOATING
                 && lyrics.musicNotes) {
