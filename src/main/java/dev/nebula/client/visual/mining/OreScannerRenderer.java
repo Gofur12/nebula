@@ -160,6 +160,7 @@ public final class OreScannerRenderer {
         if (mesh == null) return;
         try {
             draw(mc, mesh);
+            renderCachedBlockModelsThroughWalls(mc, context);
             if (target != null) renderTargetOreThroughWalls(mc, context, target);
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
@@ -287,6 +288,39 @@ public final class OreScannerRenderer {
         edge(out, pose, x1,y1,z1, x0,y1,z1,color); edge(out, pose, x0,y1,z1, x0,y1,z0,color);
         edge(out, pose, x0,y0,z0, x0,y1,z0,color); edge(out, pose, x1,y0,z0, x1,y1,z0,color);
         edge(out, pose, x1,y0,z1, x1,y1,z1,color); edge(out, pose, x0,y0,z1, x0,y1,z1,color);
+    }
+
+    /**
+     * Re-renders cached vanilla block models with the block atlas and depth testing disabled.
+     * This gives ore Xray a real textured 3D model instead of only a wireframe cube.
+     * Entity-animated containers (such as chests) are left to their dedicated renderer.
+     */
+    private static void renderCachedBlockModelsThroughWalls(Minecraft mc, WorldRenderContext context) {
+        if (cachedEspBlocks.isEmpty()) return;
+        PoseStack matrices = context.matrices();
+        Vec3 camera = mc.gameRenderer.getMainCamera().position();
+        matrices.pushPose();
+        matrices.translate(-camera.x, -camera.y, -camera.z);
+        BufferBuilder blockBuilder = new BufferBuilder(BLOCK_ALLOCATOR,
+                VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+        MultiBufferSource buffers = renderType -> blockBuilder;
+        int rendered = 0;
+        try {
+            for (BlockPos pos : cachedEspBlocks) {
+                BlockState state = mc.level.getBlockState(pos);
+                if (state.isAir() || state.getRenderShape() != RenderShape.MODEL) continue;
+                matrices.pushPose();
+                matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                mc.getBlockRenderer().renderSingleBlock(state, matrices, buffers,
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                matrices.popPose();
+                if (++rendered >= 192) break;
+            }
+            MeshData mesh = blockBuilder.build();
+            if (mesh != null) drawBlock(mc, mesh);
+        } finally {
+            matrices.popPose();
+        }
     }
 
     /**
