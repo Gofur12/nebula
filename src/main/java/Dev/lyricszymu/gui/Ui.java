@@ -357,7 +357,7 @@ public final class Ui {
          float var6 = var3 + this.y + 5.0F;
          Gfx.text(
             var1,
-            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - 4.0F),
+            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - (this.reset != null ? 22.0F : 4.0F)),
             Ui.FB,
             var2 + this.x + 2.0F,
             var6,
@@ -367,7 +367,7 @@ public final class Ui {
          if (this.desc != null) {
             Gfx.text(
                var1,
-               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w - 4.0F),
+               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w - (this.reset != null ? 22.0F : 4.0F)),
                Ui.F,
                var2 + this.x + 2.0F,
                var6 + 11.5F,
@@ -598,7 +598,7 @@ public final class Ui {
             var33 += this.ow[var9];
          }
 
-         this.drawLabel(var1, var2, var3, var8, this.w - var12 - 12.0F);
+         this.drawLabel(var1, var2, var3, var8, this.stacked ? this.w : this.w - var12 - 12.0F);
          boolean var16 = ThemeRenderer.isTerminal();
          float var17 = var16 ? 2.5F : var31 / 2.0F;
          Gfx.round(var1, var29, var32, var12, var31, var17, Col.alpha(ThemeRenderer.getInputBg(), var8));
