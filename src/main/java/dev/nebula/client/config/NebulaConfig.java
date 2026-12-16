@@ -81,7 +81,7 @@ public final class NebulaConfig {
     public int hudX = 12;
     public int hudY = 42;
     public int hitColor = 0xFF5D86;
-    public int blockOutlineColor = 0x79DFFF;
+    public int blockOutlineColor = 0xA78BFA;
     public int containerHighlightColor = 0xA78BFA;
     public boolean starterKitEnabled = true;
     /** Local single-player profile toggle only; this is not an authenticated paid entitlement. */
