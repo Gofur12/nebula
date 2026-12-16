@@ -107,7 +107,11 @@ public final class WorldSpaceLyricsRenderer {
             lastSkyFrameNs = 0L;
         }
         lastProgressMs = progress;
-        int lineIndex = snapshot.lineIndex(progress);
+        // AirLyrics evaluates SKY line selection and word timing 60 ms ahead
+        // of the media clock; other spatial styles keep the unshifted clock.
+        long renderProgress = style == LyricsStyleSettings.Style.SKY
+                ? progress + 60L : progress;
+        int lineIndex = snapshot.lineIndex(renderProgress);
         if (lineIndex < 0 || lineIndex >= snapshot.lines.size()) return;
 
         // LyricsZymu retires a line either when the next line starts or
@@ -118,17 +122,17 @@ public final class WorldSpaceLyricsRenderer {
                 + (style == LyricsStyleSettings.Style.SKY ? 400L
                 : (kineticWorld ? 420L : (lyrics.world3dExitMode
                 == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL ? 0L : 280L)));
-        long currentExitAt = nextStart <= progress ? nextStart
-                : (progress > naturalExitAt ? naturalExitAt : -1L);
+        long currentExitAt = nextStart <= renderProgress ? nextStart
+                : (renderProgress > naturalExitAt ? naturalExitAt : -1L);
         if (currentExitAt < 0L) {
-            drawLine(context, mc, lyrics, snapshot, lineIndex, progress,
+            drawLine(context, mc, lyrics, snapshot, lineIndex, renderProgress,
                     0.0f, 1.0f, -1L);
         } else {
-            long exitAge = progress - currentExitAt;
+            long exitAge = renderProgress - currentExitAt;
             long exitDuration = exitDurationMs(lyrics,
                     snapshot.lines.get(lineIndex).text());
             if (exitAge <= exitDuration) {
-                drawLine(context, mc, lyrics, snapshot, lineIndex, progress,
+                drawLine(context, mc, lyrics, snapshot, lineIndex, renderProgress,
                         0.0f, 1.0f, exitAge);
             }
         }
@@ -138,13 +142,13 @@ public final class WorldSpaceLyricsRenderer {
         // line's end), matching the source renderer's active-line lifecycle.
         if (lineIndex > 0) {
             long previousExitAt = snapshot.lines.get(lineIndex).timeMs();
-            long exitAge = progress - previousExitAt;
+            long exitAge = renderProgress - previousExitAt;
             String previousText = snapshot.lines.get(lineIndex - 1).text();
             long exitDuration = exitDurationMs(lyrics, previousText);
             if (exitAge >= 0L && exitAge <= exitDuration) {
                 float verticalOffset = lyrics.world3dLayout
                         == Dev.lyricszymu.config.LZConfig.WorldLyricLayout.SINGLE_LINE ? 0.0f : 0.62f;
-                drawLine(context, mc, lyrics, snapshot, lineIndex - 1, progress,
+                drawLine(context, mc, lyrics, snapshot, lineIndex - 1, renderProgress,
                         verticalOffset, 0.72f, exitAge);
             }
         }
