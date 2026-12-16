@@ -347,6 +347,7 @@ public final class WorldSpaceLyricsRenderer {
                         back *= 1.0f - 0.1f * exitProgress;
                     }
                     if (exitAgeMs >= 0L
+                            && style != LyricsStyleSettings.Style.KINETIC
                             && lyrics.world3dExitMode == Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
                         float stagger = totalGlyphs <= 1 ? 0.0f
                                 : Math.min(20.0f, 175.0f / (totalGlyphs - 1));
