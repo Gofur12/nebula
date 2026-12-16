@@ -200,16 +200,41 @@ public final class OreScannerRenderer {
             for (BlockPos candidate : baseUtilities) {
                 if (!isChest(mc.level.getBlockState(candidate))) continue;
                 int nearby = 0;
+                int workstations = 0;
+                int automationBlocks = 0;
                 for (BlockPos utility : baseUtilities) {
-                    if (Math.abs(candidate.getX() - utility.getX()) <= 7
-                            && Math.abs(candidate.getY() - utility.getY()) <= 5
-                            && Math.abs(candidate.getZ() - utility.getZ()) <= 7) nearby++;
-                    if (nearby >= 4) break;
+                    if (Math.abs(candidate.getX() - utility.getX()) > 7
+                            || Math.abs(candidate.getY() - utility.getY()) > 5
+                            || Math.abs(candidate.getZ() - utility.getZ()) > 7) continue;
+                    BlockState nearbyState = mc.level.getBlockState(utility);
+                    nearby++;
+                    if (isBaseWorkstation(nearbyState)) workstations++;
+                    if (nearbyState.is(Blocks.HOPPER) || nearbyState.is(Blocks.DISPENSER)
+                            || nearbyState.is(Blocks.DROPPER) || nearbyState.is(Blocks.OBSERVER)) {
+                        automationBlocks++;
+                    }
                 }
-                if (nearby >= 4) cachedBaseCandidates.add(candidate);
+                // A storage block alone is not a base. Require a compact cluster with
+                // multiple workstations, or a workstation plus automation infrastructure.
+                if (nearby >= 4 && (workstations >= 2 || (workstations >= 1 && automationBlocks >= 2))) {
+                    cachedBaseCandidates.add(candidate);
+                }
                 if (cachedBaseCandidates.size() >= 32) break;
             }
         }
+    }
+
+    private static boolean isBaseWorkstation(BlockState state) {
+        return state.is(Blocks.FURNACE) || state.is(Blocks.BLAST_FURNACE)
+                || state.is(Blocks.SMOKER) || state.is(Blocks.CRAFTING_TABLE)
+                || state.is(Blocks.ANVIL) || state.is(Blocks.CHIPPED_ANVIL)
+                || state.is(Blocks.DAMAGED_ANVIL) || state.is(Blocks.BREWING_STAND)
+                || state.is(Blocks.ENCHANTING_TABLE) || state.is(Blocks.LOOM)
+                || state.is(Blocks.CARTOGRAPHY_TABLE) || state.is(Blocks.SMITHING_TABLE)
+                || state.is(Blocks.STONECUTTER) || state.is(Blocks.GRINDSTONE)
+                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER)
+                || state.is(Blocks.HOPPER) || state.is(Blocks.DISPENSER)
+                || state.is(Blocks.DROPPER) || state.is(Blocks.OBSERVER);
     }
 
     private static boolean isBaseUtility(BlockState state) {
