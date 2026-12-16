@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 /** Owns Music Hub providers and their background polling lifecycle. */
 public final class MusicHubRuntime {
     private static final MusicProviderRegistry REGISTRY = new MusicProviderRegistry();
-    private static final MobileBridgeProvider ANDROID = new MobileBridgeProvider(loadEndpoint());
+    private static final MobileBridgeProvider ANDROID = new MobileBridgeProvider(loadEndpoint(), loadPort());
     private static ScheduledExecutorService executor;
     private static boolean initialized;
     private MusicHubRuntime() {}
@@ -46,6 +46,20 @@ public final class MusicHubRuntime {
         if (executor != null) { executor.shutdownNow(); executor = null; }
         REGISTRY.close();
         initialized = false;
+    }
+
+    private static int loadPort() {
+        Path config = FabricLoader.getInstance().getConfigDir().resolve("nebula").resolve("music-bridge.json");
+        try {
+            if (Files.isRegularFile(config)) {
+                String value = Files.readString(config, StandardCharsets.UTF_8).trim();
+                if (!value.isEmpty() && !value.startsWith("http://") && !value.startsWith("https://")) {
+                    var json = com.google.gson.JsonParser.parseString(value).getAsJsonObject();
+                    if (json.has("commandPort")) return Math.max(1025, Math.min(65534, json.get("commandPort").getAsInt()));
+                }
+            }
+        } catch (Exception ignored) {}
+        return 8765;
     }
 
     private static String loadEndpoint() {
