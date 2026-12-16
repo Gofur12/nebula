@@ -46,6 +46,41 @@ jobs:
         run: python3 scripts/fetch_fonts.py
         continue-on-error: true
 
+      - name: Prepare intermediary Minecraft compile classpath
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .mc/libs .mc/downloads
+          VERSION="${{ '1.21.11' }}"
+          MANIFEST="$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)"
+          VERSION_URL="$(jq -r --arg v "$VERSION" '.versions[] | select(.id == $v) | .url' <<< "$MANIFEST")"
+          META="$(curl -fsSL "$VERSION_URL")"
+          CLIENT_URL="$(jq -r '.downloads.client.url' <<< "$META")"
+          curl -fL --retry 3 "$CLIENT_URL" -o .mc/downloads/minecraft-client.jar
+          jq -r '.libraries[].downloads.artifact? | select(.url != null) | [.url, .path] | @tsv' <<< "$META" |
+          while IFS=        run: ./gradlew --no-daemon clean build --stacktrace
+
+      - name: Upload remapped mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-client-${{ github.sha }}
+          path: |
+            build/libs/*.jar
+            !build/libs/*-dev.jar
+            !build/libs/*-sources.jar
+          if-no-files-found: error
+\t' read -r url path; do
+            [[ -n "$url" && -n "$path" ]] || continue
+            mkdir -p ".mc/libs/$(dirname "$path")"
+            curl -fsSL --retry 3 "$url" -o ".mc/libs/$path"
+          done
+          curl -fsSL --retry 3 "https://maven.fabricmc.net/net/fabricmc/intermediary/$VERSION/intermediary-$VERSION-v2.jar" -o .mc/downloads/intermediary-mappings.jar
+          unzip -p .mc/downloads/intermediary-mappings.jar mappings/mappings.tiny > .mc/downloads/mappings.tiny
+          curl -fsSL --retry 3 "https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.10.4/tiny-remapper-0.10.4-fat.jar" -o .mc/downloads/tiny-remapper.jar
+          java -cp .mc/downloads/tiny-remapper.jar net.fabricmc.tinyremapper.Main .mc/downloads/minecraft-client.jar .mc/minecraft-intermediary.jar .mc/downloads/mappings.tiny official intermediary
+          test -s .mc/minecraft-intermediary.jar
+          test -f libs/bundled-libs.jar
+
       - name: Build Nebula Client
         run: ./gradlew --no-daemon clean build --stacktrace
 
