@@ -117,7 +117,7 @@ public final class CyberspaceRenderer {
         drawTransitionBoundary(mc, lines, pose, minX, maxX, minZ, maxZ,
                 time, speed, opacity);
         drawConversionWave(mc, lines, pose, centerX, centerZ, groundY,
-                radius, time, speed, opacity, targetEnabled);
+                radius, time, speed, opacity);
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
@@ -144,11 +144,11 @@ public final class CyberspaceRenderer {
      */
     private static void drawConversionWave(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                            double cx, double cz, double groundY, int radius,
-                                           double time, double speed, double opacity,
-                                           boolean targetEnabled) {
+                                           double time, double speed, double opacity) {
         if (opacity <= 0.015 || opacity >= 0.995) return;
-        double progress = targetEnabled ? opacity : 1.0 - opacity;
-        double waveRadius = 2.0 + progress * (radius * 1.35);
+        // Opacity rises on activation and falls on deactivation, so the same
+        // radius mapping naturally expands in and retracts out in reverse.
+        double waveRadius = 2.0 + opacity * (radius * 1.35);
         double pulse = 0.5 + 0.5 * Math.sin(time * speed * 3.2);
         int segments = 64;
         int core = argb((int) (opacity * (145 + pulse * 95)), 220, 195, 255);
