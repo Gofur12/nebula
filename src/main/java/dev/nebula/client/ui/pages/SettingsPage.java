@@ -156,27 +156,21 @@ public final class SettingsPage {
 
     private static int fontSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
         int cy = ui.section("Font", x, y, w);
-        NebulaFont.Category[] cats = NebulaFont.Category.values();
-        int bw = (w - 8) / 3;
-        for (int i = 0; i < cats.length; i++) {
-            int bx = x + i * (bw + 4);
-            boolean sel = st.fontCategory == cats[i];
-            int e = ui.squish("cat:" + i);
-            ui.card(bx - e, cy - e, bw + 2 * e, 20 + 2 * e, 8, sel);
-            ui.textCentered(ui.fit(cats[i].label, bw - 4), bx + bw / 2, cy + 6, sel ? Ui.TEXT : Ui.DIM);
-            if (ui.tap("cat:" + i, bx, cy, bw, 20)) st.fontCategory = cats[i];
-        }
+        // Only offer font families with verified bundled TTF files. This avoids missing-glyph squares.
+        int bw = w;
+        boolean selectedCategory = st.fontCategory == NebulaFont.Category.MODERN;
+        int e = ui.squish("cat:modern");
+        ui.card(x - e, cy - e, bw + 2 * e, 20 + 2 * e, 8, selectedCategory);
+        ui.textCentered("Modern", x + bw / 2, cy + 6, selectedCategory ? Ui.TEXT : Ui.DIM);
+        if (ui.tap("cat:modern", x, cy, bw, 20)) st.fontCategory = NebulaFont.Category.MODERN;
         cy += 26;
-        for (NebulaFont f : NebulaFont.in(st.fontCategory)) {
+        NebulaFont[] available = {NebulaFont.POPPINS, NebulaFont.MONTSERRAT, NebulaFont.ROBOTO};
+        for (NebulaFont f : available) {
             boolean sel = f.id.equals(c.font);
-            int e = ui.squish("font:" + f.id);
-            ui.card(x - e, cy - e, w + 2 * e, 20 + 2 * e, 7, sel);
+            int fe = ui.squish("font:" + f.id);
+            ui.card(x - fe, cy - fe, w + 2 * fe, 20 + 2 * fe, 7, sel);
             ui.textFont(f.display, f, x + 8, cy + 6, Ui.TEXT);
-            if (!FontManager.isBundled(f)) {
-                ui.textRight("fallback", x + w - 8, cy + 6, Draw.argb(0xA99BC7, 0.6f));
-            } else if (sel) {
-                ui.textRight("active", x + w - 8, cy + 6, 0xFFE9D5FF);
-            }
+            if (sel) ui.textRight("active", x + w - 8, cy + 6, 0xFFE9D5FF);
             if (ui.tap("font:" + f.id, x, cy, w, 20)) {
                 c.font = f.id;
                 FontManager.clearCaches();
@@ -187,7 +181,7 @@ public final class SettingsPage {
         ui.card(x, cy, w, 42, 8, false);
         ui.paragraph("The quick brown fox jumps over the lazy dog 0123456789", x + 8, cy + 7, w - 16, Ui.TEXT);
         cy += 48;
-        ui.text("Fonts: SIL OFL 1.1. Missing files fall back to the default font.", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
+        ui.text("Verified bundled fonts · Unicode fallback enabled.", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
         return cy + ui.th() + 2;
     }
 
