@@ -31,6 +31,18 @@ public final class MenuSkin {
         return !w.getMessage().getString().isEmpty();
     }
 
+    /** Fit labels by Unicode code point so emoji and supplementary glyphs are never split. */
+    private static String fitLabel(String raw, net.minecraft.client.gui.Font font, int maxWidth) {
+        if (maxWidth <= 0) return "";
+        String shown = raw;
+        while (!shown.isEmpty() && font.width(FontManager.styled(shown)) > maxWidth) {
+            int end = shown.offsetByCodePoints(shown.length(), -1);
+            shown = shown.substring(0, end);
+        }
+        if (!shown.equals(raw) && maxWidth >= font.width("…")) shown += "…";
+        return shown;
+    }
+
     /** Draw a vanilla Checkbox with a Nebula glass box while preserving its real click behavior. */
     public static void drawCheckbox(GuiGraphics g, net.minecraft.client.gui.components.Checkbox w,
                                     int mouseX, int mouseY) {
@@ -69,11 +81,7 @@ public final class MenuSkin {
         var font = Minecraft.getInstance().font;
         int tx = x + box + 6;
         int maxWidth = Math.max(0, x + w.getWidth() - tx);
-        while (!raw.isEmpty() && font.width(FontManager.styled(raw)) > maxWidth) {
-            raw = raw.substring(0, raw.length() - 1);
-        }
-        if (!raw.equals(w.getMessage().getString()) && maxWidth >= font.width("…")) raw += "…";
-        Component label = FontManager.styled(raw);
+        Component label = FontManager.styled(fitLabel(raw, font, maxWidth));
         int ty = y + Math.max(0, (h - font.lineHeight) / 2);
         g.enableScissor(tx, y, x + w.getWidth(), y + h);
         try {
@@ -116,11 +124,7 @@ public final class MenuSkin {
         int maxTextWidth = Math.max(0, textRight - textLeft);
         String raw = w.getMessage().getString();
         var font = Minecraft.getInstance().font;
-        String shown = raw;
-        while (!shown.isEmpty() && font.width(FontManager.styled(shown)) > maxTextWidth) {
-            shown = shown.substring(0, shown.length() - 1);
-        }
-        if (!shown.equals(raw) && maxTextWidth >= font.width("…")) shown += "…";
+        String shown = fitLabel(raw, font, maxTextWidth);
         Component label = FontManager.styled(shown);
         int tw = font.width(label);
         // CycleButton is Minecraft's dropdown-like selector: reserve space for a clear chevron.
