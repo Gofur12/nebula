@@ -223,6 +223,10 @@ public final class OreScannerRenderer {
                 int automationBlocks = 0;
                 int sumX = 0, sumY = 0, sumZ = 0;
                 for (BlockPos utility : baseUtilities) {
+                    // A utility block can belong to only one detected cluster. Excluding
+                    // already-assigned blocks prevents nearby clusters from counting the
+                    // same workstation/storage twice and producing duplicate base markers.
+                    if (assigned.contains(utility)) continue;
                     if (Math.abs(candidate.getX() - utility.getX()) > 7
                             || Math.abs(candidate.getY() - utility.getY()) > 5
                             || Math.abs(candidate.getZ() - utility.getZ()) > 7) continue;
