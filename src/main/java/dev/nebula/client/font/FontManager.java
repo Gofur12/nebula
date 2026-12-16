@@ -38,6 +38,11 @@ public final class FontManager {
         Component c = per.get(text);
         if (c != null) return c;
         if (per.size() > 3000) per.clear();
+        if (!isBundled(font)) {
+            c = Component.literal(text);
+            per.put(text, c);
+            return c;
+        }
         try {
             JsonObject json = new JsonObject();
             json.addProperty("text", text);
