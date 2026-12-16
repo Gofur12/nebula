@@ -13,7 +13,7 @@
   "icon": "assets/nebulaclient/icon.png",
   "environment": "*",
   "mixins": [
-    "nebulaclient.mixins.json"
+    "nebulaclient.mixins.json",\n    "lyricszymu.mixins.json"
   ],
   "entrypoints": {
     "main": [
