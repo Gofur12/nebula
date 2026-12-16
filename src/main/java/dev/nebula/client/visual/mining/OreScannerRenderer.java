@@ -184,9 +184,9 @@ public final class OreScannerRenderer {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     if (!mc.level.hasChunkAt(cursor)) continue;
                     BlockState state = mc.level.getBlockState(cursor);
-                    if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
+                    if (((chestEsp && isChest(state)) || (xray && isOre(state)))
+                            && cachedEspBlocks.size() < 160) {
                         cachedEspBlocks.add(cursor.immutable());
-                        if (cachedEspBlocks.size() >= 160) continue;
                     }
                     if (baseEsp && isBaseUtility(state) && baseUtilities.size() < 240) {
                         baseUtilities.add(cursor.immutable());
