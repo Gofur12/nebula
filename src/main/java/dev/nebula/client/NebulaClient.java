@@ -1,6 +1,7 @@
 package dev.nebula.client;
 
-import dev.nebula.client.config.NebulaConfig;\nimport Dev.lyricszymu.LyricsZymuRuntime;
+import dev.nebula.client.config.NebulaConfig;
+import Dev.lyricszymu.LyricsZymuRuntime;
 import dev.nebula.client.input.NebulaKeybinds;
 import dev.nebula.client.music.MusicHubRuntime;
 import dev.nebula.client.ui.NebulaScreen;
@@ -35,7 +36,8 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
-        MusicHubRuntime.initialize();\n        LyricsZymuRuntime.initialize();
+        MusicHubRuntime.initialize();
+        LyricsZymuRuntime.initialize();
         CustomSkyAssets.initialize();
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
