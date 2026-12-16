@@ -35,6 +35,7 @@ public final class ModulePage {
             e("Item Highlight", "Outline the dropped item under the vanilla crosshair"),
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
+            e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
