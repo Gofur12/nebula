@@ -82,20 +82,27 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     private void content() {
-        // hero
-        Layout.orb(ui, 150, 104, 34);
-        ui.textScaled("NEBULA", 150, 160, 3.2f, Ui.TEXT);
-        ui.textCentered("C L I E N T", 150, 192, Ui.DIM);
-        ui.textCentered("Minecraft " + mcVersion() + "  -  v" + Pages.version(), 150, 214, Draw.argb(0xA99BC7, 0.7f));
+        // Left identity card: layered glass, restrained glow and readable typography.
+        ui.panel(16, 14, 268, 272, 18);
+        Draw.radial(ui.g, 150, 90, 88, ui.theme.accent(), 0.18f);
+        Layout.orb(ui, 150, 88, 32);
+        ui.textScaled("NEBULA", 150, 142, 2.55f, Ui.TEXT);
+        ui.textCentered("CLIENT", 150, 169, Draw.argb(ui.theme.accent2(), 0.95f));
+        Draw.roundGradient(ui.g, 78, 194, 144, 1, 1,
+                Draw.argb(0xFFFFFF, 0.28f), Draw.argb(ui.theme.accent(), 0.12f));
+        ui.textCentered("Minecraft " + mcVersion(), 150, 208, Draw.argb(0xE6DFFF, 0.86f));
+        ui.textCentered("Nebula Client  ·  v" + Pages.version(), 150, 224, Draw.argb(0xA99BC7, 0.72f));
+        ui.chip("FABRIC", 115, 246, true);
+        ui.textCentered("F12  ·  OPEN CLIENT IN GAME", 150, 270, Draw.argb(0xA99BC7, 0.62f));
 
-        // menu card
-        ui.panel(300, 14, 244, 272, 16);
+        // Main navigation card.
+        ui.panel(300, 14, 244, 272, 18);
+        ui.text("WELCOME BACK", 320, 22, Draw.argb(0xE8DFFF, 0.78f));
         String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "Nebula Client", "Quit Game"};
         for (int i = 0; i < labels.length; i++) {
             boolean primary = i == 0;
-            if (ui.button("title:" + i, 320, 30 + i * 41, 204, 31, labels[i], primary)) action(i);
+            if (ui.button("title:" + i, 320, 40 + i * 38, 204, 32, labels[i], primary)) action(i);
         }
-        ui.textCentered("F12 in game opens Nebula Client", 150, H - 22, Draw.argb(0xA99BC7, 0.55f));
     }
 
     private static String mcVersion() {
