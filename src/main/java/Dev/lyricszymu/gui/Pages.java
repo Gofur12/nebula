@@ -6,7 +6,6 @@ import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
-import Dev.lyricszymu.gui.theme.UiTheme;
 import Dev.lyricszymu.media.AppVolume;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.SpotifyWeb;
@@ -1229,51 +1228,13 @@ final class Pages {
 
    private static void presets(List<Ui.Widget> var0, LyricsZymuScreen var1) {
       var0.add(new Ui.Section("lyricszymu.section.ui_theme"));
-      Ui.Card var2 = new Ui.Card();
-
-      class PresetItem {
-         final String id;
-         final String name;
-         final String desc;
-         final LZConfig.TextStyle style;
-         final LZConfig.EnterAnim anim;
-         final boolean glow;
-         final boolean twoColor;
-         final String theme;
-
-         PresetItem(String var1, String var2, String var3, LZConfig.TextStyle var4, LZConfig.EnterAnim var5, boolean var6, boolean var7, String var8) {
-            this.id = var1;
-            this.name = var2;
-            this.desc = var3;
-            this.style = var4;
-            this.anim = var5;
-            this.glow = var6;
-            this.twoColor = var7;
-            this.theme = var8;
-         }
-      }
-
-      for (UiTheme var6 : UiTheme.values()) {
-         boolean var7 = ThemeRenderer.getTheme() == var6;
-         var2.add(new Ui.Button(var6.displayName, var6.description, () -> var7 ? "ACTIVE" : "PILIH", "themes", var7, () -> applyUiTheme(var6, var1)));
-      }
-
-      var2.add(
-         new Ui.Toggle(
-            "lyricszymu.opt.global_vanilla_theme",
-            "lyricszymu.opt.global_vanilla_theme.desc",
-            () -> c().enableGlobalVanillaTheme,
-            var0x -> c().enableGlobalVanillaTheme = var0x
-         )
-      );
-      var0.add(var2);
       var0.add(new Ui.Custom(var0x -> 48.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
-         UiTheme var10x = ThemeRenderer.getTheme();
+         dev.nebula.client.theme.Theme theme = dev.nebula.client.theme.ThemeManager.current();
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 12.0F, false, var9x);
-         Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(var10x.accentPrimary, var9x));
-         Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(var10x.accentSecondary, var9x));
-         Gfx.text(var0x, "Active UI Theme: " + var10x.displayName, Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(var10x.textPrimary, var9x));
-         Gfx.text(var0x, var10x.description, Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(var10x.textMuted, var9x));
+         Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(0xFF000000 | theme.accent(), var9x));
+         Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(0xFF000000 | theme.accent2(), var9x));
+         Gfx.text(var0x, "Nebula Theme: " + theme.name(), Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9x));
+         Gfx.text(var0x, "Music Hub mengikuti tema utama Nebula Client", Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9x));
       }, null));
       var0.add(new Ui.Section("lyricszymu.section.presets"));
       List var9 = List.of(
@@ -1513,14 +1474,4 @@ final class Pages {
       }
    }
 
-   private static void applyUiTheme(UiTheme var0, LyricsZymuScreen var1) {
-      c().uiTheme = var0;
-      ConfigManager.save();
-      var1.rebuildSoon();
-      UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-   }
-
-   private static void lambda$presets$309(UiTheme var0, LyricsZymuScreen var1) {
-      applyUiTheme(var0, var1);
-   }
 }
