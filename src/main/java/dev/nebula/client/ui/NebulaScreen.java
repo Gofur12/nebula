@@ -209,10 +209,11 @@ public final class NebulaScreen extends Screen {
         // page / carousel change sounds
         if (lastPage != null && lastPage != st.page) ui.springSet("pagein", 0f);
         if (lastPage != null && lastPage != st.page) NebulaSounds.play(NebulaSounds.Kind.SWITCH, ui.theme.id());
-        if (lastPage != st.page && st.page == Page.MUSIC_HUB) {
-            dev.nebula.client.music.LyricsZymuBridge.openScreen();
-        }
+        boolean enteringMusicHub = lastPage != st.page && st.page == Page.MUSIC_HUB;
         lastPage = st.page;
+        if (enteringMusicHub && !dev.nebula.client.music.LyricsZymuBridge.openScreen()) {
+            NebulaClient.LOGGER.warn("Music Hub screen could not be opened; showing the fallback page");
+        }
         int sel = Math.floorMod(Math.round(st.carouselPos), Page.values().length);
         if (lastSel != Integer.MIN_VALUE && lastSel != sel && st.page == Page.MAIN_MENU) {
             NebulaSounds.play(NebulaSounds.Kind.SWITCH, ui.theme.id());

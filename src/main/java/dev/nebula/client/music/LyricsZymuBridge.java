@@ -13,8 +13,16 @@ public final class LyricsZymuBridge {
         invoke("initialize");
     }
 
-    public static void openScreen() {
-        invoke("openScreen");
+    public static boolean openScreen() {
+        try {
+            invoke("openScreen");
+            return true;
+        } catch (IllegalStateException exception) {
+            dev.nebula.client.NebulaClient.LOGGER.error(
+                    "Unable to open the imported LyricsZymu Music Hub; Nebula will remain available",
+                    exception);
+            return false;
+        }
     }
 
     private static void invoke(String method) {
