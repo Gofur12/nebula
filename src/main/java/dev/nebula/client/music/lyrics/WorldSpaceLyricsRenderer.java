@@ -16,6 +16,8 @@ import net.minecraft.world.phys.HitResult;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import org.joml.Quaternionf;
 
 /**
@@ -31,6 +33,8 @@ public final class WorldSpaceLyricsRenderer {
     private static long lastSkyFrameNs;
     private static final KineticParticle[] kineticParticles = new KineticParticle[42];
     private static int kineticParticleCursor;
+    private static final Set<Long> kineticRevealParticles = new HashSet<>();
+    private static final Set<Long> kineticExitParticles = new HashSet<>();
     private static long lastKineticParticleEmitMs;
     private static long lastKineticParticleUpdateNs;
     private static final class KineticParticle {
@@ -332,6 +336,19 @@ public final class WorldSpaceLyricsRenderer {
                     && wordEnds[wordIndex] > revealAt
                     ? wordEnds[wordIndex]
                     : Math.min(lineEnd, revealAt + Math.max(180L, lineDuration / Math.max(1, wordCount)));
+            long particleKey = line.timeMs() * 31L + wordIndex * 97L;
+            if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs < 0L
+                    && progress >= revealAt && kineticRevealParticles.add(particleKey)) {
+                double seed = unitHash(particleKey + 0x51EDL);
+                spawnKineticParticle(wordX[wordIndex], wordY[wordIndex],
+                        seed > 0.55, particleColor(lyrics, seed), seed);
+            }
+            if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs >= wordIndex * 36L
+                    && (wordIndex & 1) == 0 && kineticExitParticles.add(particleKey)) {
+                double seed = unitHash(particleKey + 0xD057L);
+                spawnKineticParticle(wordX[wordIndex], wordY[wordIndex],
+                        false, particleColor(lyrics, seed), seed);
+            }
             float glyphCursor = wordX[wordIndex] - wordWidths[wordIndex] * wordScales[wordIndex] * 0.5f;
             int offset = 0;
             while (offset < word.length()) {
@@ -433,6 +450,8 @@ public final class WorldSpaceLyricsRenderer {
         }
         lastKineticParticleEmitMs = 0L;
         lastKineticParticleUpdateNs = 0L;
+        kineticRevealParticles.clear();
+        kineticExitParticles.clear();
     }
 
     private static void renderKineticWorldParticles(Minecraft mc,
