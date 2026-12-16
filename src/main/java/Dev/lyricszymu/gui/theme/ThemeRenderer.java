@@ -195,9 +195,9 @@ public final class ThemeRenderer {
       if (var2 == UiTheme.LIQUID_GLASS) {
          return var0 ? (var1 ? -868696584 : -1206999575) : (var1 ? 1376921158 : 906498596);
       } else if (var2 == UiTheme.TERMINAL) {
-         return var0 ? var2.accentPrimary : (var1 ? -301194729 : -435743987);
+         return var0 ? getAccent() : (var1 ? -301194729 : -435743987);
       } else {
-         return var0 ? var2.accentPrimary : (var1 ? var2.cardBgHover : var2.cardBg);
+         return var0 ? getAccent() : (var1 ? getCardBg()Hover : getCardBg());
       }
    }
 
@@ -240,10 +240,10 @@ public final class ThemeRenderer {
             case TERMINAL:
                float var9 = Math.min(var5, 3.5F);
                if (!var8) {
-                  Gfx.glow(var0, var1, var2, var3, var4, var9, 5.0F, Col.alpha(var7.glowColor, var6 * 0.28F));
+                  Gfx.glow(var0, var1, var2, var3, var4, var9, 5.0F, Col.alpha(getAccent(), var6 * 0.28F));
                }
 
-               Gfx.roundGradient(var0, var1, var2, var3, var4, var9, Col.alpha(var7.panelBg, var6), Col.alpha(var7.panelBgBottom, var6));
+               Gfx.roundGradient(var0, var1, var2, var3, var4, var9, Col.alpha(getPanelBg(), var6), Col.alpha(getPanelBg()Bottom, var6));
                if (!var8 && var3 > 24.0F) {
                   Gfx.gradientH(
                      var0,
@@ -251,14 +251,14 @@ public final class ThemeRenderer {
                      var2 + 1.0F,
                      var3 - 4.0F,
                      1.4F,
-                     Col.alpha(var7.accentPrimary, var6 * 0.85F),
-                     Col.alpha(var7.accentSecondary, var6 * 0.45F)
+                     Col.alpha(getAccent(), var6 * 0.85F),
+                     Col.alpha(getAccentSecondary(), var6 * 0.45F)
                   );
                }
 
-               Gfx.roundOutline(var0, var1, var2, var3, var4, var9, 0.95F, Col.alpha(var7.borderNormal, var6));
+               Gfx.roundOutline(var0, var1, var2, var3, var4, var9, 0.95F, Col.alpha(getBorder(), var6));
                if (!var8 && var3 > 20.0F && var4 > 20.0F) {
-                  int var10 = Col.alpha(var7.accentPrimary, var6 * 0.9F);
+                  int var10 = Col.alpha(getAccent(), var6 * 0.9F);
                   Gfx.rect(var0, var1, var2, 8.0F, 1.2F, var10);
                   Gfx.rect(var0, var1, var2, 1.2F, 8.0F, var10);
                   Gfx.rect(var0, var1 + var3 - 8.0F, var2, 8.0F, 1.2F, var10);
@@ -270,14 +270,14 @@ public final class ThemeRenderer {
                }
                break;
             case MINIMALIST_LITE:
-               Gfx.round(var0, var1, var2, var3, var4, 10.0F, Col.alpha(var7.panelBg, var6));
-               Gfx.roundOutline(var0, var1, var2, var3, var4, 10.0F, 0.7F, Col.alpha(var7.borderNormal, var6));
+               Gfx.round(var0, var1, var2, var3, var4, 10.0F, Col.alpha(getPanelBg(), var6));
+               Gfx.roundOutline(var0, var1, var2, var3, var4, 10.0F, 0.7F, Col.alpha(getBorder(), var6));
                break;
             default:
                Gfx.shadow(var0, var1, var2, var3, var4, var5, 15.0F, Col.alpha(-16777216, var6 * 0.68F));
-               Gfx.glow(var0, var1, var2, var3, var4, var5, 6.0F, Col.alpha(var7.glowColor, var6 * 0.28F));
-               Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(var7.panelBg, var6), Col.alpha(var7.panelBgBottom, var6));
-               Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 1.1F, Col.alpha(var7.borderNormal, var6 * 0.92F));
+               Gfx.glow(var0, var1, var2, var3, var4, var5, 6.0F, Col.alpha(getAccent(), var6 * 0.28F));
+               Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(getPanelBg(), var6), Col.alpha(getPanelBg()Bottom, var6));
+               Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 1.1F, Col.alpha(getBorder(), var6 * 0.92F));
          }
       }
    }
@@ -296,7 +296,7 @@ public final class ThemeRenderer {
          Gfx.round(var0, var1, var2, var3, var4, var15, Col.alpha(var9, var7));
          Gfx.roundOutline(var0, var1, var2, var3, var4, var15, var6 ? 0.85F : 0.6F, Col.alpha(var10, var7));
          if (var4 > 10.0F) {
-            Gfx.rect(var0, var1 + 0.5F, var2 + 3.0F, 1.5F, Math.max(4.0F, var4 - 6.0F), Col.alpha(var6 ? var8.accentPrimary : var8.borderNormal, var7 * 0.9F));
+            Gfx.rect(var0, var1 + 0.5F, var2 + 3.0F, 1.5F, Math.max(4.0F, var4 - 6.0F), Col.alpha(var6 ? getAccent() : getBorder(), var7 * 0.9F));
          }
       } else if (var11) {
          Gfx.round(var0, var1, var2, var3, var4, Math.min(var5, 6.0F), Col.alpha(var9, var7));
@@ -335,7 +335,7 @@ public final class ThemeRenderer {
             default:
                Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(var9, var7), Col.alpha(Col.darken(var9, 0.14F), var7));
                if (var6) {
-                  Gfx.glow(var0, var1, var2, var3, var4, var5, 3.0F, Col.alpha(var8.glowColor, var7 * 0.24F));
+                  Gfx.glow(var0, var1, var2, var3, var4, var5, 3.0F, Col.alpha(getAccent(), var7 * 0.24F));
                }
 
                Gfx.roundOutline(var0, var1, var2, var3, var4, var5, var6 ? 0.9F : 0.55F, Col.alpha(var10, var7));
@@ -348,9 +348,9 @@ public final class ThemeRenderer {
       boolean var10 = Gfx.isUltraPerf() || var9.isFlat;
       if (var9 == UiTheme.TERMINAL) {
          float var13 = Math.min(var5, 2.5F);
-         int var12 = var6 ? (var7 ? Col.brighten(var9.accentPrimary, 0.08F) : var9.accentPrimary) : (var7 ? -301194729 : -435743987);
+         int var12 = var6 ? (var7 ? Col.brighten(getAccent(), 0.08F) : getAccent()) : (var7 ? -301194729 : -435743987);
          if (!var10 && var6) {
-            Gfx.glow(var0, var1, var2, var3, var4, var13, 2.5F, Col.alpha(var9.accentPrimary, var8 * 0.28F));
+            Gfx.glow(var0, var1, var2, var3, var4, var13, 2.5F, Col.alpha(getAccent(), var8 * 0.28F));
          }
 
          Gfx.round(var0, var1, var2, var3, var4, var13, Col.alpha(var12, var8));
@@ -362,7 +362,7 @@ public final class ThemeRenderer {
             var4,
             var13,
             !var6 && !var7 ? 0.55F : 0.8F,
-            Col.alpha(var6 ? var9.accentPrimary : (var7 ? var9.borderHover : var9.borderNormal), var8)
+            Col.alpha(var6 ? getAccent() : (var7 ? getBorderHover() : getBorder()), var8)
          );
       } else if (!var10 && var9 == UiTheme.LIQUID_GLASS) {
          if (var6) {
@@ -389,9 +389,9 @@ public final class ThemeRenderer {
             );
          }
       } else {
-         int var11 = var6 ? var9.accentPrimary : (var7 ? var9.cardBgHover : var9.cardBg);
+         int var11 = var6 ? getAccent() : (var7 ? getCardBg()Hover : getCardBg());
          Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var11, var8));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? var9.accentPrimary : (var7 ? var9.borderHover : var9.borderNormal), var8));
+         Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? getAccent() : (var7 ? getBorderHover() : getBorder()), var8));
       }
    }
 
@@ -400,10 +400,10 @@ public final class ThemeRenderer {
       if (var7 == UiTheme.TERMINAL) {
          float var10 = Math.min(var5, 3.0F);
          Gfx.round(var0, var1, var2, var3, var4, var10, Col.alpha(-738064892, var6));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, var10, 0.8F, Col.alpha(var7.borderNormal, var6 * 0.9F));
+         Gfx.roundOutline(var0, var1, var2, var3, var4, var10, 0.8F, Col.alpha(getBorder(), var6 * 0.9F));
          if (var3 > 16.0F) {
             Gfx.gradientH(
-               var0, var1 + 2.0F, var2 + 1.0F, var3 - 4.0F, 1.0F, Col.alpha(var7.accentPrimary, var6 * 0.55F), Col.alpha(var7.accentSecondary, var6 * 0.25F)
+               var0, var1 + 2.0F, var2 + 1.0F, var3 - 4.0F, 1.0F, Col.alpha(getAccent(), var6 * 0.55F), Col.alpha(getAccentSecondary(), var6 * 0.25F)
             );
          }
       } else if (var7 != UiTheme.LIQUID_GLASS) {
@@ -435,8 +435,8 @@ public final class ThemeRenderer {
          float var15 = Math.min(var5, 2.0F);
          if (var6) {
             Gfx.roundGradient(var0, var1, var2, var3, var4, var15, Col.alpha(-301258214, var9), Col.alpha(-301524207, var9));
-            Gfx.roundOutline(var0, var1, var2, var3, var4, var15, 0.85F, Col.alpha(var8 != 0 ? var8 : var10.accentPrimary, var9 * 0.95F));
-            Gfx.rect(var0, var1 + 0.6F, var2 + 2.5F, 2.0F, Math.max(4.0F, var4 - 5.0F), Col.alpha(var8 != 0 ? var8 : var10.accentPrimary, var9));
+            Gfx.roundOutline(var0, var1, var2, var3, var4, var15, 0.85F, Col.alpha(var8 != 0 ? var8 : getAccent(), var9 * 0.95F));
+            Gfx.rect(var0, var1 + 0.6F, var2 + 2.5F, 2.0F, Math.max(4.0F, var4 - 5.0F), Col.alpha(var8 != 0 ? var8 : getAccent(), var9));
          } else {
             Gfx.round(var0, var1, var2, var3, var4, var15, Col.alpha(var7 ? -301194729 : -435743987, var9));
             Gfx.roundOutline(
@@ -447,17 +447,17 @@ public final class ThemeRenderer {
                var4,
                var15,
                var7 ? 0.75F : 0.45F,
-               Col.alpha(var7 ? var10.borderHover : var10.borderNormal, var9 * (var7 ? 0.9F : 0.55F))
+               Col.alpha(var7 ? getBorderHover() : getBorder(), var9 * (var7 ? 0.9F : 0.55F))
             );
          }
       } else if (var10 != UiTheme.LIQUID_GLASS) {
-         int var14 = var10.cardBg;
-         int var18 = var6 ? Col.lerp(var14, var8, 0.25F) : (var7 ? var10.cardBgHover : var14);
+         int var14 = getCardBg();
+         int var18 = var6 ? Col.lerp(var14, var8, 0.25F) : (var7 ? getCardBg()Hover : var14);
          Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var18, var9));
          if (var6) {
             Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.8F, Col.alpha(var8, var9));
          } else {
-            Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.5F, Col.alpha(var7 ? var10.borderHover : var10.borderNormal, var9));
+            Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.5F, Col.alpha(var7 ? getBorderHover() : getBorder(), var9));
          }
       } else {
          float var11 = Math.min(Math.max(var5, 7.0F), Math.min(var3, var4) * 0.45F);
@@ -524,17 +524,17 @@ public final class ThemeRenderer {
             var14 = var9;
          } else {
             var18 = var7 ? -301194729 : -435743987;
-            var14 = var7 ? var11.borderHover : var11.borderNormal;
+            var14 = var7 ? getBorderHover() : getBorder();
          }
 
          Gfx.round(var0, var1, var2, var3, var4, var16, Col.alpha(var18, var10));
          Gfx.roundOutline(var0, var1, var2, var3, var4, var16, !var6 && !var7 && !var8 ? 0.5F : 0.75F, Col.alpha(var14, var10));
       } else if (var11 != UiTheme.LIQUID_GLASS) {
          int var15 = var8
-            ? (var6 ? (var7 ? -1096636 : -4645860) : (var7 ? -2349530 : var11.cardBg))
-            : (var6 ? (var7 ? Col.brighten(var9, 0.1F) : var9) : (var7 ? var11.cardBgHover : var11.cardBg));
+            ? (var6 ? (var7 ? -1096636 : -4645860) : (var7 ? -2349530 : getCardBg()))
+            : (var6 ? (var7 ? Col.brighten(var9, 0.1F) : var9) : (var7 ? getCardBg()Hover : getCardBg()));
          Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var15, var10));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? var9 : (var7 ? var11.borderHover : var11.borderNormal), var10));
+         Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? var9 : (var7 ? getBorderHover() : getBorder()), var10));
       } else {
          float var12 = Math.min(var5, Math.min(var3, var4) * 0.48F);
          if (Gfx.isUltraPerf()) {
@@ -623,16 +623,16 @@ public final class ThemeRenderer {
             Gfx.text(var0, var5, Ui.FB, var23, var17 + (var15 - 7.4F) / 2.0F - 0.3F, 7.4F, Col.alpha(-1, var10));
          }
       } else {
-         int var19 = var7 ? var11.accentPrimary : (var11 == UiTheme.TERMINAL ? -435743987 : var11.cardBg);
+         int var19 = var7 ? getAccent() : (var11 == UiTheme.TERMINAL ? -435743987 : getCardBg());
          int var20 = var8 ? Col.brighten(var19, 0.12F) : var19;
          if (!var12 && var7 && (var8 || var11 == UiTheme.TERMINAL)) {
             Gfx.glow(
-               var0, var16, var17, var14, var15, var18, var11 == UiTheme.TERMINAL ? 2.5F : 3.5F, Col.alpha(var11.accentPrimary, var10 * (var8 ? 0.4F : 0.2F))
+               var0, var16, var17, var14, var15, var18, var11 == UiTheme.TERMINAL ? 2.5F : 3.5F, Col.alpha(getAccent(), var10 * (var8 ? 0.4F : 0.2F))
             );
          }
 
          if (!var12 && var7 && var11 != UiTheme.MINIMALIST_LITE && var11 != UiTheme.TERMINAL) {
-            Gfx.roundGradient(var0, var16, var17, var14, var15, var18, Col.alpha(var20, var10), Col.alpha(var11.accentSecondary, var10));
+            Gfx.roundGradient(var0, var16, var17, var14, var15, var18, Col.alpha(var20, var10), Col.alpha(getAccentSecondary(), var10));
          } else {
             Gfx.round(var0, var16, var17, var14, var15, var18, Col.alpha(var20, var10));
          }
@@ -646,11 +646,11 @@ public final class ThemeRenderer {
                var15,
                var18,
                var11 == UiTheme.TERMINAL ? 0.75F : 0.65F,
-               Col.alpha(var7 ? var11.accentPrimary : (var8 ? var11.borderHover : var11.borderNormal), var10)
+               Col.alpha(var7 ? getAccent() : (var8 ? getBorderHover() : getBorder()), var10)
             );
          }
 
-         int var21 = var7 ? (var11 == UiTheme.TERMINAL ? -16575990 : -16052457) : var11.textPrimary;
+         int var21 = var7 ? (var11 == UiTheme.TERMINAL ? -16575990 : -16052457) : getTextPrimary();
          float var22 = var16 + 8.0F;
          if (var6 != null) {
             Icons.draw(var0, var6, var16 + 10.0F, var17 + var15 / 2.0F, 8.0F, Col.alpha(var21, var10));
@@ -670,7 +670,7 @@ public final class ThemeRenderer {
          float var14 = 6.0F + var13 * (Math.max(var3, var4) * 1.15F);
          float var15 = 1.0F - var13;
          var0.method_44379((int)var1, (int)var2, (int)Math.ceil(var1 + var3), (int)Math.ceil(var2 + var4));
-         Gfx.circle(var0, (float)var5, (float)var7, var14, Col.alpha(var12.accentPrimary, var11 * 0.22F * var15));
+         Gfx.circle(var0, (float)var5, (float)var7, var14, Col.alpha(getAccent(), var11 * 0.22F * var15));
          if (var12.specularRim != 0) {
             Gfx.circle(var0, (float)var5, (float)var7, Math.max(1.0F, var14 - 3.5F), Col.alpha(var12.specularRim, var11 * 0.18F * var15));
          }
@@ -686,8 +686,8 @@ public final class ThemeRenderer {
       if (!var8 && var7 == UiTheme.LIQUID_GLASS) {
          drawPill(var0, var1, var2, var3, var4, var9, false, var5, var6);
       } else {
-         int var10 = var5 ? var7.cardBgHover : var7.cardBg;
-         int var11 = var5 ? var7.borderHover : var7.borderNormal;
+         int var10 = var5 ? getCardBg()Hover : getCardBg();
+         int var11 = var5 ? getBorderHover() : getBorder();
          Gfx.round(var0, var1, var2, var3, var4, var9, Col.alpha(var10, var6));
          Gfx.roundOutline(var0, var1, var2, var3, var4, var9, 0.7F, Col.alpha(var11, var6));
       }
@@ -696,15 +696,15 @@ public final class ThemeRenderer {
       float var14 = var1 + 8.0F;
       float var12 = var2 + var4 / 2.0F;
       if (var7 == UiTheme.TERMINAL) {
-         Gfx.round(var0, var14 - 2.5F, var12 - 2.5F, 5.0F, 5.0F, 1.0F, Col.alpha(var7.accentPrimary, var6));
-         Gfx.round(var0, var14 + 1.5F, var12 - 1.8F, 3.6F, 3.6F, 0.8F, Col.alpha(var7.accentSecondary, var6 * 0.9F));
+         Gfx.round(var0, var14 - 2.5F, var12 - 2.5F, 5.0F, 5.0F, 1.0F, Col.alpha(getAccent(), var6));
+         Gfx.round(var0, var14 + 1.5F, var12 - 1.8F, 3.6F, 3.6F, 0.8F, Col.alpha(getAccentSecondary(), var6 * 0.9F));
       } else {
-         Gfx.circle(var0, var14, var12, var13, Col.alpha(var7.accentPrimary, var6));
-         if (var7.accentSecondary != var7.accentPrimary && !var8) {
-            Gfx.circle(var0, var14 + 3.4F, var12, var13 * 0.72F, Col.alpha(var7.accentSecondary, var6 * 0.88F));
+         Gfx.circle(var0, var14, var12, var13, Col.alpha(getAccent(), var6));
+         if (getAccentSecondary() != getAccent() && !var8) {
+            Gfx.circle(var0, var14 + 3.4F, var12, var13 * 0.72F, Col.alpha(getAccentSecondary(), var6 * 0.88F));
          }
       }
 
-      Gfx.text(var0, var7.displayName, Ui.FB, var1 + 16.5F, var2 + (var4 - 6.0F) / 2.0F - 0.2F, 6.0F, Col.alpha(var7.textPrimary, var6));
+      Gfx.text(var0, activeTheme().name(), Ui.FB, var1 + 16.5F, var2 + (var4 - 6.0F) / 2.0F - 0.2F, 6.0F, Col.alpha(getTextPrimary(), var6));
    }
 }

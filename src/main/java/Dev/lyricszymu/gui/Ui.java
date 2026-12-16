@@ -200,7 +200,7 @@ public final class Ui {
                      var3 + var10.y + var10.h,
                      var10.w,
                      0.5F,
-                     Col.alpha(ThemeRenderer.isTerminal() ? ThemeRenderer.getDividerColor() : (ThemeRenderer.isLiquidGlass() ? 520093695 : 352321535), var8)
+                     Col.alpha(ThemeRenderer.getDividerColor(), var8)
                   );
                }
             }
