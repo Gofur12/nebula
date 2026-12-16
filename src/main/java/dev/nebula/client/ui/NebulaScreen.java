@@ -50,7 +50,7 @@ public final class NebulaScreen extends Screen {
     private double lastClickX, lastClickY;
 
     public NebulaScreen(UiMode mode, Screen parent) {
-        super(Component.literal("DevZB Client"));
+        super(Component.literal("Nebula Client"));
         this.mode = mode;
         this.parent = parent;
         this.layout = mode == UiMode.IN_GAME ? new PortraitLayout() : new LandscapeLayout();
