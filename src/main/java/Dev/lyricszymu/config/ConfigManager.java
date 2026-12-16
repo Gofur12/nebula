@@ -222,12 +222,10 @@ public final class ConfigManager {
                   var2.customHotbar = false;
                }
 
-               var2.viewLock = false;
                if (var3 < 12) {
                   var2.followView = false;
                }
 
-               var2.randomPosition = true;
                if (var3 < 14) {
                   var2.syncOffsetMs = 0;
                }
