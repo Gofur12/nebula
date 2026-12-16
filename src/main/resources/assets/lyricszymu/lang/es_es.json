@@ -823,7 +823,7 @@
   "lyricszymu.topbar.shape.notch": "Notch",
   "lyricszymu.topbar.no_artist": "No track active",
   "lyricszymu.opt.global_vanilla_theme": "Tema Vanilla Global Zymu",
-  "lyricszymu.opt.global_vanilla_theme.desc": "Aplica el estilo Liquid Glass / Obsidian de LyricsZymu a los botones y menús de Minecraft",
+  "lyricszymu.opt.global_vanilla_theme.desc": "Aplica el estilo Liquid Glass / Obsidian de Nebula Client a los botones y menús de Minecraft",
   "lyricszymu.style.kinetic": "Kinetic",
   "lyricszymu.opt.kinetic_dimension": "Kinetic display",
   "lyricszymu.opt.kinetic_dimension.desc": "Render Kinetic lyrics as a 2D HUD overlay or floating 3D in the world",
