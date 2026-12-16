@@ -39,6 +39,8 @@ public final class MobileBridgeProvider implements MusicPlaybackProvider {
     @Override public boolean isAvailable() { return available; }
     @Override public MusicTrack poll() { return latest.get(); }
     public String status() { return status; }
+    public int port() { return port; }
+    public String receiverAddress() { return "127.0.0.1:" + port; }
 
     public synchronized void start() {
         if (serverThread != null || closed) return;
