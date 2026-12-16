@@ -1221,8 +1221,17 @@ public final class Ui {
          }
 
          String var12 = this.cachedFmtStr;
-         Gfx.text(var1, this.trLabel(), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 5.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          float var13 = Gfx.textWidth(var12, Ui.F, 7.6F);
+         float var14 = Math.max(1.0F, this.w - var13 - 12.0F);
+         Gfx.text(
+            var1,
+            Gfx.ellipsize(this.trLabel(), Ui.FB, 8.4F, var14),
+            Ui.FB,
+            var2 + this.x + 2.0F,
+            var3 + this.y + 5.0F,
+            8.4F,
+            Col.alpha(ThemeRenderer.getTextPrimary(), var8)
+         );
          Gfx.text(var1, var12, Ui.F, var2 + this.x + this.w - var13 - 2.0F, var3 + this.y + 5.6F, 7.6F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
          float var14 = this.trackX(var2);
          float var15 = this.trackW();
@@ -1388,7 +1397,15 @@ public final class Ui {
       @Override
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
-         Gfx.text(var1, Ui.tr(this.label), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 4.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
+         Gfx.text(
+            var1,
+            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - 4.0F),
+            Ui.FB,
+            var2 + this.x + 2.0F,
+            var3 + this.y + 4.0F,
+            8.4F,
+            Col.alpha(ThemeRenderer.getTextPrimary(), var8)
+         );
          if (this.desc != null) {
             Gfx.text(
                var1,
