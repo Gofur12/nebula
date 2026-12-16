@@ -197,7 +197,7 @@ public final class OreScannerRenderer {
 
         // Keep the nearest results, rather than whichever blocks happen to be
         // encountered first by the negative-X/negative-Z scan order.
-        espFound.sort(java.util.Comparator.comparingLong(pos -> pos.distSqr(origin)));
+        espFound.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)));
         for (int i = 0; i < Math.min(256, espFound.size()); i++) {
             cachedEspBlocks.add(espFound.get(i));
         }
