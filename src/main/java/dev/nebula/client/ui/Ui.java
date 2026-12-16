@@ -427,49 +427,56 @@ public final class Ui {
         float pr = spring(id + ":pr", 0f, 320f, 11f);
         boolean hit = click(x, y, w, h);
         if (hit) springSet(id + ":pr", -1f);
-        int ex = Math.round(pr * 2.5f) + (hov ? 1 : 0);
-        x -= ex;
-        y -= ex;
-        w += ex * 2;
-        h += ex * 2;
-        int r = Math.min(8, h / 2);
-        if (primary) {
-            Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glowEnabled ? 0.35f * (cfg.glow / 100f) * (0.6f + hv * 0.4f) : 0f);
-            Draw.roundGradient(g, x, y, w, h, r, Draw.lerp(accent(), 0xFFFFFFFF, 0.12f + 0.10f * hv),
-                    0xFF000000 | theme.accent2());
+        int ex = Math.round(pr * 2f) + (hov ? 0 : 0);
+        x -= ex; y -= ex; w += ex * 2; h += ex * 2;
+        int r = Math.min(14, h / 2);
+        if (glass) {
+            if (primary) {
+                Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glowEnabled ? 0.34f * cfg.glow / 100f : 0f);
+                Draw.roundGradient(g, x, y, w, h, r,
+                        Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv),
+                        Draw.lerp(0xFF000000 | theme.accent2(), 0xFF000000 | theme.accent(), 0.18f));
+                Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, h / 2), Math.max(1, r - 1),
+                        Draw.argb(0xFFFFFF, 0.28f), Draw.argb(0xFFFFFF, 0f));
+                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
+                Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), accentA(0.65f));
+            } else {
+                card(x, y, w, h, r, false);
+                if (hv > 0.01f) Draw.round(g, x, y, w, h, r, accentA(0.10f + 0.12f * hv));
+            }
+        } else if (primary) {
+            Draw.roundGradient(g, x, y, w, h, r, Draw.lerp(accent(), 0xFFFFFFFF, 0.12f + 0.10f * hv), 0xFF000000 | theme.accent2());
         } else {
             card(x, y, w, h, r, false);
-            if (hv > 0.01f) Draw.round(g, x, y, w, h, r, accentA(0.16f * hv));
-            Draw.outline(g, x, y, w, h, r, Draw.argb(theme.accent(), 0.25f + 0.5f * hv));
         }
-        String s = fit(label, w - 8);
+        String s = fit(label, w - 14);
         textCentered(s, x + w / 2, y + (h - th()) / 2, primary ? 0xFFFFFFFF : TEXT);
         return hit;
     }
 
     /** @return the new value. */
     public boolean toggle(String id, int x, int y, boolean value) {
-        int w = 24, h = 12;
+        int w = 28, h = 16;
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
-        Draw.round(g, x, y, w, h, 6, Draw.lerp(0xFF2A2340, accent(), t));
-        if (value && cfg.glowEnabled) Draw.glow(g, x, y, w, h, 6, theme.accent(), 0.25f * cfg.glow / 100f);
-        Draw.circle(g, x + 6 + (int) (12 * t), y + 6, 4, 0xFFFFFFFF);
-        boolean clicked = rawClick(x - 2, y - 2, w + 4, h + 4);
+        int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
+        Draw.roundGradient(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f), track);
+        Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+        if (value && cfg.glowEnabled) Draw.glow(g, x, y, w, h, 8, theme.accent(), 0.22f * cfg.glow / 100f);
+        int knobX = x + 8 + (int) (12 * t);
+        Draw.circle(g, knobX, y + 8, 6, Draw.argb(0xFFFFFF, 0.22f));
+        Draw.circle(g, knobX, y + 8, 5, 0xFFFFFFFF);
+        boolean clicked = rawClick(x - 3, y - 3, w + 6, h + 6);
         if (clicked && cfg.moduleSounds) NebulaSounds.play(value ? NebulaSounds.Kind.TOGGLE_OFF : NebulaSounds.Kind.TOGGLE_ON, theme.id());
         return clicked ? !value : value;
     }
 
     /** Draws a slider track and handles drag. @return the new value. */
     public int slider(String id, int x, int y, int w, int value, int min, int max) {
-        int h = 12;
+        int h = 16;
         boolean act = id.equals(activeId);
-        if (rawClick(x - 4, y - 2, w + 8, h + 4)) {
-            activeId = id;
-            act = true;
-        }
+        if (rawClick(x - 4, y - 3, w + 8, h + 6)) { activeId = id; act = true; }
         if (act && mouseDown) {
-            float t = (float) ((mx - x) / (double) w);
-            t = Math.max(0f, Math.min(1f, t));
+            float t = Math.max(0f, Math.min(1f, (float) ((mx - x) / (double) w)));
             int nv = min + Math.round(t * (max - min));
             if (nv != value && now - lastSliderTick > 55) {
                 lastSliderTick = now;
@@ -478,14 +485,17 @@ public final class Ui {
             value = nv;
         }
         float t = (value - min) / (float) Math.max(1, max - min);
-        int ty = y + h / 2 - 2;
-        Draw.round(g, x, ty, w, 4, 2, 0xFF2A2340);
-        int fw = Math.max(2, (int) (w * t));
-        Draw.round(g, x, ty, fw, 4, 2, accent());
+        int ty = y + h / 2 - 3;
+        Draw.round(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
+        Draw.round(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.08f));
+        int fw = Math.max(3, (int) (w * t));
+        Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
         int kx = x + (int) (w * t);
-        if (cfg.glowEnabled) Draw.glow(g, kx - 3, y + h / 2 - 3, 6, 6, 3, theme.accent(), 0.5f * cfg.glow / 100f);
-        float kn = spring(id + ":k", hover(x - 4, y - 2, w + 8, h + 4) || act ? 5.6f : 4f, 380f, 14f);
-        Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn)), 0xFFFFFFFF);
+        float kn = spring(id + ":k", hover(x - 4, y - 3, w + 8, h + 6) || act ? 6.4f : 5f, 380f, 14f);
+        if (cfg.glowEnabled) Draw.glow(g, kx - 5, y + h / 2 - 5, 10, 10, 5, theme.accent(), 0.38f * cfg.glow / 100f);
+        Draw.circle(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(0xFFFFFF, 0.30f));
+        Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn) - 1), 0xFFFFFFFF);
+        Draw.circle(g, kx - 1, y + h / 2 - 1, 1, 0xFFFFFFFF);
         return value;
     }
 
