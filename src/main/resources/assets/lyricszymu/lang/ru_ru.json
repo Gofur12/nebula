@@ -823,7 +823,7 @@
   "lyricszymu.topbar.shape.notch": "Notch",
   "lyricszymu.topbar.no_artist": "No track active",
   "lyricszymu.opt.global_vanilla_theme": "Глобальная тема Zymu Vanilla",
-  "lyricszymu.opt.global_vanilla_theme.desc": "Применять стиль Liquid Glass / Obsidian из LyricsZymu к кнопкам и меню игры",
+  "lyricszymu.opt.global_vanilla_theme.desc": "Применять стиль Liquid Glass / Obsidian из Nebula Client к кнопкам и меню игры",
   "lyricszymu.style.kinetic": "Kinetic",
   "lyricszymu.opt.kinetic_dimension": "Kinetic display",
   "lyricszymu.opt.kinetic_dimension.desc": "Render Kinetic lyrics as a 2D HUD overlay or floating 3D in the world",
