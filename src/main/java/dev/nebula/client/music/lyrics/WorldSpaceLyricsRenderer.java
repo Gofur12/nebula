@@ -465,7 +465,28 @@ public final class WorldSpaceLyricsRenderer {
                                 * (chunkIndex >= 0 ? skyChunks[chunkIndex].size() : 1.0f);
                         pose.scale(glyphScale, glyphScale, glyphScale);
                         int glyphColor = ((int) glyphAlpha << 24) | (color & 0x00FFFFFF);
-                        font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f, glyphColor, true,
+                        // Match LyricsZymu's configurable world-text shadow: mode 1
+                        // draws one offset pass; mode 2 draws two progressively offset
+                        // passes. A configured shadowColor overrides the source fallback.
+                        int shadowMode = Math.max(0, Math.min(2, lyrics.textShadow));
+                        int shadowRgb = lyrics.shadowColor != 0
+                                ? lyrics.shadowColor & 0x00FFFFFF
+                                : (lyrics.textStyle == Dev.lyricszymu.config.LZConfig.TextStyle.CLEAN
+                                ? 0x00161A26 : darkenRgb(color, 0.75f));
+                        float shadowUnit = font.lineHeight * 0.055f;
+                        if (shadowMode == 1) {
+                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
+                                    glyphAlpha, shadowUnit * 0.6f, shadowUnit, pose,
+                                    context, displayMode, background);
+                        } else if (shadowMode == 2) {
+                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
+                                    glyphAlpha, shadowUnit * 1.3f, shadowUnit * 2.0f, pose,
+                                    context, displayMode, background);
+                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
+                                    glyphAlpha, shadowUnit * 0.7f, shadowUnit * 1.1f, pose,
+                                    context, displayMode, background);
+                        }
+                        font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f, glyphColor, false,
                                 pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
                         pose.popPose();
                     }
@@ -920,6 +941,13 @@ public final class WorldSpaceLyricsRenderer {
             }
             case TERMINAL -> 0xFF43E59A;
         };
+    }
+
+    private static int darkenRgb(int color, float factor) {
+        int red = Math.max(0, Math.min(255, Math.round(((color >>> 16) & 255) * factor)));
+        int green = Math.max(0, Math.min(255, Math.round(((color >>> 8) & 255) * factor)));
+        int blue = Math.max(0, Math.min(255, Math.round((color & 255) * factor)));
+        return red << 16 | green << 8 | blue;
     }
 
     private static int resolveColor(Dev.lyricszymu.config.LZConfig config) {
