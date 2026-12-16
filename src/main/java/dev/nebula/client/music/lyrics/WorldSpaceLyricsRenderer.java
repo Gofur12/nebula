@@ -475,16 +475,25 @@ public final class WorldSpaceLyricsRenderer {
                                 ? 0x00161A26 : darkenRgb(color, 0.75f));
                         float shadowUnit = font.lineHeight * 0.055f;
                         if (shadowMode == 1) {
-                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
-                                    glyphAlpha, shadowUnit * 0.6f, shadowUnit, pose,
-                                    context, displayMode, background);
+                            pose.pushPose();
+                            pose.translate(shadowUnit * 0.6f, shadowUnit, 0.01f);
+                            font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f,
+                                    ((int) glyphAlpha << 24) | shadowRgb, false, pose.last().pose(),
+                                    context.consumers(), displayMode, background, 0xF000F0);
+                            pose.popPose();
                         } else if (shadowMode == 2) {
-                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
-                                    glyphAlpha, shadowUnit * 1.3f, shadowUnit * 2.0f, pose,
-                                    context, displayMode, background);
-                            drawWorldGlyph(font, glyph, fontFamily, shadowRgb,
-                                    glyphAlpha, shadowUnit * 0.7f, shadowUnit * 1.1f, pose,
-                                    context, displayMode, background);
+                            pose.pushPose();
+                            pose.translate(shadowUnit * 1.3f, shadowUnit * 2.0f, 0.01f);
+                            font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f,
+                                    ((int) glyphAlpha << 24) | shadowRgb, false, pose.last().pose(),
+                                    context.consumers(), displayMode, background, 0xF000F0);
+                            pose.popPose();
+                            pose.pushPose();
+                            pose.translate(shadowUnit * 0.7f, shadowUnit * 1.1f, 0.01f);
+                            font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f,
+                                    ((int) glyphAlpha << 24) | shadowRgb, false, pose.last().pose(),
+                                    context.consumers(), displayMode, background, 0xF000F0);
+                            pose.popPose();
                         }
                         font.drawInBatch(FontManager.styled(glyph, fontFamily), 0.0f, 0.0f, glyphColor, false,
                                 pose.last().pose(), context.consumers(), displayMode, background, 0xF000F0);
