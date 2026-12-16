@@ -77,7 +77,7 @@ public final class NebulaConfig {
     public int hudScale = 100;
     public int hudTransparency = 75;
     public int hudTextColor = 0xF1F3FF;
-    public int hudAccentColor = 0x9C8BFF;
+    public int hudAccentColor = 0xA78BFA;
     public int hudX = 12;
     public int hudY = 42;
     public int hitColor = 0xFF5D86;
