@@ -7,6 +7,7 @@
     "MinecraftMixin",
     "ScreenMixin",
     "AbstractWidgetMixin",
+    "AbstractSliderButtonMixin",
     "GuiMixin",
     "LightTextureMixin",
     "MouseHandlerMixin",
