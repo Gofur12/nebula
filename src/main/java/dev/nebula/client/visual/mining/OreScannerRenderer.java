@@ -208,25 +208,41 @@ public final class OreScannerRenderer {
         }
 
         if (baseEsp) {
+            // Collapse a group of nearby utility blocks into one estimated base marker.
+            // Without clustering, every furnace/chest in one base produced overlapping
+            // cyan boxes and made a single base look like dozens of separate detections.
+            java.util.Set<BlockPos> assigned = new java.util.HashSet<>();
             for (BlockPos candidate : baseUtilities) {
-                int nearby = 0;
+                if (assigned.contains(candidate)) continue;
+                List<BlockPos> cluster = new ArrayList<>();
                 int workstations = 0;
                 int automationBlocks = 0;
+                int sumX = 0, sumY = 0, sumZ = 0;
                 for (BlockPos utility : baseUtilities) {
                     if (Math.abs(candidate.getX() - utility.getX()) > 7
                             || Math.abs(candidate.getY() - utility.getY()) > 5
                             || Math.abs(candidate.getZ() - utility.getZ()) > 7) continue;
+                    cluster.add(utility);
                     BlockState nearbyState = mc.level.getBlockState(utility);
-                    nearby++;
                     if (isBaseWorkstation(nearbyState)) workstations++;
                     if (isBaseAutomationBlock(nearbyState)) automationBlocks++;
+                    sumX += utility.getX();
+                    sumY += utility.getY();
+                    sumZ += utility.getZ();
                 }
-                // Storage is optional: clustered workstations or workstation +
+                // Storage is optional: workstation clusters or workstation +
                 // automation infrastructure can identify a candidate without chests.
-                if (nearby >= 4 && (workstations >= 2 || (workstations >= 1 && automationBlocks >= 2))) {
-                    cachedBaseCandidates.add(candidate);
+                boolean likelyBase = cluster.size() >= 4
+                        && (workstations >= 2 || (workstations >= 1 && automationBlocks >= 2));
+                if (likelyBase) {
+                    int count = cluster.size();
+                    cachedBaseCandidates.add(new BlockPos(
+                            Math.floorDiv(sumX, count), Math.floorDiv(sumY, count), Math.floorDiv(sumZ, count)));
+                    assigned.addAll(cluster);
+                } else {
+                    assigned.add(candidate);
                 }
-                if (cachedBaseCandidates.size() >= 32) break;
+                if (cachedBaseCandidates.size() >= 24) break;
             }
         }
     }
