@@ -308,24 +308,56 @@ public final class Ui {
 
     public String fit(String s, int maxW) {
         s = tr(s);
+        if (s == null || s.isEmpty() || maxW <= 0) return "";
         if (tw(s) <= maxW) return s;
-        String ell = "...";
-        int n = s.length();
-        while (n > 0 && tw(s.substring(0, n) + ell) > maxW) n--;
-        return s.substring(0, n) + ell;
+        String ell = "…";
+        int end = s.length();
+        while (end > 0 && tw(s.substring(0, end) + ell) > maxW) {
+            end = s.offsetByCodePoints(end, -1);
+        }
+        return end == 0 && tw(ell) > maxW ? "" : s.substring(0, end) + ell;
     }
 
     public List<String> wrap(String s, int maxW) {
         s = tr(s);
         List<String> out = new ArrayList<>();
+        if (s == null || s.isBlank() || maxW <= 0) return out;
+
         StringBuilder line = new StringBuilder();
-        for (String word : s.split(" ")) {
-            String test = line.length() == 0 ? word : line + " " + word;
-            if (tw(test) > maxW && line.length() > 0) {
+        for (String word : s.trim().split("\\s+")) {
+            String candidate = line.length() == 0 ? word : line + " " + word;
+            if (tw(candidate) <= maxW) {
+                line.setLength(0);
+                line.append(candidate);
+                continue;
+            }
+            if (line.length() > 0) {
                 out.add(line.toString());
-                line = new StringBuilder(word);
-            } else {
-                line = new StringBuilder(test);
+                line.setLength(0);
+            }
+
+            if (tw(word) <= maxW) {
+                line.append(word);
+                continue;
+            }
+
+            // Split long unbroken tokens (URLs, IDs and translated labels) safely.
+            int offset = 0;
+            while (offset < word.length()) {
+                int end = offset;
+                int next = offset;
+                while (next < word.length()) {
+                    int cp = word.codePointAt(next);
+                    int after = next + Character.charCount(cp);
+                    if (tw(word.substring(offset, after)) > maxW) break;
+                    end = after;
+                    next = after;
+                }
+                if (end == offset) end = offset + Character.charCount(word.codePointAt(offset));
+                String part = word.substring(offset, end);
+                offset = end;
+                if (offset < word.length()) out.add(part);
+                else line.append(part);
             }
         }
         if (line.length() > 0) out.add(line.toString());
@@ -362,9 +394,14 @@ public final class Ui {
             float tr = cfg.transparency / 100f;
             float opacity = 0.78f - 0.38f * tr;
             // Deep tinted glass body with a soft vertical colour falloff.
-            Draw.roundGradient(g, x, y, w, h, r,
-                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity),
-                    Draw.argb(ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f), Math.min(0.96f, opacity + 0.16f)));
+            if (Draw.quality > 0) {
+                Draw.glassRound(g, x, y, w, h, r,
+                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity));
+            } else {
+                Draw.roundGradient(g, x, y, w, h, r,
+                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity),
+                        Draw.argb(ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f), Math.min(0.96f, opacity + 0.16f)));
+            }
             // Frosted inner veil: progressively smaller translucent layers.
             int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
             float frost = (0.018f + 0.035f * (cfg.blur / 100f)) * (0.65f + gs * 0.7f);
@@ -379,7 +416,11 @@ public final class Ui {
             Draw.roundGradient(g, x + 2, y + h - Math.max(5, h / 7), Math.max(1, w - 4), Math.max(3, h / 7 - 2),
                     Math.max(2, r - 2), Draw.argb(theme.accent2(), 0f), Draw.argb(theme.accent2(), 0.055f));
             // Multi-tone specular rim: bright upper edge, restrained violet lower edge.
-            Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+            if (Draw.quality > 0) {
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+            } else {
+                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+            }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Draw.argb(theme.accent(), 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
                     Draw.argb(0xFFFFFF, 0.55f), Draw.argb(theme.accent2(), 0.10f));
@@ -403,13 +444,22 @@ public final class Ui {
         r = Math.max(r, Math.min(16, Math.min(w, h) / 4));
         if (glass) {
             int tint = highlight ? theme.accent() : 0xFFFFFF;
-            Draw.roundGradient(g, x, y, w, h, r,
-                    Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs),
-                    Draw.argb(theme.bgBottom(), highlight ? 0.30f : 0.25f));
+            if (Draw.quality > 0) {
+                Draw.glassRound(g, x, y, w, h, r,
+                        Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs));
+            } else {
+                Draw.roundGradient(g, x, y, w, h, r,
+                        Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs),
+                        Draw.argb(theme.bgBottom(), highlight ? 0.30f : 0.25f));
+            }
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, Math.min(24, h / 2)),
                     Math.max(1, r - 1), Draw.argb(0xFFFFFF, highlight ? 0.19f : 0.13f), Draw.argb(0xFFFFFF, 0f));
             if (highlight) Draw.glow(g, x, y, w, h, r, theme.accent(), 0.18f * cfg.glow / 100f);
-            Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+            if (Draw.quality > 0) {
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+            } else {
+                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+            }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1),
                     highlight ? accentA(0.58f) : Draw.argb(theme.accent2(), 0.18f));
         } else {
