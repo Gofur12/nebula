@@ -347,6 +347,22 @@ public final class WorldSpaceLyricsRenderer {
                 skyChunkForWord[word] = chunkIndex;
             }
         }
+        if (skyChunks.length > 0) {
+            // AirLyrics centers each chunk independently; do not retain the
+            // full-line X offsets from the generic SKY word layout.
+            for (SkyChunk chunk : skyChunks) {
+                float chunkWidth = 0.0f;
+                for (int word = chunk.from(); word < chunk.to() && word < wordCount; word++) {
+                    chunkWidth += wordWidths[word] + (word > chunk.from() ? spaceWidth : 0.0f);
+                }
+                float localX = -chunkWidth * 0.5f;
+                for (int word = chunk.from(); word < chunk.to() && word < wordCount; word++) {
+                    wordX[word] = localX + wordWidths[word] * 0.5f;
+                    wordY[word] = 0.0f;
+                    localX += wordWidths[word] + spaceWidth;
+                }
+            }
+        }
 
         int glyphIndex = 0;
         int totalGlyphs = Math.max(1, text.codePointCount(0, text.length()));
