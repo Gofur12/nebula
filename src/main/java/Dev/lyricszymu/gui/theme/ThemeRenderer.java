@@ -366,11 +366,17 @@ public final class ThemeRenderer {
          );
       } else if (!var10 && var9 == UiTheme.LIQUID_GLASS) {
          if (var6) {
+            int accentTop = Col.alpha(getAccent(), var8);
+            int accentBottom = Col.alpha(getAccentSecondary(), var8);
+            Gfx.roundGradient(var0, var1, var2, var3, var4, var5, accentTop, accentBottom);
             Gfx.roundGradient(
-               var0, var1, var2, var3, var4, var5, Col.alpha(var7 ? -868696584 : -1206999575, var8), Col.alpha(var7 ? -1341217303 : -1727888185, var8)
+               var0, var1 + 0.8F, var2 + 0.8F, var3 - 1.6F, Math.min(var4 * 0.38F, 8.0F),
+               Math.max(2.0F, var5 - 1.0F), Col.alpha(0x66FFFFFF, var8), Col.alpha(0x00FFFFFF, var8)
             );
             Gfx.roundOutlineSpecular(
-               var0, var1, var2, var3, var4, var5, 0.95F, Col.alpha(-285212673, var8), Col.alpha(-1696532481, var8), Col.alpha(350287871, var8), 0
+               var0, var1, var2, var3, var4, var5, 0.95F,
+               Col.alpha(getAccent(), var8 * 0.72F), Col.alpha(getAccentSecondary(), var8 * 0.78F),
+               Col.alpha(350287871, var8), 0
             );
          } else {
             Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(var7 ? 1376921158 : 906498596, var8), Col.alpha(604244244, var8));
