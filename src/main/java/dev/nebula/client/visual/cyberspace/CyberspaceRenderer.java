@@ -208,32 +208,77 @@ public final class CyberspaceRenderer {
     private static void drawCircuit(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
                                     int minX, int maxX, int minZ, int maxZ,
                                     double time, double speed, int alpha, int density, double opacity) {
-        // Offset, branching traces sit above the base grid so the ground reads as a circuit board,
-        // not simply a second set of square grid lines.
-        int spacing = density >= 75 ? 6 : density >= 45 ? 9 : 12;
-        for (int x = minX; x < maxX - 3; x += spacing) {
-            for (int z = minZ; z < maxZ - 3; z += spacing) {
-                long hash = mix(x * 73428767L + z * 912931L);
+        // A separate micro-routing motif is generated inside every block cell.
+        // The block coordinates seed the motif, so adjacent blocks differ while the
+        // same block remains visually stable across frames, chunk reloads and sessions.
+        for (int x = minX; x < maxX; x++) {
+            for (int z = minZ; z < maxZ; z++) {
+                long hash = mix(((long) x * 0x632BE59BD9B4E019L)
+                        ^ ((long) z * 0x9E3779B97F4A7C15L));
+                long shape = mix(hash ^ 0xD1B54A32D192ED03L);
 
-                // One deterministic trace starts in every terrain block; short lengths
-                // keep the PCB routing visually dense instead of leaving empty squares.
-                int length = 1 + (int) ((hash >>> 5) & 1L);
-                boolean east = (hash & 8L) == 0L;
-                double sx = x + 0.32 + ((hash >>> 12) & 1L) * 0.22;
-                double sz = z + 0.32 + ((hash >>> 13) & 1L) * 0.22;
-                double ex = sx + (east ? length : 0.0);
-                double ez = sz + (east ? 0.0 : length);
+                // Keep every trace comfortably inside its own 1x1 block footprint.
+                double left = x + 0.13 + ((shape >>> 4) & 7L) * 0.012;
+                double right = x + 0.87 - ((shape >>> 9) & 7L) * 0.012;
+                double near = z + 0.13 + ((shape >>> 14) & 7L) * 0.012;
+                double far = z + 0.87 - ((shape >>> 19) & 7L) * 0.012;
+                int startSide = (int) (shape & 3L);
+                int turns = 2 + (int) ((shape >>> 22) & 1L);
+                double px;
+                double pz;
+                if (startSide == 0) { px = left; pz = near + (far - near) * (((shape >>> 25) & 255L) / 255.0); }
+                else if (startSide == 1) { px = right; pz = near + (far - near) * (((shape >>> 25) & 255L) / 255.0); }
+                else if (startSide == 2) { px = left + (right - left) * (((shape >>> 25) & 255L) / 255.0); pz = near; }
+                else { px = left + (right - left) * (((shape >>> 25) & 255L) / 255.0); pz = far; }
+
                 double phase = ((hash >>> 18) & 1023L) / 1023.0 * Math.PI * 2.0;
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.3 + phase);
-                int a = (int) Math.min(255, opacity * alpha * (0.90 + pulse * 0.95));
-                int violet = argb(a, 188 + (int)(pulse * 45), 105 + (int)(pulse * 65), 255);
-                double sy = terrainSurfaceY(mc, (int) Math.floor(sx), (int) Math.floor(sz)) + 0.19;
-                double ey = terrainSurfaceY(mc, (int) Math.floor(ex), (int) Math.floor(ez)) + 0.19;
-                glowLine(out, pose, sx, sy, sz, ex, ey, ez, violet);
+                int a = (int) Math.min(255, opacity * alpha * (0.48 + pulse * 0.48));
+                int color = argb(a, 155 + (int) (pulse * 65), 105 + (int) (pulse * 55), 255);
+                double y = terrainSurfaceY(mc, x, z) + 0.105
+                        + (((shape >>> 31) & 3L) * 0.006);
+                double previousX = px;
+                double previousZ = pz;
 
-                // Keep only the main trace. Side branches, plated pads and junction flashes
-                // created the dense web of tiny lines visible on trees and uneven terrain.
+                for (int segment = 0; segment < turns; segment++) {
+                    long stepHash = mix(shape + segment * 0x9E3779B97F4A7C15L);
+                    boolean horizontal = ((stepHash >>> 3) & 1L) == 0L;
+                    double fraction = 0.22 + ((stepHash >>> 8) & 15L) * 0.035;
+                    double nextX = previousX;
+                    double nextZ = previousZ;
+                    if (horizontal) {
+                        nextX = left + (right - left) * fraction;
+                    } else {
+                        nextZ = near + (far - near) * fraction;
+                    }
+                    // Alternate axes to form compact orthogonal, hand-routed PCB traces.
+                    if (segment == 0 && startSide < 2) nextX = left + (right - left) * fraction;
+                    else if (segment == 0) nextZ = near + (far - near) * fraction;
+                    if (segment == 1) {
+                        if (startSide < 2) nextZ = near + (far - near) * fraction;
+                        else nextX = left + (right - left) * fraction;
+                    }
+                    if (segment == 2) {
+                        if (startSide < 2) nextX = left + (right - left) * (0.30 + ((stepHash >>> 14) & 7L) * 0.08);
+                        else nextZ = near + (far - near) * (0.30 + ((stepHash >>> 14) & 7L) * 0.08);
+                    }
+                    glowLine(out, pose, previousX, y, previousZ, nextX, y, nextZ, color);
+                    previousX = nextX;
+                    previousZ = nextZ;
+                }
 
+                // A tiny plated via is added to only some motifs; its position and size
+                // are also seeded per block to avoid a repeated stamp-like appearance.
+                if ((hash & 3L) != 0L) {
+                    double nx = left + (right - left) * (0.28 + ((hash >>> 35) & 7L) * 0.055);
+                    double nz = near + (far - near) * (0.28 + ((hash >>> 39) & 7L) * 0.055);
+                    double nodeSize = 0.025 + ((hash >>> 43) & 3L) * 0.006;
+                    int nodeColor = argb((int) (opacity * (105 + pulse * 120)), 205, 175, 255);
+                    line(out, pose, nx - nodeSize, y + 0.008, nz,
+                            nx + nodeSize, y + 0.008, nz, nodeColor);
+                    line(out, pose, nx, y + 0.008, nz - nodeSize,
+                            nx, y + 0.008, nz + nodeSize, nodeColor);
+                }
             }
         }
     }
