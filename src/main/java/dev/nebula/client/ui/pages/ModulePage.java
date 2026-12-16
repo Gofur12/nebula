@@ -37,6 +37,7 @@ public final class ModulePage {
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
             e("ESP Chest", "Outline loaded chests, ender chests, barrels and shulkers within 10 blocks"),
+            e("ESP Base", "Mark possible base storage clusters from nearby containers and utility blocks"),
             e("Xray", "Outline known ore blocks in loaded chunks within a 10-block scan radius"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
