@@ -359,7 +359,7 @@ public class PlayerScreen extends class_437 {
          String var19;
          int var34;
          if (var75) {
-            var19 = "Connecting " + (var32 ? "YouTube" : var29) + "...";
+            var19 = Ui.tr("lyricszymu.connection.connecting", var32 ? "YouTube" : var29);
             var34 = -10496;
          } else if (NativeAudioPlayer.get().isActive()) {
             var19 = (var20 != null ? var20.platform : "Native") + (var20 != null && var20.preview ? " \u2022 Preview" : " \u2022 Full");
@@ -792,7 +792,7 @@ public class PlayerScreen extends class_437 {
       );
       Gfx.textCentered(var1, var66, Ui.FB, var20 + var62 + var59 + 6.0F + var63 / 2.0F, var61 + 4.5F, 5.6F, Col.alpha(var65 != 0 ? -1 : -6515020, var9));
       float var39 = var61 + var60 + 4.0F;
-      String var40 = var31 != null ? Gfx.ellipsize(var31.name + " (" + var31.tracks.size() + ")", Ui.FB, 5.8F, var22) : "Belum ada playlist";
+      String var40 = var31 != null ? Gfx.ellipsize(var31.name + " (" + var31.tracks.size() + ")", Ui.FB, 5.8F, var22) : Ui.tr("lyricszymu.playlist.empty");
       Gfx.text(var1, var40, Ui.FB, var20 + 2.0F, var39, 5.8F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
       float var41 = var39 + 10.0F;
       float var42 = var21 + var23 - 25.0F;

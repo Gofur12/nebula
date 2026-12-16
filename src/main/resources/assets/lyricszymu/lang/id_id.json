@@ -852,5 +852,7 @@
   "lyricszymu.playlist.play": "Putar Playlist",
   "lyricszymu.queue.clear": "Bersihkan Antrean",
   "lyricszymu.player.stop_native": "Hentikan Pemutar Native",
-  "lyricszymu.connection.connecting": "Menghubungkan %s..."
+  "lyricszymu.connection.connecting": "Menghubungkan %s...",
+  "lyricszymu.connection.buffering": "Memuat buffer %s...",
+  "lyricszymu.connection.waiting_audio": "Menunggu audio..."
 }
