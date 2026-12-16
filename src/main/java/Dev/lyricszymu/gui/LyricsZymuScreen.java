@@ -74,8 +74,6 @@ public class LyricsZymuScreen extends class_437 {
    private final float[] modeHover = new float[2];
    private float modePill = -1.0F;
    private final float[] modeBoxCache = new float[6];
-   private final float[] themeBoxCache = new float[4];
-   private float themeHover;
    private String[] cachedModeLabels;
 
    public LyricsZymuScreen() {
@@ -258,18 +256,18 @@ public class LyricsZymuScreen extends class_437 {
       float var18 = this.py + this.ph - var17 + 14.0F;
       boolean var19 = Gfx.isUltraPerf();
       UiTheme var20 = ThemeRenderer.getTheme();
-      int var21 = var20.accentPrimary;
-      int var22 = var20.accentSecondary;
+      int var21 = ThemeRenderer.getAccent();
+      int var22 = ThemeRenderer.getAccentSecondary();
       boolean var23 = var20 == UiTheme.TERMINAL;
       if (var23 && !var19) {
          Gfx.round(var1, var12 - 6.0F, var18, var16, var17, 3.0F, Col.alpha(-670889722, var6));
-         Gfx.roundOutline(var1, var12 - 6.0F, var18, var16, var17, 3.0F, 0.75F, Col.alpha(var20.borderNormal, var6 * 0.8F));
+         Gfx.roundOutline(var1, var12 - 6.0F, var18, var16, var17, 3.0F, 0.75F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.8F));
          Gfx.rect(var1, var12 - 3.0F, var18 + 12.0F, 2.0F, 38.0F, Col.alpha(var21, var6 * 0.85F));
          Gfx.round(var1, var12 + var14 - var16 + 6.0F, var18, var16, var17, 3.0F, Col.alpha(-670889722, var6));
-         Gfx.roundOutline(var1, var12 + var14 - var16 + 6.0F, var18, var16, var17, 3.0F, 0.75F, Col.alpha(var20.borderNormal, var6 * 0.8F));
+         Gfx.roundOutline(var1, var12 + var14 - var16 + 6.0F, var18, var16, var17, 3.0F, 0.75F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.8F));
          Gfx.rect(var1, var12 + var14 + 1.0F, var18 + 12.0F, 2.0F, 38.0F, Col.alpha(var22, var6 * 0.85F));
          Gfx.roundGradient(var1, var12, var13, var14, var15, 4.5F, Col.alpha(-704510204, var6), Col.alpha(-368899578, var6));
-         Gfx.roundOutline(var1, var12, var13, var14, var15, 4.5F, 0.9F, Col.alpha(var20.borderNormal, var6 * 0.8F));
+         Gfx.roundOutline(var1, var12, var13, var14, var15, 4.5F, 0.9F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.8F));
          Gfx.round(var1, var12 + 14.0F, var13 + 4.5F, 3.2F, 3.2F, 1.0F, Col.alpha(-41130, var6 * 0.88F));
          Gfx.round(var1, var12 + 20.0F, var13 + 4.5F, 3.2F, 3.2F, 1.0F, Col.alpha(-17106, var6 * 0.88F));
          Gfx.round(var1, var12 + 26.0F, var13 + 4.5F, 3.2F, 3.2F, 1.0F, Col.alpha(var21, var6 * 0.95F));
@@ -280,16 +278,16 @@ public class LyricsZymuScreen extends class_437 {
          Gfx.rect(var1, var12 + var14 / 2.0F - 40.0F, var13 + var15 - 5.5F, 80.0F, 1.5F, Col.alpha(var22, var6 * 0.65F));
       } else if (!var19 && !var20.isFlat && var20 != UiTheme.LIQUID_GLASS) {
          Gfx.shadow(var1, var12 - 8.0F, var18, var16, var17, 9.0F, 8.0F, Col.alpha(-16777216, var6 * 0.45F));
-         Gfx.roundGradient(var1, var12 - 7.0F, var18, var16, var17, 8.0F, Col.alpha(var20.cardBg, var6), Col.alpha(var20.panelBgBottom, var6));
-         Gfx.roundOutline(var1, var12 - 7.0F, var18, var16, var17, 8.0F, 0.9F, Col.alpha(var20.borderNormal, var6 * 0.7F));
+         Gfx.roundGradient(var1, var12 - 7.0F, var18, var16, var17, 8.0F, Col.alpha(ThemeRenderer.getCardBg(), var6), Col.alpha(ThemeRenderer.getPanelBgBottom(), var6));
+         Gfx.roundOutline(var1, var12 - 7.0F, var18, var16, var17, 8.0F, 0.9F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.7F));
          Gfx.round(var1, var12 - 3.0F, var18 + 14.0F, 3.0F, 34.0F, 1.5F, Col.alpha(var21, var6 * 0.75F));
          Gfx.shadow(var1, var12 + var14 - var16 + 8.0F, var18, var16, var17, 9.0F, 8.0F, Col.alpha(-16777216, var6 * 0.45F));
-         Gfx.roundGradient(var1, var12 + var14 - var16 + 7.0F, var18, var16, var17, 8.0F, Col.alpha(var20.cardBg, var6), Col.alpha(var20.panelBgBottom, var6));
-         Gfx.roundOutline(var1, var12 + var14 - var16 + 7.0F, var18, var16, var17, 8.0F, 0.9F, Col.alpha(var20.borderNormal, var6 * 0.7F));
+         Gfx.roundGradient(var1, var12 + var14 - var16 + 7.0F, var18, var16, var17, 8.0F, Col.alpha(ThemeRenderer.getCardBg(), var6), Col.alpha(ThemeRenderer.getPanelBgBottom(), var6));
+         Gfx.roundOutline(var1, var12 + var14 - var16 + 7.0F, var18, var16, var17, 8.0F, 0.9F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.7F));
          Gfx.round(var1, var12 + var14, var18 + 14.0F, 3.0F, 34.0F, 1.5F, Col.alpha(var21, var6 * 0.75F));
-         Gfx.roundGradient(var1, var12, var13, var14, var15, 20.0F, Col.alpha(var20.panelBg, var6 * 0.85F), Col.alpha(var20.panelBgBottom, var6 * 0.92F));
-         Gfx.roundOutline(var1, var12, var13, var14, var15, 20.0F, 1.2F, Col.alpha(var20.borderNormal, var6 * 0.85F));
-         Gfx.round(var1, var12 + var14 / 2.0F - 28.0F, var13 + 4.0F, 56.0F, 4.5F, 2.2F, Col.alpha(var20.cardBg, var6));
+         Gfx.roundGradient(var1, var12, var13, var14, var15, 20.0F, Col.alpha(ThemeRenderer.getPanelBg(), var6 * 0.85F), Col.alpha(ThemeRenderer.getPanelBgBottom(), var6 * 0.92F));
+         Gfx.roundOutline(var1, var12, var13, var14, var15, 20.0F, 1.2F, Col.alpha(ThemeRenderer.getBorder(), var6 * 0.85F));
+         Gfx.round(var1, var12 + var14 / 2.0F - 28.0F, var13 + 4.0F, 56.0F, 4.5F, 2.2F, Col.alpha(ThemeRenderer.getCardBg(), var6));
          float var24 = 0.55F + 0.45F * (float)Math.sin(var7 / 420.0);
          Gfx.circle(var1, var12 + var14 / 2.0F, var13 + 6.25F, 1.7F, Col.alpha(var21, var6 * var24));
          Gfx.round(var1, var12 + var14 / 2.0F - 36.0F, var13 + var15 - 6.5F, 72.0F, 2.5F, 1.25F, Col.alpha(var22, var6 * 0.7F));
@@ -334,7 +332,7 @@ public class LyricsZymuScreen extends class_437 {
             Gfx.round(var1, var11 + 1.5F, var50 + 1.5F, var25 - 3.0F, 29.0F, var23 ? 2.5F : 8.0F,
                Col.alpha(var29 ? 654311423 : (var23 ? 639827848 : 450146103), var6 * this.railHover[var33]));
          int var36 = ThemeRenderer.getOnAccentText();
-         int var9 = Col.lerp(Col.lerp(var20.textMuted, var20.textPrimary, this.railHover[var33]), var36, var10);
+         int var9 = Col.lerp(Col.lerp(var20.textMuted, ThemeRenderer.getTextPrimary(), this.railHover[var33]), var36, var10);
          float var37 = this.railHover[var33] * -0.6F;
          Icons.draw(var1, var34.icon, var11 + var25 / 2.0F, var50 + 10.0F + var37, 9.0F, Col.alpha(var9, var6));
          Gfx.textCentered(var1, Gfx.ellipsize(var34.title(), Ui.FB, 5.6F, var25 - 4.0F), Ui.FB,
@@ -343,7 +341,7 @@ public class LyricsZymuScreen extends class_437 {
 
       float var58 = var6 * Anim.easeOutCubic(this.tabT);
       float var59 = (1.0F - Anim.easeOutCubic(this.tabT)) * 8.0F;
-      Gfx.text(var1, this.tab.title(), Ui.FB, this.contentX + 2.0F + var59, this.py + 12.0F, 14.0F, Col.alpha(var20.textPrimary, var58));
+      Gfx.text(var1, this.tab.title(), Ui.FB, this.contentX + 2.0F + var59, this.py + 12.0F, 14.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var58));
       float var60 = this.contentX + 2.0F + var59;
       float var61 = this.py + 29.5F;
       String var62 = var23 ? "> NEBULA" : "NEBULA";
@@ -389,10 +387,9 @@ public class LyricsZymuScreen extends class_437 {
       var1.method_51448().pushMatrix();
       var1.method_51448().translate(var54, var45);
       var1.method_51448().rotate(this.closeHover * (float) Math.PI / 2.0F);
-      Icons.draw(var1, "close", 0.0F, 0.0F, 8.0F, Col.alpha(var20.textPrimary, var6));
+      Icons.draw(var1, "close", 0.0F, 0.0F, 8.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var6));
       var1.method_51448().popMatrix();
       this.drawModeSwitch(var1, var2, var4, var6);
-      this.drawThemeSwitch(var1, var2, var4, var6);
       float var63 = Math.max(0.0F, this.contentH - this.contentHgt);
       this.scrollTarget = Math.max(0.0F, Math.min(var63, this.scrollTarget));
       this.scroll = Anim.approach(this.scroll, this.scrollTarget, 16.0F);
@@ -413,8 +410,8 @@ public class LyricsZymuScreen extends class_437 {
       Ui.clearClipBounds();
       var1.method_44380();
       if (!var29) {
-         int var64 = var23 ? var20.panelBg : -183495392;
-         int var66 = var23 ? var20.panelBgBottom : -183890667;
+         int var64 = var23 ? ThemeRenderer.getPanelBg() : -183495392;
+         int var66 = var23 ? ThemeRenderer.getPanelBgBottom() : -183890667;
          if (this.scroll > 1.0F) {
             Gfx.gradientV(var1, this.contentX - 10.0F, this.contentY, this.contentW + 20.0F, 10.0F, Col.alpha(var64, var6), Col.alpha(var64, 0.0F));
          }
@@ -523,40 +520,6 @@ public class LyricsZymuScreen extends class_437 {
       }
    }
 
-   private float[] themeBox() {
-      float[] var1 = this.modeBox();
-      UiTheme var2 = ThemeRenderer.getTheme();
-      float var3 = Gfx.textWidth(var2.displayName, Ui.FB, 6.0F) + 23.0F;
-      float var4 = 14.0F;
-      float var5 = var1[0] - var3 - 6.0F;
-      float var6 = this.py + 11.0F;
-      this.themeBoxCache[0] = var5;
-      this.themeBoxCache[1] = var6;
-      this.themeBoxCache[2] = var3;
-      this.themeBoxCache[3] = var4;
-      return this.themeBoxCache;
-   }
-
-   private void drawThemeSwitch(class_332 var1, double var2, double var4, float var6) {
-      float[] var7 = this.themeBox();
-      boolean var8 = Ui.inside(var2, var4, var7[0], var7[1], var7[2], var7[3]);
-      this.themeHover = Anim.approach(this.themeHover, var8 ? 1.0F : 0.0F, 14.0F);
-      ThemeRenderer.drawThemeBadge(var1, var7[0], var7[1], var7[2], var7[3], var8, var6);
-   }
-
-   private boolean clickThemeSwitch(double var1, double var3) {
-      float[] var6 = this.themeBox();
-      if (!Ui.inside(var1, var3, var6[0], var6[1], var6[2], var6[3])) {
-         return false;
-      }
-
-      ConfigManager.get().uiTheme = ThemeRenderer.getTheme().next();
-      ConfigManager.save();
-      UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-      this.rebuild = true;
-      return true;
-   }
-
    private boolean clickModeSwitch(double var1, double var3) {
       float[] var5 = this.modeBox();
       if (!Ui.inside(var1, var3, var5[0], var5[1], var5[2], var5[3])) {
@@ -595,7 +558,7 @@ public class LyricsZymuScreen extends class_437 {
          return true;
       }
 
-      if (this.clickThemeSwitch(var3, var5) || this.clickModeSwitch(var3, var5)) {
+      if (this.clickModeSwitch(var3, var5)) {
          return true;
       }
 
