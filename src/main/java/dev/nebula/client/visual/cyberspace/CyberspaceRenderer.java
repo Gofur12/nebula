@@ -122,6 +122,8 @@ public final class CyberspaceRenderer {
         if (cfg.cyberspaceCircuitEnabled) {
             drawBlockSurfaceCircuits(mc, lines, pose, centerX, centerZ,
                     density, time, speed, opacity);
+            drawBlockSideCircuits(mc, lines, pose, centerX, centerZ,
+                    density, time, speed, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
@@ -231,6 +233,59 @@ public final class CyberspaceRenderer {
                 int nodeColor = argb((int) (alpha * 1.35), 205, 180, 255);
                 line(out, pose, cx - 0.075, y + 0.006, cz, cx + 0.075, y + 0.006, cz, nodeColor);
                 line(out, pose, cx, y + 0.006, cz - 0.075, cx, y + 0.006, cz + 0.075, nodeColor);
+            }
+        }
+    }
+
+    /**
+     * Adds short circuit traces to exposed vertical terrain faces. Height differences
+     * are sampled from the local surface map; each edge is capped to five blocks to
+     * avoid huge cliff-spanning geometry and keep the mobile render budget predictable.
+     */
+    private static void drawBlockSideCircuits(Minecraft mc, MultiBufferSource out,
+                                              PoseStack.Pose pose, double centerX, double centerZ,
+                                              int density, double time, double speed, double opacity) {
+        int radius = density >= 75 ? 8 : density >= 45 ? 6 : 4;
+        int baseX = (int) Math.floor(centerX);
+        int baseZ = (int) Math.floor(centerZ);
+        for (int x = baseX - radius; x <= baseX + radius; x++) {
+            for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int here = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                if (here <= mc.level.getMinY()) continue;
+                int east = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 1, z);
+                int south = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z + 1);
+                long hash = mix(((long) x * 0x165667B19E3779F9L) ^ ((long) z * 0x85EBCA77C2B2AE63L));
+                double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + (hash & 2047L) * 0.012);
+                int alpha = (int) (opacity * (55 + pulse * 105));
+                int color = (hash & 3L) == 0L
+                        ? argb(alpha, 70, 205, 255)
+                        : argb(alpha, 150, 105, 255);
+
+                int eastRise = Math.min(5, here - east);
+                if (eastRise > 0) {
+                    double faceX = x + 1.006;
+                    double faceZ = z + 0.5;
+                    double bottom = here - east;
+                    double top = here;
+                    line(out, pose, faceX, bottom, faceZ, faceX, top, faceZ, color);
+                    line(out, pose, faceX, top - 0.18, z + 0.18,
+                            faceX, top - 0.18, z + 0.82, color);
+                    line(out, pose, faceX, bottom + 0.12, faceZ,
+                            faceX, bottom + 0.12, faceZ + 0.18, color);
+                }
+
+                int southRise = Math.min(5, here - south);
+                if (southRise > 0) {
+                    double faceZ = z + 1.006;
+                    double faceX = x + 0.5;
+                    double bottom = here - south;
+                    double top = here;
+                    line(out, pose, faceX, bottom, faceZ, faceX, top, faceZ, color);
+                    line(out, pose, x + 0.18, top - 0.18, faceZ,
+                            x + 0.82, top - 0.18, faceZ, color);
+                    line(out, pose, faceX, bottom + 0.12, faceZ,
+                            faceX + 0.18, bottom + 0.12, faceZ, color);
+                }
             }
         }
     }
