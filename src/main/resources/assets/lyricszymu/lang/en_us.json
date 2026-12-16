@@ -789,7 +789,7 @@
   "lyricszymu.button.open_player": "Buka",
   "lyricszymu.info.native_player": "Buka aplikasi pemutar musik langsung di dalam Minecraft! Mendukung Spotify, YouTube Music, dan file musik lokal HP (.mp3/.m4a/.ogg/.wav) dengan lirik otomatis tanpa perlu Spotify Premium.",
   "lyricszymu.tab.presets": "UI Theme",
-  "lyricszymu.tab.presets.desc": "Obsidian Gold, Liquid Glass, Cyberpunk Neon & Minimalist Lite",
+  "lyricszymu.tab.presets.desc": "Choose the Music Hub appearance",
   "lyricszymu.theme.slate_gold": "Slate & Gold",
   "lyricszymu.perf.ultra": "Mode Performa Ultra (GL4ES)",
   "lyricszymu.perf.ultra.desc": "Matikan blur, glow, shadow berlapis, dan partikel berat untuk GPU mobile",
