@@ -613,14 +613,7 @@ final class Pages {
                   var1x -> var1.menuMode = var1x
                )
             )
-            .add(
-               new Ui.Toggle(
-                  "lyricszymu.opt.global_vanilla_theme",
-                  "lyricszymu.opt.global_vanilla_theme.desc",
-                  () -> c().enableGlobalVanillaTheme,
-                  var0x -> c().enableGlobalVanillaTheme = var0x
-               )
-            )
+
       );
       var0.add(new Ui.Section("lyricszymu.section.top_bar"));
       String[] var2 = Fonts.UI.stream().map(var0x -> "lyricszymu.uifont." + var0x.id()).toArray(String[]::new);

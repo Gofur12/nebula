@@ -152,52 +152,27 @@ public final class ThemeRenderer {
    }
 
    public static int getOnAccentText() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.TERMINAL) {
-         return -16575990;
-      } else {
-         return var0 == UiTheme.LIQUID_GLASS ? -1 : -16052457;
-      }
+      return 0xFFFFFFFF;
    }
 
    public static int getSurfaceBg() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.TERMINAL) {
-         return -435743987;
-      } else {
-         return var0 == UiTheme.LIQUID_GLASS ? 587202559 : -15396322;
-      }
+      return nebulaColor(activeTheme().bgBottom(), 208);
    }
 
    public static int getSurfaceHoverBg() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.TERMINAL) {
-         return -301194729;
-      } else {
-         return var0 == UiTheme.LIQUID_GLASS ? 956301311 : -13684665;
-      }
+      return nebulaColor(activeTheme().bgTop(), 232);
    }
 
    public static int getSurfaceAltBg() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.TERMINAL) {
-         return -435611375;
-      } else {
-         return var0 == UiTheme.LIQUID_GLASS ? 721420287 : -14541264;
-      }
+      return nebulaColor(activeTheme().bgTop(), 188);
    }
 
    public static int getSubPanelBg() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.TERMINAL) {
-         return -738064892;
-      } else {
-         return var0 == UiTheme.LIQUID_GLASS ? 671616278 : 905969664;
-      }
+      return nebulaColor(activeTheme().bgBottom(), 220);
    }
 
    public static int getTrackBg() {
-      return isTerminal() ? 908263304 : 822083583;
+      return nebulaColor(activeTheme().accent(), 72);
    }
 
    public static int getDangerBg(boolean var0) {
@@ -212,7 +187,7 @@ public final class ThemeRenderer {
    }
 
    public static int getDangerBorder() {
-      return isTerminal() ? -855683731 : -1996534419;
+      return 0xAFFF657A;
    }
 
    public static int getPillBg(boolean var0, boolean var1) {
@@ -227,32 +202,15 @@ public final class ThemeRenderer {
    }
 
    public static int getPillText(boolean var0) {
-      UiTheme var1 = getTheme();
-      if (var1 == UiTheme.LIQUID_GLASS) {
-         return var0 ? -1 : var1.textMuted;
-      } else if (var1 == UiTheme.TERMINAL) {
-         return var0 ? -16575990 : var1.textPrimary;
-      } else {
-         return var0 ? -16052457 : var1.textMuted;
-      }
+      return var0 ? 0xFFFFFFFF : getTextMuted();
    }
 
    public static int getInputBg() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.LIQUID_GLASS) {
-         return 1107692828;
-      } else {
-         return var0 == UiTheme.TERMINAL ? -335345659 : -15658472;
-      }
+      return nebulaColor(activeTheme().bgBottom(), 236);
    }
 
    public static int getDividerColor() {
-      UiTheme var0 = getTheme();
-      if (var0 == UiTheme.LIQUID_GLASS) {
-         return 620756991;
-      } else {
-         return var0 == UiTheme.TERMINAL ? 975372168 : 869576503;
-      }
+      return nebulaColor(activeTheme().accent2(), 74);
    }
 
    public static void drawPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
