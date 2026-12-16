@@ -727,6 +727,7 @@ public final class WorldSpaceLyricsRenderer {
         double forwardX;
         double forwardY;
         double forwardZ;
+        double floatingYawRadians = 0.0;
         if (floating) {
             // Port LyricsZymu's FLOATING placement angles: choose a stable
             // off-centre yaw/pitch, then anchor the line at its configured range.
@@ -747,6 +748,7 @@ public final class WorldSpaceLyricsRenderer {
                 pitchDegrees += playerPitch;
             }
             double yawRadians = Math.toRadians(yawDegrees);
+            floatingYawRadians = yawRadians;
             double pitchRadians = Math.toRadians(pitchDegrees);
             double distanceScale = Float.isFinite(lyrics.lyricsDistance)
                     ? Math.max(0.4, Math.min(2.0, lyrics.lyricsDistance)) : 1.0;
@@ -790,6 +792,50 @@ public final class WorldSpaceLyricsRenderer {
                     y = eye.y + forwardY * safe + (floating ? lyrics.floatHeight : 0.0);
                     z = eye.z + forwardZ * safe;
                 }
+            }
+        }
+
+        // Source FLOATING checks the full text plane against nearby block
+        // collision shapes, then pulls the line toward the player until clear.
+        // Three horizontal probes provide a lightweight mobile-friendly
+        // approximation without scanning every glyph/block pair each frame.
+        if (floating) {
+            double sideX = Math.cos(floatingYawRadians);
+            double sideZ = Math.sin(floatingYawRadians);
+            double halfWidth = Math.min(3.5,
+                    mc.font.width(line.text()) * 0.025
+                            * Math.max(0.5, Math.min(2.0, lyrics.lyricsScale)) * 0.5);
+            double currentDistance = Math.sqrt(
+                    (x - eye.x) * (x - eye.x)
+                            + (y - eye.y - lyrics.floatHeight) * (y - eye.y - lyrics.floatHeight)
+                            + (z - eye.z) * (z - eye.z));
+            double safeDistance = currentDistance;
+            for (double candidate = currentDistance; candidate >= 1.8; candidate -= 0.4) {
+                boolean clear = true;
+                for (int probe = -1; probe <= 1; probe++) {
+                    double offset = halfWidth * probe;
+                    Vec3 target = new Vec3(
+                            eye.x + forwardX * candidate + sideX * offset,
+                            eye.y + forwardY * candidate + lyrics.floatHeight,
+                            eye.z + forwardZ * candidate + sideZ * offset);
+                    BlockHitResult probeHit = mc.level.clip(new ClipContext(eye, target,
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
+                    if (probeHit.getType() == HitResult.Type.BLOCK
+                            && probeHit.getLocation().distanceToSqr(eye)
+                            < candidate * candidate - 0.35 * 0.35) {
+                        clear = false;
+                        break;
+                    }
+                }
+                if (clear) {
+                    safeDistance = candidate;
+                    break;
+                }
+            }
+            if (safeDistance < currentDistance) {
+                x = eye.x + forwardX * safeDistance;
+                y = eye.y + forwardY * safeDistance + lyrics.floatHeight;
+                z = eye.z + forwardZ * safeDistance;
             }
         }
 
