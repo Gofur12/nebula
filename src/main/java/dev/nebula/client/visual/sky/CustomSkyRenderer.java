@@ -155,12 +155,11 @@ public final class CustomSkyRenderer {
 
         try {
             if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
-            String selectedPreset = config.customSkyPreset == null
+            String requestedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
-            if ("nebula_secret".equals(selectedPreset)) {
-                // Secret preset deliberately shares the advanced procedural mixer; its identity stays masked in the UI.
-                selectedPreset = PremiumLicense.isActive() ? "custom" : "cosmic_sunset";
-            }
+            boolean secretPreset = "nebula_secret".equals(requestedPreset) && PremiumLicense.isActive();
+            String selectedPreset = secretPreset ? "custom"
+                    : "nebula_secret".equals(requestedPreset) ? "cosmic_sunset" : requestedPreset;
             if ("custom".equals(selectedPreset) && !PremiumLicense.isActive()) selectedPreset = "cosmic_sunset";
             if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
@@ -206,7 +205,14 @@ public final class CustomSkyRenderer {
             float tintRed;
             float tintGreen;
             float tintBlue;
-            switch (config.customSkyPreset == null ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT)) {
+            switch (secretPreset ? "nebula_secret"
+                    : config.customSkyPreset == null ? "cosmic_sunset"
+                    : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT)) {
+                case "nebula_secret" -> {
+                    tintRed = 1.08F;
+                    tintGreen = 0.62F;
+                    tintBlue = 1.34F;
+                }
                 case "milky_way" -> {
                     tintRed = 0.78F;
                     tintGreen = 0.86F;
@@ -224,10 +230,13 @@ public final class CustomSkyRenderer {
                 }
             }
             double animationTime = System.nanoTime() * 0.000000001D;
-            float starPulse = 0.94F + 0.06F * (float) Math.sin(animationTime * 1.7D);
-            float cloudDrift = (float) Math.sin(animationTime * 0.075D) * 0.018F;
+            float starPulse = (secretPreset ? 0.97F : 0.94F)
+                    + (secretPreset ? 0.09F : 0.06F) * (float) Math.sin(animationTime * (secretPreset ? 2.1D : 1.7D));
+            float cloudDrift = (float) Math.sin(animationTime * (secretPreset ? 0.11D : 0.075D))
+                    * (secretPreset ? 0.026F : 0.018F);
             float cloudTilt = (float) Math.cos(animationTime * 0.052D) * 0.009F;
-            float corePulse = 1.0F + 0.035F * (float) Math.sin(animationTime * 0.82D);
+            float corePulse = 1.0F + (secretPreset ? 0.065F : 0.035F)
+                    * (float) Math.sin(animationTime * (secretPreset ? 1.15D : 0.82D));
 
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             modelView.pushMatrix();
@@ -336,7 +345,7 @@ public final class CustomSkyRenderer {
 
                 }
 
-                if (!customMix || config.customSkyClouds) {
+                if (!customMix || config.customSkyClouds || secretPreset) {
                 // Slowly drifting cloud layers animate through matrix transforms;
                 // meshes remain static, avoiding per-frame CPU rebuilds and GPU uploads.
                 modelView.pushMatrix();
@@ -364,7 +373,7 @@ public final class CustomSkyRenderer {
 
                 }
 
-                if (!customMix || config.customSkyAurora) {
+                if (!customMix || config.customSkyAurora || secretPreset) {
                     // The aurora is anchored independently of the user sky rotation.
                     // Its static mesh is animated only by a restrained local breathing motion.
                     modelView.pushMatrix();
@@ -393,7 +402,7 @@ public final class CustomSkyRenderer {
                     }
                 }
 
-                if (!customMix || config.customSkyComets) {
+                if (!customMix || config.customSkyComets || secretPreset) {
                     modelView.pushMatrix();
                     float cometDrift = (float) (animationTime * 0.012D);
                     modelView.rotateY(cometDrift);
