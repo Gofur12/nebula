@@ -116,6 +116,8 @@ public final class CyberspaceRenderer {
 
         drawTransitionBoundary(mc, lines, pose, minX, maxX, minZ, maxZ,
                 time, speed, opacity);
+        drawConversionWave(mc, lines, pose, centerX, centerZ, groundY,
+                radius, time, speed, opacity, targetEnabled);
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
         }
@@ -132,6 +134,53 @@ public final class CyberspaceRenderer {
         drawDigitalParticles(mc, lines, pose, centerX, centerZ, time, speed, density, opacity);
 
         matrices.popPose();
+    }
+
+
+    /**
+     * Expanding/retracting conversion wave. The ring advances with the material
+     * fade so the floor appears to digitize outward instead of simply fading in.
+     * Sparse vertical signal pillars add depth without replacing the terrain.
+     */
+    private static void drawConversionWave(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
+                                           double cx, double cz, double groundY, int radius,
+                                           double time, double speed, double opacity,
+                                           boolean targetEnabled) {
+        if (opacity <= 0.015 || opacity >= 0.995) return;
+        double progress = targetEnabled ? opacity : 1.0 - opacity;
+        double waveRadius = 2.0 + progress * (radius * 1.35);
+        double pulse = 0.5 + 0.5 * Math.sin(time * speed * 3.2);
+        int segments = 64;
+        int core = argb((int) (opacity * (145 + pulse * 95)), 220, 195, 255);
+        int outer = argb((int) (opacity * (55 + pulse * 85)), 135, 75, 255);
+        double previousX = cx + waveRadius;
+        double previousZ = cz;
+        for (int i = 1; i <= segments; i++) {
+            double angle = Math.PI * 2.0 * i / segments;
+            double x = cx + Math.cos(angle) * waveRadius;
+            double z = cz + Math.sin(angle) * waveRadius;
+            line(out, pose, previousX, groundY + 0.075, previousZ,
+                    x, groundY + 0.075, z, core);
+            line(out, pose, previousX, groundY + 0.035, previousZ,
+                    x, groundY + 0.035, z, outer);
+            previousX = x;
+            previousZ = z;
+        }
+
+        // Vertical conversion signals add depth without building a full-volume cage.
+        for (int i = 0; i < 20; i++) {
+            double angle = Math.PI * 2.0 * i / 20.0 + time * speed * 0.035;
+            double wobble = 0.72 + 0.28 * Math.sin(time * speed * 1.7 + i * 1.91);
+            double x = cx + Math.cos(angle) * waveRadius;
+            double z = cz + Math.sin(angle) * waveRadius;
+            double height = 1.2 + wobble * (2.8 + pulse * 2.2);
+            int pillar = argb((int) (opacity * (65 + wobble * 105)), 155, 105, 255);
+            line(out, pose, x, groundY + 0.08, z,
+                    x, groundY + height, z, pillar);
+            double cap = 0.10 + wobble * 0.08;
+            line(out, pose, x - cap, groundY + height, z,
+                    x + cap, groundY + height, z, core);
+        }
     }
 
     /**
