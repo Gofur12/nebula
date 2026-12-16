@@ -66,7 +66,7 @@ public final class ConfigManager {
    static JsonObject toPretty(LZConfig var0) {
       JsonObject var1 = GSON.toJsonTree(var0).getAsJsonObject();
       JsonObject var2 = new JsonObject();
-      var2.addProperty("_info", "Lyrics Zymu v1.2-zymu - Futuristic Slate & Gold Edition. Colors: #RRGGBB or \"auto\".");
+      var2.addProperty("_info", "Nebula Client - Music Hub settings. Colors: #RRGGBB or \"auto\".");
       var2.add("configVersion", var1.remove("configVersion"));
       HashSet var3 = new HashSet();
 
