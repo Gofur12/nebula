@@ -31,6 +31,52 @@ public final class MenuSkin {
         return !w.getMessage().getString().isEmpty();
     }
 
+    /** Draw a vanilla Checkbox with a Nebula glass box while preserving its real click behavior. */
+    public static void drawCheckbox(GuiGraphics g, net.minecraft.client.gui.components.Checkbox w,
+                                    int mouseX, int mouseY) {
+        NebulaConfig c = NebulaConfig.get();
+        Theme t = ThemeManager.current();
+        Draw.quality = c.quality;
+        Draw.alpha = 1f;
+        int x = w.getX(), y = w.getY(), h = w.getHeight();
+        int box = Math.min(12, Math.max(9, h - 2));
+        int by = y + Math.max(0, (h - box) / 2);
+        boolean active = w.isActive();
+        boolean checked = w.selected();
+        boolean hovered = active && (w.isFocused()
+                || mouseX >= x && mouseX < x + w.getWidth() && mouseY >= y && mouseY < y + h);
+
+        Draw.glassRound(g, x, by, box, box, 3,
+                Draw.argb(checked ? t.accent() : t.bgBottom(), checked ? 0.72f : 0.72f));
+        if (hovered) Draw.glow(g, x, by, box, box, 3, t.accent(), 0.32f * c.glow / 100f);
+        Draw.glassOutline(g, x, by, box, box, 3,
+                Draw.argb(0xFFFFFF, hovered ? 0.62f : 0.30f));
+        if (checked) {
+            Draw.line(g, x + 3, by + box / 2, x + box / 2 - 1, by + box - 4,
+                    Draw.argb(0xFFFFFF, 0.98f));
+            Draw.line(g, x + box / 2 - 1, by + box - 4, x + box - 2, by + 3,
+                    Draw.argb(0xFFFFFF, 0.98f));
+        }
+
+        String raw = w.getMessage().getString();
+        var font = Minecraft.getInstance().font;
+        int tx = x + box + 6;
+        int maxWidth = Math.max(0, x + w.getWidth() - tx);
+        while (!raw.isEmpty() && font.width(FontManager.styled(raw)) > maxWidth) {
+            raw = raw.substring(0, raw.length() - 1);
+        }
+        if (!raw.equals(w.getMessage().getString()) && maxWidth >= font.width("…")) raw += "…";
+        Component label = FontManager.styled(raw);
+        int ty = y + Math.max(0, (h - font.lineHeight) / 2);
+        g.enableScissor(tx, y, x + w.getWidth(), y + h);
+        try {
+            g.drawString(font, label, tx, ty,
+                    Draw.col(active ? 0xFFF4EEFF : 0xFF8F83A6), false);
+        } finally {
+            g.disableScissor();
+        }
+    }
+
     public static void drawButton(GuiGraphics g, AbstractWidget w, int mouseX, int mouseY) {
         NebulaConfig c = NebulaConfig.get();
         Theme t = ThemeManager.current();
