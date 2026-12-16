@@ -51,7 +51,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p .mc/libs .mc/downloads
-          VERSION="${{ '1.21.11' }}"
+          VERSION="1.21.11"
           MANIFEST="$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)"
           VERSION_URL="$(jq -r --arg v "$VERSION" '.versions[] | select(.id == $v) | .url' <<< "$MANIFEST")"
           META="$(curl -fsSL "$VERSION_URL")"
