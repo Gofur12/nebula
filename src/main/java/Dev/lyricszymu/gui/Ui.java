@@ -959,8 +959,9 @@ public final class Ui {
          String var11 = this.valueFont != null && this.valueFont.get() != null ? this.valueFont.get() : Ui.FB;
          float var12 = 8.6F;
          int var13 = this.dot != null ? this.dot.getAsInt() : 0;
-         float var14 = Math.min(110.0F, Gfx.textWidth(var10, var11, var12)) + (var13 != 0 ? 11 : 0);
-         this.bw = var14 + 34.0F;
+         float valueLimit = Math.max(0.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 38.0F - (var13 != 0 ? 11.0F : 0.0F));
+         float var14 = Math.min(valueLimit, Gfx.textWidth(var10, var11, var12)) + (var13 != 0 ? 11.0F : 0.0F);
+         this.bw = Math.min(Math.max(42.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 4.0F), var14 + 34.0F);
          this.bx = var2 + this.x + this.w - this.bw - 2.0F;
          float var15 = var3 + this.y + (this.h - 16.0F) / 2.0F;
          float var16 = 0.0F;
@@ -1490,7 +1491,8 @@ public final class Ui {
             if (var1.comp_4795() != 259 && var1.comp_4795() != 261) {
                if (var1.comp_4795() == 86 && var3) {
                   String var5 = class_310.method_1551().field_1774.method_1460();
-                  this.set.accept(((this.all ? "" : var2) + var5.trim()).replaceAll("[\\r\\n]", ""));
+                  String pasted = ((this.all ? "" : var2) + var5.trim()).replaceAll("[\\r\\n]", "");
+                  this.set.accept(pasted.substring(0, Math.min(120, pasted.length())));
                   this.all = false;
                } else {
                   if (var1.comp_4795() == 263 || var1.comp_4795() == 262 || var1.comp_4795() == 269 || var1.comp_4795() == 268) {
