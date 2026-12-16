@@ -2,6 +2,7 @@ package Dev.lyricszymu;
 
 import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.config.ConfigManager;
+import Dev.lyricszymu.gui.LyricsZymuScreen;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.render.Chroma;
@@ -16,6 +17,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.class_1269;
+import net.minecraft.class_310;
 
 /** Starts the imported LyricsZymu systems inside Nebula's existing client lifecycle. */
 public final class LyricsZymuRuntime {
@@ -50,5 +52,14 @@ public final class LyricsZymuRuntime {
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> MediaManager.get().start());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> MediaManager.get().stop());
         LyricsZymu.LOG.info("LyricsZymu systems attached to Nebula lifecycle");
+    }
+
+    /** Opens the original Fix/LyricsZymu interface over the currently open Nebula screen. */
+    public static void openScreen() {
+        class_310 client = class_310.method_1551();
+        if (client != null && client.field_1755 == null) return;
+        if (client != null && !(client.field_1755 instanceof LyricsZymuScreen)) {
+            client.method_1507(new LyricsZymuScreen(client.field_1755));
+        }
     }
 }
