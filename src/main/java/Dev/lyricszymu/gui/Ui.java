@@ -1198,7 +1198,7 @@ public final class Ui {
       }
 
       private float trackW() {
-         return this.w - 4.0F;
+         return Math.max(1.0F, this.w - 4.0F);
       }
 
       private float trackY(float var1) {
@@ -1209,7 +1209,8 @@ public final class Ui {
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          double var9 = this.get.getAsDouble();
-         float var11 = (float)((var9 - this.min) / (this.max - this.min));
+         float var11 = this.max > this.min ? (float)((var9 - this.min) / (this.max - this.min)) : 0.0F;
+         var11 = Math.max(0.0F, Math.min(1.0F, var11));
          if (Float.isNaN(this.shown)) {
             this.shown = var11;
          }
@@ -1222,10 +1223,10 @@ public final class Ui {
 
          String var12 = this.cachedFmtStr;
          float var13 = Gfx.textWidth(var12, Ui.F, 7.6F);
-         float var14 = Math.max(1.0F, this.w - var13 - 12.0F);
+         float labelWidth = Math.max(1.0F, this.w - var13 - 12.0F);
          Gfx.text(
             var1,
-            Gfx.ellipsize(this.trLabel(), Ui.FB, 8.4F, var14),
+            Gfx.ellipsize(this.trLabel(), Ui.FB, 8.4F, labelWidth),
             Ui.FB,
             var2 + this.x + 2.0F,
             var3 + this.y + 5.0F,
