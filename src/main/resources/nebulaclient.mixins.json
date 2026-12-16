@@ -8,6 +8,7 @@
     "ScreenMixin",
     "AbstractWidgetMixin",
     "AbstractSliderButtonMixin",
+    "CheckboxMixin",
     "GuiMixin",
     "LightTextureMixin",
     "MouseHandlerMixin",
