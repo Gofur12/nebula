@@ -9,7 +9,7 @@ public final class ThemeManager {
     public static final String CUSTOM_ID = "custom_gradient";
 
     public static final List<Theme> BUILT_IN = List.of(
-            new Theme("nebula_aurora", "Nebula Aurora", 0x17213D, 0x080B18, 0x8E7BFF, 0x43C9E8),
+            new Theme("nebula_aurora", "Nebula Aurora", 0x21113D, 0x090512, 0xA78BFA, 0x7C3AED),
             new Theme("nebula_purple", "Nebula Purple", 0x1E0C3A, 0x08040F, 0xA855F7, 0x7C3AED),
             new Theme("midnight_violet", "Midnight Violet", 0x161233, 0x050612, 0x8B7CFF, 0x5B4BDB),
             new Theme("dark_magenta", "Dark Magenta", 0x2E0B2B, 0x0C040C, 0xE040C8, 0xA0188C),
