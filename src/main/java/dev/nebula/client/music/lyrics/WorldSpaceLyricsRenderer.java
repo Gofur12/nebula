@@ -186,7 +186,13 @@ public final class WorldSpaceLyricsRenderer {
                 NebulaConfig.get().lyricsStyle);
         float heightOffset = Math.max(-6.0f, Math.min(12.0f, lyrics.floatHeight));
         if (style == LyricsStyleSettings.Style.SKY) heightOffset = 0.0f;
-        if (exitAgeMs >= 0L
+        if (style == LyricsStyleSettings.Style.SKY && exitAgeMs >= 0L) {
+            // AirLyrics fades SKY lines with its own 480 ms cubic-out lifecycle;
+            // it does not inherit the generic WORLD_3D drift and scale exit.
+            float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / 480.0f));
+            float remaining = 1.0f - exitProgress;
+            alphaMultiplier *= remaining * remaining * remaining;
+        } else if (exitAgeMs >= 0L
                 && lyrics.world3dExitMode != Dev.lyricszymu.config.LZConfig.WorldLyricExitMode.CASCADE_FALL) {
             float exitDuration = Math.max(1.0f, 300.0f / Math.max(0.3f, lyrics.animSpeed));
             float exitProgress = Math.max(0.0f, Math.min(1.0f, exitAgeMs / exitDuration));
