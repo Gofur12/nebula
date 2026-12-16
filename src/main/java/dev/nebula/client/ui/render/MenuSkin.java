@@ -47,10 +47,17 @@ public final class MenuSkin {
                 || mouseX >= x && mouseX < x + w.getWidth() && mouseY >= y && mouseY < y + h);
 
         Draw.glassRound(g, x, by, box, box, 3,
-                Draw.argb(checked ? t.accent() : t.bgBottom(), checked ? 0.72f : 0.72f));
+                Draw.argb(t.bgBottom(), active ? 0.78f : 0.48f));
+        if (checked) {
+            Draw.roundGradient(g, x + 1, by + 1, box - 2, box - 2, 2,
+                    Draw.argb(t.accent(), active ? 0.96f : 0.48f),
+                    Draw.argb(t.accent2(), active ? 0.84f : 0.42f));
+        }
         if (hovered) Draw.glow(g, x, by, box, box, 3, t.accent(), 0.32f * c.glow / 100f);
         Draw.glassOutline(g, x, by, box, box, 3,
-                Draw.argb(0xFFFFFF, hovered ? 0.62f : 0.30f));
+                Draw.argb(0xFFFFFF, hovered ? 0.68f : active ? 0.38f : 0.18f));
+        Draw.outline(g, x + 1, by + 1, box - 2, box - 2, 2,
+                Draw.argb(t.accent(), checked ? 0.58f : 0.12f));
         if (checked) {
             Draw.line(g, x + 3, by + box / 2, x + box / 2 - 1, by + box - 4,
                     Draw.argb(0xFFFFFF, 0.98f));
