@@ -245,7 +245,18 @@ public final class ModulePage {
                 ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Draw.argb(0xAAB6D8, 0.72f));
                 int optionY = combatY + 36;
                 for (dev.nebula.client.runtime.PvpModules.Opt option : module.opts()) {
-                    if (option.toggle()) {
+                    if (option.choices() != null && option.choices().length > 0) {
+                        ui.text(option.label(), combatX + 8, optionY + 3, Ui.TEXT);
+                        int value = dev.nebula.client.runtime.PvpModules.get(option.key());
+                        String[] choices = option.choices();
+                        int selected = Math.max(0, Math.min(choices.length - 1, value));
+                        String choiceLabel = choices[selected];
+                        if (ui.button("pvp:choice:" + option.key(), combatX + combatW - 116,
+                                optionY, 108, 22, choiceLabel, false)) {
+                            dev.nebula.client.runtime.PvpModules.set(option.key(), (selected + 1) % choices.length);
+                            save(ui.cfg);
+                        }
+                    } else if (option.toggle()) {
                         ui.text(option.label(), combatX + 8, optionY + 3, Ui.TEXT);
                         boolean value = dev.nebula.client.runtime.PvpModules.get(option.key()) != 0;
                         boolean changed = ui.toggle("pvp:option:" + option.key(), combatX + combatW - 27, optionY + 1, value);
