@@ -3,8 +3,8 @@ package Dev.lyricszymu.gui.theme;
 public enum UiTheme {
    OBSIDIAN_GOLD(
       "obsidian_gold",
-      "Obsidian Gold",
-      "Panel gelap obsidian solid dengan aksen garis emas hangat",
+      "Nebula Client",
+      "Tema utama Nebula dengan nuansa ungu kosmik dan aksen violet",
       -234156265,
       -167310833,
       -267248853,
