@@ -169,16 +169,17 @@ public final class OreScannerRenderer {
 
     private static void refreshEspCache(Minecraft mc, boolean chestEsp, boolean xray, boolean baseEsp) {
         long now = mc.level.getGameTime();
-        if (cachedLevel == mc.level && now - lastEspScan < 10) return;
+        // ESP/Xray are informational overlays; scan at a lower cadence to avoid
+        // repeatedly walking a 25x17x25 volume on mobile devices.
+        if (cachedLevel == mc.level && now - lastEspScan < 15) return;
         cachedLevel = mc.level;
         lastEspScan = now;
         cachedEspBlocks.clear();
         cachedBaseCandidates.clear();
+        List<BlockPos> espFound = new ArrayList<>();
         List<BlockPos> baseUtilities = new ArrayList<>();
         BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        // Wider local scan catches more nearby base layouts without loading new chunks.
-        // The cache refresh remains throttled, so the extra block reads are amortized.
         int radius = 12;
         for (int x = -radius; x <= radius; x++) {
             for (int y = -8; y <= 8; y++) {
@@ -186,19 +187,27 @@ public final class OreScannerRenderer {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     if (!mc.level.hasChunkAt(cursor)) continue;
                     BlockState state = mc.level.getBlockState(cursor);
-                    if (((chestEsp && isChest(state)) || (xray && isOre(state)))
-                            && cachedEspBlocks.size() < 256) {
-                        cachedEspBlocks.add(cursor.immutable());
+                    if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
+                        espFound.add(cursor.immutable());
                     }
-                    if (baseEsp && isBaseUtility(state) && baseUtilities.size() < 320) {
-                        baseUtilities.add(cursor.immutable());
-                    }
+                    if (baseEsp && isBaseUtility(state)) baseUtilities.add(cursor.immutable());
                 }
             }
         }
+
+        // Keep the nearest results, rather than whichever blocks happen to be
+        // encountered first by the negative-X/negative-Z scan order.
+        espFound.sort(java.util.Comparator.comparingLong(pos -> pos.distSqr(origin)));
+        for (int i = 0; i < Math.min(256, espFound.size()); i++) {
+            cachedEspBlocks.add(espFound.get(i));
+        }
+        baseUtilities.sort(java.util.Comparator.comparingLong(pos -> pos.distSqr(origin)));
+        if (baseUtilities.size() > 320) {
+            baseUtilities = new ArrayList<>(baseUtilities.subList(0, 320));
+        }
+
         if (baseEsp) {
             for (BlockPos candidate : baseUtilities) {
-                if (!isChest(mc.level.getBlockState(candidate))) continue;
                 int nearby = 0;
                 int workstations = 0;
                 int automationBlocks = 0;
@@ -209,13 +218,10 @@ public final class OreScannerRenderer {
                     BlockState nearbyState = mc.level.getBlockState(utility);
                     nearby++;
                     if (isBaseWorkstation(nearbyState)) workstations++;
-                    if (nearbyState.is(Blocks.HOPPER) || nearbyState.is(Blocks.DISPENSER)
-                            || nearbyState.is(Blocks.DROPPER) || nearbyState.is(Blocks.OBSERVER)) {
-                        automationBlocks++;
-                    }
+                    if (isBaseAutomationBlock(nearbyState)) automationBlocks++;
                 }
-                // A storage block alone is not a base. Require a compact cluster with
-                // multiple workstations, or a workstation plus automation infrastructure.
+                // Storage is optional: clustered workstations or workstation +
+                // automation infrastructure can identify a candidate without chests.
                 if (nearby >= 4 && (workstations >= 2 || (workstations >= 1 && automationBlocks >= 2))) {
                     cachedBaseCandidates.add(candidate);
                 }
@@ -232,8 +238,11 @@ public final class OreScannerRenderer {
                 || state.is(Blocks.ENCHANTING_TABLE) || state.is(Blocks.LOOM)
                 || state.is(Blocks.CARTOGRAPHY_TABLE) || state.is(Blocks.SMITHING_TABLE)
                 || state.is(Blocks.STONECUTTER) || state.is(Blocks.GRINDSTONE)
-                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER)
-                || state.is(Blocks.HOPPER) || state.is(Blocks.DISPENSER)
+                || state.is(Blocks.FLETCHING_TABLE) || state.is(Blocks.COMPOSTER);
+    }
+
+    private static boolean isBaseAutomationBlock(BlockState state) {
+        return state.is(Blocks.HOPPER) || state.is(Blocks.DISPENSER)
                 || state.is(Blocks.DROPPER) || state.is(Blocks.OBSERVER);
     }
 
