@@ -81,24 +81,36 @@ public final class Ui {
    }
 
    public static List<String> wrap(String var0, String var1, float var2, float var3) {
-      ArrayList var4 = new ArrayList();
-
-      for (String var8 : var0.split("\n")) {
+      ArrayList<String> var4 = new ArrayList<>();
+      float var5 = Math.max(1.0F, var3);
+      for (String var8 : var0.split("\\n", -1)) {
          StringBuilder var9 = new StringBuilder();
-
          for (String var13 : var8.split(" ")) {
             String var14 = var9.isEmpty() ? var13 : var9 + " " + var13;
-            if (Gfx.textWidth(var14, var1, var2) > var3 && !var9.isEmpty()) {
-               var4.add(var9.toString());
-               var9 = new StringBuilder(var13);
-            } else {
-               var9 = new StringBuilder(var14);
+            if (Gfx.textWidth(var14, var1, var2) <= var5) {
+               var9.setLength(0);
+               var9.append(var14);
+               continue;
             }
+            if (!var9.isEmpty()) {
+               var4.add(var9.toString());
+               var9.setLength(0);
+            }
+            StringBuilder var15 = new StringBuilder();
+            for (int var16 = 0; var16 < var13.length(); var16++) {
+               var15.append(var13.charAt(var16));
+               if (Gfx.textWidth(var15.toString(), var1, var2) > var5 && var15.length() > 1) {
+                  char var17 = var15.charAt(var15.length() - 1);
+                  var15.setLength(var15.length() - 1);
+                  var4.add(var15.toString());
+                  var15.setLength(0);
+                  var15.append(var17);
+               }
+            }
+            var9.append(var15);
          }
-
          var4.add(var9.toString());
       }
-
       return var4;
    }
 
