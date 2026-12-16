@@ -515,14 +515,14 @@ public final class WorldSpaceLyricsRenderer {
         particle.active = true;
         particle.x = x;
         particle.y = y;
-        long seed = System.currentTimeMillis() / 145L;
-        particle.vx = (float)((unitHash(seed + slot * 19L + 5L) - 0.5) * 8.0);
-        particle.vy = (float)(-7.0 - unitHash(seed + slot * 23L + 11L) * 11.0);
+        long tickSeed = System.currentTimeMillis() / 145L;
+        particle.vx = (float)((unitHash(tickSeed + slot * 19L + 5L) - 0.5) * 8.0);
+        particle.vy = (float)(-7.0 - unitHash(tickSeed + slot * 23L + 11L) * 11.0);
         particle.age = 0.0f;
         particle.life = 0.9f + (float)(seed * 0.65);
-        particle.size = 0.65f + (float)(unitHash(seed + slot * 29L) * 0.45);
+        particle.size = 0.65f + (float)(unitHash(tickSeed + slot * 29L) * 0.45);
         particle.star = star;
-        particle.color = star ? 0xFFFFFFFF : (baseColor & 0x00FFFFFF);
+        particle.color = baseColor & 0x00FFFFFF;
     }
 
 
