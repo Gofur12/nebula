@@ -396,7 +396,7 @@ public final class WorldSpaceLyricsRenderer {
 
         if (style == LyricsStyleSettings.Style.KINETIC && exitAgeMs < 0L) {
             renderKineticWorldParticles(mc, lyrics, line, text, words, wordStarts,
-                    progress, alpha, color, fontFamily, pose, context, displayMode, background);
+                    progress, alpha, color, font, fontFamily, pose, context, displayMode, background);
         }
 \n        // Floating/Air note particles share the lyric line lifecycle and snapshot clock.
         // Their deterministic orbit avoids per-frame allocation of random particle state.
@@ -437,7 +437,7 @@ public final class WorldSpaceLyricsRenderer {
     private static void renderKineticWorldParticles(Minecraft mc,
             Dev.lyricszymu.config.LZConfig lyrics, NowPlaying.Line line, String text,
             String[] words, long[] wordStarts, long progress, float alpha, int baseColor,
-            NebulaFont fontFamily, com.mojang.blaze3d.vertex.PoseStack pose,
+            Font font, NebulaFont fontFamily, com.mojang.blaze3d.vertex.PoseStack pose,
             WorldRenderContext context, Font.DisplayMode displayMode, int background) {
         long lineTime = line.timeMs();
         if (lastKineticParticleLine != lineTime) {
