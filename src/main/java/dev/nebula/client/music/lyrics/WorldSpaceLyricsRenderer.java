@@ -220,7 +220,7 @@ public final class WorldSpaceLyricsRenderer {
             scale *= 1.0f - 0.14f * exitProgress * exitProgress;
         }
         Vec3 cameraPosition = mc.gameRenderer.getMainCamera().position();
-        Placement placement = placement(mc, lyrics, snapshot, lineIndex, style);
+        Placement placement = placement(mc, lyrics, snapshot, lineIndex, style, exitAgeMs >= 0L);
         double worldX = placement.x();
         double worldY = placement.y() + heightOffset + verticalOffset;
         double worldZ = placement.z();
@@ -690,7 +690,7 @@ public final class WorldSpaceLyricsRenderer {
 
     private static Placement placement(Minecraft mc, Dev.lyricszymu.config.LZConfig lyrics,
                                        NowPlaying snapshot, int lineIndex,
-                                       LyricsStyleSettings.Style style) {
+                                       LyricsStyleSettings.Style style, boolean skyExiting) {
         NowPlaying.Line line = snapshot.lines.get(lineIndex);
         long lineKey = line.timeMs();
         long seed = lineKey * 7919L
@@ -754,7 +754,7 @@ public final class WorldSpaceLyricsRenderer {
                 while (skyOrientations.size() > 3) {
                     skyOrientations.remove(skyOrientations.keySet().iterator().next());
                 }
-            } else {
+            } else if (!skyExiting) {
                 long nowNs = System.nanoTime();
                 float deltaSeconds = lastSkyFrameNs == 0L ? 0.016f
                         : Math.max(0.0f, Math.min(0.1f, (nowNs - lastSkyFrameNs) / 1_000_000_000.0f));
@@ -768,7 +768,7 @@ public final class WorldSpaceLyricsRenderer {
                 double elevationAlpha = 1.0 - Math.exp(-elevationRate * deltaSeconds);
                 orientation.elevation += elevationDifference * elevationAlpha;
             }
-            lastSkyFrameNs = System.nanoTime();
+            if (!skyExiting) lastSkyFrameNs = System.nanoTime();
             double yawRadians = Math.toRadians(orientation.yaw);
             double elevationRadians = Math.toRadians(orientation.elevation);
             double distance = skyDistance(mc, lyrics);
