@@ -5,7 +5,7 @@ import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 
 /**
- * Entry/fallback page for the imported LyricsZymu Music Hub.
+ * Entry/fallback page for Nebula Client Music Hub.
  * The original Fix interface owns the actual player UI and media controls.
  */
 public final class MusicHubPage {
@@ -18,7 +18,7 @@ public final class MusicHubPage {
 
         ui.card(px, cy, pw, 58, 10, true);
         ui.text("NEBULA MUSIC HUB", px + 10, cy + 9, Ui.TEXT);
-        ui.text("Original LyricsZymu player and synchronized lyrics", px + 10, cy + 27, Ui.DIM);
+        ui.text("Nebula Client player and synchronized lyrics", px + 10, cy + 27, Ui.DIM);
         cy += 68;
 
         cy = ui.section("Music Hub", px, cy, pw);
@@ -32,7 +32,7 @@ public final class MusicHubPage {
         cy += 76;
 
         ui.paragraph("If the original interface did not open automatically, use the button above. "
-                + "Your music settings are stored by LyricsZymu.", px + 2, cy, pw - 4, Ui.DIM);
+                + "Your music settings are stored by Nebula Client.", px + 2, cy, pw - 4, Ui.DIM);
         cy += 42;
         ui.endScroll(id, x, y, w, h, cy);
     }
