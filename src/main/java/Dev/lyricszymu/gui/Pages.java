@@ -1228,6 +1228,28 @@ final class Pages {
 
    private static void presets(List<Ui.Widget> var0, LyricsZymuScreen var1) {
       var0.add(new Ui.Section("lyricszymu.section.ui_theme"));
+      class PresetItem {
+         final String id;
+         final String name;
+         final String desc;
+         final LZConfig.TextStyle style;
+         final LZConfig.EnterAnim anim;
+         final boolean glow;
+         final boolean twoColor;
+         final String theme;
+
+         PresetItem(String id, String name, String desc, LZConfig.TextStyle style, LZConfig.EnterAnim anim, boolean glow, boolean twoColor, String theme) {
+            this.id = id;
+            this.name = name;
+            this.desc = desc;
+            this.style = style;
+            this.anim = anim;
+            this.glow = glow;
+            this.twoColor = twoColor;
+            this.theme = theme;
+         }
+      }
+
       var0.add(new Ui.Custom(var0x -> 48.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
          dev.nebula.client.theme.Theme theme = dev.nebula.client.theme.ThemeManager.current();
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 12.0F, false, var9x);
