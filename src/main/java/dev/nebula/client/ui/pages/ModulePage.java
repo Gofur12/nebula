@@ -548,11 +548,11 @@ public final class ModulePage {
             cy += 5;
             cy = ui.section("Animated Panorama", px, cy, pw);
             cy = crosshairSlider(ui, "panorama:fps", "Animation FPS", px, cy, pw,
-                    cfg.animatedPanoramaFps, 1, 12, " fps", v -> cfg.animatedPanoramaFps = v);
+                    cfg.animatedPanoramaFps, 1, 12, " fps", v -> { cfg.animatedPanoramaFps = v; save(cfg); });
             cy = crosshairSlider(ui, "panorama:pan", "Pan Speed", px, cy, pw,
-                    cfg.animatedPanoramaPanSpeed, 0, 20, "°/s", v -> cfg.animatedPanoramaPanSpeed = v);
+                    cfg.animatedPanoramaPanSpeed, 0, 20, "°/s", v -> { cfg.animatedPanoramaPanSpeed = v; save(cfg); });
             cy = crosshairSlider(ui, "panorama:zoom", "Zoom", px, cy, pw,
-                    cfg.animatedPanoramaZoom, 80, 160, "%", v -> cfg.animatedPanoramaZoom = v);
+                    cfg.animatedPanoramaZoom, 80, 160, "%", v -> { cfg.animatedPanoramaZoom = v; save(cfg); });
             cy = ui.paragraph("Uses 60 bundled 800×400 frames. The title screen falls back to the Nebula backdrop if a frame cannot be loaded.", px + 2, cy, pw - 4, Ui.DIM);
             cy += 5;
             cy = ui.section("Crosshair settings", px, cy, pw);
