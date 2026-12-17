@@ -94,14 +94,14 @@ public final class NebulaTitleScreen extends Screen {
     private void content() {
         Minecraft mc = Minecraft.getInstance();
 
-        // Left: keep the Nebula mark small and unobtrusive, without a surrounding card.
-        Logo.draw(ui.g, 88, 160, 48, true);
-
-        // Center: player skin preview with compact Nebula identity above it.
-        ui.text("NEBULA CLIENT", 218, 24, Draw.argb(ui.theme.accent2(), 0.92f));
-        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 40,
-                Draw.argb(0xC5B8E4, 0.66f));
+        // Left: player skin stays on the left; the Nebula logo is small above it.
+        Logo.draw(ui.g, 88, 22, 32, true);
         renderProfilePreview(mc);
+
+        // Center: compact client identity only; keep the rest of the space open.
+        ui.text("NEBULA CLIENT", 218, 48, Draw.argb(ui.theme.accent2(), 0.92f));
+        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 66,
+                Draw.argb(0xC5B8E4, 0.66f));
 
         // The only framed area on this screen is the right navigation panel.
         ui.panel(476, 12, 132, 296, 18);
@@ -161,10 +161,10 @@ public final class NebulaTitleScreen extends Screen {
                 previewModel = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             }
 
-            // Slow idle yaw; keep the full-body preview in the center column.
+            // Slow idle yaw; render the full-body preview in the left column.
             float yaw = (float) Math.sin(ui.now * 0.00045) * 0.28f;
             ui.g.submitSkinRenderState(previewModel, skin.body().texturePath(),
-                    76.0f, 0.08f, yaw, 0.0f, 218, 54, 356, 292);
+                    76.0f, 0.08f, yaw, 0.0f, 20, 54, 158, 292);
         } catch (Throwable previewFailure) {
             // Keep the menu functional if a graphics backend cannot submit the 3D skin.
             NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
