@@ -106,6 +106,11 @@ public final class NebulaConfig {
     public int cyberspaceFogIntensity = 70;     // 0..100
 
 
+    // ---- Animated title panorama ----
+    public int animatedPanoramaFps = 6;       // 1..12 frames per second
+    public int animatedPanoramaPanSpeed = 3;  // 0..20 degrees per second
+    public int animatedPanoramaZoom = 100;    // 80..160 percent
+
     // ---- Shockwave tuning ----
 
     // ---- Custom Sky ----
@@ -283,6 +288,9 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = d.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = d.cyberspaceEffectDensity;
         cyberspaceFogIntensity = d.cyberspaceFogIntensity;
+        animatedPanoramaFps = d.animatedPanoramaFps;
+        animatedPanoramaPanSpeed = d.animatedPanoramaPanSpeed;
+        animatedPanoramaZoom = d.animatedPanoramaZoom;
         customSkyEnabled = d.customSkyEnabled;
         customSkyPreset = d.customSkyPreset;
         customSkyTexture = d.customSkyTexture;
@@ -393,6 +401,9 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = p.cyberspaceGlowIntensity;
         cyberspaceEffectDensity = p.cyberspaceEffectDensity;
         cyberspaceFogIntensity = p.cyberspaceFogIntensity;
+        animatedPanoramaFps = p.animatedPanoramaFps;
+        animatedPanoramaPanSpeed = p.animatedPanoramaPanSpeed;
+        animatedPanoramaZoom = p.animatedPanoramaZoom;
         customSkyEnabled = p.customSkyEnabled;
         customSkyPreset = p.customSkyPreset;
         customSkyTexture = p.customSkyTexture;
@@ -459,6 +470,9 @@ public final class NebulaConfig {
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);
         cyberspaceFogIntensity = clamp(cyberspaceFogIntensity, 0, 100);
+        animatedPanoramaFps = clamp(animatedPanoramaFps, 1, 12);
+        animatedPanoramaPanSpeed = clamp(animatedPanoramaPanSpeed, 0, 20);
+        animatedPanoramaZoom = clamp(animatedPanoramaZoom, 80, 160);
         cyberspaceHologramOpacity = clamp(cyberspaceHologramOpacity, 0, 100);
         cyberspacePlayerSkinOpacity = clamp(cyberspacePlayerSkinOpacity, 0, 100);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
