@@ -144,6 +144,77 @@ public final class CustomSkyRenderer {
         return 1.0F - smoothstep(-0.08F, 0.30F, solar);
     }
 
+    /**
+     * Five-layer Nebula Sky rendered through Minecraft's 1.21.11 RenderPass pipeline.
+     * This deliberately shares the same GPU pipeline and sphere mesh as the legacy sky renderer.
+     */
+    public static boolean renderNebulaLayers(Minecraft minecraft) {
+        NebulaConfig config = NebulaConfig.get();
+        if (!config.customSky3dLayersEnabled) return false;
+        try {
+            if (sphereBuffer == null) sphereBuffer = createSphere(1.0F);
+            float speed = Math.max(0.0F, config.customSky3dSpeed / 100.0F);
+            float brightness = Math.max(0.0F, Math.min(1.5F, config.customSky3dBrightness / 100.0F));
+            double t = System.nanoTime() * 0.000000001D * speed;
+            float globalYaw = (float) (t * 0.25D);
+            float cloudYaw = globalYaw + 2.0F * (float) Math.sin(t * 0.05D);
+            float gasYaw = globalYaw - 2.5F * (float) Math.sin(t * 0.05D + 0.6D);
+            float gasPulse = 0.88F + 0.12F * (float) Math.sin(t * 0.6D);
+            float corePulse = 0.85F + 0.15F * (float) Math.sin(t * 1.7D);
+            float starsAPulse = 0.65F + 0.35F * (float) Math.sin(t * 2.3D);
+            float starsBPulse = 0.65F + 0.35F * (float) Math.sin(t * 1.9D + 2.0D);
+            Identifier[] layers = {
+                    Identifier.fromNamespaceAndPath("nebula", "textures/sky/cloud.png"),
+                    Identifier.fromNamespaceAndPath("nebula", "textures/sky/gas.png"),
+                    Identifier.fromNamespaceAndPath("nebula", "textures/sky/core.png"),
+                    Identifier.fromNamespaceAndPath("nebula", "textures/sky/stars_a.png"),
+                    Identifier.fromNamespaceAndPath("nebula", "textures/sky/stars_b.png")
+            };
+            float[] yaw = {cloudYaw, gasYaw, globalYaw, globalYaw, globalYaw};
+            float[] pitch = {
+                    1.5F * (float) Math.sin(t * 0.037D),
+                    1.2F * (float) Math.sin(t * 0.041D + 1.0D), 0.0F, 0.0F, 0.0F
+            };
+            float[] alpha = {1.0F, gasPulse, corePulse, starsAPulse, starsBPulse};
+
+            GpuTextureView color = minecraft.getMainRenderTarget().getColorTextureView();
+            GpuTextureView depth = minecraft.getMainRenderTarget().getDepthTextureView();
+            Matrix4fStack modelView = RenderSystem.getModelViewStack();
+            int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
+            var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            for (int i = 0; i < layers.length; i++) {
+                var texture = minecraft.getTextureManager().getTexture(layers[i]);
+                if (texture == null || texture.getTextureView() == null) continue;
+                modelView.pushMatrix();
+                modelView.rotateY((float) Math.toRadians(yaw[i]));
+                modelView.rotateX((float) Math.toRadians(pitch[i]));
+                GpuBufferSlice transforms = RenderSystem.getDynamicUniforms().writeTransform(
+                        modelView,
+                        new Vector4f(brightness, brightness, brightness,
+                                Math.max(0.0F, Math.min(1.0F, alpha[i]))),
+                        new Vector3f(), new Matrix4f());
+                modelView.popMatrix();
+                try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                        () -> "Nebula 3D Sky Layer " + i, color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                    pass.setPipeline(TEXTURE_PIPELINE);
+                    RenderSystem.bindDefaultUniforms(pass);
+                    pass.setUniform("DynamicTransforms", transforms);
+                    pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
+                    pass.setVertexBuffer(0, sphereBuffer);
+                    pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
+                    pass.drawIndexed(0, 0, indexCount, 1);
+                }
+            }
+            return config.customSky3dHideVanilla;
+        } catch (Throwable throwable) {
+            if (!warnedRenderFailure) {
+                warnedRenderFailure = true;
+                NebulaClient.LOGGER.error("Failed to render Nebula 3D sky layers", throwable);
+            }
+            return false;
+        }
+    }
+
     /** Draws the custom sky. False means the caller should retain vanilla's sky disc. */
     public static boolean render(Minecraft minecraft) {
         NebulaConfig config = NebulaConfig.get();
