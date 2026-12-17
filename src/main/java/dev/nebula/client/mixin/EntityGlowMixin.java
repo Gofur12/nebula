@@ -17,13 +17,15 @@ public abstract class EntityGlowMixin {
     @Inject(method = "isCurrentlyGlowing", at = @At("RETURN"), cancellable = true)
     private void nebula$highlightCrosshairTarget(CallbackInfoReturnable<Boolean> cir) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return;
+        if (mc.player == null || mc.level == null || mc.options == null) return;
         Entity self = (Entity) (Object) this;
-        if (self instanceof Player other && other != mc.player && other.isAlive()
-                && !other.isSpectator() && NebulaFeatureRuntime.enabled("esp_player")) {
-            // Match the player's configured render distance. This only affects
-            // entities already tracked by the client and does not request new chunks.
-            double maxDistance = Math.max(2, mc.options.renderDistance().get()) * 16.0;
+        if (self instanceof Player other && other != mc.player
+                && other.level() == mc.level && other.isAlive() && !other.isSpectator()
+                && NebulaFeatureRuntime.enabled("esp_player")) {
+            // Use the live client render-distance setting as the hard ESP boundary.
+            // This only outlines players already tracked by the client; it never loads chunks.
+            int renderChunks = Math.max(2, Math.min(32, mc.options.renderDistance().get()));
+            double maxDistance = renderChunks * 16.0;
             if (mc.player.distanceToSqr(other) <= maxDistance * maxDistance) {
                 cir.setReturnValue(true);
                 return;
