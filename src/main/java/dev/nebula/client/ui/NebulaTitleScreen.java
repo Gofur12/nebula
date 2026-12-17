@@ -105,8 +105,16 @@ public final class NebulaTitleScreen extends Screen {
         Draw.outline(ui.g, 146, 48, 116, 202, 18, Draw.argb(0xFFFFFF, 0.20f));
         if (player != null) {
             try {
+                // Gentle idle turn when untouched; pointer movement still steers the model.
+                double idlePhase = ui.now * 0.00042;
+                float previewMouseX = (float) (204.0 + Math.sin(idlePhase) * 24.0);
+                float previewMouseY = (float) (132.0 + Math.cos(idlePhase * 0.63) * 4.0);
+                if (ui.mx >= 146 && ui.mx <= 262 && ui.my >= 48 && ui.my <= 250) {
+                    previewMouseX = (float) ui.mx;
+                    previewMouseY = (float) ui.my;
+                }
                 InventoryScreen.renderEntityInInventoryFollowsMouse(
-                        ui.g, 150, 52, 258, 244, 92, 0.0f, 204.0f, 132.0f, player);
+                        ui.g, 150, 52, 258, 244, 92, 0.0f, previewMouseX, previewMouseY, player);
             } catch (RuntimeException renderFailure) {
                 // Keep the title screen usable if a platform renderer cannot submit GUI entities.
                 ui.textCentered("SKIN PREVIEW", 204, 142, Draw.argb(0xC5B8E4, 0.76f));
