@@ -31,10 +31,17 @@ public abstract class EntityGlowMixin {
                 return;
             }
         }
-        if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != self) return;
+        // Item/entity ESP covers all currently tracked entities inside render distance,
+        // not only the entity under the crosshair. No chunk requests or server-side changes.
+        if (self.level() != mc.level || !self.isAlive()) return;
+        int renderChunks = Math.max(2, Math.min(32, mc.options.renderDistance().get()));
+        double maxDistance = renderChunks * 16.0;
+        if (mc.player.distanceToSqr(self) > maxDistance * maxDistance) return;
+
         if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
             cir.setReturnValue(true);
-        } else if (!(self instanceof ItemEntity) && NebulaFeatureRuntime.enabled("entity_highlight")) {
+        } else if (!(self instanceof ItemEntity) && !(self instanceof Player)
+                && NebulaFeatureRuntime.enabled("entity_highlight")) {
             cir.setReturnValue(true);
         }
     }
