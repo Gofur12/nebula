@@ -55,7 +55,7 @@ public final class NebulaTitleScreen extends Screen {
         lastNanos = nn;
         NebulaConfig cfg = NebulaConfig.get();
 
-        MenuBackdrop.draw(g, width, height, now, false);
+        MenuBackdrop.draw(g, width, height, now, false, dt);
 
         scale = Math.max(0.3f, Math.min(Math.min(width * 0.94f / W, height * 0.9f / H) * cfg.uiScale / 100f,
                 Math.min(width * 0.98f / W, height * 0.98f / H)));
