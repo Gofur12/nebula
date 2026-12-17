@@ -199,7 +199,7 @@ public final class OreScannerRenderer {
         // A feature toggle must invalidate the shared cache immediately. Otherwise
         // turning Chest ESP off and Xray on within the 15-tick scan window can leave
         // chest positions in the ore marker list (or vice versa).
-        int renderChunks = Math.max(2, mc.options.renderDistance().get());
+        int renderChunks = Math.max(2, Math.min(32, mc.options.renderDistance().get()));
         BlockPos origin = mc.player.blockPosition();
         // Re-anchor the scan as soon as the player travels a meaningful distance.
         // The old time-only cache could leave markers behind the player for up to 15 ticks.
