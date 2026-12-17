@@ -12,7 +12,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.world.entity.player.PlayerSkin;
+import java.util.UUID;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -29,6 +33,10 @@ public final class NebulaTitleScreen extends Screen {
     private float scale = 1f;
     private int ox, oy;
     private float pw, ph;
+    private static UUID previewProfileId;
+    private static volatile PlayerSkin previewSkin;
+    private static volatile boolean previewSkinRequested;
+    private static PlayerModel previewModel;
 
     public NebulaTitleScreen() {
         super(Component.literal("Nebula Client"));
@@ -84,62 +92,19 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     private void content() {
-        // Compact three-column composition: small brand mark, central player/info card,
-        // and a narrow navigation rail. Keep the center visually open and readable.
-        ui.panel(12, 12, 104, 296, 18);
-        Logo.draw(ui.g, 64, 92, 54, true);
-        ui.textCentered("NEBULA", 64, 132, Draw.argb(0xE8DFFF, 0.88f));
-        Draw.roundGradient(ui.g, 30, 154, 68, 1, 1,
-                Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
-        ui.textCentered("v" + Pages.version(), 64, 168, Draw.argb(0xA99BC7, 0.76f));
-        ui.chip("FABRIC", 38, 198, true);
-        ui.textCentered("CLIENT", 64, 226, Draw.argb(ui.theme.accent2(), 0.78f));
+        Minecraft mc = Minecraft.getInstance();
 
-        // Main card: reserve a generous, uncluttered stage for the account player.
-        // Minecraft 1.21.11's inventory renderer submits the real entity model + skin.
-        ui.panel(128, 12, 336, 296, 18);
-        ui.text("PLAYER", 146, 24, Draw.argb(0xE8DFFF, 0.78f));
-        var player = Minecraft.getInstance().player;
-        Draw.glow(ui.g, 146, 48, 116, 202, 18, ui.theme.accent(), 0.20f);
-        Draw.round(ui.g, 146, 48, 116, 202, 18, Draw.argb(ui.theme.bgBottom(), 0.48f));
-        Draw.outline(ui.g, 146, 48, 116, 202, 18, Draw.argb(0xFFFFFF, 0.20f));
-        if (player != null) {
-            try {
-                // Gentle idle turn when untouched; pointer movement still steers the model.
-                double idlePhase = ui.now * 0.00042;
-                float previewMouseX = (float) (204.0 + Math.sin(idlePhase) * 24.0);
-                float previewMouseY = (float) (132.0 + Math.cos(idlePhase * 0.63) * 4.0);
-                if (ui.mx >= 146 && ui.mx <= 262 && ui.my >= 48 && ui.my <= 250) {
-                    previewMouseX = (float) ui.mx;
-                    previewMouseY = (float) ui.my;
-                }
-                InventoryScreen.renderEntityInInventoryFollowsMouse(
-                        ui.g, 150, 52, 258, 244, 92, 0.0f, previewMouseX, previewMouseY, player);
-            } catch (RuntimeException renderFailure) {
-                // Keep the title screen usable if a platform renderer cannot submit GUI entities.
-                ui.textCentered("SKIN PREVIEW", 204, 142, Draw.argb(0xC5B8E4, 0.76f));
-            }
-            ui.textCentered(player.getName().getString(), 204, 226, Ui.TEXT);
-        } else {
-            Logo.draw(ui.g, 204, 128, 72, false);
-            ui.textCentered("PLAYER PREVIEW", 204, 226, Ui.TEXT);
-            ui.textCentered("3D MODEL LOADS WHEN PLAYER IS AVAILABLE", 204, 238,
-                    Draw.argb(0xA99BC7, 0.54f));
-        }
+        // Left: a clean, compact full-body skin preview with no card, frame, or labels.
+        // GuiGraphics submits the native 3D player-skin model, so it also works on the
+        // title screen where Minecraft has no active ClientPlayerEntity yet.
+        renderProfilePreview(mc);
 
-        Draw.roundGradient(ui.g, 270, 62, 1, 180, 1,
-                Draw.argb(0xFFFFFF, 0.20f), Draw.argb(ui.theme.accent(), 0.08f));
-        ui.text("NEBULA CLIENT", 290, 76, Draw.argb(ui.theme.accent2(), 0.98f));
-        ui.text("v" + Pages.version(), 290, 98, Draw.argb(0xC5B8E4, 0.88f));
-        ui.text("FABRIC  ·  1.21.11", 290, 126, Draw.argb(0xD8D0EA, 0.82f));
-        ui.text("Nebula experience", 290, 154, Draw.argb(0xA99BC7, 0.72f));
-        ui.text("Visual  •  Combat  •  Utility", 290, 170, Draw.argb(0xA99BC7, 0.62f));
-        Draw.roundGradient(ui.g, 290, 202, 142, 1, 1,
-                Draw.argb(0xFFFFFF, 0.18f), Draw.argb(ui.theme.accent(), 0.10f));
-        ui.text("F12  ·  CLIENT MENU", 290, 218, Draw.argb(0xA99BC7, 0.68f));
+        // Center: restrained client identity only. Keep the rest of this area open.
+        ui.text("NEBULA CLIENT", 218, 48, Draw.argb(ui.theme.accent2(), 0.92f));
+        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 66,
+                Draw.argb(0xC5B8E4, 0.66f));
 
-        // Narrow right rail; its footprint is deliberately reduced so it cannot dominate
-        // or overlap the player and information card.
+        // The only framed area on this screen is the right navigation panel.
         ui.panel(476, 12, 132, 296, 18);
         ui.text("NEBULA", 490, 22, Draw.argb(0xE8DFFF, 0.98f));
         ui.text("QUICK MENU", 490, 36, Draw.argb(ui.theme.accent2(), 0.82f));
@@ -173,6 +138,38 @@ public final class NebulaTitleScreen extends Screen {
             }
         }
         ui.textCentered("NEBULA", 542, 296, Draw.argb(0xA99BC7, 0.58f));
+    }
+
+    private void renderProfilePreview(Minecraft mc) {
+        try {
+            var profile = mc.getGameProfile();
+            UUID profileId = profile.getId();
+            if (!profileId.equals(previewProfileId)) {
+                previewProfileId = profileId;
+                previewSkin = DefaultPlayerSkin.get(profile);
+                previewSkinRequested = false;
+                previewModel = null;
+            }
+
+            if (!previewSkinRequested) {
+                previewSkinRequested = true;
+                mc.getSkinManager().getOrLoad(profile).thenAccept(result ->
+                        mc.execute(() -> result.ifPresent(skin -> previewSkin = skin)));
+            }
+
+            PlayerSkin skin = previewSkin != null ? previewSkin : DefaultPlayerSkin.get(profile);
+            if (previewModel == null) {
+                previewModel = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+            }
+
+            // Slow idle yaw; the preview is deliberately smaller and left-aligned.
+            float yaw = (float) Math.sin(ui.now * 0.00045) * 0.28f;
+            ui.g.submitSkinRenderState(previewModel, skin.body().texturePath(),
+                    76.0f, 0.08f, yaw, 0.0f, 20, 36, 158, 292);
+        } catch (Throwable previewFailure) {
+            // Keep the menu functional if a graphics backend cannot submit the 3D skin.
+            NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
+        }
     }
 
     private static String mcVersion() {
