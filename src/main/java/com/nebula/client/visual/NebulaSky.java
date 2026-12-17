@@ -6,7 +6,7 @@ import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 
@@ -70,7 +70,7 @@ public final class NebulaSky {
         pose.mulPose(Axis.YP.rotationDegrees(yawDeg));
         pose.mulPose(Axis.XP.rotationDegrees(pitchDeg));
         Matrix4f m = pose.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.celestial(tex)); // [VERSI]
+        VertexConsumer vc = buffers.getBuffer(RenderTypes.entityTranslucent(tex)); // [VERSI]
 
         for (int i = 0; i < LAT; i++) {
             float lat0 = (float) (Math.PI * ((float) i / LAT - 0.5));
