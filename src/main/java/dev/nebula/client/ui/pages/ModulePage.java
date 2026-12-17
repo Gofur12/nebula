@@ -50,7 +50,8 @@ public final class ModulePage {
             e("Ping Display", "Network latency"),
             e("Coordinates HUD", "World position"),
             e("Direction HUD", "Cardinal direction"),
-            e("Dynamic Music HUD", "Animated music island with cover art, title, artist and playback time")
+            e("Dynamic Music HUD", "Animated music island with cover art, title, artist and playback time"),
+            e("Animated Panorama", "60-frame Nebula title background with smooth cross-fade and slow camera pan")
         ),
         Page.CUSTOM_SKY, List.of(e("Custom Sky", "Layered procedural sky and time-based color controls")),
         Page.COMBAT, List.of(
@@ -544,6 +545,15 @@ public final class ModulePage {
 
         if (page == Page.RENDERER) {
             cy = renderEspLegend(ui, px, cy, pw);
+            cy += 5;
+            cy = ui.section("Animated Panorama", px, cy, pw);
+            cy = crosshairSlider(ui, "panorama:fps", "Animation FPS", px, cy, pw,
+                    cfg.animatedPanoramaFps, 1, 12, " fps", v -> cfg.animatedPanoramaFps = v);
+            cy = crosshairSlider(ui, "panorama:pan", "Pan Speed", px, cy, pw,
+                    cfg.animatedPanoramaPanSpeed, 0, 20, "°/s", v -> cfg.animatedPanoramaPanSpeed = v);
+            cy = crosshairSlider(ui, "panorama:zoom", "Zoom", px, cy, pw,
+                    cfg.animatedPanoramaZoom, 80, 160, "%", v -> cfg.animatedPanoramaZoom = v);
+            cy = ui.paragraph("Uses 60 bundled 800×400 frames. The title screen falls back to the Nebula backdrop if a frame cannot be loaded.", px + 2, cy, pw - 4, Ui.DIM);
             cy += 5;
             cy = ui.section("Crosshair settings", px, cy, pw);
             cy = crosshairSlider(ui, "render:crosshair-size", "Crosshair Size", px, cy, pw,
