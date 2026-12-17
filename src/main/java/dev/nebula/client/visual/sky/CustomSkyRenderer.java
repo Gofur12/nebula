@@ -206,7 +206,7 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
             }
-            return config.customSky3dHideVanilla;
+            // The custom layers replace vanilla sky even when the optional hide-vanilla toggle is off.\n            // Otherwise the caller has already suppressed the sky disc and leaves a black background.\n            return true;
         } catch (Throwable throwable) {
             if (!warnedRenderFailure) {
                 warnedRenderFailure = true;
