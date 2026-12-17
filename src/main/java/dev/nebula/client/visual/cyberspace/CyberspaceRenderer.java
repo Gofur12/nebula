@@ -34,6 +34,9 @@ public final class CyberspaceRenderer {
     private static final double[] PULSE_HEAD = new double[2];
     // Reused per-frame height samples: both circuit passes share the same local terrain scan.
     private static final int[][] SURFACE_HEIGHT_CACHE = new int[21][21];
+    private static int surfaceCacheBaseX = Integer.MIN_VALUE;
+    private static int surfaceCacheBaseZ = Integer.MIN_VALUE;
+    private static long surfaceCacheSampleNanos;
 
     private CyberspaceRenderer() {}
 
@@ -106,7 +109,6 @@ public final class CyberspaceRenderer {
 
         // Flat, player-anchored cyber floor: the reference is a clean PCB plane,
         // not a wireframe draped over every leaf, stair and terrain height change.
-        int terrainStride = 1;
         double floorY = groundY;
         int floorAlpha = (int) (alpha * 0.42);
         int floorColor = argb(floorAlpha, 155, 125, 255);
@@ -201,6 +203,14 @@ public final class CyberspaceRenderer {
      * heightmap so tree canopies do not become a second circuit floor.
      */
     private static void sampleSurfaceHeights(Minecraft mc, int baseX, int baseZ) {
+        long now = System.nanoTime();
+        // Heightmap queries are relatively expensive on mobile. Keep the 21x21
+        // neighborhood for a short interval and refresh immediately after moving
+        // into another block so the circuits still follow changing terrain.
+        if (baseX == surfaceCacheBaseX && baseZ == surfaceCacheBaseZ
+                && now - surfaceCacheSampleNanos < 250_000_000L) {
+            return;
+        }
         for (int dx = -10; dx <= 10; dx++) {
             for (int dz = -10; dz <= 10; dz++) {
                 SURFACE_HEIGHT_CACHE[dx + 10][dz + 10] =
@@ -208,6 +218,9 @@ public final class CyberspaceRenderer {
                                 baseX + dx, baseZ + dz);
             }
         }
+        surfaceCacheBaseX = baseX;
+        surfaceCacheBaseZ = baseZ;
+        surfaceCacheSampleNanos = now;
     }
 
     private static int cachedSurfaceHeight(int baseX, int baseZ, int x, int z) {
