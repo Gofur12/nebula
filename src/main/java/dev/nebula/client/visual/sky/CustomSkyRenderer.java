@@ -206,7 +206,9 @@ public final class CustomSkyRenderer {
                     pass.drawIndexed(0, 0, indexCount, 1);
                 }
             }
-            // The custom layers replace vanilla sky even when the optional hide-vanilla toggle is off.\n            // Otherwise the caller has already suppressed the sky disc and leaves a black background.\n            return true;
+            // The custom layers replace vanilla sky while 3D mode is enabled.
+            // Return true only after all layers have been submitted successfully.
+            return true;
         } catch (Throwable throwable) {
             if (!warnedRenderFailure) {
                 warnedRenderFailure = true;
