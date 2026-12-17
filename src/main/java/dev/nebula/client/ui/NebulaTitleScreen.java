@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -150,7 +150,7 @@ public final class NebulaTitleScreen extends Screen {
     private void renderProfilePreview(Minecraft mc) {
         try {
             var profile = mc.getGameProfile();
-            UUID profileId = profile.getId();
+            UUID profileId = profile.id();
             if (!profileId.equals(previewProfileId)) {
                 previewProfileId = profileId;
                 previewSkin = DefaultPlayerSkin.get(profile);
@@ -160,7 +160,7 @@ public final class NebulaTitleScreen extends Screen {
 
             if (!previewSkinRequested) {
                 previewSkinRequested = true;
-                mc.getSkinManager().getOrLoad(profile).thenAccept(result ->
+                mc.getSkinManager().get(profile).thenAccept(result ->
                         mc.execute(() -> result.ifPresent(skin -> previewSkin = skin)));
             }
 
