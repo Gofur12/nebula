@@ -263,23 +263,35 @@ public final class Draw {
 
     /** Deterministic drifting star field. */
     public static void stars(GuiGraphics g, int x, int y, int w, int h, long timeMs, int count, int rgb) {
-        if (quality == 0) return;
+        starsLayer(g, x, y, w, h, timeMs, count, rgb, 1.0f, 0L);
+    }
+
+    /**
+     * A depth layer for the menu's parallax star field. Each layer uses a stable seed,
+     * independent drift speed and phase so the scene reads as layered space without
+     * allocating particles or doing world/render-thread work each frame.
+     */
+    public static void starsLayer(GuiGraphics g, int x, int y, int w, int h,
+                                  long timeMs, int count, int rgb, float depth, long seedOffset) {
+        if (quality == 0 || w <= 0 || h <= 0) return;
         if (quality == 1) count = count * 2 / 5;
-        long seed = 1234567L;
+        if (quality == 2) count = Math.min(count, 120);
+        long seed = 1234567L + seedOffset * 0x9E3779B97F4A7C15L;
         for (int i = 0; i < count; i++) {
             seed = seed * 6364136223846793005L + 1442695040888963407L;
             float fx = ((seed >>> 33) & 0xFFFF) / 65535f;
             seed = seed * 6364136223846793005L + 1442695040888963407L;
             float fy = ((seed >>> 33) & 0xFFFF) / 65535f;
-            float speed = 0.4f + (i % 5) * 0.25f;
+            float speed = (0.4f + (i % 5) * 0.25f) * depth;
             float drift = (timeMs / 1000f * speed * 0.6f) % h;
             int px = x + (int) (fx * w);
             int py = y + (int) ((fy * h + drift) % h);
-            float tw = 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.sin(timeMs / 600.0 + i * 1.7));
-            rect(g, px, py, 1, 1, argb(rgb, 0.7f * tw));
-            if (quality == 2 && i % 9 == 0) {
-                rect(g, px - 1, py, 3, 1, argb(rgb, 0.18f * tw));
-                rect(g, px, py - 1, 1, 3, argb(rgb, 0.18f * tw));
+            float tw = 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.sin(timeMs / (600.0 / Math.max(0.25f, depth)) + i * 1.7));
+            int alpha = depth < 0.7f ? 0.34f : depth > 1.25f ? 0.82f : 0.58f;
+            rect(g, px, py, 1, 1, argb(rgb, alpha * tw));
+            if (quality == 2 && depth > 1.2f && i % 13 == 0) {
+                rect(g, px - 1, py, 3, 1, argb(rgb, 0.16f * tw));
+                rect(g, px, py - 1, 1, 3, argb(rgb, 0.16f * tw));
             }
         }
     }
