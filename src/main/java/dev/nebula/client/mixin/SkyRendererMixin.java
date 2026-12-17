@@ -29,7 +29,8 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceMoon(MoonPhase moonPhase, float alpha, PoseStack poseStack, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (cfg.customSkyEnabled && (!cfg.customSky3dLayersEnabled || cfg.customSky3dHideVanilla)) {
+        if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
+                || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderAndromeda(poseStack, alpha);
             ci.cancel();
         }
