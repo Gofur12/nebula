@@ -91,31 +91,36 @@ public abstract class LivingEntityRendererMixin {
         float phase = (System.nanoTime() / 1_000_000_000.0F)
                 * (cfg.cyberspaceAnimationSpeed / 100.0F);
         float scan = 0.5F + 0.5F * (float) Math.sin(phase * 2.4F);
-        int alpha = Math.max(70, Math.min(210, (int) (125 + scan * 65)));
-        int primary = (alpha << 24) | 0x00B69CFF;
-        int accent = (Math.min(245, alpha + 45) << 24) | 0x00F0E9FF;
+        int alpha = Math.max(82, Math.min(220, (int) (132 + scan * 70)));
+        // Nebula's hologram palette is violet/lavender, not the old cyan debug tint.
+        int primary = (alpha << 24) | 0x00A66BFF;
+        int accent = (Math.min(250, alpha + 35) << 24) | 0x00E8D9FF;
+        int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
+        int headBands = density >= 75 ? 34 : density >= 45 ? 24 : 14;
+        int bodyBands = density >= 75 ? 42 : density >= 45 ? 30 : 18;
+        int limbBands = density >= 75 ? 38 : density >= 45 ? 26 : 16;
 
         // Submit each panel using the live model-part transform so limbs follow animation.
         // ModelPart pivots are already transformed in world units here. Match vanilla cuboid
         // dimensions after its 1/16 vertex conversion; never use raw pixel coordinates.
         nebula$submitPart(collector, poseStack, playerModel.head, -0.50F, 0.0F, 0.25F, 0.25F,
-                phase, primary, accent, 34);
+                phase, primary, accent, headBands);
         nebula$submitPart(collector, poseStack, playerModel.body, 0.0F, 0.75F, 0.25F, 0.125F,
-                phase + 0.5F, primary, accent, 42);
+                phase + 0.5F, primary, accent, bodyBands);
         nebula$submitPart(collector, poseStack, playerModel.rightArm, -0.125F, 0.625F, 0.125F, 0.125F,
-                phase + 1.0F, primary, accent, 34);
+                phase + 1.0F, primary, accent, limbBands);
         nebula$submitPart(collector, poseStack, playerModel.leftArm, -0.125F, 0.625F, 0.125F, 0.125F,
-                phase + 1.5F, primary, accent, 34);
+                phase + 1.5F, primary, accent, limbBands);
         nebula$submitPart(collector, poseStack, playerModel.rightLeg, 0.0F, 0.75F, 0.125F, 0.125F,
-                phase + 2.0F, primary, accent, 38);
+                phase + 2.0F, primary, accent, limbBands);
         nebula$submitPart(collector, poseStack, playerModel.leftLeg, 0.0F, 0.75F, 0.125F, 0.125F,
-                phase + 2.5F, primary, accent, 38);
+                phase + 2.5F, primary, accent, limbBands);
 
         // Global scan beam sweeps through the avatar projection.
         collector.submitCustomGeometry(poseStack, RenderTypes.LINES, (pose, out) -> {
             float scannerY = 0.05F + (float) ((phase * 0.72F) % 1.0F) * 1.65F;
-            int beam = (245 << 24) | 0x00F3EAFF;
-            int beamAura = (105 << 24) | 0x00A879FF;
+            int beam = (245 << 24) | 0x00F1E7FF;
+            int beamAura = (115 << 24) | 0x008D55FF;
             // A full-width sweep crosses the avatar from feet to head.
             nebula$line(pose, out, -0.34F, scannerY, -0.27F, 0.34F, scannerY, -0.27F, beam);
             nebula$line(pose, out, -0.34F, scannerY, 0.27F, 0.34F, scannerY, 0.27F, beam);
@@ -158,8 +163,8 @@ public abstract class LivingEntityRendererMixin {
 
             // Thin vertical data filaments add holographic volume between scan bands.
             // Their short bright segments travel independently on each animated body part.
-            int filament = (92 << 24) | 0x007B9FFF;
-            int stream = (205 << 24) | 0x00E8F7FF;
+            int filament = (105 << 24) | 0x007D4DFF;
+            int stream = (215 << 24) | 0x00EADFFF;
             float travel = (float) ((phase * 0.19F) % 1.0F);
             for (int column = 0; column < 3; column++) {
                 float x = (column - 1) * halfWidth * 0.58F;
@@ -177,7 +182,7 @@ public abstract class LivingEntityRendererMixin {
                         x, streamTop, halfDepth + 0.018F, stream);
             }
 
-            int rail = (150 << 24) | 0x009477FF;
+            int rail = (165 << 24) | 0x00985EFF;
             for (float x : new float[]{-halfWidth, halfWidth}) {
                 for (float z : new float[]{-halfDepth, halfDepth}) {
                     nebula$line(pose, out, x, bottom, z, x, top, z, rail);
@@ -186,7 +191,7 @@ public abstract class LivingEntityRendererMixin {
 
             // Short luminous corner ticks make the hologram silhouette readable at distance.
             float tick = Math.min(1.15F, halfWidth * 0.55F);
-            int corner = (185 << 24) | 0x00E8DDFF;
+            int corner = (205 << 24) | 0x00F0E8FF;
             for (float y : new float[]{bottom, top}) {
                 nebula$line(pose, out, -halfWidth, y, -halfDepth, -halfWidth + tick, y, -halfDepth, corner);
                 nebula$line(pose, out, halfWidth, y, -halfDepth, halfWidth - tick, y, -halfDepth, corner);
