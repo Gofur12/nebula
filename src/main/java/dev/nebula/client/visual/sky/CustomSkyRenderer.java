@@ -199,7 +199,8 @@ public final class CustomSkyRenderer {
                 nebulaPreset = cloudPreset;
             }
 
-            float brightness = secretPreset ? 1.0F : config.customSkyBrightness / 100.0F\n                    * (config.customSky3dLayersEnabled ? config.customSky3dBrightness / 100.0F : 1.0F);
+            float brightness = secretPreset ? 1.0F : config.customSkyBrightness / 100.0F
+                    * (config.customSky3dLayersEnabled ? config.customSky3dBrightness / 100.0F : 1.0F);
             float opacity = secretPreset ? 1.0F : config.customSkyOpacity / 100.0F;
             float nightFactor = getNightFactor(minecraft);
             float rotationDegrees = secretPreset ? 0.0F : config.customSkyRotation
