@@ -183,7 +183,9 @@ public final class CustomSkyRenderer {
             int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
             var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
             int renderedLayers = 0;
+            String[] layerKeys = {"sky3d_cloud", "sky3d_gas", "sky3d_core", "sky3d_stars_a", "sky3d_stars_b"};
             for (int i = 0; i < layers.length; i++) {
+                if (!config.moduleStates.getOrDefault(layerKeys[i], true)) continue;
                 var texture = minecraft.getTextureManager().getTexture(layers[i]);
                 if (texture == null || texture.getTextureView() == null) continue;
                 modelView.pushMatrix();
