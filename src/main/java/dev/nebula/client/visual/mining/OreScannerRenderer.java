@@ -55,7 +55,7 @@ import org.lwjgl.system.MemoryUtil;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
 
-/** Low-cost, target-only ore scanner. Its dedicated pipeline ignores depth, not block state. */
+/** Cached ore/container ESP and active-target renderer. The overlay ignores depth, not block state. */
 public final class OreScannerRenderer {
     private static final RenderPipeline THROUGH_WALL_LINES = RenderPipelines.register(
             RenderPipeline.builder(RenderPipelinesAccessor.nebula$getLinesSnippet())
@@ -178,11 +178,14 @@ public final class OreScannerRenderer {
 
         // Render atlas-textured block models first so the colored ESP/Xray edge accents
         // remain visible on top. ESP Base is intentionally excluded from this pass.
-        if (chestEsp || xray) {
+        if (chestEsp || xray || target != null) {
             try {
-                renderCachedBlockModelsThroughWalls(mc, context, target);
+                if (chestEsp || xray) renderCachedBlockModelsThroughWalls(mc, context, target);
+                // The active mining target is rendered separately because it may not
+                // be part of the ESP/Xray cache. Only replay it when terrain occludes it.
+                if (target != null) renderTargetOreThroughWalls(mc, context, target);
             } catch (Throwable error) {
-                NebulaClient.LOGGER.warn("Textured ESP block render failed", error);
+                NebulaClient.LOGGER.warn("Textured ESP/target block render failed", error);
             }
         }
         if (mesh == null) return;
