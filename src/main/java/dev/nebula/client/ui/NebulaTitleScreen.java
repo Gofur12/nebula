@@ -94,7 +94,7 @@ public final class NebulaTitleScreen extends Screen {
         var player = Minecraft.getInstance().player;
         if (player != null) {
             var skin = player.getSkin();
-            var texture = skin.texture();
+            var texture = skin.body().texturePath();
             Draw.glow(ui.g, 58, 62, 72, 72, 18, ui.theme.accent(), 0.30f);
             Draw.round(ui.g, 58, 62, 72, 72, 16, Draw.argb(ui.theme.bgBottom(), 0.78f));
             ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
