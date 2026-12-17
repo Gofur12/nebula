@@ -90,6 +90,7 @@ public final class CustomSkyRenderer {
             .build());
 
     private static GpuBuffer sphereBuffer;
+    private static GpuBuffer secretSphereBuffer;
     private static GpuBuffer animeSkyGradientBuffer;
     private static GpuBuffer customSkyGradientBuffer;
     private static int customSkyGradientKey;
@@ -154,13 +155,19 @@ public final class CustomSkyRenderer {
                 ? CustomSkyTextureCache.getOrLoad(minecraft) : null;
 
         try {
-            if (texture != null && sphereBuffer == null) sphereBuffer = createSphere();
             String requestedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
             boolean secretPreset = "nebula_secret".equals(requestedPreset) && PremiumLicense.isActive();
             String selectedPreset = secretPreset ? "custom"
                     : "nebula_secret".equals(requestedPreset) ? "cosmic_sunset" : requestedPreset;
             if ("custom".equals(selectedPreset) && !PremiumLicense.isActive()) selectedPreset = "cosmic_sunset";
+            if (texture != null) {
+                if (secretPreset) {
+                    if (secretSphereBuffer == null) secretSphereBuffer = createSphere(0.75F);
+                } else if (sphereBuffer == null) {
+                    sphereBuffer = createSphere(1.0F);
+                }
+            }
             if ("anime_cumulus".equals(selectedPreset) && animeSkyGradientBuffer == null) {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
             }
@@ -265,7 +272,7 @@ public final class CustomSkyRenderer {
                         RenderSystem.bindDefaultUniforms(pass);
                         pass.setUniform("DynamicTransforms", transforms);
                         pass.bindTexture("Sampler0", texture.getTextureView(), texture.getSampler());
-                        pass.setVertexBuffer(0, sphereBuffer);
+                        pass.setVertexBuffer(0, secretPreset ? secretSphereBuffer : sphereBuffer);
                         var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
                         int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
                         pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
@@ -653,7 +660,7 @@ public final class CustomSkyRenderer {
                 Math.round(blue * 255.0F), 255);
     }
 
-    private static GpuBuffer createSphere() {
+    private static GpuBuffer createSphere(float verticalContentHeight) {
         int vertexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_TEX.getVertexSize();
 
@@ -675,10 +682,15 @@ public final class CustomSkyRenderer {
 
                     // NativeImage UV origin is top-left. Flip latitude so the PNG top edge
                     // stays at the sky zenith instead of being mapped to the south pole.
-                    addTextureVertex(builder, lat0, lon0, u0, 1.0F - v0);
-                    addTextureVertex(builder, lat1, lon0, u0, 1.0F - v1);
-                    addTextureVertex(builder, lat1, lon1, u1, 1.0F - v1);
-                    addTextureVertex(builder, lat0, lon1, u1, 1.0F - v0);
+                    // Secret artwork is 8:3 rather than the 2:1 ratio expected by
+                    // an equirectangular sphere. Letterbox it vertically by extending
+                    // the polar edge pixels instead of stretching the whole image.
+                    float topV0 = panoramaLetterboxV(1.0F - v0, verticalContentHeight);
+                    float topV1 = panoramaLetterboxV(1.0F - v1, verticalContentHeight);
+                    addTextureVertex(builder, lat0, lon0, u0, topV0);
+                    addTextureVertex(builder, lat1, lon0, u0, topV1);
+                    addTextureVertex(builder, lat1, lon1, u1, topV1);
+                    addTextureVertex(builder, lat0, lon1, u1, topV0);
                 }
             }
 
@@ -1518,6 +1530,12 @@ public final class CustomSkyRenderer {
         builder.addVertex(x, y, z).setColor(red, green, blue, alpha);
     }
 
+    private static float panoramaLetterboxV(float v, float contentHeight) {
+        if (contentHeight >= 0.999F) return v;
+        float padding = (1.0F - contentHeight) * 0.5F;
+        return Math.max(0.0F, Math.min(1.0F, (v - padding) / contentHeight));
+    }
+
     private static void addTextureVertex(BufferBuilder builder, double latitude, double longitude,
                                          float u, float v) {
         float cosLatitude = (float) Math.cos(latitude);
@@ -1532,6 +1550,10 @@ public final class CustomSkyRenderer {
         if (sphereBuffer != null) {
             sphereBuffer.close();
             sphereBuffer = null;
+        }
+        if (secretSphereBuffer != null) {
+            secretSphereBuffer.close();
+            secretSphereBuffer = null;
         }
         if (animeSkyGradientBuffer != null) {
             animeSkyGradientBuffer.close();
