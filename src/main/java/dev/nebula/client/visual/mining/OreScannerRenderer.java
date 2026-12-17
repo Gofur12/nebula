@@ -80,6 +80,7 @@ public final class OreScannerRenderer {
     private static boolean cachedXray;
     private static boolean cachedBaseEsp;
     private static int cachedRenderDistance = -1;
+    private static BlockPos cachedScanOrigin;
 
     private OreScannerRenderer() {}
 
@@ -93,6 +94,7 @@ public final class OreScannerRenderer {
         cachedXray = false;
         cachedBaseEsp = false;
         cachedRenderDistance = -1;
+        cachedScanOrigin = null;
         BLOCK_ALLOCATOR.close();
         if (vertexBuffer != null) {
             vertexBuffer.close();
@@ -199,11 +201,16 @@ public final class OreScannerRenderer {
         // turning Chest ESP off and Xray on within the 15-tick scan window can leave
         // chest positions in the ore marker list (or vice versa).
         int renderChunks = Math.max(2, mc.options.renderDistance().get());
+        BlockPos origin = mc.player.blockPosition();
+        // Re-anchor the scan as soon as the player travels a meaningful distance.
+        // The old time-only cache could leave markers behind the player for up to 15 ticks.
+        boolean playerMoved = cachedScanOrigin == null || cachedScanOrigin.distSqr(origin) >= 64.0;
         boolean featureSetChanged = cachedChestEsp != chestEsp
                 || cachedXray != xray || cachedBaseEsp != baseEsp
                 || cachedRenderDistance != renderChunks;
-        if (!featureSetChanged && cachedLevel == mc.level && now - lastEspScan < 15) return;
+        if (!featureSetChanged && !playerMoved && cachedLevel == mc.level && now - lastEspScan < 15) return;
         cachedLevel = mc.level;
+        cachedScanOrigin = origin.immutable();
         lastEspScan = now;
         cachedChestEsp = chestEsp;
         cachedXray = xray;
@@ -213,7 +220,6 @@ public final class OreScannerRenderer {
         cachedBaseCandidates.clear();
         List<BlockPos> espFound = new ArrayList<>();
         List<BlockPos> baseUtilities = new ArrayList<>();
-        BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         // Match the player's configured render distance instead of the old fixed
         // 12-block radius. Minecraft reports render distance in chunks; convert it
