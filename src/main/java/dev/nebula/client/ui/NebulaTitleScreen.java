@@ -98,10 +98,18 @@ public final class NebulaTitleScreen extends Screen {
         Logo.draw(ui.g, 88, 22, 32, true);
         renderProfilePreview(mc);
 
-        // Center: compact client identity only; keep the rest of the space open.
-        ui.text("NEBULA CLIENT", 218, 48, Draw.argb(ui.theme.accent2(), 0.92f));
-        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 66,
-                Draw.argb(0xC5B8E4, 0.66f));
+        // Center-top: tiny, centered client identity with no background or container.
+        ui.g.pose().pushMatrix();
+        ui.g.pose().translate(310, 13);
+        ui.g.pose().scale(0.72f, 0.72f);
+        ui.textCentered("NEBULA CLIENT", 0, 0, Draw.argb(ui.theme.accent2(), 0.82f));
+        ui.g.pose().popMatrix();
+        ui.g.pose().pushMatrix();
+        ui.g.pose().translate(310, 25);
+        ui.g.pose().scale(0.62f, 0.62f);
+        ui.textCentered("v" + Pages.version() + " · FABRIC 1.21.11", 0, 0,
+                Draw.argb(0xC5B8E4, 0.54f));
+        ui.g.pose().popMatrix();
 
         // The only framed area on this screen is the right navigation panel.
         ui.panel(476, 12, 132, 296, 18);
