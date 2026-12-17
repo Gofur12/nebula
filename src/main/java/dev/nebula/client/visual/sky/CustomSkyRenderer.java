@@ -199,12 +199,12 @@ public final class CustomSkyRenderer {
                 nebulaPreset = cloudPreset;
             }
 
-            float brightness = secretPreset ? 1.0F : config.customSkyBrightness / 100.0F;
+            float brightness = secretPreset ? 1.0F : config.customSkyBrightness / 100.0F\n                    * (config.customSky3dLayersEnabled ? config.customSky3dBrightness / 100.0F : 1.0F);
             float opacity = secretPreset ? 1.0F : config.customSkyOpacity / 100.0F;
             float nightFactor = getNightFactor(minecraft);
             float rotationDegrees = secretPreset ? 0.0F : config.customSkyRotation
                     + (System.currentTimeMillis() % 3_600_000L)
-                    * config.customSkySpeed * 0.00004F;
+                    * config.customSkySpeed * (config.customSky3dLayersEnabled ? config.customSky3dSpeed / 100.0F : 1.0F) * 0.00004F;
             float radius = BASE_RADIUS * config.customSkyScale / 100.0F;
 
             // Presets tint the panorama itself instead of only changing a UI label.
