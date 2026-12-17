@@ -16,7 +16,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyRendererMixin {
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceSun(float alpha, PoseStack poseStack, CallbackInfo ci) {
-        if (NebulaConfig.get().customSkyEnabled) {
+        if (NebulaConfig.get().customSkyEnabled
+                && (!NebulaConfig.get().customSky3dLayersEnabled || NebulaConfig.get().customSky3dHideVanilla)) {
             CelestialReplacements.renderBlackHole(poseStack, alpha);
             ci.cancel();
         }
@@ -24,7 +25,8 @@ public abstract class SkyRendererMixin {
 
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceMoon(MoonPhase moonPhase, float alpha, PoseStack poseStack, CallbackInfo ci) {
-        if (NebulaConfig.get().customSkyEnabled) {
+        if (NebulaConfig.get().customSkyEnabled
+                && (!NebulaConfig.get().customSky3dLayersEnabled || NebulaConfig.get().customSky3dHideVanilla)) {
             CelestialReplacements.renderAndromeda(poseStack, alpha);
             ci.cancel();
         }
