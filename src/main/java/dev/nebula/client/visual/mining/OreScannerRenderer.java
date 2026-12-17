@@ -43,6 +43,8 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import net.minecraft.world.level.Level;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Comparator;
+import java.util.PriorityQueue;
 import net.minecraft.world.level.block.state.BlockState;
 import com.mojang.blaze3d.textures.FilterMode;
 import org.joml.Matrix4f;
@@ -217,8 +219,11 @@ public final class OreScannerRenderer {
         cachedRenderDistance = renderChunks;
         cachedEspBlocks.clear();
         cachedBaseCandidates.clear();
-        List<BlockPos> espFound = new ArrayList<>();
-        List<BlockPos> baseUtilities = new ArrayList<>();
+        // Bound retained candidates while scanning dense ore fields.
+        PriorityQueue<BlockPos> espFound = new PriorityQueue<>(
+                Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)).reversed());
+        PriorityQueue<BlockPos> baseUtilities = new PriorityQueue<>(
+                Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)).reversed());
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         // Match the player's configured render distance instead of the old fixed
         // 12-block radius. Minecraft reports render distance in chunks; convert it
@@ -239,23 +244,20 @@ public final class OreScannerRenderer {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
                     BlockState state = mc.level.getBlockState(cursor);
                     if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
-                        espFound.add(cursor.immutable());
+                        addNearest(espFound, cursor.immutable(), 256, origin);
                     }
-                    if (baseEsp && isBaseUtility(state)) baseUtilities.add(cursor.immutable());
+                    if (baseEsp && isBaseUtility(state)) addNearest(baseUtilities, cursor.immutable(), 320, origin);
                 }
             }
         }
 
-        // Keep the nearest results, rather than whichever blocks happen to be
-        // encountered first by the negative-X/negative-Z scan order.
-        espFound.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)));
-        for (int i = 0; i < Math.min(256, espFound.size()); i++) {
-            cachedEspBlocks.add(espFound.get(i));
-        }
-        baseUtilities.sort(java.util.Comparator.comparingDouble((BlockPos pos) -> pos.distSqr(origin)));
-        if (baseUtilities.size() > 320) {
-            baseUtilities = new ArrayList<>(baseUtilities.subList(0, 320));
-        }
+        // Sort only the bounded nearest-candidate sets for deterministic rendering.
+        List<BlockPos> nearestEsp = new ArrayList<>(espFound);
+        nearestEsp.sort(Comparator.comparingDouble(pos -> pos.distSqr(origin)));
+        cachedEspBlocks.addAll(nearestEsp);
+        List<BlockPos> nearestBaseUtilities = new ArrayList<>(baseUtilities);
+        nearestBaseUtilities.sort(Comparator.comparingDouble(pos -> pos.distSqr(origin)));
+        baseUtilities = nearestBaseUtilities;
 
         if (baseEsp) {
             // Collapse a group of nearby utility blocks into one estimated base marker.
@@ -298,6 +300,15 @@ public final class OreScannerRenderer {
                 }
                 if (cachedBaseCandidates.size() >= 24) break;
             }
+        }
+    }
+
+    private static void addNearest(PriorityQueue<BlockPos> nearest, BlockPos candidate, int limit, BlockPos origin) {
+        if (nearest.size() < limit) { nearest.add(candidate); return; }
+        BlockPos farthest = nearest.peek();
+        if (farthest != null && candidate.distSqr(origin) < farthest.distSqr(origin)) {
+            nearest.poll();
+            nearest.add(candidate);
         }
     }
 
