@@ -134,6 +134,21 @@ public final class NebulaTitleScreen extends Screen {
                 Draw.argb(0xC5B8E4, 0.54f));
         ui.g.pose().popMatrix();
 
+        // Core Minecraft actions sit in the open center area, separate from Nebula shortcuts.
+        String[] coreMenu = { "Singleplayer", "Multiplayer", "Mods" };
+        for (int i = 0; i < coreMenu.length; i++) {
+            int y = 137 + i * 29;
+            boolean hovered = ui.hover(226, y, 168, 24);
+            float hv = ui.anim("center-menu:" + i, hovered ? 1f : 0f, 14f);
+            Draw.roundGradient(ui.g, 226, y, 168, 24, 8,
+                    Draw.argb(ui.theme.accent(), 0.18f + 0.16f * hv),
+                    Draw.argb(ui.theme.accent2(), 0.08f + 0.10f * hv));
+            Draw.outline(ui.g, 226, y, 168, 24, 8,
+                    Draw.argb(0xFFFFFF, 0.12f + 0.16f * hv));
+            ui.textCentered(coreMenu[i], 310, y + 7, Ui.TEXT);
+            if (ui.tap("center-menu:" + i, 226, y, 168, 24)) action(i);
+        }
+
         // Slightly narrower and shorter right navigation panel.
         ui.panel(484, 18, 124, 284, 16);
         ui.text("NEBULA", 495, 27, Draw.argb(0xE8DFFF, 0.98f));
@@ -142,8 +157,8 @@ public final class NebulaTitleScreen extends Screen {
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
 
         String[] menu = {
-                "Singleplayer", "Multiplayer", "Mods", "Game Options", "Quit Game",
-                "Nebula Client", "Visual", "Cosmetics", "Premium", "Nebula Settings"
+                "Game Options", "Quit Game", "Nebula Client", "Visual",
+                "Cosmetics", "Premium", "Nebula Settings"
         };
         for (int i = 0; i < menu.length; i++) {
             int y = 58 + i * 22;
@@ -157,12 +172,12 @@ public final class NebulaTitleScreen extends Screen {
             ui.text(menu[i], 500, y + 5, Ui.TEXT);
             ui.text("›", 588, y + 3, Draw.argb(ui.theme.accent2(), 0.95f));
             if (ui.tap("right-menu:" + i, 493, y, 106, 20)) {
-                if (i <= 4) action(i == 3 ? 3 : i);
+                if (i <= 1) action(i + 3);
                 else quickAction(switch (i) {
-                    case 5 -> 0;
-                    case 6 -> 1;
-                    case 7 -> 2;
-                    case 8 -> 3;
+                    case 2 -> 0;
+                    case 3 -> 1;
+                    case 4 -> 2;
+                    case 5 -> 3;
                     default -> 4;
                 });
             }
