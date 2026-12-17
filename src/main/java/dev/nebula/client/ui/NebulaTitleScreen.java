@@ -83,44 +83,56 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     private void content() {
-        // Three-column title composition: visible player skin, central game actions,
-        // and a dedicated Nebula quick menu. All surfaces use the shared glass theme.
-        ui.panel(12, 12, 164, 296, 18);
-        Draw.radial(ui.g, 94, 112, 92, ui.theme.accent(), 0.22f);
-        ui.textCentered("PLAYER", 94, 24, Draw.argb(0xE8DFFF, 0.78f));
+        // Compact three-column composition: small brand mark, central player/info card,
+        // and a narrow navigation rail. Keep the center visually open and readable.
+        ui.panel(12, 12, 104, 296, 18);
+        Logo.draw(ui.g, 64, 92, 54, true);
+        ui.textCentered("NEBULA", 64, 132, Draw.argb(0xE8DFFF, 0.88f));
+        Draw.roundGradient(ui.g, 30, 154, 68, 1, 1,
+                Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
+        ui.textCentered("v" + Pages.version(), 64, 168, Draw.argb(0xA99BC7, 0.76f));
+        ui.chip("FABRIC", 38, 198, true);
+        ui.textCentered("CLIENT", 64, 226, Draw.argb(ui.theme.accent2(), 0.78f));
 
-        // Show the active player's real skin face instead of replacing the character
-        // area with an oversized logo. The layered face keeps the skin recognizable.
+        // Main card: player skin preview on the left, Nebula identity and build details
+        // beside it. The current implementation uses the actual account skin face texture;
+        // the dedicated full-body 3D preview is a separate renderer task.
+        ui.panel(128, 12, 336, 296, 18);
+        ui.text("PLAYER", 146, 24, Draw.argb(0xE8DFFF, 0.78f));
         var player = Minecraft.getInstance().player;
         if (player != null) {
             var skin = player.getSkin();
             var texture = skin.body().texturePath();
-            Draw.glow(ui.g, 58, 62, 72, 72, 18, ui.theme.accent(), 0.30f);
-            Draw.round(ui.g, 58, 62, 72, 72, 16, Draw.argb(ui.theme.bgBottom(), 0.78f));
+            Draw.glow(ui.g, 148, 66, 104, 104, 18, ui.theme.accent(), 0.26f);
+            Draw.round(ui.g, 148, 66, 104, 104, 18, Draw.argb(ui.theme.bgBottom(), 0.78f));
             ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    62, 66, 8, 8, 64, 64, 8, 8, 64, 64);
+                    160, 78, 8, 8, 80, 80, 8, 8, 64, 64);
             ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    62, 66, 40, 8, 64, 64, 8, 8, 64, 64);
-            Draw.outline(ui.g, 58, 62, 72, 72, 16, Draw.argb(0xFFFFFF, 0.30f));
-            ui.textCentered(player.getName().getString(), 94, 148, Ui.TEXT);
+                    160, 78, 40, 8, 80, 80, 8, 8, 64, 64);
+            Draw.outline(ui.g, 148, 66, 104, 104, 18, Draw.argb(0xFFFFFF, 0.28f));
+            ui.textCentered(player.getName().getString(), 200, 184, Ui.TEXT);
         } else {
-            Logo.draw(ui.g, 94, 96, 78, false);
-            ui.textCentered("NEBULA", 94, 148, Ui.TEXT);
+            Logo.draw(ui.g, 200, 112, 92, false);
+            ui.textCentered("PLAYER SKIN", 200, 184, Ui.TEXT);
         }
 
-        Draw.roundGradient(ui.g, 40, 180, 108, 1, 1,
-                Draw.argb(0xFFFFFF, 0.25f), Draw.argb(ui.theme.accent(), 0.12f));
-        ui.textCentered("NEBULA CLIENT", 94, 194, Draw.argb(ui.theme.accent2(), 0.98f));
-        ui.textCentered("v" + Pages.version(), 94, 211, Draw.argb(0xA99BC7, 0.76f));
-        ui.chip("FABRIC", 68, 238, true);
-        ui.textCentered("F12  ·  CLIENT MENU", 94, 278, Draw.argb(0xA99BC7, 0.62f));
+        Draw.roundGradient(ui.g, 270, 62, 1, 180, 1,
+                Draw.argb(0xFFFFFF, 0.20f), Draw.argb(ui.theme.accent(), 0.08f));
+        ui.text("NEBULA CLIENT", 290, 76, Draw.argb(ui.theme.accent2(), 0.98f));
+        ui.text("v" + Pages.version(), 290, 98, Draw.argb(0xC5B8E4, 0.88f));
+        ui.text("FABRIC  ·  1.21.11", 290, 126, Draw.argb(0xD8D0EA, 0.82f));
+        ui.text("Nebula experience", 290, 154, Draw.argb(0xA99BC7, 0.72f));
+        ui.text("Visual  •  Combat  •  Utility", 290, 170, Draw.argb(0xA99BC7, 0.62f));
+        Draw.roundGradient(ui.g, 290, 202, 142, 1, 1,
+                Draw.argb(0xFFFFFF, 0.18f), Draw.argb(ui.theme.accent(), 0.10f));
+        ui.text("F12  ·  CLIENT MENU", 290, 218, Draw.argb(0xA99BC7, 0.68f));
 
-        // Keep the middle intentionally open so the world/backdrop breathes.
-        // All game and Nebula navigation lives together in the right-side panel.
-        ui.panel(458, 12, 150, 296, 18);
-        ui.text("NEBULA", 474, 22, Draw.argb(0xE8DFFF, 0.98f));
-        ui.text("QUICK MENU", 474, 36, Draw.argb(ui.theme.accent2(), 0.82f));
-        Draw.roundGradient(ui.g, 474, 50, 118, 1, 1,
+        // Narrow right rail; its footprint is deliberately reduced so it cannot dominate
+        // or overlap the player and information card.
+        ui.panel(476, 12, 132, 296, 18);
+        ui.text("NEBULA", 490, 22, Draw.argb(0xE8DFFF, 0.98f));
+        ui.text("QUICK MENU", 490, 36, Draw.argb(ui.theme.accent2(), 0.82f));
+        Draw.roundGradient(ui.g, 490, 50, 104, 1, 1,
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
 
         String[] menu = {
@@ -128,17 +140,17 @@ public final class NebulaTitleScreen extends Screen {
                 "Nebula Client", "Visual", "Cosmetics", "Premium", "Nebula Settings"
         };
         for (int i = 0; i < menu.length; i++) {
-            int y = 58 + i * 24;
-            boolean hovered = ui.hover(472, y, 122, 21);
+            int y = 56 + i * 24;
+            boolean hovered = ui.hover(488, y, 108, 21);
             float hv = ui.anim("right-menu:" + i, hovered ? 1f : 0f, 14f);
-            Draw.roundGradient(ui.g, 472, y, 122, 21, 7,
+            Draw.roundGradient(ui.g, 488, y, 108, 21, 7,
                     Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv),
                     Draw.argb(ui.theme.accent2(), 0.07f + 0.08f * hv));
-            Draw.outline(ui.g, 472, y, 122, 21, 7,
+            Draw.outline(ui.g, 488, y, 108, 21, 7,
                     Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
-            ui.text(menu[i], 481, y + 6, Ui.TEXT);
-            ui.text("›", 582, y + 4, Draw.argb(ui.theme.accent2(), 0.95f));
-            if (ui.tap("right-menu:" + i, 472, y, 122, 21)) {
+            ui.text(menu[i], 495, y + 6, Ui.TEXT);
+            ui.text("›", 585, y + 4, Draw.argb(ui.theme.accent2(), 0.95f));
+            if (ui.tap("right-menu:" + i, 488, y, 108, 21)) {
                 if (i <= 4) action(i == 3 ? 3 : i);
                 else quickAction(switch (i) {
                     case 5 -> 0;
@@ -149,7 +161,7 @@ public final class NebulaTitleScreen extends Screen {
                 });
             }
         }
-        ui.textCentered("NEBULA EXPERIENCE", 533, 296, Draw.argb(0xA99BC7, 0.58f));
+        ui.textCentered("NEBULA", 542, 296, Draw.argb(0xA99BC7, 0.58f));
     }
 
     private static String mcVersion() {
