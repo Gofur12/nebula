@@ -347,6 +347,7 @@ public final class OreScannerRenderer {
         if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE)) return 0xFF55E8E8;
         if (state.is(Blocks.EMERALD_ORE) || state.is(Blocks.DEEPSLATE_EMERALD_ORE)) return 0xFF55E58B;
         if (state.is(Blocks.NETHER_QUARTZ_ORE)) return 0xFFF1E2D1;
+        if (state.is(Blocks.ANCIENT_DEBRIS)) return 0xFFB97855;
         return 0xFFB58CFF;
     }
 
