@@ -115,6 +115,10 @@ public final class NebulaConfig {
 
     // ---- Custom Sky ----
     public boolean customSkyEnabled = false;
+    public boolean customSky3dLayersEnabled = false;
+    public int customSky3dBrightness = 100; // 0..150 percent
+    public int customSky3dSpeed = 100; // 0..300 percent
+    public boolean customSky3dHideVanilla = true;
     public String customSkyPreset = "cosmic_sunset";
     public String customSkyTexture = "custom.png";
     public boolean customSkyPngEnabled = true;
@@ -292,6 +296,10 @@ public final class NebulaConfig {
         animatedPanoramaPanSpeed = d.animatedPanoramaPanSpeed;
         animatedPanoramaZoom = d.animatedPanoramaZoom;
         customSkyEnabled = d.customSkyEnabled;
+        customSky3dLayersEnabled = d.customSky3dLayersEnabled;
+        customSky3dBrightness = d.customSky3dBrightness;
+        customSky3dSpeed = d.customSky3dSpeed;
+        customSky3dHideVanilla = d.customSky3dHideVanilla;
         customSkyPreset = d.customSkyPreset;
         customSkyTexture = d.customSkyTexture;
         customSkyPngEnabled = d.customSkyPngEnabled;
@@ -405,6 +413,10 @@ public final class NebulaConfig {
         animatedPanoramaPanSpeed = p.animatedPanoramaPanSpeed;
         animatedPanoramaZoom = p.animatedPanoramaZoom;
         customSkyEnabled = p.customSkyEnabled;
+        customSky3dLayersEnabled = p.customSky3dLayersEnabled;
+        customSky3dBrightness = p.customSky3dBrightness;
+        customSky3dSpeed = p.customSky3dSpeed;
+        customSky3dHideVanilla = p.customSky3dHideVanilla;
         customSkyPreset = p.customSkyPreset;
         customSkyTexture = p.customSkyTexture;
         customSkyPngEnabled = p.customSkyPngEnabled;
