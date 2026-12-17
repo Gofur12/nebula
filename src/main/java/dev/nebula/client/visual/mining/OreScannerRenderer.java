@@ -199,10 +199,15 @@ public final class OreScannerRenderer {
         List<BlockPos> baseUtilities = new ArrayList<>();
         BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-        int radius = 12;
+        // Match the player's configured render distance instead of the old fixed
+        // 12-block radius. Minecraft reports render distance in chunks; convert it
+        // to blocks so ESP reaches the edge of the currently visible chunk area.
+        // Keep a small lower bound for unusual/custom option values.
+        int renderChunks = Math.max(2, mc.options.renderDistance().get());
+        int radius = renderChunks * 16;
         // Chunk availability depends on X/Z, not Y. Check each horizontal column
-        // once instead of calling hasChunkAt for every scanned block (17x less work).
-        // This keeps the same loaded-chunks-only boundary and never forces chunk loads.
+        // once instead of calling hasChunkAt for every scanned block. This remains
+        // loaded-chunks-only and never forces chunk loads outside the visible area.
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
                 cursor.set(origin.getX() + x, origin.getY() - 8, origin.getZ() + z);
