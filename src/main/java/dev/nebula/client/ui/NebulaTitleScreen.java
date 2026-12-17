@@ -98,9 +98,9 @@ public final class NebulaTitleScreen extends Screen {
             Draw.glow(ui.g, 58, 62, 72, 72, 18, ui.theme.accent(), 0.30f);
             Draw.round(ui.g, 58, 62, 72, 72, 16, Draw.argb(ui.theme.bgBottom(), 0.78f));
             ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    62, 66, 8, 8, 64, 64, 64, 64);
+                    62, 66, 8, 8, 64, 64, 8, 8, 64, 64);
             ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    62, 66, 40, 8, 64, 64, 64, 64);
+                    62, 66, 40, 8, 64, 64, 8, 8, 64, 64);
             Draw.outline(ui.g, 58, 62, 72, 72, 16, Draw.argb(0xFFFFFF, 0.30f));
             ui.textCentered(player.getName().getString(), 94, 148, Ui.TEXT);
         } else {
@@ -156,8 +156,16 @@ public final class NebulaTitleScreen extends Screen {
     private void quickAction(int index) {
         Minecraft mc = Minecraft.getInstance();
         try {
-            // The quick menu opens the existing unified Nebula screen; it never creates
-            // a second client instance or registers duplicate modules.
+            // Route each shortcut to a real page in the existing unified Nebula screen.
+            // Cosmetics currently shares the Player page until its dedicated page is exposed.
+            NebulaConfig cfg = NebulaConfig.get();
+            cfg.lastPage = switch (index) {
+                case 1 -> "CYBERSPACE";
+                case 2 -> "PLAYER";
+                case 3 -> "PREMIUM_LICENSE";
+                case 4 -> "SETTINGS";
+                default -> "HOME";
+            };
             mc.setScreen(new NebulaScreen(UiMode.MOD_MENU, this));
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not open Nebula quick menu", e);
