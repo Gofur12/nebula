@@ -6,6 +6,7 @@ import dev.nebula.client.ui.layout.Layout;
 import dev.nebula.client.ui.pages.Pages;
 import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.ui.render.MenuBackdrop;
+import dev.nebula.client.ui.render.Logo;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -85,7 +86,8 @@ public final class NebulaTitleScreen extends Screen {
         // Left identity card: layered glass, restrained glow and readable typography.
         ui.panel(16, 14, 268, 272, 18);
         Draw.radial(ui.g, 150, 90, 88, ui.theme.accent(), 0.18f);
-        Layout.orb(ui, 150, 88, 32);
+        // Use the high-resolution animated brand asset instead of the flat placeholder orb.
+        Logo.draw(ui.g, 150, 88, 84, false);
         ui.textScaled("NEBULA", 150, 142, 2.55f, Ui.TEXT);
         ui.textCentered("CLIENT", 150, 169, Draw.argb(ui.theme.accent2(), 0.95f));
         Draw.roundGradient(ui.g, 78, 194, 144, 1, 1,
