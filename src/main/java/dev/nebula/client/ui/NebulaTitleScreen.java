@@ -94,15 +94,14 @@ public final class NebulaTitleScreen extends Screen {
     private void content() {
         Minecraft mc = Minecraft.getInstance();
 
-        // Left: a clean, compact full-body skin preview with no card, frame, or labels.
-        // GuiGraphics submits the native 3D player-skin model, so it also works on the
-        // title screen where Minecraft has no active ClientPlayerEntity yet.
-        renderProfilePreview(mc);
+        // Left: keep the Nebula mark small and unobtrusive, without a surrounding card.
+        Logo.draw(ui.g, 88, 160, 48, true);
 
-        // Center: restrained client identity only. Keep the rest of this area open.
-        ui.text("NEBULA CLIENT", 218, 48, Draw.argb(ui.theme.accent2(), 0.92f));
-        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 66,
+        // Center: player skin preview with compact Nebula identity above it.
+        ui.text("NEBULA CLIENT", 218, 24, Draw.argb(ui.theme.accent2(), 0.92f));
+        ui.text("v" + Pages.version() + "   ·   FABRIC 1.21.11", 218, 40,
                 Draw.argb(0xC5B8E4, 0.66f));
+        renderProfilePreview(mc);
 
         // The only framed area on this screen is the right navigation panel.
         ui.panel(476, 12, 132, 296, 18);
@@ -162,10 +161,10 @@ public final class NebulaTitleScreen extends Screen {
                 previewModel = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             }
 
-            // Slow idle yaw; the preview is deliberately smaller and left-aligned.
+            // Slow idle yaw; keep the full-body preview in the center column.
             float yaw = (float) Math.sin(ui.now * 0.00045) * 0.28f;
             ui.g.submitSkinRenderState(previewModel, skin.body().texturePath(),
-                    76.0f, 0.08f, yaw, 0.0f, 20, 36, 158, 292);
+                    76.0f, 0.08f, yaw, 0.0f, 218, 54, 356, 292);
         } catch (Throwable previewFailure) {
             // Keep the menu functional if a graphics backend cannot submit the 3D skin.
             NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
