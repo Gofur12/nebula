@@ -21,8 +21,8 @@ public abstract class EntityGlowMixin {
         Entity self = (Entity) (Object) this;
         if (self instanceof Player other && other != mc.player && other.isAlive()
                 && !other.isSpectator() && NebulaFeatureRuntime.enabled("esp_player")) {
-            // Bound the outline to a practical client-side range. This avoids forcing
-            // distant player models to glow across the entire render distance.
+            // Match the player's configured render distance. This only affects
+            // entities already tracked by the client and does not request new chunks.
             double maxDistance = Math.max(2, mc.options.renderDistance().get()) * 16.0;
             if (mc.player.distanceToSqr(other) <= maxDistance * maxDistance) {
                 cir.setReturnValue(true);
