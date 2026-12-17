@@ -356,6 +356,39 @@ public final class ModulePage {
                 st.toast(skyEnabled ? "Custom Sky enabled" : "Custom Sky disabled", false);
             }
             cy += 25;
+
+            // Embedded 3D layered sky mode: part of this Custom Sky hub, not a separate module page.
+            cy = ui.section("3D Layered Nebula", px, cy, pw);
+            dev.nebula.client.visual.sky.CustomSkyPreview.render(
+                    ui.g, px + 2, cy + 2, pw - 4, 58, "milky_way.png");
+            cy += 64;
+            boolean layersEnabled = ui.toggle("custom-sky:3d-layers", px + pw - 30, cy + 1,
+                    cfg.customSky3dLayersEnabled);
+            ui.text("Enable 5-layer 3D sky", px + 3, cy + 4, Ui.TEXT);
+            if (layersEnabled != cfg.customSky3dLayersEnabled) {
+                cfg.customSky3dLayersEnabled = layersEnabled;
+                save(cfg);
+            }
+            cy += 23;
+            cy = crosshairSlider(ui, "custom-sky:3d-brightness", "3D Brightness", px, cy, pw,
+                    cfg.customSky3dBrightness, 0, 150, "%", v -> {
+                        cfg.customSky3dBrightness = v; save(cfg);
+                    });
+            cy = crosshairSlider(ui, "custom-sky:3d-speed", "3D Animation Speed", px, cy, pw,
+                    cfg.customSky3dSpeed, 0, 300, "%", v -> {
+                        cfg.customSky3dSpeed = v; save(cfg);
+                    });
+            boolean hideVanilla = ui.toggle("custom-sky:3d-hide-vanilla", px + pw - 30, cy + 1,
+                    cfg.customSky3dHideVanilla);
+            ui.text("Hide vanilla sky objects", px + 3, cy + 4, Ui.TEXT);
+            if (hideVanilla != cfg.customSky3dHideVanilla) {
+                cfg.customSky3dHideVanilla = hideVanilla;
+                save(cfg);
+            }
+            cy += 24;
+            ui.paragraph("Five animated equirectangular layers: clouds, magenta gas, core, and two star fields. The existing Custom Sky presets and PNG library remain available below.", px + 3, cy, pw - 6, Ui.DIM);
+            cy += 30;
+
             cy = ui.section("Sky presets", px, cy, pw);
             String[] presets = {"cosmic_sunset", "milky_way", "blue_nebula", "anime_cumulus", "custom"};
             String[] labels = {"Cosmic Sunset", "Milky Way", "Blue Nebula", "Anime Cumulus", "Custom"};
