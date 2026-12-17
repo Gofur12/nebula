@@ -194,8 +194,9 @@ public final class CustomSkyRenderer {
                                 Math.max(0.0F, Math.min(1.0F, alpha[i]))),
                         new Vector3f(), new Matrix4f());
                 modelView.popMatrix();
+                String layerName = "Nebula 3D Sky Layer " + i;
                 try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                        () -> "Nebula 3D Sky Layer " + i, color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
+                        () -> layerName, color, OptionalInt.empty(), depth, OptionalDouble.empty())) {
                     pass.setPipeline(TEXTURE_PIPELINE);
                     RenderSystem.bindDefaultUniforms(pass);
                     pass.setUniform("DynamicTransforms", transforms);
