@@ -35,7 +35,7 @@ public final class ModulePage {
             e("Item Highlight", "Outline the dropped item under the vanilla crosshair"),
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
-            e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
+            e("ESP Player", "Outline other loaded players up to the current render-distance boundary; does not request or load chunks"),
             e("ESP Chest", "Detect chests, trapped chests, ender chests, barrels and all 16 shulker colors; block-entity containers currently use distinct silhouette markers while ordinary model blocks use atlas textures"),
             e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
             e("Xray", "Show loaded ore blocks through terrain with atlas textures where the block has a baked model, plus distinct ore-color outlines; scan follows render distance and re-anchors after player movement"),
@@ -210,7 +210,7 @@ public final class ModulePage {
 
     private static int renderEspLegend(Ui ui, int x, int y, int w) {
         y = ui.section("ESP color legend", x, y, w);
-        y = ui.paragraph("Xray and model-rendered containers use real block textures with colored edge accents. Chest and shulker entity textures still need their dedicated renderer pass. ESP Base stays outline-only.", x + 3, y, w - 6, Ui.DIM);
+        y = ui.paragraph("ESP Player is limited to the loaded client render distance. Container markers and Xray use separate detection/render paths; Chest and Shulker still need a dedicated textured block-entity pass. ESP Base remains a cyan candidate outline, not guaranteed base detection.", x + 3, y, w - 6, Ui.DIM);
         y += 4;
 
         String[][] groups = {
@@ -242,7 +242,7 @@ public final class ModulePage {
         }
         y = ui.section("Xray ore accents", x, y, w);
         int[] oreColors = {0xFF9299A8, 0xFFE5D5C2, 0xFFE58A55, 0xFFFFD34E, 0xFFFF555D,
-                0xFF568DFF, 0xFF55E8E8, 0xFF55E58B, 0xFFF1E2D1, 0xFFB97855};
+                0xFF568DFF, 0xFF55E8E8, 0xFF55E58B, 0xFFF1E2D1, 0xFFB97855, 0xFFD96B3B};
         String[] oreNames = {"Coal", "Iron", "Copper", "Gold", "Nether Gold", "Redstone",
                 "Lapis", "Diamond", "Emerald", "Quartz", "Ancient Debris"};
         for (int i = 0; i < oreNames.length; i++) {
