@@ -86,7 +86,7 @@ public final class CyberspaceAtmosphereRenderer {
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.8 + i * 0.71);
             int alpha = (int) (baseAlpha * (0.58 + pulse * 0.42));
             line(out, pose, x, cy + 1.5, z, x, cy + 11.0, z,
-                    argb(alpha, 105, 205, 255));
+                    argb(alpha, 148, 92, 245));
         }
 
         // Straight vertical meridians: keep each longitude fixed in X/Z from bottom to top.
@@ -104,7 +104,7 @@ public final class CyberspaceAtmosphereRenderer {
             double z = cz + Math.sin(angle) * radius;
             int a = (int) (opacity * (62.0 + wave * 105.0));
             line(out, pose, x, lower, z, x, upper, z,
-                    argb(a, 105, 175, 255));
+                    argb(a, 148, 105, 250));
         }
 
         // Fine horizontal cross-links make the volume read as a digital atmosphere grid.
@@ -134,7 +134,7 @@ public final class CyberspaceAtmosphereRenderer {
             double h = 0.45 + pulse * 1.55;
             int a = (int) (opacity * (95.0 + pulse * 125.0));
             line(out, pose, x, cy + 2.0, z, x, cy + 2.0 + h, z,
-                    argb(a, 155, 205, 255));
+                    argb(a, 178, 132, 255));
         }
 
         matrices.popPose();
