@@ -36,7 +36,7 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
-            e("ESP Chest", "Textured container models with distinct color accents for chest types and all 16 shulker colors, scanned in loaded chunks up to render distance"),
+            e("ESP Chest", "Textured block models where supported, with distinct color accents for chest types and all 16 shulker colors; animated chest and shulker texture rendering is the next renderer pass"),
             e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
             e("Xray", "Show atlas-textured ore block models through terrain with distinct ore-color edge accents in loaded chunks up to render distance; scan cache refreshes every 15 ticks"),
             e("Block Outline Customization", "Set the target block outline color"),
@@ -210,7 +210,7 @@ public final class ModulePage {
 
     private static int renderEspLegend(Ui ui, int x, int y, int w) {
         y = ui.section("ESP color legend", x, y, w);
-        y = ui.paragraph("ESP Chest uses real block textures with matching colored edge accents. ESP Base stays outline-only. Ore colors identify each Xray family.", x + 3, y, w - 6, Ui.DIM);
+        y = ui.paragraph("Xray and model-rendered containers use real block textures with colored edge accents. Chest and shulker entity textures still need their dedicated renderer pass. ESP Base stays outline-only.", x + 3, y, w - 6, Ui.DIM);
         y += 4;
 
         String[][] groups = {
