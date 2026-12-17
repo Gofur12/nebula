@@ -154,7 +154,9 @@ public final class OreScannerRenderer {
             if (isChest(espState)) {
                 drawChestMarker(builder, pose, espPos, containerColor(espState));
             } else {
-                drawBox(builder, pose, espPos, 0xFFB58CFF);
+                // Xray ore markers are outlines only. Never redraw the opaque block model
+                // through walls: that produced large solid magenta slabs over the view.
+                drawBox(builder, pose, espPos, oreColor(espState));
             }
         }
         for (BlockPos basePos : cachedBaseCandidates) drawBox(builder, pose, basePos, 0xFF65DFFF);
@@ -164,8 +166,6 @@ public final class OreScannerRenderer {
         if (mesh == null) return;
         try {
             draw(mc, mesh);
-            renderCachedBlockModelsThroughWalls(mc, context, target);
-            if (target != null) renderTargetOreThroughWalls(mc, context, target);
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
         }
@@ -316,6 +316,20 @@ public final class OreScannerRenderer {
         if (state.is(Blocks.RED_SHULKER_BOX)) return 0xFFFF5555;
         if (state.is(Blocks.BLACK_SHULKER_BOX)) return 0xFF55515F;
         return 0xFFFFC56E; // ordinary chest
+    }
+
+    /** Distinct, readable outline colors for each supported ore family. */
+    private static int oreColor(BlockState state) {
+        if (state.is(Blocks.COAL_ORE) || state.is(Blocks.DEEPSLATE_COAL_ORE)) return 0xFF9299A8;
+        if (state.is(Blocks.IRON_ORE) || state.is(Blocks.DEEPSLATE_IRON_ORE)) return 0xFFE5D5C2;
+        if (state.is(Blocks.COPPER_ORE) || state.is(Blocks.DEEPSLATE_COPPER_ORE)) return 0xFFE58A55;
+        if (state.is(Blocks.GOLD_ORE) || state.is(Blocks.DEEPSLATE_GOLD_ORE) || state.is(Blocks.NETHER_GOLD_ORE)) return 0xFFFFD34E;
+        if (state.is(Blocks.REDSTONE_ORE) || state.is(Blocks.DEEPSLATE_REDSTONE_ORE)) return 0xFFFF555D;
+        if (state.is(Blocks.LAPIS_ORE) || state.is(Blocks.DEEPSLATE_LAPIS_ORE)) return 0xFF568DFF;
+        if (state.is(Blocks.DIAMOND_ORE) || state.is(Blocks.DEEPSLATE_DIAMOND_ORE)) return 0xFF55E8E8;
+        if (state.is(Blocks.EMERALD_ORE) || state.is(Blocks.DEEPSLATE_EMERALD_ORE)) return 0xFF55E58B;
+        if (state.is(Blocks.NETHER_QUARTZ_ORE)) return 0xFFF1E2D1;
+        return 0xFFB58CFF;
     }
 
     private static boolean isOre(BlockState state) {
