@@ -1,6 +1,7 @@
 package com.nebula.client.visual;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.nebula.client.config.NebulaConfig;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.fabricmc.api.EnvType;
@@ -46,6 +47,13 @@ public final class NebulaSky {
 
     /** Dipanggil dari mixin. true = sky vanilla (matahari/bulan/bintang) dibatalkan. */
     public static boolean render(PoseStack pose, MultiBufferSource.BufferSource buffers) {
+        // Read the shared Custom Sky settings directly so profiles/config reloads
+        // immediately control this renderer without a second UI registry.
+        NebulaConfig config = NebulaConfig.get();
+        enabled = config.customSkyEnabled && config.customSky3dLayersEnabled;
+        brightness = config.customSky3dBrightness / 100.0f;
+        speed = config.customSky3dSpeed / 100.0f;
+        hideVanillaSky = config.customSky3dHideVanilla;
         if (!enabled) return false;
         float t = ((System.nanoTime() - START) / 1_000_000_000f) * speed;
         float base = t * 0.25f; // putaran global pelan (derajat), semua lapisan ikut
