@@ -12,6 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -94,26 +95,28 @@ public final class NebulaTitleScreen extends Screen {
         ui.chip("FABRIC", 38, 198, true);
         ui.textCentered("CLIENT", 64, 226, Draw.argb(ui.theme.accent2(), 0.78f));
 
-        // Main card: player skin preview on the left, Nebula identity and build details
-        // beside it. The current implementation uses the actual account skin face texture;
-        // the dedicated full-body 3D preview is a separate renderer task.
+        // Main card: reserve a generous, uncluttered stage for the account player.
+        // Minecraft 1.21.11's inventory renderer submits the real entity model + skin.
         ui.panel(128, 12, 336, 296, 18);
         ui.text("PLAYER", 146, 24, Draw.argb(0xE8DFFF, 0.78f));
         var player = Minecraft.getInstance().player;
+        Draw.glow(ui.g, 146, 48, 116, 202, 18, ui.theme.accent(), 0.20f);
+        Draw.round(ui.g, 146, 48, 116, 202, 18, Draw.argb(ui.theme.bgBottom(), 0.48f));
+        Draw.outline(ui.g, 146, 48, 116, 202, 18, Draw.argb(0xFFFFFF, 0.20f));
         if (player != null) {
-            var skin = player.getSkin();
-            var texture = skin.body().texturePath();
-            Draw.glow(ui.g, 148, 66, 104, 104, 18, ui.theme.accent(), 0.26f);
-            Draw.round(ui.g, 148, 66, 104, 104, 18, Draw.argb(ui.theme.bgBottom(), 0.78f));
-            ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    160, 78, 8, 8, 80, 80, 8, 8, 64, 64);
-            ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
-                    160, 78, 40, 8, 80, 80, 8, 8, 64, 64);
-            Draw.outline(ui.g, 148, 66, 104, 104, 18, Draw.argb(0xFFFFFF, 0.28f));
-            ui.textCentered(player.getName().getString(), 200, 184, Ui.TEXT);
+            try {
+                InventoryScreen.renderEntityInInventoryFollowsMouse(
+                        ui.g, 150, 52, 258, 244, 92, 0.0f, 204.0f, 132.0f, player);
+            } catch (RuntimeException renderFailure) {
+                // Keep the title screen usable if a platform renderer cannot submit GUI entities.
+                ui.textCentered("SKIN PREVIEW", 204, 142, Draw.argb(0xC5B8E4, 0.76f));
+            }
+            ui.textCentered(player.getName().getString(), 204, 226, Ui.TEXT);
         } else {
-            Logo.draw(ui.g, 200, 112, 92, false);
-            ui.textCentered("PLAYER SKIN", 200, 184, Ui.TEXT);
+            Logo.draw(ui.g, 204, 128, 72, false);
+            ui.textCentered("PLAYER PREVIEW", 204, 226, Ui.TEXT);
+            ui.textCentered("3D MODEL LOADS WHEN PLAYER IS AVAILABLE", 204, 238,
+                    Draw.argb(0xA99BC7, 0.54f));
         }
 
         Draw.roundGradient(ui.g, 270, 62, 1, 180, 1,
