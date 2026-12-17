@@ -63,7 +63,21 @@ public final class MenuBackdrop {
                 (int) (w * 0.19 + Math.cos(a * 0.67) * w * 0.04),
                 (int) (h * 0.78 + Math.sin(a * 0.67) * h * 0.035),
                 (int) (radius * 0.29), t.accent2(), 0.065f);
-        Draw.stars(g, 0, 0, w, h, now, Math.max(45, Math.min(150, w * h / 9000)), 0xD9D0FF);
+        // Three parallax depth layers: sparse distant stars, a denser middle field,
+        // and a restrained foreground layer. The count is bounded for mobile GPUs.
+        int areaBudget = Math.max(24, Math.min(120, w * h / 14000));
+        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 3, 0xA99BC7, 0.42f, 11L);
+        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 2, 0xD9D0FF, 0.82f, 23L);
+        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 3, 0xF1E8FF, 1.45f, 37L);
+
+        // Fine drifting dust is intentionally sparse; it adds depth without a costly
+        // full-screen shader or a second world renderer on mobile.
+        if (Draw.quality >= 2) {
+            double dustPhase = seconds * 0.12;
+            int dustX = (int) (w * (0.50 + Math.sin(dustPhase) * 0.12));
+            int dustY = (int) (h * (0.52 + Math.cos(dustPhase * 0.73) * 0.10));
+            Draw.radial(g, dustX, dustY, Math.max(24, radius / 9), 0xB99CFF, 0.035f);
+        }
         g.fillGradient(0, 0, w, Math.max(1, h / 8), Draw.argb(0x05020D, 0.34f), 0x0005020D);
         g.fillGradient(0, h - Math.max(1, h / 7), w, h, 0x0005020D, Draw.argb(0x05020D, 0.42f));
     }
