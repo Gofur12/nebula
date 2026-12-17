@@ -20,9 +20,14 @@ public abstract class EntityGlowMixin {
         if (mc.player == null) return;
         Entity self = (Entity) (Object) this;
         if (self instanceof Player other && other != mc.player && other.isAlive()
-                && NebulaFeatureRuntime.enabled("esp_player")) {
-            cir.setReturnValue(true);
-            return;
+                && !other.isSpectator() && NebulaFeatureRuntime.enabled("esp_player")) {
+            // Bound the outline to a practical client-side range. This avoids forcing
+            // distant player models to glow across the entire render distance.
+            double maxDistance = 64.0;
+            if (mc.player.distanceToSqr(other) <= maxDistance * maxDistance) {
+                cir.setReturnValue(true);
+                return;
+            }
         }
         if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != self) return;
         if (self instanceof ItemEntity && NebulaFeatureRuntime.enabled("item_highlight")) {
