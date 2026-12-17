@@ -186,11 +186,15 @@ public final class OreScannerRenderer {
         BlockPos origin = mc.player.blockPosition();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
         int radius = 12;
+        // Chunk availability depends on X/Z, not Y. Check each horizontal column
+        // once instead of calling hasChunkAt for every scanned block (17x less work).
+        // This keeps the same loaded-chunks-only boundary and never forces chunk loads.
         for (int x = -radius; x <= radius; x++) {
-            for (int y = -8; y <= 8; y++) {
-                for (int z = -radius; z <= radius; z++) {
+            for (int z = -radius; z <= radius; z++) {
+                cursor.set(origin.getX() + x, origin.getY() - 8, origin.getZ() + z);
+                if (!mc.level.hasChunkAt(cursor)) continue;
+                for (int y = -8; y <= 8; y++) {
                     cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    if (!mc.level.hasChunkAt(cursor)) continue;
                     BlockState state = mc.level.getBlockState(cursor);
                     if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
                         espFound.add(cursor.immutable());
