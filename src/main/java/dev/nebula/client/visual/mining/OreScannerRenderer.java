@@ -177,6 +177,17 @@ public final class OreScannerRenderer {
         } catch (Throwable error) {
             NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
         }
+
+        // Draw the actual atlas-textured block models through walls first-class,
+        // then keep the colored line mesh above them as a compact identification accent.
+        // ESP Base is intentionally excluded: it remains a cyan candidate outline only.
+        if (chestEsp || xray) {
+            try {
+                renderCachedBlockModelsThroughWalls(mc, context, target);
+            } catch (Throwable error) {
+                NebulaClient.LOGGER.warn("Textured ESP block render failed", error);
+            }
+        }
     }
 
 
@@ -326,7 +337,7 @@ public final class OreScannerRenderer {
      * ordinary chests are gold, ender chests violet, and barrels cyan.
      */
     private static int containerColor(BlockState state) {
-        if (state.is(Blocks.TRAPPED_CHEST)) return 0xFFFF4545;
+        if (state.is(Blocks.TRAPPED_CHEST)) return 0xFFFF3B30;
         if (state.getBlock() instanceof EnderChestBlock) return 0xFFB56BFF;
         if (state.getBlock() instanceof BarrelBlock) return 0xFF45D9FF;
         if (state.is(Blocks.WHITE_SHULKER_BOX)) return 0xFFF2F2F2;
@@ -343,7 +354,7 @@ public final class OreScannerRenderer {
         if (state.is(Blocks.BLUE_SHULKER_BOX)) return 0xFF477BFF;
         if (state.is(Blocks.BROWN_SHULKER_BOX)) return 0xFFAA754E;
         if (state.is(Blocks.GREEN_SHULKER_BOX)) return 0xFF45B96B;
-        if (state.is(Blocks.RED_SHULKER_BOX)) return 0xFFFF5555;
+        if (state.is(Blocks.RED_SHULKER_BOX)) return 0xFFEF476F;
         if (state.is(Blocks.BLACK_SHULKER_BOX)) return 0xFF55515F;
         return 0xFFFFC56E; // ordinary chest
     }
