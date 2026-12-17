@@ -173,22 +173,21 @@ public final class OreScannerRenderer {
         matrices.popPose();
 
         MeshData mesh = builder.build();
-        if (mesh == null) return;
-        try {
-            draw(mc, mesh);
-        } catch (Throwable error) {
-            NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
-        }
 
-        // Draw the actual atlas-textured block models through walls first-class,
-        // then keep the colored line mesh above them as a compact identification accent.
-        // ESP Base is intentionally excluded: it remains a cyan candidate outline only.
+        // Render atlas-textured block models first so the colored ESP/Xray edge accents
+        // remain visible on top. ESP Base is intentionally excluded from this pass.
         if (chestEsp || xray) {
             try {
                 renderCachedBlockModelsThroughWalls(mc, context, target);
             } catch (Throwable error) {
                 NebulaClient.LOGGER.warn("Textured ESP block render failed", error);
             }
+        }
+        if (mesh == null) return;
+        try {
+            draw(mc, mesh);
+        } catch (Throwable error) {
+            NebulaClient.LOGGER.warn("Ore scanner overlay render failed", error);
         }
     }
 
