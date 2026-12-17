@@ -34,6 +34,13 @@ public final class MenuBackdrop {
             Draw.radial(g, w / 5, h / 3, Math.max(90, Math.min(w, h) / 2), glow, 0.18f);
             Draw.radial(g, w * 4 / 5, h * 2 / 3, Math.max(80, Math.min(w, h) / 3), t.accent2(), 0.11f);
         }
+        // Build depth from several broad, low-opacity nebula layers instead of a single flat wash.
+        float pulse = 0.92f + 0.08f * (float) Math.sin(now * 0.00022);
+        int violet = ThemeManager.mixRgb(t.accent(), 0x8A45FF, 0.42f);
+        int blue = ThemeManager.mixRgb(t.accent2(), 0x392A9B, 0.48f);
+        Draw.radial(g, w * 2 / 5, h * 2 / 5, Math.max(110, Math.min(w, h) * 0.58f), violet, 0.11f * pulse);
+        Draw.radial(g, w * 3 / 4, h * 3 / 5, Math.max(90, Math.min(w, h) * 0.40f), blue, 0.10f);
+        Draw.radial(g, w / 5, h * 4 / 5, Math.max(70, Math.min(w, h) * 0.30f), t.accent2(), 0.08f);
         Draw.stars(g, 0, 0, w, h, now, Math.max(45, Math.min(150, w * h / 9000)), 0xD9D0FF);
         g.fillGradient(0, 0, w, Math.max(1, h / 8), Draw.argb(0x05020D, 0.34f), 0x0005020D);
         g.fillGradient(0, h - Math.max(1, h / 7), w, h, 0x0005020D, Draw.argb(0x05020D, 0.42f));
