@@ -269,8 +269,12 @@ public final class NebulaTitleScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingPreview && event.button() == 0) {
-            previewYaw += (float) (dragX / Math.max(0.3f, scale)) * 0.018f;
+            // Use the pointer's absolute position delta. On touch launchers the
+            // Screen callback's dragX can be zero or reported in a different
+            // coordinate space; event.x() stays consistent with mouseClicked().
+            double pointerDelta = event.x() - lastPreviewDragX;
             lastPreviewDragX = event.x();
+            previewYaw += (float) (pointerDelta / Math.max(0.3f, scale)) * 0.018f;
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
