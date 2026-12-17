@@ -36,9 +36,9 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other loaded players up to the current render-distance boundary; does not request or load chunks"),
-            e("ESP Chest", "Detect chests, trapped chests, ender chests, barrels and all 16 shulker colors; block-entity containers currently use distinct silhouette markers while ordinary model blocks use atlas textures"),
+            e("ESP Chest", "Detect loaded chests, trapped chests, ender chests, barrels and all 16 shulker colors within render distance and a 17-block vertical scan band; block-entity containers use distinct silhouette markers"),
             e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
-            e("Xray", "Show loaded ore blocks through terrain with atlas textures where the block has a baked model, plus distinct ore-color outlines; scan follows render distance and re-anchors after player movement"),
+            e("Xray", "Show loaded ore blocks through terrain with atlas textures where supported and distinct ore-color outlines; scan follows render distance within a 17-block vertical band and re-anchors after movement"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
@@ -210,7 +210,7 @@ public final class ModulePage {
 
     private static int renderEspLegend(Ui ui, int x, int y, int w) {
         y = ui.section("ESP color legend", x, y, w);
-        y = ui.paragraph("ESP Player is limited to the loaded client render distance. Container markers and Xray use separate detection/render paths; Chest and Shulker still need a dedicated textured block-entity pass. ESP Base remains a cyan candidate outline, not guaranteed base detection.", x + 3, y, w - 6, Ui.DIM);
+        y = ui.paragraph("ESP Player, Chest and Xray only inspect loaded client chunks. Chest/Xray scanning currently covers 17 vertical blocks around the player; block-entity containers use colored silhouette markers, not full 3D block-entity textures. ESP Base remains a cyan candidate outline, not guaranteed base detection.", x + 3, y, w - 6, Ui.DIM);
         y += 4;
 
         String[][] groups = {
