@@ -10,9 +10,19 @@ public final class MenuBackdrop {
     private MenuBackdrop() {}
 
     public static void draw(GuiGraphics g, int w, int h, long now, boolean inGame) {
+        draw(g, w, h, now, inGame, 0f);
+    }
+
+    /**
+     * Frame-time-aware entry point used by the title screen. When the previous frame
+     * exceeds the configured UI budget, decorative background quality is reduced for
+     * this frame only; gameplay rendering and the user's saved quality setting are untouched.
+     */
+    public static void draw(GuiGraphics g, int w, int h, long now, boolean inGame, float frameDeltaSeconds) {
         NebulaConfig c = NebulaConfig.get();
         Theme t = ThemeManager.current();
-        Draw.quality = c.quality;
+        boolean overBudget = c.adaptiveUi && frameDeltaSeconds > (1f / Math.max(30, c.targetUiFps)) * 1.12f;
+        Draw.quality = overBudget ? Math.max(0, c.quality - 1) : c.quality;
         Draw.alpha = 1f;
         if (inGame) {
             // Keep the world visible behind pause/options screens while adding restrained,
