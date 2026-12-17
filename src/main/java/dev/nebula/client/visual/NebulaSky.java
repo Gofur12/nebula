@@ -48,7 +48,7 @@ public final class NebulaSky {
     /** Dipanggil dari mixin. true = sky vanilla (matahari/bulan/bintang) dibatalkan. */
     public static boolean render(PoseStack pose, MultiBufferSource.BufferSource buffers) {
         NebulaConfig config = NebulaConfig.get();
-        enabled = config.customSkyEnabled && config.customSky3dLayersEnabled;
+        enabled = config.customSky3dLayersEnabled;
         brightness = config.customSky3dBrightness / 100.0f;
         speed = config.customSky3dSpeed / 100.0f;
         hideVanillaSky = config.customSky3dHideVanilla;
