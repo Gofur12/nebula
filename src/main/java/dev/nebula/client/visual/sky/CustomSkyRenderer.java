@@ -182,6 +182,7 @@ public final class CustomSkyRenderer {
             Matrix4fStack modelView = RenderSystem.getModelViewStack();
             int indexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 6;
             var quadIndices = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+            int renderedLayers = 0;
             for (int i = 0; i < layers.length; i++) {
                 var texture = minecraft.getTextureManager().getTexture(layers[i]);
                 if (texture == null || texture.getTextureView() == null) continue;
@@ -204,11 +205,12 @@ public final class CustomSkyRenderer {
                     pass.setVertexBuffer(0, sphereBuffer);
                     pass.setIndexBuffer(quadIndices.getBuffer(indexCount), quadIndices.type());
                     pass.drawIndexed(0, 0, indexCount, 1);
+                    renderedLayers++;
                 }
             }
-            // The custom layers replace vanilla sky while 3D mode is enabled.
-            // Return true only after all layers have been submitted successfully.
-            return true;
+            // Do not cancel vanilla sky when every custom texture failed to load.
+            // This prevents a black sky after resource-pack reloads or missing assets.
+            return renderedLayers > 0;
         } catch (Throwable throwable) {
             if (!warnedRenderFailure) {
                 warnedRenderFailure = true;
