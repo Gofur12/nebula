@@ -44,18 +44,11 @@ public abstract class SkyRendererMixin {
     private void nebula$renderCustomSky(int skyColor, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
         if (cfg.customSky3dLayersEnabled) {
-            ci.cancel();
+            // Render from the renderSkyDisc hook: it is the stable sky-pass entry
+            // point on 1.21.11. Never cancel vanilla unless our replacement drew.
+            if (NebulaSky.render(Minecraft.getInstance())) ci.cancel();
             return;
         }
         if (CustomSkyRenderer.render(Minecraft.getInstance())) ci.cancel();
-    }
-
-    // [VERSI] Signature follows the supplied 1.21.11 module source.
-    @Inject(method = "renderSunMoonAndStars", at = @At("HEAD"), cancellable = true)
-    private void nebula$renderFiveLayerSky(PoseStack poseStack,
-                                           MultiBufferSource.BufferSource bufferSource,
-                                           float timeOfDay, int moonPhase, float rainBrightness,
-                                           float starBrightness, CallbackInfo ci) {
-        if (NebulaSky.render(Minecraft.getInstance())) ci.cancel();
     }
 }
