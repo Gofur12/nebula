@@ -56,6 +56,6 @@ public abstract class SkyRendererMixin {
                                            MultiBufferSource.BufferSource bufferSource,
                                            float timeOfDay, int moonPhase, float rainBrightness,
                                            float starBrightness, CallbackInfo ci) {
-        if (NebulaSky.render(poseStack, bufferSource)) ci.cancel();
+        if (NebulaSky.render(Minecraft.getInstance())) ci.cancel();
     }
 }
