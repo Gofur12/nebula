@@ -7,6 +7,7 @@ import dev.nebula.client.ui.pages.Pages;
 import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.ui.render.MenuBackdrop;
 import dev.nebula.client.ui.render.Logo;
+import com.nebula.client.visual.AnimatedPanorama;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,6 +41,8 @@ public final class NebulaTitleScreen extends Screen {
     private boolean draggingPreview;
     private double lastPreviewDragX;
     private float previewYaw;
+    private boolean lastPanoramaEnabled;
+    private int lastPanoramaFps = -1, lastPanoramaPan = -1, lastPanoramaZoom = -1;
 
     public NebulaTitleScreen() {
         super(Component.literal("Nebula Client"));
@@ -66,7 +69,24 @@ public final class NebulaTitleScreen extends Screen {
         lastNanos = nn;
         NebulaConfig cfg = NebulaConfig.get();
 
-        MenuBackdrop.draw(g, width, height, now, false, dt);
+        boolean panoramaEnabled = cfg.moduleStates.getOrDefault("animated_panorama", false);
+        if (lastPanoramaEnabled != panoramaEnabled
+                || lastPanoramaFps != cfg.animatedPanoramaFps
+                || lastPanoramaPan != cfg.animatedPanoramaPanSpeed
+                || lastPanoramaZoom != cfg.animatedPanoramaZoom) {
+            AnimatedPanorama.enabled = panoramaEnabled;
+            AnimatedPanorama.animFps = cfg.animatedPanoramaFps;
+            AnimatedPanorama.panDegPerSec = cfg.animatedPanoramaPanSpeed;
+            AnimatedPanorama.zoom = cfg.animatedPanoramaZoom / 100.0f;
+            AnimatedPanorama.reset();
+            lastPanoramaEnabled = panoramaEnabled;
+            lastPanoramaFps = cfg.animatedPanoramaFps;
+            lastPanoramaPan = cfg.animatedPanoramaPanSpeed;
+            lastPanoramaZoom = cfg.animatedPanoramaZoom;
+        }
+        if (!AnimatedPanorama.render(g)) {
+            MenuBackdrop.draw(g, width, height, now, false, dt);
+        }
 
         scale = Math.max(0.3f, Math.min(Math.min(width * 0.94f / W, height * 0.9f / H) * cfg.uiScale / 100f,
                 Math.min(width * 0.98f / W, height * 0.98f / H)));
