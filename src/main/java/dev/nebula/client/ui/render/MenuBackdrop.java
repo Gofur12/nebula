@@ -34,13 +34,35 @@ public final class MenuBackdrop {
             Draw.radial(g, w / 5, h / 3, Math.max(90, Math.min(w, h) / 2), glow, 0.18f);
             Draw.radial(g, w * 4 / 5, h * 2 / 3, Math.max(80, Math.min(w, h) / 3), t.accent2(), 0.11f);
         }
-        // Build depth from several broad, low-opacity nebula layers instead of a single flat wash.
-        float pulse = 0.92f + 0.08f * (float) Math.sin(now * 0.00022);
+        // Slow, continuous nebula drift. The animation is evaluated on every render call,
+        // so motion follows the actual client frame rate instead of stepping through a short GIF.
+        // Long independent cycles (roughly 150–260 seconds) keep the scene calm and avoid
+        // an obvious repeating beat while remaining smooth at high refresh rates.
+        double seconds = now * 0.001;
+        double a = seconds * (Math.PI * 2.0 / 210.0);
+        double b = seconds * (Math.PI * 2.0 / 165.0) + 1.7;
+        double d = seconds * (Math.PI * 2.0 / 255.0) + 3.1;
+        float pulse = 0.975f + 0.025f * (float) Math.sin(seconds * (Math.PI * 2.0 / 48.0));
         int violet = ThemeManager.mixRgb(t.accent(), 0x8A45FF, 0.42f);
         int blue = ThemeManager.mixRgb(t.accent2(), 0x392A9B, 0.48f);
-        Draw.radial(g, w * 2 / 5, h * 2 / 5, Math.max(110, Math.min(w, h) * 0.58f), violet, 0.11f * pulse);
-        Draw.radial(g, w * 3 / 4, h * 3 / 5, Math.max(90, Math.min(w, h) * 0.40f), blue, 0.10f);
-        Draw.radial(g, w / 5, h * 4 / 5, Math.max(70, Math.min(w, h) * 0.30f), t.accent2(), 0.08f);
+        int magenta = ThemeManager.mixRgb(0xD52CFF, t.accent(), 0.28f);
+        int radius = Math.max(100, Math.min(w, h));
+        Draw.radial(g,
+                (int) (w * 0.34 + Math.sin(a) * w * 0.055),
+                (int) (h * 0.38 + Math.cos(a * 0.83) * h * 0.07),
+                (int) (radius * 0.58), violet, 0.115f * pulse);
+        Draw.radial(g,
+                (int) (w * 0.72 + Math.cos(b) * w * 0.045),
+                (int) (h * 0.57 + Math.sin(b * 0.76) * h * 0.065),
+                (int) (radius * 0.43), blue, 0.105f);
+        Draw.radial(g,
+                (int) (w * 0.53 + Math.sin(d) * w * 0.035),
+                (int) (h * 0.48 + Math.cos(d * 0.91) * h * 0.045),
+                (int) (radius * 0.34), magenta, 0.075f);
+        Draw.radial(g,
+                (int) (w * 0.19 + Math.cos(a * 0.67) * w * 0.04),
+                (int) (h * 0.78 + Math.sin(a * 0.67) * h * 0.035),
+                (int) (radius * 0.29), t.accent2(), 0.065f);
         Draw.stars(g, 0, 0, w, h, now, Math.max(45, Math.min(150, w * h / 9000)), 0xD9D0FF);
         g.fillGradient(0, 0, w, Math.max(1, h / 8), Draw.argb(0x05020D, 0.34f), 0x0005020D);
         g.fillGradient(0, h - Math.max(1, h / 7), w, h, 0x0005020D, Draw.argb(0x05020D, 0.42f));
