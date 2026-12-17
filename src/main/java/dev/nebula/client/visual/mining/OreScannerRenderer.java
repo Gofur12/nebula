@@ -26,7 +26,7 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
@@ -550,7 +550,7 @@ public final class OreScannerRenderer {
             MemoryUtil.memCopy(mesh.vertexBuffer(), mapped.data());
         }
 
-        AbstractTexture atlas = mc.getTextureManager().getTexture(AtlasIds.BLOCKS);
+        AbstractTexture atlas = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
         GpuBuffer vertices = blockVertexBuffer.currentBuffer();
         RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(THROUGH_WALL_BLOCKS.getVertexFormatMode());
         GpuBuffer indexBuffer = indices.getBuffer(state.indexCount());
