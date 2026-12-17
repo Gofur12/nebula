@@ -22,7 +22,7 @@ import net.minecraft.network.chat.Component;
  * screen (world list, server list, options), which the menu skin then restyles.
  */
 public final class NebulaTitleScreen extends Screen {
-    private static final int W = 560, H = 300;
+    private static final int W = 620, H = 320;
     private final Ui ui = new Ui();
     private long lastNanos = System.nanoTime();
     private float scale = 1f;
@@ -83,33 +83,85 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     private void content() {
-        // Left identity card: layered glass, restrained glow and readable typography.
-        ui.panel(16, 14, 268, 272, 18);
-        Draw.radial(ui.g, 150, 90, 88, ui.theme.accent(), 0.18f);
-        // Use the high-resolution animated brand asset instead of the flat placeholder orb.
-        Logo.draw(ui.g, 150, 88, 84, false);
-        ui.textScaled("NEBULA", 150, 142, 2.55f, Ui.TEXT);
-        ui.textCentered("CLIENT", 150, 169, Draw.argb(ui.theme.accent2(), 0.95f));
-        Draw.roundGradient(ui.g, 78, 194, 144, 1, 1,
-                Draw.argb(0xFFFFFF, 0.28f), Draw.argb(ui.theme.accent(), 0.12f));
-        ui.textCentered("Minecraft " + mcVersion(), 150, 208, Draw.argb(0xE6DFFF, 0.86f));
-        ui.textCentered("Nebula Client  ·  v" + Pages.version(), 150, 224, Draw.argb(0xA99BC7, 0.72f));
-        ui.chip("FABRIC", 115, 246, true);
-        ui.textCentered("F12  ·  OPEN CLIENT IN GAME", 150, 270, Draw.argb(0xA99BC7, 0.62f));
+        // Three-column title composition: visible player skin, central game actions,
+        // and a dedicated Nebula quick menu. All surfaces use the shared glass theme.
+        ui.panel(12, 12, 164, 296, 18);
+        Draw.radial(ui.g, 94, 112, 92, ui.theme.accent(), 0.22f);
+        ui.textCentered("PLAYER", 94, 24, Draw.argb(0xE8DFFF, 0.78f));
 
-        // Main navigation card.
-        ui.panel(300, 14, 244, 272, 18);
-        ui.text("WELCOME BACK", 320, 22, Draw.argb(0xE8DFFF, 0.78f));
-        String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "Nebula Client", "Quit Game"};
-        for (int i = 0; i < labels.length; i++) {
-            boolean primary = i == 0;
-            if (ui.button("title:" + i, 320, 40 + i * 38, 204, 32, labels[i], primary)) action(i);
+        // Show the active player's real skin face instead of replacing the character
+        // area with an oversized logo. The layered face keeps the skin recognizable.
+        var player = Minecraft.getInstance().player;
+        if (player != null) {
+            var skin = player.getSkin();
+            var texture = skin.texture();
+            Draw.glow(ui.g, 58, 62, 72, 72, 18, ui.theme.accent(), 0.30f);
+            Draw.round(ui.g, 58, 62, 72, 72, 16, Draw.argb(ui.theme.bgBottom(), 0.78f));
+            ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
+                    62, 66, 8, 8, 64, 64, 64, 64);
+            ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture,
+                    62, 66, 40, 8, 64, 64, 64, 64);
+            Draw.outline(ui.g, 58, 62, 72, 72, 16, Draw.argb(0xFFFFFF, 0.30f));
+            ui.textCentered(player.getName().getString(), 94, 148, Ui.TEXT);
+        } else {
+            Logo.draw(ui.g, 94, 96, 78, false);
+            ui.textCentered("NEBULA", 94, 148, Ui.TEXT);
         }
+
+        Draw.roundGradient(ui.g, 40, 180, 108, 1, 1,
+                Draw.argb(0xFFFFFF, 0.25f), Draw.argb(ui.theme.accent(), 0.12f));
+        ui.textCentered("NEBULA CLIENT", 94, 194, Draw.argb(ui.theme.accent2(), 0.98f));
+        ui.textCentered("v" + Pages.version(), 94, 211, Draw.argb(0xA99BC7, 0.76f));
+        ui.chip("FABRIC", 68, 238, true);
+        ui.textCentered("F12  ·  CLIENT MENU", 94, 278, Draw.argb(0xA99BC7, 0.62f));
+
+        // Main Minecraft actions stay central and prominent.
+        ui.panel(188, 12, 258, 296, 18);
+        Logo.draw(ui.g, 317, 49, 42, false);
+        ui.textCentered("WELCOME BACK", 317, 79, Draw.argb(0xE8DFFF, 0.86f));
+        ui.textCentered("Minecraft " + mcVersion(), 317, 94, Draw.argb(0xA99BC7, 0.72f));
+        String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "Quit Game"};
+        for (int i = 0; i < labels.length; i++) {
+            if (ui.button("title:" + i, 210, 122 + i * 34, 214, 29, labels[i], i == 0)) action(i);
+        }
+
+        // Nebula quick actions occupy the right-hand region requested in the reference.
+        ui.panel(458, 12, 150, 296, 18);
+        ui.text("NEBULA", 474, 24, Draw.argb(0xE8DFFF, 0.96f));
+        ui.text("QUICK MENU", 474, 39, Draw.argb(ui.theme.accent2(), 0.82f));
+        Draw.roundGradient(ui.g, 474, 57, 118, 1, 1,
+                Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
+        String[] quick = {"Client", "Visual", "Cosmetics", "Premium", "Settings"};
+        for (int i = 0; i < quick.length; i++) {
+            int y = 70 + i * 43;
+            boolean hovered = ui.hover(472, y, 122, 36);
+            float hv = ui.anim("quick:" + i, hovered ? 1f : 0f, 14f);
+            Draw.roundGradient(ui.g, 472, y, 122, 36, 10,
+                    Draw.argb(ui.theme.accent(), 0.18f + 0.12f * hv),
+                    Draw.argb(ui.theme.accent2(), 0.08f + 0.08f * hv));
+            Draw.outline(ui.g, 472, y, 122, 36, 10,
+                    Draw.argb(0xFFFFFF, 0.12f + 0.12f * hv));
+            ui.text(quick[i], 484, y + 12, Ui.TEXT);
+            ui.text("›", 580, y + 10, Draw.argb(ui.theme.accent2(), 0.95f));
+            if (ui.tap("quick:" + i, 472, y, 122, 36)) quickAction(i);
+        }
+        ui.textCentered("NEBULA EXPERIENCE", 533, 293, Draw.argb(0xA99BC7, 0.58f));
     }
 
     private static String mcVersion() {
         return FabricLoader.getInstance().getModContainer("minecraft")
                 .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
+    }
+
+    private void quickAction(int index) {
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            // The quick menu opens the existing unified Nebula screen; it never creates
+            // a second client instance or registers duplicate modules.
+            mc.setScreen(new NebulaScreen(UiMode.MOD_MENU, this));
+        } catch (Exception e) {
+            NebulaClient.LOGGER.warn("Could not open Nebula quick menu", e);
+        }
     }
 
     private void action(int i) {
@@ -120,7 +172,7 @@ public final class NebulaTitleScreen extends Screen {
                 case 1 -> mc.setScreen(new JoinMultiplayerScreen(this));
                 case 2 -> openMods(mc);
                 case 3 -> mc.setScreen(new OptionsScreen(this, mc.options));
-                case 4 -> mc.setScreen(new NebulaScreen(UiMode.MOD_MENU, this));
+                case 4 -> mc.stop();
                 default -> mc.stop();
             }
         } catch (Exception e) {
