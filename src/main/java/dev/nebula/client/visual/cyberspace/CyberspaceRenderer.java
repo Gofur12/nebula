@@ -216,11 +216,12 @@ public final class CyberspaceRenderer {
                 double cz = z + 0.5;
                 double pulse = 0.72 + 0.28 * Math.sin(time * speed * 2.0 + (hash & 1023L) * 0.018);
                 int alpha = (int) (opacity * (42 + pulse * 76));
-                boolean cyan = (hash & 7L) == 0L;
-                int color = cyan
-                        ? argb(alpha, 80, 205, 255)
-                        : argb(alpha, 132 + (int) ((hash >>> 16) & 35L),
-                                92 + (int) ((hash >>> 24) & 25L), 238 + (int) ((hash >>> 32) & 17L));
+                // Keep the whole circuit language in Nebula violet; avoid cyan accents
+                // that make the transformed terrain look like a debug overlay.
+                int color = argb(alpha,
+                        132 + (int) ((hash >>> 16) & 35L),
+                        78 + (int) ((hash >>> 24) & 28L),
+                        228 + (int) ((hash >>> 32) & 27L));
                 // A compact right-angle trace and a plated center contact fit inside each block.
                 boolean routeFromWest = (hash & 1L) == 0L;
                 if (routeFromWest) {
@@ -257,9 +258,10 @@ public final class CyberspaceRenderer {
                 long hash = mix(((long) x * 0x165667B19E3779F9L) ^ ((long) z * 0x85EBCA77C2B2AE63L));
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + (hash & 2047L) * 0.012);
                 int alpha = (int) (opacity * (55 + pulse * 105));
-                int color = (hash & 3L) == 0L
-                        ? argb(alpha, 70, 205, 255)
-                        : argb(alpha, 150, 105, 255);
+                int color = argb(alpha,
+                        142 + (int) ((hash >>> 12) & 24L),
+                        82 + (int) ((hash >>> 20) & 24L),
+                        232 + (int) ((hash >>> 28) & 23L));
 
                 int eastRise = Math.min(5, here - east);
                 if (eastRise > 0) {
@@ -267,11 +269,17 @@ public final class CyberspaceRenderer {
                     double faceZ = z + 0.5;
                     double bottom = here - east;
                     double top = here;
-                    line(out, pose, faceX, bottom, faceZ, faceX, top, faceZ, color);
-                    line(out, pose, faceX, top - 0.18, z + 0.18,
-                            faceX, top - 0.18, z + 0.82, color);
-                    line(out, pose, faceX, bottom + 0.12, faceZ,
-                            faceX, bottom + 0.12, faceZ + 0.18, color);
+                    // A block-fitted right-angle trace on the exposed east face.
+                    double traceY = bottom + Math.max(0.16, eastRise * 0.38);
+                    double traceZ = z + 0.5;
+                    line(out, pose, faceX, bottom + 0.10, traceZ,
+                            faceX, traceY, traceZ, color);
+                    line(out, pose, faceX, traceY, z + 0.20,
+                            faceX, traceY, traceZ, color);
+                    line(out, pose, faceX, traceY, traceZ,
+                            faceX, Math.min(top - 0.10, traceY + 0.28), traceZ, color);
+                    line(out, pose, faceX, top - 0.16, z + 0.18,
+                            faceX, top - 0.16, z + 0.82, color);
                 }
 
                 int southRise = Math.min(5, here - south);
@@ -280,11 +288,17 @@ public final class CyberspaceRenderer {
                     double faceX = x + 0.5;
                     double bottom = here - south;
                     double top = here;
-                    line(out, pose, faceX, bottom, faceZ, faceX, top, faceZ, color);
-                    line(out, pose, x + 0.18, top - 0.18, faceZ,
-                            x + 0.82, top - 0.18, faceZ, color);
-                    line(out, pose, faceX, bottom + 0.12, faceZ,
-                            faceX + 0.18, bottom + 0.12, faceZ, color);
+                    // Same orthogonal PCB route on the exposed south face.
+                    double traceY = bottom + Math.max(0.16, southRise * 0.38);
+                    double traceX = x + 0.5;
+                    line(out, pose, traceX, bottom + 0.10, faceZ,
+                            traceX, traceY, faceZ, color);
+                    line(out, pose, x + 0.20, traceY, faceZ,
+                            traceX, traceY, faceZ, color);
+                    line(out, pose, traceX, traceY, faceZ,
+                            traceX, Math.min(top - 0.10, traceY + 0.28), faceZ, color);
+                    line(out, pose, x + 0.18, top - 0.16, faceZ,
+                            x + 0.82, top - 0.16, faceZ, color);
                 }
             }
         }
