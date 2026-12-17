@@ -32,6 +32,8 @@ public final class CyberspaceRenderer {
     private static final double[] PULSE_POINT = new double[2];
     private static final double[] PULSE_NEXT = new double[2];
     private static final double[] PULSE_HEAD = new double[2];
+    // Reused per-frame height samples: both circuit passes share the same local terrain scan.
+    private static final int[][] SURFACE_HEIGHT_CACHE = new int[21][21];
 
     private CyberspaceRenderer() {}
 
@@ -120,9 +122,12 @@ public final class CyberspaceRenderer {
         drawConversionWave(mc, lines, pose, centerX, centerZ, groundY,
                 radius, time, speed, opacity);
         if (cfg.cyberspaceCircuitEnabled) {
-            drawBlockSurfaceCircuits(mc, lines, pose, centerX, centerZ,
+            int baseX = (int) Math.floor(centerX);
+            int baseZ = (int) Math.floor(centerZ);
+            sampleSurfaceHeights(mc, baseX, baseZ);
+            drawBlockSurfaceCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
-            drawBlockSideCircuits(mc, lines, pose, centerX, centerZ,
+            drawBlockSideCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
@@ -195,15 +200,30 @@ public final class CyberspaceRenderer {
      * The scan is deliberately radius-bounded for mobile GPUs and uses the no-leaves
      * heightmap so tree canopies do not become a second circuit floor.
      */
+    private static void sampleSurfaceHeights(Minecraft mc, int baseX, int baseZ) {
+        for (int dx = -10; dx <= 10; dx++) {
+            for (int dz = -10; dz <= 10; dz++) {
+                SURFACE_HEIGHT_CACHE[dx + 10][dz + 10] =
+                        mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                                baseX + dx, baseZ + dz);
+            }
+        }
+    }
+
+    private static int cachedSurfaceHeight(int baseX, int baseZ, int x, int z) {
+        int dx = x - baseX + 10;
+        int dz = z - baseZ + 10;
+        if (dx < 0 || dx >= 21 || dz < 0 || dz >= 21) return Integer.MIN_VALUE;
+        return SURFACE_HEIGHT_CACHE[dx][dz];
+    }
+
     private static void drawBlockSurfaceCircuits(Minecraft mc, MultiBufferSource out,
-                                                 PoseStack.Pose pose, double centerX, double centerZ,
+                                                 PoseStack.Pose pose, int baseX, int baseZ,
                                                  int density, double time, double speed, double opacity) {
         int radius = density >= 75 ? 9 : density >= 45 ? 7 : 5;
-        int baseX = (int) Math.floor(centerX);
-        int baseZ = (int) Math.floor(centerZ);
         for (int x = baseX - radius; x <= baseX + radius; x++) {
             for (int z = baseZ - radius; z <= baseZ + radius; z++) {
-                int surfaceY = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int surfaceY = cachedSurfaceHeight(baseX, baseZ, x, z);
                 if (surfaceY <= mc.level.getMinY()) continue;
                 double y = surfaceY + 0.028;
                 long hash = mix(((long) x * 0x9E3779B97F4A7C15L) ^ ((long) z * 0xC2B2AE3D27D4EB4FL));
@@ -244,17 +264,15 @@ public final class CyberspaceRenderer {
      * avoid huge cliff-spanning geometry and keep the mobile render budget predictable.
      */
     private static void drawBlockSideCircuits(Minecraft mc, MultiBufferSource out,
-                                              PoseStack.Pose pose, double centerX, double centerZ,
+                                              PoseStack.Pose pose, int baseX, int baseZ,
                                               int density, double time, double speed, double opacity) {
         int radius = density >= 75 ? 8 : density >= 45 ? 6 : 4;
-        int baseX = (int) Math.floor(centerX);
-        int baseZ = (int) Math.floor(centerZ);
         for (int x = baseX - radius; x <= baseX + radius; x++) {
             for (int z = baseZ - radius; z <= baseZ + radius; z++) {
-                int here = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int here = cachedSurfaceHeight(baseX, baseZ, x, z);
                 if (here <= mc.level.getMinY()) continue;
-                int east = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + 1, z);
-                int south = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z + 1);
+                int east = cachedSurfaceHeight(baseX, baseZ, x + 1, z);
+                int south = cachedSurfaceHeight(baseX, baseZ, x, z + 1);
                 long hash = mix(((long) x * 0x165667B19E3779F9L) ^ ((long) z * 0x85EBCA77C2B2AE63L));
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 2.4 + (hash & 2047L) * 0.012);
                 int alpha = (int) (opacity * (55 + pulse * 105));
