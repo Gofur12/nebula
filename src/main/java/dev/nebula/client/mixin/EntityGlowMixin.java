@@ -23,7 +23,7 @@ public abstract class EntityGlowMixin {
                 && !other.isSpectator() && NebulaFeatureRuntime.enabled("esp_player")) {
             // Bound the outline to a practical client-side range. This avoids forcing
             // distant player models to glow across the entire render distance.
-            double maxDistance = 64.0;
+            double maxDistance = Math.max(2, mc.options.renderDistance().get()) * 16.0;
             if (mc.player.distanceToSqr(other) <= maxDistance * maxDistance) {
                 cir.setReturnValue(true);
                 return;
