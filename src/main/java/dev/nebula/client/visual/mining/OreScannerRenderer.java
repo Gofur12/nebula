@@ -76,6 +76,9 @@ public final class OreScannerRenderer {
     private static final List<BlockPos> cachedBaseCandidates = new ArrayList<>();
     private static Level cachedLevel;
     private static long lastEspScan = Long.MIN_VALUE;
+    private static boolean cachedChestEsp;
+    private static boolean cachedXray;
+    private static boolean cachedBaseEsp;
 
     private OreScannerRenderer() {}
 
@@ -85,6 +88,9 @@ public final class OreScannerRenderer {
         cachedBaseCandidates.clear();
         cachedLevel = null;
         lastEspScan = Long.MIN_VALUE;
+        cachedChestEsp = false;
+        cachedXray = false;
+        cachedBaseEsp = false;
         BLOCK_ALLOCATOR.close();
         if (vertexBuffer != null) {
             vertexBuffer.close();
@@ -176,9 +182,17 @@ public final class OreScannerRenderer {
         long now = mc.level.getGameTime();
         // ESP/Xray are informational overlays; scan at a lower cadence to avoid
         // repeatedly walking a 25x17x25 volume on mobile devices.
-        if (cachedLevel == mc.level && now - lastEspScan < 15) return;
+        // A feature toggle must invalidate the shared cache immediately. Otherwise
+        // turning Chest ESP off and Xray on within the 15-tick scan window can leave
+        // chest positions in the ore marker list (or vice versa).
+        boolean featureSetChanged = cachedChestEsp != chestEsp
+                || cachedXray != xray || cachedBaseEsp != baseEsp;
+        if (!featureSetChanged && cachedLevel == mc.level && now - lastEspScan < 15) return;
         cachedLevel = mc.level;
         lastEspScan = now;
+        cachedChestEsp = chestEsp;
+        cachedXray = xray;
+        cachedBaseEsp = baseEsp;
         cachedEspBlocks.clear();
         cachedBaseCandidates.clear();
         List<BlockPos> espFound = new ArrayList<>();
