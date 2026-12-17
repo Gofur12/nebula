@@ -257,20 +257,18 @@ public final class OreScannerRenderer {
         cachedEspBlocks.addAll(nearestEsp);
         List<BlockPos> nearestBaseUtilities = new ArrayList<>(baseUtilities);
         nearestBaseUtilities.sort(Comparator.comparingDouble(pos -> pos.distSqr(origin)));
-        baseUtilities = nearestBaseUtilities;
-
         if (baseEsp) {
             // Collapse a group of nearby utility blocks into one estimated base marker.
             // Without clustering, every furnace/chest in one base produced overlapping
             // cyan boxes and made a single base look like dozens of separate detections.
             java.util.Set<BlockPos> assigned = new java.util.HashSet<>();
-            for (BlockPos candidate : baseUtilities) {
+            for (BlockPos candidate : nearestBaseUtilities) {
                 if (assigned.contains(candidate)) continue;
                 List<BlockPos> cluster = new ArrayList<>();
                 int workstations = 0;
                 int automationBlocks = 0;
                 int sumX = 0, sumY = 0, sumZ = 0;
-                for (BlockPos utility : baseUtilities) {
+                for (BlockPos utility : nearestBaseUtilities) {
                     // A utility block can belong to only one detected cluster. Excluding
                     // already-assigned blocks prevents nearby clusters from counting the
                     // same workstation/storage twice and producing duplicate base markers.
