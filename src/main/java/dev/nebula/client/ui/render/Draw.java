@@ -287,7 +287,7 @@ public final class Draw {
             int px = x + (int) (fx * w);
             int py = y + (int) ((fy * h + drift) % h);
             float tw = 0.35f + 0.65f * (float) (0.5 + 0.5 * Math.sin(timeMs / (600.0 / Math.max(0.25f, depth)) + i * 1.7));
-            int alpha = depth < 0.7f ? 0.34f : depth > 1.25f ? 0.82f : 0.58f;
+            float alpha = depth < 0.7f ? 0.34f : depth > 1.25f ? 0.82f : 0.58f;
             rect(g, px, py, 1, 1, argb(rgb, alpha * tw));
             if (quality == 2 && depth > 1.2f && i % 13 == 0) {
                 rect(g, px - 1, py, 3, 1, argb(rgb, 0.16f * tw));
