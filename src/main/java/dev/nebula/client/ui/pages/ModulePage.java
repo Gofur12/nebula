@@ -36,9 +36,9 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other loaded players up to the current render-distance boundary; does not request or load chunks"),
-            e("ESP Chest", "Detect loaded chests, trapped chests, ender chests, barrels and all 16 shulker colors within render distance and a 17-block vertical scan band; block-entity containers use distinct silhouette markers"),
-            e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
-            e("Xray", "Show loaded ore blocks through terrain with atlas textures where supported and distinct ore-color outlines; scan follows render distance within a 17-block vertical band and re-anchors after movement"),
+            e("ESP Chest", "Detect loaded chests, trapped chests, ender chests, barrels and all 16 shulker colors within render distance and a 17-block vertical scan band; refreshes a bounded 256-candidate cache every 15 ticks; block-entity containers use distinct silhouette markers"),
+            e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; retains up to 320 nearby utility candidates; candidates are not guaranteed base detections"),
+            e("Xray", "Show loaded ore blocks through terrain with atlas textures where supported and distinct ore-color outlines; scan follows render distance within a 17-block vertical band, retains up to 256 nearest ore candidates, refreshes every 15 ticks and re-anchors after movement"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
@@ -210,7 +210,7 @@ public final class ModulePage {
 
     private static int renderEspLegend(Ui ui, int x, int y, int w) {
         y = ui.section("ESP color legend", x, y, w);
-        y = ui.paragraph("ESP Player, Chest and Xray only inspect loaded client chunks. Chest/Xray scanning currently covers 17 vertical blocks around the player; block-entity containers use colored silhouette markers, not full 3D block-entity textures. ESP Base remains a cyan candidate outline, not guaranteed base detection.", x + 3, y, w - 6, Ui.DIM);
+        y = ui.paragraph("ESP Player, Chest and Xray only inspect loaded client chunks. Chest/Xray scanning currently covers 17 vertical blocks around the player, refreshes every 15 ticks and retains up to 256 nearest ESP candidates; block-entity containers use colored silhouette markers, not full 3D block-entity textures. ESP Base retains up to 320 utility candidates. ESP Base remains a cyan candidate outline, not guaranteed base detection.", x + 3, y, w - 6, Ui.DIM);
         y += 4;
 
         String[][] groups = {
