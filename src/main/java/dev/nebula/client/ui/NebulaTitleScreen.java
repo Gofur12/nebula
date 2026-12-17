@@ -97,28 +97,28 @@ public final class NebulaTitleScreen extends Screen {
     private void content() {
         Minecraft mc = Minecraft.getInstance();
 
-        // Left: player skin stays on the left; the Nebula logo is small above it.
-        Logo.draw(ui.g, 88, 22, 32, true);
+        // Player preview remains on the left. Center the small logo above the client info.
         renderProfilePreview(mc);
+        Logo.draw(ui.g, 310, 5, 20, true);
 
-        // Center-top: tiny, centered client identity with no background or container.
+        // Compact identity text, centered at the top with no box or background.
         ui.g.pose().pushMatrix();
-        ui.g.pose().translate(310, 13);
-        ui.g.pose().scale(0.72f, 0.72f);
+        ui.g.pose().translate(310, 29);
+        ui.g.pose().scale(0.68f, 0.68f);
         ui.textCentered("NEBULA CLIENT", 0, 0, Draw.argb(ui.theme.accent2(), 0.82f));
         ui.g.pose().popMatrix();
         ui.g.pose().pushMatrix();
-        ui.g.pose().translate(310, 25);
-        ui.g.pose().scale(0.62f, 0.62f);
+        ui.g.pose().translate(310, 40);
+        ui.g.pose().scale(0.58f, 0.58f);
         ui.textCentered("v" + Pages.version() + " · FABRIC 1.21.11", 0, 0,
                 Draw.argb(0xC5B8E4, 0.54f));
         ui.g.pose().popMatrix();
 
-        // The only framed area on this screen is the right navigation panel.
-        ui.panel(476, 12, 132, 296, 18);
-        ui.text("NEBULA", 490, 22, Draw.argb(0xE8DFFF, 0.98f));
-        ui.text("QUICK MENU", 490, 36, Draw.argb(ui.theme.accent2(), 0.82f));
-        Draw.roundGradient(ui.g, 490, 50, 104, 1, 1,
+        // Slightly narrower and shorter right navigation panel.
+        ui.panel(484, 18, 124, 284, 16);
+        ui.text("NEBULA", 495, 27, Draw.argb(0xE8DFFF, 0.98f));
+        ui.text("QUICK MENU", 495, 40, Draw.argb(ui.theme.accent2(), 0.82f));
+        Draw.roundGradient(ui.g, 495, 52, 102, 1, 1,
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
 
         String[] menu = {
@@ -126,17 +126,17 @@ public final class NebulaTitleScreen extends Screen {
                 "Nebula Client", "Visual", "Cosmetics", "Premium", "Nebula Settings"
         };
         for (int i = 0; i < menu.length; i++) {
-            int y = 56 + i * 24;
-            boolean hovered = ui.hover(488, y, 108, 21);
+            int y = 58 + i * 22;
+            boolean hovered = ui.hover(493, y, 106, 20);
             float hv = ui.anim("right-menu:" + i, hovered ? 1f : 0f, 14f);
-            Draw.roundGradient(ui.g, 488, y, 108, 21, 7,
+            Draw.roundGradient(ui.g, 493, y, 106, 20, 7,
                     Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv),
                     Draw.argb(ui.theme.accent2(), 0.07f + 0.08f * hv));
-            Draw.outline(ui.g, 488, y, 108, 21, 7,
+            Draw.outline(ui.g, 493, y, 106, 20, 7,
                     Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
-            ui.text(menu[i], 495, y + 6, Ui.TEXT);
-            ui.text("›", 585, y + 4, Draw.argb(ui.theme.accent2(), 0.95f));
-            if (ui.tap("right-menu:" + i, 488, y, 108, 21)) {
+            ui.text(menu[i], 500, y + 5, Ui.TEXT);
+            ui.text("›", 588, y + 3, Draw.argb(ui.theme.accent2(), 0.95f));
+            if (ui.tap("right-menu:" + i, 493, y, 106, 20)) {
                 if (i <= 4) action(i == 3 ? 3 : i);
                 else quickAction(switch (i) {
                     case 5 -> 0;
