@@ -79,6 +79,7 @@ public final class OreScannerRenderer {
     private static boolean cachedChestEsp;
     private static boolean cachedXray;
     private static boolean cachedBaseEsp;
+    private static int cachedRenderDistance = -1;
 
     private OreScannerRenderer() {}
 
@@ -91,6 +92,7 @@ public final class OreScannerRenderer {
         cachedChestEsp = false;
         cachedXray = false;
         cachedBaseEsp = false;
+        cachedRenderDistance = -1;
         BLOCK_ALLOCATOR.close();
         if (vertexBuffer != null) {
             vertexBuffer.close();
@@ -185,14 +187,17 @@ public final class OreScannerRenderer {
         // A feature toggle must invalidate the shared cache immediately. Otherwise
         // turning Chest ESP off and Xray on within the 15-tick scan window can leave
         // chest positions in the ore marker list (or vice versa).
+        int renderChunks = Math.max(2, mc.options.renderDistance().get());
         boolean featureSetChanged = cachedChestEsp != chestEsp
-                || cachedXray != xray || cachedBaseEsp != baseEsp;
+                || cachedXray != xray || cachedBaseEsp != baseEsp
+                || cachedRenderDistance != renderChunks;
         if (!featureSetChanged && cachedLevel == mc.level && now - lastEspScan < 15) return;
         cachedLevel = mc.level;
         lastEspScan = now;
         cachedChestEsp = chestEsp;
         cachedXray = xray;
         cachedBaseEsp = baseEsp;
+        cachedRenderDistance = renderChunks;
         cachedEspBlocks.clear();
         cachedBaseCandidates.clear();
         List<BlockPos> espFound = new ArrayList<>();
@@ -203,13 +208,15 @@ public final class OreScannerRenderer {
         // 12-block radius. Minecraft reports render distance in chunks; convert it
         // to blocks so ESP reaches the edge of the currently visible chunk area.
         // Keep a small lower bound for unusual/custom option values.
-        int renderChunks = Math.max(2, mc.options.renderDistance().get());
         int radius = renderChunks * 16;
         // Chunk availability depends on X/Z, not Y. Check each horizontal column
         // once instead of calling hasChunkAt for every scanned block. This remains
         // loaded-chunks-only and never forces chunk loads outside the visible area.
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
+                // Minecraft's visible area is radial around the player; skip square-corner
+                // columns that cannot contribute useful markers and waste scan time.
+                if ((long) x * x + (long) z * z > (long) radius * radius) continue;
                 cursor.set(origin.getX() + x, origin.getY() - 8, origin.getZ() + z);
                 if (!mc.level.hasChunkAt(cursor)) continue;
                 for (int y = -8; y <= 8; y++) {
