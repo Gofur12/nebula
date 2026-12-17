@@ -487,6 +487,8 @@ public final class NebulaConfig {
         animatedPanoramaZoom = clamp(animatedPanoramaZoom, 80, 160);
         cyberspaceHologramOpacity = clamp(cyberspaceHologramOpacity, 0, 100);
         cyberspacePlayerSkinOpacity = clamp(cyberspacePlayerSkinOpacity, 0, 100);
+        customSky3dBrightness = clamp(customSky3dBrightness, 0, 150);
+        customSky3dSpeed = clamp(customSky3dSpeed, 0, 300);
         if (customSkyPreset == null) customSkyPreset = "cosmic_sunset";
         if (customSkyTexture == null || customSkyTexture.isBlank()) customSkyTexture = "custom.png";
         try {
