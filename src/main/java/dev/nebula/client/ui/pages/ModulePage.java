@@ -36,9 +36,9 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
-            e("ESP Chest", "Textured block models where supported, with distinct color accents for chest types and all 16 shulker colors; animated chest and shulker texture rendering is the next renderer pass"),
+            e("ESP Chest", "Detect chests, trapped chests, ender chests, barrels and all 16 shulker colors; block-entity containers currently use distinct silhouette markers while ordinary model blocks use atlas textures"),
             e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
-            e("Xray", "Show atlas-textured ore block models through terrain with distinct ore-color edge accents in loaded chunks up to render distance; scan cache refreshes every 15 ticks"),
+            e("Xray", "Show loaded ore blocks through terrain with atlas textures where the block has a baked model, plus distinct ore-color outlines; scan follows render distance and re-anchors after player movement"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
@@ -243,7 +243,7 @@ public final class ModulePage {
         y = ui.section("Xray ore accents", x, y, w);
         int[] oreColors = {0xFF9299A8, 0xFFE5D5C2, 0xFFE58A55, 0xFFFFD34E, 0xFFFF555D,
                 0xFF568DFF, 0xFF55E8E8, 0xFF55E58B, 0xFFF1E2D1, 0xFFB97855};
-        String[] oreNames = {"Coal", "Iron", "Copper", "Gold", "Redstone",
+        String[] oreNames = {"Coal", "Iron", "Copper", "Gold", "Nether Gold", "Redstone",
                 "Lapis", "Diamond", "Emerald", "Quartz", "Ancient Debris"};
         for (int i = 0; i < oreNames.length; i++) {
             ui.g.fill(x + 5, y + 4, x + 14, y + 13, oreColors[i]);
