@@ -19,7 +19,8 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceSun(float alpha, PoseStack poseStack, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (cfg.customSkyEnabled && (!cfg.customSky3dLayersEnabled || cfg.customSky3dHideVanilla)) {
+        if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
+                || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderBlackHole(poseStack, alpha);
             ci.cancel();
         }
@@ -41,7 +42,7 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
     private void nebula$renderCustomSky(int skyColor, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (cfg.customSkyEnabled && cfg.customSky3dLayersEnabled) {
+        if (cfg.customSky3dLayersEnabled) {
             ci.cancel();
             return;
         }
