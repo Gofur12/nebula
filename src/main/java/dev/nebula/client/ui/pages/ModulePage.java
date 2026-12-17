@@ -36,9 +36,9 @@ public final class ModulePage {
             e("Block Highlight", "Color the vanilla block target outline"),
             e("Container Highlight", "Use a distinct outline for a targeted container"),
             e("ESP Player", "Outline other living players visible to the client, including multiplayer"),
-            e("ESP Chest", "Color-coded markers for loaded chests, trapped chests, ender chests, barrels and all 16 shulker colors within a 12-block scan radius"),
-            e("ESP Base", "Mark candidate bases by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
-            e("Xray", "Outline supported ore blocks in loaded chunks within a 12-block scan radius; scan cache refreshes every 15 ticks"),
+            e("ESP Chest", "Textured container models with distinct color accents for chest types and all 16 shulker colors, scanned in loaded chunks up to render distance"),
+            e("ESP Base", "Keep cyan outline-only candidate markers by clustering nearby containers, workstations and automation blocks; candidates are not guaranteed base detections"),
+            e("Xray", "Show atlas-textured ore block models through terrain with distinct ore-color edge accents in loaded chunks up to render distance; scan cache refreshes every 15 ticks"),
             e("Block Outline Customization", "Set the target block outline color"),
             e("Custom Nametags", "Show entity nametags within the configured distance"),
             e("Player Nametags", "Show player nametags within the configured distance"),
@@ -210,7 +210,7 @@ public final class ModulePage {
 
     private static int renderEspLegend(Ui ui, int x, int y, int w) {
         y = ui.section("ESP color legend", x, y, w);
-        y = ui.paragraph("Each container type has its own marker color so nearby storage blocks are easy to tell apart. These colors apply to ESP Chest.", x + 3, y, w - 6, Ui.DIM);
+        y = ui.paragraph("ESP Chest uses real block textures with matching colored edge accents. ESP Base stays outline-only. Ore colors identify each Xray family.", x + 3, y, w - 6, Ui.DIM);
         y += 4;
 
         String[][] groups = {
@@ -221,11 +221,11 @@ public final class ModulePage {
                         "Red Shulker", "Black Shulker"}
         };
         int[] colors = {
-                0xFFFFC56E, 0xFFFF4545, 0xFFB56BFF, 0xFF45D9FF,
+                0xFFFFC56E, 0xFFFF3B30, 0xFFB56BFF, 0xFF45D9FF,
                 0xFFF2F2F2, 0xFFFF9B45, 0xFFE85BCE, 0xFF65CFFF,
                 0xFFFFE05A, 0xFF9BEB55, 0xFFFF91C8, 0xFF858B98,
                 0xFFC7CDD6, 0xFF35D5C5, 0xFF9B6BFF, 0xFF477BFF,
-                0xFFAA754E, 0xFF45B96B, 0xFFFF5555, 0xFF55515F
+                0xFFAA754E, 0xFF45B96B, 0xFFEF476F, 0xFF55515F
         };
         int colorIndex = 0;
         for (String[] group : groups) {
@@ -240,12 +240,19 @@ public final class ModulePage {
             }
             y += 3;
         }
+        y = ui.section("Xray ore accents", x, y, w);
+        int[] oreColors = {0xFF9299A8, 0xFFE5D5C2, 0xFFE58A55, 0xFFFFD34E, 0xFFFF555D,
+                0xFF568DFF, 0xFF55E8E8, 0xFF55E58B, 0xFFF1E2D1, 0xFFB97855};
+        String[] oreNames = {"Coal", "Iron", "Copper", "Gold", "Redstone",
+                "Lapis", "Diamond", "Emerald", "Quartz", "Ancient Debris"};
+        for (int i = 0; i < oreNames.length; i++) {
+            ui.g.fill(x + 5, y + 4, x + 14, y + 13, oreColors[i]);
+            ui.text(oreNames[i], x + 21, y + 4, Ui.TEXT);
+            y += 15;
+        }
         y = ui.section("Other ESP markers", x, y, w);
-        ui.g.fill(x + 5, y + 4, x + 14, y + 13, 0xFFB58CFF);
-        ui.text("Xray ores — purple", x + 21, y + 4, Ui.TEXT);
-        y += 16;
         ui.g.fill(x + 5, y + 4, x + 14, y + 13, 0xFF65DFFF);
-        ui.text("ESP Base candidate — cyan", x + 21, y + 4, Ui.TEXT);
+        ui.text("ESP Base candidate — cyan outline only", x + 21, y + 4, Ui.TEXT);
         return y + 18;
     }
 
