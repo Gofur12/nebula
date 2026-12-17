@@ -115,37 +115,41 @@ public final class NebulaTitleScreen extends Screen {
         ui.chip("FABRIC", 68, 238, true);
         ui.textCentered("F12  ·  CLIENT MENU", 94, 278, Draw.argb(0xA99BC7, 0.62f));
 
-        // Main Minecraft actions stay central and prominent.
-        ui.panel(188, 12, 258, 296, 18);
-        Logo.draw(ui.g, 317, 49, 42, false);
-        ui.textCentered("WELCOME BACK", 317, 79, Draw.argb(0xE8DFFF, 0.86f));
-        ui.textCentered("Minecraft " + mcVersion(), 317, 94, Draw.argb(0xA99BC7, 0.72f));
-        String[] labels = {"Singleplayer", "Multiplayer", "Mods", "Settings", "Quit Game"};
-        for (int i = 0; i < labels.length; i++) {
-            if (ui.button("title:" + i, 210, 122 + i * 34, 214, 29, labels[i], i == 0)) action(i);
-        }
-
-        // Nebula quick actions occupy the right-hand region requested in the reference.
+        // Keep the middle intentionally open so the world/backdrop breathes.
+        // All game and Nebula navigation lives together in the right-side panel.
         ui.panel(458, 12, 150, 296, 18);
-        ui.text("NEBULA", 474, 24, Draw.argb(0xE8DFFF, 0.96f));
-        ui.text("QUICK MENU", 474, 39, Draw.argb(ui.theme.accent2(), 0.82f));
-        Draw.roundGradient(ui.g, 474, 57, 118, 1, 1,
+        ui.text("NEBULA", 474, 22, Draw.argb(0xE8DFFF, 0.98f));
+        ui.text("QUICK MENU", 474, 36, Draw.argb(ui.theme.accent2(), 0.82f));
+        Draw.roundGradient(ui.g, 474, 50, 118, 1, 1,
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
-        String[] quick = {"Client", "Visual", "Cosmetics", "Premium", "Settings"};
-        for (int i = 0; i < quick.length; i++) {
-            int y = 70 + i * 43;
-            boolean hovered = ui.hover(472, y, 122, 36);
-            float hv = ui.anim("quick:" + i, hovered ? 1f : 0f, 14f);
-            Draw.roundGradient(ui.g, 472, y, 122, 36, 10,
-                    Draw.argb(ui.theme.accent(), 0.18f + 0.12f * hv),
-                    Draw.argb(ui.theme.accent2(), 0.08f + 0.08f * hv));
-            Draw.outline(ui.g, 472, y, 122, 36, 10,
-                    Draw.argb(0xFFFFFF, 0.12f + 0.12f * hv));
-            ui.text(quick[i], 484, y + 12, Ui.TEXT);
-            ui.text("›", 580, y + 10, Draw.argb(ui.theme.accent2(), 0.95f));
-            if (ui.tap("quick:" + i, 472, y, 122, 36)) quickAction(i);
+
+        String[] menu = {
+                "Singleplayer", "Multiplayer", "Mods", "Game Options", "Quit Game",
+                "Nebula Client", "Visual", "Cosmetics", "Premium", "Nebula Settings"
+        };
+        for (int i = 0; i < menu.length; i++) {
+            int y = 58 + i * 24;
+            boolean hovered = ui.hover(472, y, 122, 21);
+            float hv = ui.anim("right-menu:" + i, hovered ? 1f : 0f, 14f);
+            Draw.roundGradient(ui.g, 472, y, 122, 21, 7,
+                    Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv),
+                    Draw.argb(ui.theme.accent2(), 0.07f + 0.08f * hv));
+            Draw.outline(ui.g, 472, y, 122, 21, 7,
+                    Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
+            ui.text(menu[i], 481, y + 6, Ui.TEXT);
+            ui.text("›", 582, y + 4, Draw.argb(ui.theme.accent2(), 0.95f));
+            if (ui.tap("right-menu:" + i, 472, y, 122, 21)) {
+                if (i <= 4) action(i == 3 ? 3 : i);
+                else quickAction(switch (i) {
+                    case 5 -> 0;
+                    case 6 -> 1;
+                    case 7 -> 2;
+                    case 8 -> 3;
+                    default -> 4;
+                });
+            }
         }
-        ui.textCentered("NEBULA EXPERIENCE", 533, 293, Draw.argb(0xA99BC7, 0.58f));
+        ui.textCentered("NEBULA EXPERIENCE", 533, 296, Draw.argb(0xA99BC7, 0.58f));
     }
 
     private static String mcVersion() {
