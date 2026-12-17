@@ -37,6 +37,9 @@ public final class NebulaTitleScreen extends Screen {
     private static volatile PlayerSkin previewSkin;
     private static volatile boolean previewSkinRequested;
     private static PlayerModel previewModel;
+    private boolean draggingPreview;
+    private double lastPreviewDragX;
+    private float previewYaw;
 
     public NebulaTitleScreen() {
         super(Component.literal("Nebula Client"));
@@ -169,8 +172,9 @@ public final class NebulaTitleScreen extends Screen {
                 previewModel = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             }
 
-            // Slow idle yaw; render the full-body preview in the left column.
-            float yaw = (float) Math.sin(ui.now * 0.00045) * 0.28f;
+            // Bedrock-style inspection: drag horizontally to turn the player; idle sway resumes when released.
+            float idleYaw = (float) Math.sin(ui.now * 0.00045) * 0.10f;
+            float yaw = previewYaw + (draggingPreview ? 0.0f : idleYaw);
             ui.g.submitSkinRenderState(previewModel, skin.body().texturePath(),
                     76.0f, 0.08f, yaw, 0.0f, 20, 54, 158, 292);
         } catch (Throwable previewFailure) {
@@ -231,12 +235,30 @@ public final class NebulaTitleScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) ui.press(lx(event.x()), ly(event.y()));
+        double x = lx(event.x());
+        double y = ly(event.y());
+        if (event.button() == 0 && x >= 20 && x <= 158 && y >= 54 && y <= 292) {
+            draggingPreview = true;
+            lastPreviewDragX = event.x();
+            return true;
+        }
+        if (event.button() == 0) ui.press(x, y);
         return true;
     }
 
     @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingPreview && event.button() == 0) {
+            previewYaw += (float) (dragX / Math.max(0.3f, scale)) * 0.018f;
+            lastPreviewDragX = event.x();
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        draggingPreview = false;
         ui.release();
         return true;
     }
