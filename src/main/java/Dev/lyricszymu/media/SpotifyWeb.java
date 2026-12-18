@@ -1153,12 +1153,17 @@ public final class SpotifyWeb {
                         }
 
                         if (var5.code() == 403 && var5.body() != null && var5.body().toUpperCase(Locale.ROOT).contains("PREMIUM")) {
-                           uiMessage = "Akun Spotify Free: membuka lagu langsung di Spotify...";
-                           openUriInSpotify(var0.uri);
+                           uiMessage = "Akun Spotify Free: playback remote tidak tersedia.";
+                           if (var1 == null) {
+                              openUriInSpotify(var0.uri);
+                           }
+                        } else if (var5.code() == 404) {
+                           uiMessage = "Tidak ada perangkat Spotify aktif.";
+                           if (var1 == null) {
+                              openUriInSpotify(var0.uri);
+                           }
                         } else {
-                           uiMessage = var5.code() == 404
-                              ? "Spotify belum bangun di HP. Tekan 'Buka Spotify' sekali lalu ketuk lagu ini lagi."
-                              : friendlyApiError(var5.code(), var5.body(), "Putar lagu");
+                           uiMessage = friendlyApiError(var5.code(), var5.body(), "Putar lagu");
                         }
 
                         return;
