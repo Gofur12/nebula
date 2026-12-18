@@ -344,7 +344,7 @@ public final class SpotifyWeb {
                   "response_type",
                   "code",
                   "redirect_uri",
-                  "http://127.0.0.1:8789/callback",
+                  NebulaOAuth.SPOTIFY_REDIRECT_URI,
                   "scope",
                   "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played",
                   "code_challenge_method",
@@ -496,7 +496,7 @@ public final class SpotifyWeb {
          null,
          Http.query(
             Map.of(
-               "grant_type", "authorization_code", "code", var0, "redirect_uri", "http://127.0.0.1:8789/callback", "client_id", clientId, "code_verifier", var1
+               "grant_type", "authorization_code", "code", var0, "redirect_uri", NebulaOAuth.SPOTIFY_REDIRECT_URI, "client_id", clientId, "code_verifier", var1
             )
          )
       );
