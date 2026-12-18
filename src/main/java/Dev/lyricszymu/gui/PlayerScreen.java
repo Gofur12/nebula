@@ -682,8 +682,8 @@ public class PlayerScreen extends class_437 {
       PlaylistManager var25 = PlaylistManager.get();
       var1.method_44379((int)var20 - 2, (int)var21 - 1, (int)Math.ceil(var20 + var22 + 2.0F), (int)Math.ceil(var21 + var23 + 1.0F));
       float var26 = 29.0F;
-      float var35 = 25.0F;
-      float var27 = var22 - var26 - var35 - 8.0F;
+      float privacyWidth = 25.0F;
+      float var27 = var22 - var26 - privacyWidth - 8.0F;
       Gfx.round(var1, var20, var21, var27, 16.0F, 5.5F, Col.alpha(ThemeRenderer.getInputBg(), var9));
       Gfx.roundOutline(var1, var20, var21, var27, 16.0F, 5.5F, this.plNameFocused ? 1.0F : 0.5F, Col.alpha(this.plNameFocused ? var24 : 654311423, var9));
       String var28 = this.plNewName.isEmpty() && !this.plNameFocused
@@ -702,12 +702,12 @@ public class PlayerScreen extends class_437 {
       Gfx.round(var1, var20 + var27 + 4.0F, var21, var26, 16.0F, 5.5F, Col.alpha(var29 ? Col.brighten(var24, 0.1F) : var24, var9));
       Gfx.textCentered(var1, "+ Buat", Ui.FB, var20 + var27 + 4.0F + var26 / 2.0F, var21 + 4.8F, 5.6F, Col.alpha(-16052716, var9));
       PlaylistManager.Playlist privacyTarget = var25.selectedPlaylist();
-      boolean privacyHover = Ui.inside(var5, var7, var20 + var27 + var26 + 8.0F, var21, var35, 16.0F);
-      Gfx.round(var1, var20 + var27 + var26 + 8.0F, var21, var35, 16.0F, 5.5F,
+      boolean privacyHover = Ui.inside(var5, var7, var20 + var27 + var26 + 8.0F, var21, privacyWidth, 16.0F);
+      Gfx.round(var1, var20 + var27 + var26 + 8.0F, var21, privacyWidth, 16.0F, 5.5F,
          Col.alpha(privacyTarget != null && privacyTarget.isPublic ? (privacyHover ? Col.brighten(var24, 0.1F) : var24)
             : (privacyHover ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceAltBg()), var9));
       Gfx.textCentered(var1, privacyTarget != null && privacyTarget.isPublic ? "PUB" : "PRI", Ui.FB,
-         var20 + var27 + var26 + 8.0F + var35 / 2.0F, var21 + 4.8F, 5.4F,
+         var20 + var27 + var26 + 8.0F + privacyWidth / 2.0F, var21 + 4.8F, 5.4F,
          Col.alpha(privacyTarget != null && privacyTarget.isPublic ? -1 : ThemeRenderer.getTextMuted(), var9));
       List var30 = var25.playlists();
       PlaylistManager.Playlist var31 = var25.selectedPlaylist();
@@ -2054,8 +2054,8 @@ public class PlayerScreen extends class_437 {
       float var9 = this.ph - 49.0F;
       PlaylistManager var10 = PlaylistManager.get();
       float var11 = 29.0F;
-      float var35 = 25.0F;
-      float var12 = var8 - var11 - var35 - 8.0F;
+      float privacyWidth = 25.0F;
+      float var12 = var8 - var11 - privacyWidth - 8.0F;
       if (Ui.inside(var1, var3, var6, var7, var12, 16.0F)) {
          this.plNameFocused = true;
          UiSounds.play(UiSounds.CLICK, 1.15F);
@@ -2071,7 +2071,7 @@ public class PlayerScreen extends class_437 {
          return true;
       }
 
-      if (Ui.inside(var1, var3, var6 + var12 + var11 + 8.0F, var7, var35, 16.0F)) {
+      if (Ui.inside(var1, var3, var6 + var12 + var11 + 8.0F, var7, privacyWidth, 16.0F)) {
          PlaylistManager.Playlist target = var10.selectedPlaylist();
          if (target != null) var10.setPlaylistPublic(target.id, !target.isPublic);
          UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
