@@ -71,11 +71,23 @@ Exclude unrelated streaming/chat/donation/cosmetic modules and Fix-only sky or u
 - [x] Create isolated migration branch from combat-migration-next.
 - [x] Record full-scope migration checklist.
 - [x] Audit source tree and identify major porting blockers.
-- [x] Add independent immutable MusicTrack domain model (no Minecraft API dependency).
-- [ ] Add playlist persistence and queue domain layer decoupled from NativeAudioPlayer.
-- [ ] Port media source adapters and authentication.
-- [ ] Port audio engine with Android-safe output abstraction.
-- [ ] Integrate UI pages and renderers.
+- [x] Copy the original 72/90 Java source files from Fix into the same package paths in Nebula.
+- [x] Copy all 189/189 files under assets/lyricszymu (fonts, icon, localization, textures, shaders, and UI audio).
+- [x] Add the Music Hub navigation entry in Nebula.
+- [ ] Integrate LyricsZymu lifecycle initialization into NebulaClient without registering a second mod entrypoint.
+- [ ] Convert the 72 copied Java files from intermediary Minecraft symbols to Nebula's official Mojang mappings.
+- [ ] Selectively adapt required source mixins into Nebula's existing mixin classes; do not import Fix's mixin config wholesale.
+- [ ] Integrate resource identifiers and verify font/sound/resource loading.
+- [ ] Resolve dependency and Android audio backend compatibility.
+- [ ] Verify queue, playlist, Spotify, YouTube, local music, and exact-track playback.
 - [ ] Build and runtime verification.
 
-Status: partial foundation port only. No functional playback/authentication integration is claimed.
+## Verified branch state (2026-12-18)
+- Latest migration commit: 77f02920587e9416658e122494c5d3f7075616b3.
+- Source audit: 280 relevant Fix files = 90 Java files + 189 asset files + 1 separate mixin config.
+- Target currently contains 72/90 Java files and 189/189 asset files.
+- Deliberately not copied: Fix's separate ClientModInitializer entrypoint, optional Mod Menu entry, standalone mixin config, and source mixin classes. These require selective integration because Nebula already owns lifecycle and overlapping mixins.
+- The first Actions run observed during migration failed during Java compilation. Its diagnostics include intermediary names such as class_2960, class_332 and class_310 and were produced before the later media/render source batches and full asset import. A fresh build is still required after mapping conversion.
+- No functional playback, OAuth, Android audio, or runtime acceptance is claimed yet.
+
+Status: source and asset import substantially complete; mapping, lifecycle, mixin, dependency, build and runtime work remain.
