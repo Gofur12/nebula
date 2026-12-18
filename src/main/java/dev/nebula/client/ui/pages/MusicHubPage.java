@@ -4,10 +4,7 @@ import dev.nebula.client.music.LyricsZymuBridge;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 
-/**
- * Entry/fallback page for Nebula Client Music Hub.
- * The original Fix interface owns the actual player UI and media controls.
- */
+/** Entry page and provider setup for Nebula Client Music Hub. */
 public final class MusicHubPage {
     private MusicHubPage() {}
 
@@ -18,10 +15,53 @@ public final class MusicHubPage {
 
         ui.card(px, cy, pw, 58, 10, true);
         ui.text("NEBULA MUSIC HUB", px + 10, cy + 9, Ui.TEXT);
-        ui.text("Nebula Client player and synchronized lyrics", px + 10, cy + 27, Ui.DIM);
+        ui.text("Spotify, YouTube playlists and synchronized lyrics", px + 10, cy + 27, Ui.DIM);
         cy += 68;
 
-        cy = ui.section("Music Hub", px, cy, pw);
+        cy = ui.section("Google / YouTube", px, cy, pw);
+        ui.card(px, cy, pw, 142, 8, false);
+        ui.text("Google OAuth Client ID", px + 10, cy + 9, Ui.TEXT);
+        StringBuilder clientId = ui.textField("music:google-client-id", px + 9, cy + 25, pw - 18, 25,
+                "Paste Google OAuth Client ID");
+        if (ui.button("music:google-save", px + 9, cy + 55, pw - 18, 23, "Save Client ID", false)) {
+            try {
+                LyricsZymuBridge.configureYouTube(clientId.toString().trim());
+            } catch (RuntimeException exception) {
+                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to configure YouTube OAuth", exception);
+            }
+        }
+        String status = "disconnected";
+        String error = "";
+        int playlistCount = 0;
+        try {
+            status = LyricsZymuBridge.youtubeStatus();
+            error = LyricsZymuBridge.youtubeError();
+            playlistCount = LyricsZymuBridge.youtubePlaylistCount();
+        } catch (RuntimeException exception) {
+            error = "Music Hub runtime is not ready.";
+        }
+        ui.text("Account: " + status + "  •  Playlists: " + playlistCount, px + 10, cy + 86, Ui.DIM);
+        if (ui.button("music:google-login", px + 9, cy + 103, (pw - 27) / 2, 25, "Login Google", true)) {
+            try {
+                LyricsZymuBridge.loginYouTube();
+            } catch (RuntimeException exception) {
+                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to start YouTube login", exception);
+            }
+        }
+        if (ui.button("music:google-refresh", px + 18 + (pw - 27) / 2, cy + 103,
+                (pw - 27) / 2, 25, "Refresh Playlists", false)) {
+            try {
+                LyricsZymuBridge.refreshYouTubePlaylists();
+            } catch (RuntimeException exception) {
+                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to refresh YouTube playlists", exception);
+            }
+        }
+        cy += 153;
+        if (!error.isBlank()) {
+            cy += ui.paragraph(error, px + 4, cy, pw - 8, Ui.DIM) + 6;
+        }
+
+        cy = ui.section("Music Hub Player", px, cy, pw);
         ui.card(px, cy, pw, 66, 8, false);
         ui.text("Open the integrated Music Hub", px + 10, cy + 10, Ui.TEXT);
         ui.text("Player, library, themes, lyrics and Android media bridge", px + 10, cy + 29, Ui.DIM);
@@ -31,9 +71,9 @@ public final class MusicHubPage {
         }
         cy += 76;
 
-        ui.paragraph("If the original interface did not open automatically, use the button above. "
-                + "Your music settings are stored by Nebula Client.", px + 2, cy, pw - 4, Ui.DIM);
-        cy += 42;
+        ui.paragraph("Google login opens the official account page in your browser. Nebula only requests YouTube read access; playlist playback remains subject to YouTube's supported playback rules.",
+                px + 2, cy, pw - 4, Ui.DIM);
+        cy += 58;
         ui.endScroll(id, x, y, w, h, cy);
     }
 }
