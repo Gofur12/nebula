@@ -232,6 +232,7 @@ public final class YouTubeOAuth {
         if (bearer == null) throw new IllegalStateException("Akun Google belum login.");
         List<Playlist> found = new ArrayList<>();
         String page = "";
+        boolean retriedUnauthorized = false;
         do {
             String url = "https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&mine=true&maxResults=50"
                     + (page.isBlank() ? "" : "&pageToken=" + java.net.URLEncoder.encode(page, StandardCharsets.UTF_8));
@@ -241,10 +242,12 @@ public final class YouTubeOAuth {
                     .GET().build();
             HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (response.statusCode() == 401) {
+                if (retriedUnauthorized) throw new IllegalStateException("Sesi Google kedaluwarsa. Login ulang diperlukan.");
+                retriedUnauthorized = true;
                 accessToken = "";
                 accessExpiresAt = 0;
                 bearer = token();
-                if (bearer == null) throw new IllegalStateException("Sesi Google kedaluwarsa.");
+                if (bearer == null) throw new IllegalStateException("Sesi Google kedaluwarsa. Login ulang diperlukan.");
                 continue;
             }
             if (response.statusCode() != 200) throw new IllegalStateException("YouTube API HTTP " + response.statusCode());
