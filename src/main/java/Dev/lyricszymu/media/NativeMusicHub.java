@@ -432,10 +432,23 @@ public final class NativeMusicHub {
       if (var0 != null) {
          String spotifyTrackUri = canonicalSpotifyTrackUri(var0.spotifyUri);
          if (var1 == NativeMusicHub.Channel.SPOTIFY && !spotifyTrackUri.isEmpty()) {
-            // A Spotify catalog identity must never fall through to title-based
-            // third-party resolution, even when the account is not connected yet.
-            // SpotifyWeb opens the exact track in the Spotify app when disconnected.
-            SpotifyWeb.playItem(new SpotifyWeb.Item("track", spotifyTrackUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
+            // Prefer Spotify remote playback when available. If the account/device
+            // cannot start playback (Free tier, sleeping device, expired API access),
+            // fall back to the strict native resolver so Minecraft does not sit silent.
+            if (!SpotifyWeb.connected()) {
+               NativeAudioPlayer.get().playTrack(var0, tracks(var1));
+               return;
+            }
+
+            SpotifyWeb.playItem(
+               new SpotifyWeb.Item("track", spotifyTrackUri, var0.id, var0.title, var0.artist, var0.durationMs),
+               () -> {
+                  String message = SpotifyWeb.uiMessage();
+                  if (message == null || !message.startsWith("Memutar:")) {
+                     NativeAudioPlayer.get().playTrack(var0, tracks(var1));
+                  }
+               }
+            );
             return;
          }
 
