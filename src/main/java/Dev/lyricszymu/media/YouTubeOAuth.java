@@ -48,7 +48,7 @@ public final class YouTubeOAuth {
         return thread;
     });
 
-    private static volatile String clientId = "";
+    private static volatile String clientId = NebulaOAuth.YOUTUBE_CLIENT_ID;
     private static volatile String accessToken = "";
     private static volatile String refreshToken = "";
     private static volatile long accessExpiresAt;
@@ -185,7 +185,7 @@ public final class YouTubeOAuth {
             Path file = ConfigManager.dir().resolve("youtube-oauth.json");
             if (!Files.exists(file)) return;
             JsonObject data = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            clientId = data.has("clientId") ? data.get("clientId").getAsString() : "";
+            String savedClientId = data.has("clientId") ? data.get("clientId").getAsString() : "";\n            if (!savedClientId.isBlank()) clientId = savedClientId;
             refreshToken = data.has("refreshToken") ? data.get("refreshToken").getAsString() : "";
             status = refreshToken.isBlank() ? "disconnected" : "connected";
         } catch (Exception exception) {
