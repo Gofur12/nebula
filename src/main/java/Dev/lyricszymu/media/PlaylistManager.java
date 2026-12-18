@@ -486,6 +486,16 @@ public final class PlaylistManager {
       }
    }
 
+   private static String canonicalSpotifyTrackUri(String value) {
+      if (value == null) return "";
+      String uri = value.trim();
+      if (uri.matches("(?i)^spotify:track:[a-z0-9]+$")) return uri;
+      java.util.regex.Matcher matcher = java.util.regex.Pattern
+         .compile("(?i)^https?://open\\.spotify\\.com/track/([a-z0-9]+)(?:\\?.*)?$")
+         .matcher(uri);
+      return matcher.matches() ? "spotify:track:" + matcher.group(1) : "";
+   }
+
    public void playPlaylist(String var1, int var2) {
       if (var1 != null && !var1.isEmpty()) {
          PlaylistManager.Playlist var3 = null;
@@ -513,7 +523,24 @@ public final class PlaylistManager {
                this.selectedPlaylistId = var3.id;
                int var9 = Math.max(0, Math.min(var7.size() - 1, var2));
                this.statusNotice = "Memutar playlist: " + var3.name;
-               NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
+               ArrayList<SpotifyWeb.Item> spotifyItems = new ArrayList<>(var7.size());
+               boolean exactSpotifyQueue = SpotifyWeb.connected();
+               for (Object entry : var7) {
+                  NativeAudioPlayer.NativeTrack track = (NativeAudioPlayer.NativeTrack)entry;
+                  String uri = canonicalSpotifyTrackUri(track.spotifyUri);
+                  if (uri.isEmpty()) {
+                     exactSpotifyQueue = false;
+                     break;
+                  }
+                  spotifyItems.add(new SpotifyWeb.Item("track", uri, track.id, track.title, track.artist, track.durationMs));
+               }
+
+               if (exactSpotifyQueue && spotifyItems.size() == var7.size()) {
+                  NativeAudioPlayer.get().stop();
+                  SpotifyWeb.playItems(spotifyItems, var9, null);
+               } else {
+                  NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
+               }
             }
          } else {
             this.statusNotice = "Playlist masih kosong";
