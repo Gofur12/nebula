@@ -423,7 +423,7 @@ public final class NativeMusicHub {
       }
 
       java.util.regex.Matcher matcher = java.util.regex.Pattern
-         .compile("(?i)^https?://open\\\\.spotify\\\\.com/track/([a-z0-9]+)(?:\\\\?.*)?$")
+         .compile("(?i)^https?://open\\.spotify\\.com/track/([a-z0-9]+)(?:\\?.*)?$")
          .matcher(value);
       return matcher.matches() ? "spotify:track:" + matcher.group(1) : "";
    }
