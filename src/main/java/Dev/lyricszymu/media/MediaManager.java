@@ -221,23 +221,43 @@ public final class MediaManager {
       return this.events.poll();
    }
 
+   private boolean useSpotifyRemoteControls() {
+      Track current = this.track;
+      return current != null
+         && "Spotify".equalsIgnoreCase(current.sourceApp)
+         && !NativeAudioPlayer.get().isActive()
+         && SpotifyWeb.connected();
+   }
+
    public void playPause() {
       this.commands.add(() -> {
-         this.backend().playPause();
+         if (this.useSpotifyRemoteControls()) {
+            SpotifyWeb.command("PUT", this.track != null && this.track.playing ? "pause" : "play");
+         } else {
+            this.backend().playPause();
+         }
          this.pollSoon = true;
       });
    }
 
    public void next() {
       this.commands.add(() -> {
-         this.backend().next();
+         if (this.useSpotifyRemoteControls()) {
+            SpotifyWeb.command("POST", "next");
+         } else {
+            this.backend().next();
+         }
          this.pollSoon = true;
       });
    }
 
    public void previous() {
       this.commands.add(() -> {
-         this.backend().previous();
+         if (this.useSpotifyRemoteControls()) {
+            SpotifyWeb.command("POST", "previous");
+         } else {
+            this.backend().previous();
+         }
          this.pollSoon = true;
       });
    }
@@ -251,19 +271,27 @@ public final class MediaManager {
       this.repeat = var1;
       this.repeatHold = System.currentTimeMillis() + 4000L;
       this.commands.add(() -> {
-         this.backend().setRepeat(var1);
-         Track var2 = this.track;
-         if (var2 != null && "Spotify".equals(var2.sourceApp)) {
-            this.lyricsPool.submit(() -> SpotifyWeb.setRepeat(var1));
+         if (this.useSpotifyRemoteControls()) {
+            SpotifyWeb.setRepeat(var1);
+         } else {
+            this.backend().setRepeat(var1);
          }
-
          this.pollSoon = true;
       });
    }
 
    public void seek(long var1) {
       this.commands.add(() -> {
-         this.backend().seek(var1);
+         if (this.useSpotifyRemoteControls()) {
+            long target = Math.max(0L, var1);
+            Track current = this.track;
+            if (current != null && current.durationMs > 0L) {
+               target = Math.min(target, current.durationMs);
+            }
+            SpotifyWeb.command("PUT", "seek?position_ms=" + target);
+         } else {
+            this.backend().seek(var1);
+         }
          Track var3 = this.track;
          if (var3 != null) {
             this.track = new Track(var3.title, var3.artist, var3.album, var3.durationMs, var1, var3.playing, var3.sourceApp, var1);
