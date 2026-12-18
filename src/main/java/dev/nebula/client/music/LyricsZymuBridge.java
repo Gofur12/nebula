@@ -29,6 +29,9 @@ public final class LyricsZymuBridge {
 
     public static void loginYouTube() { invoke("loginYouTube"); }
     public static void refreshYouTubePlaylists() { invoke("refreshYouTubePlaylists"); }
+    public static void loadPublicYouTubePlaylist(String input) {
+        invoke("loadPublicYouTubePlaylist", new Class<?>[]{String.class}, new Object[]{input});
+    }
     public static String youtubeStatus() { return String.valueOf(invokeResult("youtubeStatus")); }
     public static String youtubeError() { return String.valueOf(invokeResult("youtubeError")); }
     public static String youtubeClientId() { return String.valueOf(invokeResult("youtubeClientId")); }
