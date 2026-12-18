@@ -52,7 +52,7 @@ public final class SpotifyWeb {
       var1.setDaemon(true);
       return var1;
    });
-   private static String clientId = "";
+   private static String clientId = NebulaOAuth.SPOTIFY_CLIENT_ID;
    private static String refresh = "";
    private static String access = "";
    private static long accessUntil;
