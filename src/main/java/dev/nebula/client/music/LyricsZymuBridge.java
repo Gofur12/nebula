@@ -9,9 +9,7 @@ public final class LyricsZymuBridge {
 
     private LyricsZymuBridge() {}
 
-    public static void initialize() {
-        invoke("initialize");
-    }
+    public static void initialize() { invoke("initialize"); }
 
     public static boolean openScreen() {
         try {
@@ -25,10 +23,37 @@ public final class LyricsZymuBridge {
         }
     }
 
+    public static void configureYouTube(String clientId) {
+        invoke("setYouTubeClientId", new Class<?>[]{String.class}, new Object[]{clientId});
+    }
+
+    public static void loginYouTube() { invoke("loginYouTube"); }
+    public static void refreshYouTubePlaylists() { invoke("refreshYouTubePlaylists"); }
+    public static String youtubeStatus() { return String.valueOf(invokeResult("youtubeStatus")); }
+    public static String youtubeError() { return String.valueOf(invokeResult("youtubeError")); }
+
+    public static int youtubePlaylistCount() {
+        Object value = invokeResult("youtubePlaylistCount");
+        return value instanceof Number number ? number.intValue() : 0;
+    }
+
     private static void invoke(String method) {
+        invoke(method, new Class<?>[0], new Object[0]);
+    }
+
+    private static void invoke(String method, Class<?>[] types, Object[] args) {
         try {
             Class<?> runtime = Class.forName(RUNTIME);
-            runtime.getMethod(method).invoke(null);
+            runtime.getMethod(method, types).invoke(null, args);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Unable to call LyricsZymu runtime method: " + method, exception);
+        }
+    }
+
+    private static Object invokeResult(String method) {
+        try {
+            Class<?> runtime = Class.forName(RUNTIME);
+            return runtime.getMethod(method).invoke(null);
         } catch (ReflectiveOperationException exception) {
             throw new IllegalStateException("Unable to call LyricsZymu runtime method: " + method, exception);
         }
