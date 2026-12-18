@@ -39,7 +39,7 @@ public final class CyberspaceAtmosphereRenderer {
         lastFrame = now;
         opacity += (targetEnabled ? step : -step);
         opacity = Math.max(0.0, Math.min(1.0, opacity));
-        if (opacity <= 0.001) return;
+        if (opacity <= 0.001 || cfg.cyberspaceFogIntensity <= 0) return;
 
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         double cx = mc.player.getX();
@@ -92,7 +92,7 @@ public final class CyberspaceAtmosphereRenderer {
         // Straight vertical meridians: keep each longitude fixed in X/Z from bottom to top.
         // Only the horizontal latitude rings curve around the player; verticals must read as
         // clean upright pillars instead of sinusoidal/bowed strands.
-        int meridians = density >= 75 ? 40 : density >= 45 ? 32 : 24;
+        int meridians = density >= 75 ? 32 : density >= 45 ? 24 : 16;
         int tiers = density >= 75 ? 5 : 4;
         double lower = cy + 0.8;
         double upper = cy + 12.8;
@@ -102,7 +102,7 @@ public final class CyberspaceAtmosphereRenderer {
             double radius = 11.0 + (i % 3) * 3.5;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
-            int a = (int) (opacity * (62.0 + wave * 105.0));
+            int a = (int) (opacity * latticeIntensity * (62.0 + wave * 105.0));
             line(out, pose, x, lower, z, x, upper, z,
                     argb(a, 148, 105, 250));
         }
@@ -116,7 +116,7 @@ public final class CyberspaceAtmosphereRenderer {
                 double r1 = 11.0 + (i % 3) * 3.5;
                 double r2 = 11.0 + ((i + 1) % 3) * 3.5;
                 double pulse = 0.5 + 0.5 * Math.sin(time * speed * 0.9 + i * 0.63 + tier);
-                int a = (int) (opacity * (38.0 + pulse * 72.0));
+                int a = (int) (opacity * latticeIntensity * (38.0 + pulse * 72.0));
                 line(out, pose,
                         cx + Math.cos(a1) * r1, y, cz + Math.sin(a1) * r1,
                         cx + Math.cos(a2) * r2, y, cz + Math.sin(a2) * r2,
@@ -125,14 +125,15 @@ public final class CyberspaceAtmosphereRenderer {
         }
 
         // Short vertical signal bars drift in brightness along the horizon edge.
-        for (int i = 0; i < 18; i++) {
-            double angle = Math.PI * 2.0 * i / 18.0;
+        int signalBars = density >= 75 ? 18 : density >= 45 ? 12 : 8;
+        for (int i = 0; i < signalBars; i++) {
+            double angle = Math.PI * 2.0 * i / signalBars;
             double radius = 15.0 + Math.sin(time * speed * 0.35 + i) * 0.8;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
             double pulse = 0.5 + 0.5 * Math.sin(time * speed * 1.7 + i * 1.9);
             double h = 0.45 + pulse * 1.55;
-            int a = (int) (opacity * (95.0 + pulse * 125.0));
+            int a = (int) (opacity * latticeIntensity * (95.0 + pulse * 125.0));
             line(out, pose, x, cy + 2.0, z, x, cy + 2.0 + h, z,
                     argb(a, 178, 132, 255));
         }
