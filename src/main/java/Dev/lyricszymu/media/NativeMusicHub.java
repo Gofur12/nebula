@@ -1596,15 +1596,22 @@ public final class NativeMusicHub {
       if (!var4.isEmpty()) {
          try {
             List var5 = fetchYoutubeMusic(var4);
-            if (!var5.isEmpty() && !((NativeAudioPlayer.NativeTrack)var5.get(0)).ytVideoId.isEmpty()) {
-               String var6 = resolveYoutubeDirectStream(((NativeAudioPlayer.NativeTrack)var5.get(0)).ytVideoId, var2);
-               if (!var6.isEmpty()) {
-                  if (var2 != null && var2.durationMs <= 0L && ((NativeAudioPlayer.NativeTrack)var5.get(0)).durationMs > 0L) {
-                     var2.durationMs = ((NativeAudioPlayer.NativeTrack)var5.get(0)).durationMs;
-                  }
+            if (!var5.isEmpty()) {
+               NativeAudioPlayer.NativeTrack candidate = (NativeAudioPlayer.NativeTrack)var5.get(0);
+               long targetDurationMs = var2 != null ? var2.durationMs : 0L;
+               boolean exactRecordingMatch = candidate != null
+                  && !candidate.ytVideoId.isEmpty()
+                  && isStrictCatalogMatch(var1, var0, candidate.title, candidate.artist, targetDurationMs, candidate.durationMs);
+               if (exactRecordingMatch) {
+                  String var6 = resolveYoutubeDirectStream(candidate.ytVideoId, var2);
+                  if (!var6.isEmpty()) {
+                     if (var2 != null && var2.durationMs <= 0L && candidate.durationMs > 0L) {
+                        var2.durationMs = candidate.durationMs;
+                     }
 
-                  ensurePairedLyricsAsync(var2);
-                  return var6;
+                     ensurePairedLyricsAsync(var2);
+                     return var6;
+                  }
                }
             }
          } catch (Throwable var7) {
