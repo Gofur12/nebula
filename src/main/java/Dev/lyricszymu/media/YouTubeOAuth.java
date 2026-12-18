@@ -56,6 +56,7 @@ public final class YouTubeOAuth {
     private static volatile String error = "";
     private static volatile List<Playlist> playlists = List.of();
     private static volatile long authGeneration;
+    private static volatile ServerSocket callbackServer;
 
     private YouTubeOAuth() {}
 
@@ -97,6 +98,7 @@ public final class YouTubeOAuth {
         String state = NebulaOAuth.newState();
         try (ServerSocket server = new ServerSocket()) {
             server.setReuseAddress(true);
+            callbackServer = server;
             server.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),
                     NebulaOAuth.YOUTUBE_CALLBACK_PORT), 2);
             server.setSoTimeout(300000);
@@ -148,6 +150,8 @@ public final class YouTubeOAuth {
             status = "error";
             error = safeMessage(exception);
             LyricsZymu.LOG.warn("[Nebula LyricsZymu] YouTube login failed: {}", error);
+        } finally {
+            if (callbackServer != null && !callbackServer.isClosed()) callbackServer = null;
         }
     }
 
@@ -206,6 +210,9 @@ public final class YouTubeOAuth {
 
     public static synchronized void logout() {
         ++authGeneration;
+        ServerSocket pending = callbackServer;
+        callbackServer = null;
+        if (pending != null) try { pending.close(); } catch (Exception ignored) {}
         accessToken = "";
         refreshToken = "";
         accessExpiresAt = 0;
@@ -239,6 +246,7 @@ public final class YouTubeOAuth {
     }
 
     private static void loadPlaylists() throws Exception {
+        long generation = authGeneration;
         String bearer = token();
         if (bearer == null) throw new IllegalStateException("Akun Google belum login.");
         List<Playlist> found = new ArrayList<>();
@@ -276,6 +284,7 @@ public final class YouTubeOAuth {
             }
             page = json.has("nextPageToken") ? json.get("nextPageToken").getAsString() : "";
         } while (!page.isBlank() && found.size() < 500);
+        if (generation != authGeneration) return;
         playlists = List.copyOf(found);
         status = "connected";
         error = "";
