@@ -188,6 +188,19 @@ public final class NebulaScreen extends Screen {
             g.pose().scale(scale * pop, scale * pop);
             g.pose().translate(-layout.width() / 2f, -layout.height() / 2f);
             layout.render(ui, st);
+            if (st.page == Page.MUSIC_HUB) {
+                st.page = Page.HOME;
+                try {
+                    Class<?> musicScreen = Class.forName("Dev.lyricszymu.gui.LyricsZymuScreen");
+                    Object instance = musicScreen.getConstructor().newInstance();
+                    if (instance instanceof net.minecraft.client.gui.screens.Screen target) {
+                        Minecraft.getInstance().setScreen(target);
+                    }
+                } catch (ReflectiveOperationException ex) {
+                    NebulaClient.LOGGER.error("Music Hub could not open the migrated LyricsZymu screen", ex);
+                    st.toast("Music Hub is not fully migrated yet", true);
+                }
+            }
         } catch (RuntimeException e) {
             NebulaClient.LOGGER.error("Nebula UI failed to render; closing it", e);
             failed = true;
