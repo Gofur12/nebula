@@ -23,7 +23,7 @@ public enum Page {
     SETTINGS("Settings", "Theme, font, glass, scale and keys", Icons.GEAR, true),
     ABOUT("About", "Version and credits", Icons.INFO, true),
     KEYBIND("Keybind", "Change the open / close key", Icons.KEY, true),
-    PREMIUM_LICENSE("Premium", "Activate and validate Nebula Premium", Icons.INFO, true),
+    PREMIUM_LICENSE("Premium", "Activate and validate Nebula Premium", Icons.INFO, true);
 
     public final String title;
     public final String subtitle;
