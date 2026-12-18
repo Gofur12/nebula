@@ -2311,6 +2311,19 @@ public final class NativeMusicHub {
       String var5 = normalizeWords(var1);
       String var6 = normalizeWords(var2);
       String var7 = normalizeWords(var3);
+      // Preserve Japanese, Korean and other non-Latin titles when ASCII normalization is empty.
+      if (var4.isEmpty()) {
+         var4 = normalizeStrictMusicText(var0);
+      }
+      if (var5.isEmpty()) {
+         var5 = normalizeStrictMusicText(var1);
+      }
+      if (var6.isEmpty()) {
+         var6 = normalizeStrictMusicText(var2);
+      }
+      if (var7.isEmpty()) {
+         var7 = normalizeStrictMusicText(var3);
+      }
       if (var6.isEmpty()) {
          return -100;
       }
