@@ -98,7 +98,8 @@ public final class CyberspaceRenderer {
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
         int radius = density >= 75 ? 20 : density >= 45 ? 16 : 12;
-        int alpha = (int) (Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35)) * opacity);
+        int baseAlpha = (int) Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35));
+        int alpha = (int) (baseAlpha * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
 
         // World-anchored grid. Integer world coordinates keep the pattern from sliding with camera motion.
@@ -133,7 +134,7 @@ public final class CyberspaceRenderer {
                     density, time, speed, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
-            drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, alpha, density, opacity);
+            drawCircuit(mc, lines, pose, minX, maxX, minZ, maxZ, time, speed, baseAlpha, density, opacity);
         }
         if (cfg.cyberspaceCircuitEnabled) {
             drawCircuitComponents(mc, lines, pose, minX, maxX, minZ, maxZ,
