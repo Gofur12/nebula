@@ -45,6 +45,10 @@ tasks.named('test') {
 }
 
 jar {
+    from({ configurations.runtimeClasspath.filter { it.name == "bundled-libs.jar" }.collect { zipTree(it) } }) {
+        exclude "META-INF/**"
+    }
+
     // Mod Menu API stubs are only used for compiling the optional integration.
     // The real classes are provided by Mod Menu at runtime (never a hard dependency).
     exclude 'com/terraformersmc/**'
