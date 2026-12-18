@@ -298,7 +298,7 @@ public final class CyberspaceRenderer {
                 if (eastRise > 0) {
                     double faceX = x + 1.006;
                     double faceZ = z + 0.5;
-                    double bottom = here - east;
+                    double bottom = here - eastRise;
                     double top = here;
                     // A block-fitted right-angle trace on the exposed east face.
                     double traceY = bottom + Math.max(0.16, eastRise * 0.38);
@@ -317,7 +317,7 @@ public final class CyberspaceRenderer {
                 if (southRise > 0) {
                     double faceZ = z + 1.006;
                     double faceX = x + 0.5;
-                    double bottom = here - south;
+                    double bottom = here - southRise;
                     double top = here;
                     // Same orthogonal PCB route on the exposed south face.
                     double traceY = bottom + Math.max(0.16, southRise * 0.38);
