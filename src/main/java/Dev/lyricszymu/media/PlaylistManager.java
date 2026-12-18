@@ -524,18 +524,26 @@ public final class PlaylistManager {
                int var9 = Math.max(0, Math.min(var7.size() - 1, var2));
                this.statusNotice = "Memutar playlist: " + var3.name;
                ArrayList<SpotifyWeb.Item> spotifyItems = new ArrayList<>(var7.size());
+               boolean allSpotifyTracks = true;
                boolean exactSpotifyQueue = SpotifyWeb.connected();
                for (Object entry : var7) {
                   NativeAudioPlayer.NativeTrack track = (NativeAudioPlayer.NativeTrack)entry;
+                  if (!"Spotify".equalsIgnoreCase(track.platform)) {
+                     allSpotifyTracks = false;
+                  }
                   String uri = canonicalSpotifyTrackUri(track.spotifyUri);
                   if (uri.isEmpty()) {
                      exactSpotifyQueue = false;
-                     break;
+                     continue;
                   }
                   spotifyItems.add(new SpotifyWeb.Item("track", uri, track.id, track.title, track.artist, track.durationMs));
                }
 
-               if (exactSpotifyQueue && spotifyItems.size() == var7.size()) {
+               if (allSpotifyTracks && !exactSpotifyQueue) {
+                  this.statusNotice = "Playlist Spotify belum menyimpan ID track yang tepat. Tambahkan ulang lagu dari hasil Spotify.";
+               } else if (allSpotifyTracks && spotifyItems.size() > 100) {
+                  this.statusNotice = "Playlist Spotify API maksimal 100 track per antrean.";
+               } else if (allSpotifyTracks && spotifyItems.size() == var7.size()) {
                   NativeAudioPlayer.get().stop();
                   SpotifyWeb.playItems(spotifyItems, var9, null);
                } else {
