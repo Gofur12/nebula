@@ -157,7 +157,7 @@ public final class NowPlaying {
 
       Gfx.text(var0, var14, Ui.FB, var21 + 18.0F, var23 + 0.5F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
       if (var24) {
-         Gfx.text(var0, "Connecting " + var14 + "...", Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(-10496, var9));
+         Gfx.text(var0, Ui.tr("lyricszymu.connection.connecting", var14), Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(-10496, var9));
       } else {
          Gfx.text(var0, Ui.tr("lyricszymu.hero.now_playing"), Ui.F, var21 + 18.0F, var23 + 9.4F, 5.6F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
       }
@@ -313,7 +313,7 @@ public final class NowPlaying {
       Lyrics var56 = var17.lyrics();
       int var10;
       if (var24) {
-         var15 = var18 == null ? "Connecting " + var14 + "..." : "Buffering " + var14 + " (> 0ms)...";
+         var15 = var18 == null ? Ui.tr("lyricszymu.connection.connecting", var14) : Ui.tr("lyricszymu.connection.buffering", var14);
          var10 = -10496;
       } else if (var18 == null) {
          var15 = Ui.tr(var17.statusKey());
@@ -643,10 +643,10 @@ public final class NowPlaying {
          }
       } else {
          String var18 = var16
-            ? "Connecting " + var11.connectingSource() + "..."
+            ? Ui.tr("lyricszymu.connection.connecting", var11.connectingSource())
             : (
                var11.track() != null && !var11.hasPlaybackStarted()
-                  ? "Menunggu audio (> 0ms)..."
+                  ? Ui.tr("lyricszymu.connection.waiting_audio")
                   : (var11.track() == null ? Ui.tr("lyricszymu.hero.preview_idle") : Ui.tr("lyricszymu.hero.preview_wait"))
             );
          float var19 = 12.0F;

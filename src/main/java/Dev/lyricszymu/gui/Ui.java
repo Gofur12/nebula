@@ -81,24 +81,42 @@ public final class Ui {
    }
 
    public static List<String> wrap(String var0, String var1, float var2, float var3) {
-      ArrayList var4 = new ArrayList();
-
-      for (String var8 : var0.split("\n")) {
-         StringBuilder var9 = new StringBuilder();
-
-         for (String var13 : var8.split(" ")) {
-            String var14 = var9.isEmpty() ? var13 : var9 + " " + var13;
-            if (Gfx.textWidth(var14, var1, var2) > var3 && !var9.isEmpty()) {
-               var4.add(var9.toString());
-               var9 = new StringBuilder(var13);
-            } else {
-               var9 = new StringBuilder(var14);
-            }
-         }
-
-         var4.add(var9.toString());
+      ArrayList<String> var4 = new ArrayList<>();
+      float var5 = Math.max(1.0F, var3);
+      if (var0 == null || var0.isEmpty()) {
+         var4.add("");
+         return var4;
       }
 
+      for (String var8 : var0.split("\\n", -1)) {
+         StringBuilder var9 = new StringBuilder();
+         String[] var10 = var8.trim().isEmpty() ? new String[0] : var8.trim().split("\\s+");
+         for (String var13 : var10) {
+            String var14 = var9.isEmpty() ? var13 : var9 + " " + var13;
+            if (Gfx.textWidth(var14, var1, var2) <= var5) {
+               var9.setLength(0);
+               var9.append(var14);
+               continue;
+            }
+            if (!var9.isEmpty()) {
+               var4.add(var9.toString());
+               var9.setLength(0);
+            }
+            StringBuilder var15 = new StringBuilder();
+            for (int var16 = 0; var16 < var13.length(); var16++) {
+               var15.append(var13.charAt(var16));
+               if (Gfx.textWidth(var15.toString(), var1, var2) > var5 && var15.length() > 1) {
+                  char var17 = var15.charAt(var15.length() - 1);
+                  var15.setLength(var15.length() - 1);
+                  var4.add(var15.toString());
+                  var15.setLength(0);
+                  var15.append(var17);
+               }
+            }
+            var9.append(var15);
+         }
+         var4.add(var9.toString());
+      }
       return var4;
    }
 
@@ -117,7 +135,8 @@ public final class Ui {
       }
 
       private float bw() {
-         return Gfx.textWidth(this.button.get(), Ui.FB, 7.4F) + (this.icon != null ? 26 : 16);
+         float desired = Gfx.textWidth(this.button.get(), Ui.FB, 7.4F) + (this.icon != null ? 26.0F : 16.0F);
+         return Math.min(Math.max(1.0F, this.w - 4.0F), desired);
       }
 
       @Override
@@ -188,7 +207,7 @@ public final class Ui {
                      var3 + var10.y + var10.h,
                      var10.w,
                      0.5F,
-                     Col.alpha(ThemeRenderer.isTerminal() ? ThemeRenderer.getDividerColor() : (ThemeRenderer.isLiquidGlass() ? 520093695 : 352321535), var8)
+                     Col.alpha(ThemeRenderer.getDividerColor(), var8)
                   );
                }
             }
@@ -339,7 +358,7 @@ public final class Ui {
          float var6 = var3 + this.y + 5.0F;
          Gfx.text(
             var1,
-            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - 4.0F),
+            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - (this.reset != null ? 22.0F : 4.0F)),
             Ui.FB,
             var2 + this.x + 2.0F,
             var6,
@@ -349,7 +368,7 @@ public final class Ui {
          if (this.desc != null) {
             Gfx.text(
                var1,
-               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w - 4.0F),
+               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w - (this.reset != null ? 22.0F : 4.0F)),
                Ui.F,
                var2 + this.x + 2.0F,
                var6 + 11.5F,
@@ -379,7 +398,7 @@ public final class Ui {
             boolean var17 = Ui.inside(var4, var6, var9, var13, this.cw[var12], 15.0F);
             int var18 = var16
                ? (var14 ? ThemeRenderer.getAccent() : -1)
-               : (var17 ? (var14 ? ThemeRenderer.getSurfaceHoverBg() : -14015176) : (var14 ? ThemeRenderer.getInputBg() : -15659240));
+               : (var17 ? (var14 ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceBg()) : (var14 ? ThemeRenderer.getInputBg() : ThemeRenderer.getSurfaceBg()));
             Gfx.round(var1, var9, var13, this.cw[var12], 15.0F, var15, Col.alpha(var18, var8));
             if (var14) {
                Gfx.roundOutline(
@@ -560,7 +579,7 @@ public final class Ui {
          var12 += 3.0F;
          float var31 = this.segH();
          if (this.stacked && var12 > this.w - 4.0F) {
-            float var10 = (this.w - 4.0F - 6.0F) / (var12 - 6.0F);
+            float var10 = Math.min(1.0F, Math.max(0.01F, (this.w - 10.0F) / Math.max(1.0F, var12 - 6.0F)));
             int var14 = 0;
 
             while (var14 < var11) {
@@ -580,7 +599,7 @@ public final class Ui {
             var33 += this.ow[var9];
          }
 
-         this.drawLabel(var1, var2, var3, var8, this.w - var12 - 12.0F);
+         this.drawLabel(var1, var2, var3, var8, this.stacked ? this.w : this.w - var12 - 12.0F);
          boolean var16 = ThemeRenderer.isTerminal();
          float var17 = var16 ? 2.5F : var31 / 2.0F;
          Gfx.round(var1, var29, var32, var12, var31, var17, Col.alpha(ThemeRenderer.getInputBg(), var8));
@@ -827,7 +846,7 @@ public final class Ui {
          boolean var15 = !this.mapping.method_1427();
          float var16 = var13 - 18.0F;
          float var17 = var3 + this.y + this.h / 2.0F;
-         this.drawLabel(var1, var2, var3, var8, this.w - var11 - (var15 ? 30 : 12));
+         this.drawLabel(var1, var2, var3, var8, Math.max(1.0F, this.w - var11 - (var15 ? 30 : 12)));
          int var18 = ThemeRenderer.getInputBg();
          int var19 = this.listening ? Col.lerp(var18, ThemeRenderer.getAccent(), (float)(0.5 + 0.5 * Math.sin(Anim.seconds() * 6.0))) : var18;
          float var20 = ThemeRenderer.radius(5.0F, 2.5F);
@@ -840,16 +859,16 @@ public final class Ui {
             var13 + var11 / 2.0F,
             var14 + (var12 - 7.6F) / 2.0F - 0.3F,
             7.6F,
-            Col.alpha(this.mapping.method_1415() && !this.listening ? -6515020 : -856070, var8)
+            Col.alpha(this.mapping.method_1415() && !this.listening ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8)
          );
          if (var15) {
             boolean var21 = Ui.inside(var4, var6, var16 - 7.0F, var17 - 7.0F, 14.0F, 14.0F);
-            Gfx.circle(var1, var16, var17, 7.0F, Col.alpha(var21 ? 956301311 : 486539263, var8));
-            Icons.draw(var1, "refresh", var16, var17, 6.5F, Col.alpha(var21 ? -856070 : -6515020, var8));
+            Gfx.circle(var1, var16, var17, 7.0F, Col.alpha(var21 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getBorder(), var8));
+            Icons.draw(var1, "refresh", var16, var17, 6.5F, Col.alpha(var21 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted(), var8));
          }
 
          if (this.listening) {
-            Gfx.text(var1, Ui.tr("lyricszymu.menu.esc_unbind"), Ui.F, var2 + this.x + 10.0F, var3 + this.y + this.h - 7.0F, 5.6F, Col.alpha(-9541498, var8));
+            Gfx.text(var1, Ui.tr("lyricszymu.menu.esc_unbind"), Ui.F, var2 + this.x + 10.0F, var3 + this.y + this.h - 7.0F, 5.6F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
          }
       }
 
@@ -941,8 +960,10 @@ public final class Ui {
          String var11 = this.valueFont != null && this.valueFont.get() != null ? this.valueFont.get() : Ui.FB;
          float var12 = 8.6F;
          int var13 = this.dot != null ? this.dot.getAsInt() : 0;
-         float var14 = Math.min(110.0F, Gfx.textWidth(var10, var11, var12)) + (var13 != 0 ? 11 : 0);
-         this.bw = var14 + 34.0F;
+         float valueLimit = Math.max(0.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 38.0F - (var13 != 0 ? 11.0F : 0.0F));
+         float var14 = Math.min(valueLimit, Gfx.textWidth(var10, var11, var12)) + (var13 != 0 ? 11.0F : 0.0F);
+         float controlLimit = Math.max(1.0F, this.w - (this.reset != null ? 20.0F : 0.0F) - 4.0F);
+         this.bw = Math.min(controlLimit, Math.max(1.0F, var14 + 34.0F));
          this.bx = var2 + this.x + this.w - this.bw - 2.0F;
          float var15 = var3 + this.y + (this.h - 16.0F) / 2.0F;
          float var16 = 0.0F;
@@ -966,7 +987,7 @@ public final class Ui {
             var1.method_51448().popMatrix();
          }
 
-         this.drawLabel(var1, var2, var3, var8, this.w - this.bw - 12.0F - var16);
+         this.drawLabel(var1, var2, var3, var8, Math.max(1.0F, this.w - this.bw - 12.0F - var16));
          this.flash = Anim.approach(this.flash, 0.0F, 8.0F);
          float var21 = ThemeRenderer.radius(8.0F, 2.5F);
          Gfx.round(
@@ -996,7 +1017,8 @@ public final class Ui {
             var19 += 11.0F;
          }
 
-         Gfx.text(var1, Gfx.ellipsize(var10, var11, var12, 110.0F), var11, var19, var15 + 3.6F, var12, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
+         float visibleValueWidth = Math.max(0.0F, this.bw - 34.0F - (var13 != 0 ? 11.0F : 0.0F));
+         Gfx.text(var1, Gfx.ellipsize(var10, var11, var12, visibleValueWidth), var11, var19, var15 + 3.6F, var12, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
       }
 
       @Override
@@ -1180,7 +1202,7 @@ public final class Ui {
       }
 
       private float trackW() {
-         return this.w - 4.0F;
+         return Math.max(1.0F, this.w - 4.0F);
       }
 
       private float trackY(float var1) {
@@ -1191,7 +1213,8 @@ public final class Ui {
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          double var9 = this.get.getAsDouble();
-         float var11 = (float)((var9 - this.min) / (this.max - this.min));
+         float var11 = this.max > this.min ? (float)((var9 - this.min) / (this.max - this.min)) : 0.0F;
+         var11 = Math.max(0.0F, Math.min(1.0F, var11));
          if (Float.isNaN(this.shown)) {
             this.shown = var11;
          }
@@ -1203,15 +1226,24 @@ public final class Ui {
          }
 
          String var12 = this.cachedFmtStr;
-         Gfx.text(var1, this.trLabel(), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 5.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          float var13 = Gfx.textWidth(var12, Ui.F, 7.6F);
+         float labelWidth = Math.max(1.0F, this.w - var13 - 12.0F);
+         Gfx.text(
+            var1,
+            Gfx.ellipsize(this.trLabel(), Ui.FB, 8.4F, labelWidth),
+            Ui.FB,
+            var2 + this.x + 2.0F,
+            var3 + this.y + 5.0F,
+            8.4F,
+            Col.alpha(ThemeRenderer.getTextPrimary(), var8)
+         );
          Gfx.text(var1, var12, Ui.F, var2 + this.x + this.w - var13 - 2.0F, var3 + this.y + 5.6F, 7.6F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
          float var14 = this.trackX(var2);
          float var15 = this.trackW();
          float var16 = this.trackY(var3);
          boolean var17 = ThemeRenderer.isTerminal();
          float var18 = var17 ? 1.0F : 1.5F;
-         Gfx.round(var1, var14, var16 - 1.5F, var15, 3.0F, var18, Col.alpha(var17 ? ThemeRenderer.getTrackBg() : -12962480, var8));
+         Gfx.round(var1, var14, var16 - 1.5F, var15, 3.0F, var18, Col.alpha(ThemeRenderer.getTrackBg(), var8));
          Gfx.round(var1, var14, var16 - 1.5F, Math.max(3.0F, var15 * this.shown), 3.0F, var18, Col.alpha(ThemeRenderer.getAccent(), var8));
          boolean var19 = Ui.inside(var4, var6, var14 - 4.0F, var16 - 7.0F, var15 + 8.0F, 14.0F);
          this.thumb = Anim.approach(this.thumb, this.dragging ? 1.4F : (var19 ? 1.18F : 1.0F), 18.0F);
@@ -1370,11 +1402,19 @@ public final class Ui {
       @Override
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
-         Gfx.text(var1, Ui.tr(this.label), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 4.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
+         Gfx.text(
+            var1,
+            Gfx.ellipsize(Ui.tr(this.label), Ui.FB, 8.4F, this.w - 4.0F),
+            Ui.FB,
+            var2 + this.x + 2.0F,
+            var3 + this.y + 4.0F,
+            8.4F,
+            Col.alpha(ThemeRenderer.getTextPrimary(), var8)
+         );
          if (this.desc != null) {
             Gfx.text(
                var1,
-               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w),
+               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, Math.max(1.0F, this.w - 4.0F)),
                Ui.F,
                var2 + this.x + 2.0F,
                var3 + this.y + 14.5F,
@@ -1454,7 +1494,8 @@ public final class Ui {
             if (var1.comp_4795() != 259 && var1.comp_4795() != 261) {
                if (var1.comp_4795() == 86 && var3) {
                   String var5 = class_310.method_1551().field_1774.method_1460();
-                  this.set.accept(((this.all ? "" : var2) + var5.trim()).replaceAll("[\\r\\n]", ""));
+                  String pasted = ((this.all ? "" : var2) + var5.trim()).replaceAll("[\\r\\n]", "");
+                  this.set.accept(pasted.substring(0, Math.min(120, pasted.length())));
                   this.all = false;
                } else {
                   if (var1.comp_4795() == 263 || var1.comp_4795() == 262 || var1.comp_4795() == 269 || var1.comp_4795() == 268) {
@@ -1559,7 +1600,7 @@ public final class Ui {
          float var20 = var12 + 1.7F + (var10 - 3.4F - var19) * Anim.easeInOut(this.knob);
          float var21 = var14 ? 1.8F : var18 / 2.0F;
          Gfx.shadow(var1, var20, var13 + 1.7F, var19, var18, var21, 1.5F, Col.alpha(-16777216, var8 * 0.4F));
-         Gfx.round(var1, var20, var13 + 1.7F, var19, var18, var21, Col.alpha(var14 && this.knob > 0.5F ? -16575990 : -1, var8));
+         Gfx.round(var1, var20, var13 + 1.7F, var19, var18, var21, Col.alpha(var14 && this.knob > 0.5F ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary(), var8));
       }
 
       @Override
