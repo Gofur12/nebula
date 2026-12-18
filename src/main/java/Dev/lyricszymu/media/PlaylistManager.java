@@ -544,7 +544,7 @@ public final class PlaylistManager {
                } else if (allSpotifyTracks && spotifyItems.size() > 100) {
                   this.statusNotice = "Playlist Spotify API maksimal 100 track per antrean.";
                } else if (allSpotifyTracks && spotifyItems.size() == var7.size() && SpotifyWeb.connected()) {
-                  NativeAudioPlayer.get().stop();
+                  // Keep the current native audio alive until Spotify confirms remote playback.
                   SpotifyWeb.playItems(spotifyItems, var9, null);
                } else if (allSpotifyTracks) {
                   this.statusNotice = "Hubungkan akun Spotify untuk memutar playlist ini dengan ID track yang tepat.";
