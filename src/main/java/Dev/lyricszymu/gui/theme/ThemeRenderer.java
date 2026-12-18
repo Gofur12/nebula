@@ -213,6 +213,43 @@ public final class ThemeRenderer {
       return nebulaColor(activeTheme().accent2(), 74);
    }
 
+   /** Shared low-cost animated reflection for the legacy LyricsZymu glass surfaces. */
+   private static void drawAnimatedGlassHighlight(class_332 g, float x, float y, float w, float h, float radius, float alpha) {
+      if (Gfx.isUltraPerf() || w < 36.0F || h < 18.0F || alpha <= 0.01F) {
+         return;
+      }
+
+      long now = System.currentTimeMillis();
+      float phase = (now % 5600L) / 5600.0F;
+      float pulse = 0.55F + 0.45F * (float)Math.sin(now / 1350.0D);
+      float sweepW = Math.min(68.0F, Math.max(18.0F, w * 0.16F));
+      float sweepX = x + radius + (w - radius * 2.0F - sweepW) * phase;
+      float topY = y + 2.0F;
+
+      // Moving specular ribbon and a finer highlight core.
+      Gfx.gradientH(g, sweepX, topY, sweepW, 2.2F,
+         Col.alpha(0x00FFFFFF, alpha * 0.04F),
+         Col.alpha(0xFFFFFFFF, alpha * 0.18F * pulse));
+      Gfx.gradientH(g, sweepX + sweepW * 0.28F, topY + 0.6F, sweepW * 0.42F, 0.8F,
+         Col.alpha(0x00FFFFFF, alpha * 0.02F),
+         Col.alpha(0xFFFFFFFF, alpha * 0.22F * pulse));
+
+      // Subtle animated edge map along the upper bevel.
+      int segments = Math.max(4, Math.min(12, (int)(w / 42.0F)));
+      float usable = Math.max(1.0F, w - radius * 2.0F);
+      for (int i = 0; i < segments; i++) {
+         float t0 = i / (float)segments;
+         float t1 = (i + 1) / (float)segments;
+         float wave0 = (float)Math.sin(now / 360.0D + t0 * Math.PI * 3.0D);
+         float wave1 = (float)Math.sin(now / 360.0D + t1 * Math.PI * 3.0D);
+         float envelope = (float)Math.sin(Math.PI * (t0 + t1) * 0.5D);
+         float yy0 = topY + wave0 * envelope * 0.65F;
+         float yy1 = topY + wave1 * envelope * 0.65F;
+         Gfx.line(g, x + radius + usable * t0, yy0, x + radius + usable * t1, yy1,
+            0.65F, Col.alpha(0xFFFFFFFF, alpha * 0.10F * pulse));
+      }
+   }
+
    public static void drawPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       UiTheme var7 = getTheme();
       boolean var8 = Gfx.isUltraPerf();
@@ -236,6 +273,7 @@ public final class ThemeRenderer {
                Gfx.roundOutlineSpecular(
                   var0, var1, var2, var3, var4, var11, 1.15F, Col.alpha(-285212673, var6), Col.alpha(2059069181, var6), Col.alpha(450951167, var6), 0
                );
+               drawAnimatedGlassHighlight(var0, var1, var2, var3, var4, var11, var6);
                break;
             case TERMINAL:
                float var9 = Math.min(var5, 3.5F);
@@ -327,6 +365,7 @@ public final class ThemeRenderer {
                   Col.alpha(350287871, var7),
                   0
                );
+               drawAnimatedGlassHighlight(var0, var1, var2, var3, var4, var12, var7 * 0.78F);
                break;
             case MINIMALIST_LITE:
                Gfx.round(var0, var1, var2, var3, var4, 6.0F, Col.alpha(var9, var7));
