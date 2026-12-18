@@ -1051,7 +1051,7 @@ public class PlayerScreen extends class_437 {
 
    private void drawNativeHubPanel(class_332 var1, float var2, float var3, double var4, double var6, float var8, NativeMusicHub.Channel var9) {
       boolean var13 = ThemeRenderer.isLiquidGlass();
-      int var14 = var9 == NativeMusicHub.Channel.SPOTIFY ? -14829228 : (var9 == NativeMusicHub.Channel.YTMUSIC ? -1754827 : ThemeRenderer.getAccent());
+      int var14 = ThemeRenderer.getAccent(); // All provider controls inherit Nebula's active purple accent.
       float var15 = this.lx + 10.0F;
       float var16 = this.lw - 20.0F;
       float var17 = var2 + 4.0F;
@@ -1421,7 +1421,7 @@ public class PlayerScreen extends class_437 {
       boolean var17 = Ui.inside(var4, var6, var11 + var14 + 4.0F, var13, var14, var15);
       ThemeRenderer.drawGlassActionPill(var1, var11, var13, var14, var15, 7.0F, false, var16, false, var10, var8);
       Gfx.textCentered(var1, Ui.tr("lyricszymu.queue.clear"), Ui.FB, var11 + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var16 ? -1 : -1906448) : -6515020, var8));
-      ThemeRenderer.drawGlassActionPill(var1, var11 + var14 + 4.0F, var13, var14, var15, 7.0F, false, var17, true, -2349530, var8);
+      ThemeRenderer.drawGlassActionPill(var1, var11 + var14 + 4.0F, var13, var14, var15, 7.0F, false, var17, true, ThemeRenderer.getAccent(), var8);
       Gfx.textCentered(
          var1, Ui.tr("lyricszymu.player.stop_native"), Ui.FB, var11 + var14 + 4.0F + var14 / 2.0F, var13 + 4.5F, 6.0F, Col.alpha(var9 ? (var17 ? -1 : -219739) : -6515020, var8)
       );
