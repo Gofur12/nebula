@@ -525,7 +525,7 @@ public final class PlaylistManager {
                this.statusNotice = "Memutar playlist: " + var3.name;
                ArrayList<SpotifyWeb.Item> spotifyItems = new ArrayList<>(var7.size());
                boolean allSpotifyTracks = true;
-               boolean exactSpotifyQueue = SpotifyWeb.connected();
+               boolean exactSpotifyQueue = true;
                for (Object entry : var7) {
                   NativeAudioPlayer.NativeTrack track = (NativeAudioPlayer.NativeTrack)entry;
                   if (!"Spotify".equalsIgnoreCase(track.platform)) {
@@ -543,9 +543,11 @@ public final class PlaylistManager {
                   this.statusNotice = "Playlist Spotify belum menyimpan ID track yang tepat. Tambahkan ulang lagu dari hasil Spotify.";
                } else if (allSpotifyTracks && spotifyItems.size() > 100) {
                   this.statusNotice = "Playlist Spotify API maksimal 100 track per antrean.";
-               } else if (allSpotifyTracks && spotifyItems.size() == var7.size()) {
+               } else if (allSpotifyTracks && spotifyItems.size() == var7.size() && SpotifyWeb.connected()) {
                   NativeAudioPlayer.get().stop();
                   SpotifyWeb.playItems(spotifyItems, var9, null);
+               } else if (allSpotifyTracks) {
+                  this.statusNotice = "Hubungkan akun Spotify untuk memutar playlist ini dengan ID track yang tepat.";
                } else {
                   NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
                }
