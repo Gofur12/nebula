@@ -107,7 +107,9 @@ public class PlayerScreen extends class_437 {
    private int leftTab = 0;
    private boolean pickPlaylistOpen = false;
    private boolean plNameFocused = false;
+   private boolean plImportFocused = false;
    private String plNewName = "";
+   private String plImportUrl = "";
    private float plListScroll = 0.0F;
    private float plTrackScroll = 0.0F;
    private float plPickScroll = 0.0F;
@@ -683,12 +685,16 @@ public class PlayerScreen extends class_437 {
       var1.method_44379((int)var20 - 2, (int)var21 - 1, (int)Math.ceil(var20 + var22 + 2.0F), (int)Math.ceil(var21 + var23 + 1.0F));
       float var26 = 29.0F;
       float privacyWidth = 25.0F;
-      float var27 = var22 - var26 - privacyWidth - 8.0F;
+      float importModeWidth = 25.0F;
+      float var27 = var22 - var26 - privacyWidth - importModeWidth - 12.0F;
       Gfx.round(var1, var20, var21, var27, 16.0F, 5.5F, Col.alpha(ThemeRenderer.getInputBg(), var9));
-      Gfx.roundOutline(var1, var20, var21, var27, 16.0F, 5.5F, this.plNameFocused ? 1.0F : 0.5F, Col.alpha(this.plNameFocused ? var24 : 654311423, var9));
-      String var28 = this.plNewName.isEmpty() && !this.plNameFocused
-         ? "Nama playlist baru..."
-         : this.plNewName + (this.plNameFocused && System.currentTimeMillis() / 450L % 2L == 0L ? "|" : "");
+      boolean playlistInputFocused = this.plNameFocused || this.plImportFocused;
+      Gfx.roundOutline(var1, var20, var21, var27, 16.0F, 5.5F, playlistInputFocused ? 1.0F : 0.5F, Col.alpha(playlistInputFocused ? var24 : 654311423, var9));
+      String var28 = this.plImportFocused
+         ? (this.plImportUrl.isEmpty() && !playlistInputFocused ? "URL playlist YouTube..." : this.plImportUrl + (System.currentTimeMillis() / 450L % 2L == 0L ? "|" : ""))
+         : (this.plNewName.isEmpty() && !this.plNameFocused
+            ? "Nama playlist baru..."
+            : this.plNewName + (this.plNameFocused && System.currentTimeMillis() / 450L % 2L == 0L ? "|" : ""));
       Gfx.text(
          var1,
          Gfx.ellipsize(var28, Ui.F, 6.0F, var27 - 8.0F),
@@ -700,14 +706,22 @@ public class PlayerScreen extends class_437 {
       );
       boolean var29 = Ui.inside(var5, var7, var20 + var27 + 4.0F, var21, var26, 16.0F);
       Gfx.round(var1, var20 + var27 + 4.0F, var21, var26, 16.0F, 5.5F, Col.alpha(var29 ? Col.brighten(var24, 0.1F) : var24, var9));
-      Gfx.textCentered(var1, "+ Buat", Ui.FB, var20 + var27 + 4.0F + var26 / 2.0F, var21 + 4.8F, 5.6F, Col.alpha(-16052716, var9));
+      Gfx.textCentered(var1, this.plImportFocused ? "IMP" : "+ Buat", Ui.FB, var20 + var27 + 4.0F + var26 / 2.0F, var21 + 4.8F, 5.6F, Col.alpha(-16052716, var9));
+      boolean importModeHover = Ui.inside(var5, var7, var20 + var27 + var26 + 8.0F, var21, importModeWidth, 16.0F);
+      Gfx.round(var1, var20 + var27 + var26 + 8.0F, var21, importModeWidth, 16.0F, 5.5F,
+         Col.alpha(this.plImportFocused ? (importModeHover ? Col.brighten(var24, 0.1F) : var24)
+            : (importModeHover ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceAltBg()), var9));
+      Gfx.textCentered(var1, this.plImportFocused ? "TXT" : "YT", Ui.FB,
+         var20 + var27 + var26 + 8.0F + importModeWidth / 2.0F, var21 + 4.8F, 5.4F,
+         Col.alpha(this.plImportFocused ? -1 : ThemeRenderer.getTextMuted(), var9));
       PlaylistManager.Playlist privacyTarget = var25.selectedPlaylist();
-      boolean privacyHover = Ui.inside(var5, var7, var20 + var27 + var26 + 8.0F, var21, privacyWidth, 16.0F);
-      Gfx.round(var1, var20 + var27 + var26 + 8.0F, var21, privacyWidth, 16.0F, 5.5F,
+      float privacyX = var20 + var27 + var26 + importModeWidth + 12.0F;
+      boolean privacyHover = Ui.inside(var5, var7, privacyX, var21, privacyWidth, 16.0F);
+      Gfx.round(var1, privacyX, var21, privacyWidth, 16.0F, 5.5F,
          Col.alpha(privacyTarget != null && privacyTarget.isPublic ? (privacyHover ? Col.brighten(var24, 0.1F) : var24)
             : (privacyHover ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getSurfaceAltBg()), var9));
       Gfx.textCentered(var1, privacyTarget != null && privacyTarget.isPublic ? "PUB" : "PRI", Ui.FB,
-         var20 + var27 + var26 + 8.0F + privacyWidth / 2.0F, var21 + 4.8F, 5.4F,
+         privacyX + privacyWidth / 2.0F, var21 + 4.8F, 5.4F,
          Col.alpha(privacyTarget != null && privacyTarget.isPublic ? -1 : ThemeRenderer.getTextMuted(), var9));
       List var30 = var25.playlists();
       PlaylistManager.Playlist var31 = var25.selectedPlaylist();
@@ -2055,23 +2069,45 @@ public class PlayerScreen extends class_437 {
       PlaylistManager var10 = PlaylistManager.get();
       float var11 = 29.0F;
       float privacyWidth = 25.0F;
-      float var12 = var8 - var11 - privacyWidth - 8.0F;
+      float importModeWidth = 25.0F;
+      float var12 = var8 - var11 - privacyWidth - importModeWidth - 12.0F;
       if (Ui.inside(var1, var3, var6, var7, var12, 16.0F)) {
-         this.plNameFocused = true;
+         this.plNameFocused = !this.plImportFocused;
          UiSounds.play(UiSounds.CLICK, 1.15F);
          return true;
       }
 
       if (Ui.inside(var1, var3, var6 + var12 + 4.0F, var7, var11, 16.0F)) {
-         var10.createPlaylist(this.plNewName);
-         this.plNewName = "";
-         this.plNameFocused = false;
-         this.plTrackScroll = 0.0F;
+         if (this.plImportFocused) {
+            PlaylistManager.Playlist target = var10.selectedPlaylist();
+            if (target == null) {
+               var10.setStatusNotice("Buat atau pilih playlist tujuan terlebih dahulu.");
+            } else if (this.plImportUrl.isBlank()) {
+               var10.setStatusNotice("Tempel URL playlist YouTube terlebih dahulu.");
+            } else {
+               Dev.lyricszymu.media.YouTubeOAuth.importPublicPlaylist(this.plImportUrl, target.id);
+               this.plImportUrl = "";
+               this.plImportFocused = false;
+            }
+         } else {
+            var10.createPlaylist(this.plNewName);
+            this.plNewName = "";
+            this.plNameFocused = false;
+            this.plTrackScroll = 0.0F;
+         }
          UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
          return true;
       }
 
-      if (Ui.inside(var1, var3, var6 + var12 + var11 + 8.0F, var7, privacyWidth, 16.0F)) {
+      if (Ui.inside(var1, var3, var6 + var12 + var11 + 8.0F, var7, importModeWidth, 16.0F)) {
+         this.plImportFocused = !this.plImportFocused;
+         this.plNameFocused = false;
+         UiSounds.play(UiSounds.TAB, 1.05F);
+         return true;
+      }
+
+      float privacyX = var6 + var12 + var11 + importModeWidth + 12.0F;
+      if (Ui.inside(var1, var3, privacyX, var7, privacyWidth, 16.0F)) {
          PlaylistManager.Playlist target = var10.selectedPlaylist();
          if (target != null) var10.setPlaylistPublic(target.id, !target.isPublic);
          UiSounds.play(UiSounds.TOGGLE_ON, 1.1F);
@@ -2734,7 +2770,37 @@ public class PlayerScreen extends class_437 {
    }
 
    public boolean method_25404(class_11908 var1) {
-      if (this.plNameFocused) {
+      if (this.plImportFocused) {
+         boolean importControl = (var1.comp_4797() & 10) != 0;
+         int importKey = var1.comp_4795();
+         if (importKey == 257 || importKey == 335) {
+            PlaylistManager.Playlist target = PlaylistManager.get().selectedPlaylist();
+            if (target != null && !this.plImportUrl.isBlank()) {
+               Dev.lyricszymu.media.YouTubeOAuth.importPublicPlaylist(this.plImportUrl, target.id);
+               this.plImportUrl = "";
+               this.plImportFocused = false;
+            } else {
+               PlaylistManager.get().setStatusNotice("Pilih playlist tujuan dan tempel URL YouTube.");
+            }
+            return true;
+         }
+         if (importControl && importKey == 86) {
+            String clipboard = class_310.method_1551().field_1774.method_1460();
+            if (clipboard != null) this.plImportUrl = (this.plImportUrl + clipboard.trim()).replaceAll("[\\r\\n]", "");
+            if (this.plImportUrl.length() > 512) this.plImportUrl = this.plImportUrl.substring(0, 512);
+            return true;
+         }
+         if (importKey == 259) {
+            if (importControl) this.plImportUrl = "";
+            else if (!this.plImportUrl.isEmpty()) this.plImportUrl = this.plImportUrl.substring(0, this.plImportUrl.length() - 1);
+            return true;
+         }
+         if (importKey == 256) {
+            this.plImportFocused = false;
+            return true;
+         }
+         return true;
+      } else if (this.plNameFocused) {
          boolean var8 = (var1.comp_4797() & 10) != 0;
          int var11 = var1.comp_4795();
          if (var11 == 257 || var11 == 335) {
