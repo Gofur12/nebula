@@ -316,6 +316,39 @@ public final class PlaylistManager {
       }
    }
 
+   public void setPlaylistPublic(String id, boolean isPublic) {
+      if (id == null || id.isBlank()) return;
+      synchronized (this.lock) {
+         if (!this.loaded) this.loadFromDisk();
+         for (PlaylistManager.Playlist playlist : this.store) {
+            if (playlist != null && id.equals(playlist.id)) {
+               playlist.isPublic = isPublic;
+               this.statusNotice = (isPublic ? "Playlist ditandai Public: " : "Playlist ditandai Private: ") + playlist.name;
+               this.rebuildSnapshotLocked();
+               this.scheduleSaveLocked();
+               return;
+            }
+         }
+      }
+   }
+
+   public void renamePlaylist(String id, String name) {
+      if (id == null || id.isBlank() || name == null || name.isBlank()) return;
+      synchronized (this.lock) {
+         if (!this.loaded) this.loadFromDisk();
+         for (PlaylistManager.Playlist playlist : this.store) {
+            if (playlist != null && id.equals(playlist.id)) {
+               String clean = name.trim();
+               playlist.name = clean.substring(0, Math.min(40, clean.length()));
+               this.statusNotice = "Playlist diganti nama: " + playlist.name;
+               this.rebuildSnapshotLocked();
+               this.scheduleSaveLocked();
+               return;
+            }
+         }
+      }
+   }
+
    public void deletePlaylist(String var1) {
       if (var1 != null && !var1.isEmpty()) {
          synchronized (this.lock) {
@@ -494,6 +527,7 @@ public final class PlaylistManager {
       public String id = "";
       public String name = "";
       public long createdAt = 0L;
+      public boolean isPublic = false;
       public List<PlaylistManager.PlaylistTrack> tracks = new ArrayList<>();
 
       PlaylistManager.Playlist deepCopy() {
@@ -501,6 +535,7 @@ public final class PlaylistManager {
          var1.id = this.id == null ? "" : this.id;
          var1.name = this.name == null ? "Playlist Zymu" : this.name;
          var1.createdAt = this.createdAt;
+         var1.isPublic = this.isPublic;
          int var2 = this.tracks == null ? 0 : this.tracks.size();
          var1.tracks = new ArrayList<>(var2);
          if (this.tracks != null) {
