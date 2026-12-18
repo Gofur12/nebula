@@ -19,7 +19,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.C
 
 public final class SpotifyClient {
    public static final int PORT = 8789;
-   public static final String REDIRECT = Dev.lyricszymu.media.NebulaOAuth.SPOTIFY_REDIRECT_URI;
+   public static final String REDIRECT = "http://127.0.0.1:8789/callback";
    public static final String DASHBOARD = "https://developer.spotify.com/dashboard";
    private static volatile NowPlaying now = NowPlaying.EMPTY;
    private static final Deque<SpotifyClient.Played> HISTORY = new ArrayDeque<>();

@@ -13,8 +13,8 @@ public class LZConfig {
    public boolean uiSounds = true;
    public float uiVolume = 0.6F;
    public int soundStyle = 0;
-   public UiTheme uiTheme = UiTheme.LIQUID_GLASS;
-   public boolean enableGlobalVanillaTheme = false;
+   public UiTheme uiTheme = UiTheme.OBSIDIAN_GOLD;
+   public boolean enableGlobalVanillaTheme = true;
    public boolean songChime = false;
    public LZConfig.Source source = LZConfig.Source.SPOTIFY;
    public int syncOffsetMs = 0;

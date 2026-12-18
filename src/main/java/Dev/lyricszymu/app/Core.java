@@ -39,7 +39,7 @@ public final class Core {
          config = var1;
          saveConfig();
       } catch (Throwable var2) {
-         LOG.warn("[Nebula Client] Could not load the app part of the profile", var2);
+         LOG.warn("[LyricsZymu] Could not load the app part of the profile", var2);
       }
    }
 
