@@ -223,6 +223,7 @@ public final class YouTubeOAuth {
     }
 
     private static String token() throws Exception {
+        long generation = authGeneration;
         if (!accessToken.isBlank() && System.currentTimeMillis() < accessExpiresAt) return accessToken;
         if (refreshToken.isBlank()) return null;
         Map<String, String> form = new LinkedHashMap<>();
@@ -230,8 +231,9 @@ public final class YouTubeOAuth {
         form.put("refresh_token", refreshToken);
         form.put("grant_type", "refresh_token");
         JsonObject response = postForm("https://oauth2.googleapis.com/token", form);
-        applyTokens(response, authGeneration);
-        return accessToken;
+        if (generation != authGeneration) return null;
+        applyTokens(response, generation);
+        return generation == authGeneration ? accessToken : null;
     }
 
     public static void refreshPlaylists() {
@@ -297,25 +299,29 @@ public final class YouTubeOAuth {
                 String id = extractPlaylistId(input);
                 if (id.isBlank()) throw new IllegalArgumentException("Masukkan URL playlist YouTube atau ID playlist.");
                 String bearer = token();
-                if (bearer == null) throw new IllegalStateException("Login Google diperlukan untuk memakai YouTube Data API.");
-                String endpoint = "https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&id="
-                        + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8);
-                HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
-                        .timeout(Duration.ofSeconds(15))
-                        .header("Authorization", "Bearer " + bearer)
-                        .GET().build();
-                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if (response.statusCode() != 200) throw new IllegalStateException("YouTube playlist API HTTP " + response.statusCode());
-                JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
-                JsonArray items = json.has("items") ? json.getAsJsonArray("items") : new JsonArray();
-                if (items.isEmpty()) throw new IllegalStateException("Playlist tidak ditemukan atau tidak dapat diakses.");
-                JsonObject item = items.get(0).getAsJsonObject();
-                JsonObject snippet = item.getAsJsonObject("snippet");
-                JsonObject details = item.getAsJsonObject("contentDetails");
-                Playlist external = new Playlist(id,
-                        snippet != null && snippet.has("title") ? snippet.get("title").getAsString() : "YouTube playlist",
-                        snippet != null && snippet.has("description") ? snippet.get("description").getAsString() : "",
-                        details != null && details.has("itemCount") ? details.get("itemCount").getAsInt() : 0);
+                Playlist external;
+                if (bearer == null) {
+                    external = loadPublicPlaylistPage(id);
+                } else {
+                    String endpoint = "https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&id="
+                            + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8);
+                    HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
+                            .timeout(Duration.ofSeconds(15))
+                            .header("Authorization", "Bearer " + bearer)
+                            .GET().build();
+                    HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                    if (response.statusCode() != 200) throw new IllegalStateException("YouTube playlist API HTTP " + response.statusCode());
+                    JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+                    JsonArray items = json.has("items") ? json.getAsJsonArray("items") : new JsonArray();
+                    if (items.isEmpty()) throw new IllegalStateException("Playlist tidak ditemukan atau tidak dapat diakses.");
+                    JsonObject item = items.get(0).getAsJsonObject();
+                    JsonObject snippet = item.getAsJsonObject("snippet");
+                    JsonObject details = item.getAsJsonObject("contentDetails");
+                    external = new Playlist(id,
+                            snippet != null && snippet.has("title") ? snippet.get("title").getAsString() : "YouTube playlist",
+                            snippet != null && snippet.has("description") ? snippet.get("description").getAsString() : "",
+                            details != null && details.has("itemCount") ? details.get("itemCount").getAsInt() : 0);
+                }
                 List<Playlist> merged = new ArrayList<>(playlists);
                 merged.removeIf(existing -> existing.id().equals(id));
                 merged.add(0, external);
@@ -326,6 +332,56 @@ public final class YouTubeOAuth {
                 error = safeMessage(exception);
             }
         });
+    }
+
+    /**
+     * Public and unlisted playlists can be previewed from their watch page without
+     * signing in. Private playlists remain inaccessible without the owner's account.
+     */
+    private static Playlist loadPublicPlaylistPage(String id) throws Exception {
+        String url = "https://www.youtube.com/playlist?list=" + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(20))
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+                .header("Accept-Language", "en-US,en;q=0.9")
+                .GET().build();
+        HttpResponse<String> response = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(8))
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build().send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        if (response.statusCode() != 200) {
+            throw new IllegalStateException("Playlist YouTube tidak dapat dibuka (HTTP " + response.statusCode() + ").");
+        }
+        String html = response.body();
+        if (html == null || html.isBlank() || html.contains("This playlist is private")) {
+            throw new IllegalStateException("Playlist Private atau tidak tersedia. Playlist Private memerlukan login pemilik.");
+        }
+        String title = matchHtml(html, "\\\"title\\\"\\s*:\\s*\\\"((?:\\\\\\\\.|[^\\\"])*)\\\"");
+        if (title.isBlank()) title = matchHtml(html, "<meta[^>]+name=\\\"title\\\"[^>]+content=\\\"([^\\\"]*)\\\"");
+        if (title.isBlank()) title = "YouTube playlist";
+        int count = 0;
+        String countText = matchHtml(html, "\\\"videoCount\\\"\\s*:\\s*\\\"(\\d+)\\\"");
+        if (!countText.isBlank()) {
+            try { count = Integer.parseInt(countText); } catch (NumberFormatException ignored) {}
+        }
+        if (count == 0) {
+            java.util.regex.Matcher videos = java.util.regex.Pattern.compile("\\\"playlistVideoRenderer\\\"\\s*:").matcher(html);
+            while (videos.find()) count++;
+        }
+        if (html.contains("unavailableMessageRenderer") && count == 0) {
+            throw new IllegalStateException("Playlist tidak tersedia atau bersifat Private.");
+        }
+        return new Playlist(id, decodeHtml(title), "Diimpor dari URL YouTube (tanpa login)", count);
+    }
+
+    private static String matchHtml(String input, String regex) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(regex).matcher(input);
+        return matcher.find() ? matcher.group(1) : "";
+    }
+
+    private static String decodeHtml(String value) {
+        return value.replace("&amp;", "&").replace("&quot;", "\\\"")
+                .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">");
     }
 
     private static String extractPlaylistId(String input) {
