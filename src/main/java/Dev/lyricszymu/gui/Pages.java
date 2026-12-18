@@ -6,11 +6,11 @@ import Dev.lyricszymu.app.config.Config;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.gui.theme.ThemeRenderer;
+import Dev.lyricszymu.gui.theme.UiTheme;
 import Dev.lyricszymu.media.AppVolume;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.SpotifyWeb;
 import Dev.lyricszymu.media.Track;
-import Dev.lyricszymu.media.YouTubeOAuth;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.perf.FpsBoost;
 import Dev.lyricszymu.perf.Profiles;
@@ -41,7 +41,6 @@ import net.minecraft.class_4063;
 import net.minecraft.class_4066;
 
 final class Pages {
-   private static String youtubePlaylistInput = "";
    private static final int[] DARK = argb(new int[]{131848, 460058, 656920, 1378328, 201240, 1053982, 1839672, 2758216, 4068404, 668480, 1784412, 4852242});
    private static final int[] BRIGHT = argb(
       new int[]{10719743, 13127912, 15757496, 15756906, 16296026, 16310384, 5957792, 3856584, 8046840, 5929200, 15263984, 16777215}
@@ -313,7 +312,7 @@ final class Pages {
             )
             .add(new Ui.Slider("lyricszymu.opt.anim_speed", 0.5, 2.0, 0.05, () -> c().animSpeed, var0x -> c().animSpeed = (float)var0x, Pages::mult))
       );
-      var0.add(new Ui.Section("lyricszymu.section.sync_offset"));
+      var0.add(new Ui.Section("Sync Offset Lirik"));
       var0.add(
          new Ui.Card()
             .add(
@@ -321,12 +320,12 @@ final class Pages {
                   var0x -> 34.0F,
                   (var0x, var1x, var2x, var3, var4, var5, var7, var9) -> {
                      int var10 = c().lyricOffsetMs;
-                     Gfx.text(var0x, Ui.tr("lyricszymu.sync_offset.adjust"), Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(-856070, var9));
+                     Gfx.text(var0x, "Geser Waktu Lirik", Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(-856070, var9));
                      float var11 = Math.min(48.0F, (var3 - 28.0F) / 6.0F);
                      float var12 = 4.0F;
                      float var13 = var1x + 4.0F;
                      float var14 = var2x + 14.0F;
-                     String[] var15 = new String[]{"-100ms", "-25ms", (var10 > 0 ? "+" : "") + var10 + "ms", "+25ms", "+100ms", Ui.tr("lyricszymu.button.reset")};
+                     String[] var15 = new String[]{"-100ms", "-25ms", (var10 > 0 ? "+" : "") + var10 + "ms", "+25ms", "+100ms", "Reset"};
 
                      for (int var16 = 0; var16 < var15.length; var16++) {
                         float var17 = var13 + var16 * (var11 + var12);
@@ -615,7 +614,14 @@ final class Pages {
                   var1x -> var1.menuMode = var1x
                )
             )
-
+            .add(
+               new Ui.Toggle(
+                  "lyricszymu.opt.global_vanilla_theme",
+                  "lyricszymu.opt.global_vanilla_theme.desc",
+                  () -> c().enableGlobalVanillaTheme,
+                  var0x -> c().enableGlobalVanillaTheme = var0x
+               )
+            )
       );
       var0.add(new Ui.Section("lyricszymu.section.top_bar"));
       String[] var2 = Fonts.UI.stream().map(var0x -> "lyricszymu.uifont." + var0x.id()).toArray(String[]::new);
@@ -781,61 +787,6 @@ final class Pages {
       SpotifyUi.addLoginHelpers(var3, var1::rebuildSoon);
       var0.add(var3);
       var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.info.spotify_exact")));
-      var0.add(new Ui.Section("lyricszymu.section.youtube_account"));
-      Ui.Card youtubeCard = new Ui.Card()
-         .add(new Ui.Status(
-            () -> "YouTube / Google: " + YouTubeOAuth.status(),
-            () -> {
-               String message = YouTubeOAuth.error();
-               if (message != null && !message.isBlank()) return message;
-               return YouTubeOAuth.playlists().isEmpty()
-                  ? "Login untuk memuat playlist akun."
-                  : YouTubeOAuth.playlists().size() + " playlist tersedia";
-            },
-            () -> switch (YouTubeOAuth.status()) {
-               case "connected" -> -11870592;
-               case "waiting" -> -11414;
-               case "error" -> -495247;
-               default -> -9541498;
-            }
-         ))
-         .add(new Ui.Button(
-            "lyricszymu.opt.youtube_login", null,
-            () -> Ui.tr(YouTubeOAuth.connected() ? "lyricszymu.button.disconnect" : "lyricszymu.button.connect"),
-            "refresh", true,
-            () -> {
-               if (YouTubeOAuth.connected()) YouTubeOAuth.logout();
-               else YouTubeOAuth.login();
-               var1.rebuildSoon();
-            }
-         ))
-         .add(new Ui.Button(
-            "lyricszymu.opt.youtube_refresh", null,
-            () -> Ui.tr("lyricszymu.button.retry"), "refresh", false,
-            () -> YouTubeOAuth.refreshPlaylists()
-         ))
-         .add(new Ui.TextField(
-            "lyricszymu.opt.youtube_playlist_url", "lyricszymu.opt.youtube_playlist_url.desc",
-            "https://www.youtube.com/playlist?list=...", () -> youtubePlaylistInput,
-            value -> youtubePlaylistInput = value
-         ))
-         .add(new Ui.Button(
-            "lyricszymu.opt.youtube_load_playlist", null,
-            () -> Ui.tr("lyricszymu.button.open"), "play", false,
-            () -> YouTubeOAuth.loadPublicPlaylist(youtubePlaylistInput)
-         ));
-      var0.add(youtubeCard);
-      var0.add(new Ui.Info(() -> {
-         List<YouTubeOAuth.Playlist> playlists = YouTubeOAuth.playlists();
-         if (playlists.isEmpty()) return "Playlist YouTube akan muncul di sini setelah akun terhubung atau URL playlist publik dimuat.";
-         StringBuilder summary = new StringBuilder("Playlist: ");
-         for (int i = 0; i < Math.min(4, playlists.size()); i++) {
-            if (i > 0) summary.append(" • ");
-            summary.append(playlists.get(i).title()).append(" (").append(playlists.get(i).trackCount()).append(")");
-         }
-         return summary.toString();
-      }));
-
       var0.add(new Ui.Section("lyricszymu.section.playback"));
       var0.add(
          new Ui.Card()
@@ -1023,12 +974,11 @@ final class Pages {
             String[] var6 = new String[]{(String)var4.getKey()};
             Ui.Card var7 = new Ui.Card();
             var7.add(new Ui.TextField("lyricszymu.opt.profile_name", null, "lyricszymu.profile.name_hint", () -> var6[0], var2x -> {
-               String oldName = var5[0];
-               String newName = var2x.trim();
-               if (!newName.isEmpty() && !newName.equals(oldName) && !c().profiles.containsKey(newName)) {
-                  renameProfile(oldName, newName);
-                  var5[0] = newName;
-                  var6[0] = newName;
+               var5[0] = var2x;
+               String var3x = var2x.trim();
+               if (!var3x.isEmpty() && !var3x.equals(var5[0]) && !c().profiles.containsKey(var3x)) {
+                  renameProfile(var5[0], var3x);
+                  var6[0] = var3x;
                }
             }));
             var7.add(new Ui.Button("lyricszymu.opt.load_profile", null, () -> Ui.tr("lyricszymu.button.load"), "check", true, () -> {
@@ -1279,6 +1229,8 @@ final class Pages {
 
    private static void presets(List<Ui.Widget> var0, LyricsZymuScreen var1) {
       var0.add(new Ui.Section("lyricszymu.section.ui_theme"));
+      Ui.Card var2 = new Ui.Card();
+
       class PresetItem {
          final String id;
          final String name;
@@ -1289,25 +1241,39 @@ final class Pages {
          final boolean twoColor;
          final String theme;
 
-         PresetItem(String id, String name, String desc, LZConfig.TextStyle style, LZConfig.EnterAnim anim, boolean glow, boolean twoColor, String theme) {
-            this.id = id;
-            this.name = name;
-            this.desc = desc;
-            this.style = style;
-            this.anim = anim;
-            this.glow = glow;
-            this.twoColor = twoColor;
-            this.theme = theme;
+         PresetItem(String var1, String var2, String var3, LZConfig.TextStyle var4, LZConfig.EnterAnim var5, boolean var6, boolean var7, String var8) {
+            this.id = var1;
+            this.name = var2;
+            this.desc = var3;
+            this.style = var4;
+            this.anim = var5;
+            this.glow = var6;
+            this.twoColor = var7;
+            this.theme = var8;
          }
       }
 
+      for (UiTheme var6 : UiTheme.values()) {
+         boolean var7 = ThemeRenderer.getTheme() == var6;
+         var2.add(new Ui.Button(var6.displayName, var6.description, () -> var7 ? "ACTIVE" : "PILIH", "themes", var7, () -> applyUiTheme(var6, var1)));
+      }
+
+      var2.add(
+         new Ui.Toggle(
+            "lyricszymu.opt.global_vanilla_theme",
+            "lyricszymu.opt.global_vanilla_theme.desc",
+            () -> c().enableGlobalVanillaTheme,
+            var0x -> c().enableGlobalVanillaTheme = var0x
+         )
+      );
+      var0.add(var2);
       var0.add(new Ui.Custom(var0x -> 48.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
-         dev.nebula.client.theme.Theme theme = dev.nebula.client.theme.ThemeManager.current();
+         UiTheme var10x = ThemeRenderer.getTheme();
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 12.0F, false, var9x);
-         Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(0xFF000000 | theme.accent(), var9x));
-         Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(0xFF000000 | theme.accent2(), var9x));
-         Gfx.text(var0x, Ui.tr("lyricszymu.theme.current", theme.name()), Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9x));
-         Gfx.text(var0x, Ui.tr("lyricszymu.theme.follow_main"), Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9x));
+         Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(var10x.accentPrimary, var9x));
+         Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(var10x.accentSecondary, var9x));
+         Gfx.text(var0x, "Active UI Theme: " + var10x.displayName, Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(var10x.textPrimary, var9x));
+         Gfx.text(var0x, var10x.description, Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(var10x.textMuted, var9x));
       }, null));
       var0.add(new Ui.Section("lyricszymu.section.presets"));
       List var9 = List.of(
@@ -1374,7 +1340,7 @@ final class Pages {
       for (PresetItem var12 : (List<PresetItem>)var9) {
          PresetItem var13 = var12;
          boolean var8 = c().theme.equals(var13.theme) && c().textStyle == var13.style;
-         var10.add(new Ui.Button(var13.name, var13.desc, () -> var8 ? Ui.tr("lyricszymu.button.active") : Ui.tr("lyricszymu.button.apply"), "themes", var8, () -> {
+         var10.add(new Ui.Button(var13.name, var13.desc, () -> var8 ? "ACTIVE" : "APPLY", "themes", var8, () -> {
             LZConfig var2x = c();
             var2x.textStyle = var13.style;
             var2x.enterAnim = var13.anim;
@@ -1392,10 +1358,11 @@ final class Pages {
       }
 
       var0.add(var10);
-      var0.add(new Ui.Section("lyricszymu.section.preview"));
+      var0.add(new Ui.Section("PREVIEW"));
       var0.add(new Ui.Card().add(new Ui.Custom(var0x -> 56.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
          ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 10.0F, false, var9x);
          Themes.Theme var10x = Themes.current();
+         Gfx.textCentered(var0x, "NEBULA", "righteous", var1x + var3 / 2.0F, var2x + 10.0F, 10.5F, Col.alpha(var10x.main(), var9x));
          Gfx.textCentered(var0x, "YOUR VOICE ECHOES THROUGH THE BLOCKS", "poppins", var1x + var3 / 2.0F, var2x + 29.0F, 6.4F, Col.alpha(-658970, var9x));
       }, null)));
    }
@@ -1546,4 +1513,14 @@ final class Pages {
       }
    }
 
+   private static void applyUiTheme(UiTheme var0, LyricsZymuScreen var1) {
+      c().uiTheme = var0;
+      ConfigManager.save();
+      var1.rebuildSoon();
+      UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
+   }
+
+   private static void lambda$presets$309(UiTheme var0, LyricsZymuScreen var1) {
+      applyUiTheme(var0, var1);
+   }
 }
