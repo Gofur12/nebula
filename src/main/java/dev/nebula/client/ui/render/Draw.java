@@ -109,6 +109,8 @@ public final class Draw {
     /** High-resolution nine-slice glass surface, matching the Music Hub's rounded masks. */
     public static void glassRound(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         nineSlice(g, GLASS_ROUND, x, y, w, h, radius, tint);
+        float strength = Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
+        LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
     }
 
     /** Specular glass rim using the Music Hub's ring mask. */
