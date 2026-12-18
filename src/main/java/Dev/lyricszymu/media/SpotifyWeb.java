@@ -80,6 +80,7 @@ public final class SpotifyWeb {
    private static volatile String pendingVerifier = "";
    private static volatile String pendingStateTag = "";
    private static volatile long authGeneration;
+   private static volatile ServerSocket callbackServer;
    private static volatile String lastAuthUrl = "";
    private static volatile List<SpotifyWeb.Item> items = Collections.emptyList();
    private static volatile List<SpotifyWeb.Device> devices = Collections.emptyList();
@@ -241,6 +242,9 @@ public final class SpotifyWeb {
    public static synchronized void disconnect() {
       load();
       ++authGeneration;
+      ServerSocket pending = callbackServer;
+      callbackServer = null;
+      if (pending != null) try { pending.close(); } catch (Exception ignored) {}
       pendingVerifier = "";
       pendingStateTag = "";
       lastAuthUrl = "";
@@ -330,6 +334,7 @@ public final class SpotifyWeb {
       try (ServerSocket var0 = new ServerSocket()) {
          var0.setReuseAddress(true);
          var0.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 4);
+         callbackServer = var0;
          var0.setSoTimeout(300000);
          byte[] var1 = new byte[48];
          SecureRandom var2 = new SecureRandom();
@@ -437,6 +442,8 @@ public final class SpotifyWeb {
             error = "login";
             uiMessage = "Login Spotify gagal: " + var27.getMessage();
          }
+      } finally {
+         if (callbackServer != null && callbackServer.isClosed()) callbackServer = null;
       }
    }
 
