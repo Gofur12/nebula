@@ -270,6 +270,56 @@ public final class YouTubeOAuth {
         error = "";
     }
 
+    /** Loads a public playlist by ID or standard YouTube playlist URL. */
+    public static void loadPublicPlaylist(String input) {
+        IO.execute(() -> {
+            try {
+                String id = extractPlaylistId(input);
+                if (id.isBlank()) throw new IllegalArgumentException("Masukkan URL playlist YouTube atau ID playlist.");
+                String bearer = token();
+                if (bearer == null) throw new IllegalStateException("Login Google diperlukan untuk memakai YouTube Data API.");
+                String endpoint = "https://www.googleapis.com/youtube/v3/playlists?part=snippet,contentDetails&id="
+                        + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8);
+                HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
+                        .timeout(Duration.ofSeconds(15))
+                        .header("Authorization", "Bearer " + bearer)
+                        .GET().build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (response.statusCode() != 200) throw new IllegalStateException("YouTube playlist API HTTP " + response.statusCode());
+                JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+                JsonArray items = json.has("items") ? json.getAsJsonArray("items") : new JsonArray();
+                if (items.isEmpty()) throw new IllegalStateException("Playlist tidak ditemukan atau tidak dapat diakses.");
+                JsonObject item = items.get(0).getAsJsonObject();
+                JsonObject snippet = item.getAsJsonObject("snippet");
+                JsonObject details = item.getAsJsonObject("contentDetails");
+                Playlist external = new Playlist(id,
+                        snippet != null && snippet.has("title") ? snippet.get("title").getAsString() : "YouTube playlist",
+                        snippet != null && snippet.has("description") ? snippet.get("description").getAsString() : "",
+                        details != null && details.has("itemCount") ? details.get("itemCount").getAsInt() : 0);
+                List<Playlist> merged = new ArrayList<>(playlists);
+                merged.removeIf(existing -> existing.id().equals(id));
+                merged.add(0, external);
+                playlists = List.copyOf(merged);
+                status = "connected";
+                error = "";
+            } catch (Exception exception) {
+                error = safeMessage(exception);
+            }
+        });
+    }
+
+    private static String extractPlaylistId(String input) {
+        if (input == null) return "";
+        String value = input.trim();
+        int marker = value.indexOf("list=");
+        if (marker >= 0) {
+            String id = value.substring(marker + 5);
+            int end = id.indexOf('&');
+            return end >= 0 ? id.substring(0, end) : id;
+        }
+        return value.matches("[A-Za-z0-9_-]{8,}") ? value : "";
+    }
+
     private static JsonObject postForm(String endpoint, Map<String, String> values) throws Exception {
         StringBuilder body = new StringBuilder();
         for (Map.Entry<String, String> entry : values.entrySet()) {
