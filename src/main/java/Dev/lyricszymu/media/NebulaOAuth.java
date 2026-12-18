@@ -10,6 +10,8 @@ import java.util.Map;
 
 /** Shared loopback callback and PKCE configuration for Nebula music providers. */
 public final class NebulaOAuth {
+    public static final String SPOTIFY_CLIENT_ID = "5a3fcde6624d47f0802e3b968de132e4";
+    public static final String YOUTUBE_CLIENT_ID = "678251784551-jlrau62gpeg0s8qu5fubb4r3rmcavnh1.apps.googleusercontent.com";
     public static final String SPOTIFY_REDIRECT_URI = "http://127.0.0.1:8789/callback";
     public static final int YOUTUBE_CALLBACK_PORT = 8790;
     public static final String YOUTUBE_REDIRECT_URI = "http://127.0.0.1:8790/callback";
