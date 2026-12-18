@@ -412,24 +412,12 @@ public final class NativeMusicHub {
       }
    }
 
-   private static String canonicalSpotifyTrackUri(String uri) {
-      if (uri == null) {
-         return "";
-      }
-
-      String value = uri.trim();
-      if (value.matches("(?i)spotify:track:[a-z0-9]+")) {
-         return value;
-      }
-
-      java.util.regex.Matcher matcher = java.util.regex.Pattern
-         .compile("(?i)^https?://open\\.spotify\\.com/track/([a-z0-9]+)(?:\\?.*)?$")
-         .matcher(value);
-      return matcher.matches() ? "spotify:track:" + matcher.group(1) : "";
-   }
-
    public static void play(NativeAudioPlayer.NativeTrack var0, NativeMusicHub.Channel var1) {
       if (var0 != null) {
+         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && !var0.spotifyUri.isEmpty()) {
+            SpotifyWeb.playItem(new SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
+         }
+
          List var2 = tracks(var1);
          NativeAudioPlayer.get().playTrack(var0, var2);
       }
@@ -718,7 +706,7 @@ public final class NativeMusicHub {
                               null,
                               var13,
                               "https://open.spotify.com/search/" + var16,
-                              "", // Deezer catalog entries are not Spotify track URIs.
+                              "spotify:search:" + var16,
                               "",
                               false
                            )
@@ -766,7 +754,7 @@ public final class NativeMusicHub {
                               null,
                               var10,
                               "https://open.spotify.com/search/" + var14,
-                              "", // Apple catalog entries are not Spotify track URIs.
+                              "spotify:search:" + var14,
                               "",
                               false
                            )
@@ -1511,17 +1499,16 @@ public final class NativeMusicHub {
                var0.preview = false;
             } else {
                try {
-                  boolean var2 = !var0.ytVideoId.isEmpty();
+                  boolean var2 = !var0.ytVideoId.isEmpty()
+                     && ("YouTube".equals(var0.platform) || var0.durationMs > 600000L || isNonStandardMusicVersion(var0.title));
                   if (var2) {
                      String var3 = resolveYoutubeDirectStream(var0.ytVideoId, var0);
                      if (!var3.isEmpty()) {
                         var0.streamUrl = var3;
                         var0.preview = false;
                         ensurePairedLyricsAsync(var0);
+                        return;
                      }
-                     // Keep the selected YouTube video as the only source; text search can
-                     // silently attach audio from a different recording.
-                     return;
                   }
 
                   if (var0.durationMs <= 900000L) {
@@ -1561,31 +1548,35 @@ public final class NativeMusicHub {
    }
 
    public static String resolveYoutubeAudioUrl(String var0, String var1, String var2, NativeAudioPlayer.NativeTrack var3) {
-      boolean hasSelectedVideo = var0 != null && !var0.isBlank();
-      if (hasSelectedVideo) {
-         String direct = resolveYoutubeDirectStream(var0, var3);
-         if (!direct.isEmpty()) {
+      boolean var4 = var3 != null && var3.durationMs > 900000L;
+      boolean var5 = var0 != null
+         && !var0.isBlank()
+         && (var3 == null || "YouTube".equals(var3.platform) || var3.durationMs > 600000L || isNonStandardMusicVersion(var2));
+      if (var5) {
+         String var6 = resolveYoutubeDirectStream(var0, var3);
+         if (!var6.isEmpty()) {
             ensurePairedLyricsAsync(var3);
-            return direct;
+            return var6;
          }
-
-         // A selected video ID is authoritative. Never substitute a text-search
-         // result from another catalogue when this exact recording is unavailable.
-         return "";
       }
 
-      boolean isLongTrack = var3 != null && var3.durationMs > 900000L;
-      if (isLongTrack) {
-         return "";
+      if (!var4) {
+         String var7 = resolveCatalogFullStream(var1, var2, var3, false);
+         if (!var7.isEmpty()) {
+            ensurePairedLyricsAsync(var3);
+            return var7;
+         }
       }
 
-      String catalog = resolveCatalogFullStream(var1, var2, var3, false);
-      if (!catalog.isEmpty()) {
-         ensurePairedLyricsAsync(var3);
-         return catalog;
+      if (!var5 && var0 != null && !var0.isBlank()) {
+         String var8 = resolveYoutubeDirectStream(var0, var3);
+         if (!var8.isEmpty()) {
+            ensurePairedLyricsAsync(var3);
+            return var8;
+         }
       }
 
-      return resolveFallbackAudioUrl(var1, var2, var3);
+      return var4 ? "" : resolveFallbackAudioUrl(var1, var2, var3);
    }
 
    public static String resolveFallbackAudioUrl(String var0, String var1, NativeAudioPlayer.NativeTrack var2) {
@@ -1599,22 +1590,15 @@ public final class NativeMusicHub {
       if (!var4.isEmpty()) {
          try {
             List var5 = fetchYoutubeMusic(var4);
-            if (!var5.isEmpty()) {
-               NativeAudioPlayer.NativeTrack candidate = (NativeAudioPlayer.NativeTrack)var5.get(0);
-               long targetDurationMs = var2 != null ? var2.durationMs : 0L;
-               boolean exactRecordingMatch = candidate != null
-                  && !candidate.ytVideoId.isEmpty()
-                  && isStrictCatalogMatch(var1, var0, candidate.title, candidate.artist, targetDurationMs, candidate.durationMs);
-               if (exactRecordingMatch) {
-                  String var6 = resolveYoutubeDirectStream(candidate.ytVideoId, var2);
-                  if (!var6.isEmpty()) {
-                     if (var2 != null && var2.durationMs <= 0L && candidate.durationMs > 0L) {
-                        var2.durationMs = candidate.durationMs;
-                     }
-
-                     ensurePairedLyricsAsync(var2);
-                     return var6;
+            if (!var5.isEmpty() && !((NativeAudioPlayer.NativeTrack)var5.get(0)).ytVideoId.isEmpty()) {
+               String var6 = resolveYoutubeDirectStream(((NativeAudioPlayer.NativeTrack)var5.get(0)).ytVideoId, var2);
+               if (!var6.isEmpty()) {
+                  if (var2 != null && var2.durationMs <= 0L && ((NativeAudioPlayer.NativeTrack)var5.get(0)).durationMs > 0L) {
+                     var2.durationMs = ((NativeAudioPlayer.NativeTrack)var5.get(0)).durationMs;
                   }
+
+                  ensurePairedLyricsAsync(var2);
+                  return var6;
                }
             }
          } catch (Throwable var7) {
@@ -1729,8 +1713,7 @@ public final class NativeMusicHub {
 
                         long var44 = var12.has("duration") && !var12.get("duration").isJsonNull() ? var12.get("duration").getAsLong() : 0L;
                         int var49 = scoreMatch(var1, var0, var14, var15.toString());
-                        if (isStrictCatalogMatch(var1, var0, var14, var15.toString(), var5, var44)
-                           && var49 >= (var3 ? 10 : 35)) {
+                        if (var49 >= (var3 ? 10 : 35)) {
                            if (var5 > 0L && var44 > 0L) {
                               long var19 = Math.abs(var44 - var5);
                               if (!var3 && var19 > 4500L) {
@@ -1771,8 +1754,7 @@ public final class NativeMusicHub {
                      String var41 = joinArtists(var35.get("artist"));
                      if (!var37.isEmpty() && !var39.isEmpty()) {
                         int var45 = scoreMatch(var1, var0, var39, var41);
-                        if (isStrictCatalogMatch(var1, var0, var39, var41, var5, 0L)
-                           && var45 >= (var3 ? 10 : 35)) {
+                        if (var45 >= (var3 ? 10 : 35)) {
                            var4.add(new NativeMusicHub.Candidate(var37, var39, var41, 0L, var45));
                         }
                      }
@@ -1899,8 +1881,7 @@ public final class NativeMusicHub {
                         }
 
                         int var17 = scoreMatch(var1, var0, var11, var25);
-                        if (isStrictCatalogMatch(var1, var0, var11, var25, var2 != null ? var2.durationMs : 0L, var14 * 1000L)
-                           && var17 >= (var3 ? 25 : 50)) {
+                        if (var17 >= (var3 ? 25 : 50)) {
                            NativeMusicHub.Candidate var18 = new NativeMusicHub.Candidate(var13, var11, var25, var14 * 1000L, var17);
                            var18.flag = "true".equalsIgnoreCase(str(var12, "320kbps"));
                            var7.add(var18);
@@ -1960,8 +1941,7 @@ public final class NativeMusicHub {
                if (!var11.isEmpty() && !var12.isEmpty() && (var13 <= 0L || var13 >= 45L)) {
                   String var15 = var10.has("user") && var10.get("user").isJsonObject() ? str(var10.getAsJsonObject("user"), "name") : "";
                   int var16 = scoreMatch(var1, var0, var12, var15);
-                  if (isStrictCatalogMatch(var1, var0, var12, var15, var2 != null ? var2.durationMs : 0L, var13 * 1000L)
-                     && var16 >= (var3 ? 25 : 45)) {
+                  if (var16 >= (var3 ? 25 : 45)) {
                      var7.add(new NativeMusicHub.Candidate(var11, var12, var15, var13 * 1000L, var16));
                   }
                }
@@ -2017,9 +1997,7 @@ public final class NativeMusicHub {
                if (var11 >= 45000L) {
                   String var13 = str(var10, "title");
                   String var14 = var10.has("user") && var10.get("user").isJsonObject() ? str(var10.getAsJsonObject("user"), "username") : "";
-                  long targetDurationMs = var2 != null ? var2.durationMs : 0L;
-                  if (isStrictCatalogMatch(var1, var0, var13, var14, targetDurationMs, var11)
-                     && scoreMatch(var1, var0, var13, var14) >= (var3 ? 20 : 40)) {
+                  if (scoreMatch(var1, var0, var13, var14) >= (var3 ? 20 : 40)) {
                      JsonObject var15 = var10.has("media") && var10.get("media").isJsonObject() ? var10.getAsJsonObject("media") : null;
                      if (var15 != null && var15.has("transcodings") && var15.get("transcodings").isJsonArray()) {
                         String var16 = str(var10, "track_authorization");
@@ -2261,88 +2239,11 @@ public final class NativeMusicHub {
       }
    }
 
-   private static boolean isStrictCatalogMatch(String targetTitle, String targetArtist, String candidateTitle, String candidateArtist, long targetDurationMs, long candidateDurationMs) {
-      String wantedTitle = normalizeStrictMusicText(targetTitle);
-      String foundTitle = normalizeStrictMusicText(candidateTitle);
-      String wantedArtist = normalizeStrictMusicText(targetArtist);
-      String foundArtist = normalizeStrictMusicText(candidateArtist);
-      if (wantedTitle.isEmpty() || foundTitle.isEmpty() || !strictMusicTextEquivalent(wantedTitle, foundTitle)) {
-         return false;
-      }
-
-      if (!wantedArtist.isEmpty() && (foundArtist.isEmpty() || !strictMusicTextEquivalent(wantedArtist, foundArtist))) {
-         return false;
-      }
-
-      if (targetDurationMs > 0L && candidateDurationMs > 0L) {
-         long difference = Math.abs(targetDurationMs - candidateDurationMs);
-         long tolerance = Math.max(10000L, Math.round(targetDurationMs * 0.06D));
-         if (difference > tolerance) {
-            return false;
-         }
-      }
-
-      return true;
-   }
-
-   private static String normalizeStrictMusicText(String value) {
-      if (value == null) {
-         return "";
-      }
-
-      return value.toLowerCase(Locale.ROOT)
-         .replaceAll("\\((?:official\\s+)?(?:audio|video|lyrics?)\\)", " ")
-         .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
-         .replaceAll("\\s+", " ")
-         .trim();
-   }
-
-   private static boolean strictMusicTextEquivalent(String wanted, String found) {
-      if (wanted.equals(found)) {
-         return true;
-      }
-
-      if (wanted.contains(found) || found.contains(wanted)) {
-         int shorter = Math.min(wanted.length(), found.length());
-         int longer = Math.max(wanted.length(), found.length());
-         return longer > 0 && (double)shorter / (double)longer >= 0.78D;
-      }
-
-      String[] wantedTokens = wanted.split("\\s+");
-      String[] foundTokens = found.split("\\s+");
-      if (wantedTokens.length == 1 || foundTokens.length == 1) {
-         return false;
-      }
-
-      Set<String> foundSet = new HashSet<>(Arrays.asList(foundTokens));
-      int matched = 0;
-      for (String token : wantedTokens) {
-         if (token.length() >= 2 && foundSet.contains(token)) {
-            matched++;
-         }
-      }
-
-      return matched > 0 && (double)matched / (double)wantedTokens.length >= 0.75D;
-   }
-
    private static int scoreMatch(String var0, String var1, String var2, String var3) {
       String var4 = normalizeWords(var0);
       String var5 = normalizeWords(var1);
       String var6 = normalizeWords(var2);
       String var7 = normalizeWords(var3);
-      // Preserve Japanese, Korean and other non-Latin titles when ASCII normalization is empty.
-      if (var4.isEmpty()) {
-         var4 = normalizeStrictMusicText(var0);
-      }
-      if (var5.isEmpty()) {
-         var5 = normalizeStrictMusicText(var1);
-      }
-      if (var6.isEmpty()) {
-         var6 = normalizeStrictMusicText(var2);
-      }
-      if (var7.isEmpty()) {
-         var7 = normalizeStrictMusicText(var3);
-      }
       if (var6.isEmpty()) {
          return -100;
       }
