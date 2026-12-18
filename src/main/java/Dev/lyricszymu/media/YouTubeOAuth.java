@@ -294,6 +294,7 @@ public final class YouTubeOAuth {
 
     /** Loads a public playlist by ID or standard YouTube playlist URL. */
     public static void loadPublicPlaylist(String input) {
+        long generation = authGeneration;
         IO.execute(() -> {
             try {
                 String id = extractPlaylistId(input);
@@ -322,13 +323,16 @@ public final class YouTubeOAuth {
                             snippet != null && snippet.has("description") ? snippet.get("description").getAsString() : "",
                             details != null && details.has("itemCount") ? details.get("itemCount").getAsInt() : 0);
                 }
+                if (generation != authGeneration) return;
                 List<Playlist> merged = new ArrayList<>(playlists);
                 merged.removeIf(existing -> existing.id().equals(id));
                 merged.add(0, external);
                 playlists = List.copyOf(merged);
-                status = "connected";
+                // Importing a public URL is not an account login.
+                status = connected() ? "connected" : "disconnected";
                 error = "";
             } catch (Exception exception) {
+                if (generation != authGeneration) return;
                 error = safeMessage(exception);
             }
         });
