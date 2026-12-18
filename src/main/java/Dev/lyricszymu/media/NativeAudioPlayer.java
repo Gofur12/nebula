@@ -598,7 +598,7 @@ public final class NativeAudioPlayer {
                   }
                }
 
-               if (var8 == null || var8.isBlank()) {
+               if ((var8 == null || var8.isBlank()) && var1.ytVideoId.isEmpty()) {
                   this.statusMessage = "Mencari stream alternatif: " + var1.title;
                   String var37 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
                   if (var37 != null && !var37.isBlank()) {
@@ -634,7 +634,7 @@ public final class NativeAudioPlayer {
                   var7 = var38.format();
                } catch (Throwable var29) {
                   LyricsZymu.LOG.warn("[LyricsZymu] Stream download failed ({}), trying fallback for {}", new Object[]{var29.toString(), var1.title});
-                  String var10 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  String var10 = var1.ytVideoId.isEmpty() ? NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1) : "";
                   if (var10 == null || var10.isBlank() || var10.equals(var8) || this.generation != var2 || !this.active) {
                      throw var29;
                   }
@@ -672,7 +672,7 @@ public final class NativeAudioPlayer {
                   LyricsZymu.LOG.warn("[LyricsZymu] Decode failed ({}), trying fallback stream for {}", new Object[]{var30.toString(), var1.title});
                   String var39 = var1.streamUrl;
                   var1.streamUrl = "";
-                  String var40 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  String var40 = var1.ytVideoId.isEmpty() ? NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1) : "";
                   if (var40 != null && !var40.isBlank() && !var40.equals(var39)) {
                      if (var5 != null) {
                         try {
@@ -1011,6 +1011,7 @@ public final class NativeAudioPlayer {
          BufferedInputStream var11 = new BufferedInputStream(Files.newInputStream(var2), 32768);
 
          int var46;
+         boolean var46x = false;
          label246: {
             try {
                Bitstream var12 = new Bitstream(var11);
@@ -1070,7 +1071,7 @@ public final class NativeAudioPlayer {
                            break;
                         }
 
-                        var46 = this.generation == var3 && this.active;
+                        var46x = this.generation == var3 && this.active;
                         break label246;
                      }
 
@@ -1137,7 +1138,7 @@ public final class NativeAudioPlayer {
          }
 
          var11.close();
-         return (boolean)var46;
+         return var46x;
       }
 
       return false;
@@ -1916,7 +1917,14 @@ public final class NativeAudioPlayer {
       }
 
       public String key() {
-         return (this.platform + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
+         String identity = !this.ytVideoId.isEmpty()
+            ? "yt:" + this.ytVideoId
+            : !this.spotifyUri.isEmpty()
+               ? "uri:" + this.spotifyUri
+               : !this.id.isEmpty()
+                  ? "id:" + this.id
+                  : "meta:" + this.artist + "|" + this.title;
+         return (this.platform + "|" + identity + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
       }
    }
 
