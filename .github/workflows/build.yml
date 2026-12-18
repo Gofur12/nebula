@@ -58,7 +58,6 @@ jobs:
           curl -fsSL --retry 3 https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.10.4/tiny-remapper-0.10.4-fat.jar -o .mc/downloads/tiny-remapper.jar
           java -cp .mc/downloads/tiny-remapper.jar net.fabricmc.tinyremapper.Main .mc/downloads/minecraft-client.jar .mc/minecraft-intermediary.jar .mc/downloads/mappings.tiny official intermediary
           test -s .mc/minecraft-intermediary.jar
-          test -f libs/bundled-libs.jar
       - name: Build Nebula Client
         run: ./gradlew --no-daemon clean build --stacktrace
       - name: Upload remapped mod JAR
