@@ -1,0 +1,41 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ["${rootProject.projectDir}/src/main/java"]
+            include "Dev/lyricszymu/**"
+        }
+    }
+}
+
+def intermediaryJar = rootProject.file(".mc/minecraft-intermediary.jar")
+def minecraftLibraries = fileTree(dir: rootProject.file(".mc/libs"), include: "**/*.jar")
+
+dependencies {
+    compileOnly files(intermediaryJar)
+    compileOnly minecraftLibraries
+    compileOnly "net.fabricmc:fabric-loader:${rootProject.property('loader_version')}"
+    compileOnly "net.fabricmc.fabric-api:fabric-api:${rootProject.property('fabric_version')}"
+    compileOnly "net.fabricmc:sponge-mixin:0.15.5+mixin.0.8.7"
+    compileOnly "io.github.llamalad7:mixinextras-fabric:0.5.5"
+    compileOnly files(rootProject.file("libs/bundled-libs.jar"))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = "UTF-8"
+    options.compilerArgs += ["-proc:none", "-Xlint:none", "-Xmaxerrs", "500"]
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
