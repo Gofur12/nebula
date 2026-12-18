@@ -31,6 +31,7 @@ public final class LyricsZymuBridge {
     public static void refreshYouTubePlaylists() { invoke("refreshYouTubePlaylists"); }
     public static String youtubeStatus() { return String.valueOf(invokeResult("youtubeStatus")); }
     public static String youtubeError() { return String.valueOf(invokeResult("youtubeError")); }
+    public static String youtubeClientId() { return String.valueOf(invokeResult("youtubeClientId")); }
 
     public static int youtubePlaylistCount() {
         Object value = invokeResult("youtubePlaylistCount");
