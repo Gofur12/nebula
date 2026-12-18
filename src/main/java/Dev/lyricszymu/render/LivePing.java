@@ -1,7 +1,7 @@
 package Dev.lyricszymu.render;
 
 import Dev.lyricszymu.config.ConfigManager;
-import Dev.lyricszymu.mixin.ClientPacketListenerAccessor;
+import dev.nebula.client.mixin.ClientPacketListenerAccessor;
 import net.minecraft.class_310;
 import net.minecraft.class_640;
 
