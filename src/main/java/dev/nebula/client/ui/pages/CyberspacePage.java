@@ -28,7 +28,7 @@ public final class CyberspacePage {
         cy += 56;
 
         cy = ui.section("Digital sky", px, cy, pw);
-        cy = toggle(ui, cfg, "Sky Grid", "Animated blue holographic dome", "cyberspace:sky",
+        cy = toggle(ui, cfg, "Sky Grid", "Animated purple holographic dome", "cyberspace:sky",
                 cfg.cyberspaceSkyEnabled, v -> cfg.cyberspaceSkyEnabled = v, px, cy, pw);
         cy = toggle(ui, cfg, "Purple Atmosphere", "Fading world-space horizon lattice", "cyberspace:atmosphere",
                 cfg.cyberspaceAtmosphereEnabled, v -> cfg.cyberspaceAtmosphereEnabled = v, px, cy, pw);
