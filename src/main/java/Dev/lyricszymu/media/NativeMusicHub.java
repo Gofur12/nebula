@@ -412,22 +412,30 @@ public final class NativeMusicHub {
       }
    }
 
-   private static boolean isSpotifyTrackUri(String uri) {
+   private static String canonicalSpotifyTrackUri(String uri) {
       if (uri == null) {
-         return false;
+         return "";
       }
 
-      String value = uri.trim().toLowerCase(Locale.ROOT);
-      return value.startsWith("spotify:track:") || value.matches("https?://open\\.spotify\\.com/track/[a-z0-9]+(?:\\?.*)?");
+      String value = uri.trim();
+      if (value.matches("(?i)spotify:track:[a-z0-9]+")) {
+         return value;
+      }
+
+      java.util.regex.Matcher matcher = java.util.regex.Pattern
+         .compile("(?i)^https?://open\\\\.spotify\\\\.com/track/([a-z0-9]+)(?:\\\\?.*)?$")
+         .matcher(value);
+      return matcher.matches() ? "spotify:track:" + matcher.group(1) : "";
    }
 
    public static void play(NativeAudioPlayer.NativeTrack var0, NativeMusicHub.Channel var1) {
       if (var0 != null) {
-         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && isSpotifyTrackUri(var0.spotifyUri)) {
+         String spotifyTrackUri = canonicalSpotifyTrackUri(var0.spotifyUri);
+         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && !spotifyTrackUri.isEmpty()) {
             // Spotify owns playback for a Spotify catalog track. Do not also resolve
             // title/artist through third-party catalogs in the native player: that can
             // play a different recording under the correct Spotify metadata.
-            SpotifyWeb.playItem(new SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
+            SpotifyWeb.playItem(new SpotifyWeb.Item("track", spotifyTrackUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
             return;
          }
 
