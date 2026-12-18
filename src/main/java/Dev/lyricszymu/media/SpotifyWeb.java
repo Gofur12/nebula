@@ -1180,6 +1180,67 @@ public final class SpotifyWeb {
       }
    }
 
+   public static void playItems(List<SpotifyWeb.Item> tracks, int startIndex, Runnable callback) {
+      if (tracks == null || tracks.isEmpty()) {
+         uiMessage = "Playlist Spotify kosong.";
+         if (callback != null) callback.run();
+         return;
+      }
+
+      load();
+      if (!connected()) {
+         uiMessage = "Connect Spotify untuk memutar playlist ini.";
+         if (callback != null) callback.run();
+         return;
+      }
+
+      ArrayList<String> uris = new ArrayList<>();
+      for (SpotifyWeb.Item item : tracks) {
+         if (item == null || item.isContext() || item.uri == null || !item.uri.matches("(?i)^spotify:track:[a-z0-9]+$")) {
+            uiMessage = "Playlist berisi track Spotify yang tidak valid.";
+            if (callback != null) callback.run();
+            return;
+         }
+         uris.add(jsonQuote(item.uri));
+      }
+
+      int offset = Math.max(0, Math.min(uris.size() - 1, startIndex));
+      String body = "{\\"uris\\":[" + String.join(",", uris) + "],\\"offset\\":{\\"position\\":" + offset + "}}";
+      busy = true;
+      uiMessage = "Memuat playlist Spotify...";
+      EXEC.execute(() -> {
+         try {
+            String accessToken = token();
+            if (accessToken == null) {
+               uiMessage = "Token Spotify habis. Silakan Connect ulang.";
+               return;
+            }
+            String endpoint = "https://api.spotify.com/v1/me/player/play" + bestDeviceParam();
+            Http.Response response = sendJson("PUT", endpoint, accessToken, body);
+            if (response.code() == 404 && autoSelectDevice(accessToken)) {
+               response = sendJson("PUT", "https://api.spotify.com/v1/me/player/play" + bestDeviceParam(), accessToken, body);
+            }
+            if (response.code() / 100 == 2) {
+               uiMessage = "Playlist Spotify diputar.";
+               nextPoll = 0L;
+               Thread.sleep(320L);
+               poll();
+            } else if (response.code() == 403 && response.body() != null && response.body().toUpperCase(Locale.ROOT).contains("PREMIUM")) {
+               uiMessage = "Kontrol playlist melalui API membutuhkan Spotify Premium.";
+            } else {
+               uiMessage = response.code() == 404
+                  ? "Tidak ada perangkat Spotify aktif. Buka Spotify lalu coba lagi."
+                  : friendlyApiError(response.code(), response.body(), "Putar playlist");
+            }
+         } catch (Throwable error) {
+            uiMessage = "Gagal memutar playlist: " + error.getMessage();
+         } finally {
+            busy = false;
+            if (callback != null) callback.run();
+         }
+      });
+   }
+
    public static void queueItem(SpotifyWeb.Item var0, Runnable var1) {
       if (var0 != null && !var0.uri.isEmpty() && !var0.isContext()) {
          load();
