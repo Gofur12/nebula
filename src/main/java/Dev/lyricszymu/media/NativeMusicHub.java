@@ -1998,7 +1998,9 @@ public final class NativeMusicHub {
                if (var11 >= 45000L) {
                   String var13 = str(var10, "title");
                   String var14 = var10.has("user") && var10.get("user").isJsonObject() ? str(var10.getAsJsonObject("user"), "username") : "";
-                  if (scoreMatch(var1, var0, var13, var14) >= (var3 ? 20 : 40)) {
+                  long targetDurationMs = var2 != null ? var2.durationMs : 0L;
+                  if (isStrictCatalogMatch(var1, var0, var13, var14, targetDurationMs, var11)
+                     && scoreMatch(var1, var0, var13, var14) >= (var3 ? 20 : 40)) {
                      JsonObject var15 = var10.has("media") && var10.get("media").isJsonObject() ? var10.getAsJsonObject("media") : null;
                      if (var15 != null && var15.has("transcodings") && var15.get("transcodings").isJsonArray()) {
                         String var16 = str(var10, "track_authorization");
