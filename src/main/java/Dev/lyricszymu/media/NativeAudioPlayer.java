@@ -1917,7 +1917,14 @@ public final class NativeAudioPlayer {
       }
 
       public String key() {
-         return (this.platform + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
+         String identity = !this.ytVideoId.isEmpty()
+            ? "yt:" + this.ytVideoId
+            : !this.spotifyUri.isEmpty()
+               ? "uri:" + this.spotifyUri
+               : !this.id.isEmpty()
+                  ? "id:" + this.id
+                  : "meta:" + this.artist + "|" + this.title;
+         return (this.platform + "|" + identity + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
       }
    }
 
