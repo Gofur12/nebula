@@ -854,5 +854,11 @@
   "lyricszymu.player.stop_native": "Hentikan Pemutar Native",
   "lyricszymu.connection.connecting": "Menghubungkan %s...",
   "lyricszymu.connection.buffering": "Memuat buffer %s...",
-  "lyricszymu.connection.waiting_audio": "Menunggu audio..."
+  "lyricszymu.connection.waiting_audio": "Menunggu audio...",
+  "lyricszymu.section.youtube_account": "AKUN YOUTUBE",
+  "lyricszymu.opt.youtube_login": "Hubungkan akun YouTube",
+  "lyricszymu.opt.youtube_refresh": "Muat ulang playlist",
+  "lyricszymu.opt.youtube_playlist_url": "URL atau ID playlist publik",
+  "lyricszymu.opt.youtube_playlist_url.desc": "Tempel URL playlist YouTube publik atau ID playlist",
+  "lyricszymu.opt.youtube_load_playlist": "Muat playlist publik"
 }
