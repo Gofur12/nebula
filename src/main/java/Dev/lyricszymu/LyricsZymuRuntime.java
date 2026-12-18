@@ -61,6 +61,11 @@ public final class LyricsZymuRuntime {
     }
 
     public static void loginYouTube() { YouTubeOAuth.login(); }
+    public static void logoutYouTube() { YouTubeOAuth.logout(); }
+    public static String youtubePlaylistSummary() {
+        return YouTubeOAuth.playlists().stream().limit(4).map(YouTubeOAuth.Playlist::title)
+                .collect(java.util.stream.Collectors.joining(" • "));
+    }
     public static void refreshYouTubePlaylists() { YouTubeOAuth.refreshPlaylists(); }
     public static void loadPublicYouTubePlaylist(String input) { YouTubeOAuth.loadPublicPlaylist(input); }
     public static String youtubeStatus() { return YouTubeOAuth.status(); }
