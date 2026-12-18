@@ -185,7 +185,8 @@ public final class YouTubeOAuth {
             Path file = ConfigManager.dir().resolve("youtube-oauth.json");
             if (!Files.exists(file)) return;
             JsonObject data = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            String savedClientId = data.has("clientId") ? data.get("clientId").getAsString() : "";\n            if (!savedClientId.isBlank()) clientId = savedClientId;
+            String savedClientId = data.has("clientId") ? data.get("clientId").getAsString() : "";
+            if (!savedClientId.isBlank()) clientId = savedClientId;
             refreshToken = data.has("refreshToken") ? data.get("refreshToken").getAsString() : "";
             status = refreshToken.isBlank() ? "disconnected" : "connected";
         } catch (Exception exception) {
