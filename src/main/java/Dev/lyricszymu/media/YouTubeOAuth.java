@@ -403,7 +403,7 @@ public final class YouTubeOAuth {
             char c = html.charAt(i);
             if (quoted) {
                 if (escaped) escaped = false;
-                else if (c == '\\\\') escaped = true;
+                else if (c == '\\') escaped = true;
                 else if (c == '"') quoted = false;
                 continue;
             }
