@@ -4,6 +4,7 @@ import Dev.lyricszymu.app.Core;
 import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.gui.LyricsZymuScreen;
 import Dev.lyricszymu.media.MediaManager;
+import Dev.lyricszymu.media.YouTubeOAuth;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.render.Chroma;
 import Dev.lyricszymu.render.ExtraHud;
@@ -30,6 +31,7 @@ public final class LyricsZymuRuntime {
         initialized = true;
 
         ConfigManager.load();
+        YouTubeOAuth.load();
         Keys.register();
         Core.init();
         HudElementRegistry.attachElementBefore(VanillaHudElements.MISC_OVERLAYS, LyricsZymu.id("world_lyrics"), Hud::renderWorldLayer);
