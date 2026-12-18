@@ -424,7 +424,11 @@ public final class NativeMusicHub {
    public static void play(NativeAudioPlayer.NativeTrack var0, NativeMusicHub.Channel var1) {
       if (var0 != null) {
          if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && isSpotifyTrackUri(var0.spotifyUri)) {
+            // Spotify owns playback for a Spotify catalog track. Do not also resolve
+            // title/artist through third-party catalogs in the native player: that can
+            // play a different recording under the correct Spotify metadata.
             SpotifyWeb.playItem(new SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
+            return;
          }
 
          List var2 = tracks(var1);
