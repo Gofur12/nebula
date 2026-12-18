@@ -339,6 +339,82 @@ public final class YouTubeOAuth {
     }
 
     /**
+     * Imports playable video entries from a public/unlisted YouTube playlist into
+     * an existing local LyricsZymu playlist. Private playlists still require owner
+     * authentication and are not bypassed.
+     */
+    public static void importPublicPlaylist(String input, String localPlaylistId) {
+        long generation = authGeneration;
+        IO.execute(() -> {
+            try {
+                String id = extractPlaylistId(input);
+                if (id.isBlank()) throw new IllegalArgumentException("Masukkan URL playlist YouTube atau ID playlist.");
+                Playlist metadata = loadPublicPlaylistPage(id);
+                String pageUrl = "https://www.youtube.com/playlist?list="
+                        + java.net.URLEncoder.encode(id, StandardCharsets.UTF_8);
+                HttpRequest pageRequest = HttpRequest.newBuilder(URI.create(pageUrl))
+                        .timeout(Duration.ofSeconds(20))
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/124.0 Mobile Safari/537.36")
+                        .header("Accept-Language", "en-US,en;q=0.9")
+                        .GET().build();
+                HttpResponse<String> pageResponse = HttpClient.newBuilder()
+                        .connectTimeout(Duration.ofSeconds(8))
+                        .followRedirects(HttpClient.Redirect.NORMAL)
+                        .build().send(pageRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (pageResponse.statusCode() != 200) {
+                    throw new IllegalStateException("Playlist YouTube tidak dapat dibaca (HTTP " + pageResponse.statusCode() + ").");
+                }
+                String initialData = extractJsonObject(pageResponse.body(), "ytInitialData");
+                if (initialData.isBlank()) {
+                    throw new IllegalStateException("Daftar video playlist tidak ditemukan. Coba playlist Public atau Unlisted.");
+                }
+                NativeMusicHub.YtBatchResult parsed = NativeMusicHub.parseYoutubeWebJson(initialData);
+                if (generation != authGeneration) return;
+                if (parsed.tracks.isEmpty()) {
+                    throw new IllegalStateException("Playlist terbaca, tetapi tidak ada video yang bisa diimpor.");
+                }
+                PlaylistManager manager = PlaylistManager.get();
+                int added = 0;
+                for (NativeAudioPlayer.NativeTrack track : parsed.tracks) {
+                    if (generation != authGeneration) return;
+                    if (manager.addTrack(localPlaylistId, track)) added++;
+                }
+                manager.setStatusNotice("Impor YouTube selesai: " + added + " dari " + parsed.tracks.size()
+                        + " track ditambahkan (" + metadata.title() + ")");
+            } catch (Exception exception) {
+                if (generation != authGeneration) return;
+                error = safeMessage(exception);
+                PlaylistManager.get().setStatusNotice("Impor YouTube gagal: " + error);
+            }
+        });
+    }
+
+    /** Extracts a balanced JSON object assigned to a page variable. */
+    private static String extractJsonObject(String html, String variable) {
+        if (html == null || variable == null) return "";
+        int marker = html.indexOf(variable);
+        if (marker < 0) return "";
+        int start = html.indexOf('{', marker + variable.length());
+        if (start < 0) return "";
+        int depth = 0;
+        boolean quoted = false;
+        boolean escaped = false;
+        for (int i = start; i < html.length(); i++) {
+            char c = html.charAt(i);
+            if (quoted) {
+                if (escaped) escaped = false;
+                else if (c == '\\\\') escaped = true;
+                else if (c == '"') quoted = false;
+                continue;
+            }
+            if (c == '"') quoted = true;
+            else if (c == '{') depth++;
+            else if (c == '}' && --depth == 0) return html.substring(start, i + 1);
+        }
+        return "";
+    }
+
+    /**
      * Public and unlisted playlists can be previewed from their watch page without
      * signing in. Private playlists remain inaccessible without the owner's account.
      */
