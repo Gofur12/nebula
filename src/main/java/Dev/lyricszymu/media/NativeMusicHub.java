@@ -412,9 +412,18 @@ public final class NativeMusicHub {
       }
    }
 
+   private static boolean isSpotifyTrackUri(String uri) {
+      if (uri == null) {
+         return false;
+      }
+
+      String value = uri.trim().toLowerCase(Locale.ROOT);
+      return value.startsWith("spotify:track:") || value.matches("https?://open\\.spotify\\.com/track/[a-z0-9]+(?:\\?.*)?");
+   }
+
    public static void play(NativeAudioPlayer.NativeTrack var0, NativeMusicHub.Channel var1) {
       if (var0 != null) {
-         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && !var0.spotifyUri.isEmpty()) {
+         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && isSpotifyTrackUri(var0.spotifyUri)) {
             SpotifyWeb.playItem(new SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
          }
 
@@ -706,7 +715,7 @@ public final class NativeMusicHub {
                               null,
                               var13,
                               "https://open.spotify.com/search/" + var16,
-                              "spotify:search:" + var16,
+                              "", // Deezer catalog entries are not Spotify track URIs.
                               "",
                               false
                            )
@@ -754,7 +763,7 @@ public final class NativeMusicHub {
                               null,
                               var10,
                               "https://open.spotify.com/search/" + var14,
-                              "spotify:search:" + var14,
+                              "", // Apple catalog entries are not Spotify track URIs.
                               "",
                               false
                            )
