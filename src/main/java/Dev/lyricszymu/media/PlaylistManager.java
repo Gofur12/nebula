@@ -82,7 +82,7 @@ public final class PlaylistManager {
    }
 
    private void rebuildSnapshotLocked() {
-      ArrayList var1 = new ArrayList(this.store.size());
+      ArrayList<PlaylistManager.Playlist> var1 = new ArrayList<>(this.store.size());
 
       for (PlaylistManager.Playlist var3 : this.store) {
          if (var3 != null) {
@@ -278,7 +278,7 @@ public final class PlaylistManager {
    }
 
    public PlaylistManager.Playlist selectedPlaylist() {
-      List var1 = this.playlists();
+      List<PlaylistManager.Playlist> var1 = this.playlists();
       String var2 = this.selectedPlaylistId;
       if (var2 != null) {
          for (PlaylistManager.Playlist var4 : var1) {
@@ -313,6 +313,39 @@ public final class PlaylistManager {
          this.rebuildSnapshotLocked();
          this.scheduleSaveLocked();
          return var4.immutableCopy();
+      }
+   }
+
+   public void setPlaylistPublic(String id, boolean isPublic) {
+      if (id == null || id.isBlank()) return;
+      synchronized (this.lock) {
+         if (!this.loaded) this.loadFromDisk();
+         for (PlaylistManager.Playlist playlist : this.store) {
+            if (playlist != null && id.equals(playlist.id)) {
+               playlist.isPublic = isPublic;
+               this.statusNotice = (isPublic ? "Playlist ditandai Public: " : "Playlist ditandai Private: ") + playlist.name;
+               this.rebuildSnapshotLocked();
+               this.scheduleSaveLocked();
+               return;
+            }
+         }
+      }
+   }
+
+   public void renamePlaylist(String id, String name) {
+      if (id == null || id.isBlank() || name == null || name.isBlank()) return;
+      synchronized (this.lock) {
+         if (!this.loaded) this.loadFromDisk();
+         for (PlaylistManager.Playlist playlist : this.store) {
+            if (playlist != null && id.equals(playlist.id)) {
+               String clean = name.trim();
+               playlist.name = clean.substring(0, Math.min(40, clean.length()));
+               this.statusNotice = "Playlist diganti nama: " + playlist.name;
+               this.rebuildSnapshotLocked();
+               this.scheduleSaveLocked();
+               return;
+            }
+         }
       }
    }
 
@@ -453,6 +486,16 @@ public final class PlaylistManager {
       }
    }
 
+   private static String canonicalSpotifyTrackUri(String value) {
+      if (value == null) return "";
+      String uri = value.trim();
+      if (uri.matches("(?i)^spotify:track:[a-z0-9]+$")) return uri;
+      java.util.regex.Matcher matcher = java.util.regex.Pattern
+         .compile("(?i)^https?://open\\.spotify\\.com/track/([a-z0-9]+)(?:\\?.*)?$")
+         .matcher(uri);
+      return matcher.matches() ? "spotify:track:" + matcher.group(1) : "";
+   }
+
    public void playPlaylist(String var1, int var2) {
       if (var1 != null && !var1.isEmpty()) {
          PlaylistManager.Playlist var3 = null;
@@ -480,7 +523,34 @@ public final class PlaylistManager {
                this.selectedPlaylistId = var3.id;
                int var9 = Math.max(0, Math.min(var7.size() - 1, var2));
                this.statusNotice = "Memutar playlist: " + var3.name;
-               NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
+               ArrayList<SpotifyWeb.Item> spotifyItems = new ArrayList<>(var7.size());
+               boolean allSpotifyTracks = true;
+               boolean exactSpotifyQueue = true;
+               for (Object entry : var7) {
+                  NativeAudioPlayer.NativeTrack track = (NativeAudioPlayer.NativeTrack)entry;
+                  if (!"Spotify".equalsIgnoreCase(track.platform)) {
+                     allSpotifyTracks = false;
+                  }
+                  String uri = canonicalSpotifyTrackUri(track.spotifyUri);
+                  if (uri.isEmpty()) {
+                     exactSpotifyQueue = false;
+                     continue;
+                  }
+                  spotifyItems.add(new SpotifyWeb.Item("track", uri, track.id, track.title, track.artist, track.durationMs));
+               }
+
+               if (allSpotifyTracks && !exactSpotifyQueue) {
+                  this.statusNotice = "Playlist Spotify belum menyimpan ID track yang tepat. Tambahkan ulang lagu dari hasil Spotify.";
+               } else if (allSpotifyTracks && spotifyItems.size() > 100) {
+                  this.statusNotice = "Playlist Spotify API maksimal 100 track per antrean.";
+               } else if (allSpotifyTracks && spotifyItems.size() == var7.size() && SpotifyWeb.connected()) {
+                  // Keep the current native audio alive until Spotify confirms remote playback.
+                  SpotifyWeb.playItems(spotifyItems, var9, null);
+               } else if (allSpotifyTracks) {
+                  this.statusNotice = "Hubungkan akun Spotify untuk memutar playlist ini dengan ID track yang tepat.";
+               } else {
+                  NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
+               }
             }
          } else {
             this.statusNotice = "Playlist masih kosong";
@@ -494,6 +564,7 @@ public final class PlaylistManager {
       public String id = "";
       public String name = "";
       public long createdAt = 0L;
+      public boolean isPublic = false;
       public List<PlaylistManager.PlaylistTrack> tracks = new ArrayList<>();
 
       PlaylistManager.Playlist deepCopy() {
@@ -501,6 +572,7 @@ public final class PlaylistManager {
          var1.id = this.id == null ? "" : this.id;
          var1.name = this.name == null ? "Playlist Zymu" : this.name;
          var1.createdAt = this.createdAt;
+         var1.isPublic = this.isPublic;
          int var2 = this.tracks == null ? 0 : this.tracks.size();
          var1.tracks = new ArrayList<>(var2);
          if (this.tracks != null) {
@@ -542,8 +614,14 @@ public final class PlaylistManager {
       public boolean preview = false;
 
       public String key() {
-         return ((this.platform == null ? "" : this.platform) + "|" + (this.artist == null ? "" : this.artist) + "|" + (this.title == null ? "" : this.title))
-            .toLowerCase(Locale.ROOT);
+         String identity = this.ytVideoId != null && !this.ytVideoId.isBlank()
+            ? "yt:" + this.ytVideoId
+            : this.spotifyUri != null && !this.spotifyUri.isBlank()
+               ? "uri:" + this.spotifyUri
+               : this.id != null && !this.id.isBlank()
+                  ? "id:" + this.id
+                  : "meta:" + (this.artist == null ? "" : this.artist) + "|" + (this.title == null ? "" : this.title);
+         return ((this.platform == null ? "" : this.platform) + "|" + identity).toLowerCase(Locale.ROOT);
       }
 
       PlaylistManager.PlaylistTrack copy() {
