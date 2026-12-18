@@ -230,7 +230,7 @@ public final class YouTubeOAuth {
         form.put("refresh_token", refreshToken);
         form.put("grant_type", "refresh_token");
         JsonObject response = postForm("https://oauth2.googleapis.com/token", form);
-        applyTokens(response);
+        applyTokens(response, authGeneration);
         return accessToken;
     }
 
