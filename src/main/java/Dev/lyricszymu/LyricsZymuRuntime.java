@@ -64,6 +64,7 @@ public final class LyricsZymuRuntime {
     public static void refreshYouTubePlaylists() { YouTubeOAuth.refreshPlaylists(); }
     public static String youtubeStatus() { return YouTubeOAuth.status(); }
     public static String youtubeError() { return YouTubeOAuth.error(); }
+    public static String youtubeClientId() { return YouTubeOAuth.clientId(); }
     public static int youtubePlaylistCount() { return YouTubeOAuth.playlists().size(); }
 
     /** Opens the original Fix/LyricsZymu interface over the currently open Nebula screen. */
