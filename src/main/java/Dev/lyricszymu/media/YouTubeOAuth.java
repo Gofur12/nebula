@@ -55,6 +55,7 @@ public final class YouTubeOAuth {
     private static volatile String status = "disconnected";
     private static volatile String error = "";
     private static volatile List<Playlist> playlists = List.of();
+    private static volatile long authGeneration;
 
     private YouTubeOAuth() {}
 
@@ -78,19 +79,20 @@ public final class YouTubeOAuth {
 
     public static String clientId() { return clientId; }
 
-    public static void login() {
+    public static synchronized void login() {
         if (clientId.isBlank()) {
             status = "error";
             error = "Google OAuth Client ID belum diatur.";
             return;
         }
         if ("waiting".equals(status)) return;
+        long generation = ++authGeneration;
         status = "waiting";
         error = "";
-        IO.execute(YouTubeOAuth::loginFlow);
+        IO.execute(() -> loginFlow(generation));
     }
 
-    private static void loginFlow() {
+    private static void loginFlow(long generation) {
         String verifier = NebulaOAuth.newVerifier();
         String state = NebulaOAuth.newState();
         try (ServerSocket server = new ServerSocket()) {
@@ -103,7 +105,9 @@ public final class YouTubeOAuth {
 
             String code = null;
             while (code == null) {
+                if (generation != authGeneration) return;
                 try (Socket socket = server.accept()) {
+                    if (generation != authGeneration) return;
                     socket.setSoTimeout(5000);
                     String request = readLine(socket.getInputStream());
                     String target = request.split(" ").length > 1 ? request.split(" ")[1] : "/";
@@ -129,21 +133,25 @@ public final class YouTubeOAuth {
                     reply(socket, 200, "Google terhubung ke Nebula LyricsZymu. Kamu bisa kembali ke Minecraft.");
                 }
             }
-            exchangeCode(code, verifier);
+            if (generation != authGeneration) return;
+            exchangeCode(code, verifier, generation);
+            if (generation != authGeneration) return;
             status = "connected";
             error = "";
             loadPlaylists();
         } catch (BindException exception) {
+            if (generation != authGeneration) return;
             status = "error";
             error = "Port callback YouTube sedang digunakan. Tutup proses login lama lalu coba lagi.";
         } catch (Exception exception) {
+            if (generation != authGeneration) return;
             status = "error";
             error = safeMessage(exception);
             LyricsZymu.LOG.warn("[Nebula LyricsZymu] YouTube login failed: {}", error);
         }
     }
 
-    private static void exchangeCode(String code, String verifier) throws Exception {
+    private static void exchangeCode(String code, String verifier, long generation) throws Exception {
         Map<String, String> form = new LinkedHashMap<>();
         form.put("client_id", clientId);
         form.put("code", code);
@@ -151,10 +159,11 @@ public final class YouTubeOAuth {
         form.put("grant_type", "authorization_code");
         form.put("redirect_uri", NebulaOAuth.YOUTUBE_REDIRECT_URI);
         JsonObject response = postForm("https://oauth2.googleapis.com/token", form);
-        applyTokens(response);
+        applyTokens(response, generation);
     }
 
-    private static synchronized void applyTokens(JsonObject response) {
+    private static synchronized void applyTokens(JsonObject response, long generation) {
+        if (generation != authGeneration) return;
         if (response.has("access_token")) accessToken = response.get("access_token").getAsString();
         if (response.has("refresh_token")) refreshToken = response.get("refresh_token").getAsString();
         int expires = response.has("expires_in") ? response.get("expires_in").getAsInt() : 3600;
@@ -195,7 +204,8 @@ public final class YouTubeOAuth {
         }
     }
 
-    public static void logout() {
+    public static synchronized void logout() {
+        ++authGeneration;
         accessToken = "";
         refreshToken = "";
         accessExpiresAt = 0;
