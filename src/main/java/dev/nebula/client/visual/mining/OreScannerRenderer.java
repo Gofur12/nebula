@@ -233,23 +233,43 @@ public final class OreScannerRenderer {
         // to blocks so ESP reaches the edge of the currently visible chunk area.
         // Keep a small lower bound for unusual/custom option values.
         int radius = renderChunks * 16;
-        // Chunk availability depends on X/Z, not Y. Check each horizontal column
-        // once instead of calling hasChunkAt for every scanned block. This remains
-        // loaded-chunks-only and never forces chunk loads outside the visible area.
-        for (int x = -radius; x <= radius; x++) {
-            for (int z = -radius; z <= radius; z++) {
-                // Minecraft's visible area is radial around the player; skip square-corner
-                // columns that cannot contribute useful markers and waste scan time.
-                if ((long) x * x + (long) z * z > (long) radius * radius) continue;
-                cursor.set(origin.getX() + x, origin.getY() - 8, origin.getZ() + z);
+        int minChunkX = Math.floorDiv(origin.getX() - radius, 16);
+        int maxChunkX = Math.floorDiv(origin.getX() + radius, 16);
+        int minChunkZ = Math.floorDiv(origin.getZ() - radius, 16);
+        int maxChunkZ = Math.floorDiv(origin.getZ() + radius, 16);
+
+        // Test availability once per chunk, not once per block column. The scan
+        // remains restricted to chunks already present on the client and never
+        // requests chunk loads. This removes up to 256 redundant checks per chunk.
+        for (int chunkX = minChunkX; chunkX <= maxChunkX; chunkX++) {
+            int chunkStartX = chunkX << 4;
+            int fromX = Math.max(origin.getX() - radius, chunkStartX);
+            int toX = Math.min(origin.getX() + radius, chunkStartX + 15);
+            for (int chunkZ = minChunkZ; chunkZ <= maxChunkZ; chunkZ++) {
+                int chunkStartZ = chunkZ << 4;
+                int fromZ = Math.max(origin.getZ() - radius, chunkStartZ);
+                int toZ = Math.min(origin.getZ() + radius, chunkStartZ + 15);
+                cursor.set(chunkStartX, origin.getY(), chunkStartZ);
                 if (!mc.level.hasChunkAt(cursor)) continue;
-                for (int y = -8; y <= 8; y++) {
-                    cursor.set(origin.getX() + x, origin.getY() + y, origin.getZ() + z);
-                    BlockState state = mc.level.getBlockState(cursor);
-                    if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
-                        addNearest(espFound, cursor.immutable(), 256, origin);
+
+                for (int x = fromX; x <= toX; x++) {
+                    int dx = x - origin.getX();
+                    for (int z = fromZ; z <= toZ; z++) {
+                        int dz = z - origin.getZ();
+                        // Minecraft's visible area is radial around the player; skip
+                        // square-corner columns that cannot contribute useful markers.
+                        if ((long) dx * dx + (long) dz * dz > (long) radius * radius) continue;
+                        for (int y = -8; y <= 8; y++) {
+                            cursor.set(x, origin.getY() + y, z);
+                            BlockState state = mc.level.getBlockState(cursor);
+                            if ((chestEsp && isChest(state)) || (xray && isOre(state))) {
+                                addNearest(espFound, cursor.immutable(), 256, origin);
+                            }
+                            if (baseEsp && isBaseUtility(state)) {
+                                addNearest(baseUtilities, cursor.immutable(), 320, origin);
+                            }
+                        }
                     }
-                    if (baseEsp && isBaseUtility(state)) addNearest(baseUtilities, cursor.immutable(), 320, origin);
                 }
             }
         }
