@@ -100,12 +100,13 @@ public final class CyberspaceSkyRenderer {
         // It is intentionally sparse and density-scaled for mobile GPUs.
         // The former full-volume cube read as bright cyan debug geometry in normal gameplay.\n        // Keep the sky canopy open; the ground renderer owns the digital-room language.
 
-        // Violet/cyan comets sweep across the upper digital sky with fading segmented tails.
+        // Violet comets sweep across the upper digital sky with fading segmented tails.
         drawComets(out, pose, cx, cy, cz, time, speed, intensity);
 
         // Moving light points travel around the dome without allocating per-frame objects.
-        for (int i = 0; i < 8; i++) {
-            double a = time * speed * (0.12 + i * 0.009) + i * 0.785;
+        int motes = density >= 75 ? 8 : density >= 45 ? 6 : 4;
+        for (int i = 0; i < motes; i++) {
+            double a = time * speed * (0.12 + i * 0.009) + i * (Math.PI * 2.0 / motes);
             double elevation = 0.28 + 0.42 * (0.5 + 0.5 * Math.sin(time * speed * 0.35 + i * 1.7));
             double rr = RADIUS * Math.cos(elevation);
             double x = cx + Math.cos(a) * rr;
