@@ -20,9 +20,6 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-
-    // Runtime libraries used by the imported LyricsZymu audio decoders.
-    implementation files('libs/bundled-libs.jar')
 }
 
 processResources {
@@ -43,46 +40,6 @@ java {
     targetCompatibility = JavaVersion.VERSION_21
 }
 
-// The imported LyricsZymu UI was decompiled against Fabric intermediary names.
-// Compile that package separately against a remapped intermediary Minecraft jar;
-// Nebula's own sources remain on Mojang mappings.
-sourceSets {
-    main {
-        java {
-            exclude 'Dev/lyricszymu/**'
-        }
-    }
-    legacyLyrics {
-        java {
-            srcDir 'src/main/java'
-            include 'Dev/lyricszymu/**/*.java'
-            // Nebula already owns the Mod Menu entrypoint; this legacy adapter uses Mojang Screen types.
-            exclude 'Dev/lyricszymu/compat/ModMenuEntry.java'
-        }
-        resources.setSrcDirs([])
-    }
-}
-
-dependencies {
-    legacyLyricsCompileOnly files('.mc/minecraft-intermediary.jar')
-    legacyLyricsCompileOnly fileTree(dir: '.mc/libs', include: '**/*.jar')
-    legacyLyricsCompileOnly "net.fabricmc:fabric-loader:${project.loader_version}"
-    legacyLyricsCompileOnly "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
-    legacyLyricsCompileOnly "net.fabricmc:sponge-mixin:0.15.5+mixin.0.8.7"
-    legacyLyricsCompileOnly "io.github.llamalad7:mixinextras-fabric:0.5.0"
-    legacyLyricsCompileOnly files('libs/bundled-libs.jar')
-    legacyLyricsCompileOnly sourceSets.main.output
-}
-
-tasks.named('compileLegacyLyricsJava') {
-    dependsOn tasks.named('compileJava')
-}
-
-tasks.named('jar') {
-    dependsOn tasks.named('compileLegacyLyricsJava')
-    from sourceSets.legacyLyrics.output
-}
-
 tasks.named('test') {
     failOnNoDiscoveredTests = false
 }
@@ -92,11 +49,6 @@ jar {
     // The real classes are provided by Mod Menu at runtime (never a hard dependency).
     exclude 'com/terraformersmc/**'
 
-    // Bundle LyricsZymu's decoder dependencies into the distributable mod JAR.
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    from(zipTree('libs/bundled-libs.jar')) {
-        exclude 'META-INF/**'
-    }
 
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }

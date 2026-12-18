@@ -34,10 +34,6 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaFeatureRuntime.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
-        // LyricsZymuBridge owns the imported Music Hub and its Android media backend.
-        // Do not start the legacy Nebula provider runtime as well: it binds the same
-        // localhost receiver port and competes with the original Fix implementation.
-        dev.nebula.client.music.LyricsZymuBridge.initialize();
         CustomSkyAssets.initialize();
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();

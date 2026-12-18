@@ -33,7 +33,6 @@ public final class Pages {
             case CONFIG_MANAGER -> ConfigPage.render(ui, st, x, y, w, h);
             case KEYBIND -> keybind(ui, st, x, y, w, h);
             case PREMIUM_LICENSE -> PremiumLicensePage.render(ui, st, x, y, w, h);
-            case MUSIC_HUB -> MusicHubPage.render(ui, st, x, y, w, h);
             case ABOUT -> about(ui, st, x, y, w, h);
             case MAIN_MENU -> { /* handled by the layout (carousel / tile grid) */ }
         }
