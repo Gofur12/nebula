@@ -19,7 +19,7 @@ public final class MusicHubPage {
         cy += 68;
 
         cy = ui.section("Google / YouTube", px, cy, pw);
-        ui.card(px, cy, pw, 142, 8, false);
+        ui.card(px, cy, pw, 198, 8, false);
         ui.text("Google OAuth Client ID", px + 10, cy + 9, Ui.TEXT);
         StringBuilder clientId = ui.textField("music:google-client-id", px + 9, cy + 25, pw - 18, 25,
                 "Paste Google OAuth Client ID");
@@ -60,7 +60,15 @@ public final class MusicHubPage {
                 dev.nebula.client.NebulaClient.LOGGER.warn("Unable to refresh YouTube playlists", exception);
             }
         }
-        cy += 153;
+        StringBuilder publicPlaylist = ui.textField("music:youtube-public-playlist", px + 9, cy + 133, pw - 18, 24, "YouTube playlist URL or ID");
+        if (ui.button("music:youtube-load-public", px + 9, cy + 162, pw - 18, 24, "Load Public Playlist", false)) {
+            try {
+                LyricsZymuBridge.loadPublicYouTubePlaylist(publicPlaylist.toString().trim());
+            } catch (RuntimeException exception) {
+                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to load public YouTube playlist", exception);
+            }
+        }
+        cy += 209;
         if (!error.isBlank()) {
             cy += ui.paragraph(error, px + 4, cy, pw - 8, Ui.DIM) + 6;
         }
