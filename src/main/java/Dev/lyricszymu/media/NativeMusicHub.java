@@ -1712,7 +1712,8 @@ public final class NativeMusicHub {
 
                         long var44 = var12.has("duration") && !var12.get("duration").isJsonNull() ? var12.get("duration").getAsLong() : 0L;
                         int var49 = scoreMatch(var1, var0, var14, var15.toString());
-                        if (var49 >= (var3 ? 10 : 35)) {
+                        if (isStrictCatalogMatch(var1, var0, var14, var15.toString(), var5, var44)
+                           && var49 >= (var3 ? 10 : 35)) {
                            if (var5 > 0L && var44 > 0L) {
                               long var19 = Math.abs(var44 - var5);
                               if (!var3 && var19 > 4500L) {
@@ -1753,7 +1754,8 @@ public final class NativeMusicHub {
                      String var41 = joinArtists(var35.get("artist"));
                      if (!var37.isEmpty() && !var39.isEmpty()) {
                         int var45 = scoreMatch(var1, var0, var39, var41);
-                        if (var45 >= (var3 ? 10 : 35)) {
+                        if (isStrictCatalogMatch(var1, var0, var39, var41, var5, 0L)
+                           && var45 >= (var3 ? 10 : 35)) {
                            var4.add(new NativeMusicHub.Candidate(var37, var39, var41, 0L, var45));
                         }
                      }
@@ -1880,7 +1882,8 @@ public final class NativeMusicHub {
                         }
 
                         int var17 = scoreMatch(var1, var0, var11, var25);
-                        if (var17 >= (var3 ? 25 : 50)) {
+                        if (isStrictCatalogMatch(var1, var0, var11, var25, var2 != null ? var2.durationMs : 0L, var14 * 1000L)
+                           && var17 >= (var3 ? 25 : 50)) {
                            NativeMusicHub.Candidate var18 = new NativeMusicHub.Candidate(var13, var11, var25, var14 * 1000L, var17);
                            var18.flag = "true".equalsIgnoreCase(str(var12, "320kbps"));
                            var7.add(var18);
@@ -1940,7 +1943,8 @@ public final class NativeMusicHub {
                if (!var11.isEmpty() && !var12.isEmpty() && (var13 <= 0L || var13 >= 45L)) {
                   String var15 = var10.has("user") && var10.get("user").isJsonObject() ? str(var10.getAsJsonObject("user"), "name") : "";
                   int var16 = scoreMatch(var1, var0, var12, var15);
-                  if (var16 >= (var3 ? 25 : 45)) {
+                  if (isStrictCatalogMatch(var1, var0, var12, var15, var2 != null ? var2.durationMs : 0L, var13 * 1000L)
+                     && var16 >= (var3 ? 25 : 45)) {
                      var7.add(new NativeMusicHub.Candidate(var11, var12, var15, var13 * 1000L, var16));
                   }
                }
@@ -2236,6 +2240,70 @@ public final class NativeMusicHub {
       } catch (Throwable var3) {
          return "";
       }
+   }
+
+   private static boolean isStrictCatalogMatch(String targetTitle, String targetArtist, String candidateTitle, String candidateArtist, long targetDurationMs, long candidateDurationMs) {
+      String wantedTitle = normalizeStrictMusicText(targetTitle);
+      String foundTitle = normalizeStrictMusicText(candidateTitle);
+      String wantedArtist = normalizeStrictMusicText(targetArtist);
+      String foundArtist = normalizeStrictMusicText(candidateArtist);
+      if (wantedTitle.isEmpty() || foundTitle.isEmpty() || !strictMusicTextEquivalent(wantedTitle, foundTitle)) {
+         return false;
+      }
+
+      if (!wantedArtist.isEmpty() && (foundArtist.isEmpty() || !strictMusicTextEquivalent(wantedArtist, foundArtist))) {
+         return false;
+      }
+
+      if (targetDurationMs > 0L && candidateDurationMs > 0L) {
+         long difference = Math.abs(targetDurationMs - candidateDurationMs);
+         long tolerance = Math.max(10000L, Math.round(targetDurationMs * 0.06D));
+         if (difference > tolerance) {
+            return false;
+         }
+      }
+
+      return true;
+   }
+
+   private static String normalizeStrictMusicText(String value) {
+      if (value == null) {
+         return "";
+      }
+
+      return value.toLowerCase(Locale.ROOT)
+         .replaceAll("\\((?:official\\s+)?(?:audio|video|lyrics?)\\)", " ")
+         .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
+         .replaceAll("\\s+", " ")
+         .trim();
+   }
+
+   private static boolean strictMusicTextEquivalent(String wanted, String found) {
+      if (wanted.equals(found)) {
+         return true;
+      }
+
+      if (wanted.contains(found) || found.contains(wanted)) {
+         int shorter = Math.min(wanted.length(), found.length());
+         int longer = Math.max(wanted.length(), found.length());
+         return longer > 0 && (double)shorter / (double)longer >= 0.78D;
+      }
+
+      String[] wantedTokens = wanted.split("\\s+");
+      String[] foundTokens = found.split("\\s+");
+      if (wantedTokens.length == 1 || foundTokens.length == 1) {
+         return false;
+      }
+
+      Set<String> foundSet = new HashSet<>(Arrays.asList(foundTokens));
+      int matched = 0;
+      for (String token : wantedTokens) {
+         if (token.length() >= 2 && foundSet.contains(token)) {
+            matched++;
+         }
+      }
+
+      return matched > 0 && (double)matched / (double)wantedTokens.length >= 0.75D;
    }
 
    private static int scoreMatch(String var0, String var1, String var2, String var3) {
