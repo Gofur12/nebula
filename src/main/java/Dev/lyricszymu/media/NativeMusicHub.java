@@ -1499,16 +1499,17 @@ public final class NativeMusicHub {
                var0.preview = false;
             } else {
                try {
-                  boolean var2 = !var0.ytVideoId.isEmpty()
-                     && ("YouTube".equals(var0.platform) || var0.durationMs > 600000L || isNonStandardMusicVersion(var0.title));
+                  boolean var2 = !var0.ytVideoId.isEmpty();
                   if (var2) {
                      String var3 = resolveYoutubeDirectStream(var0.ytVideoId, var0);
                      if (!var3.isEmpty()) {
                         var0.streamUrl = var3;
                         var0.preview = false;
                         ensurePairedLyricsAsync(var0);
-                        return;
                      }
+                     // Keep the selected YouTube video as the only source; text search can
+                     // silently attach audio from a different recording.
+                     return;
                   }
 
                   if (var0.durationMs <= 900000L) {
@@ -1549,9 +1550,7 @@ public final class NativeMusicHub {
 
    public static String resolveYoutubeAudioUrl(String var0, String var1, String var2, NativeAudioPlayer.NativeTrack var3) {
       boolean var4 = var3 != null && var3.durationMs > 900000L;
-      boolean var5 = var0 != null
-         && !var0.isBlank()
-         && (var3 == null || "YouTube".equals(var3.platform) || var3.durationMs > 600000L || isNonStandardMusicVersion(var2));
+      boolean var5 = var0 != null && !var0.isBlank();
       if (var5) {
          String var6 = resolveYoutubeDirectStream(var0, var3);
          if (!var6.isEmpty()) {
@@ -1576,7 +1575,7 @@ public final class NativeMusicHub {
          }
       }
 
-      return var4 ? "" : resolveFallbackAudioUrl(var1, var2, var3);
+      return var4 || var5 ? "" : resolveFallbackAudioUrl(var1, var2, var3);
    }
 
    public static String resolveFallbackAudioUrl(String var0, String var1, NativeAudioPlayer.NativeTrack var2) {
