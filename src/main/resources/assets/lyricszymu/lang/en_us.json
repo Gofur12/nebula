@@ -854,5 +854,11 @@
   "lyricszymu.player.stop_native": "Stop Native Player",
   "lyricszymu.connection.connecting": "Connecting %s...",
   "lyricszymu.connection.buffering": "Buffering %s...",
-  "lyricszymu.connection.waiting_audio": "Waiting for audio..."
+  "lyricszymu.connection.waiting_audio": "Waiting for audio...",
+  "lyricszymu.section.youtube_account": "YOUTUBE ACCOUNT",
+  "lyricszymu.opt.youtube_login": "Connect YouTube account",
+  "lyricszymu.opt.youtube_refresh": "Refresh playlists",
+  "lyricszymu.opt.youtube_playlist_url": "Public playlist URL or ID",
+  "lyricszymu.opt.youtube_playlist_url.desc": "Paste a public YouTube playlist URL or playlist ID",
+  "lyricszymu.opt.youtube_load_playlist": "Load public playlist"
 }
