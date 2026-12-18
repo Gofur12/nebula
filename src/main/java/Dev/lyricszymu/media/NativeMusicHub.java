@@ -431,10 +431,10 @@ public final class NativeMusicHub {
    public static void play(NativeAudioPlayer.NativeTrack var0, NativeMusicHub.Channel var1) {
       if (var0 != null) {
          String spotifyTrackUri = canonicalSpotifyTrackUri(var0.spotifyUri);
-         if (var1 == NativeMusicHub.Channel.SPOTIFY && SpotifyWeb.connected() && !spotifyTrackUri.isEmpty()) {
-            // Spotify owns playback for a Spotify catalog track. Do not also resolve
-            // title/artist through third-party catalogs in the native player: that can
-            // play a different recording under the correct Spotify metadata.
+         if (var1 == NativeMusicHub.Channel.SPOTIFY && !spotifyTrackUri.isEmpty()) {
+            // A Spotify catalog identity must never fall through to title-based
+            // third-party resolution, even when the account is not connected yet.
+            // SpotifyWeb opens the exact track in the Spotify app when disconnected.
             SpotifyWeb.playItem(new SpotifyWeb.Item("track", spotifyTrackUri, var0.id, var0.title, var0.artist, var0.durationMs), null);
             return;
          }
