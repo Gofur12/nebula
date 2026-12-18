@@ -56,6 +56,16 @@ public final class LyricsZymuRuntime {
         LyricsZymu.LOG.info("LyricsZymu systems attached to Nebula lifecycle");
     }
 
+    public static void setYouTubeClientId(String clientId) {
+        YouTubeOAuth.setClientId(clientId);
+    }
+
+    public static void loginYouTube() { YouTubeOAuth.login(); }
+    public static void refreshYouTubePlaylists() { YouTubeOAuth.refreshPlaylists(); }
+    public static String youtubeStatus() { return YouTubeOAuth.status(); }
+    public static String youtubeError() { return YouTubeOAuth.error(); }
+    public static int youtubePlaylistCount() { return YouTubeOAuth.playlists().size(); }
+
     /** Opens the original Fix/LyricsZymu interface over the currently open Nebula screen. */
     public static void openScreen() {
         class_310 client = class_310.method_1551();
