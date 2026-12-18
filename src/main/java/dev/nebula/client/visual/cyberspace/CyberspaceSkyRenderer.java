@@ -201,13 +201,22 @@ public final class CyberspaceSkyRenderer {
                 double y0 = y - tailY * t0;
                 double x1 = x - tailX * t1;
                 double y1 = y - tailY * t1;
-                line(out, pose, x0, y0, z, x1, y1, z, c0);
+                gradientLine(out, pose, x0, y0, z, c0, x1, y1, z, c1);
             }
 
             int head = color((int) (intensity * 255.0), 205, 235, 255);
             line(out, pose, x - 0.48, y - 0.18, z, x + 0.48, y + 0.18, z, head);
             line(out, pose, x, y - 0.48, z, x, y + 0.48, z, head);
         }
+    }
+
+    private static void gradientLine(VertexConsumer out, PoseStack.Pose pose,
+                                     double x1, double y1, double z1, int color1,
+                                     double x2, double y2, double z2, int color2) {
+        out.addVertex(pose, (float) x1, (float) y1, (float) z1)
+                .setColor(color1).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
+        out.addVertex(pose, (float) x2, (float) y2, (float) z2)
+                .setColor(color2).setNormal(pose, 0.0F, 1.0F, 0.0F).setLineWidth(2.0F);
     }
 
     private static void line(VertexConsumer out, PoseStack.Pose pose,
