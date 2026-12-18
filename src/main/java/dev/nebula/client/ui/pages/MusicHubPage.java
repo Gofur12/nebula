@@ -23,6 +23,10 @@ public final class MusicHubPage {
         ui.text("Google OAuth Client ID", px + 10, cy + 9, Ui.TEXT);
         StringBuilder clientId = ui.textField("music:google-client-id", px + 9, cy + 25, pw - 18, 25,
                 "Paste Google OAuth Client ID");
+        try {
+            if (clientId.length() == 0) clientId.append(LyricsZymuBridge.youtubeClientId());
+        } catch (RuntimeException ignored) {
+        }
         if (ui.button("music:google-save", px + 9, cy + 55, pw - 18, 23, "Save Client ID", false)) {
             try {
                 LyricsZymuBridge.configureYouTube(clientId.toString().trim());
