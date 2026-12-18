@@ -63,6 +63,8 @@ tasks.named('test') {
 }
 
 jar {
+    // Decoder bundles contain repeated service/resource entries; keep one copy in the final mod JAR.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     dependsOn(":lyricszymu-core:classes")
     from({ project(":lyricszymu-core").sourceSets.main.output })
 
