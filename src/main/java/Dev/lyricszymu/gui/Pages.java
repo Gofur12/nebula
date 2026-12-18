@@ -10,6 +10,7 @@ import Dev.lyricszymu.media.AppVolume;
 import Dev.lyricszymu.media.MediaManager;
 import Dev.lyricszymu.media.SpotifyWeb;
 import Dev.lyricszymu.media.Track;
+import Dev.lyricszymu.media.YouTubeOAuth;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.perf.FpsBoost;
 import Dev.lyricszymu.perf.Profiles;
@@ -40,6 +41,7 @@ import net.minecraft.class_4063;
 import net.minecraft.class_4066;
 
 final class Pages {
+   private static String youtubePlaylistInput = "";
    private static final int[] DARK = argb(new int[]{131848, 460058, 656920, 1378328, 201240, 1053982, 1839672, 2758216, 4068404, 668480, 1784412, 4852242});
    private static final int[] BRIGHT = argb(
       new int[]{10719743, 13127912, 15757496, 15756906, 16296026, 16310384, 5957792, 3856584, 8046840, 5929200, 15263984, 16777215}
@@ -779,6 +781,61 @@ final class Pages {
       SpotifyUi.addLoginHelpers(var3, var1::rebuildSoon);
       var0.add(var3);
       var0.add(new Ui.Info(() -> Ui.tr("lyricszymu.info.spotify_exact")));
+      var0.add(new Ui.Section("lyricszymu.section.youtube_account"));
+      Ui.Card youtubeCard = new Ui.Card()
+         .add(new Ui.Status(
+            () -> "YouTube / Google: " + YouTubeOAuth.status(),
+            () -> {
+               String message = YouTubeOAuth.error();
+               if (message != null && !message.isBlank()) return message;
+               return YouTubeOAuth.playlists().isEmpty()
+                  ? "Login untuk memuat playlist akun."
+                  : YouTubeOAuth.playlists().size() + " playlist tersedia";
+            },
+            () -> switch (YouTubeOAuth.status()) {
+               case "connected" -> -11870592;
+               case "waiting" -> -11414;
+               case "error" -> -495247;
+               default -> -9541498;
+            }
+         ))
+         .add(new Ui.Button(
+            "lyricszymu.opt.youtube_login", null,
+            () -> Ui.tr(YouTubeOAuth.connected() ? "lyricszymu.button.disconnect" : "lyricszymu.button.connect"),
+            "refresh", true,
+            () -> {
+               if (YouTubeOAuth.connected()) YouTubeOAuth.logout();
+               else YouTubeOAuth.login();
+               var1.rebuildSoon();
+            }
+         ))
+         .add(new Ui.Button(
+            "lyricszymu.opt.youtube_refresh", null,
+            () -> Ui.tr("lyricszymu.button.retry"), "refresh", false,
+            () -> YouTubeOAuth.refreshPlaylists()
+         ))
+         .add(new Ui.TextField(
+            "lyricszymu.opt.youtube_playlist_url", "lyricszymu.opt.youtube_playlist_url.desc",
+            "https://www.youtube.com/playlist?list=...", () -> youtubePlaylistInput,
+            value -> youtubePlaylistInput = value
+         ))
+         .add(new Ui.Button(
+            "lyricszymu.opt.youtube_load_playlist", null,
+            () -> Ui.tr("lyricszymu.button.open"), "play", false,
+            () -> YouTubeOAuth.loadPublicPlaylist(youtubePlaylistInput)
+         ));
+      var0.add(youtubeCard);
+      var0.add(new Ui.Info(() -> {
+         List<YouTubeOAuth.Playlist> playlists = YouTubeOAuth.playlists();
+         if (playlists.isEmpty()) return "Playlist YouTube akan muncul di sini setelah akun terhubung atau URL playlist publik dimuat.";
+         StringBuilder summary = new StringBuilder("Playlist: ");
+         for (int i = 0; i < Math.min(4, playlists.size()); i++) {
+            if (i > 0) summary.append(" • ");
+            summary.append(playlists.get(i).title()).append(" (").append(playlists.get(i).trackCount()).append(")");
+         }
+         return summary.toString();
+      }));
+
       var0.add(new Ui.Section("lyricszymu.section.playback"));
       var0.add(
          new Ui.Card()
