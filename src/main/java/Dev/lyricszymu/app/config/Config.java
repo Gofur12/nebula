@@ -1,0 +1,125 @@
+package Dev.lyricszymu.app.config;
+
+import Dev.lyricszymu.app.hud.Gfx;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+public class Config {
+   public int accent = 0;
+   public boolean rgbAccent = false;
+   public boolean blur = true;
+   public boolean particles = false;
+   public boolean ripples = false;
+   public boolean sounds = true;
+   public int uiFont = 0;
+   public int lyricsFont = 0;
+   public boolean fxMenuAnim = true;
+   public int menuMode = 0;
+   public String licenseCode = "";
+   public Map<String, String> usedCodes = new HashMap<>();
+   public int menuModeVer = 0;
+   public boolean menuCustom = true;
+   public int menuTime = 0;
+   public int menuCam = 0;
+   public boolean menuOwnBg = false;
+   public boolean beatGlow = false;
+   public boolean lyricsSky = true;
+   public boolean lyricsIsland = true;
+   public boolean lyricsFollow = true;
+   public int lyricsStyle = 0;
+   public boolean lyricsViewLock = false;
+   public float lyricsSize = 1.6F;
+   public float lyricsOpacity = 0.9F;
+   public boolean lyricsGlow = true;
+   public float lyricsGlowStrength = 1.0F;
+   public int lyricsGlowColor = -1;
+   public int lyricsColor = -1;
+   public int lyricsAnim = 0;
+   public boolean lyricsUnderground = false;
+   public int lyricsOffsetMs = 0;
+   public boolean fxBeatPulse = true;
+   public boolean fxSongIntro = true;
+   public boolean translate = false;
+   public String translateTo = "de";
+   public boolean islandEnabled = true;
+   public boolean showClock = true;
+   public boolean showPing = true;
+   public boolean showFps = false;
+   public boolean albumCover = true;
+   public boolean glassHotbar = true;
+   public boolean fxStartup = true;
+   public int quality = 1;
+   public boolean fpsBoost = false;
+   public String boostBefore = "";
+   public boolean autoPerf = true;
+   public int targetFps = 0;
+   public boolean fxBeams = true;
+   public int profile = 0;
+   public boolean demoLyrics = false;
+   public String spotifyClientId = "";
+   public int spotifyMode = 0;
+   public boolean spotifyTutorialSeen = false;
+   public int styleVersion = 0;
+
+   public void clamp() {
+      if (this.styleVersion < 2 && this.spotifyClientId != null && !this.spotifyClientId.isBlank()) {
+         this.spotifyMode = 1;
+      }
+
+      if (this.styleVersion < 3 && System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+         this.spotifyMode = 0;
+      }
+
+      if (this.styleVersion < 8) {
+         this.styleVersion = 8;
+      }
+
+      if (this.styleVersion < 9) {
+         this.autoPerf = true;
+         this.targetFps = 0;
+         this.styleVersion = 9;
+      }
+
+      this.spotifyMode = Math.max(0, Math.min(1, this.spotifyMode));
+      this.rgbAccent = false;
+      int fonts = Gfx.FONT_IDS.length;
+      this.uiFont = Math.max(0, Math.min(fonts, this.uiFont));
+      this.lyricsFont = Math.max(0, Math.min(fonts - 1, this.lyricsFont));
+      this.lyricsSize = Math.max(0.6F, Math.min(4.0F, this.lyricsSize));
+      this.lyricsOpacity = Math.max(0.2F, Math.min(1.0F, this.lyricsOpacity));
+      this.lyricsGlowStrength = Math.max(0.2F, Math.min(2.5F, this.lyricsGlowStrength));
+      this.lyricsAnim = Math.floorMod(this.lyricsAnim, 3);
+      this.quality = Math.max(0, Math.min(2, this.quality));
+      if (this.targetFps != 0) {
+         this.targetFps = Math.max(30, Math.min(240, this.targetFps));
+      }
+
+      this.lyricsOffsetMs = Math.max(-5000, Math.min(5000, this.lyricsOffsetMs));
+      this.lyricsStyle = Math.floorMod(this.lyricsStyle, 2);
+      if (this.spotifyClientId == null) {
+         this.spotifyClientId = "";
+      }
+
+      if (this.boostBefore == null) {
+         this.boostBefore = "";
+      }
+
+      if (this.translateTo == null) {
+         this.translateTo = "de";
+      }
+
+      if (this.licenseCode == null) {
+         this.licenseCode = "";
+      }
+
+      if (this.usedCodes == null) {
+         this.usedCodes = new HashMap<>();
+      }
+
+      if (this.menuModeVer < 2) {
+         this.menuMode = 0;
+         this.menuModeVer = 2;
+      }
+   }
+}
