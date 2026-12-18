@@ -126,7 +126,7 @@ public final class YouTubeOAuth {
                         reply(socket, 400, "Kode login tidak ditemukan.");
                         continue;
                     }
-                    reply(socket, 200, "Google terhubung ke Nebula Music Hub. Kamu bisa kembali ke Minecraft.");
+                    reply(socket, 200, "Google terhubung ke Nebula LyricsZymu. Kamu bisa kembali ke Minecraft.");
                 }
             }
             exchangeCode(code, verifier);
@@ -139,7 +139,7 @@ public final class YouTubeOAuth {
         } catch (Exception exception) {
             status = "error";
             error = safeMessage(exception);
-            LyricsZymu.LOG.warn("[Nebula Music Hub] YouTube login failed: {}", error);
+            LyricsZymu.LOG.warn("[Nebula LyricsZymu] YouTube login failed: {}", error);
         }
     }
 
@@ -176,7 +176,7 @@ public final class YouTubeOAuth {
                 Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception exception) {
-            LyricsZymu.LOG.warn("[Nebula Music Hub] Could not save YouTube session", exception);
+            LyricsZymu.LOG.warn("[Nebula LyricsZymu] Could not save YouTube session", exception);
         }
     }
 
@@ -353,7 +353,7 @@ public final class YouTubeOAuth {
     }
 
     private static void reply(Socket socket, int code, String message) throws Exception {
-        byte[] html = ("<!doctype html><meta charset=utf-8><title>Nebula Music Hub</title>"
+        byte[] html = ("<!doctype html><meta charset=utf-8><title>Nebula LyricsZymu</title>"
                 + "<body style=\"background:#0b1020;color:#eee;font:16px sans-serif;display:grid;place-items:center;height:90vh;text-align:center\"><p>"
                 + message + "</p></body>").getBytes(StandardCharsets.UTF_8);
         OutputStream output = socket.getOutputStream();
