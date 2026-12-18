@@ -1221,16 +1221,22 @@ public final class SpotifyWeb {
                response = sendJson("PUT", "https://api.spotify.com/v1/me/player/play" + bestDeviceParam(), accessToken, body);
             }
             if (response.code() / 100 == 2) {
+               // Stop local audio only after Spotify confirms that remote playback started.
+               NativeAudioPlayer.get().stop();
                uiMessage = "Playlist Spotify diputar.";
                nextPoll = 0L;
                Thread.sleep(320L);
                poll();
             } else if (response.code() == 403 && response.body() != null && response.body().toUpperCase(Locale.ROOT).contains("PREMIUM")) {
-               uiMessage = "Kontrol playlist melalui API membutuhkan Spotify Premium.";
+               SpotifyWeb.openUriInSpotify(tracks.get(offset).uri);
+               uiMessage = "Membuka lagu di aplikasi Spotify (kontrol API butuh Premium).";
+            } else if (response.code() == 404) {
+               // A saved refresh token does not mean that a Spotify playback device is awake.
+               // Launch the exact selected track instead of leaving the client stuck on Connecting.
+               SpotifyWeb.openUriInSpotify(tracks.get(offset).uri);
+               uiMessage = "Membuka lagu di aplikasi Spotify. Pastikan Spotify aktif di HP.";
             } else {
-               uiMessage = response.code() == 404
-                  ? "Tidak ada perangkat Spotify aktif. Buka Spotify lalu coba lagi."
-                  : friendlyApiError(response.code(), response.body(), "Putar playlist");
+               uiMessage = friendlyApiError(response.code(), response.body(), "Putar playlist");
             }
          } catch (Throwable error) {
             uiMessage = "Gagal memutar playlist: " + error.getMessage();
