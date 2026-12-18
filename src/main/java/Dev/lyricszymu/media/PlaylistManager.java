@@ -577,8 +577,14 @@ public final class PlaylistManager {
       public boolean preview = false;
 
       public String key() {
-         return ((this.platform == null ? "" : this.platform) + "|" + (this.artist == null ? "" : this.artist) + "|" + (this.title == null ? "" : this.title))
-            .toLowerCase(Locale.ROOT);
+         String identity = this.ytVideoId != null && !this.ytVideoId.isBlank()
+            ? "yt:" + this.ytVideoId
+            : this.spotifyUri != null && !this.spotifyUri.isBlank()
+               ? "uri:" + this.spotifyUri
+               : this.id != null && !this.id.isBlank()
+                  ? "id:" + this.id
+                  : "meta:" + (this.artist == null ? "" : this.artist) + "|" + (this.title == null ? "" : this.title);
+         return ((this.platform == null ? "" : this.platform) + "|" + identity).toLowerCase(Locale.ROOT);
       }
 
       PlaylistManager.PlaylistTrack copy() {
