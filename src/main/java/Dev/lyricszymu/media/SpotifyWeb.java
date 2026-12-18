@@ -44,7 +44,7 @@ import java.util.concurrent.Executors;
 import net.minecraft.class_156;
 
 public final class SpotifyWeb {
-   public static final String REDIRECT = "http://127.0.0.1:8789/callback";
+   public static final String REDIRECT = NebulaOAuth.SPOTIFY_REDIRECT_URI;
    private static final String SCOPES = "user-read-playback-state user-read-currently-playing user-modify-playback-state user-library-read playlist-read-private user-read-recently-played";
    private static final HttpClient JSON_CLIENT = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5L)).followRedirects(Redirect.NORMAL).build();
    private static final ExecutorService EXEC = Executors.newSingleThreadExecutor(var0 -> {
