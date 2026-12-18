@@ -1549,33 +1549,31 @@ public final class NativeMusicHub {
    }
 
    public static String resolveYoutubeAudioUrl(String var0, String var1, String var2, NativeAudioPlayer.NativeTrack var3) {
-      boolean var4 = var3 != null && var3.durationMs > 900000L;
-      boolean var5 = var0 != null && !var0.isBlank();
-      if (var5) {
-         String var6 = resolveYoutubeDirectStream(var0, var3);
-         if (!var6.isEmpty()) {
+      boolean hasSelectedVideo = var0 != null && !var0.isBlank();
+      if (hasSelectedVideo) {
+         String direct = resolveYoutubeDirectStream(var0, var3);
+         if (!direct.isEmpty()) {
             ensurePairedLyricsAsync(var3);
-            return var6;
+            return direct;
          }
+
+         // A selected video ID is authoritative. Never substitute a text-search
+         // result from another catalogue when this exact recording is unavailable.
+         return "";
       }
 
-      if (!var4) {
-         String var7 = resolveCatalogFullStream(var1, var2, var3, false);
-         if (!var7.isEmpty()) {
-            ensurePairedLyricsAsync(var3);
-            return var7;
-         }
+      boolean isLongTrack = var3 != null && var3.durationMs > 900000L;
+      if (isLongTrack) {
+         return "";
       }
 
-      if (!var5 && var0 != null && !var0.isBlank()) {
-         String var8 = resolveYoutubeDirectStream(var0, var3);
-         if (!var8.isEmpty()) {
-            ensurePairedLyricsAsync(var3);
-            return var8;
-         }
+      String catalog = resolveCatalogFullStream(var1, var2, var3, false);
+      if (!catalog.isEmpty()) {
+         ensurePairedLyricsAsync(var3);
+         return catalog;
       }
 
-      return var4 || var5 ? "" : resolveFallbackAudioUrl(var1, var2, var3);
+      return resolveFallbackAudioUrl(var1, var2, var3);
    }
 
    public static String resolveFallbackAudioUrl(String var0, String var1, NativeAudioPlayer.NativeTrack var2) {
