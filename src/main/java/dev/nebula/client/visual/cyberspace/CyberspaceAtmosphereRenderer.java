@@ -78,8 +78,9 @@ public final class CyberspaceAtmosphereRenderer {
         }
 
         // Sparse vertical links turn the horizon bands into a subtle digital atmosphere cage.
-        for (int i = 0; i < 40; i++) {
-            double angle = Math.PI * 2.0 * i / 40.0;
+        int verticalLinks = density >= 75 ? 32 : density >= 45 ? 24 : 16;
+        for (int i = 0; i < verticalLinks; i++) {
+            double angle = Math.PI * 2.0 * i / verticalLinks;
             double radius = 11.0 + (i % 3) * 3.5;
             double x = cx + Math.cos(angle) * radius;
             double z = cz + Math.sin(angle) * radius;
