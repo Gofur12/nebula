@@ -79,6 +79,7 @@ public final class SpotifyWeb {
    private static boolean threadStarted;
    private static volatile String pendingVerifier = "";
    private static volatile String pendingStateTag = "";
+   private static volatile long authGeneration;
    private static volatile String lastAuthUrl = "";
    private static volatile List<SpotifyWeb.Item> items = Collections.emptyList();
    private static volatile List<SpotifyWeb.Device> devices = Collections.emptyList();
@@ -239,6 +240,11 @@ public final class SpotifyWeb {
 
    public static synchronized void disconnect() {
       load();
+      ++authGeneration;
+      pendingVerifier = "";
+      pendingStateTag = "";
+      lastAuthUrl = "";
+      busy = false;
       refresh = "";
       access = "";
       accessUntil = 0L;
@@ -299,7 +305,7 @@ public final class SpotifyWeb {
       }
    }
 
-   public static void login() {
+   public static synchronized void login() {
       load();
       if (clientId.isEmpty()) {
          state = "error";
@@ -310,16 +316,17 @@ public final class SpotifyWeb {
             openUriInSpotify(lastAuthUrl);
          }
       } else {
+         long generation = ++authGeneration;
          state = "waiting";
          error = "";
          uiMessage = "Menunggu login Spotify di browser...";
-         Thread var0 = new Thread(SpotifyWeb::loginFlow, "LyricsZymu Spotify login");
+         Thread var0 = new Thread(() -> loginFlow(generation), "LyricsZymu Spotify login");
          var0.setDaemon(true);
          var0.start();
       }
    }
 
-   private static void loginFlow() {
+   private static void loginFlow(long generation) {
       try (ServerSocket var0 = new ServerSocket()) {
          var0.setReuseAddress(true);
          var0.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 8789), 4);
@@ -361,6 +368,7 @@ public final class SpotifyWeb {
          String var9 = null;
 
          while (var8 == null && var9 == null) {
+            if (generation != authGeneration) return;
             if ("on".equals(state) && !refresh.isEmpty()) {
                return;
             }
@@ -368,6 +376,7 @@ public final class SpotifyWeb {
             Socket var10 = var0.accept();
 
             try {
+               if (generation != authGeneration) return;
                var10.setSoTimeout(5000);
                String var12 = readLine(var10.getInputStream());
                String var11 = var12.split(" ").length > 1 ? var12.split(" ")[1] : "";
@@ -405,19 +414,23 @@ public final class SpotifyWeb {
             throw new IllegalStateException(var9);
          }
 
-         exchangeCode(var8, var3);
+         if (generation != authGeneration) return;
+         exchangeCode(var8, var3, generation);
          return;
       } catch (BindException var25) {
+         if (generation != authGeneration) return;
          state = "error";
          error = "port";
          uiMessage = "Port 8789 sedang dipakai. Gunakan 'Paste Callback URL' jika browser sudah redirect.";
       } catch (SocketTimeoutException var26) {
+         if (generation != authGeneration) return;
          if (!"on".equals(state)) {
             state = "error";
             error = "timeout";
             uiMessage = "Waktu login habis. Coba lagi atau tempel URL callback dari Chrome.";
          }
       } catch (Throwable var27) {
+         if (generation != authGeneration) return;
          if (!"on".equals(state)) {
             LyricsZymu.LOG.warn("[LyricsZymu] Spotify login failed: {}", var27.toString());
             state = "error";
@@ -467,14 +480,17 @@ public final class SpotifyWeb {
          } else {
             String var9 = var5;
             String var10 = pendingVerifier;
+            long generation = authGeneration;
             busy = true;
             uiMessage = "Menghubungkan akun Spotify...";
             EXEC.execute(() -> {
                try {
-                  exchangeCode(var9, var10);
+                  exchangeCode(var9, var10, generation);
+                  if (generation != authGeneration) return;
                   uiMessage = "Spotify terhubung! Memuat library...";
                   loadPlaylistsInternal();
                } catch (Throwable var7x) {
+                  if (generation != authGeneration) return;
                   state = "error";
                   error = "login";
                   uiMessage = "Gagal tukar token: " + var7x.getMessage();
@@ -489,7 +505,7 @@ public final class SpotifyWeb {
       }
    }
 
-   private static void exchangeCode(String var0, String var1) throws Exception {
+   private static void exchangeCode(String var0, String var1, long generation) throws Exception {
       Http.Response var2 = Http.send(
          "POST",
          "https://accounts.spotify.com/api/token",
@@ -504,13 +520,17 @@ public final class SpotifyWeb {
          throw new IllegalStateException("token " + var2.code() + " " + var2.body());
       }
 
-      takeTokens(var2.body());
-      state = "on";
+      if (generation != authGeneration) return;
+      synchronized (SpotifyWeb.class) {
+         if (generation != authGeneration) return;
+         takeTokens(var2.body());
+         state = "on";
       error = "";
       fails = 0;
       nextPoll = 0L;
       uiMessage = "Spotify terhubung!";
       LyricsZymu.LOG.info("[LyricsZymu] Connected to Spotify.");
+      }
    }
 
    private static synchronized void takeTokens(String var0) {
