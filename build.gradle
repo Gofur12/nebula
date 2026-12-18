@@ -21,24 +21,8 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // The original LyricsZymu source is compiled in its own intermediary-mapped source set.
-    compileOnly project(":lyricszymu-core")
-
-    // JAAD and JLayer decoders shipped with the original Fix implementation.
-    implementation files("libs/bundled-libs.jar")
 }
 
-sourceSets {
-    main {
-        java {
-            exclude "Dev/lyricszymu/**"
-        }
-    }
-}
-
-tasks.named("compileJava") {
-    dependsOn(":lyricszymu-core:classes")
-}
 
 processResources {
     inputs.property "version", project.version
@@ -63,14 +47,6 @@ tasks.named('test') {
 }
 
 jar {
-    // Decoder bundles contain repeated service/resource entries; keep one copy in the final mod JAR.
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    dependsOn(":lyricszymu-core:classes")
-    from({ project(":lyricszymu-core").sourceSets.main.output })
-
-    from({ configurations.runtimeClasspath.filter { it.name == "bundled-libs.jar" }.collect { zipTree(it) } }) {
-        exclude "META-INF/**"
-    }
 
     // Mod Menu API stubs are only used for compiling the optional integration.
     // The real classes are provided by Mod Menu at runtime (never a hard dependency).

@@ -6,7 +6,6 @@ import dev.nebula.client.ui.render.Icons;
 public enum Page {
     MAIN_MENU("Main Menu", "Return to the launch screen", Icons.GLOBE, true),
     HOME("Home", "Overview of your Nebula setup", Icons.HOME, true),
-    MUSIC_HUB("Music Hub", "LyricsZymu music and lyrics hub", Icons.MUSIC, true),
     RENDERER("Renderer", "Renderer and HUD preferences", Icons.EYE, true),
     CUSTOM_SKY("Custom Sky", "Original sky presets, PNG library and time gradients", Icons.EYE, true),
     NEBULA_SKY_3D("Nebula Sky 3D", "Five animated spherical nebula texture layers", Icons.EYE, true),

@@ -34,7 +34,6 @@
     "GameRendererMixin",
     "GuiHotbarMixin",
     "KeyboardHandlerMixin",
-    "LyricsZymuLevelRendererMixin",
     "PackRepositoryMixin",
     "PingDebugMonitorMixin",
     "PostChainAccessor",

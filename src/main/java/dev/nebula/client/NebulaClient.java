@@ -40,9 +40,6 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
 
-        // Run the original LyricsZymu client initializer inside Nebula's single mod entrypoint.
-        // LyricsZymuClient is intentionally not registered as a second Fabric entrypoint.
-        new Dev.lyricszymu.LyricsZymuClient().onInitializeClient();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
