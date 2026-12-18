@@ -32,7 +32,6 @@ sourceSets {
     main {
         java {
             exclude "Dev/lyricszymu/**"
-            exclude "dev/nebula/client/mixin/**"
         }
     }
 }
