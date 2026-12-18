@@ -1205,7 +1205,7 @@ public final class SpotifyWeb {
       }
 
       int offset = Math.max(0, Math.min(uris.size() - 1, startIndex));
-      String body = "{\\"uris\\":[" + String.join(",", uris) + "],\\"offset\\":{\\"position\\":" + offset + "}}";
+      String body = "{\"uris\":[" + String.join(",", uris) + "],\"offset\":{\"position\":" + offset + "}}";
       busy = true;
       uiMessage = "Memuat playlist Spotify...";
       EXEC.execute(() -> {
