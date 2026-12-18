@@ -12,6 +12,7 @@ sourceSets {
         java {
             srcDirs = ["${rootProject.projectDir}/src/main/java"]
             include "Dev/lyricszymu/**"
+            include "dev/nebula/client/mixin/**"
         }
     }
 }

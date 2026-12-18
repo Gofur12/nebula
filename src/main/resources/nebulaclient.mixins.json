@@ -26,7 +26,21 @@
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
-    "SkyRendererMixin"
+    "SkyRendererMixin",
+    "ChatScreenMixin",
+    "ClientPacketListenerAccessor",
+    "FontTextureMixin",
+    "GameRendererAccessor",
+    "GameRendererMixin",
+    "GuiHotbarMixin",
+    "KeyboardHandlerMixin",
+    "LyricsZymuLevelRendererMixin",
+    "PackRepositoryMixin",
+    "PingDebugMonitorMixin",
+    "PostChainAccessor",
+    "PostPassAccessor",
+    "PressableWidgetMixin",
+    "SliderWidgetMixin"
   ],
   "injectors": {
     "defaultRequire": 0
