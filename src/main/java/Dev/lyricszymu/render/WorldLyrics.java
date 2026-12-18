@@ -4,7 +4,7 @@ import Dev.lyricszymu.config.ConfigManager;
 import Dev.lyricszymu.config.LZConfig;
 import Dev.lyricszymu.lyrics.Lyrics;
 import Dev.lyricszymu.media.MediaManager;
-import Dev.lyricszymu.mixin.GameRendererAccessor;
+import dev.nebula.client.mixin.GameRendererAccessor;
 import Dev.lyricszymu.perf.AutoPerf;
 import Dev.lyricszymu.util.Anim;
 import Dev.lyricszymu.util.Col;
