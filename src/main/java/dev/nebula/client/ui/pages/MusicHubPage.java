@@ -45,20 +45,18 @@ public final class MusicHubPage {
             error = "Music Hub runtime is not ready.";
         }
         ui.text("Account: " + status + "  •  Playlists: " + playlistCount, px + 10, cy + 86, Ui.DIM);
-        if (ui.button("music:google-login", px + 9, cy + 103, (pw - 27) / 2, 25, "Login Google", true)) {
-            try {
-                LyricsZymuBridge.loginYouTube();
-            } catch (RuntimeException exception) {
-                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to start YouTube login", exception);
-            }
+        int third = (pw - 36) / 3;
+        if (ui.button("music:google-login", px + 9, cy + 103, third, 25, "Login", true)) {
+            try { LyricsZymuBridge.loginYouTube(); }
+            catch (RuntimeException exception) { dev.nebula.client.NebulaClient.LOGGER.warn("Unable to start YouTube login", exception); }
         }
-        if (ui.button("music:google-refresh", px + 18 + (pw - 27) / 2, cy + 103,
-                (pw - 27) / 2, 25, "Refresh Playlists", false)) {
-            try {
-                LyricsZymuBridge.refreshYouTubePlaylists();
-            } catch (RuntimeException exception) {
-                dev.nebula.client.NebulaClient.LOGGER.warn("Unable to refresh YouTube playlists", exception);
-            }
+        if (ui.button("music:google-refresh", px + 18 + third, cy + 103, third, 25, "Refresh", false)) {
+            try { LyricsZymuBridge.refreshYouTubePlaylists(); }
+            catch (RuntimeException exception) { dev.nebula.client.NebulaClient.LOGGER.warn("Unable to refresh YouTube playlists", exception); }
+        }
+        if (ui.button("music:google-logout", px + 27 + third * 2, cy + 103, third, 25, "Logout", false)) {
+            try { LyricsZymuBridge.logoutYouTube(); }
+            catch (RuntimeException exception) { dev.nebula.client.NebulaClient.LOGGER.warn("Unable to disconnect YouTube", exception); }
         }
         StringBuilder publicPlaylist = ui.textField("music:youtube-public-playlist", px + 9, cy + 133, pw - 18, 24, "YouTube playlist URL or ID");
         if (ui.button("music:youtube-load-public", px + 9, cy + 162, pw - 18, 24, "Load Public Playlist", false)) {
@@ -69,6 +67,11 @@ public final class MusicHubPage {
             }
         }
         cy += 209;
+        try {
+            String playlistSummary = LyricsZymuBridge.youtubePlaylistSummary();
+            if (!playlistSummary.isBlank()) cy += ui.paragraph("Loaded: " + playlistSummary, px + 4, cy, pw - 8, Ui.DIM) + 6;
+        } catch (RuntimeException ignored) {
+        }
         if (!error.isBlank()) {
             cy += ui.paragraph(error, px + 4, cy, pw - 8, Ui.DIM) + 6;
         }
