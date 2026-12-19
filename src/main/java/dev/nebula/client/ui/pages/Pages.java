@@ -53,7 +53,7 @@ public final class Pages {
 
         ui.card(px, cy, pw, 64, 10, true);
         ui.text("NEBULA CLIENT", px + 10, cy + 8, Ui.TEXT);
-        ui.text("by DevZB (enzo x brezze)", px + 10, cy + 23, 0xFFD8D0FF);
+        ui.text("LIQUID GLASS  ·  FABRIC 1.21.11", px + 10, cy + 23, Ui.DIM);
         ui.text("v" + version() + "  ·  " + minecraftVersion(), px + 10, cy + 40, Ui.DIM);
         ui.chip(c.performancePreset, px + pw - ui.tw(c.performancePreset) - 24, cy + 8, true);
         cy += 72;

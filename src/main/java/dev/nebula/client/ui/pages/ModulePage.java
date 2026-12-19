@@ -345,6 +345,11 @@ public final class ModulePage {
         int px = x + 4, pw = w - 14;
         int cy = top + 2;
         NebulaConfig cfg = ui.cfg;
+        // Compact catalogue header establishes hierarchy without changing module wiring.
+        ui.card(px, cy, pw, 34, 9, true);
+        ui.text(page.title, px + 9, cy + 6, Ui.TEXT);
+        ui.text(entries.size() + " available entries  ·  live settings", px + 9, cy + 19, Ui.DIM);
+        cy += 41;
 
         if (page == Page.NEBULA_SKY_3D) {
             cy = ui.section("Nebula Sky 3D", px, cy, pw);

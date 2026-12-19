@@ -43,7 +43,9 @@ Design baseline from the three supplied references:
 - [ ] Verify touch, mouse, keyboard, and horizontal scrolling in-game.
 
 ## Phase 5 — Main dashboard and module hub
-- [ ] Modernize the dashboard without changing module behavior.
+- [x] Refresh dashboard and About branding to Nebula Client without legacy creator labels.
+- [x] Add a compact page-aware catalogue header for module hubs.
+- [ ] Modernize dashboard status cards, quick actions, and responsive hierarchy.
 - [ ] Modernize module cards, search, categories, and status indicators.
 - [ ] Preserve existing module registrations, settings, and actions.
 - [ ] Prevent duplicate pages and duplicate module entries.
