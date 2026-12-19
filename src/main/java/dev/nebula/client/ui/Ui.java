@@ -22,8 +22,8 @@ import java.util.Map;
  * applies the scale / translation to the pose stack and converts the mouse into logical units.
  */
 public final class Ui {
-    public static final int TEXT = 0xFFF4EEFF;
-    public static final int DIM = 0xFFA99BC7;
+    public static int TEXT = 0xFFF4EEFF;
+    public static int DIM = 0xFFA99BC7;
     public static final int ERROR = 0xFFFF6B8B;
     public static final int OK = 0xFF7CF2B0;
 
@@ -66,6 +66,9 @@ public final class Ui {
         this.font = Minecraft.getInstance().font;
         this.cfg = NebulaConfig.get();
         this.theme = ThemeManager.current();
+        boolean light = "light".equals(cfg.appearance);
+        TEXT = light ? 0xFF211A2D : 0xFFF4EEFF;
+        DIM = light ? 0xFF655B70 : 0xFFA99BC7;
         this.glass = cfg.liquidGlass;
         this.mx = lx;
         this.my = ly;

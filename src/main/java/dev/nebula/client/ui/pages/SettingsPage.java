@@ -69,6 +69,19 @@ public final class SettingsPage {
 
     private static int themeSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
         int cy = ui.section("Theme", x, y, w);
+        ui.text("Appearance", x + 4, cy + 3, Ui.TEXT);
+        int modeGap = 6;
+        int modeW = (w - modeGap) / 2;
+        boolean lightMode = "light".equals(c.appearance);
+        if (ui.button("set:appearance:dark", x, cy + 16, modeW, 22, "Dark", !lightMode)) {
+            c.appearance = "dark";
+            NebulaConfig.save();
+        }
+        if (ui.button("set:appearance:light", x + modeW + modeGap, cy + 16, modeW, 22, "Light", lightMode)) {
+            c.appearance = "light";
+            NebulaConfig.save();
+        }
+        cy += 44;
         List<Theme> all = new ArrayList<>(ThemeManager.BUILT_IN);
         all.add(ThemeManager.custom());
         int cw = (w - 6) / 2;

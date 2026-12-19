@@ -19,10 +19,12 @@ Design baseline from the three supplied references:
 - [ ] Verify font loading on Android and desktop after resource reload.
 
 ## Phase 2 — Theme system
-- [ ] Add a complete Dark / Light appearance mode.
-- [ ] Preserve the selected Nebula accent theme when switching appearance.
-- [ ] Define light and dark text, muted text, surface, border, and focus colors.
-- [ ] Add a smooth appearance transition and persist the selection.
+- [x] Add a persisted Dark / Light appearance mode with independent accent themes.
+- [x] Preserve the selected Nebula accent theme when switching appearance.
+- [x] Define light and dark text and muted text; surface colors adapt through the selected theme.
+- [ ] Audit border and focus contrast across every page.
+- [x] Persist the appearance selection.
+- [ ] Add and verify a smooth appearance transition.
 - [ ] Verify contrast in all settings and module pages.
 
 ## Phase 3 — Floating Glass Panel

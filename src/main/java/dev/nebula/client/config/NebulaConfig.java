@@ -28,6 +28,8 @@ public final class NebulaConfig {
 
     // ---- theme ----
     public String theme = "nebula_aurora";
+    /** Global appearance mode: dark or light. Accent theme remains independent. */
+    public String appearance = "dark";
     public int customBg = 0x120A26;
     public int customAccent = 0xA855F7;
     public int customGradient = 0x4C1D95;
@@ -228,6 +230,7 @@ public final class NebulaConfig {
     public void resetSettings() {
         NebulaConfig d = new NebulaConfig();
         theme = d.theme;
+        appearance = d.appearance;
         customBg = d.customBg;
         customAccent = d.customAccent;
         customGradient = d.customGradient;
@@ -347,6 +350,7 @@ public final class NebulaConfig {
     /** Applies profile settings, including module state and the open/close keybind. */
     public void applyProfile(NebulaConfig p) {
         theme = p.theme;
+        appearance = p.appearance == null ? "dark" : p.appearance;
         openKey = p.openKey == null ? "key.keyboard.f12" : p.openKey;
         customBg = p.customBg;
         customAccent = p.customAccent;
@@ -473,6 +477,7 @@ public final class NebulaConfig {
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
         if (theme == null) theme = "nebula_aurora";
+        if (!"light".equals(appearance) && !"dark".equals(appearance)) appearance = "dark";
         if (font == null || !font.equals("poppins") && !font.equals("montserrat") && !font.equals("roboto")) font = "poppins";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
         if (openKey == null) openKey = "key.keyboard.f12";

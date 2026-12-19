@@ -23,11 +23,15 @@ public final class ThemeManager {
 
     public static Theme current() {
         NebulaConfig c = NebulaConfig.get();
-        if (CUSTOM_ID.equals(c.theme)) return custom();
-        for (Theme t : BUILT_IN) {
-            if (t.id().equals(c.theme)) return t;
-        }
-        return BUILT_IN.get(0);
+        Theme selected = CUSTOM_ID.equals(c.theme) ? custom() : BUILT_IN.stream()
+                .filter(t -> t.id().equals(c.theme)).findFirst().orElse(BUILT_IN.get(0));
+        if (!"light".equals(c.appearance)) return selected;
+
+        // Light appearance changes surfaces only; the selected accent theme is preserved.
+        int top = mixRgb(selected.bgTop(), 0xF7F5FC, 0.88f);
+        int bottom = mixRgb(selected.bgBottom(), 0xEAE6F2, 0.90f);
+        return new Theme(selected.id(), selected.name(), top, bottom,
+                selected.accent(), selected.accent2());
     }
 
     /** Theme shown for the card list (always the committed custom values). */
