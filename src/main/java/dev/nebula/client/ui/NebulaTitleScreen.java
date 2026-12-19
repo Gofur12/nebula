@@ -147,7 +147,7 @@ public final class NebulaTitleScreen extends Screen {
             if (ui.glass) {
                 // Use the same glass pipeline as Nebula panels so transparency, frost,
                 // strength, chromatic edge treatment and animation settings stay consistent.
-                Draw.glassRound(ui.g, 226, y, 168, 27, 8,
+                Draw.glassRound(ui.g, 226, y, 168, 27, ui.shapeRadius(8),
                         Draw.argb(ui.theme.accent(), 0.22f + 0.16f * hv));
                 Draw.glassOutline(ui.g, 226, y, 168, 27, 8,
                         Draw.argb(0xFFFFFF, 0.28f + 0.16f * hv));
@@ -178,7 +178,7 @@ public final class NebulaTitleScreen extends Screen {
             boolean hovered = ui.hover(493, y, 106, 24);
             float hv = ui.anim("right-menu:" + i, hovered ? 1f : 0f, 14f);
             if (ui.glass) {
-                Draw.glassRound(ui.g, 493, y, 106, 24, 7,
+                Draw.glassRound(ui.g, 493, y, 106, 24, ui.shapeRadius(7),
                         Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv));
                 Draw.glassOutline(ui.g, 493, y, 106, 24, 7,
                         Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
