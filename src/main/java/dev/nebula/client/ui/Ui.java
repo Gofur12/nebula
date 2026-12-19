@@ -51,6 +51,14 @@ public final class Ui {
 
     private final Map<String, Float> anims = new HashMap<>();
     private final Map<String, float[]> springs = new HashMap<>();
+
+    // Adaptive UI quality uses a smoothed frame time and hysteresis so effects
+    // do not oscillate between quality levels on isolated slow frames.
+    private float smoothedFrameTime;
+    private int adaptiveQuality = -1;
+    private int configuredQuality = -1;
+    private int overBudgetFrames;
+    private int recoveryFrames;
     private long lastSliderTick;
     private final Map<String, StringBuilder> texts = new HashMap<>();
     public String focusText;
@@ -73,9 +81,43 @@ public final class Ui {
         this.mx = lx;
         this.my = ly;
         this.now = nowMs;
-        this.dt = Math.min(Math.max(0f, deltaSeconds), 0.05f);
-        boolean overBudget = cfg.adaptiveUi && this.dt > (1f / Math.max(30, cfg.targetUiFps)) * 1.15f;
-        Draw.quality = overBudget ? Math.max(0, cfg.quality - 1) : cfg.quality;
+        float rawFrameTime = Math.max(0f, deltaSeconds);
+        this.dt = Math.min(rawFrameTime, 0.05f);
+
+        if (!cfg.adaptiveUi || cfg.quality <= 0) {
+            adaptiveQuality = -1;
+            configuredQuality = cfg.quality;
+            smoothedFrameTime = rawFrameTime;
+            overBudgetFrames = 0;
+            recoveryFrames = 0;
+            Draw.quality = cfg.quality;
+        } else {
+            if (configuredQuality != cfg.quality || smoothedFrameTime <= 0f) {
+                configuredQuality = cfg.quality;
+                smoothedFrameTime = rawFrameTime;
+                adaptiveQuality = -1;
+                overBudgetFrames = 0;
+                recoveryFrames = 0;
+            } else {
+                // EMA filters single-frame spikes without hiding sustained slowdowns.
+                smoothedFrameTime += (rawFrameTime - smoothedFrameTime) * 0.12f;
+                float targetFrameTime = 1f / Math.max(30, cfg.targetUiFps);
+                if (smoothedFrameTime > targetFrameTime * 1.12f) {
+                    overBudgetFrames++;
+                    recoveryFrames = 0;
+                    if (overBudgetFrames >= 6) adaptiveQuality = Math.max(0, cfg.quality - 1);
+                } else if (smoothedFrameTime < targetFrameTime * 0.88f) {
+                    recoveryFrames++;
+                    overBudgetFrames = 0;
+                    if (recoveryFrames >= 36) adaptiveQuality = -1;
+                } else {
+                    // Hold the current level inside the hysteresis band.
+                    overBudgetFrames = 0;
+                    recoveryFrames = 0;
+                }
+            }
+            Draw.quality = adaptiveQuality >= 0 ? adaptiveQuality : cfg.quality;
+        }
         this.clickConsumed = false;
         if (!mouseDown) activeId = null;
     }
