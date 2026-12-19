@@ -46,7 +46,7 @@ public final class FontManager {
         try {
             JsonObject json = new JsonObject();
             json.addProperty("text", text);
-            json.addProperty("font", hasLyricsZymuFont(font) ? "lyricszymu:" + font.id : NebulaClient.MOD_ID + ":" + font.id);
+            json.addProperty("font", NebulaClient.MOD_ID + ":" + font.id);
             c = ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, json).result().orElse(null);
         } catch (Exception e) {
             c = null;
@@ -63,23 +63,13 @@ public final class FontManager {
             try {
                 var resources = Minecraft.getInstance().getResourceManager();
                 b = resources.getResource(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "font/" + font.id + ".ttf"))
-                        .isPresent() || hasLyricsZymuFont(font);
+                        .isPresent();
             } catch (Exception e) {
                 b = false;
             }
             BUNDLED.put(font, b);
         }
         return b;
-    }
-
-    private static boolean hasLyricsZymuFont(NebulaFont font) {
-        try {
-            var resources = Minecraft.getInstance().getResourceManager();
-            return resources.getResource(Identifier.fromNamespaceAndPath("lyricszymu", "font/" + font.id + ".json")).isPresent()
-                    && resources.getResource(Identifier.fromNamespaceAndPath("lyricszymu", "ttf/" + font.id + ".ttf")).isPresent();
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     /** Call after resource reloads. */

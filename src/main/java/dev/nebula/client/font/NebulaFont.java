@@ -16,7 +16,6 @@ public enum NebulaFont {
     CAVEAT_BRUSH("caveatbrush", "Caveat Brush", Category.MODERN),
     FREDOKA("fredoka", "Fredoka", Category.MODERN),
     LOBSTER("lobster", "Lobster", Category.MODERN),
-    LYRICSZYMUSCRIPT("lyricszymu_script", "LyricsZymu Script", Category.MODERN),
     MARCK("marck", "Marck Script", Category.MODERN),
     NORICAN("norican", "Norican", Category.MODERN),
     QUICKSAND("quicksand", "Quicksand", Category.MODERN),

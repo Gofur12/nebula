@@ -35,7 +35,7 @@ public final class NebulaConfig {
     public int glow = 70;              // 0..100
 
     // ---- font ----
-    public String font = "orbitron";
+    public String font = "montserrat";
     /** UI language is a client preference and is intentionally not copied from profiles. */
     public String language = "en_us";
 
