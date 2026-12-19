@@ -36,11 +36,11 @@ Design baseline from the three supplied references:
 - [x] Keep panel/card base surfaces readable at Low quality without depending on glass overlays.
 
 ## Phase 4 — Navigation V2
-- [ ] Implement horizontal capsule navigation.
-- [ ] Add consistent vector icons and labels.
-- [ ] Add a moving active indicator with smooth easing.
-- [ ] Preserve portrait and landscape navigation behavior.
-- [ ] Verify touch, mouse, keyboard, and horizontal scrolling.
+- [x] Implement the portrait horizontal glass capsule navigation surface.
+- [ ] Add consistent vector icons and labels to every navigation item.
+- [x] Add a spring-driven moving active indicator with smooth easing.
+- [x] Preserve portrait and landscape navigation behavior and existing hitboxes.
+- [ ] Verify touch, mouse, keyboard, and horizontal scrolling in-game.
 
 ## Phase 5 — Main dashboard and module hub
 - [ ] Modernize the dashboard without changing module behavior.

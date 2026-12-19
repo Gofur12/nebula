@@ -306,6 +306,28 @@ public final class PortraitLayout extends Layout {
         }
 
         ui.pushClip(8, y, viewW, h + 1);
+        // One shared glass capsule with a spring-driven active pill; labels retain
+        // their original hitboxes and horizontal scrolling behavior.
+        Draw.glassRound(ui.g, 8, y + 1, viewW, h - 2, 11,
+                Draw.argb(ui.theme.isLight() ? 0xD8D5E4 : 0x171322, 0.42f));
+        Draw.glassOutline(ui.g, 8, y + 1, viewW, h - 2, 11,
+                Draw.argb(0xFFFFFF, 0.12f));
+        float animated = ui.spring("tab-indicator", cur, 190f, 17f, cur);
+        int lo = Math.max(0, Math.min(all.length - 1, (int) Math.floor(animated)));
+        int hi = Math.min(all.length - 1, lo + 1);
+        float mix = Math.max(0f, Math.min(1f, animated - lo));
+        float ax = xs[lo] + (ui.tw(all[lo].title) + 18) / 2f;
+        float bx = xs[hi] + (ui.tw(all[hi].title) + 18) / 2f;
+        int aw = ui.tw(all[lo].title) + 18;
+        int bw = ui.tw(all[hi].title) + 18;
+        int activeW = Math.round(aw + (bw - aw) * mix);
+        int activeX = 8 + Math.round(ax + (bx - ax) * mix - activeW / 2f - st.tabOffset);
+        if (activeX + activeW > 8 && activeX < W - 8) {
+            Draw.glassRound(ui.g, activeX, y + 3, activeW, h - 6, 9,
+                    Draw.argb(ui.theme.accent(), 0.28f));
+            Draw.glassOutline(ui.g, activeX, y + 3, activeW, h - 6, 9,
+                    Draw.argb(0xFFFFFF, 0.22f));
+        }
         for (int i = 0; i < all.length; i++) {
             int tx = 8 + xs[i] - Math.round(st.tabOffset);
             int tw = ui.tw(all[i].title) + 18;
@@ -313,7 +335,6 @@ public final class PortraitLayout extends Layout {
             boolean sel = i == cur;
             int te = ui.squish("tab:" + i);
             ui.textCentered(all[i].title, tx + tw / 2, y + 6 + te, sel ? Ui.TEXT : Ui.DIM);
-            if (sel) Draw.rect(ui.g, tx + 4, y + h - 1, tw - 8, 2, ui.accent());
             if (ui.tap("tab:" + i, tx, y, tw, h)) {
                 st.page = all[i] == Page.MAIN_MENU ? Page.MAIN_MENU : all[i];
             }
