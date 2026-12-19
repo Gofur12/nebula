@@ -545,12 +545,20 @@ public final class Ui {
         int w = 28, h = 16;
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
         int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
-        if (Draw.quality > 0) {
-            Draw.glassRound(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
-            Draw.glassOutline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+        if (glass) {
+            if (Draw.quality > 0) {
+                Draw.glassRound(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
+                Draw.glassOutline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+            } else {
+                Draw.roundGradient(g, x, y, w, h, 8,
+                        glassTint(Draw.lerp(track, 0xFFFFFFFF, 0.10f)), glassTint(track));
+                Draw.outline(g, x, y, w, h, 8, glassColor(0xFFFFFF, 0.24f));
+            }
         } else {
-            Draw.roundGradient(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f), track);
-            Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+            Draw.roundGradient(g, x, y, w, h, 8,
+                    Draw.lerp(0xFF000000 | theme.bgTop(), accent(), t * 0.72f),
+                    Draw.lerp(0xFF000000 | theme.bgBottom(), accent(), t));
+            Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.20f));
         }
         if (value && cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, 8, theme.accent(),
