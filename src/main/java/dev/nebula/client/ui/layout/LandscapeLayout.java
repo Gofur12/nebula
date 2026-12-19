@@ -65,8 +65,15 @@ public final class LandscapeLayout extends Layout {
             int e = ui.squish("side:" + p.name());
             float hv = ui.anim("side:" + p.name(), ui.hover(x + 6, iy, w - 12, ih) ? 1f : 0f, 14f);
             if (sel) {
-                Draw.roundGradient(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
-                        Draw.argb(ui.theme.accent(), 0.30f), Draw.argb(ui.theme.accent2(), 0.16f));
+                if (ui.cfg.liquidGlass) {
+                    Draw.glassRound(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                            Draw.argb(ui.theme.accent(), 0.22f));
+                    Draw.glassOutline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                            Draw.argb(0xFFFFFF, 0.30f));
+                } else {
+                    Draw.roundGradient(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                            Draw.argb(ui.theme.accent(), 0.30f), Draw.argb(ui.theme.accent2(), 0.16f));
+                }
                 Draw.roundGradient(ui.g, x + 7, iy + 1, w - 14, Math.max(2, ih / 2), 8,
                         Draw.argb(0xFFFFFF, 0.18f), Draw.argb(0xFFFFFF, 0f));
                 Draw.outline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
@@ -74,9 +81,16 @@ public final class LandscapeLayout extends Layout {
                 Draw.roundGradient(ui.g, x + 6, iy + 4, 2, ih - 8, 1,
                         Draw.argb(ui.theme.accent(), 0.95f), Draw.argb(ui.theme.accent2(), 0.65f));
             } else if (hv > 0.01f) {
-                Draw.roundGradient(ui.g, x + 6, iy, w - 12, ih, 9,
-                        Draw.argb(0xFFFFFF, 0.11f * hv), Draw.argb(ui.theme.accent2(), 0.035f * hv));
-                Draw.outline(ui.g, x + 6, iy, w - 12, ih, 9, Draw.argb(0xFFFFFF, 0.12f * hv));
+                if (ui.cfg.liquidGlass) {
+                    Draw.glassRound(ui.g, x + 6, iy, w - 12, ih, 9,
+                            Draw.argb(ui.theme.accent2(), 0.075f * hv));
+                    Draw.glassOutline(ui.g, x + 6, iy, w - 12, ih, 9,
+                            Draw.argb(0xFFFFFF, 0.16f * hv));
+                } else {
+                    Draw.roundGradient(ui.g, x + 6, iy, w - 12, ih, 9,
+                            Draw.argb(0xFFFFFF, 0.11f * hv), Draw.argb(ui.theme.accent2(), 0.035f * hv));
+                    Draw.outline(ui.g, x + 6, iy, w - 12, ih, 9, Draw.argb(0xFFFFFF, 0.12f * hv));
+                }
             }
             ui.icon(p.icon, x + 19, iy + ih / 2, 4, sel ? 0xFFFFFFFF : Ui.DIM);
             ui.text(ui.fit(p.title, w - 39), x + 29, iy + 4, sel ? Ui.TEXT : Ui.DIM);
@@ -90,7 +104,12 @@ public final class LandscapeLayout extends Layout {
         Page p = st.page;
 
         // header
-        Draw.roundGradient(ui.g, x + 4, y + 4, 30, 30, 10, ui.accent(), 0xFF000000 | ui.theme.accent2());
+        if (ui.cfg.liquidGlass) {
+            Draw.glassRound(ui.g, x + 4, y + 4, 30, 30, 10, Draw.argb(ui.accent(), 0.84f));
+            Draw.glassOutline(ui.g, x + 4, y + 4, 30, 30, 10, Draw.argb(0xFFFFFF, 0.40f));
+        } else {
+            Draw.roundGradient(ui.g, x + 4, y + 4, 30, 30, 10, ui.accent(), 0xFF000000 | ui.theme.accent2());
+        }
         ui.icon(p.icon, x + 19, y + 19, 8, 0xFFFFFFFF);
         ui.text(p.title, x + 44, y + 7, Ui.TEXT);
         ui.text(p.subtitle, x + 44, y + 21, Ui.DIM);
@@ -139,8 +158,15 @@ public final class LandscapeLayout extends Layout {
             int e = ui.squish("grid:" + p.name());
             ui.card(cx - e, cy - e, tw + 2 * e, th + 2 * e, 12, hov);
             if (hv > 0.01f) Draw.glow(ui.g, cx, cy, tw, th, 12, ui.theme.accent(), 0.25f * hv * ui.cfg.glow / 100f);
-            Draw.roundGradient(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
-                    Draw.argb(ui.theme.accent(), 0.55f + 0.3f * hv), Draw.argb(ui.theme.accent2(), 0.55f));
+            if (ui.cfg.liquidGlass) {
+                Draw.glassRound(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
+                        Draw.argb(ui.theme.accent(), 0.72f + 0.20f * hv));
+                Draw.glassOutline(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
+                        Draw.argb(0xFFFFFF, 0.34f));
+            } else {
+                Draw.roundGradient(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
+                        Draw.argb(ui.theme.accent(), 0.55f + 0.3f * hv), Draw.argb(ui.theme.accent2(), 0.55f));
+            }
             ui.icon(p.icon, cx + tw / 2, cy + 18, 6, 0xFFFFFFFF);
             ui.textCentered(ui.fit(p.title, tw - 6), cx + tw / 2, cy + 35, Ui.TEXT);
             ui.textCentered(p.implemented ? "Ready" : "Coming", cx + tw / 2, cy + 47,
