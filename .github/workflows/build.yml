@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -60,12 +60,84 @@ jobs:
           test -s .mc/minecraft-intermediary.jar
       - name: Build Nebula Client
         run: ./gradlew --no-daemon clean build --stacktrace
-      - name: Upload remapped mod JAR
-        uses: actions/upload-artifact@v4
+      - name: Verify release JAR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/combat-migration-next'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          mapfile -t jars < <(find build/libs -maxdepth 1 -type f -name '*.jar' ! -name '*-dev.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | sort)
+          if [ "${#jars[@]}" -eq 0 ]; then
+            echo "No production JAR found in build/libs"
+            exit 1
+          fi
+          cp "${jars[0]}" release-files/nebula-client.jar
+          ls -lh release-files/nebula-client.jar
+      - name: Replace rolling GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/combat-migration-next'
+        uses: actions/github-script@v7
+        env:
+          RELEASE_FILE: release-files/nebula-client.jar
         with:
-          name: nebula-client
-          path: |
-            build/libs/*.jar
-            !build/libs/*-dev.jar
-            !build/libs/*-sources.jar
-          if-no-files-found: error
+          script: |
+            const fs = require('fs');
+            const file = process.env.RELEASE_FILE;
+            if (!fs.existsSync(file)) throw new Error('Verified release JAR is missing');
+
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const tag = 'nebula-latest';
+
+            // Remove the previous rolling release and its tag only after the new build succeeded.
+            try {
+              const old = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+              await github.rest.repos.deleteRelease({ owner, repo, release_id: old.data.id });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            try {
+              await github.rest.git.deleteRef({ owner, repo, ref: `tags/${tag}` });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            await github.rest.git.createRef({
+              owner,
+              repo,
+              ref: `refs/tags/${tag}`,
+              sha: context.sha
+            });
+
+            const release = await github.rest.repos.createRelease({
+              owner,
+              repo,
+              tag_name: tag,
+              target_commitish: context.sha,
+              name: 'Nebula Client — Latest Build',
+              body: [
+                'Automated rolling release for Nebula Client.',
+                '',
+                `Branch: ${context.ref}`,
+                `Commit: ${context.sha}`,
+                '',
+                'This release is replaced after each successful build on combat-migration-next.'
+              ].join('\n'),
+              draft: false,
+              prerelease: true
+            });
+
+            const data = fs.readFileSync(file);
+            await github.rest.repos.uploadReleaseAsset({
+              owner,
+              repo,
+              release_id: release.data.id,
+              name: 'nebula-client.jar',
+              data,
+              headers: {
+                'content-type': 'application/java-archive',
+                'content-length': data.length
+              }
+            });
+
+            core.info(`Published rolling release: ${release.data.html_url}`);
