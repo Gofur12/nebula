@@ -149,13 +149,13 @@ public final class NebulaTitleScreen extends Screen {
                 // strength, chromatic edge treatment and animation settings stay consistent.
                 Draw.glassRound(ui.g, 226, y, 168, 27, ui.shapeRadius(8),
                         Draw.argb(ui.theme.accent(), 0.22f + 0.16f * hv));
-                Draw.glassOutline(ui.g, 226, y, 168, 27, 8,
+                Draw.glassOutline(ui.g, 226, y, 168, 27, ui.shapeRadius(8),
                         Draw.argb(0xFFFFFF, 0.28f + 0.16f * hv));
             } else {
-                Draw.roundGradient(ui.g, 226, y, 168, 27, 8,
+                Draw.roundGradient(ui.g, 226, y, 168, 27, ui.shapeRadius(8),
                         Draw.argb(ui.theme.accent(), 0.24f + 0.16f * hv),
                         Draw.argb(ui.theme.accent2(), 0.14f + 0.10f * hv));
-                Draw.outline(ui.g, 226, y, 168, 27, 8,
+                Draw.outline(ui.g, 226, y, 168, 27, ui.shapeRadius(8),
                         Draw.argb(0xFFFFFF, 0.20f + 0.16f * hv));
             }
             ui.textCentered(coreMenu[i], 310, y + 9, Ui.TEXT);
@@ -180,13 +180,13 @@ public final class NebulaTitleScreen extends Screen {
             if (ui.glass) {
                 Draw.glassRound(ui.g, 493, y, 106, 24, ui.shapeRadius(7),
                         Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv));
-                Draw.glassOutline(ui.g, 493, y, 106, 24, 7,
+                Draw.glassOutline(ui.g, 493, y, 106, 24, ui.shapeRadius(7),
                         Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
             } else {
-                Draw.roundGradient(ui.g, 493, y, 106, 24, 7,
+                Draw.roundGradient(ui.g, 493, y, 106, 24, ui.shapeRadius(7),
                         Draw.argb(ui.theme.accent(), 0.16f + 0.13f * hv),
                         Draw.argb(ui.theme.accent2(), 0.07f + 0.08f * hv));
-                Draw.outline(ui.g, 493, y, 106, 24, 7,
+                Draw.outline(ui.g, 493, y, 106, 24, ui.shapeRadius(7),
                         Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
             }
             ui.text(menu[i], 500, y + 8, Ui.TEXT);
