@@ -105,11 +105,15 @@ public final class Draw {
     public static void glassRound(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
         NebulaConfig cfg = NebulaConfig.get();
-        int base = col(tint);
+        // Apply transparency to every glass layer, including the highlight and shadow.
+        // Mixing with opaque white/black here used to force the final panel back to alpha=255.
         float opacity = 1.0f - cfg.transparency / 100.0f;
-        int translucentBase = (Math.round(((base >>> 24) & 255) * opacity) << 24) | (base & 0xFFFFFF);
+        int tintAlpha = (tint >>> 24) & 255;
+        int translucentBase = ((Math.round(tintAlpha * opacity) & 255) << 24) | (tint & 0xFFFFFF);
+        int highlight = argb(0xFFFFFF, 0.13f * opacity);
+        int shadow = argb(0x080510, 0.20f * opacity);
         roundGradient(g, x, y, w, h, radius,
-                lerp(translucentBase, 0xFFFFFFFF, 0.13f), lerp(translucentBase, 0xFF080510, 0.20f));
+                lerp(translucentBase, highlight, 0.13f), lerp(translucentBase, shadow, 0.20f));
         // Frost control softens the surface with a restrained milky veil. True backdrop
         // Gaussian blur/refraction needs a framebuffer shader pass and is kept as a separate task.
         float frost = cfg.blur / 100.0f;
