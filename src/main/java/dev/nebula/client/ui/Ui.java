@@ -548,25 +548,26 @@ public final class Ui {
     /** @return the new value. */
     public boolean toggle(String id, int x, int y, boolean value) {
         int w = 28, h = 16;
+        int radius = shapeRadius(8);
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
         int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
         if (glass) {
             if (Draw.quality > 0) {
-                Draw.glassRound(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
-                Draw.glassOutline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
+                Draw.glassRound(g, x, y, w, h, radius, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
+                Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.24f));
             } else {
                 Draw.roundGradient(g, x, y, w, h, 8,
                         glassTint(Draw.lerp(track, 0xFFFFFFFF, 0.10f)), glassTint(track));
-                Draw.outline(g, x, y, w, h, 8, glassColor(0xFFFFFF, 0.24f));
+                Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.24f));
             }
         } else {
             Draw.roundGradient(g, x, y, w, h, 8,
                     Draw.lerp(0xFF000000 | theme.bgTop(), accent(), t * 0.72f),
                     Draw.lerp(0xFF000000 | theme.bgBottom(), accent(), t));
-            Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.20f));
+            Draw.outline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.20f));
         }
         if (value && cfg.glowEnabled && cfg.glow > 0)
-            Draw.glow(g, x, y, w, h, 8, theme.accent(),
+            Draw.glow(g, x, y, w, h, radius, theme.accent(),
                     (ThemeManager.LIGHT_ID.equals(theme.id()) ? 0.06f : 0.22f) * cfg.glow / 100f);
         int knobX = x + 8 + (int) (12 * t);
         Draw.circle(g, knobX, y + 8, 6, Draw.argb(0xFFFFFF, 0.22f));
