@@ -82,14 +82,14 @@ public final class NebulaHud {
                     : Math.max(0, Math.min(g.guiHeight() - height, cfg.hudY));
 
             int alpha = cfg.hudTransparency * 220 / 100;
+            boolean light = "light".equals(cfg.appearance);
             int textColor = 0xFF000000 | cfg.hudTextColor;
             int accentColor = 0xFF000000 | cfg.hudAccentColor;
             if (cfg.hudBackground) {
-                g.fill(x, y, x + width, y + height, (alpha << 24) | 0x0A1024);
-                g.fill(x, y, x + width, y + 2, accentColor);
-                g.fill(x, y + 2, x + 2, y + height, CYAN);
+                drawGlassPanel(g, x, y, width, height, light, alpha, accentColor);
             }
-            g.drawString(mc.font, "NEBULA  /  LIVE STATUS", x + pad, y + 5, accentColor, true);
+            int headerColor = light ? 0xFF51436F : accentColor;
+            g.drawString(mc.font, "NEBULA  /  LIVE STATUS", x + pad, y + 5, headerColor, true);
             int ty = y + 18;
             for (String row : rows) {
                 g.drawString(mc.font, row, x + pad, ty, textColor, true);
@@ -98,6 +98,7 @@ public final class NebulaHud {
 
             if (cfg.moduleStates.getOrDefault("hud_edit_mode", false)) {
                 g.renderOutline(x, y, width, height, 0xFF54D9F4);
+                g.fill(x, y - 2, x + Math.min(width, 88), y, 0xFF54D9F4);
                 g.drawString(mc.font, "HUD EDIT MODE · use the editor preview to drag", x, Math.min(g.guiHeight() - 10, y + height + 3), CYAN, true);
             }
         }
@@ -151,8 +152,8 @@ public final class NebulaHud {
         int height = pad * 2 + lines.size() * 10 + barExtra;
         int x = (g.guiWidth() - width) / 2;
         int y = Math.max(8, g.guiHeight() / 2 + 28);
-        g.fill(x, y, x + width, y + height, 0xC9101830);
-        g.fill(x, y, x + width, y + 2, 0xFF9C8BFF);
+        boolean light = "light".equals(NebulaConfig.get().appearance);
+        drawGlassPanel(g, x, y, width, height, light, 205, light ? 0xFF7660B5 : 0xFF9C8BFF);
         int ty = y + pad;
         for (String line : lines) {
             g.drawString(mc.font, mc.font.plainSubstrByWidth(line, width - pad * 2), x + pad, ty, 0xFFF1F3FF, true);
@@ -162,7 +163,7 @@ public final class NebulaHud {
             int bx = x + pad, by = y + height - pad - 3, bw = width - pad * 2;
             float ratio = target.getMaxHealth() <= 0.0F ? 0.0F
                     : Math.max(0.0F, Math.min(1.0F, target.getHealth() / target.getMaxHealth()));
-            g.fill(bx, by, bx + bw, by + 3, 0xFF30364A);
+            g.fill(bx, by, bx + bw, by + 3, light ? 0xFFD9D2E4 : 0xFF30364A);
             g.fill(bx, by, bx + Math.round(bw * ratio), by + 3, 0xFF69D9A8);
         }
     }
@@ -182,9 +183,23 @@ public final class NebulaHud {
         int width = Math.min(g.guiWidth() - 16, mc.font.width(label) + 16);
         int x = (g.guiWidth() - width) / 2;
         int y = Math.max(8, g.guiHeight() / 2 + 42);
-        g.fill(x, y, x + width, y + 18, 0xD5101830);
-        g.fill(x, y, x + width, y + 2, accent);
-        g.drawString(mc.font, mc.font.plainSubstrByWidth(label, width - 12), x + 6, y + 6, 0xFFF1F3FF, true);
+        boolean light = "light".equals(NebulaConfig.get().appearance);
+        drawGlassPanel(g, x, y, width, 18, light, 218, accent);
+        g.drawString(mc.font, mc.font.plainSubstrByWidth(label, width - 12), x + 6, y + 6,
+                light ? 0xFF282033 : 0xFFF1F3FF, true);
+    }
+
+    /** Lightweight glass-like HUD surface built from a few fills; no blur or framebuffer pass. */
+    private static void drawGlassPanel(GuiGraphics g, int x, int y, int width, int height,
+                                       boolean light, int alpha, int accent) {
+        int safeAlpha = Math.max(0, Math.min(230, alpha));
+        int base = light ? 0xF4F0FA : 0x10182E;
+        g.fill(x, y, x + width, y + height, (safeAlpha << 24) | base);
+        int rimAlpha = Math.min(255, safeAlpha + 25);
+        g.fill(x, y, x + width, y + 2, (rimAlpha << 24) | (accent & 0xFFFFFF));
+        g.fill(x, y + 2, x + 1, y + height - 1, (rimAlpha << 24) | (accent & 0xFFFFFF));
+        g.fill(x, y + height - 1, x + width, y + height, (Math.min(255, safeAlpha / 2) << 24) | 0xFFFFFF);
+        g.fill(x + width - 1, y + 2, x + width, y + height - 1, (Math.min(255, safeAlpha / 2) << 24) | 0xFFFFFF);
     }
 
     private static void add(List<String> rows, String id, String value) {

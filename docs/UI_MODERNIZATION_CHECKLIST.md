@@ -62,10 +62,10 @@ Design baseline from the three supplied references:
 - [ ] Keep long settings pages scrollable and clipped correctly.
 
 ## Phase 7 — HUD and in-game overlays
-- [ ] Apply the same visual language to the HUD and in-game panels.
-- [ ] Keep gameplay information readable over bright and dark scenes.
-- [ ] Preserve drag, scale, position, and transparency controls.
-- [ ] Keep HUD rendering independent from menu-only effects where appropriate.
+- [x] Apply an adaptive Dark / Light glass-like surface, accent rail, and restrained edge treatment to the live status HUD.
+- [x] Use appearance-aware HUD panel and text contrast for the live status panel, target telemetry, and compact item/block cards.
+- [x] Preserve existing drag, scale, position, transparency, snap-center, edit-mode, and saved-layout controls.
+- [x] Keep the in-world HUD on lightweight GuiGraphics fills; no menu blur, framebuffer, or glass renderer dependency.
 
 ## Phase 8 — Crisp visual quality and motion
 - [x] Set a bundled modern sans-serif default font.
