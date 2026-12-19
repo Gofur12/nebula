@@ -101,10 +101,13 @@ public final class NebulaHud {
                         (Math.max(0, alpha / 12) << 24) | 0x9C7BFF);
                 g.fill(x + 2, y + 9, x + 3, y + height - 9, NEBULA_PURPLE);
             }
-            g.drawString(mc.font, "NEBULA  /  LIVE STATUS", x + pad, y + 5, accentColor, true);
+            int textMaxWidth = Math.max(1, width - pad * 2 - 2);
+            String header = fitText(mc, "NEBULA  /  LIVE STATUS", textMaxWidth);
+            g.drawString(mc.font, header, x + pad, y + 5, accentColor, true);
             int ty = y + 18;
             for (String row : rows) {
-                g.drawString(mc.font, row, x + pad, ty, textColor, true);
+                // Keep every dynamic HUD value inside the panel, even with long names/biomes/items.
+                g.drawString(mc.font, fitText(mc, row, textMaxWidth), x + pad, ty, textColor, true);
                 ty += rowH;
             }
 
@@ -158,11 +161,11 @@ public final class NebulaHud {
         int pad = 7;
         int textWidth = 0;
         for (String line : lines) textWidth = Math.max(textWidth, mc.font.width(line));
-        int width = Math.min(g.guiWidth() - 16, Math.max(116, textWidth + pad * 2));
+        int width = Math.max(1, Math.min(Math.max(1, g.guiWidth() - 16), Math.max(116, textWidth + pad * 2)));
         int barExtra = showBar ? 9 : 0;
         int height = pad * 2 + lines.size() * 10 + barExtra;
-        int x = (g.guiWidth() - width) / 2;
-        int y = Math.max(8, g.guiHeight() / 2 + 28);
+        int x = Math.max(0, (g.guiWidth() - width) / 2);
+        int y = Math.max(4, Math.min(Math.max(4, g.guiHeight() - height - 4), g.guiHeight() / 2 + 28));
         Draw.quality = Math.max(0, Math.min(2, NebulaConfig.get().quality));
         if (NebulaConfig.get().liquidGlass) {
             Draw.glassRound(g, x, y, width, height, 8, 0xC9101830);
@@ -197,12 +200,20 @@ public final class NebulaHud {
     }
 
     private static void drawCompactCard(GuiGraphics g, Minecraft mc, String label, int accent) {
-        int width = Math.min(g.guiWidth() - 16, mc.font.width(label) + 16);
-        int x = (g.guiWidth() - width) / 2;
-        int y = Math.max(8, g.guiHeight() / 2 + 42);
+        int width = Math.max(1, Math.min(Math.max(1, g.guiWidth() - 16), mc.font.width(label) + 16));
+        int x = Math.max(0, (g.guiWidth() - width) / 2);
+        int y = Math.max(4, Math.min(Math.max(4, g.guiHeight() - 22), g.guiHeight() / 2 + 42));
         g.fill(x, y, x + width, y + 18, 0xD5101830);
         g.fill(x, y, x + width, y + 2, accent);
-        g.drawString(mc.font, mc.font.plainSubstrByWidth(label, width - 12), x + 6, y + 6, 0xFFF1F3FF, true);
+        g.drawString(mc.font, fitText(mc, label, Math.max(1, width - 12)), x + 6, y + 6, 0xFFF1F3FF, true);
+    }
+
+    private static String fitText(Minecraft mc, String value, int maxWidth) {
+        if (value == null || maxWidth <= 0) return "";
+        if (mc.font.width(value) <= maxWidth) return value;
+        String ellipsis = "…";
+        int available = Math.max(1, maxWidth - mc.font.width(ellipsis));
+        return mc.font.plainSubstrByWidth(value, available) + ellipsis;
     }
 
     private static void add(List<String> rows, String id, String value) {
