@@ -18,6 +18,25 @@ import net.minecraft.network.chat.Component;
 public final class MenuSkin {
     private MenuSkin() {}
 
+    private static boolean light(Theme theme) {
+        return ThemeManager.LIGHT_ID.equals(theme.id());
+    }
+
+    private static int labelColor(boolean light, boolean active) {
+        return light ? (active ? 0xFF242033 : 0xFF777184)
+                : (active ? 0xFFF4EEFF : 0xFF8F83A6);
+    }
+
+    private static int panelTop(Theme theme, boolean light, boolean active) {
+        return light ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFFFF, active ? 0.86f : 0.78f)
+                : theme.bgTop();
+    }
+
+    private static int panelBottom(Theme theme, boolean light, boolean active) {
+        return light ? ThemeManager.mixRgb(theme.bgBottom(), 0xFFFFFFFF, active ? 0.82f : 0.72f)
+                : theme.bgBottom();
+    }
+
     public static boolean active(Screen s) {
         return NebulaConfig.get().menuSkin && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen);
     }
@@ -59,6 +78,7 @@ public final class MenuSkin {
         Theme t = ThemeManager.current();
         Draw.quality = c.quality;
         Draw.alpha = 1f;
+        boolean light = light(t);
         int x = w.getX(), y = w.getY(), h = w.getHeight();
         int box = Math.min(12, Math.max(9, h - 2));
         int by = y + Math.max(0, (h - box) / 2);
@@ -68,15 +88,15 @@ public final class MenuSkin {
                 || mouseX >= x && mouseX < x + w.getWidth() && mouseY >= y && mouseY < y + h);
 
         Draw.glassRound(g, x, by, box, box, 3,
-                Draw.argb(t.bgBottom(), active ? 0.78f : 0.48f));
+                Draw.argb(panelBottom(t, light, active), light ? 0.62f : active ? 0.78f : 0.48f));
         if (checked) {
             Draw.roundGradient(g, x + 1, by + 1, box - 2, box - 2, 2,
                     Draw.argb(t.accent(), active ? 0.96f : 0.48f),
                     Draw.argb(t.accent2(), active ? 0.84f : 0.42f));
         }
-        if (hovered) Draw.glow(g, x, by, box, box, 3, t.accent(), 0.32f * c.glow / 100f);
+        if (hovered && c.glowEnabled) Draw.glow(g, x, by, box, box, 3, t.accent(), (light ? 0.10f : 0.20f) * c.glow / 100f);
         Draw.glassOutline(g, x, by, box, box, 3,
-                Draw.argb(0xFFFFFF, hovered ? 0.68f : active ? 0.38f : 0.18f));
+                Draw.argb(light ? t.accent() : 0xFFFFFF, hovered ? 0.68f : active ? 0.38f : 0.18f));
         Draw.outline(g, x + 1, by + 1, box - 2, box - 2, 2,
                 Draw.argb(t.accent(), checked ? 0.58f : 0.12f));
         if (checked) {
@@ -95,7 +115,7 @@ public final class MenuSkin {
         g.enableScissor(tx, y, x + w.getWidth(), y + h);
         try {
             g.drawString(font, label, tx, ty,
-                    Draw.col(active ? 0xFFF4EEFF : 0xFF8F83A6), false);
+                    Draw.col(labelColor(light, active)), false);
         } finally {
             g.disableScissor();
         }
@@ -106,24 +126,28 @@ public final class MenuSkin {
         Theme t = ThemeManager.current();
         Draw.quality = c.quality;
         Draw.alpha = 1f;
+        boolean light = light(t);
         int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
         boolean act = w.isActive();
         boolean hov = act && (w.isFocused() || (mouseX >= x && mouseX < x + bw && mouseY >= y && mouseY < y + bh));
         int r = Math.min(6, bh / 2);
         if (c.liquidGlass) {
-            Draw.glassRound(g, x, y, bw, bh, r, Draw.argb(t.bgTop(), act ? 0.62f : 0.44f));
+            Draw.glassRound(g, x, y, bw, bh, r,
+                    Draw.argb(panelTop(t, light, act), light ? 0xA8 / 255f : act ? 0.62f : 0.44f));
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh / 2), Math.max(1, r - 1),
                     Draw.argb(0xFFFFFF, hov ? 0.18f : 0.10f), Draw.argb(0xFFFFFF, 0f));
         } else {
             Draw.roundGradient(g, x, y, bw, bh, r,
-                    Draw.argb(ThemeManager.mixRgb(t.bgTop(), 0xFFFFFF, 0.08f), 0.96f),
-                    0xFF000000 | ThemeManager.mixRgb(t.bgBottom(), 0x090611, 0.30f));
+                    Draw.argb(panelTop(t, light, act), 0.96f),
+                    Draw.argb(panelBottom(t, light, act), 0.96f));
         }
         if (hov) {
-            Draw.glow(g, x, y, bw, bh, r, t.accent(), 0.38f * c.glow / 100f);
-            Draw.round(g, x, y, bw, bh, r, Draw.argb(t.accent(), 0.18f));
+            if (c.glowEnabled) Draw.glow(g, x, y, bw, bh, r, t.accent(),
+                    (light ? 0.08f : 0.20f) * c.glow / 100f);
+            Draw.round(g, x, y, bw, bh, r, Draw.argb(t.accent(), light ? 0.07f : 0.12f));
         }
-        if (c.liquidGlass) Draw.glassOutline(g, x, y, bw, bh, r, Draw.argb(0xFFFFFF, hov ? 0.62f : act ? 0.36f : 0.20f));
+        if (c.liquidGlass) Draw.glassOutline(g, x, y, bw, bh, r,
+                Draw.argb(light ? t.accent() : 0xFFFFFF, hov ? 0.62f : act ? 0.36f : 0.20f));
         else Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
         Draw.outline(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), Math.max(1, r - 1),
                 Draw.argb(t.accent(), hov ? 0.38f : 0.12f));
@@ -141,14 +165,14 @@ public final class MenuSkin {
         try {
             g.drawString(font, label, textLeft + Math.max(0, (maxTextWidth - tw) / 2),
                     y + (bh - font.lineHeight) / 2,
-                    Draw.col(act ? 0xFFF4EEFF : 0xFF7F7396), false);
+                    Draw.col(labelColor(light, act)), false);
         } finally {
             g.disableScissor();
         }
         if (cycle) {
             int cx = x + bw - 14;
             int cy = y + bh / 2;
-            int arrow = Draw.argb(act ? t.accent2() : 0x887F7396, hov ? 0.98f : 0.72f);
+            int arrow = Draw.argb(act ? t.accent2() : (light ? 0x777184 : 0x887F7396), hov ? 0.98f : 0.72f);
             Draw.line(g, cx - 3, cy - 1, cx, cy + 2, arrow);
             Draw.line(g, cx, cy + 2, cx + 3, cy - 1, arrow);
         }
