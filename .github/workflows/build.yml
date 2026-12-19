@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# Prevent overlapping builds from racing while replacing the rolling release.
+concurrency:
+  group: nebula-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
