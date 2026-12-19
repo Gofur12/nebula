@@ -83,7 +83,7 @@ public final class NebulaHud {
 
             int alpha = cfg.hudTransparency * 220 / 100;
             boolean light = "light".equals(cfg.appearance);
-            int textColor = 0xFF000000 | cfg.hudTextColor;
+            int textColor = light ? 0xFF282033 : (0xFF000000 | cfg.hudTextColor);
             int accentColor = 0xFF000000 | cfg.hudAccentColor;
             if (cfg.hudBackground) {
                 drawGlassPanel(g, x, y, width, height, light, alpha, accentColor);
@@ -154,9 +154,10 @@ public final class NebulaHud {
         int y = Math.max(8, g.guiHeight() / 2 + 28);
         boolean light = "light".equals(NebulaConfig.get().appearance);
         drawGlassPanel(g, x, y, width, height, light, 205, light ? 0xFF7660B5 : 0xFF9C8BFF);
+        int textColor = light ? 0xFF282033 : 0xFFF1F3FF;
         int ty = y + pad;
         for (String line : lines) {
-            g.drawString(mc.font, mc.font.plainSubstrByWidth(line, width - pad * 2), x + pad, ty, 0xFFF1F3FF, true);
+            g.drawString(mc.font, mc.font.plainSubstrByWidth(line, width - pad * 2), x + pad, ty, textColor, true);
             ty += 10;
         }
         if (showBar) {
