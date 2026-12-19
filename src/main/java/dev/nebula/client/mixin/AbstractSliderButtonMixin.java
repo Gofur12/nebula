@@ -29,6 +29,7 @@ public abstract class AbstractSliderButtonMixin {
         AbstractSliderButton self = (AbstractSliderButton) (Object) this;
         int x = self.getX(), y = self.getY(), w = self.getWidth(), h = self.getHeight();
         Theme t = ThemeManager.current();
+        boolean light = ThemeManager.LIGHT_ID.equals(t.id());
         boolean hovered = self.isActive() && (self.isFocused()
                 || mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h);
         int trackY = y + h - 4;
@@ -37,7 +38,8 @@ public abstract class AbstractSliderButtonMixin {
         if (fillW > 0) Draw.roundGradient(g, x + 1, trackY - 2, fillW, 4, 2,
                 Draw.argb(t.accent(), 0.98f), Draw.argb(t.accent2(), 0.92f));
         int knobX = x + 1 + fillW;
-        if (hovered) Draw.glow(g, knobX - 5, trackY - 5, 10, 10, 5, t.accent(), 0.38f * c.glow / 100f);
+        if (hovered && c.glowEnabled && c.glow > 0)
+            Draw.glow(g, knobX - 5, trackY - 5, 10, 10, 5, t.accent(), (light ? 0.10f : 0.22f) * c.glow / 100f);
         Draw.circle(g, knobX, trackY, 4, Draw.argb(0xFFFFFF, 0.96f));
         Draw.ring(g, knobX, trackY, 4, Draw.argb(t.accent(), 0.92f));
         Component label = self.getMessage();
@@ -50,7 +52,9 @@ public abstract class AbstractSliderButtonMixin {
         g.enableScissor(x + 4, y, x + w - 4, y + h - 6);
         try {
             g.drawString(font, fittedLabel, x + 4, y + 1,
-                    Draw.col(self.isActive() ? 0xFFF4EEFF : 0xFF8F83A6), false);
+                    Draw.col(light
+                            ? (self.isActive() ? 0xFF242033 : 0xFF777184)
+                            : (self.isActive() ? 0xFFF4EEFF : 0xFF8F83A6)), false);
         } finally {
             g.disableScissor();
         }
