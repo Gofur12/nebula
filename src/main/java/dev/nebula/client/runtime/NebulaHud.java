@@ -15,7 +15,7 @@ import java.util.List;
 
 /** Live, data-backed in-world HUD. Every row is populated from the current client player/world. */
 public final class NebulaHud {
-    private static final int CYAN = 0xFF54D9F4;
+    private static final int NEBULA_PURPLE = 0xFF9C7BFF;
 
     private NebulaHud() {}
 
@@ -87,7 +87,7 @@ public final class NebulaHud {
             if (cfg.hudBackground) {
                 g.fill(x, y, x + width, y + height, (alpha << 24) | 0x0A1024);
                 g.fill(x, y, x + width, y + 2, accentColor);
-                g.fill(x, y + 2, x + 2, y + height, CYAN);
+                g.fill(x, y + 2, x + 2, y + height, NEBULA_PURPLE);
             }
             g.drawString(mc.font, "NEBULA  /  LIVE STATUS", x + pad, y + 5, accentColor, true);
             int ty = y + 18;
@@ -97,7 +97,7 @@ public final class NebulaHud {
             }
 
             if (cfg.moduleStates.getOrDefault("hud_edit_mode", false)) {
-                g.renderOutline(x, y, width, height, 0xFF54D9F4);
+                g.renderOutline(x, y, width, height, NEBULA_PURPLE);
                 g.drawString(mc.font, "HUD EDIT MODE · use the editor preview to drag", x, Math.min(g.guiHeight() - 10, y + height + 3), CYAN, true);
             }
         }
@@ -122,7 +122,7 @@ public final class NebulaHud {
         if (entityHit.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item
                 && NebulaFeatureRuntime.enabled("item_highlight")) {
             String label = "ITEM  " + item.getItem().getHoverName().getString() + " × " + item.getItem().getCount();
-            drawCompactCard(g, mc, label, 0xFF79DFFF);
+            drawCompactCard(g, mc, label, NEBULA_PURPLE);
             return;
         }
         if (!(entityHit.getEntity() instanceof LivingEntity target)) return;
