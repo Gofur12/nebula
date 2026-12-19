@@ -28,11 +28,12 @@ Design baseline from the three supplied references:
 - [ ] Verify contrast in all settings and module pages.
 
 ## Phase 3 — Floating Glass Panel
-- [ ] Refine main panel translucency, frost, reflections, and edge highlights.
-- [ ] Standardize floating cards, pills, buttons, toggles, sliders, and input fields.
+- [x] Refine main panel translucency, frost, reflections, and edge highlights for both appearance modes.
+- [x] Improve shared card, toggle, slider, and input surface contrast for light and dark appearances.
+- [ ] Finish consistent pressed, disabled, and selected states across all widget types.
 - [ ] Standardize radius, padding, spacing, hover, pressed, selected, and disabled states.
 - [ ] Ensure the game / wallpaper remains visible behind the panel.
-- [ ] Keep Low quality readable with decorative effects disabled.
+- [x] Keep panel/card base surfaces readable at Low quality without depending on glass overlays.
 
 ## Phase 4 — Navigation V2
 - [ ] Implement horizontal capsule navigation.

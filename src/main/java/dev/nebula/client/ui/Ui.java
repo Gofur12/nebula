@@ -391,19 +391,21 @@ public final class Ui {
     /** Main panel / sidebar surface. */
     public void panel(int x, int y, int w, int h, int r) {
         float gs = cfg.glassStrength / 100f;
+        boolean lightSurface = "light".equals(cfg.appearance);
         r = Math.max(r, Math.min(22, Math.min(w, h) / 5));
         if (cfg.glowEnabled) Draw.glow(g, x, y, w, h, r, theme.accent(), 0.30f * cfg.glow / 100f);
         if (glass) {
             float tr = cfg.transparency / 100f;
-            float opacity = 0.78f - 0.38f * tr;
-            // Deep tinted glass body with a soft vertical colour falloff.
+            float opacity = (lightSurface ? 0.68f : 0.78f) - (lightSurface ? 0.24f : 0.38f) * tr;
+            int glassTop = ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, lightSurface ? 0.94f : 0.10f);
+            int glassBottom = ThemeManager.mixRgb(theme.bgBottom(), lightSurface ? 0xF4F0FA : 0x080612, lightSurface ? 0.92f : 0.18f);
+            // Floating translucent body; light mode uses a pearl surface instead of a dark tint.
             if (Draw.quality > 0) {
-                Draw.glassRound(g, x, y, w, h, r,
-                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity));
+                Draw.glassRound(g, x, y, w, h, r, Draw.argb(glassTop, opacity));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity),
-                        Draw.argb(ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f), Math.min(0.96f, opacity + 0.16f)));
+                        Draw.argb(glassTop, opacity),
+                        Draw.argb(glassBottom, Math.min(0.96f, opacity + 0.12f)));
             }
             // Frosted inner veil: progressively smaller translucent layers.
             int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
@@ -415,16 +417,16 @@ public final class Ui {
             }
             // Broad upper reflection and a subtle lower colour refraction.
             Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, Math.min(52, h / 3)),
-                    Math.max(2, r - 2), Draw.argb(0xFFFFFF, 0.16f + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
+                    Math.max(2, r - 2), Draw.argb(0xFFFFFF, (lightSurface ? 0.30f : 0.16f) + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
             Draw.roundGradient(g, x + 2, y + h - Math.max(5, h / 7), Math.max(1, w - 4), Math.max(3, h / 7 - 2),
                     Math.max(2, r - 2), Draw.argb(theme.accent2(), 0f), Draw.argb(theme.accent2(), 0.055f));
             // Multi-tone specular rim: bright upper edge, restrained violet lower edge.
             if (Draw.quality > 0) {
-                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, (lightSurface ? 0.48f : 0.34f) + 0.12f * gs));
             } else {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
             }
-            Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Draw.argb(theme.accent(), 0.20f + 0.25f * gs));
+            Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Draw.argb(theme.accent(), lightSurface ? 0.30f + 0.22f * gs : 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
                     Draw.argb(0xFFFFFF, 0.55f), Draw.argb(theme.accent2(), 0.10f));
             if (cfg.glossyEnabled && cfg.quality > 0 && h > 28) {
@@ -444,27 +446,28 @@ public final class Ui {
 
     public void card(int x, int y, int w, int h, int r, boolean highlight) {
         float gs = cfg.glassStrength / 100f;
+        boolean lightSurface = "light".equals(cfg.appearance);
         r = Math.max(r, Math.min(16, Math.min(w, h) / 4));
         if (glass) {
-            int tint = highlight ? theme.accent() : 0xFFFFFF;
+            int tint = highlight ? theme.accent() : (lightSurface ? 0xF8F6FC : 0xFFFFFF);
             if (Draw.quality > 0) {
                 Draw.glassRound(g, x, y, w, h, r,
                         Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs),
-                        Draw.argb(theme.bgBottom(), highlight ? 0.30f : 0.25f));
+                        Draw.argb(tint, highlight ? 0.20f : (lightSurface ? 0.22f : 0.075f + 0.055f * gs)),
+                        Draw.argb(lightSurface ? 0xEAE5F2 : theme.bgBottom(), highlight ? 0.30f : (lightSurface ? 0.48f : 0.25f)));
             }
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, Math.min(24, h / 2)),
                     Math.max(1, r - 1), Draw.argb(0xFFFFFF, highlight ? 0.19f : 0.13f), Draw.argb(0xFFFFFF, 0f));
             if (highlight) Draw.glow(g, x, y, w, h, r, theme.accent(), 0.18f * cfg.glow / 100f);
             if (Draw.quality > 0) {
-                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, lightSurface ? 0.62f : 0.24f + 0.10f * gs));
             } else {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
             }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1),
-                    highlight ? accentA(0.58f) : Draw.argb(theme.accent2(), 0.18f));
+                    highlight ? accentA(0.58f) : Draw.argb(theme.accent2(), lightSurface ? 0.28f : 0.18f));
         } else {
             int base = 0xFF000000 | ThemeManager.mixRgb(theme.bgTop(), 0x2B2150, 0.35f);
             Draw.round(g, x, y, w, h, r, highlight ? Draw.lerp(base, accent(), 0.22f) : base);
@@ -517,7 +520,7 @@ public final class Ui {
     public boolean toggle(String id, int x, int y, boolean value) {
         int w = 28, h = 16;
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
-        int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
+        int track = Draw.lerp(Draw.argb("light".equals(cfg.appearance) ? 0xB9B1C7 : theme.bgBottom(), 0.88f), accent(), t);
         if (Draw.quality > 0) {
             Draw.glassRound(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
             Draw.glassOutline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
@@ -550,7 +553,7 @@ public final class Ui {
         }
         float t = (value - min) / (float) Math.max(1, max - min);
         int ty = y + h / 2 - 3;
-        Draw.round(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
+        Draw.round(g, x, ty, w, 6, 3, Draw.argb("light".equals(cfg.appearance) ? 0xB9B1C7 : theme.bgBottom(), 0.90f));
         Draw.round(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.08f));
         int fw = Math.max(3, (int) (w * t));
         Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
@@ -571,11 +574,11 @@ public final class Ui {
         float f = anim(id + ":f", focused ? 1f : 0f, 14f);
         if (Draw.quality > 0) {
             Draw.glassRound(g, x, y, w, h, Math.min(12, h / 2),
-                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.58f));
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, "light".equals(cfg.appearance) ? 0.94f : 0.08f), "light".equals(cfg.appearance) ? 0.82f : 0.58f));
         } else {
             Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
-                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.34f),
-                    Draw.argb(theme.bgBottom(), 0.58f));
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, "light".equals(cfg.appearance) ? 0.90f : 0.08f), "light".equals(cfg.appearance) ? 0.76f : 0.34f),
+                    Draw.argb("light".equals(cfg.appearance) ? 0xEAE5F2 : theme.bgBottom(), 0.58f));
         }
         Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.min(11, h / 2),
                 Draw.argb(0xFFFFFF, 0.12f + 0.06f * f), Draw.argb(0xFFFFFF, 0f));
