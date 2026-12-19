@@ -450,37 +450,42 @@ public final class Ui {
 
     public void card(int x, int y, int w, int h, int r, boolean highlight) {
         float gs = cfg.glassStrength / 100f;
+        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         r = Math.max(r, Math.min(16, Math.min(w, h) / 4));
         if (glass) {
             int tint = highlight ? theme.accent() : 0xFFFFFF;
             if (Draw.quality > 0) {
                 Draw.glassRound(g, x, y, w, h, r,
-                        Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs));
+                        Draw.argb(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(tint, highlight ? 0.20f : 0.075f + 0.055f * gs),
-                        Draw.argb(theme.bgBottom(), highlight ? 0.30f : 0.25f));
+                        Draw.argb(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)),
+                        Draw.argb(theme.bgBottom(), highlight ? 0.30f : (light ? 0.40f : 0.25f)));
             }
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, Math.min(24, h / 2)),
                     Math.max(1, r - 1), Draw.argb(0xFFFFFF, highlight ? 0.19f : 0.13f), Draw.argb(0xFFFFFF, 0f));
-            if (highlight) Draw.glow(g, x, y, w, h, r, theme.accent(), 0.18f * cfg.glow / 100f);
+            if (highlight && cfg.glowEnabled && cfg.glow > 0)
+                Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.06f : 0.18f) * cfg.glow / 100f);
             if (Draw.quality > 0) {
-                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.58f : 0.24f + 0.10f * gs));
             } else {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
             }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1),
                     highlight ? accentA(0.58f) : Draw.argb(theme.accent2(), 0.18f));
         } else {
-            int base = 0xFF000000 | ThemeManager.mixRgb(theme.bgTop(), 0x2B2150, 0.35f);
+            int base = 0xFF000000 | (light
+                    ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.22f)
+                    : ThemeManager.mixRgb(theme.bgTop(), 0x2B2150, 0.35f));
             Draw.round(g, x, y, w, h, r, highlight ? Draw.lerp(base, accent(), 0.22f) : base);
-            Draw.outline(g, x, y, w, h, r, highlight ? accentA(0.8f) : Draw.argb(0xFFFFFF, 0.10f));
+            Draw.outline(g, x, y, w, h, r, highlight ? accentA(0.8f) : Draw.argb(0xFFFFFF, light ? 0.48f : 0.10f));
         }
     }
 
     // ------------------------------------------------------------------ widgets
 
     public boolean button(String id, int x, int y, int w, int h, String label, boolean primary) {
+        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean hov = hover(x, y, w, h);
         float hv = anim(id + ":h", hov ? 1f : 0f, 14f);
         float pr = spring(id + ":pr", 0f, 320f, 11f);
@@ -491,7 +496,8 @@ public final class Ui {
         int r = Math.min(14, h / 2);
         if (glass) {
             if (primary) {
-                Draw.glow(g, x, y, w, h, r, theme.accent(), cfg.glowEnabled ? 0.34f * cfg.glow / 100f : 0f);
+                if (cfg.glowEnabled && cfg.glow > 0)
+                    Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.34f) * cfg.glow / 100f);
                 if (Draw.quality > 0) {
                     Draw.glassRound(g, x, y, w, h, r,
                             Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv));
@@ -515,7 +521,8 @@ public final class Ui {
             card(x, y, w, h, r, false);
         }
         String s = fit(label, w - 14);
-        textCentered(s, x + w / 2, y + (h - th()) / 2, primary ? 0xFFFFFFFF : TEXT);
+        textCentered(s, x + w / 2, y + (h - th()) / 2,
+                primary && light ? 0xFF211B32 : primary ? 0xFFFFFFFF : TEXT);
         return hit;
     }
 
@@ -531,7 +538,9 @@ public final class Ui {
             Draw.roundGradient(g, x, y, w, h, 8, Draw.lerp(track, 0xFFFFFFFF, 0.10f), track);
             Draw.outline(g, x, y, w, h, 8, Draw.argb(0xFFFFFF, 0.24f));
         }
-        if (value && cfg.glowEnabled) Draw.glow(g, x, y, w, h, 8, theme.accent(), 0.22f * cfg.glow / 100f);
+        if (value && cfg.glowEnabled && cfg.glow > 0)
+            Draw.glow(g, x, y, w, h, 8, theme.accent(),
+                    (ThemeManager.LIGHT_ID.equals(theme.id()) ? 0.06f : 0.22f) * cfg.glow / 100f);
         int knobX = x + 8 + (int) (12 * t);
         Draw.circle(g, knobX, y + 8, 6, Draw.argb(0xFFFFFF, 0.22f));
         Draw.circle(g, knobX, y + 8, 5, 0xFFFFFFFF);
@@ -562,7 +571,9 @@ public final class Ui {
         Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
         int kx = x + (int) (w * t);
         float kn = spring(id + ":k", hover(x - 4, y - 3, w + 8, h + 6) || act ? 6.4f : 5f, 380f, 14f);
-        if (cfg.glowEnabled) Draw.glow(g, kx - 5, y + h / 2 - 5, 10, 10, 5, theme.accent(), 0.38f * cfg.glow / 100f);
+        if (cfg.glowEnabled && cfg.glow > 0)
+            Draw.glow(g, kx - 5, y + h / 2 - 5, 10, 10, 5, theme.accent(),
+                    (ThemeManager.LIGHT_ID.equals(theme.id()) ? 0.08f : 0.38f) * cfg.glow / 100f);
         Draw.circle(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(0xFFFFFF, 0.30f));
         Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn) - 1), 0xFFFFFFFF);
         Draw.circle(g, kx - 1, y + h / 2 - 1, 1, 0xFFFFFFFF);
@@ -575,13 +586,14 @@ public final class Ui {
         if (click(x, y, w, h)) focusText = id;
         boolean focused = id.equals(focusText);
         float f = anim(id + ":f", focused ? 1f : 0f, 14f);
+        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         if (Draw.quality > 0) {
             Draw.glassRound(g, x, y, w, h, Math.min(12, h / 2),
-                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.58f));
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, light ? 0.28f : 0.08f), light ? 0.78f : 0.58f));
         } else {
             Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
-                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.08f), 0.34f),
-                    Draw.argb(theme.bgBottom(), 0.58f));
+                    Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, light ? 0.28f : 0.08f), light ? 0.70f : 0.34f),
+                    Draw.argb(theme.bgBottom(), light ? 0.78f : 0.58f));
         }
         Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.min(11, h / 2),
                 Draw.argb(0xFFFFFF, 0.12f + 0.06f * f), Draw.argb(0xFFFFFF, 0f));
@@ -592,12 +604,12 @@ public final class Ui {
         String shown = sb.toString();
         int ty = y + (h - th()) / 2;
         if (shown.isEmpty() && !focused) {
-            text(fit(hint, w - 12), x + 6, ty, Draw.argb(0xA99BC7, 0.7f));
+            text(fit(hint, w - 12), x + 6, ty, Draw.argb(light ? 0x625D73 : 0xA99BC7, 0.82f));
         } else {
             String f2 = fit(shown, w - 16);
             text(f2, x + 6, ty, TEXT);
             if (focused && (now / 500) % 2 == 0) {
-                Draw.rect(g, x + 7 + tw(f2), ty - 1, 1, th() + 1, 0xFFFFFFFF);
+                Draw.rect(g, x + 7 + tw(f2), ty - 1, 1, th() + 1, light ? 0xFF211B32 : 0xFFFFFFFF);
             }
         }
         return sb;
