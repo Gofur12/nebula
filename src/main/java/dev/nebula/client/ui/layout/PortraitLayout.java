@@ -188,8 +188,8 @@ public final class PortraitLayout extends Layout {
         String key = NebulaKeybinds.displayName();
         int kw = ui.tw(key) + 30;
         int kx = (W - kw) / 2;
-        Draw.round(ui.g, kx, 376, kw, 18, 9, Draw.argb(0xFFFFFF, 0.06f));
-        Draw.outline(ui.g, kx, 376, kw, 18, 9, Draw.argb(0xFFFFFF, 0.14f));
+        Draw.round(ui.g, kx, 376, kw, 18, ui.shapeRadius(9), Draw.argb(0xFFFFFF, 0.06f));
+        Draw.outline(ui.g, kx, 376, kw, 18, ui.shapeRadius(9), Draw.argb(0xFFFFFF, 0.14f));
         ui.icon(Icons.KEY, kx + 11, 385, 4, Ui.DIM);
         ui.text(key, kx + 20, 381, Ui.TEXT);
 
