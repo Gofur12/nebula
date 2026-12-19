@@ -118,7 +118,6 @@ jobs:
               owner,
               repo,
               tag_name: tag,
-              target_commitish: context.sha,
               name: 'Nebula Client — Latest Build',
               body: [
                 'Automated rolling release for Nebula Client.',
