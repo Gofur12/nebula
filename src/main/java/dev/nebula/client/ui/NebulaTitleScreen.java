@@ -11,10 +11,9 @@ import com.nebula.client.visual.AnimatedPanorama;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.world.entity.player.PlayerSkin;
 import java.util.UUID;
@@ -37,10 +36,7 @@ public final class NebulaTitleScreen extends Screen {
     private static UUID previewProfileId;
     private static volatile PlayerSkin previewSkin;
     private static volatile boolean previewSkinRequested;
-    private static PlayerModel previewModel;
-    private boolean draggingPreview;
-    private double lastPreviewDragX;
-    private float previewYaw;
+    private PlayerSkinWidget previewWidget;
     private boolean lastPanoramaEnabled;
     private int lastPanoramaFps = -1, lastPanoramaPan = -1, lastPanoramaZoom = -1;
 
@@ -111,6 +107,7 @@ public final class NebulaTitleScreen extends Screen {
             g.pose().popMatrix();
             Draw.alpha = 1f;
         }
+        renderProfilePreview(g, mouseX, mouseY, partialTick);
         ui.end();
     }
 
@@ -122,7 +119,6 @@ public final class NebulaTitleScreen extends Screen {
         ui.panel(12, 48, 154, 250, 16);
 
         // Player preview remains on the left. Center the small logo above the client info.
-        renderProfilePreview(mc);
         Logo.draw(ui.g, 310, 5, 20, true);
 
         // Compact identity text, centered at the top with no box or background.
@@ -209,15 +205,20 @@ public final class NebulaTitleScreen extends Screen {
         ui.textCentered("NEBULA", 542, 296, Ui.DIM);
     }
 
-    private void renderProfilePreview(Minecraft mc) {
+    /**
+     * Uses Minecraft's own PlayerSkinWidget, the same vanilla full-body skin preview
+     * used by the game UI. It handles both wide/slim models and native drag rotation.
+     */
+    private void renderProfilePreview(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         try {
+            Minecraft mc = Minecraft.getInstance();
             var profile = mc.getGameProfile();
             UUID profileId = profile.id();
             if (!profileId.equals(previewProfileId)) {
                 previewProfileId = profileId;
                 previewSkin = DefaultPlayerSkin.get(profile);
                 previewSkinRequested = false;
-                previewModel = null;
+                previewWidget = null;
             }
 
             if (!previewSkinRequested) {
@@ -226,18 +227,21 @@ public final class NebulaTitleScreen extends Screen {
                         mc.execute(() -> result.ifPresent(skin -> previewSkin = skin)));
             }
 
-            PlayerSkin skin = previewSkin != null ? previewSkin : DefaultPlayerSkin.get(profile);
-            if (previewModel == null) {
-                previewModel = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+            if (previewWidget == null) {
+                previewWidget = new PlayerSkinWidget(1, 1, mc.getEntityModels(), () -> {
+                    PlayerSkin current = previewSkin;
+                    return current != null ? current : DefaultPlayerSkin.get(profile);
+                });
             }
 
-            // Bedrock-style inspection: drag horizontally to turn the player; idle sway resumes when released.
-            float idleYaw = (float) Math.sin(ui.now * 0.00045) * 0.10f;
-            float yaw = previewYaw + (draggingPreview ? 0.0f : idleYaw);
-            ui.g.submitSkinRenderState(previewModel, skin.body().texturePath(),
-                    76.0f, 0.08f, yaw, 0.0f, 20, 54, 158, 292);
+            int widgetWidth = Math.max(1, Math.round(138f * scale));
+            int widgetHeight = Math.max(1, Math.round(238f * scale));
+            int widgetX = Math.round(ox + 20f * scale);
+            int widgetY = Math.round(oy + 54f * scale);
+            previewWidget.setRectangle(widgetWidth, widgetHeight, widgetX, widgetY);
+            previewWidget.render(graphics, mouseX, mouseY, partialTick);
         } catch (Throwable previewFailure) {
-            // Keep the menu functional if a graphics backend cannot submit the 3D skin.
+            // Keep the menu functional if a graphics backend cannot render the vanilla skin widget.
             NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
         }
     }
@@ -294,34 +298,22 @@ public final class NebulaTitleScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (previewWidget != null && previewWidget.mouseClicked(event, doubleClick)) return true;
         double x = lx(event.x());
         double y = ly(event.y());
-        if (event.button() == 0 && x >= 20 && x <= 158 && y >= 54 && y <= 292) {
-            draggingPreview = true;
-            lastPreviewDragX = event.x();
-            return true;
-        }
         if (event.button() == 0) ui.press(x, y);
         return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (draggingPreview && event.button() == 0) {
-            // Use the pointer's absolute position delta. On touch launchers the
-            // Screen callback's dragX can be zero or reported in a different
-            // coordinate space; event.x() stays consistent with mouseClicked().
-            double pointerDelta = event.x() - lastPreviewDragX;
-            lastPreviewDragX = event.x();
-            previewYaw += (float) (pointerDelta / Math.max(0.3f, scale)) * 0.018f;
-            return true;
-        }
+        if (previewWidget != null && previewWidget.mouseDragged(event, dragX, dragY)) return true;
         return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        draggingPreview = false;
+        if (previewWidget != null) previewWidget.mouseReleased(event);
         ui.release();
         return true;
     }
