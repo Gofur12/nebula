@@ -68,9 +68,27 @@ public final class SettingsPage {
     // ------------------------------------------------------------------ theme
 
     private static int themeSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
-        int cy = ui.section("Theme", x, y, w);
+        int cy = ui.section("Appearance", x, y, w);
+        int modeW = (w - 6) / 2;
+        boolean light = ThemeManager.LIGHT_ID.equals(c.theme);
+        if (ui.button("appearance:dark", x, cy, modeW, 22, "Dark", !light)) {
+            c.theme = ThemeManager.DARK_ID;
+            ThemeManager.discardDraft();
+            NebulaConfig.save();
+        }
+        if (ui.button("appearance:light", x + modeW + 6, cy, modeW, 22, "Light", light)) {
+            c.theme = ThemeManager.LIGHT_ID;
+            ThemeManager.discardDraft();
+            NebulaConfig.save();
+        }
+        cy += 28;
+        int themeHeader = ui.section("Color Theme", x, cy, w);
         List<Theme> all = new ArrayList<>(ThemeManager.BUILT_IN);
         all.add(ThemeManager.custom());
+        cy = themeHeader;
+        List<Theme> selectable = new ArrayList<>(all);
+        selectable.removeIf(t -> ThemeManager.LIGHT_ID.equals(t.id()));
+        all = selectable;
         int cw = (w - 6) / 2;
         for (int i = 0; i < all.size(); i++) {
             Theme t = all.get(i);
