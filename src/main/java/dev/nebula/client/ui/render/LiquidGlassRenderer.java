@@ -42,7 +42,6 @@ public final class LiquidGlassRenderer {
                 Draw.argb(accent, 0.006f * strength),
                 Draw.argb(accent, 0.035f * strength * (0.65f + pulse * 0.35f)));
 
-        NebulaConfig cfg = NebulaConfig.get();
         float distortion = cfg.glassDistortion / 100.0f;
         float chromatic = cfg.glassChromatic / 100.0f;
 
