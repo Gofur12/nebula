@@ -1,13 +1,56 @@
-name: Extract Nebula Sky Module
+# Simpan sebagai: .github/workflows/extract-zip.yml
+#
+# Cara pakai (cukup dari HP / browser):
+#  1. Upload file ZIP ke repo (root repo, atau folder `incoming/`).
+#  2. Buka tab Actions -> "Ekstrak ZIP" -> Run workflow -> isi path ZIP-nya.
+#  3. Isi ZIP diekstrak ke repo lalu di-commit otomatis.
+#
+# Mode otomatis: ZIP apa pun yang di-push ke folder `incoming/` langsung diekstrak
+# ke root repo (folder paling luar di dalam ZIP dibuang, ZIP-nya dihapus setelah selesai).
+
+name: Ekstrak ZIP
 
 on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Path file ZIP di repo (contoh: nebula-skin-preview-src.zip)"
+        required: true
+        default: "nebula-skin-preview-src.zip"
+        type: string
+      target_dir:
+        description: "Folder tujuan (. = root repo)"
+        required: false
+        default: "."
+        type: string
+      strip_top_folder:
+        description: "Buang folder paling luar di dalam ZIP (kalau isinya cuma satu folder)"
+        type: boolean
+        default: true
+      exclude_patterns:
+        description: "File/folder yang dilewati, pisah spasi (kosongkan = timpa semuanya)"
+        required: false
+        default: "/README.md /.github/workflows/"
+        type: string
+      delete_zip:
+        description: "Hapus file ZIP dari repo setelah diekstrak"
+        type: boolean
+        default: true
+      commit_message:
+        description: "Pesan commit"
+        required: false
+        default: "chore: ekstrak ZIP otomatis"
+        type: string
   push:
     paths:
-      - 'nebula-custom-sky-module.zip'
-  workflow_dispatch:
+      - "incoming/*.zip"
 
 permissions:
   contents: write
+
+concurrency:
+  group: extract-zip-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   extract:
@@ -16,33 +59,99 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Cek file zip
-        id: check
+      - name: Ekstrak ZIP dan commit
+        env:
+          EVENT: ${{ github.event_name }}
+          ZIP_INPUT: ${{ inputs.zip_path }}
+          TARGET_DIR: ${{ inputs.target_dir || '.' }}
+          STRIP: ${{ github.event_name == 'push' && 'true' || inputs.strip_top_folder }}
+          DELETE_ZIP: ${{ github.event_name == 'push' && 'true' || inputs.delete_zip }}
+          EXCLUDES: ${{ github.event_name == 'push' && '/README.md /.github/workflows/' || inputs.exclude_patterns }}
+          COMMIT_MSG: ${{ inputs.commit_message || 'chore: ekstrak ZIP otomatis' }}
         run: |
-          if [ -f nebula-custom-sky-module.zip ]; then
-            echo "found=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+
+          # --- daftar ZIP yang diproses ---
+          if [ "$EVENT" = "push" ]; then
+            mapfile -t ZIPS < <(find incoming -maxdepth 1 -type f -name '*.zip' | sort)
           else
-            echo "found=false" >> "$GITHUB_OUTPUT"
-            echo "Zip tidak ditemukan, skip."
+            ZIPS=("$ZIP_INPUT")
           fi
 
-      - name: Ekstrak zip ke root repo
-        if: steps.check.outputs.found == 'true'
-        run: |
-          # Timpa file lama kalau sudah ada (src/... dan README.md)
-          unzip -o nebula-custom-sky-module.zip -d .
-          # Hapus zip setelah diekstrak (hapus baris ini kalau mau zip tetap disimpan)
-          rm nebula-custom-sky-module.zip
+          if [ "${#ZIPS[@]}" -eq 0 ]; then
+            echo "Tidak ada ZIP untuk diproses."
+            exit 0
+          fi
 
-      - name: Commit & push hasil ekstrak
-        if: steps.check.outputs.found == 'true'
-        run: |
+          # --- validasi path (cegah keluar dari repo) ---
+          bad_path() { case "$1" in /*|*..*) return 0 ;; *) return 1 ;; esac; }
+          if bad_path "$TARGET_DIR"; then
+            echo "::error::Folder tujuan tidak valid: $TARGET_DIR"
+            exit 1
+          fi
+
+          # --- pola yang dilewati ---
+          read -ra PATS <<< "${EXCLUDES:-}"
+          EXCL=()
+          for p in "${PATS[@]}"; do EXCL+=(--exclude="$p"); done
+
+          mkdir -p "$TARGET_DIR"
+          SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/null}"
+          echo "### Hasil ekstrak ZIP" >> "$SUMMARY"
+
+          for ZIP in "${ZIPS[@]}"; do
+            if bad_path "$ZIP" || [[ "$ZIP" != *.zip ]]; then
+              echo "::error::Path ZIP tidak valid: $ZIP"
+              exit 1
+            fi
+            if [ ! -f "$ZIP" ]; then
+              echo "::error::File tidak ditemukan: $ZIP"
+              exit 1
+            fi
+
+            TMP="$(mktemp -d)"
+            unzip -q -o "$ZIP" -d "$TMP"
+            rm -rf "$TMP/__MACOSX"
+            find "$TMP" -name '.DS_Store' -delete
+
+            # buang folder paling luar kalau isinya cuma satu folder
+            SRC="$TMP"
+            if [ "$STRIP" = "true" ]; then
+              mapfile -t TOP < <(find "$TMP" -mindepth 1 -maxdepth 1)
+              if [ "${#TOP[@]}" -eq 1 ] && [ -d "${TOP[0]}" ]; then
+                SRC="${TOP[0]}"
+              fi
+            fi
+
+            if [ -d "$SRC/.github/workflows" ]; then
+              echo "::warning::$ZIP berisi .github/workflows. GITHUB_TOKEN tidak boleh mengubah file workflow, jadi folder itu dilewati kalau ada di daftar exclude."
+            fi
+
+            echo "Ekstrak $ZIP -> $TARGET_DIR"
+            rsync -a --no-links "${EXCL[@]}" "$SRC"/ "$TARGET_DIR"/
+
+            {
+              echo ""
+              echo "**$ZIP** -> \`$TARGET_DIR\`"
+              echo '```'
+              (cd "$SRC" && find . -type f | sed 's|^\./||' | sort | head -100)
+              echo '```'
+            } >> "$SUMMARY"
+
+            rm -rf "$TMP"
+
+            if [ "$DELETE_ZIP" = "true" ]; then
+              git rm -q -f -- "$ZIP"
+            fi
+          done
+
+          # --- commit & push ---
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "Tidak ada perubahan."
-          else
-            git commit -m "chore: ekstrak nebula-custom-sky-module.zip"
-            git push
+            echo "Tidak ada perubahan untuk di-commit."
+            exit 0
           fi
+          git commit -q -m "$COMMIT_MSG"
+          git push || { git pull --rebase && git push; }
