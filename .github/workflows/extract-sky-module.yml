@@ -31,9 +31,6 @@ on:
         required: false
         default: "chore: ekstrak ZIP otomatis"
         type: string
-  push:
-    paths:
-      - "incoming/*.zip"
 
 permissions:
   contents: write
