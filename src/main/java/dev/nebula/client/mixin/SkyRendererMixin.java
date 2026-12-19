@@ -4,6 +4,7 @@ import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.visual.NebulaSky;
 import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.sky.CelestialReplacements;
+import dev.nebula.client.runtime.PremiumLicense;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.level.MoonPhase;
 import net.minecraft.client.Minecraft;
@@ -19,6 +20,10 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceSun(float alpha, PoseStack poseStack, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
+        if (CustomSkyRenderer.isPlainSecretSkyActive(Minecraft.getInstance())) {
+            ci.cancel();
+            return;
+        }
         if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
                 || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderBlackHole(poseStack, alpha);
@@ -29,6 +34,10 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
     private void nebula$replaceMoon(MoonPhase moonPhase, float alpha, PoseStack poseStack, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
+        if (CustomSkyRenderer.isPlainSecretSkyActive(Minecraft.getInstance())) {
+            ci.cancel();
+            return;
+        }
         if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
                 || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderAndromeda(poseStack, alpha);
