@@ -1,13 +1,3 @@
-# Simpan sebagai: .github/workflows/extract-zip.yml
-#
-# Cara pakai (cukup dari HP / browser):
-#  1. Upload file ZIP ke repo (root repo, atau folder `incoming/`).
-#  2. Buka tab Actions -> "Ekstrak ZIP" -> Run workflow -> isi path ZIP-nya.
-#  3. Isi ZIP diekstrak ke repo lalu di-commit otomatis.
-#
-# Mode otomatis: ZIP apa pun yang di-push ke folder `incoming/` langsung diekstrak
-# ke root repo (folder paling luar di dalam ZIP dibuang, ZIP-nya dihapus setelah selesai).
-
 name: Ekstrak ZIP
 
 on:
