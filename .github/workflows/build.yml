@@ -81,6 +81,15 @@ jobs:
             printf '%s\\n' "${artifact_ids[@]}" |
               xargs -r -P 20 -I '{}' sh -c 'gh api --silent --method DELETE "/repos/$1/actions/artifacts/$2" || echo "Artifact $2 already unavailable; continuing."' _ "$repo" '{}'
           fi
+      - name: Prepare release JARs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          find build/libs -maxdepth 1 -type f -name '*.jar' \
+            ! -name '*-dev.jar' ! -name '*-sources.jar' \
+            -exec cp '{}' release-files/ \;
+          test -n "$(find release-files -maxdepth 1 -type f -name '*.jar' -print -quit)"
       - name: Publish Nebula Client release
         uses: softprops/action-gh-release@v2
         with:
@@ -88,8 +97,5 @@ jobs:
           name: Nebula Client Build ${{ github.run_number }}
           target_commitish: ${{ github.sha }}
           prerelease: true
-          files: |
-            build/libs/*.jar
-            !build/libs/*-dev.jar
-            !build/libs/*-sources.jar
+          files: release-files/*.jar
           fail_on_unmatched_files: true
