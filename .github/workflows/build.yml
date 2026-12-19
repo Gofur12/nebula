@@ -104,7 +104,10 @@ jobs:
             try {
               await github.rest.git.deleteRef({ owner, repo, ref: `tags/${tag}` });
             } catch (error) {
-              if (error.status !== 404) throw error;
+              // GitHub returns 422 (not 404) when the ref does not exist.
+              const missingRef = error.status === 404
+                || (error.status === 422 && /Reference does not exist/i.test(error.message || ''));
+              if (!missingRef) throw error;
             }
 
             await github.rest.git.createRef({
