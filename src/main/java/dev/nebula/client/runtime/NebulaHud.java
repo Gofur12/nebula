@@ -74,8 +74,16 @@ public final class NebulaHud {
             int pad = Math.max(5, 7 * scale / 100);
             int width = 0;
             for (String row : rows) width = Math.max(width, mc.font.width(row));
-            width = Math.min(g.guiWidth() - 12, width + pad * 2);
-            int height = rowH * rows.size() + pad * 2 + 13;
+            width = Math.max(1, Math.min(Math.max(1, g.guiWidth() - 12), width + pad * 2));
+            // On short/portrait displays, keep the entire HUD card on-screen vertically too.
+            int availableHeight = Math.max(28, g.guiHeight() - 12);
+            int maxRows = Math.max(0, (availableHeight - pad * 2 - 13) / rowH);
+            List<String> visibleRows = rows;
+            if (rows.size() > maxRows) {
+                visibleRows = new ArrayList<>(rows.subList(0, Math.max(0, maxRows - 1)));
+                if (maxRows > 0) visibleRows.add("… +" + (rows.size() - visibleRows.size()) + " more");
+            }
+            int height = Math.min(availableHeight, rowH * visibleRows.size() + pad * 2 + 13);
             boolean snap = cfg.moduleStates.getOrDefault("hud_snap_center", false);
             int x = snap ? Math.max(0, (g.guiWidth() - width) / 2)
                     : Math.max(0, Math.min(g.guiWidth() - width, cfg.hudX));
@@ -105,7 +113,7 @@ public final class NebulaHud {
             String header = fitText(mc, "NEBULA  /  LIVE STATUS", textMaxWidth);
             g.drawString(mc.font, header, x + pad, y + 5, accentColor, true);
             int ty = y + 18;
-            for (String row : rows) {
+            for (String row : visibleRows) {
                 // Keep every dynamic HUD value inside the panel, even with long names/biomes/items.
                 g.drawString(mc.font, fitText(mc, row, textMaxWidth), x + pad, ty, textColor, true);
                 ty += rowH;
