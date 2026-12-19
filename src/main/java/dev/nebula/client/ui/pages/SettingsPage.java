@@ -93,7 +93,8 @@ public final class SettingsPage {
             int e = ui.squish("th:" + t.id());
             ui.card(cx - e, ry - e, cw + 2 * e, 28 + 2 * e, 8, sel);
             Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, 8, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
-            ui.text(ui.fit(t.name(), cw - 34), cx + 28, ry + 10, Ui.TEXT);
+            ui.text(ui.fit(t.name(), cw - 52), cx + 28, ry + 10, Ui.TEXT);
+            if (sel) Draw.round(ui.g, cx + cw - 14, ry + 10, 7, 7, 4, ui.theme.accent());
             if (ui.tap("th:" + t.id(), cx, ry, cw, 28)) {
                 c.theme = t.id();
                 if (!ThemeManager.CUSTOM_ID.equals(t.id())) ThemeManager.discardDraft();
@@ -227,7 +228,16 @@ public final class SettingsPage {
         c.glossyEnabled = ui.toggle("set:glossy", x + w - 30, cy, c.glossyEnabled);
         cy += 20;
         ui.text("Shared settings · no separate HUD glass profile", x + 2, cy, Draw.argb(0xA99BC7, 0.6f));
-        return cy + ui.th() + 2;
+        cy += ui.th() + 5;
+        // Lightweight in-page preview uses the same native primitives as the UI;
+        // it does not allocate a framebuffer or add a blur pass.
+        ui.card(x, cy, w, 38, 9, true);
+        Draw.roundGradient(ui.g, x + 8, cy + 8, Math.min(76, w - 16), 21, 8,
+                ui.theme.accent(), ui.theme.accent2());
+        ui.text("GLASS PREVIEW", x + Math.min(92, w - 90), cy + 13, Ui.TEXT);
+        ui.textRight(c.liquidGlass ? "ON" : "OFF", x + w - 9, cy + 13,
+                c.liquidGlass ? Ui.OK : Ui.DIM);
+        return cy + 45;
     }
 
     // ------------------------------------------------------------------ interface
@@ -252,7 +262,11 @@ public final class SettingsPage {
             int e = ui.squish("q:" + i);
             ui.card(bx - e, cy - e, qw + 2 * e, 20 + 2 * e, 8, c.quality == i);
             ui.textCentered(qn[i], bx + qw / 2, cy + 6, c.quality == i ? Ui.TEXT : Ui.DIM);
-            if (ui.tap("q:" + i, bx, cy, qw, 20)) c.quality = i;
+            if (c.quality == i) Draw.round(ui.g, bx + qw - 10, cy + 7, 5, 5, 3, ui.theme.accent());
+            if (ui.tap("q:" + i, bx, cy, qw, 20)) {
+                c.quality = i;
+                if (c.autoSave) NebulaConfig.save();
+            }
         }
         cy += 24;
         cy = ui.paragraph("Low = best FPS: no glow, stars or soft light. Use it on slow phones.", x + 2, cy, w - 4, Draw.argb(0xA99BC7, 0.6f));

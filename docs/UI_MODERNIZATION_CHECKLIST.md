@@ -53,8 +53,11 @@ Design baseline from the three supplied references:
 - [ ] Prevent duplicate pages and duplicate module entries.
 
 ## Phase 6 — Settings and dialogs
+- [x] Add active-state markers to theme and quality selectors.
+- [x] Add a lightweight Liquid Glass preview using existing native UI primitives.
 - [ ] Apply the shared visual system to every settings section.
-- [ ] Modernize sliders, toggles, selectors, color controls, and keybind controls.
+- [ ] Finish consistent slider, toggle, color-control, and keybind styling.
+- [x] Persist the Effects Quality selection immediately when Auto Save is enabled.
 - [ ] Modernize confirmation dialogs, toasts, tooltips, and popups.
 - [ ] Keep long settings pages scrollable and clipped correctly.
 
