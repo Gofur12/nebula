@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   build:
@@ -60,6 +61,17 @@ jobs:
           test -s .mc/minecraft-intermediary.jar
       - name: Build Nebula Client
         run: ./gradlew --no-daemon clean build --stacktrace
+      - name: Prune old build artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          mapfile -t artifact_ids < <(gh api --paginate "/repos/$repo/actions/artifacts?per_page=100" --jq '.artifacts[] | [.created_at, (.id|tostring)] | @tsv' | sort -r | awk 'NR > 5 {print $2}')
+          for artifact_id in "${artifact_ids[@]}"; do
+            gh api --method DELETE "/repos/$repo/actions/artifacts/$artifact_id"
+          done
       - name: Upload remapped mod JAR
         uses: actions/upload-artifact@v4
         with:
