@@ -414,7 +414,7 @@ public final class Ui {
                 Draw.glassRound(g, x, y, w, h, r, Draw.argb(panelTop, opacity));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(panelTop, opacity),
+                        Draw.argb(panelTop, opacity * glassOpacity),
                         Draw.argb(panelBottom, Math.min(0.94f, opacity + (light ? 0.08f : 0.16f)) * glassOpacity));
             }
             // Frosted inner veil: progressively smaller translucent layers.
@@ -435,7 +435,7 @@ public final class Ui {
             if (Draw.quality > 0) {
                 Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.62f + 0.10f * gs : 0.34f + 0.18f * gs));
             } else {
-                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+                Draw.outline(g, x, y, w, h, r, glassColor(0xFFFFFF, 0.34f + 0.18f * gs));
             }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), glassColor(theme.accent(), 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
@@ -460,13 +460,14 @@ public final class Ui {
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         r = Math.max(r, Math.min(16, Math.min(w, h) / 4));
         if (glass) {
+            float glassOpacity = 1f - cfg.transparency / 100f;
             int tint = highlight ? theme.accent() : 0xFFFFFF;
             if (Draw.quality > 0) {
                 Draw.glassRound(g, x, y, w, h, r,
                         Draw.argb(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)),
+                        glassColor(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)),
                         glassColor(theme.bgBottom(), highlight ? 0.30f : (light ? 0.40f : 0.25f)));
             }
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, Math.min(24, h / 2)),
@@ -476,7 +477,7 @@ public final class Ui {
             if (Draw.quality > 0) {
                 Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.58f : 0.24f + 0.10f * gs));
             } else {
-                Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
+                Draw.outline(g, x, y, w, h, r, glassColor(0xFFFFFF, 0.24f + 0.10f * gs));
             }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1),
                     highlight ? glassColor(theme.accent(), 0.58f) : glassColor(theme.accent2(), 0.18f));
