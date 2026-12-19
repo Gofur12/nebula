@@ -43,8 +43,8 @@ public abstract class Layout {
         int w = Math.min(width() - 24, ui.tw(st.toast) + 24);
         int x = (width() - w) / 2;
         int y = height() - 30;
-        Draw.round(ui.g, x, y, w, 20, 10, 0xE0150E26);
-        Draw.outline(ui.g, x, y, w, 20, 10, st.toastError ? 0xFFFF6B8B : ui.accent());
+        Draw.round(ui.g, x, y, w, 20, ui.shapeRadius(10), 0xE0150E26);
+        Draw.outline(ui.g, x, y, w, 20, ui.shapeRadius(10), st.toastError ? 0xFFFF6B8B : ui.accent());
         ui.textCentered(ui.fit(st.toast, w - 16), x + w / 2, y + 6, st.toastError ? Ui.ERROR : Ui.TEXT);
     }
 }
