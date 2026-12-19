@@ -30,7 +30,7 @@ Design baseline from the three supplied references:
 ## Phase 3 — Floating Glass Panel
 - [x] Refine main panel translucency, frost, reflections, and edge highlights for both appearance modes.
 - [x] Improve shared card, toggle, slider, and input surface contrast for light and dark appearances.
-- [ ] Finish consistent pressed, disabled, and selected states across all widget types.
+- [ ] Finish consistent pressed, disabled, and selected states across all widget types.\n- [x] Give the existing toast surface a consistent glass treatment and severity indicator.
 - [ ] Standardize radius, padding, spacing, hover, pressed, selected, and disabled states.
 - [ ] Ensure the game / wallpaper remains visible behind the panel.
 - [x] Keep panel/card base surfaces readable at Low quality without depending on glass overlays.
@@ -58,7 +58,7 @@ Design baseline from the three supplied references:
 - [ ] Apply the shared visual system to every settings section.
 - [ ] Finish consistent slider, toggle, color-control, and keybind styling.
 - [x] Persist the Effects Quality selection immediately when Auto Save is enabled.
-- [ ] Modernize confirmation dialogs, toasts, tooltips, and popups.
+- [x] Polish existing two-step destructive confirmations through their armed/primary button state (confirmation logic and timeout preserved).\n- [x] Restyle existing toast notifications as compact adaptive Dark / Light glass capsules with a severity rail and eased entrance/exit.\n- [ ] Add contextual tooltips and a dedicated modal dialog surface where interaction flows need them.\n- [ ] Verify toast placement and clipping in portrait and landscape.
 - [ ] Keep long settings pages scrollable and clipped correctly.
 
 ## Phase 7 — HUD and in-game overlays

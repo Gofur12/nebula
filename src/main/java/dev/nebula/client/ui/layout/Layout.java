@@ -38,13 +38,32 @@ public abstract class Layout {
     }
 
     protected void drawToast(Ui ui, UiState st) {
-        if (ui.now > st.toastUntil || st.toast.isEmpty()) return;
-        // st.toastUntil uses wall-clock millis, ui.now too (both System.currentTimeMillis based)
-        int w = Math.min(width() - 24, ui.tw(st.toast) + 24);
+        boolean visible = ui.now <= st.toastUntil && !st.toast.isEmpty();
+        float reveal = ui.anim("toast:reveal", visible ? 1f : 0f, 16f);
+        if (reveal <= 0.015f) return;
+
+        // Keep the toast inside narrow portrait layouts and animate it without allocating objects.
+        int maxW = Math.max(1, width() - 24);
+        int w = Math.min(maxW, ui.tw(st.toast) + 34);
         int x = (width() - w) / 2;
-        int y = height() - 30;
-        Draw.round(ui.g, x, y, w, 20, 10, 0xE0150E26);
-        Draw.outline(ui.g, x, y, w, 20, 10, st.toastError ? 0xFFFF6B8B : ui.accent());
-        ui.textCentered(ui.fit(st.toast, w - 16), x + w / 2, y + 6, st.toastError ? Ui.ERROR : Ui.TEXT);
+        int y = height() - 28 + Math.round((1f - reveal) * 9f);
+        boolean light = "light".equals(ui.cfg.appearance);
+        int accent = st.toastError ? Ui.ERROR : ui.accent();
+        int radius = 11;
+
+        if (ui.glass && Draw.quality > 0) {
+            Draw.glassRound(ui.g, x, y, w, 22, radius,
+                    Draw.argb(light ? 0xF7F3FC : 0x171222, 0.94f * reveal));
+            Draw.glassOutline(ui.g, x, y, w, 22, radius,
+                    Draw.argb(0xFFFFFF, (light ? 0.72f : 0.32f) * reveal));
+        } else {
+            Draw.roundGradient(ui.g, x, y, w, 22, radius,
+                    Draw.argb(light ? 0xF7F3FC : 0x21172F, 0.96f * reveal),
+                    Draw.argb(light ? 0xE8E1F1 : 0x100B1B, 0.98f * reveal));
+            Draw.outline(ui.g, x, y, w, 22, radius, Draw.argb(accent, reveal));
+        }
+        Draw.round(ui.g, x + 5, y + 5, 3, 12, 2, Draw.argb(accent, reveal));
+        ui.textCentered(ui.fit(st.toast, w - 22), x + w / 2 + 3, y + 7,
+                Draw.argb(light ? 0xFF282033 : 0xFFF4EEFF, reveal));
     }
 }
