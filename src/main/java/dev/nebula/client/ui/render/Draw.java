@@ -1,5 +1,6 @@
 package dev.nebula.client.ui.render;
 
+import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -103,9 +104,20 @@ public final class Draw {
     /** Rounded glass surface rendered with native fills; no external texture dependency. */
     public static void glassRound(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
+        NebulaConfig cfg = NebulaConfig.get();
         int base = col(tint);
+        float opacity = 1.0f - cfg.transparency / 100.0f;
+        int translucentBase = (Math.round(((base >>> 24) & 255) * opacity) << 24) | (base & 0xFFFFFF);
         roundGradient(g, x, y, w, h, radius,
-                lerp(base, 0xFFFFFFFF, 0.13f), lerp(base, 0xFF080510, 0.20f));
+                lerp(translucentBase, 0xFFFFFFFF, 0.13f), lerp(translucentBase, 0xFF080510, 0.20f));
+        // Frost control softens the surface with a restrained milky veil. True backdrop
+        // Gaussian blur/refraction needs a framebuffer shader pass and is kept as a separate task.
+        float frost = cfg.blur / 100.0f;
+        if (frost > 0.001f && quality > 0) {
+            int frostAlpha = Math.round((quality == 1 ? 0.035f : 0.055f) * frost * 255f);
+            roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2), Math.max(0, radius - 1),
+                    argb(0xFFFFFF, frostAlpha / 255.0f), argb(0xDCCEFF, frostAlpha / 510.0f));
+        }
         float strength = Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
         LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
     }

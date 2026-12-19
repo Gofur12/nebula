@@ -18,7 +18,10 @@ public final class LiquidGlassRenderer {
                                int quality, int accent, float strength) {
         if (w < 12 || h < 10 || strength <= 0.001f || quality <= 0) return;
 
-        long now = System.currentTimeMillis();
+        NebulaConfig cfg = NebulaConfig.get();
+        // Monotonic clock avoids wall-clock jumps; animation speed remains user-adjustable.
+        double speed = Math.max(0.25, Math.min(2.0, cfg.animSpeed / 100.0));
+        long now = (long) ((System.nanoTime() / 1_000_000.0) * speed);
         float phase = (now % 5200L) / 5200.0f;
         float pulse = 0.5f + 0.5f * (float) Math.sin(now / 1450.0);
         int sweepWidth = Math.max(12, Math.min(w / (quality == 1 ? 5 : 4), 72));
