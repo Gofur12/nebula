@@ -65,13 +65,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
+        timeout-minutes: 8
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
-          mapfile -t artifact_ids < <(gh api --paginate "/repos/$repo/actions/artifacts?per_page=100" --jq '.artifacts[] | [.created_at, (.id|tostring)] | @tsv' | sort -r | awk 'NR > 5 {print $2}')
-          for artifact_id in "${artifact_ids[@]}"; do
-            gh api --method DELETE "/repos/$repo/actions/artifacts/$artifact_id"
-          done
+          # Keep the five newest artifacts; delete the rest concurrently.
+          mapfile -t artifact_ids < <(
+            gh api --paginate "/repos/$repo/actions/artifacts?per_page=100" \
+              --jq '.artifacts[] | [.created_at, (.id|tostring)] | @tsv' |
+              sort -r |
+              awk 'NR > 5 {print $2}'
+          )
+          printf 'Removing %s stale artifacts (keeping newest 5)\n' "${#artifact_ids[@]}"
+          if (("${#artifact_ids[@]}" > 0)); then
+            printf '%s\n' "${artifact_ids[@]}" |
+              xargs -r -P 20 -I '{}' gh api --silent --method DELETE "/repos/$repo/actions/artifacts/{}"
+          fi
       - name: Upload remapped mod JAR
         uses: actions/upload-artifact@v4
         with:
