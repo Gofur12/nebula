@@ -262,9 +262,9 @@ public final class PortraitLayout extends Layout {
         // header
         if (ui.cfg.liquidGlass) {
             Draw.glassRound(ui.g, 12, 10, 28, 28, ui.shapeRadius(9), Draw.argb(ui.accent(), 0.86f));
-            Draw.glassOutline(ui.g, 12, 10, 28, 28, 9, Draw.argb(0xFFFFFF, 0.40f));
+            Draw.glassOutline(ui.g, 12, 10, 28, 28, ui.shapeRadius(9), Draw.argb(0xFFFFFF, 0.40f));
         } else {
-            Draw.roundGradient(ui.g, 12, 10, 28, 28, 9, ui.accent(), 0xFF000000 | ui.theme.accent2());
+            Draw.roundGradient(ui.g, 12, 10, 28, 28, ui.shapeRadius(9), ui.accent(), 0xFF000000 | ui.theme.accent2());
         }
         ui.icon(p.icon, 26, 24, 7, 0xFFFFFFFF);
         ui.text(p.title, 48, 12, Ui.TEXT);
@@ -328,10 +328,10 @@ public final class PortraitLayout extends Layout {
                 if (ui.cfg.liquidGlass) {
                     Draw.glassRound(ui.g, tx + 2, y + 2, tw - 4, h - 4, ui.shapeRadius(7),
                             Draw.argb(ui.accent(), 0.18f));
-                    Draw.glassOutline(ui.g, tx + 2, y + 2, tw - 4, h - 4, 7,
+                    Draw.glassOutline(ui.g, tx + 2, y + 2, tw - 4, h - 4, ui.shapeRadius(7),
                             Draw.argb(0xFFFFFF, 0.22f));
                 } else {
-                    Draw.roundGradient(ui.g, tx + 2, y + 2, tw - 4, h - 4, 7,
+                    Draw.roundGradient(ui.g, tx + 2, y + 2, tw - 4, h - 4, ui.shapeRadius(7),
                             Draw.argb(ui.accent(), 0.20f), Draw.argb(ui.theme.accent2(), 0.08f));
                 }
                 Draw.roundGradient(ui.g, tx + 7, y + h - 3, tw - 14, 1, 1,
