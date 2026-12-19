@@ -211,9 +211,16 @@ public final class NebulaHud {
         int width = Math.max(1, Math.min(Math.max(1, g.guiWidth() - 16), mc.font.width(label) + 16));
         int x = Math.max(0, (g.guiWidth() - width) / 2);
         int y = Math.max(4, Math.min(Math.max(4, g.guiHeight() - 22), g.guiHeight() / 2 + 42));
-        g.fill(x, y, x + width, y + 18, 0xD5101830);
-        g.fill(x, y, x + width, y + 2, accent);
-        g.drawString(mc.font, fitText(mc, label, Math.max(1, width - 12)), x + 6, y + 6, 0xFFF1F3FF, true);
+        Draw.quality = Math.max(0, Math.min(2, NebulaConfig.get().quality));
+        if (NebulaConfig.get().liquidGlass) {
+            Draw.glassRound(g, x, y, width, 18, 7, 0xC9101830);
+            Draw.glassOutline(g, x, y, width, 18, 7, 0xA69C7BFF);
+        } else {
+            Draw.roundGradient(g, x, y, width, 18, 7, 0xD5101830, 0xD5080510);
+            Draw.outline(g, x, y, width, 18, 7, 0xA66F55B8);
+        }
+        g.fill(x + 7, y + 5, x + 9, y + 13, accent);
+        g.drawString(mc.font, fitText(mc, label, Math.max(1, width - 20)), x + 14, y + 6, 0xFFF1F3FF, true);
     }
 
     private static String fitText(Minecraft mc, String value, int maxWidth) {

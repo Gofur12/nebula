@@ -116,7 +116,7 @@ public final class NebulaTitleScreen extends Screen {
 
         // Subtle glass frame gives the Bedrock-style player preview its own visual anchor.
         // Keep the model fully visible and leave breathing room around its silhouette.
-        ui.panel(12, 48, 154, 250, 16);
+        ui.panel(18, 58, 132, 224, 14);
 
         // Player preview remains on the left. Center the small logo above the client info.
         Logo.draw(ui.g, 310, 5, 20, true);
@@ -234,10 +234,10 @@ public final class NebulaTitleScreen extends Screen {
                 });
             }
 
-            int widgetWidth = Math.max(1, Math.round(138f * scale));
-            int widgetHeight = Math.max(1, Math.round(238f * scale));
-            int widgetX = Math.round(ox + 20f * scale);
-            int widgetY = Math.round(oy + 54f * scale);
+            int widgetWidth = Math.max(1, Math.round(116f * scale));
+            int widgetHeight = Math.max(1, Math.round(202f * scale));
+            int widgetX = Math.round(ox + 26f * scale);
+            int widgetY = Math.round(oy + 69f * scale);
             previewWidget.setRectangle(widgetWidth, widgetHeight, widgetX, widgetY);
             previewWidget.render(graphics, mouseX, mouseY, partialTick);
         } catch (Throwable previewFailure) {
