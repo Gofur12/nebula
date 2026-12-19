@@ -1,5 +1,6 @@
 package dev.nebula.client.ui.render;
 
+import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -38,7 +39,23 @@ public final class LiquidGlassRenderer {
                 Draw.argb(accent, 0.006f * strength),
                 Draw.argb(accent, 0.035f * strength * (0.65f + pulse * 0.35f)));
 
-        // Animated edge map. The low-amplitude wave catches light as the surface moves.
+        NebulaConfig cfg = NebulaConfig.get();
+        float distortion = cfg.glassDistortion / 100.0f;
+        float chromatic = cfg.glassChromatic / 100.0f;
+
+        // Chromatic edge dispersion: subtle violet/cyan fringes, no framebuffer copy.
+        if (chromatic > 0.001f) {
+            int fringe = Math.max(1, Math.min(3, Math.round(1 + chromatic * 2)));
+            int ca = Math.round((0.035f + 0.13f * chromatic) * strength * 255f);
+            Draw.line(g, x + radius, y + 1, x + w - radius, y + 1 + fringe, (ca << 24) | 0xB98CFF);
+            Draw.line(g, x + radius, y + h - 2, x + w - radius, y + h - 2 - fringe, (ca << 24) | 0x69DFFF);
+            if (quality >= 2) {
+                Draw.line(g, x + 1, y + radius, x + 1 + fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0xB98CFF);
+                Draw.line(g, x + w - 2, y + radius, x + w - 2 - fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0x69DFFF);
+            }
+        }
+
+        // Animated edge map. Distortion controls displacement amplitude.
         int segments = quality == 1 ? 6 : 12;
         int usable = Math.max(1, w - radius * 2);
         float wave = (float) (now / 310.0);
@@ -48,8 +65,8 @@ public final class LiquidGlassRenderer {
             int sx0 = x + radius + Math.round(usable * t0);
             int sx1 = x + radius + Math.round(usable * t1);
             float envelope = (float) Math.sin(Math.PI * t0) * (0.45f + pulse * 0.55f);
-            int dy = Math.round((float) Math.sin(wave + t0 * Math.PI * 3.0) * envelope);
-            int alpha = Math.round((0.075f + 0.075f * pulse) * strength * 255f);
+            int dy = Math.round((float) Math.sin(wave + t0 * Math.PI * 3.0) * envelope * distortion * 3.0f);
+            int alpha = Math.round((0.075f + 0.075f * pulse) * strength * (0.35f + distortion * 0.65f) * 255f);
             int color = (alpha << 24) | 0xFFFFFF;
             Draw.line(g, sx0, y + 1 + dy, sx1, y + 1 + dy, color);
         }

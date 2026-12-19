@@ -565,19 +565,20 @@ public final class Ui {
         }
         float t = (value - min) / (float) Math.max(1, max - min);
         int ty = y + h / 2 - 3;
+        int trackRadius = cfg.roundedSliders ? 3 : 1;
         if (glass && Draw.quality > 0) {
-            Draw.glassRound(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
-            Draw.glassOutline(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.20f));
+            Draw.glassRound(g, x, ty, w, 6, trackRadius, Draw.argb(theme.bgBottom(), 0.90f));
+            Draw.glassOutline(g, x, ty, w, 6, trackRadius, Draw.argb(0xFFFFFF, 0.20f));
         } else {
-            Draw.round(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
-            Draw.round(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.08f));
+            Draw.round(g, x, ty, w, 6, trackRadius, Draw.argb(theme.bgBottom(), 0.90f));
+            Draw.round(g, x, ty, w, 6, trackRadius, Draw.argb(0xFFFFFF, 0.08f));
         }
         int fw = Math.max(3, (int) (w * t));
         if (glass && Draw.quality > 0) {
-            Draw.glassRound(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f));
-            Draw.glassOutline(g, x, ty, fw, 6, 3, Draw.argb(0xFFFFFF, 0.28f));
+            Draw.glassRound(g, x, ty, fw, 6, trackRadius, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f));
+            Draw.glassOutline(g, x, ty, fw, 6, trackRadius, Draw.argb(0xFFFFFF, 0.28f));
         } else {
-            Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
+            Draw.roundGradient(g, x, ty, fw, 6, trackRadius, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
         }
         int kx = x + (int) (w * t);
         float kn = spring(id + ":k", hover(x - 4, y - 3, w + 8, h + 6) || act ? 6.4f : 5f, 380f, 14f);

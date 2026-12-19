@@ -239,6 +239,11 @@ public final class SettingsPage {
         cy = sliderRow(ui, "set:blur", "Frost / Blur", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
         cy = sliderRow(ui, "set:transp", "Transparency", x, cy, w, c.transparency, 0, 100, "%", v -> c.transparency = v);
         cy = sliderRow(ui, "set:gstr", "Glass Strength", x, cy, w, c.glassStrength, 0, 100, "%", v -> c.glassStrength = v);
+        cy = sliderRow(ui, "set:chromatic", "Chromatic Aberration", x, cy, w, c.glassChromatic, 0, 100, "%", v -> c.glassChromatic = v);
+        cy = sliderRow(ui, "set:distortion", "Edge Distortion", x, cy, w, c.glassDistortion, 0, 100, "%", v -> c.glassDistortion = v);
+        ui.text("Rounded Slider Track", x + 4, cy + 2, Ui.TEXT);
+        c.roundedSliders = ui.toggle("set:roundedsliders", x + w - 30, cy, c.roundedSliders);
+        cy += 20;
         cy = sliderRow(ui, "set:glow", "Glow Intensity", x, cy, w, c.glow, 0, 100, "%", v -> c.glow = v);
         ui.text("Glossy highlight", x + 4, cy + 2, Ui.TEXT);
         c.glossyEnabled = ui.toggle("set:glossy", x + w - 30, cy, c.glossyEnabled);
