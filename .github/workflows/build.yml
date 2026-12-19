@@ -69,16 +69,16 @@ jobs:
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
-          # Keep the five newest artifacts; delete the rest concurrently.
+          # Keep only the newest artifact; delete older artifacts concurrently.
           mapfile -t artifact_ids < <(
             gh api --paginate "/repos/$repo/actions/artifacts?per_page=100" \
               --jq '.artifacts[] | [.created_at, (.id|tostring)] | @tsv' |
               sort -r |
-              awk 'NR > 5 {print $2}'
+              awk 'NR > 1 {print $2}'
           )
-          printf 'Removing %s stale artifacts (keeping newest 5)\n' "${#artifact_ids[@]}"
+          printf 'Removing %s stale artifacts (keeping newest 1)\\n' "${#artifact_ids[@]}"
           if (("${#artifact_ids[@]}" > 0)); then
-            printf '%s\n' "${artifact_ids[@]}" |
+            printf '%s\\n' "${artifact_ids[@]}" |
               xargs -r -P 20 -I '{}' sh -c 'gh api --silent --method DELETE "/repos/$1/actions/artifacts/$2" || echo "Artifact $2 already unavailable; continuing."' _ "$repo" '{}'
           fi
       - name: Upload remapped mod JAR
@@ -90,3 +90,4 @@ jobs:
             !build/libs/*-dev.jar
             !build/libs/*-sources.jar
           if-no-files-found: error
+          retention-days: 1
