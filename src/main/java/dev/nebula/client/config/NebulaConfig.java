@@ -47,6 +47,8 @@ public final class NebulaConfig {
     public int glassChromatic = 48;    // 0..100
     public int glassDistortion = 36;   // 0..100
     public boolean roundedSliders = true;
+    /** Shared component corner radius: 0 = square, 100 = fully rounded. */
+    public int uiRoundness = 62; // 0..100
 
     // ---- interface ----
     public int uiScale = 100;          // 60..140 (%)
@@ -245,6 +247,7 @@ public final class NebulaConfig {
         glassChromatic = d.glassChromatic;
         glassDistortion = d.glassDistortion;
         roundedSliders = d.roundedSliders;
+        uiRoundness = d.uiRoundness;
         uiScale = d.uiScale;
         animations = d.animations;
         quality = d.quality;
@@ -367,6 +370,7 @@ public final class NebulaConfig {
         glassChromatic = p.glassChromatic;
         glassDistortion = p.glassDistortion;
         roundedSliders = p.roundedSliders;
+        uiRoundness = p.uiRoundness;
         uiScale = p.uiScale;
         animations = p.animations;
         quality = p.quality;
@@ -513,6 +517,7 @@ public final class NebulaConfig {
         customSkySpeed = clamp(customSkySpeed, 0, 300);
         customSkyTime = clamp(customSkyTime, 0, 24000);
         customSkyGradientStrength = clamp(customSkyGradientStrength, 0, 100);
+        uiRoundness = clamp(uiRoundness, 0, 100);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
