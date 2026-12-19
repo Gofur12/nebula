@@ -175,7 +175,7 @@ public final class NebulaHud {
         if (!block && !container) return;
         String label = (container ? "CONTAINER  " : "BLOCK  ") + state.getBlock().getName().getString()
                 + "  ·  " + hit.getBlockPos().getX() + " " + hit.getBlockPos().getY() + " " + hit.getBlockPos().getZ();
-        drawCompactCard(g, mc, label, 0xFF79DFFF);
+        drawCompactCard(g, mc, label, NEBULA_PURPLE);
     }
 
     private static void drawCompactCard(GuiGraphics g, Minecraft mc, String label, int accent) {
