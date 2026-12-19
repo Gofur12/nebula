@@ -1,6 +1,7 @@
 package dev.nebula.client.runtime;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
@@ -85,9 +86,20 @@ public final class NebulaHud {
             int textColor = 0xFF000000 | cfg.hudTextColor;
             int accentColor = 0xFF000000 | cfg.hudAccentColor;
             if (cfg.hudBackground) {
-                g.fill(x, y, x + width, y + height, (alpha << 24) | 0x0A1024);
-                g.fill(x, y, x + width, y + 2, accentColor);
-                g.fill(x, y + 2, x + 2, y + height, NEBULA_PURPLE);
+                int glassTint = (alpha << 24) | 0x100B20;
+                Draw.quality = Math.max(0, Math.min(2, cfg.quality));
+                if (cfg.liquidGlass) {
+                    Draw.glassRound(g, x, y, width, height, 9, glassTint);
+                    Draw.glassOutline(g, x, y, width, height, 9, (Math.max(90, alpha) << 24) | 0x9C7BFF);
+                } else {
+                    Draw.roundGradient(g, x, y, width, height, 9,
+                            (alpha << 24) | 0x211638, (alpha << 24) | 0x080510);
+                    Draw.outline(g, x, y, width, height, 9, (Math.max(70, alpha) << 24) | 0x6F55B8);
+                }
+                Draw.roundGradient(g, x + 8, y + 2, Math.max(1, width - 16), 1, 1,
+                        (Math.max(0, alpha / 3) << 24) | 0xFFFFFF,
+                        (Math.max(0, alpha / 12) << 24) | 0x9C7BFF);
+                g.fill(x + 2, y + 9, x + 3, y + height - 9, NEBULA_PURPLE);
             }
             g.drawString(mc.font, "NEBULA  /  LIVE STATUS", x + pad, y + 5, accentColor, true);
             int ty = y + 18;
@@ -151,8 +163,14 @@ public final class NebulaHud {
         int height = pad * 2 + lines.size() * 10 + barExtra;
         int x = (g.guiWidth() - width) / 2;
         int y = Math.max(8, g.guiHeight() / 2 + 28);
-        g.fill(x, y, x + width, y + height, 0xC9101830);
-        g.fill(x, y, x + width, y + 2, 0xFF9C8BFF);
+        Draw.quality = Math.max(0, Math.min(2, NebulaConfig.get().quality));
+        if (NebulaConfig.get().liquidGlass) {
+            Draw.glassRound(g, x, y, width, height, 8, 0xC9101830);
+            Draw.glassOutline(g, x, y, width, height, 8, 0xB39C7BFF);
+        } else {
+            Draw.roundGradient(g, x, y, width, height, 8, 0xD9211638, 0xD5080510);
+            Draw.outline(g, x, y, width, height, 8, 0xB36F55B8);
+        }
         int ty = y + pad;
         for (String line : lines) {
             g.drawString(mc.font, mc.font.plainSubstrByWidth(line, width - pad * 2), x + pad, ty, 0xFFF1F3FF, true);
