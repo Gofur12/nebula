@@ -241,6 +241,8 @@ public final class SettingsPage {
         cy = sliderRow(ui, "set:gstr", "Glass Strength", x, cy, w, c.glassStrength, 0, 100, "%", v -> c.glassStrength = v);
         cy = sliderRow(ui, "set:chromatic", "Chromatic Aberration", x, cy, w, c.glassChromatic, 0, 100, "%", v -> c.glassChromatic = v);
         cy = sliderRow(ui, "set:distortion", "Edge Distortion", x, cy, w, c.glassDistortion, 0, 100, "%", v -> c.glassDistortion = v);
+        cy = sliderRow(ui, "set:roundness", "UI Roundness", x, cy, w, c.uiRoundness, 0, 100, "%", v -> c.uiRoundness = v);
+        cy = sliderRow(ui, "set:squareness", "UI Squareness", x, cy, w, 100 - c.uiRoundness, 0, 100, "%", v -> c.uiRoundness = 100 - v);
         ui.text("Rounded Slider Track", x + 4, cy + 2, Ui.TEXT);
         c.roundedSliders = ui.toggle("set:roundedsliders", x + w - 30, cy, c.roundedSliders);
         cy += 20;
