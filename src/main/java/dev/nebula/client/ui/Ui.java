@@ -447,7 +447,7 @@ public final class Ui {
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
                     glassColor(0xFFFFFF, 0.55f), glassColor(theme.accent2(), 0.10f));
             if (cfg.glossyEnabled && cfg.quality > 0 && h > 28) {
-                float phase = (float) ((Math.sin(now / 2400.0) + 1.0) * 0.5);
+                float phase = cfg.animations ? (float) ((Math.sin(now / 2400.0) + 1.0) * 0.5) : 0.5f;
                 int sheenW = Math.max(18, w / 4);
                 int sheenX = x + 4 + Math.round((w - sheenW - 8) * phase);
                 Draw.roundGradient(g, sheenX, y + 3, sheenW, 2, 2,

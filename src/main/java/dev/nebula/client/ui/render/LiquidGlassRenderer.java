@@ -21,9 +21,11 @@ public final class LiquidGlassRenderer {
         NebulaConfig cfg = NebulaConfig.get();
         // Monotonic clock avoids wall-clock jumps; animation speed remains user-adjustable.
         double speed = Math.max(0.25, Math.min(2.0, cfg.animSpeed / 100.0));
-        long now = (long) ((System.nanoTime() / 1_000_000.0) * speed);
+        // The animation switch freezes the glass at a calm midpoint instead of leaving
+        // decorative motion running after the user disables UI animations.
+        long now = cfg.animations ? (long) ((System.nanoTime() / 1_000_000.0) * speed) : 0L;
         float phase = (now % 5200L) / 5200.0f;
-        float pulse = 0.5f + 0.5f * (float) Math.sin(now / 1450.0);
+        float pulse = cfg.animations ? 0.5f + 0.5f * (float) Math.sin(now / 1450.0) : 0.5f;
         int sweepWidth = Math.max(12, Math.min(w / (quality == 1 ? 5 : 4), 72));
         int sweepX = x + radius + Math.round((w - radius * 2 - sweepWidth) * phase);
 
