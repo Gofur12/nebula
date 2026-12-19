@@ -388,6 +388,11 @@ public final class Ui {
 
     // ------------------------------------------------------------------ surfaces
 
+    /** Maps authored component radii to the global square-to-rounded shape preference. */
+    private int shapeRadius(int base) {
+        return Math.max(0, Math.round(base * (cfg.uiRoundness / 100f)));
+    }
+
     /** Alpha multiplier shared by decorative glass layers; the base glass fill is scaled in Draw. */
     private int glassTint(int color) {
         int alpha = (color >>> 24) & 255;
@@ -403,7 +408,7 @@ public final class Ui {
     public void panel(int x, int y, int w, int h, int r) {
         float gs = cfg.glassStrength / 100f;
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
-        r = Math.max(r, Math.min(22, Math.min(w, h) / 5));
+        r = shapeRadius(Math.max(r, Math.min(22, Math.min(w, h) / 5)));
         if (cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
         if (glass) {
@@ -464,7 +469,7 @@ public final class Ui {
     public void card(int x, int y, int w, int h, int r, boolean highlight) {
         float gs = cfg.glassStrength / 100f;
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
-        r = Math.max(r, Math.min(16, Math.min(w, h) / 4));
+        r = shapeRadius(Math.max(r, Math.min(16, Math.min(w, h) / 4)));
         if (glass) {
             float glassOpacity = 1f - cfg.transparency / 100f;
             int tint = highlight ? theme.accent() : 0xFFFFFF;
@@ -507,7 +512,7 @@ public final class Ui {
         if (hit) springSet(id + ":pr", -1f);
         int ex = Math.round(pr * 2f) + (hov ? 0 : 0);
         x -= ex; y -= ex; w += ex * 2; h += ex * 2;
-        int r = Math.min(14, h / 2);
+        int r = shapeRadius(Math.min(14, h / 2));
         if (glass) {
             if (primary) {
                 if (cfg.glowEnabled && cfg.glow > 0)
