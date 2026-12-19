@@ -389,7 +389,7 @@ public final class Ui {
     // ------------------------------------------------------------------ surfaces
 
     /** Maps authored component radii to the global square-to-rounded shape preference. */
-    private int shapeRadius(int base) {
+    public int shapeRadius(int base) {
         return Math.max(0, Math.round(base * (cfg.uiRoundness / 100f)));
     }
 
