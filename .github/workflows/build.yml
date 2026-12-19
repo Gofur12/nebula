@@ -79,7 +79,7 @@ jobs:
           printf 'Removing %s stale artifacts (keeping newest 5)\n' "${#artifact_ids[@]}"
           if (("${#artifact_ids[@]}" > 0)); then
             printf '%s\n' "${artifact_ids[@]}" |
-              xargs -r -P 20 -I '{}' gh api --silent --method DELETE "/repos/$repo/actions/artifacts/{}"
+              xargs -r -P 20 -I '{}' sh -c 'gh api --silent --method DELETE "/repos/$1/actions/artifacts/$2" || echo "Artifact $2 already unavailable; continuing."' _ "$repo" '{}'
           fi
       - name: Upload remapped mod JAR
         uses: actions/upload-artifact@v4
