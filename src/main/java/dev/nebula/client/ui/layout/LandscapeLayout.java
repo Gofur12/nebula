@@ -71,12 +71,12 @@ public final class LandscapeLayout extends Layout {
                     Draw.glassOutline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, ui.shapeRadius(9),
                             Draw.argb(0xFFFFFF, 0.30f));
                 } else {
-                    Draw.roundGradient(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                    Draw.roundGradient(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, ui.shapeRadius(9),
                             Draw.argb(ui.theme.accent(), 0.30f), Draw.argb(ui.theme.accent2(), 0.16f));
                 }
                 Draw.roundGradient(ui.g, x + 7, iy + 1, w - 14, Math.max(2, ih / 2), ui.shapeRadius(8),
                         Draw.argb(0xFFFFFF, 0.18f), Draw.argb(0xFFFFFF, 0f));
-                Draw.outline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, 9,
+                Draw.outline(ui.g, x + 6 - e, iy - e, w - 12 + 2 * e, ih + 2 * e, ui.shapeRadius(9),
                         Draw.argb(0xFFFFFF, 0.24f));
                 Draw.roundGradient(ui.g, x + 6, iy + 4, 2, ih - 8, 1,
                         Draw.argb(ui.theme.accent(), 0.95f), Draw.argb(ui.theme.accent2(), 0.65f));
@@ -84,12 +84,12 @@ public final class LandscapeLayout extends Layout {
                 if (ui.cfg.liquidGlass) {
                     Draw.glassRound(ui.g, x + 6, iy, w - 12, ih, ui.shapeRadius(9),
                             Draw.argb(ui.theme.accent2(), 0.075f * hv));
-                    Draw.glassOutline(ui.g, x + 6, iy, w - 12, ih, 9,
+                    Draw.glassOutline(ui.g, x + 6, iy, w - 12, ih, ui.shapeRadius(9),
                             Draw.argb(0xFFFFFF, 0.16f * hv));
                 } else {
-                    Draw.roundGradient(ui.g, x + 6, iy, w - 12, ih, 9,
+                    Draw.roundGradient(ui.g, x + 6, iy, w - 12, ih, ui.shapeRadius(9),
                             Draw.argb(0xFFFFFF, 0.11f * hv), Draw.argb(ui.theme.accent2(), 0.035f * hv));
-                    Draw.outline(ui.g, x + 6, iy, w - 12, ih, 9, Draw.argb(0xFFFFFF, 0.12f * hv));
+                    Draw.outline(ui.g, x + 6, iy, w - 12, ih, ui.shapeRadius(9), Draw.argb(0xFFFFFF, 0.12f * hv));
                 }
             }
             ui.icon(p.icon, x + 19, iy + ih / 2, 4, sel ? 0xFFFFFFFF : Ui.DIM);
@@ -106,9 +106,9 @@ public final class LandscapeLayout extends Layout {
         // header
         if (ui.cfg.liquidGlass) {
             Draw.glassRound(ui.g, x + 4, y + 4, 30, 30, ui.shapeRadius(10), Draw.argb(ui.accent(), 0.84f));
-            Draw.glassOutline(ui.g, x + 4, y + 4, 30, 30, 10, Draw.argb(0xFFFFFF, 0.40f));
+            Draw.glassOutline(ui.g, x + 4, y + 4, 30, 30, ui.shapeRadius(10), Draw.argb(0xFFFFFF, 0.40f));
         } else {
-            Draw.roundGradient(ui.g, x + 4, y + 4, 30, 30, 10, ui.accent(), 0xFF000000 | ui.theme.accent2());
+            Draw.roundGradient(ui.g, x + 4, y + 4, 30, 30, ui.shapeRadius(10), ui.accent(), 0xFF000000 | ui.theme.accent2());
         }
         ui.icon(p.icon, x + 19, y + 19, 8, 0xFFFFFFFF);
         ui.text(p.title, x + 44, y + 7, Ui.TEXT);
@@ -161,10 +161,10 @@ public final class LandscapeLayout extends Layout {
             if (ui.cfg.liquidGlass) {
                 Draw.glassRound(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, ui.shapeRadius(8),
                         Draw.argb(ui.theme.accent(), 0.72f + 0.20f * hv));
-                Draw.glassOutline(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
+                Draw.glassOutline(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, ui.shapeRadius(8),
                         Draw.argb(0xFFFFFF, 0.34f));
             } else {
-                Draw.roundGradient(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, 8,
+                Draw.roundGradient(ui.g, cx + tw / 2 - 11, cy + 7, 22, 22, ui.shapeRadius(8),
                         Draw.argb(ui.theme.accent(), 0.55f + 0.3f * hv), Draw.argb(ui.theme.accent2(), 0.55f));
             }
             ui.icon(p.icon, cx + tw / 2, cy + 18, 6, 0xFFFFFFFF);
