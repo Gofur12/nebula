@@ -117,21 +117,26 @@ public final class Draw {
         // Frost control softens the surface with a restrained milky veil. True backdrop
         // Gaussian blur/refraction needs a framebuffer shader pass and is kept as a separate task.
         float frost = cfg.blur / 100.0f;
-        if (frost > 0.001f && quality > 0) {
-            int frostAlpha = Math.round((quality == 1 ? 0.035f : 0.055f) * frost * 255f);
+        if (frost > 0.001f && opacity > 0.001f && quality > 0) {
+            int frostAlpha = Math.round((quality == 1 ? 0.035f : 0.055f) * frost * opacity * 255f);
             roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2), Math.max(0, radius - 1),
                     argb(0xFFFFFF, frostAlpha / 255.0f), argb(0xDCCEFF, frostAlpha / 510.0f));
         }
-        float strength = Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
+        // Strength is a real user control: zero disables specular/edge treatment;
+        // 100 is the reference intensity and values above it are not possible in config.
+        float strength = (cfg.glassStrength / 100.0f) * opacity
+                * Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
         LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
     }
 
     /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
     public static void glassOutline(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         if (w <= 1 || h <= 1) return;
-        outline(g, x, y, w, h, radius, tint);
+        float opacity = 1.0f - NebulaConfig.get().transparency / 100.0f;
+        int tintAlpha = Math.round(((tint >>> 24) & 255) * opacity);
+        outline(g, x, y, w, h, radius, (tintAlpha << 24) | (tint & 0xFFFFFF));
         outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),
-                argb(0xFFFFFF, Math.min(0.24f, ((tint >>> 24) & 255) / 255.0f * 0.45f)));
+                argb(0xFFFFFF, Math.min(0.24f, ((tint >>> 24) & 255) / 255.0f * 0.45f * opacity)));
     }
 
     /** Rounded rectangle with a vertical gradient: 1 real gradient fill + a few corner bands. */
