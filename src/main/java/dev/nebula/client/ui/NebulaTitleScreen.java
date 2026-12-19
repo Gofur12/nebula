@@ -131,7 +131,7 @@ public final class NebulaTitleScreen extends Screen {
         ui.g.pose().translate(310, 44);
         ui.g.pose().scale(0.58f, 0.58f);
         ui.textCentered("v" + Pages.version() + " · FABRIC 1.21.11", 0, 0,
-                Draw.argb(0xC5B8E4, 0.54f));
+                Ui.DIM);
         ui.g.pose().popMatrix();
 
         // Core Minecraft actions sit in the open center area, separate from Nebula shortcuts.
@@ -151,8 +151,8 @@ public final class NebulaTitleScreen extends Screen {
 
         // Slightly narrower and shorter right navigation panel.
         ui.panel(484, 18, 124, 284, 16);
-        ui.text("NEBULA", 495, 27, Draw.argb(0xE8DFFF, 0.98f));
-        ui.text("QUICK MENU", 495, 43, Draw.argb(ui.theme.accent2(), 0.82f));
+        ui.text("NEBULA", 495, 27, Ui.TEXT);
+        ui.text("QUICK MENU", 495, 43, Draw.argb(ui.theme.accent2(), 0.92f));
         Draw.roundGradient(ui.g, 495, 56, 102, 1, 1,
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
 
@@ -182,7 +182,7 @@ public final class NebulaTitleScreen extends Screen {
                 });
             }
         }
-        ui.textCentered("NEBULA", 542, 296, Draw.argb(0xA99BC7, 0.58f));
+        ui.textCentered("NEBULA", 542, 296, Ui.DIM);
     }
 
     private void renderProfilePreview(Minecraft mc) {
