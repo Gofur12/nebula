@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -81,13 +81,15 @@ jobs:
             printf '%s\\n' "${artifact_ids[@]}" |
               xargs -r -P 20 -I '{}' sh -c 'gh api --silent --method DELETE "/repos/$1/actions/artifacts/$2" || echo "Artifact $2 already unavailable; continuing."' _ "$repo" '{}'
           fi
-      - name: Upload remapped mod JAR
-        uses: actions/upload-artifact@v4
+      - name: Publish Nebula Client release
+        uses: softprops/action-gh-release@v2
         with:
-          name: nebula-client
-          path: |
+          tag_name: nebula-build-${{ github.run_number }}-${{ github.run_attempt }}
+          name: Nebula Client Build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: |
             build/libs/*.jar
             !build/libs/*-dev.jar
             !build/libs/*-sources.jar
-          if-no-files-found: error
-          retention-days: 1
+          fail_on_unmatched_files: true
