@@ -565,18 +565,35 @@ public final class Ui {
         }
         float t = (value - min) / (float) Math.max(1, max - min);
         int ty = y + h / 2 - 3;
-        Draw.round(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
-        Draw.round(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.08f));
+        if (glass && Draw.quality > 0) {
+            Draw.glassRound(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
+            Draw.glassOutline(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.20f));
+        } else {
+            Draw.round(g, x, ty, w, 6, 3, Draw.argb(theme.bgBottom(), 0.90f));
+            Draw.round(g, x, ty, w, 6, 3, Draw.argb(0xFFFFFF, 0.08f));
+        }
         int fw = Math.max(3, (int) (w * t));
-        Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
+        if (glass && Draw.quality > 0) {
+            Draw.glassRound(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f));
+            Draw.glassOutline(g, x, ty, fw, 6, 3, Draw.argb(0xFFFFFF, 0.28f));
+        } else {
+            Draw.roundGradient(g, x, ty, fw, 6, 3, Draw.lerp(accent(), 0xFFFFFFFF, 0.16f), accent());
+        }
         int kx = x + (int) (w * t);
         float kn = spring(id + ":k", hover(x - 4, y - 3, w + 8, h + 6) || act ? 6.4f : 5f, 380f, 14f);
         if (cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, kx - 5, y + h / 2 - 5, 10, 10, 5, theme.accent(),
                     (ThemeManager.LIGHT_ID.equals(theme.id()) ? 0.08f : 0.38f) * cfg.glow / 100f);
-        Draw.circle(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(0xFFFFFF, 0.30f));
-        Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn) - 1), 0xFFFFFFFF);
-        Draw.circle(g, kx - 1, y + h / 2 - 1, 1, 0xFFFFFFFF);
+        if (glass && Draw.quality > 0) {
+            Draw.circle(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(0xFFFFFF, 0.24f));
+            Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn) - 1), 0xFFFFFFFF);
+            Draw.circle(g, kx - 1, y + h / 2 - 1, 1, 0xFFFFFFFF);
+            Draw.ring(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(theme.accent(), 0.72f));
+        } else {
+            Draw.circle(g, kx, y + h / 2, Math.max(3, Math.round(kn)), Draw.argb(0xFFFFFF, 0.30f));
+            Draw.circle(g, kx, y + h / 2, Math.max(2, Math.round(kn) - 1), 0xFFFFFFFF);
+            Draw.circle(g, kx - 1, y + h / 2 - 1, 1, 0xFFFFFFFF);
+        }
         return value;
     }
 
