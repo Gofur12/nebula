@@ -98,7 +98,7 @@ public final class NebulaHud {
 
             if (cfg.moduleStates.getOrDefault("hud_edit_mode", false)) {
                 g.renderOutline(x, y, width, height, NEBULA_PURPLE);
-                g.drawString(mc.font, "HUD EDIT MODE · use the editor preview to drag", x, Math.min(g.guiHeight() - 10, y + height + 3), CYAN, true);
+                g.drawString(mc.font, "HUD EDIT MODE · use the editor preview to drag", x, Math.min(g.guiHeight() - 10, y + height + 3), NEBULA_PURPLE, true);
             }
         }
         renderTargetPanel(g, mc);
