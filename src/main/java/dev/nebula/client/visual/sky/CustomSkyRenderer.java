@@ -235,7 +235,7 @@ public final class CustomSkyRenderer {
         try {
             String requestedPreset = config.customSkyPreset == null
                     ? "cosmic_sunset" : config.customSkyPreset.toLowerCase(java.util.Locale.ROOT);
-            boolean secretPreset = "nebula_secret".equals(requestedPreset) && PremiumLicense.isActive();
+            boolean secretPreset = "nebula_secret".equals(requestedPreset) && PremiumLicense.isActive() && texture != null;
             String selectedPreset = secretPreset ? "custom"
                     : "nebula_secret".equals(requestedPreset) ? "cosmic_sunset" : requestedPreset;
             if ("custom".equals(selectedPreset) && !PremiumLicense.isActive()) selectedPreset = "cosmic_sunset";
