@@ -309,7 +309,7 @@ public final class PortraitLayout extends Layout {
         // One shared glass capsule with a spring-driven active pill; labels retain
         // their original hitboxes and horizontal scrolling behavior.
         Draw.glassRound(ui.g, 8, y + 1, viewW, h - 2, 11,
-                Draw.argb(ui.theme.isLight() ? 0xD8D5E4 : 0x171322, 0.42f));
+                Draw.argb("light".equals(ui.cfg.appearance) ? 0xD8D5E4 : 0x171322, 0.42f));
         Draw.glassOutline(ui.g, 8, y + 1, viewW, h - 2, 11,
                 Draw.argb(0xFFFFFF, 0.12f));
         float animated = ui.spring("tab-indicator", cur, 190f, 17f, cur);
