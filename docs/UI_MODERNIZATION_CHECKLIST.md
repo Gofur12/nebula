@@ -1,11 +1,82 @@
-# Nebula UI Modernization Checklist
+# Nebula UI Modernization — Master Checklist
 
-Design direction: Liquid Glass, dark/light theme support, floating panels, and compact capsule navigation.
+Design baseline from the three supplied references:
+- Liquid Glass with Dark / Light appearance.
+- Floating translucent panels with rounded corners and visible game / wallpaper behind them.
+- Capsule navigation with icons and a smoothly moving active indicator.
+- Modern, crisp typography and vector-style icons.
+- One coherent design across the launcher, settings, modules, dialogs, HUD, and overlays.
+- Android-first performance: adaptive effects and no expensive per-frame framebuffer work in the baseline renderer.
 
-## Typography and crisp rendering
-- [x] Set the default UI font to bundled Montserrat instead of the unavailable Orbitron font.
-- [x] Remove the remaining LyricsZymu font namespace fallback from FontManager.
+## Phase 1 — Rendering foundation
+- [x] Reuse Nebula's existing panel, card, theme, and Liquid Glass systems rather than rebuilding the UI.
+- [x] Remove the obsolete LyricsZymu font namespace fallback.
+- [x] Set bundled Montserrat as the default font.
 - [x] Remove the obsolete LyricsZymu Script font option.
-- [ ] Verify bundled font loading on Android and desktop after resource reload.
-- [ ] Review icon stroke consistency and scaling at multiple UI scales.
-- [ ] Review animation easing and frame-time stability at 60/90/120 FPS.
+- [x] Remove LyricsZymu texture dependencies from the glass surface renderer.
+- [x] Provide texture-free rounded glass surfaces using native UI primitives.
+- [ ] Verify glass surfaces visually in Minecraft 1.21.11.
+- [ ] Verify font loading on Android and desktop after resource reload.
+
+## Phase 2 — Theme system
+- [ ] Add a complete Dark / Light appearance mode.
+- [ ] Preserve the selected Nebula accent theme when switching appearance.
+- [ ] Define light and dark text, muted text, surface, border, and focus colors.
+- [ ] Add a smooth appearance transition and persist the selection.
+- [ ] Verify contrast in all settings and module pages.
+
+## Phase 3 — Floating Glass Panel
+- [ ] Refine main panel translucency, frost, reflections, and edge highlights.
+- [ ] Standardize floating cards, pills, buttons, toggles, sliders, and input fields.
+- [ ] Standardize radius, padding, spacing, hover, pressed, selected, and disabled states.
+- [ ] Ensure the game / wallpaper remains visible behind the panel.
+- [ ] Keep Low quality readable with decorative effects disabled.
+
+## Phase 4 — Navigation V2
+- [ ] Implement horizontal capsule navigation.
+- [ ] Add consistent vector icons and labels.
+- [ ] Add a moving active indicator with smooth easing.
+- [ ] Preserve portrait and landscape navigation behavior.
+- [ ] Verify touch, mouse, keyboard, and horizontal scrolling.
+
+## Phase 5 — Main dashboard and module hub
+- [ ] Modernize the dashboard without changing module behavior.
+- [ ] Modernize module cards, search, categories, and status indicators.
+- [ ] Preserve existing module registrations, settings, and actions.
+- [ ] Prevent duplicate pages and duplicate module entries.
+
+## Phase 6 — Settings and dialogs
+- [ ] Apply the shared visual system to every settings section.
+- [ ] Modernize sliders, toggles, selectors, color controls, and keybind controls.
+- [ ] Modernize confirmation dialogs, toasts, tooltips, and popups.
+- [ ] Keep long settings pages scrollable and clipped correctly.
+
+## Phase 7 — HUD and in-game overlays
+- [ ] Apply the same visual language to the HUD and in-game panels.
+- [ ] Keep gameplay information readable over bright and dark scenes.
+- [ ] Preserve drag, scale, position, and transparency controls.
+- [ ] Keep HUD rendering independent from menu-only effects where appropriate.
+
+## Phase 8 — Crisp visual quality and motion
+- [x] Set a bundled modern sans-serif default font.
+- [ ] Review all font sizes and weights at multiple UI scales.
+- [ ] Review icon stroke thickness and alignment at multiple UI scales.
+- [ ] Replace visibly pixelated decorative edges where native primitives allow.
+- [ ] Standardize animation easing, timing, and reduced-animation behavior.
+- [ ] Verify stable frame pacing at 60 / 90 / 120 FPS targets.
+
+## Phase 9 — Android performance and compatibility
+- [ ] Verify Low / Medium / High quality behavior.
+- [ ] Verify adaptive quality under frame-time pressure.
+- [ ] Avoid unnecessary framebuffers, per-frame allocations, and expensive blur passes.
+- [ ] Test portrait and landscape layouts on Android.
+- [ ] Test desktop mouse and keyboard interaction.
+
+## Phase 10 — Final validation
+- [ ] Run the Minecraft 1.21.11 / Fabric / Java 21 CI build.
+- [ ] Fix all compile and resource-loading errors.
+- [ ] Test the title screen, Mod Menu, in-game panel, settings, module pages, HUD, and dialogs.
+- [ ] Confirm no Nebula gameplay feature or configuration was removed.
+- [ ] Record the final verified commit and build result.
+
+Status note: checked items mean code changes are committed; unchecked items still require implementation or verification. A commit alone does not count as a successful build or in-game visual test.

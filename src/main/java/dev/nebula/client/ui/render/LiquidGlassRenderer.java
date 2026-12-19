@@ -16,6 +16,8 @@ public final class LiquidGlassRenderer {
     public static void overlay(GuiGraphics g, int x, int y, int w, int h, int radius,
                                int quality, int accent, float strength) {
         if (w < 12 || h < 10 || strength <= 0.001f || quality <= 0) return;
+        // Bound the decorative pass to the mobile-friendly medium tier.
+        quality = Math.min(2, quality);
 
         long now = System.currentTimeMillis();
         float phase = (now % 5200L) / 5200.0f;
