@@ -148,9 +148,16 @@ public final class PortraitLayout extends Layout {
             boolean center = ad < 0.5f;
             if (center) {
                 Draw.radial(ui.g, nx, ny, r * 2, ui.theme.accent(), 0.45f * (ui.cfg.glowEnabled ? ui.cfg.glow / 100f : 0.3f));
-                Draw.roundGradient(ui.g, nx - r, ny - r, r * 2, r * 2, r,
-                        Draw.lerp(ui.accent(), 0xFFFFFFFF, 0.15f), 0xFF000000 | ui.theme.accent2());
-                Draw.outline(ui.g, nx - r, ny - r, r * 2, r * 2, r, Draw.argb(0xFFFFFF, 0.5f));
+                if (ui.cfg.liquidGlass) {
+                    Draw.glassRound(ui.g, nx - r, ny - r, r * 2, r * 2, r,
+                            Draw.argb(Draw.lerp(ui.accent(), 0xFFFFFFFF, 0.15f), 0.92f));
+                    Draw.glassOutline(ui.g, nx - r, ny - r, r * 2, r * 2, r,
+                            Draw.argb(0xFFFFFF, 0.50f));
+                } else {
+                    Draw.roundGradient(ui.g, nx - r, ny - r, r * 2, r * 2, r,
+                            Draw.lerp(ui.accent(), 0xFFFFFFFF, 0.15f), 0xFF000000 | ui.theme.accent2());
+                    Draw.outline(ui.g, nx - r, ny - r, r * 2, r * 2, r, Draw.argb(0xFFFFFF, 0.5f));
+                }
             } else {
                 Draw.circle(ui.g, nx, ny, r, Draw.argb(0x12081F, 0.80f * fade));
                 Draw.ring(ui.g, nx, ny, r, Draw.argb(ui.theme.accent(), 0.35f * fade));
@@ -253,7 +260,12 @@ public final class PortraitLayout extends Layout {
         Page p = st.page;
 
         // header
-        Draw.roundGradient(ui.g, 12, 10, 28, 28, 9, ui.accent(), 0xFF000000 | ui.theme.accent2());
+        if (ui.cfg.liquidGlass) {
+            Draw.glassRound(ui.g, 12, 10, 28, 28, 9, Draw.argb(ui.accent(), 0.86f));
+            Draw.glassOutline(ui.g, 12, 10, 28, 28, 9, Draw.argb(0xFFFFFF, 0.40f));
+        } else {
+            Draw.roundGradient(ui.g, 12, 10, 28, 28, 9, ui.accent(), 0xFF000000 | ui.theme.accent2());
+        }
         ui.icon(p.icon, 26, 24, 7, 0xFFFFFFFF);
         ui.text(p.title, 48, 12, Ui.TEXT);
         ui.text(ui.fit(p.subtitle, W - 48 - 44), 48, 26, Ui.DIM);
@@ -312,8 +324,20 @@ public final class PortraitLayout extends Layout {
             if (tx + tw < 8 || tx > W - 8) continue;
             boolean sel = i == cur;
             int te = ui.squish("tab:" + i);
+            if (sel) {
+                if (ui.cfg.liquidGlass) {
+                    Draw.glassRound(ui.g, tx + 2, y + 2, tw - 4, h - 4, 7,
+                            Draw.argb(ui.accent(), 0.18f));
+                    Draw.glassOutline(ui.g, tx + 2, y + 2, tw - 4, h - 4, 7,
+                            Draw.argb(0xFFFFFF, 0.22f));
+                } else {
+                    Draw.roundGradient(ui.g, tx + 2, y + 2, tw - 4, h - 4, 7,
+                            Draw.argb(ui.accent(), 0.20f), Draw.argb(ui.theme.accent2(), 0.08f));
+                }
+                Draw.roundGradient(ui.g, tx + 7, y + h - 3, tw - 14, 1, 1,
+                        Draw.argb(ui.accent(), 0.95f), Draw.argb(ui.theme.accent2(), 0.75f));
+            }
             ui.textCentered(all[i].title, tx + tw / 2, y + 6 + te, sel ? Ui.TEXT : Ui.DIM);
-            if (sel) Draw.rect(ui.g, tx + 4, y + h - 1, tw - 8, 2, ui.accent());
             if (ui.tap("tab:" + i, tx, y, tw, h)) {
                 st.page = all[i] == Page.MAIN_MENU ? Page.MAIN_MENU : all[i];
             }

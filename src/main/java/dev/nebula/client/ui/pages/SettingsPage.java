@@ -97,7 +97,12 @@ public final class SettingsPage {
             boolean sel = t.id().equals(c.theme);
             int e = ui.squish("th:" + t.id());
             ui.card(cx - e, ry - e, cw + 2 * e, 28 + 2 * e, 8, sel);
-            Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, 8, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+            if (ui.cfg.liquidGlass) {
+                Draw.glassRound(ui.g, cx + 6, ry + 6, 16, 16, 8, Draw.argb(t.accent(), 0.88f));
+                Draw.glassOutline(ui.g, cx + 6, ry + 6, 16, 16, 8, Draw.argb(0xFFFFFF, 0.42f));
+            } else {
+                Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, 8, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+            }
             ui.text(ui.fit(t.name(), cw - 34), cx + 28, ry + 10, Ui.TEXT);
             if (ui.tap("th:" + t.id(), cx, ry, cw, 28)) {
                 c.theme = t.id();
@@ -151,8 +156,15 @@ public final class SettingsPage {
 
         // live preview of the draft
         Theme t = ThemeManager.custom();
-        Draw.roundGradient(ui.g, x, cy, w, 40, 10, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
-        Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, 9, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+        if (ui.cfg.liquidGlass) {
+            Draw.glassRound(ui.g, x, cy, w, 40, 10, Draw.argb(t.bgTop(), 0.90f));
+            Draw.glassOutline(ui.g, x, cy, w, 40, 10, Draw.argb(0xFFFFFF, 0.32f));
+            Draw.glassRound(ui.g, x + 8, cy + 11, 70, 18, 9, Draw.argb(t.accent(), 0.90f));
+            Draw.glassOutline(ui.g, x + 8, cy + 11, 70, 18, 9, Draw.argb(0xFFFFFF, 0.36f));
+        } else {
+            Draw.roundGradient(ui.g, x, cy, w, 40, 10, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
+            Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, 9, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+        }
         ui.textCentered("Preview", x + 43, cy + 16, 0xFFFFFFFF);
         ui.text("Live", x + w - 8 - ui.tw("Live"), cy + 16, Ui.DIM);
         Draw.outline(ui.g, x, cy, w, 40, 10, Draw.argb(t.accent(), 0.6f));
