@@ -157,17 +157,17 @@ public final class SettingsPage {
         // live preview of the draft
         Theme t = ThemeManager.custom();
         if (ui.cfg.liquidGlass) {
-            Draw.glassRound(ui.g, x, cy, w, 40, 10, Draw.argb(t.bgTop(), 0.90f));
-            Draw.glassOutline(ui.g, x, cy, w, 40, 10, Draw.argb(0xFFFFFF, 0.32f));
-            Draw.glassRound(ui.g, x + 8, cy + 11, 70, 18, 9, Draw.argb(t.accent(), 0.90f));
-            Draw.glassOutline(ui.g, x + 8, cy + 11, 70, 18, 9, Draw.argb(0xFFFFFF, 0.36f));
+            Draw.glassRound(ui.g, x, cy, w, 40, ui.shapeRadius(10), Draw.argb(t.bgTop(), 0.90f));
+            Draw.glassOutline(ui.g, x, cy, w, 40, ui.shapeRadius(10), Draw.argb(0xFFFFFF, 0.32f));
+            Draw.glassRound(ui.g, x + 8, cy + 11, 70, 18, ui.shapeRadius(9), Draw.argb(t.accent(), 0.90f));
+            Draw.glassOutline(ui.g, x + 8, cy + 11, 70, 18, ui.shapeRadius(9), Draw.argb(0xFFFFFF, 0.36f));
         } else {
-            Draw.roundGradient(ui.g, x, cy, w, 40, 10, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
-            Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, 9, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+            Draw.roundGradient(ui.g, x, cy, w, 40, ui.shapeRadius(10), 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
+            Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, ui.shapeRadius(9), 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
         }
         ui.textCentered("Preview", x + 43, cy + 16, 0xFFFFFFFF);
         ui.text("Live", x + w - 8 - ui.tw("Live"), cy + 16, Ui.DIM);
-        Draw.outline(ui.g, x, cy, w, 40, 10, Draw.argb(t.accent(), 0.6f));
+        Draw.outline(ui.g, x, cy, w, 40, ui.shapeRadius(10), Draw.argb(t.accent(), 0.6f));
         cy += 48;
 
         int half = (w - 6) / 2;
