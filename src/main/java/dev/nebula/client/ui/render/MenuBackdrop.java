@@ -24,7 +24,19 @@ public final class MenuBackdrop {
         boolean overBudget = c.adaptiveUi && frameDeltaSeconds > (1f / Math.max(30, c.targetUiFps)) * 1.12f;
         Draw.quality = overBudget ? Math.max(0, c.quality - 1) : c.quality;
         Draw.alpha = 1f;
+        boolean light = ThemeManager.LIGHT_ID.equals(t.id());
         if (inGame) {
+            if (light) {
+                int top = ThemeManager.mixRgb(t.bgTop(), 0xFFFFFFFF, 0.18f);
+                int bottom = ThemeManager.mixRgb(t.bgBottom(), 0xFFFFFFFF, 0.24f);
+                g.fillGradient(0, 0, w, h, Draw.argb(top, 0.62f), Draw.argb(bottom, 0.72f));
+                int soft = ThemeManager.mixRgb(t.accent(), 0xFFFFFF, 0.48f);
+                if (Draw.quality > 0) {
+                    Draw.radial(g, w / 6, h / 5, Math.max(70, Math.min(w, h) / 4), soft, 0.018f);
+                    Draw.radial(g, w * 5 / 6, h * 4 / 5, Math.max(70, Math.min(w, h) / 4), t.accent2(), 0.012f);
+                }
+                return;
+            }
             // Keep the world visible behind pause/options screens while adding restrained,
             // theme-aware depth at the edges rather than an opaque flat color wash.
             g.fillGradient(0, 0, w, h, Draw.argb(t.bgTop(), 0.34f), Draw.argb(t.bgBottom(), 0.54f));
@@ -35,6 +47,17 @@ public final class MenuBackdrop {
             }
             g.fillGradient(0, 0, w, Math.max(1, h / 10), Draw.argb(0x05020D, 0.18f), 0x0005020D);
             g.fillGradient(0, h - Math.max(1, h / 9), w, h, 0x0005020D, Draw.argb(0x05020D, 0.24f));
+            return;
+        }
+        if (light) {
+            int top = ThemeManager.mixRgb(t.bgTop(), 0xFFFFFFFF, 0.10f);
+            int bottom = ThemeManager.mixRgb(t.bgBottom(), 0xFFFFFFFF, 0.16f);
+            g.fillGradient(0, 0, w, h, 0xFF000000 | top, 0xFF000000 | bottom);
+            int soft = ThemeManager.mixRgb(t.accent(), 0xFFFFFF, 0.56f);
+            if (Draw.quality > 0) {
+                Draw.radial(g, w / 5, h / 3, Math.max(70, Math.min(w, h) / 3), soft, 0.035f);
+                Draw.radial(g, w * 4 / 5, h * 2 / 3, Math.max(70, Math.min(w, h) / 4), t.accent2(), 0.025f);
+            }
             return;
         }
         g.fillGradient(0, 0, w, h, 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
