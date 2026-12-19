@@ -1,0 +1,63 @@
+name: Ekstrak Nebula Skin Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: "Path ZIP di repository"
+        required: true
+        default: "nebula-skin-preview.zip"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-nebula-skin-preview-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate and extract ZIP
+        shell: bash
+        env:
+          ZIP_PATH: ${{ inputs.zip_path }}
+        run: |
+          set -euo pipefail
+          case "$ZIP_PATH" in
+            ""|/*|*..*) echo "::error::Path ZIP tidak valid"; exit 1 ;;
+            *.zip) ;;
+            *) echo "::error::File harus berekstensi .zip"; exit 1 ;;
+          esac
+          test -f "$ZIP_PATH" || { echo "::error::ZIP tidak ditemukan: $ZIP_PATH"; exit 1; }
+
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "$TMP"' EXIT
+          while IFS= read -r entry; do
+            case "$entry" in
+              /*|../*|*/../*|*/..) echo "::error::Path tidak aman di ZIP: $entry"; exit 1 ;;
+            esac
+          done < <(unzip -Z1 "$ZIP_PATH")
+
+          unzip -q "$ZIP_PATH" -d "$TMP"
+          rm -rf "$TMP/__MACOSX"
+          find "$TMP" -name '.DS_Store' -delete
+
+          # Jangan timpa README utama repository dengan README dari ZIP.
+          find "$TMP" -maxdepth 1 -type f -iname 'README*' -delete
+          cp -a "$TMP/." .
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan hasil ekstraksi."
+            exit 0
+          fi
+          git commit -m "chore: extract nebula skin preview ZIP"
+          git push
