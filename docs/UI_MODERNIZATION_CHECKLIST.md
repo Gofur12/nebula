@@ -46,7 +46,9 @@ Design baseline from the three supplied references:
 - [x] Refresh dashboard and About branding to Nebula Client without legacy creator labels.
 - [x] Add a compact page-aware catalogue header for module hubs.
 - [ ] Modernize dashboard status cards, quick actions, and responsive hierarchy.
-- [ ] Modernize module cards, search, categories, and status indicators.
+- [x] Add live module search plus All / Enabled / Favorites / Recent filters.
+- [x] Refine module cards with a compact enabled-state rail and status dot.
+- [ ] Add explicit category grouping to module catalogues.
 - [ ] Preserve existing module registrations, settings, and actions.
 - [ ] Prevent duplicate pages and duplicate module entries.
 

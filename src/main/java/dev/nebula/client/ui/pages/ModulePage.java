@@ -694,8 +694,14 @@ public final class ModulePage {
                     : cfg.moduleStates.getOrDefault(entry.id(), false);
             boolean fav = cfg.favoriteModules.contains(entry.id());
             ui.card(px, cy, pw, 31, 8, enabled);
-            ui.text(ui.fit(entry.name(), pw - 92), px + 8, cy + 5, enabled ? Ui.TEXT : 0xFFD8D7E6);
-            ui.text(ui.fit(entry.detail(), pw - 92), px + 8, cy + 17, Draw.argb(0xAAB6D8, 0.65f));
+            // A slim state rail keeps module status legible without adding another
+            // expensive surface or changing the existing touch targets.
+            int stateColor = enabled ? ui.theme.accent() : Draw.argb(0xAAB6D8, 0.34f);
+            ui.g.fill(px + 2, cy + 7, px + 4, cy + 24, stateColor);
+            ui.g.fill(px + 7, cy + 9, px + 10, cy + 12,
+                    enabled ? ui.theme.accent() : Draw.argb(0xAAB6D8, 0.42f));
+            ui.text(ui.fit(entry.name(), pw - 98), px + 14, cy + 5, enabled ? Ui.TEXT : 0xFFD8D7E6);
+            ui.text(ui.fit(entry.detail(), pw - 98), px + 14, cy + 17, Draw.argb(0xAAB6D8, 0.65f));
             int favX = px + pw - 62;
             if (ui.button("module:fav:" + entry.id(), favX, cy + 7, 28, 17, fav ? "★" : "☆", fav)) {
                 if (fav) cfg.favoriteModules.remove(entry.id());
