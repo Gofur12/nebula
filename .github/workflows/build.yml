@@ -126,7 +126,7 @@ jobs:
               `Commit: ${context.sha}`,
               '',
               'This release is replaced only after a successful build and verified JAR upload.'
-            ].join('\\n');
+            ].join('\n');
 
             let release;
             try {
