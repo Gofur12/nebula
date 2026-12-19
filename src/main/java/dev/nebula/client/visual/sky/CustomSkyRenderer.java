@@ -108,6 +108,17 @@ public final class CustomSkyRenderer {
 
     private CustomSkyRenderer() {}
 
+    /** True only when the premium Secret Sky panorama is actually loadable. */
+    public static boolean isPlainSecretSkyActive(Minecraft minecraft) {
+        NebulaConfig config = NebulaConfig.get();
+        if (!config.customSkyEnabled || config.customSky3dLayersEnabled
+                || !config.customSkyPngEnabled || !PremiumLicense.isActive()
+                || !"nebula_secret".equalsIgnoreCase(config.customSkyPreset)) {
+            return false;
+        }
+        return CustomSkyTextureCache.getOrLoad(minecraft) != null;
+    }
+
     /**
      * Smoothly colors the world background across Minecraft's day cycle.
      * Daylight keeps a readable blue-violet atmosphere, twilight adds a
