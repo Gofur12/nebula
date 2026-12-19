@@ -391,23 +391,29 @@ public final class Ui {
     /** Main panel / sidebar surface. */
     public void panel(int x, int y, int w, int h, int r) {
         float gs = cfg.glassStrength / 100f;
+        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         r = Math.max(r, Math.min(22, Math.min(w, h) / 5));
-        if (cfg.glowEnabled) Draw.glow(g, x, y, w, h, r, theme.accent(), 0.30f * cfg.glow / 100f);
+        if (cfg.glowEnabled && cfg.glow > 0)
+            Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
         if (glass) {
             float tr = cfg.transparency / 100f;
-            float opacity = 0.78f - 0.38f * tr;
-            // Deep tinted glass body with a soft vertical colour falloff.
+            float opacity = light ? 0.70f - 0.20f * tr : 0.78f - 0.38f * tr;
+            // Light mode uses frosted white glass; Dark mode keeps Nebula's deep tinted glass.
+            int panelTop = light ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.24f)
+                    : ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f);
+            int panelBottom = light ? ThemeManager.mixRgb(theme.bgBottom(), 0xFFFFFF, 0.30f)
+                    : ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f);
             if (Draw.quality > 0) {
-                Draw.glassRound(g, x, y, w, h, r,
-                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity));
+                Draw.glassRound(g, x, y, w, h, r, Draw.argb(panelTop, opacity));
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f), opacity),
-                        Draw.argb(ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f), Math.min(0.96f, opacity + 0.16f)));
+                        Draw.argb(panelTop, opacity),
+                        Draw.argb(panelBottom, Math.min(0.94f, opacity + (light ? 0.08f : 0.16f))));
             }
             // Frosted inner veil: progressively smaller translucent layers.
             int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
-            float frost = (0.018f + 0.035f * (cfg.blur / 100f)) * (0.65f + gs * 0.7f);
+            float frost = (light ? 0.030f : 0.018f) + 0.035f * (cfg.blur / 100f);
+            frost *= (0.65f + gs * 0.7f);
             for (int i = layers - 1; i >= 0; i--) {
                 int inset = i + 1;
                 Draw.round(g, x + inset, y + inset, Math.max(1, w - inset * 2), Math.max(1, h - inset * 2),
@@ -415,12 +421,12 @@ public final class Ui {
             }
             // Broad upper reflection and a subtle lower colour refraction.
             Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, Math.min(52, h / 3)),
-                    Math.max(2, r - 2), Draw.argb(0xFFFFFF, 0.16f + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
+                    Math.max(2, r - 2), Draw.argb(0xFFFFFF, light ? 0.24f + 0.10f * gs : 0.16f + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
             Draw.roundGradient(g, x + 2, y + h - Math.max(5, h / 7), Math.max(1, w - 4), Math.max(3, h / 7 - 2),
-                    Math.max(2, r - 2), Draw.argb(theme.accent2(), 0f), Draw.argb(theme.accent2(), 0.055f));
+                    Math.max(2, r - 2), Draw.argb(theme.accent2(), 0f), Draw.argb(theme.accent2(), light ? 0.025f : 0.055f));
             // Multi-tone specular rim: bright upper edge, restrained violet lower edge.
             if (Draw.quality > 0) {
-                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.62f + 0.10f * gs : 0.34f + 0.18f * gs));
             } else {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
             }
