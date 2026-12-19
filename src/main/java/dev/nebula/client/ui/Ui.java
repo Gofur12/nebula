@@ -556,12 +556,12 @@ public final class Ui {
                 Draw.glassRound(g, x, y, w, h, radius, Draw.lerp(track, 0xFFFFFFFF, 0.10f));
                 Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.24f));
             } else {
-                Draw.roundGradient(g, x, y, w, h, 8,
+                Draw.roundGradient(g, x, y, w, h, radius,
                         glassTint(Draw.lerp(track, 0xFFFFFFFF, 0.10f)), glassTint(track));
                 Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.24f));
             }
         } else {
-            Draw.roundGradient(g, x, y, w, h, 8,
+            Draw.roundGradient(g, x, y, w, h, radius,
                     Draw.lerp(0xFF000000 | theme.bgTop(), accent(), t * 0.72f),
                     Draw.lerp(0xFF000000 | theme.bgBottom(), accent(), t));
             Draw.outline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.20f));
@@ -633,19 +633,20 @@ public final class Ui {
         boolean focused = id.equals(focusText);
         float f = anim(id + ":f", focused ? 1f : 0f, 14f);
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
+        int radius = shapeRadius(Math.min(12, h / 2));
         if (Draw.quality > 0) {
-            Draw.glassRound(g, x, y, w, h, Math.min(12, h / 2),
+            Draw.glassRound(g, x, y, w, h, radius,
                     Draw.argb(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, light ? 0.28f : 0.08f), light ? 0.78f : 0.58f));
         } else {
-            Draw.roundGradient(g, x, y, w, h, Math.min(12, h / 2),
+            Draw.roundGradient(g, x, y, w, h, radius,
                     glassColor(ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, light ? 0.28f : 0.08f), light ? 0.70f : 0.34f),
                     glassColor(theme.bgBottom(), light ? 0.78f : 0.58f));
         }
-        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.min(11, h / 2),
+        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.max(0, radius - 1),
                 glassColor(0xFFFFFF, 0.12f + 0.06f * f), glassColor(0xFFFFFF, 0f));
-        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, Math.min(12, h / 2), Draw.argb(0xFFFFFF, 0.24f));
-        else Draw.outline(g, x, y, w, h, Math.min(12, h / 2), glassColor(0xFFFFFF, 0.24f));
-        Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, Math.min(11, h / 2 - 1)),
+        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.24f));
+        else Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.24f));
+        Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),
                 glassColor(theme.accent(), 0.22f + 0.58f * f));
         String shown = sb.toString();
         int ty = y + (h - th()) / 2;
@@ -674,18 +675,19 @@ public final class Ui {
         s = tr(s);
         int w = tw(s) + 12;
         int h = th() + 5;
+        int radius = shapeRadius(h / 2);
         if (Draw.quality > 0) {
-            Draw.glassRound(g, x, y, w, h, h / 2,
+            Draw.glassRound(g, x, y, w, h, radius,
                     accent ? Draw.argb(theme.accent(), 0.30f) : Draw.argb(0xFFFFFF, 0.13f));
         } else {
-            Draw.roundGradient(g, x, y, w, h, h / 2,
+            Draw.roundGradient(g, x, y, w, h, radius,
                     glassColor(accent ? theme.accent() : 0xFFFFFF, accent ? 0.30f : 0.13f),
                     glassColor(theme.bgBottom(), 0.30f));
         }
-        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), h / 2,
+        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(2, h / 2), Math.max(0, radius - 1),
                 glassColor(0xFFFFFF, 0.18f), glassColor(0xFFFFFF, 0f));
-        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, h / 2, Draw.argb(0xFFFFFF, 0.26f));
-        else Draw.outline(g, x, y, w, h, h / 2, glassColor(0xFFFFFF, 0.26f));
+        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.26f));
+        else Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.26f));
         text(s, x + 6, y + 3, accent ? 0xFFF4E8FF : DIM);
         return w;
     }
