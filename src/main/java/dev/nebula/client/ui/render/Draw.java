@@ -1,8 +1,6 @@
 package dev.nebula.client.ui.render;
 
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 
 /**
  * Small immediate-mode drawing toolkit built only on GuiGraphics.fill / fillGradient.
@@ -34,10 +32,6 @@ public final class Draw {
     }
 
     private static final int[][] INSETS = new int[64][];
-    // Shared high-resolution masks used by the LyricsZymu Music Hub glass renderer.
-    private static final Identifier GLASS_ROUND = Identifier.fromNamespaceAndPath("lyricszymu", "textures/gui/shape/round.png");
-    private static final Identifier GLASS_RING = Identifier.fromNamespaceAndPath("lyricszymu", "textures/gui/shape/ring.png");
-
     /** inset[i] for each corner row i of a corner with radius r (cached). */
     private static int[] insets(int r) {
         if (r >= INSETS.length) r = INSETS.length - 1;
@@ -106,43 +100,22 @@ public final class Draw {
         g.fill(x, y + r, x + w, y + h - r, c);
     }
 
-    /** High-resolution nine-slice glass surface, matching the Music Hub's rounded masks. */
+    /** Rounded glass surface rendered with native fills; no external texture dependency. */
     public static void glassRound(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
-        nineSlice(g, GLASS_ROUND, x, y, w, h, radius, tint);
+        if (w <= 0 || h <= 0 || culled(y, h)) return;
+        int base = col(tint);
+        roundGradient(g, x, y, w, h, radius,
+                lerp(base, 0xFFFFFFFF, 0.13f), lerp(base, 0xFF080510, 0.20f));
         float strength = Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
         LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
     }
 
-    /** Specular glass rim using the Music Hub's ring mask. */
+    /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
     public static void glassOutline(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
-        nineSlice(g, GLASS_RING, x, y, w, h, radius, tint);
-    }
-
-    private static void nineSlice(GuiGraphics g, Identifier texture,
-                                  int x, int y, int w, int h, int radius, int tint) {
-        if (w <= 0 || h <= 0 || ((tint >>> 24) & 255) == 0) return;
-        int c = Math.max(1, Math.min(Math.max(1, radius), Math.min(w, h) / 2));
-        int mw = w - c * 2;
-        int mh = h - c * 2;
-        blitSlice(g, texture, x, y, 0, 0, c, c, 64, 64, tint);
-        if (mw > 0) blitSlice(g, texture, x + c, y, 64, 0, mw, c, 8, 64, tint);
-        blitSlice(g, texture, x + w - c, y, 72, 0, c, c, 64, 64, tint);
-        if (mh > 0) {
-            blitSlice(g, texture, x, y + c, 0, 64, c, mh, 64, 8, tint);
-            if (mw > 0) blitSlice(g, texture, x + c, y + c, 64, 64, mw, mh, 8, 8, tint);
-            blitSlice(g, texture, x + w - c, y + c, 72, 64, c, mh, 64, 8, tint);
-        }
-        blitSlice(g, texture, x, y + h - c, 0, 72, c, c, 64, 64, tint);
-        if (mw > 0) blitSlice(g, texture, x + c, y + h - c, 64, 72, mw, c, 8, 64, tint);
-        blitSlice(g, texture, x + w - c, y + h - c, 72, 72, c, c, 64, 64, tint);
-    }
-
-    private static void blitSlice(GuiGraphics g, Identifier texture,
-                                  int x, int y, int u, int v, int w, int h,
-                                  int sourceW, int sourceH, int tint) {
-        if (w <= 0 || h <= 0) return;
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, (float) u, (float) v,
-                w, h, sourceW, sourceH, 136, 136, col(tint));
+        if (w <= 1 || h <= 1) return;
+        outline(g, x, y, w, h, radius, tint);
+        outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),
+                argb(0xFFFFFF, Math.min(0.24f, ((tint >>> 24) & 255) / 255.0f * 0.45f)));
     }
 
     /** Rounded rectangle with a vertical gradient: 1 real gradient fill + a few corner bands. */
