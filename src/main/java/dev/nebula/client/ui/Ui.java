@@ -388,6 +388,11 @@ public final class Ui {
 
     // ------------------------------------------------------------------ surfaces
 
+    /** Alpha multiplier shared by decorative glass layers; the base glass fill is scaled in Draw. */
+    private int glassColor(int rgb, float alpha) {
+        return Draw.argb(rgb, alpha * (1f - cfg.transparency / 100f));
+    }
+
     /** Main panel / sidebar surface. */
     public void panel(int x, int y, int w, int h, int r) {
         float gs = cfg.glassStrength / 100f;
@@ -397,7 +402,9 @@ public final class Ui {
             Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
         if (glass) {
             float tr = cfg.transparency / 100f;
-            float opacity = light ? 0.70f - 0.20f * tr : 0.78f - 0.38f * tr;
+            float glassOpacity = 1f - tr;
+            // Keep a stable tint baseline; Draw.glassRound applies transparency to the base fill.
+            float opacity = light ? 0.70f : 0.78f;
             // Light mode uses frosted white glass; Dark mode keeps Nebula's deep tinted glass.
             int panelTop = light ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.24f)
                     : ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f);
@@ -408,12 +415,12 @@ public final class Ui {
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
                         Draw.argb(panelTop, opacity),
-                        Draw.argb(panelBottom, Math.min(0.94f, opacity + (light ? 0.08f : 0.16f))));
+                        Draw.argb(panelBottom, Math.min(0.94f, opacity + (light ? 0.08f : 0.16f)) * glassOpacity));
             }
             // Frosted inner veil: progressively smaller translucent layers.
             int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
             float frost = (light ? 0.030f : 0.018f) + 0.035f * (cfg.blur / 100f);
-            frost *= (0.65f + gs * 0.7f);
+            frost *= (0.65f + gs * 0.7f) * glassOpacity;
             for (int i = layers - 1; i >= 0; i--) {
                 int inset = i + 1;
                 Draw.round(g, x + inset, y + inset, Math.max(1, w - inset * 2), Math.max(1, h - inset * 2),
@@ -421,24 +428,24 @@ public final class Ui {
             }
             // Broad upper reflection and a subtle lower colour refraction.
             Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, Math.min(52, h / 3)),
-                    Math.max(2, r - 2), Draw.argb(0xFFFFFF, light ? 0.24f + 0.10f * gs : 0.16f + 0.10f * gs), Draw.argb(0xFFFFFF, 0f));
+                    Math.max(2, r - 2), glassColor(0xFFFFFF, light ? 0.24f + 0.10f * gs : 0.16f + 0.10f * gs), glassColor(0xFFFFFF, 0f));
             Draw.roundGradient(g, x + 2, y + h - Math.max(5, h / 7), Math.max(1, w - 4), Math.max(3, h / 7 - 2),
-                    Math.max(2, r - 2), Draw.argb(theme.accent2(), 0f), Draw.argb(theme.accent2(), light ? 0.025f : 0.055f));
+                    Math.max(2, r - 2), glassColor(theme.accent2(), 0f), glassColor(theme.accent2(), light ? 0.025f : 0.055f));
             // Multi-tone specular rim: bright upper edge, restrained violet lower edge.
             if (Draw.quality > 0) {
                 Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.62f + 0.10f * gs : 0.34f + 0.18f * gs));
             } else {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.34f + 0.18f * gs));
             }
-            Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), Draw.argb(theme.accent(), 0.20f + 0.25f * gs));
+            Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), glassColor(theme.accent(), 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
-                    Draw.argb(0xFFFFFF, 0.55f), Draw.argb(theme.accent2(), 0.10f));
+                    glassColor(0xFFFFFF, 0.55f), glassColor(theme.accent2(), 0.10f));
             if (cfg.glossyEnabled && cfg.quality > 0 && h > 28) {
                 float phase = (float) ((Math.sin(now / 2400.0) + 1.0) * 0.5);
                 int sheenW = Math.max(18, w / 4);
                 int sheenX = x + 4 + Math.round((w - sheenW - 8) * phase);
                 Draw.roundGradient(g, sheenX, y + 3, sheenW, 2, 2,
-                        Draw.argb(0xFFFFFF, 0.24f * gs), Draw.argb(theme.accent2(), 0.025f));
+                        glassColor(0xFFFFFF, 0.24f * gs), glassColor(theme.accent2(), 0.025f));
             }
         } else {
             Draw.roundGradient(g, x, y, w, h, r,
@@ -460,10 +467,10 @@ public final class Ui {
             } else {
                 Draw.roundGradient(g, x, y, w, h, r,
                         Draw.argb(tint, highlight ? 0.20f : (light ? 0.24f : 0.075f + 0.055f * gs)),
-                        Draw.argb(theme.bgBottom(), highlight ? 0.30f : (light ? 0.40f : 0.25f)));
+                        glassColor(theme.bgBottom(), highlight ? 0.30f : (light ? 0.40f : 0.25f)));
             }
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, Math.min(24, h / 2)),
-                    Math.max(1, r - 1), Draw.argb(0xFFFFFF, highlight ? 0.19f : 0.13f), Draw.argb(0xFFFFFF, 0f));
+                    Math.max(1, r - 1), glassColor(0xFFFFFF, highlight ? 0.19f : 0.13f), glassColor(0xFFFFFF, 0f));
             if (highlight && cfg.glowEnabled && cfg.glow > 0)
                 Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.06f : 0.18f) * cfg.glow / 100f);
             if (Draw.quality > 0) {
@@ -472,7 +479,7 @@ public final class Ui {
                 Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.24f + 0.10f * gs));
             }
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1),
-                    highlight ? accentA(0.58f) : Draw.argb(theme.accent2(), 0.18f));
+                    highlight ? glassColor(theme.accent(), 0.58f) : glassColor(theme.accent2(), 0.18f));
         } else {
             int base = 0xFF000000 | (light
                     ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.22f)
