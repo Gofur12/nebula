@@ -4,7 +4,6 @@ import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.visual.NebulaSky;
 import dev.nebula.client.visual.sky.CustomSkyRenderer;
 import dev.nebula.client.visual.sky.CelestialReplacements;
-import dev.nebula.client.runtime.PremiumLicense;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.world.level.MoonPhase;
 import net.minecraft.client.Minecraft;
