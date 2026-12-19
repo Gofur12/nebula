@@ -117,6 +117,10 @@ public final class NebulaTitleScreen extends Screen {
     private void content() {
         Minecraft mc = Minecraft.getInstance();
 
+        // Subtle glass frame gives the Bedrock-style player preview its own visual anchor.
+        // Keep the model fully visible and leave breathing room around its silhouette.
+        ui.panel(12, 48, 154, 250, 16);
+
         // Player preview remains on the left. Center the small logo above the client info.
         renderProfilePreview(mc);
         Logo.draw(ui.g, 310, 5, 20, true);
@@ -134,17 +138,28 @@ public final class NebulaTitleScreen extends Screen {
                 Ui.DIM);
         ui.g.pose().popMatrix();
 
+        // A compact central glass surface lifts the Minecraft actions out of the dark backdrop.
+        // It stays visually lighter than the right quick-menu panel and does not box the logo.
+        ui.panel(212, 116, 196, 126, 15);
+
         // Core Minecraft actions sit in the open center area, separate from Nebula shortcuts.
         String[] coreMenu = { "Singleplayer", "Multiplayer", "Mods" };
         for (int i = 0; i < coreMenu.length; i++) {
             int y = 130 + i * 34;
             boolean hovered = ui.hover(226, y, 168, 27);
             float hv = ui.anim("center-menu:" + i, hovered ? 1f : 0f, 14f);
-            Draw.roundGradient(ui.g, 226, y, 168, 27, 8,
-                    Draw.argb(ui.theme.accent(), 0.18f + 0.16f * hv),
-                    Draw.argb(ui.theme.accent2(), 0.08f + 0.10f * hv));
-            Draw.outline(ui.g, 226, y, 168, 27, 8,
-                    Draw.argb(0xFFFFFF, 0.12f + 0.16f * hv));
+            if (Draw.quality > 0) {
+                Draw.glassRound(ui.g, 226, y, 168, 27, 8,
+                        Draw.argb(ui.theme.accent(), 0.22f + 0.16f * hv));
+                Draw.glassOutline(ui.g, 226, y, 168, 27, 8,
+                        Draw.argb(0xFFFFFF, 0.28f + 0.16f * hv));
+            } else {
+                Draw.roundGradient(ui.g, 226, y, 168, 27, 8,
+                        Draw.argb(ui.theme.accent(), 0.24f + 0.16f * hv),
+                        Draw.argb(ui.theme.accent2(), 0.14f + 0.10f * hv));
+                Draw.outline(ui.g, 226, y, 168, 27, 8,
+                        Draw.argb(0xFFFFFF, 0.20f + 0.16f * hv));
+            }
             ui.textCentered(coreMenu[i], 310, y + 9, Ui.TEXT);
             if (ui.tap("center-menu:" + i, 226, y, 168, 27)) action(i);
         }
