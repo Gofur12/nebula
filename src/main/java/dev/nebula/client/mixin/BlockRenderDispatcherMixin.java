@@ -69,16 +69,26 @@ public abstract class BlockRenderDispatcherMixin {
         private void applyFaceMaterial() {
             float top = Math.max(0.0f, normalY);
             float vertical = Math.abs(normalY);
-            int red = vertical > 0.5f ? (normalY > 0 ? 74 : 24) : 42;
-            int green = vertical > 0.5f ? (normalY > 0 ? 48 : 18) : 27;
-            int blue = vertical > 0.5f ? (normalY > 0 ? 112 : 38) : 70;
-            if (normalX < -0.5f || normalZ < -0.5f) {
-                red += 10;
-                green += 5;
-                blue += 12;
+            // Separate top, underside and each side plane more decisively so the terrain
+            // reads as individual blocks instead of one dark silhouette under the PCB.
+            int red;
+            int green;
+            int blue;
+            if (vertical > 0.5f) {
+                red = normalY > 0 ? 92 : 18;
+                green = normalY > 0 ? 62 : 12;
+                blue = normalY > 0 ? 142 : 30;
+            } else if (normalX > 0.5f || normalZ > 0.5f) {
+                red = 50;
+                green = 31;
+                blue = 88;
+            } else {
+                red = 34;
+                green = 21;
+                blue = 61;
             }
-            // A restrained per-face lift keeps block edges readable without neon outlines.
-            red = Math.min(255, red + Math.round(top * 4));
+            // A small top-facing lift preserves a soft violet material rather than a neon edge.
+            red = Math.min(255, red + Math.round(top * 3));
             delegate.setColor(red, green, blue, pendingAlpha);
         }
 
