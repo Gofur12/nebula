@@ -235,8 +235,12 @@ public final class CyberspaceRenderer {
                                                  PoseStack.Pose pose, int baseX, int baseZ,
                                                  int density, double time, double speed, double opacity) {
         int radius = density >= 75 ? 9 : density >= 45 ? 7 : 5;
+        int radiusSquared = radius * radius;
         for (int x = baseX - radius; x <= baseX + radius; x++) {
             for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int dx = x - baseX;
+                int dz = z - baseZ;
+                if (dx * dx + dz * dz > radiusSquared) continue;
                 int surfaceY = cachedSurfaceHeight(baseX, baseZ, x, z);
                 if (surfaceY <= mc.level.getMinY()) continue;
                 double y = surfaceY + 0.028;
@@ -281,8 +285,12 @@ public final class CyberspaceRenderer {
                                               PoseStack.Pose pose, int baseX, int baseZ,
                                               int density, double time, double speed, double opacity) {
         int radius = density >= 75 ? 8 : density >= 45 ? 6 : 4;
+        int radiusSquared = radius * radius;
         for (int x = baseX - radius; x <= baseX + radius; x++) {
             for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int dx = x - baseX;
+                int dz = z - baseZ;
+                if (dx * dx + dz * dz > radiusSquared) continue;
                 int here = cachedSurfaceHeight(baseX, baseZ, x, z);
                 if (here <= mc.level.getMinY()) continue;
                 int east = cachedSurfaceHeight(baseX, baseZ, x + 1, z);
@@ -411,10 +419,17 @@ public final class CyberspaceRenderer {
                                     int minX, int maxX, int minZ, int maxZ,
                                     double time, double speed, int alpha, int density, double opacity) {
         // A separate micro-routing motif is generated inside every block cell.
-        // The block coordinates seed the motif, so adjacent blocks differ while the
-        // same block remains visually stable across frames, chunk reloads and sessions.
+        // Circular culling removes square-corner work that sits outside the visible field.
+        // The block coordinates seed each motif, keeping it stable across frames and reloads.
+        int centerX = (minX + maxX) / 2;
+        int centerZ = (minZ + maxZ) / 2;
+        int radius = Math.max(maxX - centerX, maxZ - centerZ);
+        int radiusSquared = radius * radius;
         for (int x = minX; x < maxX; x++) {
             for (int z = minZ; z < maxZ; z++) {
+                int dx = x - centerX;
+                int dz = z - centerZ;
+                if (dx * dx + dz * dz > radiusSquared) continue;
                 long hash = mix(((long) x * 0x632BE59BD9B4E019L)
                         ^ ((long) z * 0x9E3779B97F4A7C15L));
                 long shape = mix(hash ^ 0xD1B54A32D192ED03L);
