@@ -37,6 +37,7 @@ public final class NebulaTitleScreen extends Screen {
     private static volatile PlayerSkin previewSkin;
     private static volatile boolean previewSkinRequested;
     private PlayerSkinWidget previewWidget;
+    private boolean previewInteracting;
     private boolean lastPanoramaEnabled;
     private int lastPanoramaFps = -1, lastPanoramaPan = -1, lastPanoramaZoom = -1;
 
@@ -238,8 +239,17 @@ public final class NebulaTitleScreen extends Screen {
             int widgetHeight = Math.max(1, Math.round(202f * scale));
             int widgetX = Math.round(ox + 26f * scale);
             int widgetY = Math.round(oy + 69f * scale);
-            previewWidget.setRectangle(widgetWidth, widgetHeight, widgetX, widgetY);
-            previewWidget.render(graphics, mouseX, mouseY, partialTick);
+            // Gentle idle sway: PlayerSkinWidget already owns the vanilla model and drag
+            // rotation, so feed it a tiny animated virtual pointer while the user is idle.
+            // During an actual drag, keep the real pointer to preserve direct control.
+            float idle = (float) (System.nanoTime() / 1_000_000_000.0);
+            int idleMouseX = previewInteracting ? mouseX
+                    : Math.round(widgetX + widgetWidth * (0.5f + 0.035f * (float) Math.sin(idle * 0.72)));
+            int idleMouseY = previewInteracting ? mouseY
+                    : Math.round(widgetY + widgetHeight * (0.43f + 0.018f * (float) Math.sin(idle * 1.15)));
+            int idleWidgetY = widgetY + Math.round((float) Math.sin(idle * 1.35) * 1.1f);
+            previewWidget.setRectangle(widgetWidth, widgetHeight, widgetX, idleWidgetY);
+            previewWidget.render(graphics, idleMouseX, idleMouseY, partialTick);
         } catch (Throwable previewFailure) {
             // Keep the menu functional if a graphics backend cannot render the vanilla skin widget.
             NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
@@ -298,7 +308,10 @@ public final class NebulaTitleScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (previewWidget != null && previewWidget.mouseClicked(event, doubleClick)) return true;
+        if (previewWidget != null && previewWidget.mouseClicked(event, doubleClick)) {
+            previewInteracting = true;
+            return true;
+        }
         double x = lx(event.x());
         double y = ly(event.y());
         if (event.button() == 0) ui.press(x, y);
@@ -314,6 +327,7 @@ public final class NebulaTitleScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (previewWidget != null) previewWidget.mouseReleased(event);
+        previewInteracting = false;
         ui.release();
         return true;
     }
