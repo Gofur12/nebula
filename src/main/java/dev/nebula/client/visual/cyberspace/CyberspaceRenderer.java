@@ -108,17 +108,9 @@ public final class CyberspaceRenderer {
         int minZ = (int) Math.floor(centerZ) - radius;
         int maxZ = (int) Math.floor(centerZ) + radius;
 
-        // Flat, player-anchored cyber floor: the reference is a clean PCB plane,
-        // not a wireframe draped over every leaf, stair and terrain height change.
-        double floorY = groundY;
-        int floorAlpha = (int) (alpha * 0.42);
-        int floorColor = argb(floorAlpha, 155, 125, 255);
-        for (int x = minX; x <= maxX; x += GRID_STEP) {
-            line(lines, pose, x, floorY, minZ, x, floorY, maxZ, floorColor);
-        }
-        for (int z = minZ; z <= maxZ; z += GRID_STEP) {
-            line(lines, pose, minX, floorY, z, maxX, floorY, z, floorColor);
-        }
+        // The old continuous floor grid flattened the entire scene into one plane.
+        // The terrain is now built from individual raised tiles below; do not draw
+        // another player-height wireframe over their geometry.
 
         drawTransitionBoundary(mc, lines, pose, minX, maxX, minZ, maxZ,
                 time, speed, opacity);
@@ -128,6 +120,7 @@ public final class CyberspaceRenderer {
             int baseX = (int) Math.floor(centerX);
             int baseZ = (int) Math.floor(centerZ);
             sampleSurfaceHeights(mc, baseX, baseZ);
+            drawBlockTiles(mc, lines, pose, baseX, baseZ, density, opacity);
             drawBlockSurfaceCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
             drawBlockSideCircuits(mc, lines, pose, baseX, baseZ,
@@ -229,6 +222,57 @@ public final class CyberspaceRenderer {
         int dz = z - baseZ + 10;
         if (dx < 0 || dx >= 21 || dz < 0 || dz >= 21) return Integer.MIN_VALUE;
         return SURFACE_HEIGHT_CACHE[dx][dz];
+    }
+
+    /**
+     * Builds a connected field of individually readable raised PCB tiles.
+     * Each tile has a recessed seam, a dark vertical skirt and a violet top face.
+     * Only a compact radius is emitted so the geometry remains mobile-friendly.
+     */
+    private static void drawBlockTiles(Minecraft mc, MultiBufferSource out,
+                                       PoseStack.Pose pose, int baseX, int baseZ,
+                                       int density, double opacity) {
+        int radius = density >= 75 ? 7 : density >= 45 ? 5 : 4;
+        double inset = 0.035;
+        double skirt = 0.115;
+        for (int x = baseX - radius; x <= baseX + radius; x++) {
+            for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int dx = x - baseX;
+                int dz = z - baseZ;
+                if (dx * dx + dz * dz > radius * radius) continue;
+                int surface = cachedSurfaceHeight(baseX, baseZ, x, z);
+                if (surface <= mc.level.getMinY()) continue;
+
+                double baseY = surface + 0.012;
+                double topY = surface + 0.105;
+                double x0 = x + inset;
+                double x1 = x + 1.0 - inset;
+                double z0 = z + inset;
+                double z1 = z + 1.0 - inset;
+                int shade = (int) (opacity * 150);
+                int top = argb(shade, 42, 27, 76);
+                int skirtColor = argb((int) (opacity * 185), 19, 12, 37);
+                int rim = argb((int) (opacity * 115), 104, 70, 168);
+
+                // Recessed top plane and four short walls make every cell read as a block.
+                quad(out, pose, x0, topY, z0, x1, topY, z0,
+                        x1, topY, z1, x0, topY, z1, top, 0, 1, 0);
+                quad(out, pose, x0, baseY, z0, x1, baseY, z0,
+                        x1, topY, z0, x0, topY, z0, skirtColor, 0, 0, -1);
+                quad(out, pose, x1, baseY, z0, x1, baseY, z1,
+                        x1, topY, z1, x1, topY, z0, skirtColor, 1, 0, 0);
+                quad(out, pose, x1, baseY, z1, x0, baseY, z1,
+                        x0, topY, z1, x1, topY, z1, skirtColor, 0, 0, 1);
+                quad(out, pose, x0, baseY, z1, x0, baseY, z0,
+                        x0, topY, z0, x0, topY, z1, skirtColor, -1, 0, 0);
+
+                // Thin upper edges define the tile silhouette without turning it cyan/neon.
+                line(out, pose, x0, topY + 0.002, z0, x1, topY + 0.002, z0, rim);
+                line(out, pose, x1, topY + 0.002, z0, x1, topY + 0.002, z1, rim);
+                line(out, pose, x1, topY + 0.002, z1, x0, topY + 0.002, z1, rim);
+                line(out, pose, x0, topY + 0.002, z1, x0, topY + 0.002, z0, rim);
+            }
+        }
     }
 
     private static void drawBlockSurfaceCircuits(Minecraft mc, MultiBufferSource out,
