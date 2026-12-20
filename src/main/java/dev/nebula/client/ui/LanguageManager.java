@@ -30,7 +30,10 @@ public final class LanguageManager {
             Map.entry("Preview", "Pratinjau"), Map.entry("Live", "Langsung"),
             Map.entry("Save Theme", "Simpan Tema"), Map.entry("Saved", "Tersimpan"),
             Map.entry("Custom theme saved", "Tema kustom tersimpan"), Map.entry("Revert", "Kembalikan"),
-            Map.entry("Blur Strength", "Kekuatan Blur"), Map.entry("Transparency", "Transparansi"),
+            Map.entry("Blur Strength", "Kekuatan Blur"), Map.entry("Frost Strength", "Kekuatan Frost"),
+            Map.entry("Chromatic Aberration", "Aberasi Kromatik"), Map.entry("Edge Distortion", "Distorsi Tepi"),
+            Map.entry("UI Roundness", "Kebulatan UI"), Map.entry("UI Squareness", "Kesikuan UI"),
+            Map.entry("Transparency", "Transparansi"),
             Map.entry("Glass Strength", "Kekuatan Kaca"), Map.entry("Glow Intensity", "Intensitas Cahaya"),
             Map.entry("Glossy highlight", "Sorotan mengilap"), Map.entry("Animations", "Animasi"),
             Map.entry("Animation Speed", "Kecepatan Animasi"), Map.entry("Adaptive UI Effects", "Efek UI Adaptif"),
@@ -110,7 +113,10 @@ public final class LanguageManager {
             Map.entry("Save, load and manage profiles", "Guardar, cargar y administrar perfiles"),
             Map.entry("Version and credits", "Versión y créditos"),
             Map.entry("Change the open / close key", "Cambiar la tecla de abrir / cerrar"),
-            Map.entry("Liquid Glass", "Cristal líquido"), Map.entry("Transparency", "Transparencia"),
+            Map.entry("Liquid Glass", "Cristal líquido"), Map.entry("Frost Strength", "Intensidad de escarcha"),
+            Map.entry("Chromatic Aberration", "Aberración cromática"), Map.entry("Edge Distortion", "Distorsión de bordes"),
+            Map.entry("UI Roundness", "Redondez de la interfaz"), Map.entry("UI Squareness", "Angularidad de la interfaz"),
+            Map.entry("Transparency", "Transparencia"),
             Map.entry("Glow Intensity", "Intensidad del brillo")
     );
 
