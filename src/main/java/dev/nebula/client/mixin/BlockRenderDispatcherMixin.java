@@ -30,6 +30,9 @@ public abstract class BlockRenderDispatcherMixin {
         private static final ThreadLocal<CyberspaceTerrainConsumer> LOCAL =
                 ThreadLocal.withInitial(CyberspaceTerrainConsumer::new);
         private VertexConsumer delegate;
+        private float normalX, normalY, normalZ;
+        private int pendingAlpha = 255;
+        private boolean normalReady;
 
         private static VertexConsumer wrap(VertexConsumer delegate) {
             CyberspaceTerrainConsumer wrapper = LOCAL.get();
@@ -40,20 +43,43 @@ public abstract class BlockRenderDispatcherMixin {
         @Override
         public VertexConsumer addVertex(float x, float y, float z) {
             delegate.addVertex(x, y, z);
+            normalReady = false;
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int color) {
-            int alpha = (color >>> 24) & 0xFF;
-            delegate.setColor(0, 0, 0, alpha);
+            pendingAlpha = (color >>> 24) & 0xFF;
+            if (normalReady) applyFaceMaterial();
             return this;
         }
 
         @Override
         public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            delegate.setColor(0, 0, 0, alpha);
+            pendingAlpha = alpha;
+            if (normalReady) applyFaceMaterial();
             return this;
+        }
+
+        /**
+         * Give each face a different deep-violet material tint. Previously every vertex
+         * was forced to black, so the world became an almost invisible silhouette and
+         * the separate circuit lines were the only readable geometry.
+         */
+        private void applyFaceMaterial() {
+            float top = Math.max(0.0f, normalY);
+            float vertical = Math.abs(normalY);
+            int red = vertical > 0.5f ? (normalY > 0 ? 74 : 24) : 42;
+            int green = vertical > 0.5f ? (normalY > 0 ? 48 : 18) : 27;
+            int blue = vertical > 0.5f ? (normalY > 0 ? 112 : 38) : 70;
+            if (normalX < -0.5f || normalZ < -0.5f) {
+                red += 10;
+                green += 5;
+                blue += 12;
+            }
+            // A restrained per-face lift keeps block edges readable without neon outlines.
+            red = Math.min(255, red + Math.round(top * 4));
+            delegate.setColor(red, green, blue, pendingAlpha);
         }
 
         @Override
@@ -77,6 +103,11 @@ public abstract class BlockRenderDispatcherMixin {
         @Override
         public VertexConsumer setNormal(float x, float y, float z) {
             delegate.setNormal(x, y, z);
+            normalX = x;
+            normalY = y;
+            normalZ = z;
+            normalReady = true;
+            applyFaceMaterial();
             return this;
         }
 
