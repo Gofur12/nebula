@@ -1,17 +1,14 @@
 package dev.nebula.client.font;
 
-import com.google.gson.JsonObject;
-import com.mojang.serialization.JsonOps;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.Identifier;
 
 
 import java.util.EnumMap;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -20,6 +17,7 @@ import java.util.Map;
  * falls back to Minecraft's default font, so a missing TTF never breaks rendering.
  */
 public final class FontManager {
+    private static final int MAX_CACHED_COMPONENTS_PER_FONT = 2048;
     private static final EnumMap<NebulaFont, Map<String, Component>> CACHE = new EnumMap<>(NebulaFont.class);
     private static final EnumMap<NebulaFont, Boolean> BUNDLED = new EnumMap<>(NebulaFont.class);
 
@@ -34,24 +32,24 @@ public final class FontManager {
     }
 
     public static Component styled(String text, NebulaFont font) {
-        Map<String, Component> per = CACHE.computeIfAbsent(font, f -> new HashMap<>());
+        Map<String, Component> per = CACHE.computeIfAbsent(font, f -> new LinkedHashMap<>(256, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, Component> eldest) {
+                return size() > MAX_CACHED_COMPONENTS_PER_FONT;
+            }
+        });
         Component c = per.get(text);
         if (c != null) return c;
-        if (per.size() > 3000) per.clear();
         if (!isBundled(font)) {
             c = Component.literal(text);
             per.put(text, c);
             return c;
         }
-        try {
-            JsonObject json = new JsonObject();
-            json.addProperty("text", text);
-            json.addProperty("font", hasLyricsZymuFont(font) ? "lyricszymu:" + font.id : NebulaClient.MOD_ID + ":" + font.id);
-            c = ComponentSerialization.CODEC.parse(JsonOps.INSTANCE, json).result().orElse(null);
-        } catch (Exception e) {
-            c = null;
-        }
-        if (c == null) c = Component.literal(text);
+        // Build the styled component directly. Serializing and decoding a tiny JSON
+        // object for every new label was unnecessary CPU work on the first menu frame.
+        String namespace = hasLyricsZymuFont(font) ? "lyricszymu" : NebulaClient.MOD_ID;
+        c = Component.literal(text).withStyle(style ->
+                style.withFont(Identifier.fromNamespaceAndPath(namespace, font.id)));
         per.put(text, c);
         return c;
     }
