@@ -252,7 +252,8 @@ public final class CyberspaceRenderer {
                 int shade = (int) (opacity * 150);
                 int top = argb(shade, 42, 27, 76);
                 int skirtColor = argb((int) (opacity * 185), 19, 12, 37);
-                int rim = argb((int) (opacity * 115), 104, 70, 168);
+                int rim = argb((int) (opacity * 175), 132, 91, 210);
+                int grid = argb((int) (opacity * 205), 91, 61, 151);
 
                 // Recessed top plane and four short walls make every cell read as a block.
                 quad(out, pose, x0, topY, z0, x1, topY, z0,
@@ -271,6 +272,14 @@ public final class CyberspaceRenderer {
                 line(out, pose, x1, topY + 0.002, z0, x1, topY + 0.002, z1, rim);
                 line(out, pose, x1, topY + 0.002, z1, x0, topY + 0.002, z1, rim);
                 line(out, pose, x0, topY + 0.002, z1, x0, topY + 0.002, z0, rim);
+
+                // Restore the recognizable world grid, but drape each segment over
+                // the raised tile surface instead of drawing one flat player-height plane.
+                double gridY = topY + 0.008;
+                line(out, pose, x, gridY, z, x + 1.0, gridY, z, grid);
+                line(out, pose, x + 1.0, gridY, z, x + 1.0, gridY, z + 1.0, grid);
+                line(out, pose, x + 1.0, gridY, z + 1.0, x, gridY, z + 1.0, grid);
+                line(out, pose, x, gridY, z + 1.0, x, gridY, z, grid);
             }
         }
     }
