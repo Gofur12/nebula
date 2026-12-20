@@ -525,8 +525,25 @@ public final class CyberspaceRenderer {
                             (int) Math.floor(corners[c][1])) + 0.06;
                     topY[c] = baseY[c] + height;
                 }
-                // Procedural 3D package silhouette: all visible surfaces are outlined directly
-                // by renderer lines, avoiding texture-backed quads and atlas dependencies.
+                // Solid, low-alpha package shell: the old outline-only chip was too flat.
+                // DEBUG_QUADS uses Minecraft's built-in position/color pipeline, so this stays
+                // texture-free and avoids custom shaders or framebuffer work on mobile.
+                int topFill = argb((int) (opacity * (92 + pulse * 42)), 62, 43, 105);
+                int sideFill = argb((int) (opacity * (112 + pulse * 38)), 34, 23, 65);
+                int sideFillLight = argb((int) (opacity * (118 + pulse * 38)), 47, 31, 82);
+                quad(out, pose, x0, topY[0], z0, x0 + width, topY[1], z0,
+                        x0 + width, topY[2], z0 + depth, x0, topY[3], z0 + depth,
+                        topFill, 0, 1, 0);
+                for (int face = 0; face < 4; face++) {
+                    int next = (face + 1) & 3;
+                    int faceColor = (face == 0 || face == 2) ? sideFill : sideFillLight;
+                    quad(out, pose,
+                            corners[face][0], baseY[face], corners[face][1],
+                            corners[next][0], baseY[next], corners[next][1],
+                            corners[next][0], topY[next], corners[next][1],
+                            corners[face][0], topY[face], corners[face][1],
+                            faceColor, 0, 0, 1);
+                }
                 
                 
                 
@@ -606,6 +623,18 @@ public final class CyberspaceRenderer {
                 double dz0 = cz - dieHalfZ;
                 double dz1 = cz + dieHalfZ;
                 int diePlate = argb((int) (opacity * (85 + pulse * 35)), 92, 74, 158);
+                int dieSide = argb((int) (opacity * (126 + pulse * 35)), 39, 28, 78);
+                quad(out, pose, dx0, dieTop, dz0, dx1, dieTop, dz0,
+                        dx1, dieTop, dz1, dx0, dieTop, dz1,
+                        argb((int) (opacity * (118 + pulse * 35)), 83, 65, 142), 0, 1, 0);
+                quad(out, pose, dx0, dieBase, dz0, dx1, dieBase, dz0,
+                        dx1, dieTop, dz0, dx0, dieTop, dz0, dieSide, 0, 0, -1);
+                quad(out, pose, dx1, dieBase, dz0, dx1, dieBase, dz1,
+                        dx1, dieTop, dz1, dx1, dieTop, dz0, dieSide, 1, 0, 0);
+                quad(out, pose, dx1, dieBase, dz1, dx0, dieBase, dz1,
+                        dx0, dieTop, dz1, dx1, dieTop, dz1, dieSide, 0, 0, 1);
+                quad(out, pose, dx0, dieBase, dz1, dx0, dieBase, dz0,
+                        dx0, dieTop, dz0, dx0, dieTop, dz1, dieSide, -1, 0, 0);
                 for (int row = 1; row <= 3; row++) {
                     double dieHatchZ = dz0 + (dz1 - dz0) * row / 4.0;
                     line(out, pose, dx0 + 0.025, dieTop, dieHatchZ,
@@ -792,6 +821,24 @@ public final class CyberspaceRenderer {
     private static void node(MultiBufferSource out, PoseStack.Pose pose, double x, double y, double z, int color) {
         line(out, pose, x - 0.24, y, z, x + 0.24, y, z, color);
         line(out, pose, x, y, z - 0.24, x, y, z + 0.24, color);
+    }
+
+    /** Emits one filled, depth-tested quad using the vanilla debug position/color pipeline. */
+    private static void quad(MultiBufferSource out, PoseStack.Pose pose,
+                             double x0, double y0, double z0,
+                             double x1, double y1, double z1,
+                             double x2, double y2, double z2,
+                             double x3, double y3, double z3,
+                             int color, float nx, float ny, float nz) {
+        VertexConsumer consumer = out.getBuffer(RenderTypes.debugQuads());
+        consumer.addVertex(pose, (float) x0, (float) y0, (float) z0)
+                .setColor(color).setNormal(pose, nx, ny, nz);
+        consumer.addVertex(pose, (float) x1, (float) y1, (float) z1)
+                .setColor(color).setNormal(pose, nx, ny, nz);
+        consumer.addVertex(pose, (float) x2, (float) y2, (float) z2)
+                .setColor(color).setNormal(pose, nx, ny, nz);
+        consumer.addVertex(pose, (float) x3, (float) y3, (float) z3)
+                .setColor(color).setNormal(pose, nx, ny, nz);
     }
 
     private static void line(MultiBufferSource out, PoseStack.Pose pose,
