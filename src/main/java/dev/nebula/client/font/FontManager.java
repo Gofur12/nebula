@@ -4,6 +4,7 @@ import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 
 
@@ -49,7 +50,7 @@ public final class FontManager {
         // object for every new label was unnecessary CPU work on the first menu frame.
         String namespace = hasLyricsZymuFont(font) ? "lyricszymu" : NebulaClient.MOD_ID;
         c = Component.literal(text).withStyle(style ->
-                style.withFont(Identifier.fromNamespaceAndPath(namespace, font.id)));
+                style.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath(namespace, font.id))));
         per.put(text, c);
         return c;
     }
