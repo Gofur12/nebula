@@ -233,6 +233,8 @@ public final class CyberspaceRenderer {
     private static void drawTerrainGrid(Minecraft mc, MultiBufferSource out,
                                         PoseStack.Pose pose, int baseX, int baseZ,
                                         int radius, double opacity) {
+        // Height cache spans ten blocks in every direction.
+        radius = Math.min(radius, 10);
         int color = argb((int) (opacity * 225), 145, 105, 230);
         int inner = argb((int) (opacity * 105), 105, 72, 180);
         for (int z = baseZ - radius; z <= baseZ + radius; z++) {
