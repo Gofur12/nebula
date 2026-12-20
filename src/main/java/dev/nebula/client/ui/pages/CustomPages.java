@@ -92,9 +92,9 @@ public final class CustomPages {
         if (c.hudEnabled && c.moduleStates.getOrDefault("hud_preview", true)) {
             float alpha = c.hudTransparency / 100f;
             int bg = Draw.argb(0x10182E, c.hudBackground ? 0.45f + alpha * 0.45f : 0.04f);
-            Draw.round(ui.g, canvasX, canvasY, canvasW, canvasH, 8, bg);
+            Draw.round(ui.g, canvasX, canvasY, canvasW, canvasH, ui.shapeRadius(8), bg);
             Draw.outline(ui.g, canvasX, canvasY, canvasW, canvasH,
-                    8, Draw.argb(ui.theme.accent(), draggingHudPreview ? 1f : 0.7f));
+                    ui.shapeRadius(8), Draw.argb(ui.theme.accent(), draggingHudPreview ? 1f : 0.7f));
             if (mc.player != null) {
                 var player = mc.player;
                 ui.text("HP " + String.format(java.util.Locale.ROOT, "%.1f", player.getHealth())
