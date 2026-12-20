@@ -92,7 +92,9 @@ public final class NebulaScreen extends Screen {
         NebulaConfig cfg = NebulaConfig.get();
         cfg.lastPage = st.page.name();
         if (cfg.autoSave) NebulaConfig.save();
-        FontManager.clearCaches();
+        // Keep the bounded styled-text cache warm between opens. Clearing it on every
+        // close forced the next title-screen menu open to rebuild hundreds of Components
+        // during the first visible frame, causing a noticeable one-frame hitch.
         while (NebulaKeybinds.open().consumeClick()) {
             // drop presses made while this screen was open
         }
