@@ -121,7 +121,9 @@ public final class CyberspaceRenderer {
             int baseZ = (int) Math.floor(centerZ);
             sampleSurfaceHeights(mc, baseX, baseZ);
             drawBlockTiles(mc, lines, pose, baseX, baseZ, density, opacity);
-            drawTerrainGrid(mc, lines, pose, baseX, baseZ, radius, opacity);
+            int renderChunks = Math.max(2, mc.options.renderDistance().get());
+            int terrainGridRadius = renderChunks * 16;
+            drawTerrainGrid(mc, lines, pose, baseX, baseZ, terrainGridRadius, density, opacity);
             drawBlockSurfaceCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
             drawBlockSideCircuits(mc, lines, pose, baseX, baseZ,
@@ -220,42 +222,45 @@ public final class CyberspaceRenderer {
 
     private static int cachedSurfaceHeight(int baseX, int baseZ, int x, int z) {
         int dx = x - baseX + 10;
-        int dz = z - baseZ + 10;
-        if (dx < 0 || dx >= 21 || dz < 0 || dz >= 21) return Integer.MIN_VALUE;
-        return SURFACE_HEIGHT_CACHE[dx][dz];
-    }
-
-
-    /**
-     * Continuous world grid draped over the sampled terrain. Unlike tile-perimeter
-     * outlines, these long connected strokes make the original grid unmistakable.
+        int     /**
+     * Render-distance-sized chunk grid. Lines follow real terrain heights, while
+     * segment spacing scales with effect density to cap mobile GPU vertex work.
      */
     private static void drawTerrainGrid(Minecraft mc, MultiBufferSource out,
                                         PoseStack.Pose pose, int baseX, int baseZ,
-                                        int radius, double opacity) {
-        // Height cache spans ten blocks in every direction.
-        radius = Math.min(radius, 10);
-        int color = argb((int) (opacity * 225), 145, 105, 230);
-        int inner = argb((int) (opacity * 105), 105, 72, 180);
-        for (int z = baseZ - radius; z <= baseZ + radius; z++) {
-            for (int x = baseX - radius; x < baseX + radius; x++) {
-                int y0 = cachedSurfaceHeight(baseX, baseZ, x, z);
-                int y1 = cachedSurfaceHeight(baseX, baseZ, x + 1, z);
+                                        int radius, int density, double opacity) {
+        int segmentStep = density >= 75 ? 4 : density >= 45 ? 8 : 16;
+        int lineStep = 16;
+        int minX = baseX - radius, maxX = baseX + radius;
+        int minZ = baseZ - radius, maxZ = baseZ + radius;
+        int color = argb((int) (opacity * (density >= 75 ? 190 : 165)), 145, 105, 230);
+        int inner = argb((int) (opacity * 72), 105, 72, 180);
+
+        for (int z = Math.floorDiv(minZ, lineStep) * lineStep; z <= maxZ; z += lineStep) {
+            for (int x = minX; x < maxX; x += segmentStep) {
+                int nx = Math.min(maxX, x + segmentStep);
+                int y0 = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y1 = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nx, z);
                 if (y0 <= mc.level.getMinY() || y1 <= mc.level.getMinY()) continue;
-                double h0 = y0 + 0.145;
-                double h1 = y1 + 0.145;
-                line(out, pose, x, h0, z, x + 1.0, h1, z, color);
-                line(out, pose, x, h0 + 0.006, z, x + 1.0, h1 + 0.006, z, inner);
+                double h0 = y0 + 0.145, h1 = y1 + 0.145;
+                line(out, pose, x, h0, z, nx, h1, z, color);
+                line(out, pose, x, h0 + 0.006, z, nx, h1 + 0.006, z, inner);
             }
         }
-        for (int x = baseX - radius; x <= baseX + radius; x++) {
-            for (int z = baseZ - radius; z < baseZ + radius; z++) {
-                int y0 = cachedSurfaceHeight(baseX, baseZ, x, z);
-                int y1 = cachedSurfaceHeight(baseX, baseZ, x, z + 1);
+        for (int x = Math.floorDiv(minX, lineStep) * lineStep; x <= maxX; x += lineStep) {
+            for (int z = minZ; z < maxZ; z += segmentStep) {
+                int nz = Math.min(maxZ, z + segmentStep);
+                int y0 = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                int y1 = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, nz);
                 if (y0 <= mc.level.getMinY() || y1 <= mc.level.getMinY()) continue;
-                double h0 = y0 + 0.145;
-                double h1 = y1 + 0.145;
-                line(out, pose, x, h0, z, x, h1, z + 1.0, color);
+                double h0 = y0 + 0.145, h1 = y1 + 0.145;
+                line(out, pose, x, h0, z, x, h1, nz, color);
+                line(out, pose, x, h0 + 0.006, z, x, h1 + 0.006, nz, inner);
+            }
+        }
+    }
+
+ pose, x, h0, z, x, h1, z + 1.0, color);
                 line(out, pose, x, h0 + 0.006, z, x, h1 + 0.006, z + 1.0, inner);
             }
         }
