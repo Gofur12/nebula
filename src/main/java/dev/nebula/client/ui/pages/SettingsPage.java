@@ -98,10 +98,10 @@ public final class SettingsPage {
             int e = ui.squish("th:" + t.id());
             ui.card(cx - e, ry - e, cw + 2 * e, 28 + 2 * e, 8, sel);
             if (ui.cfg.liquidGlass) {
-                Draw.glassRound(ui.g, cx + 6, ry + 6, 16, 16, 8, Draw.argb(t.accent(), 0.88f));
-                Draw.glassOutline(ui.g, cx + 6, ry + 6, 16, 16, 8, Draw.argb(0xFFFFFF, 0.42f));
+                Draw.glassRound(ui.g, cx + 6, ry + 6, 16, 16, ui.shapeRadius(8), Draw.argb(t.accent(), 0.88f));
+                Draw.glassOutline(ui.g, cx + 6, ry + 6, 16, 16, ui.shapeRadius(8), Draw.argb(0xFFFFFF, 0.42f));
             } else {
-                Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, 8, 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
+                Draw.roundGradient(ui.g, cx + 6, ry + 6, 16, 16, ui.shapeRadius(8), 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
             }
             ui.text(ui.fit(t.name(), cw - 34), cx + 28, ry + 10, Ui.TEXT);
             if (ui.tap("th:" + t.id(), cx, ry, cw, 28)) {
@@ -236,7 +236,7 @@ public final class SettingsPage {
         c.liquidGlass = ui.toggle("set:glass", x + w - 30, cy, c.liquidGlass);
         cy += 20;
         cy = ui.paragraph("One shared glass profile for Nebula menus and the in-game Dynamic Music Island.", x + 2, cy, w - 4, Ui.DIM);
-        cy = sliderRow(ui, "set:blur", "Frost / Blur", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
+        cy = sliderRow(ui, "set:blur", "Frost Strength", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
         cy = sliderRow(ui, "set:transp", "Transparency", x, cy, w, c.transparency, 0, 100, "%", v -> c.transparency = v);
         cy = sliderRow(ui, "set:gstr", "Glass Strength", x, cy, w, c.glassStrength, 0, 100, "%", v -> c.glassStrength = v);
         cy = sliderRow(ui, "set:chromatic", "Chromatic Aberration", x, cy, w, c.glassChromatic, 0, 100, "%", v -> c.glassChromatic = v);
