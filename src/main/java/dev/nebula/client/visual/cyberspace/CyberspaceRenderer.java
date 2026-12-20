@@ -121,6 +121,7 @@ public final class CyberspaceRenderer {
             int baseZ = (int) Math.floor(centerZ);
             sampleSurfaceHeights(mc, baseX, baseZ);
             drawBlockTiles(mc, lines, pose, baseX, baseZ, density, opacity);
+            drawTerrainGrid(mc, lines, pose, baseX, baseZ, radius, opacity);
             drawBlockSurfaceCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
             drawBlockSideCircuits(mc, lines, pose, baseX, baseZ,
@@ -222,6 +223,40 @@ public final class CyberspaceRenderer {
         int dz = z - baseZ + 10;
         if (dx < 0 || dx >= 21 || dz < 0 || dz >= 21) return Integer.MIN_VALUE;
         return SURFACE_HEIGHT_CACHE[dx][dz];
+    }
+
+
+    /**
+     * Continuous world grid draped over the sampled terrain. Unlike tile-perimeter
+     * outlines, these long connected strokes make the original grid unmistakable.
+     */
+    private static void drawTerrainGrid(Minecraft mc, MultiBufferSource out,
+                                        PoseStack.Pose pose, int baseX, int baseZ,
+                                        int radius, double opacity) {
+        int color = argb((int) (opacity * 225), 145, 105, 230);
+        int inner = argb((int) (opacity * 105), 105, 72, 180);
+        for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+            for (int x = baseX - radius; x < baseX + radius; x++) {
+                int y0 = cachedSurfaceHeight(baseX, baseZ, x, z);
+                int y1 = cachedSurfaceHeight(baseX, baseZ, x + 1, z);
+                if (y0 <= mc.level.getMinY() || y1 <= mc.level.getMinY()) continue;
+                double h0 = y0 + 0.145;
+                double h1 = y1 + 0.145;
+                line(out, pose, x, h0, z, x + 1.0, h1, z, color);
+                line(out, pose, x, h0 + 0.006, z, x + 1.0, h1 + 0.006, z, inner);
+            }
+        }
+        for (int x = baseX - radius; x <= baseX + radius; x++) {
+            for (int z = baseZ - radius; z < baseZ + radius; z++) {
+                int y0 = cachedSurfaceHeight(baseX, baseZ, x, z);
+                int y1 = cachedSurfaceHeight(baseX, baseZ, x, z + 1);
+                if (y0 <= mc.level.getMinY() || y1 <= mc.level.getMinY()) continue;
+                double h0 = y0 + 0.145;
+                double h1 = y1 + 0.145;
+                line(out, pose, x, h0, z, x, h1, z + 1.0, color);
+                line(out, pose, x, h0 + 0.006, z, x, h1 + 0.006, z + 1.0, inner);
+            }
+        }
     }
 
     /**
