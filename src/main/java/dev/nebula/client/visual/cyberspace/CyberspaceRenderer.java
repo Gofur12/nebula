@@ -272,6 +272,25 @@ public final class CyberspaceRenderer {
                 int nodeColor = argb((int) (alpha * 1.35), 205, 180, 255);
                 line(out, pose, cx - 0.075, y + 0.006, cz, cx + 0.075, y + 0.006, cz, nodeColor);
                 line(out, pose, cx, y + 0.006, cz - 0.075, cx, y + 0.006, cz + 0.075, nodeColor);
+
+                // A restrained L-shaped corner marker makes individual block faces readable
+                // against the continuous floor grid. Only half the tiles receive one.
+                if ((hash & 1L) == 0L) {
+                    double markerSize = 0.13;
+                    double markerY = y + 0.012;
+                    boolean eastCorner = (hash & 2L) != 0L;
+                    boolean southCorner = (hash & 4L) != 0L;
+                    double markerX = eastCorner ? x1 : x0;
+                    double markerZ = southCorner ? z1 : z0;
+                    double markerDx = eastCorner ? -markerSize : markerSize;
+                    double markerDz = southCorner ? -markerSize : markerSize;
+                    int markerColor = argb((int) (opacity * (62 + pulse * 58)),
+                            185, 145, 255);
+                    line(out, pose, markerX, markerY, markerZ,
+                            markerX + markerDx, markerY, markerZ, markerColor);
+                    line(out, pose, markerX, markerY, markerZ,
+                            markerX, markerY, markerZ + markerDz, markerColor);
+                }
             }
         }
     }
