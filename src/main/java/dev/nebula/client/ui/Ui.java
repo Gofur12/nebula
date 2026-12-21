@@ -310,6 +310,8 @@ public final class Ui {
 
     private final Map<String, Integer> widthCache = new HashMap<>();
     private String widthCacheFont = "";
+    private record WrapKey(String text, int maxWidth, String language, String font) {}
+    private final Map<WrapKey, List<String>> wrapCache = new HashMap<>();
 
     public int tw(String s) {
         s = tr(s);
@@ -365,9 +367,12 @@ public final class Ui {
 
     public List<String> wrap(String s, int maxW) {
         s = tr(s);
-        List<String> out = new ArrayList<>();
-        if (s == null || s.isBlank() || maxW <= 0) return out;
+        if (s == null || s.isBlank() || maxW <= 0) return List.of();
+        WrapKey key = new WrapKey(s, maxW, cfg.language, cfg.font);
+        List<String> cached = wrapCache.get(key);
+        if (cached != null) return cached;
 
+        List<String> out = new ArrayList<>();
         StringBuilder line = new StringBuilder();
         for (String word : s.trim().split("\\s+")) {
             String candidate = line.length() == 0 ? word : line + " " + word;
@@ -406,7 +411,10 @@ public final class Ui {
             }
         }
         if (line.length() > 0) out.add(line.toString());
-        return out;
+        List<String> result = List.copyOf(out);
+        if (wrapCache.size() >= 512) wrapCache.clear();
+        wrapCache.put(key, result);
+        return result;
     }
 
     /** Draws wrapped text, returns the y after the last line. */
