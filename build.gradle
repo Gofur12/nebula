@@ -80,20 +80,22 @@ jar {
 // Bundle the existing Lyrics Hub module as a nested Fabric mod.
 // The source module is built in Gofur12/Mc and published as a rolling release.
 def nebulaLyricsHubJar = file("src/main/resources/jars/nebula-lyrics-hub.jar")
+def nebulaLyricsHubDownload = file(".mc/nebula-lyrics-hub-original.jar")
 
 tasks.register("downloadNebulaLyricsHub") {
-    outputs.file nebulaLyricsHubJar
+    outputs.file nebulaLyricsHubDownload
     outputs.upToDateWhen { false }
     doLast {
+        nebulaLyricsHubDownload.parentFile.mkdirs()
         nebulaLyricsHubJar.parentFile.mkdirs()
         def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/Nebula.jar")
         def connection = assetUrl.openConnection()
         connection.connectTimeout = 20000
         connection.readTimeout = 60000
         connection.getInputStream().withCloseable { input ->
-            nebulaLyricsHubJar.withOutputStream { output -> output << input }
+            nebulaLyricsHubDownload.withOutputStream { output -> output << input }
         }
-        if (!nebulaLyricsHubJar.isFile() || nebulaLyricsHubJar.length() < 1000000L) {
+        if (!nebulaLyricsHubDownload.isFile() || nebulaLyricsHubDownload.length() < 1000000L) {
             throw new GradleException("Nebula Lyrics Hub nested mod download is missing or incomplete.")
         }
     }
@@ -103,10 +105,10 @@ tasks.register("downloadNebulaLyricsHub") {
 // The original standalone build uses the same id/config filenames as the host client.
 tasks.register("prepareNebulaLyricsHub") {
     dependsOn(tasks.named("downloadNebulaLyricsHub"))
-    inputs.file nebulaLyricsHubJar
+    inputs.file nebulaLyricsHubDownload
     outputs.file nebulaLyricsHubJar
     doLast {
-        def source = new java.util.zip.ZipFile(nebulaLyricsHubJar)
+        def source = new java.util.zip.ZipFile(nebulaLyricsHubDownload)
         def temp = new File(nebulaLyricsHubJar.parentFile, "nebula-lyrics-hub-prepared.jar")
         def output = new java.util.zip.ZipOutputStream(new FileOutputStream(temp))
         try {
@@ -146,6 +148,6 @@ processResources.dependsOn(tasks.named("prepareNebulaLyricsHub"))
 
 // The downloaded nested binary is runtime content, not source code.
 tasks.named("sourcesJar") {
-    dependsOn(tasks.named("downloadNebulaLyricsHub"))
+    dependsOn(tasks.named("prepareNebulaLyricsHub"))
     exclude("jars/nebula-lyrics-hub.jar")
 }
