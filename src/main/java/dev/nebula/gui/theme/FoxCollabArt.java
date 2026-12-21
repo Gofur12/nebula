@@ -20,6 +20,17 @@ public final class FoxCollabArt {
    private static final int FOX_TEX_W = 48;
    private static final int FOX_TEX_H = 32;
    private static final int SNOW_COUNT = 26;
+   private static final float[] SNOW_X = new float[SNOW_COUNT];
+   private static final float[] SNOW_Y = new float[SNOW_COUNT];
+   private static final float[] SNOW_PHASE = new float[SNOW_COUNT];
+
+   static {
+      for (int i = 0; i < SNOW_COUNT; i++) {
+         SNOW_X[i] = Anim.hash01(i * 31L + 7L);
+         SNOW_Y[i] = Anim.hash01(i * 67L + 13L);
+         SNOW_PHASE[i] = Anim.hash01(i * 97L + 29L);
+      }
+   }
 
    private FoxCollabArt() {
    }
@@ -67,9 +78,9 @@ public final class FoxCollabArt {
          double var4 = Anim.seconds();
 
          for (int var6 = 0; var6 < 26; var6++) {
-            float var7 = Anim.hash01(var6 * 31L + 7L);
-            float var8 = Anim.hash01(var6 * 67L + 13L);
-            float var9 = Anim.hash01(var6 * 97L + 29L);
+            float var7 = SNOW_X[var6];
+            float var8 = SNOW_Y[var6];
+            float var9 = SNOW_PHASE[var6];
             float var10 = 0.024F + var7 * 0.028F;
             float var11 = (float)(((var8 + var4 * var10) % 1.0 + 1.0) % 1.0);
             float var12 = (float)Math.sin(var4 * (0.65 + var9 * 0.9) + var6 * 1.7) * (6.0F + var7 * 10.0F);
