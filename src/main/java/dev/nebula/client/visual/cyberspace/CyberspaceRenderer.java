@@ -560,7 +560,8 @@ public final class CyberspaceRenderer {
         int radius = Math.max(maxX - centerX, maxZ - centerZ);
         int radiusSquared = radius * radius;
         // Increase motif spacing at larger view distances to keep per-frame work bounded.
-        int blockStep = density >= 75 ? 2 : density >= 45 ? 4 : 8;
+        int viewDistanceStep = Math.max(1, (maxX - minX + 127) / 128);
+        int blockStep = Math.max(density >= 75 ? 2 : density >= 45 ? 4 : 8, viewDistanceStep);
         for (int x = minX; x < maxX; x += blockStep) {
             for (int z = minZ; z < maxZ; z += blockStep) {
                 int dx = x - centerX;
