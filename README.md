@@ -20,3 +20,12 @@ Foto dipisah jadi lapisan alpha: awan gelap (dasar), gas magenta, tiga inti tera
 - Warna terlalu terang di siang hari: turunkan `brightness`.
 
 Catatan: sumber foto cuma 1024x512, jadi ketajaman hasil denoise + sharpening (bukan detail asli). Tiap tekstur memakai ±8 MB VRAM (total ±40 MB). Kalau HP berat, turunkan tekstur ke 1536x768 lewat resize biasa. Kalau punya versi 4096x2048, tekstur bisa dibuat ulang dengan detail asli.
+
+
+## Lyrics Hub
+
+- Quick menu di title screen memiliki shortcut **Lyrics Hub**.
+- Shortcut membuka `Dev.nebula.gui.NebulaHubScreen` dari nested Fabric module.
+- Build mengambil `Nebula-Lyrics-Hub.jar` dari rolling release `Gofur12/Mc` (tag `nebula-lyrics-hub`) dan membundelnya ke dalam JAR Nebula.
+- Palet hub membaca `ThemeManager` Nebula; tidak ada pemilih tema lokal di modul Lyrics Hub.
+- Dynamic Island dan HUD musik tetap aktif, sementara title screen serta menu Minecraft versi lama dari modul tersebut dinonaktifkan.
