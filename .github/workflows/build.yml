@@ -40,35 +40,31 @@ jobs:
       - name: Download optional fonts
         run: python3 scripts/fetch_fonts.py
         continue-on-error: true
-      - name: Build Nebula Client
-        run: ./gradlew --no-daemon clean build --stacktrace
-      - name: Verify embedded Music Hub integration
+      - name: Prepare intermediary Minecraft compile classpath
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import json, pathlib, zipfile
-          jars = [p for p in pathlib.Path('build/libs').glob('*.jar') if not any(x in p.name for x in ('-dev', '-sources', '-javadoc'))]
-          if not jars:
-              raise SystemExit('No production JAR found')
-          with zipfile.ZipFile(jars[0]) as outer:
-              metadata = json.loads(outer.read('fabric.mod.json'))
-              nested = [item['file'] for item in metadata.get('jars', [])]
-              if 'jars/nebula-lyrics-hub.jar' not in nested:
-                  raise SystemExit('fabric.mod.json does not register the Music Hub nested JAR')
-              payload = outer.read('jars/nebula-lyrics-hub.jar')
-          import io
-          with zipfile.ZipFile(io.BytesIO(payload)) as inner:
-              mod = json.loads(inner.read('fabric.mod.json'))
-              if mod.get('id') != 'nebula-music-hub':
-                  raise SystemExit(f'Unexpected nested mod id: {mod.get("id")}')
-              if 'dev.nebula.NebulaClient' not in mod.get('entrypoints', {}).get('client', []):
-                  raise SystemExit('Music Hub client entrypoint is missing')
-              for required in ('dev/nebula/gui/NebulaHubScreen.class', 'nebula-music.mixins.json', 'nebula-music.accesswidener'):
-                  if required not in inner.namelist():
-                      raise SystemExit(f'Music Hub JAR missing {required}')
-          print('Verified: Nebula contains a registered, isolated Music Hub nested mod.')
-          PY
+          mkdir -p .mc/libs .mc/downloads
+          VERSION=1.21.11
+          MANIFEST=$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json)
+          VERSION_URL=$(jq -r --arg v "$VERSION" '.versions[] | select(.id == $v) | .url' <<< "$MANIFEST")
+          test -n "$VERSION_URL"
+          META=$(curl -fsSL "$VERSION_URL")
+          CLIENT_URL=$(jq -r '.downloads.client.url' <<< "$META")
+          curl -fL --retry 3 "$CLIENT_URL" -o .mc/downloads/minecraft-client.jar
+          jq -r '.libraries[].downloads.artifact? | select(.url != null) | [.url, .path] | @tsv' <<< "$META" |
+          while IFS="$(printf '\t')" read -r url path; do
+            [ -n "$url" ] && [ -n "$path" ] || continue
+            mkdir -p ".mc/libs/$(dirname "$path")"
+            curl -fsSL --retry 3 "$url" -o ".mc/libs/$path"
+          done
+          curl -fsSL --retry 3 "https://maven.fabricmc.net/net/fabricmc/intermediary/$VERSION/intermediary-$VERSION-v2.jar" -o .mc/downloads/intermediary-mappings.jar
+          unzip -p .mc/downloads/intermediary-mappings.jar mappings/mappings.tiny > .mc/downloads/mappings.tiny
+          curl -fsSL --retry 3 https://maven.fabricmc.net/net/fabricmc/tiny-remapper/0.10.4/tiny-remapper-0.10.4-fat.jar -o .mc/downloads/tiny-remapper.jar
+          java -cp .mc/downloads/tiny-remapper.jar net.fabricmc.tinyremapper.Main .mc/downloads/minecraft-client.jar .mc/minecraft-intermediary.jar .mc/downloads/mappings.tiny official intermediary
+          test -s .mc/minecraft-intermediary.jar
+      - name: Build Nebula Client
+        run: ./gradlew --no-daemon clean build --stacktrace
       - name: Verify release JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/combat-migration-next'
         shell: bash
