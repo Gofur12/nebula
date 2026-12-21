@@ -121,7 +121,7 @@ public final class NebulaScreen extends Screen {
     /** Opens the bundled Lyrics Hub while retaining this Nebula screen as its return target. */
     private void openMusicHub() {
         try {
-            Class<?> hubClass = Class.forName("Dev.nebula.gui.NebulaHubScreen");
+            Class<?> hubClass = Class.forName("dev.nebula.gui.NebulaHubScreen");
             Screen hub = (Screen) hubClass.getConstructor(Screen.class).newInstance(this);
             Minecraft.getInstance().setScreen(hub);
         } catch (Throwable error) {
