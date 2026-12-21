@@ -42,6 +42,33 @@ jobs:
         continue-on-error: true
       - name: Build Nebula Client
         run: ./gradlew --no-daemon clean build --stacktrace
+      - name: Verify embedded Music Hub integration
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, pathlib, zipfile
+          jars = [p for p in pathlib.Path('build/libs').glob('*.jar') if not any(x in p.name for x in ('-dev', '-sources', '-javadoc'))]
+          if not jars:
+              raise SystemExit('No production JAR found')
+          with zipfile.ZipFile(jars[0]) as outer:
+              metadata = json.loads(outer.read('fabric.mod.json'))
+              nested = [item['file'] for item in metadata.get('jars', [])]
+              if 'jars/nebula-lyrics-hub.jar' not in nested:
+                  raise SystemExit('fabric.mod.json does not register the Music Hub nested JAR')
+              payload = outer.read('jars/nebula-lyrics-hub.jar')
+          import io
+          with zipfile.ZipFile(io.BytesIO(payload)) as inner:
+              mod = json.loads(inner.read('fabric.mod.json'))
+              if mod.get('id') != 'nebula-music-hub':
+                  raise SystemExit(f'Unexpected nested mod id: {mod.get("id")}')
+              if 'dev.nebula.NebulaClient' not in mod.get('entrypoints', {}).get('client', []):
+                  raise SystemExit('Music Hub client entrypoint is missing')
+              for required in ('dev/nebula/gui/NebulaHubScreen.class', 'nebula-music.mixins.json', 'nebula-music.accesswidener'):
+                  if required not in inner.namelist():
+                      raise SystemExit(f'Music Hub JAR missing {required}')
+          print('Verified: Nebula contains a registered, isolated Music Hub nested mod.')
+          PY
       - name: Verify release JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/combat-migration-next'
         shell: bash
