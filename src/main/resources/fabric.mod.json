@@ -5,13 +5,13 @@
   "name": "Nebula",
   "description": "Nebula Client with integrated Nebula Music Hub.",
   "authors": [
-    "EBYmc"
+    "Enzo x brezze"
   ],
   "contact": {
     "homepage": "https://github.com/Gofur12/nebula"
   },
   "license": "ARR",
-  "icon": "assets/nebula/icon.png",
+  "icon": "assets/nebulaclient/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
