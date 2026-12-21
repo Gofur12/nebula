@@ -14,9 +14,8 @@ repositories {
     // Fabric artifacts are resolved through the Loom plugin repositories.
 }
 
-// The imported Music Hub sources are built as an isolated nested Fabric mod.
-// They use the source project's intermediary mappings and must not enter Nebula's
-// Mojang-mapped main source set (the packaged nested JAR supplies these classes).
+// Music Hub sources are compiled in the intermediary-mapped musicHub subproject.
+// Its classes are merged into the final remapped Nebula JAR; no nested mod is shipped.
 sourceSets {
     main {
         java {
@@ -80,39 +79,28 @@ jar {
 }
 
 
-// Bundle the existing Lyrics Hub module as a nested Fabric mod.
-// The source module is built in Gofur12/Mc and published as a rolling release.
-def nebulaLyricsHubJar = file("src/main/resources/jars/nebula-lyrics-hub.jar")
 
-tasks.register("downloadNebulaLyricsHub") {
-    outputs.file nebulaLyricsHubJar
-    outputs.upToDateWhen { false }
+// Merge intermediary-mapped Music Hub classes/resources into the final Nebula JAR
+// after Loom remaps the main Mojang-mapped client to intermediary.
+tasks.named("remapJar") {
+    dependsOn(":musicHub:jar")
     doLast {
-        nebulaLyricsHubJar.parentFile.mkdirs()
-        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/NebulaMusicHub.jar")
-        def connection = assetUrl.openConnection()
-        connection.connectTimeout = 20000
-        connection.readTimeout = 60000
-        connection.getInputStream().withCloseable { input ->
-            nebulaLyricsHubJar.withOutputStream { output -> output << input }
+        def targetJar = archiveFile.get().asFile
+        def musicJar = project(":musicHub").tasks.named("jar").get().archiveFile.get().asFile
+        def staging = layout.buildDirectory.dir("tmp/merged-music-hub").get().asFile
+        delete(staging)
+        staging.mkdirs()
+        ant.unzip(src: musicJar, dest: staging)
+        delete(fileTree(staging) {
+            include "META-INF/MANIFEST.MF"
+            include "META-INF/*.SF"
+            include "META-INF/*.RSA"
+            include "META-INF/*.DSA"
+        })
+        ant.zip(destfile: targetJar, update: true) {
+            fileset(dir: staging)
         }
-        if (!nebulaLyricsHubJar.isFile() || nebulaLyricsHubJar.length() < 1000000L) {
-            throw new GradleException("Nebula Lyrics Hub nested mod download is missing or incomplete.")
-        }
-        def actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
-                .digest(nebulaLyricsHubJar.bytes).encodeHex().toString()
-        def expectedSha256 = "cd1858dd6d56f9b7682489b9f07ee9f45fd1c38a55eb572dfedc81ae8bcb74fd"
-        if (actualSha256 != expectedSha256) {
-            throw new GradleException("Nebula Music Hub checksum mismatch: expected ${expectedSha256}, got ${actualSha256}")
-        }
+        delete(staging)
+        logger.lifecycle("Merged Music Hub classes/resources into ${targetJar.name}")
     }
-}
-
-processResources.dependsOn(tasks.named("downloadNebulaLyricsHub"))
-
-
-// The downloaded nested binary is runtime content, not source code.
-tasks.named("sourcesJar") {
-    dependsOn(tasks.named("downloadNebulaLyricsHub"))
-    exclude("jars/nebula-lyrics-hub.jar")
 }
