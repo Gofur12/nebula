@@ -71,6 +71,10 @@ public class JavaLayerUtils {
 
    public static Object deserializeArrayResource(String name, Class elemType, int length) throws IOException {
       InputStream str = getResourceAsStream(name);
+      if (str == null && "sfd.ser".equals(name)) {
+         str = new java.io.ByteArrayInputStream(SfdData.bytes());
+      }
+
       if (str == null) {
          throw new IOException("unable to load resource '" + name + "'");
       } else {
