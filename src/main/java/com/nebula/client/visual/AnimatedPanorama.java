@@ -103,7 +103,9 @@ public final class AnimatedPanorama {
 
                 if (pair == null) {
                     if (completedIndex == i) failed = true;
-                } else if (completedIndex == i) {
+                } else {
+                    // Accept a completed pair even if the animation clock advanced while decoding;
+                    // otherwise slow storage could keep invalidating every request on mobile.
                     try (FramePair decoded = pair) {
                         NativeImage dstA = texA.getPixels();
                         NativeImage dstB = texB.getPixels();
@@ -118,7 +120,7 @@ public final class AnimatedPanorama {
                             dstB.copyFrom(decoded.second);
                             texA.upload();
                             texB.upload();
-                            idxA = i;
+                            idxA = completedIndex;
                         }
                     } catch (Throwable uploadFailure) {
                         failed = true;
