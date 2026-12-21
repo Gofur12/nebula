@@ -257,6 +257,42 @@ public final class Draw {
         }
     }
 
+    /** Cached deterministic star coordinates; only animated drift/twinkle is evaluated per frame. */
+    private static final StarPositions[] STAR_LAYERS = {
+            new StarPositions(0L), new StarPositions(11L), new StarPositions(23L),
+            new StarPositions(37L)
+    };
+
+    private static final class StarPositions {
+        final long seedOffset;
+        int count = -1;
+        float[] x = new float[0];
+        float[] y = new float[0];
+
+        StarPositions(long seedOffset) { this.seedOffset = seedOffset; }
+
+        void ensure(int requested) {
+            if (count == requested) return;
+            count = requested;
+            x = new float[requested];
+            y = new float[requested];
+            long seed = 1234567L + seedOffset * 0x9E3779B97F4A7C15L;
+            for (int i = 0; i < requested; i++) {
+                seed = seed * 6364136223846793005L + 1442695040888963407L;
+                x[i] = ((seed >>> 33) & 0xFFFF) / 65535f;
+                seed = seed * 6364136223846793005L + 1442695040888963407L;
+                y[i] = ((seed >>> 33) & 0xFFFF) / 65535f;
+            }
+        }
+    }
+
+    private static StarPositions starPositions(long seedOffset) {
+        for (StarPositions layer : STAR_LAYERS) {
+            if (layer.seedOffset == seedOffset) return layer;
+        }
+        return STAR_LAYERS[0];
+    }
+
     /** Deterministic drifting star field. */
     public static void stars(GuiGraphics g, int x, int y, int w, int h, long timeMs, int count, int rgb) {
         starsLayer(g, x, y, w, h, timeMs, count, rgb, 1.0f, 0L);
@@ -272,12 +308,11 @@ public final class Draw {
         if (quality == 0 || w <= 0 || h <= 0) return;
         if (quality == 1) count = count * 2 / 5;
         if (quality == 2) count = Math.min(count, 120);
-        long seed = 1234567L + seedOffset * 0x9E3779B97F4A7C15L;
+        StarPositions positions = starPositions(seedOffset);
+        positions.ensure(count);
         for (int i = 0; i < count; i++) {
-            seed = seed * 6364136223846793005L + 1442695040888963407L;
-            float fx = ((seed >>> 33) & 0xFFFF) / 65535f;
-            seed = seed * 6364136223846793005L + 1442695040888963407L;
-            float fy = ((seed >>> 33) & 0xFFFF) / 65535f;
+            float fx = positions.x[i];
+            float fy = positions.y[i];
             float speed = (0.4f + (i % 5) * 0.25f) * depth;
             float drift = (timeMs / 1000f * speed * 0.6f) % h;
             int px = x + (int) (fx * w);
