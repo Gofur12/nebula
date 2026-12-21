@@ -14,6 +14,19 @@ import net.minecraft.client.gui.GuiGraphics;
 public final class LiquidGlassRenderer {
     private LiquidGlassRenderer() {}
 
+    /**
+     * Glass highlights are short, almost-axis-aligned strokes. Render each as one
+     * native fill instead of stepping through every pixel and issuing hundreds of
+     * tiny draw calls per panel per frame.
+     */
+    private static void edgeSegment(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
+        int left = Math.min(x0, x1);
+        int top = Math.min(y0, y1);
+        int right = Math.max(x0, x1) + 1;
+        int bottom = Math.max(y0, y1) + 1;
+        g.fill(left, top, right, bottom, Draw.col(color));
+    }
+
     public static void overlay(GuiGraphics g, int x, int y, int w, int h, int radius,
                                int quality, int accent, float strength) {
         if (w < 12 || h < 10 || strength <= 0.001f || quality <= 0) return;
@@ -51,11 +64,11 @@ public final class LiquidGlassRenderer {
         if (chromatic > 0.001f) {
             int fringe = Math.max(1, Math.min(3, Math.round(1 + chromatic * 2)));
             int ca = Math.round((0.035f + 0.13f * chromatic) * strength * 255f);
-            Draw.line(g, x + radius, y + 1, x + w - radius, y + 1 + fringe, (ca << 24) | 0xB98CFF);
-            Draw.line(g, x + radius, y + h - 2, x + w - radius, y + h - 2 - fringe, (ca << 24) | 0x69DFFF);
+            edgeSegment(g, x + radius, y + 1, x + w - radius, y + 1 + fringe, (ca << 24) | 0xB98CFF);
+            edgeSegment(g, x + radius, y + h - 2, x + w - radius, y + h - 2 - fringe, (ca << 24) | 0x69DFFF);
             if (quality >= 2) {
-                Draw.line(g, x + 1, y + radius, x + 1 + fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0xB98CFF);
-                Draw.line(g, x + w - 2, y + radius, x + w - 2 - fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0x69DFFF);
+                edgeSegment(g, x + 1, y + radius, x + 1 + fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0xB98CFF);
+                edgeSegment(g, x + w - 2, y + radius, x + w - 2 - fringe, y + h - radius, (Math.round(ca * 0.65f) << 24) | 0x69DFFF);
             }
         }
 
@@ -72,14 +85,14 @@ public final class LiquidGlassRenderer {
             int dy = Math.round((float) Math.sin(wave + t0 * Math.PI * 3.0) * envelope * distortion * 3.0f);
             int alpha = Math.round((0.075f + 0.075f * pulse) * strength * (0.35f + distortion * 0.65f) * 255f);
             int color = (alpha << 24) | 0xFFFFFF;
-            Draw.line(g, sx0, y + 1 + dy, sx1, y + 1 + dy, color);
+            edgeSegment(g, sx0, y + 1 + dy, sx1, y + 1 + dy, color);
         }
 
         if (quality >= 2) {
             // A faint moving caustic glint on the right bevel.
             float sidePulse = 0.5f + 0.5f * (float) Math.sin(now / 980.0 + 1.4);
             int sideAlpha = Math.round(0.10f * strength * sidePulse * 255f);
-            Draw.line(g, x + w - 2, y + radius, x + w - 2, y + h - radius,
+            edgeSegment(g, x + w - 2, y + radius, x + w - 2, y + h - radius,
                     (sideAlpha << 24) | 0xFFFFFF);
         }
     }
