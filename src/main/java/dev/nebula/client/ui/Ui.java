@@ -12,7 +12,9 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,8 +48,8 @@ public final class Ui {
     private double horizontalWheel;
     public String activeId;
 
-    private boolean clipped;
-    private int cx0, cy0, cx1, cy1;
+    private record ClipRect(int x0, int y0, int x1, int y1) {}
+    private final Deque<ClipRect> clipStack = new ArrayDeque<>();
 
     private final Map<String, Float> anims = new HashMap<>();
     private final Map<String, float[]> springs = new HashMap<>();
@@ -125,7 +127,6 @@ public final class Ui {
     public void end() {
         clickPending = false;
         wheel = 0;
-        horizontalWheel = 0;
         horizontalWheel = 0;
     }
 
@@ -220,7 +221,8 @@ public final class Ui {
     // ------------------------------------------------------------------ hit testing
 
     private boolean inClip(double x, double y) {
-        return !clipped || (x >= cx0 && x < cx1 && y >= cy0 && y < cy1);
+        ClipRect clip = clipStack.peek();
+        return clip == null || (x >= clip.x0 && x < clip.x1 && y >= clip.y0 && y < clip.y1);
     }
 
     public boolean hover(int x, int y, int w, int h) {
@@ -794,19 +796,28 @@ public final class Ui {
     }
 
     public void pushClip(int x, int y, int w, int h) {
-        clipped = true;
-        cx0 = x;
-        cy0 = y;
-        cx1 = x + w;
-        cy1 = y + h;
-        Draw.setCull(y, y + h);
-        g.enableScissor(x, y, x + w, y + h);
+        int x1 = x + Math.max(0, w);
+        int y1 = y + Math.max(0, h);
+        ClipRect parent = clipStack.peek();
+        if (parent != null) {
+            x = Math.max(x, parent.x0);
+            y = Math.max(y, parent.y0);
+            x1 = Math.min(x1, parent.x1);
+            y1 = Math.min(y1, parent.y1);
+        }
+        ClipRect clip = new ClipRect(x, y, Math.max(x, x1), Math.max(y, y1));
+        clipStack.push(clip);
+        Draw.setCull(clip.y0, clip.y1);
+        g.enableScissor(clip.x0, clip.y0, clip.x1, clip.y1);
     }
 
     public void popClip() {
+        if (clipStack.isEmpty()) return;
         g.disableScissor();
-        Draw.clearCull();
-        clipped = false;
+        clipStack.pop();
+        ClipRect parent = clipStack.peek();
+        if (parent == null) Draw.clearCull();
+        else Draw.setCull(parent.y0, parent.y1);
     }
 
     // ------------------------------------------------------------------ misc
