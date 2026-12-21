@@ -284,7 +284,7 @@ public final class NebulaTitleScreen extends Screen {
 
     private void openLyricsHub(Minecraft mc) {
         try {
-            Class<?> hubClass = Class.forName("Dev.nebula.gui.NebulaHubScreen");
+            Class<?> hubClass = Class.forName("dev.nebula.gui.NebulaHubScreen");
             Screen hub = (Screen) hubClass.getConstructor(Screen.class).newInstance(this);
             mc.setScreen(hub);
         } catch (Throwable error) {
