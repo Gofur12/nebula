@@ -1,43 +1,22 @@
-name: Extract module zip
-
-# Taruh file ini di: .github/workflows/extract-module.yml
-# Cara pakai:
-#   1. Upload zip modul ke repo (default: root repo, nama nebula-animated-panorama-module.zip)
-#   2. Jalankan manual lewat tab Actions > "Extract module zip" > Run workflow
-#      (atau otomatis saat zip di-push)
-# Workflow akan mengekstrak isi zip (folder src/) ke repo, menggabungkannya dengan file yang sudah ada,
-# lalu commit dan push ke branch yang sama.
+name: Extract src.zip
 
 on:
   workflow_dispatch:
     inputs:
       zip_path:
         description: "Path file zip di repo"
-        required: false
-        default: "nebula-animated-panorama-module.zip"
-      mod_id:
-        description: "Mod id proyek (folder assets/<mod_id>). Kosongkan kalau tetap 'nebula'"
-        required: false
-        default: "nebula"
-      base_package:
-        description: "Package dasar proyek. Kosongkan kalau tetap 'com.nebula.client'"
-        required: false
-        default: "com.nebula.client"
+        default: "src.zip"
+        required: true
       delete_zip:
-        description: "Hapus file zip dari repo setelah diekstrak"
-        required: false
+        description: "Hapus zip setelah diekstrak?"
         type: boolean
         default: true
   push:
     paths:
-      - "nebula-animated-panorama-module.zip"
+      - "src.zip"
 
 permissions:
   contents: write
-
-concurrency:
-  group: extract-module-${{ github.ref }}
-  cancel-in-progress: false
 
 jobs:
   extract:
@@ -45,76 +24,33 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Extract zip into repo
+      - name: Ekstrak zip
         env:
-          ZIP_PATH: ${{ github.event.inputs.zip_path || 'nebula-animated-panorama-module.zip' }}
-          MOD_ID: ${{ github.event.inputs.mod_id || 'nebula' }}
-          BASE_PACKAGE: ${{ github.event.inputs.base_package || 'com.nebula.client' }}
-          DELETE_ZIP: ${{ github.event.inputs.delete_zip || 'true' }}
+          ZIP: ${{ github.event.inputs.zip_path || 'src.zip' }}
         run: |
-          set -euo pipefail
-
-          if [ ! -f "$ZIP_PATH" ]; then
-            echo "Zip '$ZIP_PATH' tidak ditemukan, tidak ada yang dikerjakan."
-            exit 0
+          set -e
+          if [ ! -f "$ZIP" ]; then
+            echo "File $ZIP tidak ditemukan"; exit 1
           fi
+          unzip -o "$ZIP" -x "__MACOSX/*" "*.DS_Store"
+          echo "Selesai ekstrak:"
+          find src -type f | wc -l
 
-          TMP="$(mktemp -d)"
-          unzip -q -o "$ZIP_PATH" -d "$TMP"
+      - name: Hapus zip (opsional)
+        if: ${{ github.event_name == 'push' || github.event.inputs.delete_zip == 'true' }}
+        env:
+          ZIP: ${{ github.event.inputs.zip_path || 'src.zip' }}
+        run: git rm -f "$ZIP"
 
-          # Cari folder yang berisi src/main (zip bisa punya folder pembungkus atau tidak)
-          MAIN="$(find "$TMP" -type d -path '*/src/main' | head -n 1)"
-          if [ -z "$MAIN" ]; then
-            echo "::error::Tidak menemukan src/main di dalam zip."
-            exit 1
-          fi
-          ROOT="$(dirname "$(dirname "$MAIN")")"
-          echo "Root modul: $ROOT"
-
-          # Sesuaikan mod id (nama folder assets + konstanta MOD_ID di Java)
-          if [ "$MOD_ID" != "nebula" ] && [ -d "$ROOT/src/main/resources/assets/nebula" ]; then
-            mv "$ROOT/src/main/resources/assets/nebula" "$ROOT/src/main/resources/assets/$MOD_ID"
-            grep -rl 'MOD_ID = "nebula"' "$ROOT/src/main/java" | xargs -r sed -i "s/MOD_ID = \"nebula\"/MOD_ID = \"$MOD_ID\"/"
-          fi
-
-          # Sesuaikan package dasar (folder Java + deklarasi package/import)
-          if [ "$BASE_PACKAGE" != "com.nebula.client" ] && [ -d "$ROOT/src/main/java/com/nebula/client" ]; then
-            NEW_DIR="$ROOT/src/main/java/$(echo "$BASE_PACKAGE" | tr '.' '/')"
-            mkdir -p "$NEW_DIR"
-            cp -a "$ROOT/src/main/java/com/nebula/client/." "$NEW_DIR/"
-            rm -rf "$ROOT/src/main/java/com/nebula"
-            grep -rl 'com.nebula.client' "$ROOT/src/main/java" | xargs -r sed -i "s/com\.nebula\.client/$BASE_PACKAGE/g"
-          fi
-
-          # Gabungkan ke repo (file yang sama ditimpa, file lain tetap)
-          mkdir -p src
-          cp -a "$ROOT/src/." src/
-
-          # README modul disimpan ke docs/
-          if [ -f "$ROOT/README.md" ]; then
-            mkdir -p docs
-            cp "$ROOT/README.md" "docs/$(basename "$ZIP_PATH" .zip).md"
-          fi
-
-          if [ "$DELETE_ZIP" = "true" ]; then
-            git rm -q --cached "$ZIP_PATH" 2>/dev/null || true
-            rm -f "$ZIP_PATH"
-          fi
-
-          rm -rf "$TMP"
-
-      - name: Commit dan push
+      - name: Commit hasil ekstrak
         run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then
-            echo "Tidak ada perubahan untuk di-commit."
-            exit 0
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "Ekstrak src.zip"
+            git push
           fi
-          git commit -m "chore: extract module zip"
-          git push
