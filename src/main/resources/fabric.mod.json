@@ -15,21 +15,19 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "dev.nebula.client.NebulaClient"
+      "dev.nebula.client.NebulaClient",
+      "dev.nebulamusicmusic.NebulaClient"
     ]
   },
   "mixins": [
-    "nebulaclient.mixins.json"
-  ],
-  "jars": [
-    {
-      "file": "jars/nebula-lyrics-hub.jar"
-    }
+    "nebulaclient.mixins.json",
+    "nebulamusic.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.17.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "accessWidener": "nebulamusic.accesswidener"
 }
