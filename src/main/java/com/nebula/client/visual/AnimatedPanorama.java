@@ -12,6 +12,8 @@ import net.minecraft.server.packs.resources.Resource;
 
 import java.io.InputStream;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 /**
  * Modul "Animated Panorama": background title screen nebula beranimasi, tampilan penuh seperti fotonya.
@@ -36,6 +38,24 @@ public final class AnimatedPanorama {
     private static DynamicTexture texA, texB;
     private static int idxA = -1;
     private static boolean failed = false;
+    // PNG decoding happens off-thread; NativeImage upload remains on the render thread.
+    private static CompletableFuture<FramePair> pendingFrames;
+    private static int pendingFrameIndex = -1;
+
+    private static final class FramePair implements AutoCloseable {
+        final NativeImage first;
+        final NativeImage second;
+
+        FramePair(NativeImage first, NativeImage second) {
+            this.first = first;
+            this.second = second;
+        }
+
+        @Override public void close() {
+            first.close();
+            second.close();
+        }
+    }
     private static long startNanos = System.nanoTime();
 
     private AnimatedPanorama() {}
@@ -60,8 +80,57 @@ public final class AnimatedPanorama {
         int i = ((int) Math.floor(f)) % FRAMES;
         float frac = f - (float) Math.floor(f);
         if (i != idxA) {
-            if (!load(mc, texA, i) || !load(mc, texB, (i + 1) % FRAMES)) { failed = true; return false; }
-            idxA = i;
+            // Never decode PNGs or upload textures synchronously in the title-screen render call.
+            // Keep the previous pair visible while the next pair is prepared in the background.
+            if (pendingFrames == null) {
+                pendingFrameIndex = i;
+                final int requested = i;
+                pendingFrames = CompletableFuture.supplyAsync(() -> decodePair(mc, requested));
+            }
+
+            if (pendingFrames.isDone()) {
+                CompletableFuture<FramePair> completed = pendingFrames;
+                int completedIndex = pendingFrameIndex;
+                pendingFrames = null;
+                pendingFrameIndex = -1;
+
+                FramePair pair = null;
+                try {
+                    pair = completed.join();
+                } catch (CompletionException ignored) {
+                    // A missing or invalid frame is handled below without crashing the menu.
+                }
+
+                if (pair == null) {
+                    if (completedIndex == i) failed = true;
+                } else if (completedIndex == i) {
+                    try (pair) {
+                        NativeImage dstA = texA.getPixels();
+                        NativeImage dstB = texB.getPixels();
+                        if (dstA == null || dstB == null
+                                || dstA.getWidth() != pair.first.getWidth()
+                                || dstA.getHeight() != pair.first.getHeight()
+                                || dstB.getWidth() != pair.second.getWidth()
+                                || dstB.getHeight() != pair.second.getHeight()) {
+                            failed = true;
+                        } else {
+                            dstA.copyFrom(pair.first);
+                            dstB.copyFrom(pair.second);
+                            texA.upload();
+                            texB.upload();
+                            idxA = i;
+                        }
+                    } catch (Throwable uploadFailure) {
+                        failed = true;
+                    }
+                } else {
+                    pair.close(); // The animation advanced while this pair was decoding.
+                }
+            }
+
+            if (failed) return false;
+            // On the first load, let the caller draw its normal fallback until textures are ready.
+            if (idxA < 0) return false;
         }
 
         int sw = g.guiWidth(), sh = g.guiHeight();
@@ -92,23 +161,40 @@ public final class AnimatedPanorama {
         }
     }
 
-    private static boolean load(Minecraft mc, DynamicTexture tex, int idx) {
-        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, String.format("textures/panorama/f%03d.png", idx)); // [VERSI]
+    private static FramePair decodePair(Minecraft mc, int idx) {
+        NativeImage first = decodeFrame(mc, idx);
+        if (first == null) return null;
+        NativeImage second = decodeFrame(mc, (idx + 1) % FRAMES);
+        if (second == null) {
+            first.close();
+            return null;
+        }
+        return new FramePair(first, second);
+    }
+
+    private static NativeImage decodeFrame(Minecraft mc, int idx) {
+        Identifier id = Identifier.fromNamespaceAndPath(MOD_ID,
+                String.format("textures/panorama/f%03d.png", idx));
         try {
             Optional<Resource> res = mc.getResourceManager().getResource(id);
-            if (res.isEmpty()) return false;
-            try (InputStream in = res.get().open(); NativeImage img = NativeImage.read(in)) {
-                NativeImage dst = tex.getPixels();   // [VERSI]
-                if (dst == null || img.getWidth() != dst.getWidth() || img.getHeight() != dst.getHeight()) return false;
-                dst.copyFrom(img);                   // [VERSI]
-                tex.upload();                        // [VERSI]
-                return true;
+            if (res.isEmpty()) return null;
+            try (InputStream in = res.get().open()) {
+                NativeImage image = NativeImage.read(in);
+                if (image.getWidth() != TEX_W || image.getHeight() != TEX_H) {
+                    image.close();
+                    return null;
+                }
+                return image;
             }
-        } catch (Throwable t) { return false; }
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     /** Panggil saat resource reload (F3+T) atau modul di-toggle. */
     public static void reset() {
-        failed = false; idxA = -1; startNanos = System.nanoTime();
+        failed = false;
+        idxA = -1;
+        startNanos = System.nanoTime();
     }
 }
