@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "nebula",
-  "version": "1.6",
+  "version": "${version}",
   "name": "Nebula",
   "description": "Nebula music hub, synchronized lyrics, and dynamic HUD integration.",
   "authors": [
