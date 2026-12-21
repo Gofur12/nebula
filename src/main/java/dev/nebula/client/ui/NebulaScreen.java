@@ -263,11 +263,9 @@ public final class NebulaScreen extends Screen {
         ui.release();
         PerformancePage.saveVideoOptions();
         // Persist slider and drag changes once on release, never once per rendered frame.
+        if (dragging) dragging = false;
+        // One persistence pass per release; dragging and slider release share this save. 
         if (NebulaConfig.get().autoSave) NebulaConfig.save();
-        if (dragging) {
-            dragging = false;
-            if (NebulaConfig.get().autoSave) NebulaConfig.save();
-        }
         return true;
     }
 
