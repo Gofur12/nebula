@@ -17,6 +17,12 @@ import java.util.List;
 /** Live, data-backed in-world HUD. Every row is populated from the current client player/world. */
 public final class NebulaHud {
     private static final int NEBULA_PURPLE = 0xFF9C7BFF;
+    // HUD text changes at game speed, not render speed. Reuse the same rows between
+    // refreshes so high-refresh/mobile rendering does not rebuild dozens of strings per frame.
+    private static final List<String> HUD_ROWS = new ArrayList<>();
+    private static long lastRowsRefreshNanos;
+    private static Object cachedHudPlayer;
+    private static Object cachedHudLevel;
 
     private NebulaHud() {}
 
@@ -30,9 +36,14 @@ public final class NebulaHud {
         }
         if (!cfg.hudEnabled) return;
 
-        List<String> rows = new ArrayList<>();
         var p = mc.player;
         Inventory inv = p.getInventory();
+        long nowNanos = System.nanoTime();
+        boolean refreshRows = nowNanos - lastRowsRefreshNanos >= 100_000_000L
+                || cachedHudPlayer != p || cachedHudLevel != mc.level;
+        List<String> rows = HUD_ROWS;
+        if (refreshRows) {
+            rows.clear();
 
         add(rows, "health_hud", "HP  " + one(p.getHealth()) + " / " + one(p.getMaxHealth()));
         add(rows, "absorption_hud", "ABS  " + one(p.getAbsorptionAmount()));
@@ -67,6 +78,10 @@ public final class NebulaHud {
         addAny(rows, "VELOCITY  " + String.format(java.util.Locale.ROOT, "%.2f / %.2f / %.2f",
                 p.getDeltaMovement().x, p.getDeltaMovement().y, p.getDeltaMovement().z),
                 "velocity_display", "motion_information", "movement_statistics");
+            lastRowsRefreshNanos = nowNanos;
+            cachedHudPlayer = p;
+            cachedHudLevel = mc.level;
+        }
 
         if (!rows.isEmpty()) {
             int scale = Math.max(50, Math.min(200, cfg.hudScale));
