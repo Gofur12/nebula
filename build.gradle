@@ -99,7 +99,49 @@ tasks.register("downloadNebulaLyricsHub") {
     }
 }
 
-processResources.dependsOn(tasks.named("downloadNebulaLyricsHub"))
+// Give the embedded module its own Fabric mod id and resource metadata names.
+// The original standalone build uses the same id/config filenames as the host client.
+tasks.register("prepareNebulaLyricsHub") {
+    dependsOn(tasks.named("downloadNebulaLyricsHub"))
+    inputs.file nebulaLyricsHubJar
+    outputs.file nebulaLyricsHubJar
+    doLast {
+        def source = new java.util.zip.ZipFile(nebulaLyricsHubJar)
+        def temp = new File(nebulaLyricsHubJar.parentFile, "nebula-lyrics-hub-prepared.jar")
+        def output = new java.util.zip.ZipOutputStream(new FileOutputStream(temp))
+        try {
+            source.entries().each { entry ->
+                def name = entry.name
+                if (name == "fabric.mod.json") {
+                    def metadata = new groovy.json.JsonSlurper().parseText(source.getInputStream(entry).getText("UTF-8"))
+                    metadata.id = "nebula-music-hub"
+                    metadata.name = "Nebula Music Hub"
+                    metadata.version = project.version.toString()
+                    metadata.mixins = (metadata.mixins ?: []).collect { it == "nebula.mixins.json" ? "nebula-music.mixins.json" : it }
+                    if (metadata.accessWidener == "nebula.accesswidener") metadata.accessWidener = "nebula-music.accesswidener"
+                    def renamed = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + "\\n"
+                    output.putNextEntry(new java.util.zip.ZipEntry(name))
+                    output.write(renamed.getBytes("UTF-8"))
+                    output.closeEntry()
+                } else {
+                    def targetName = name == "nebula.mixins.json" ? "nebula-music.mixins.json" : (name == "nebula.accesswidener" ? "nebula-music.accesswidener" : name)
+                    output.putNextEntry(new java.util.zip.ZipEntry(targetName))
+                    if (!entry.directory) source.getInputStream(entry).withCloseable { input -> input.transferTo(output) }
+                    output.closeEntry()
+                }
+            }
+        } finally {
+            output.close()
+            source.close()
+        }
+        if (!temp.renameTo(nebulaLyricsHubJar)) {
+            nebulaLyricsHubJar.delete()
+            if (!temp.renameTo(nebulaLyricsHubJar)) throw new GradleException("Could not finalize prepared Music Hub nested JAR")
+        }
+    }
+}
+
+processResources.dependsOn(tasks.named("prepareNebulaLyricsHub"))
 
 
 // The downloaded nested binary is runtime content, not source code.
