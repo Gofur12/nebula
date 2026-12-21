@@ -104,18 +104,18 @@ public final class AnimatedPanorama {
                 if (pair == null) {
                     if (completedIndex == i) failed = true;
                 } else if (completedIndex == i) {
-                    try (pair) {
+                    try (FramePair decoded = pair) {
                         NativeImage dstA = texA.getPixels();
                         NativeImage dstB = texB.getPixels();
                         if (dstA == null || dstB == null
-                                || dstA.getWidth() != pair.first.getWidth()
-                                || dstA.getHeight() != pair.first.getHeight()
-                                || dstB.getWidth() != pair.second.getWidth()
-                                || dstB.getHeight() != pair.second.getHeight()) {
+                                || dstA.getWidth() != decoded.first.getWidth()
+                                || dstA.getHeight() != decoded.first.getHeight()
+                                || dstB.getWidth() != decoded.second.getWidth()
+                                || dstB.getHeight() != decoded.second.getHeight()) {
                             failed = true;
                         } else {
-                            dstA.copyFrom(pair.first);
-                            dstB.copyFrom(pair.second);
+                            dstA.copyFrom(decoded.first);
+                            dstB.copyFrom(decoded.second);
                             texA.upload();
                             texB.upload();
                             idxA = i;
