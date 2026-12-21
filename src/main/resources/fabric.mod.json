@@ -3,7 +3,7 @@
   "id": "nebula",
   "version": "1.6",
   "name": "Nebula",
-  "description": "Nebula music hub, synchronized lyrics, and dynamic HUD integration.",
+  "description": "Nebula Client with integrated Nebula Music Hub.",
   "authors": [
     "EBYmc"
   ],
@@ -15,17 +15,21 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "dev.nebula.NebulaClient"
+      "dev.nebula.client.NebulaClient"
     ]
   },
   "mixins": [
-    "nebula.mixins.json"
+    "nebulaclient.mixins.json"
+  ],
+  "jars": [
+    {
+      "file": "jars/nebula-lyrics-hub.jar"
+    }
   ],
   "depends": {
     "fabricloader": ">=0.17.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  },
-  "accessWidener": "nebula.accesswidener"
+  }
 }

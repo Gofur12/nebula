@@ -14,6 +14,30 @@ repositories {
     // Fabric artifacts are resolved through the Loom plugin repositories.
 }
 
+// The imported Music Hub sources are built as an isolated nested Fabric mod.
+// They use the source project's intermediary mappings and must not enter Nebula's
+// Mojang-mapped main source set (the packaged nested JAR supplies these classes).
+sourceSets {
+    main {
+        java {
+            exclude 'dev/nebula/Keys.java'
+            exclude 'dev/nebula/Nebula.java'
+            exclude 'dev/nebula/NebulaClient.java'
+            exclude 'dev/nebula/compat/**'
+            exclude 'dev/nebula/config/**'
+            exclude 'dev/nebula/gui/**'
+            exclude 'dev/nebula/lyrics/**'
+            exclude 'dev/nebula/media/**'
+            exclude 'dev/nebula/mixin/**'
+            exclude 'dev/nebula/render/**'
+            exclude 'dev/nebula/util/**'
+            exclude 'dev/nebulamusic/**'
+            exclude 'javazoom/**'
+            exclude 'net/sourceforge/**'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
@@ -65,7 +89,7 @@ tasks.register("downloadNebulaLyricsHub") {
     outputs.upToDateWhen { false }
     doLast {
         nebulaLyricsHubJar.parentFile.mkdirs()
-        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/Nebula.jar")
+        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/NebulaMusicHub.jar")
         def connection = assetUrl.openConnection()
         connection.connectTimeout = 20000
         connection.readTimeout = 60000
