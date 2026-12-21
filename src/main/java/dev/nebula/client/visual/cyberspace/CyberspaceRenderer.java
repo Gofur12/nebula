@@ -97,7 +97,10 @@ public final class CyberspaceRenderer {
 
         int density = Math.max(25, Math.min(100, cfg.cyberspaceEffectDensity));
         // Keep a hard vertex budget for mobile GPUs; density controls detail, not an unbounded radius.
-        int radius = density >= 75 ? 20 : density >= 45 ? 16 : 12;
+        // Match the full Cyberspace footprint to Minecraft's configured chunk render distance.
+        // The detailed center tiles remain locally bounded; the surrounding field scales with chunks.
+        int renderChunks = Math.max(2, mc.options.renderDistance().get());
+        int radius = renderChunks * 16;
         int baseAlpha = (int) Math.max(110, Math.min(245, 110 + cfg.cyberspaceGlowIntensity * 1.35));
         int alpha = (int) (baseAlpha * opacity);
         double speed = Math.max(0.25, Math.min(3.0, cfg.cyberspaceAnimationSpeed / 100.0));
@@ -121,8 +124,7 @@ public final class CyberspaceRenderer {
             int baseZ = (int) Math.floor(centerZ);
             sampleSurfaceHeights(mc, baseX, baseZ);
             drawBlockTiles(mc, lines, pose, baseX, baseZ, density, opacity);
-            int renderChunks = Math.max(2, mc.options.renderDistance().get());
-            int terrainGridRadius = renderChunks * 16;
+            int terrainGridRadius = radius;
             drawTerrainGrid(mc, lines, pose, baseX, baseZ, terrainGridRadius, density, opacity);
             drawBlockSurfaceCircuits(mc, lines, pose, baseX, baseZ,
                     density, time, speed, opacity);
@@ -557,8 +559,10 @@ public final class CyberspaceRenderer {
         int centerZ = (minZ + maxZ) / 2;
         int radius = Math.max(maxX - centerX, maxZ - centerZ);
         int radiusSquared = radius * radius;
-        for (int x = minX; x < maxX; x++) {
-            for (int z = minZ; z < maxZ; z++) {
+        // Increase motif spacing at larger view distances to keep per-frame work bounded.
+        int blockStep = density >= 75 ? 2 : density >= 45 ? 4 : 8;
+        for (int x = minX; x < maxX; x += blockStep) {
+            for (int z = minZ; z < maxZ; z += blockStep) {
                 int dx = x - centerX;
                 int dz = z - centerZ;
                 if (dx * dx + dz * dz > radiusSquared) continue;
