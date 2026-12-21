@@ -15,11 +15,13 @@
   "environment": "client",
   "entrypoints": {
     "client": [
+      "dev.nebula.client.NebulaClient",
       "dev.nebula.NebulaClient"
     ]
   },
   "mixins": [
-    "nebula.mixins.json"
+    "nebula.mixins.json",
+    "nebulaclient.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.17.0",
