@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.io.InputStream;
 import java.util.Optional;
@@ -41,6 +42,8 @@ public final class AnimatedPanorama {
     // PNG decoding happens off-thread; NativeImage upload remains on the render thread.
     private static CompletableFuture<FramePair> pendingFrames;
     private static int pendingFrameIndex = -1;
+    private static int generation = 0;
+    private static int pendingGeneration = -1;
 
     private static final class FramePair implements AutoCloseable {
         final NativeImage first;
@@ -85,14 +88,18 @@ public final class AnimatedPanorama {
             if (pendingFrames == null) {
                 pendingFrameIndex = i;
                 final int requested = i;
-                pendingFrames = CompletableFuture.supplyAsync(() -> decodePair(mc, requested));
+                final ResourceManager resources = mc.getResourceManager();
+                pendingGeneration = generation;
+                pendingFrames = CompletableFuture.supplyAsync(() -> decodePair(resources, requested));
             }
 
             if (pendingFrames.isDone()) {
                 CompletableFuture<FramePair> completed = pendingFrames;
                 int completedIndex = pendingFrameIndex;
+                int completedGeneration = pendingGeneration;
                 pendingFrames = null;
                 pendingFrameIndex = -1;
+                pendingGeneration = -1;
 
                 FramePair pair = null;
                 try {
@@ -101,7 +108,9 @@ public final class AnimatedPanorama {
                     // A missing or invalid frame is handled below without crashing the menu.
                 }
 
-                if (pair == null) {
+                if (completedGeneration != generation) {
+                    if (pair != null) pair.close();
+                } else if (pair == null) {
                     if (completedIndex == i) failed = true;
                 } else {
                     // Accept a completed pair even if the animation clock advanced while decoding;
@@ -125,8 +134,6 @@ public final class AnimatedPanorama {
                     } catch (Throwable uploadFailure) {
                         failed = true;
                     }
-                } else {
-                    pair.close(); // The animation advanced while this pair was decoding.
                 }
             }
 
@@ -163,10 +170,10 @@ public final class AnimatedPanorama {
         }
     }
 
-    private static FramePair decodePair(Minecraft mc, int idx) {
-        NativeImage first = decodeFrame(mc, idx);
+    private static FramePair decodePair(ResourceManager resources, int idx) {
+        NativeImage first = decodeFrame(resources, idx);
         if (first == null) return null;
-        NativeImage second = decodeFrame(mc, (idx + 1) % FRAMES);
+        NativeImage second = decodeFrame(resources, (idx + 1) % FRAMES);
         if (second == null) {
             first.close();
             return null;
@@ -174,11 +181,11 @@ public final class AnimatedPanorama {
         return new FramePair(first, second);
     }
 
-    private static NativeImage decodeFrame(Minecraft mc, int idx) {
+    private static NativeImage decodeFrame(ResourceManager resources, int idx) {
         Identifier id = Identifier.fromNamespaceAndPath(MOD_ID,
                 String.format("textures/panorama/f%03d.png", idx));
         try {
-            Optional<Resource> res = mc.getResourceManager().getResource(id);
+            Optional<Resource> res = resources.getResource(id);
             if (res.isEmpty()) return null;
             try (InputStream in = res.get().open()) {
                 NativeImage image = NativeImage.read(in);
@@ -195,6 +202,7 @@ public final class AnimatedPanorama {
 
     /** Panggil saat resource reload (F3+T) atau modul di-toggle. */
     public static void reset() {
+        generation++;
         failed = false;
         idxA = -1;
         startNanos = System.nanoTime();
