@@ -54,3 +54,28 @@ jar {
         rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
+
+
+// Bundle the existing Lyrics Hub module as a nested Fabric mod.
+// The source module is built in Gofur12/Mc and published as a rolling release.
+def nebulaLyricsHubJar = file("src/main/resources/jars/nebula-lyrics-hub.jar")
+
+tasks.register("downloadNebulaLyricsHub") {
+    outputs.file nebulaLyricsHubJar
+    outputs.upToDateWhen { false }
+    doLast {
+        nebulaLyricsHubJar.parentFile.mkdirs()
+        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/Nebula-Lyrics-Hub.jar")
+        def connection = assetUrl.openConnection()
+        connection.connectTimeout = 20000
+        connection.readTimeout = 60000
+        connection.getInputStream().withCloseable { input ->
+            nebulaLyricsHubJar.withOutputStream { output -> output << input }
+        }
+        if (!nebulaLyricsHubJar.isFile() || nebulaLyricsHubJar.length() < 1000000L) {
+            throw new GradleException("Nebula Lyrics Hub nested mod download is missing or incomplete.")
+        }
+    }
+}
+
+processResources.dependsOn(tasks.named("downloadNebulaLyricsHub"))
