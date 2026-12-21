@@ -119,7 +119,7 @@ tasks.register("prepareNebulaLyricsHub") {
                     metadata.version = project.version.toString()
                     metadata.mixins = (metadata.mixins ?: []).collect { it == "nebula.mixins.json" ? "nebula-music.mixins.json" : it }
                     if (metadata.accessWidener == "nebula.accesswidener") metadata.accessWidener = "nebula-music.accesswidener"
-                    def renamed = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + "\\n"
+                    def renamed = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + System.lineSeparator()
                     output.putNextEntry(new java.util.zip.ZipEntry(name))
                     output.write(renamed.getBytes("UTF-8"))
                     output.closeEntry()
