@@ -16,6 +16,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -313,7 +314,12 @@ public final class Ui {
     private final Map<String, Integer> widthCache = new HashMap<>();
     private String widthCacheFont = "";
     private record WrapKey(String text, int maxWidth, String language, String font) {}
-    private final Map<WrapKey, List<String>> wrapCache = new HashMap<>();
+    private final Map<WrapKey, List<String>> wrapCache = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<WrapKey, List<String>> eldest) {
+            return size() > 512;
+        }
+    };
 
     public int tw(String s) {
         s = tr(s);
@@ -414,7 +420,6 @@ public final class Ui {
         }
         if (line.length() > 0) out.add(line.toString());
         List<String> result = List.copyOf(out);
-        if (wrapCache.size() >= 512) wrapCache.clear();
         wrapCache.put(key, result);
         return result;
     }
