@@ -172,7 +172,7 @@ public final class NebulaTitleScreen extends Screen {
 
         String[] menu = {
                 "Game Options", "Quit Game", "Nebula Client", "Visual",
-                "Cosmetics", "Premium", "Nebula Settings"
+                "Cosmetics", "Premium", "Nebula Settings", "Lyrics Hub"
         };
         for (int i = 0; i < menu.length; i++) {
             int y = 64 + i * 28;
@@ -194,12 +194,14 @@ public final class NebulaTitleScreen extends Screen {
             ui.text("›", 588, y + 6, Draw.argb(ui.theme.accent2(), 0.95f));
             if (ui.tap("right-menu:" + i, 493, y, 106, 24)) {
                 if (i <= 1) action(i + 3);
+                else if (i == 7) openLyricsHub(Minecraft.getInstance());
                 else quickAction(switch (i) {
                     case 2 -> 0;
                     case 3 -> 1;
                     case 4 -> 2;
                     case 5 -> 3;
-                    default -> 4;
+                    case 6 -> 4;
+                    default -> 5;
                 });
             }
         }
@@ -277,6 +279,16 @@ public final class NebulaTitleScreen extends Screen {
             mc.setScreen(new NebulaScreen(UiMode.MOD_MENU, this));
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not open Nebula quick menu", e);
+        }
+    }
+
+    private void openLyricsHub(Minecraft mc) {
+        try {
+            Class<?> hubClass = Class.forName("Dev.lyricszymu.gui.LyricsZymuScreen");
+            Screen hub = (Screen) hubClass.getConstructor().newInstance();
+            mc.setScreen(hub);
+        } catch (Throwable error) {
+            NebulaClient.LOGGER.warn("Lyrics Hub is not bundled in this Nebula build yet", error);
         }
     }
 
