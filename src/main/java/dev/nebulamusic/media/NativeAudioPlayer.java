@@ -2821,12 +2821,8 @@ public final class NativeAudioPlayer {
                   var11.setRequestProperty("Accept", "*/*");
                   var11.setRequestProperty("Accept-Encoding", "identity");
                   var11.setRequestProperty("Connection", "keep-alive");
-                  if (var7.contains("googlevideo.com")) {
-                     // Match the range-based media request used by the successful probe.
-                     var11.setRequestProperty("Referer", "https://www.youtube.com/");
-                     var11.setRequestProperty("Origin", "https://www.youtube.com");
-                     var11.setRequestProperty("Range", "bytes=0-");
-                  }
+                  // Keep the full-download request aligned with the successful YouTube probe:
+                  // same User-Agent and Accept headers, without browser-only Origin/Referer headers.
 
                   int var12;
                   try {
