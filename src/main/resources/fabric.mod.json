@@ -1,43 +1,31 @@
 {
   "schemaVersion": 1,
-  "id": "nebulaclient",
-  "version": "${version}",
-  "name": "Nebula Client",
-  "description": "Nebula Client for Minecraft 1.21.11.",
+  "id": "nebula",
+  "version": "1.6",
+  "name": "Nebula",
+  "description": "Nebula music hub, synchronized lyrics, and dynamic HUD integration.",
   "authors": [
-    "devzb",
-    "enzo",
-    "brezze"
+    "EBYmc"
   ],
-  "license": "MIT",
-  "icon": "assets/nebulaclient/icon.png",
-  "environment": "*",
-  "mixins": [
-    "nebulaclient.mixins.json"
-  ],
+  "contact": {
+    "homepage": "https://github.com/Gofur12/nebula"
+  },
+  "license": "ARR",
+  "icon": "assets/nebula/icon.png",
+  "environment": "client",
   "entrypoints": {
-    "main": [
-      "dev.nebula.server.NebulaServerInitializer"
-    ],
     "client": [
-      "dev.nebula.client.NebulaClient"
-    ],
-    "modmenu": [
-      "dev.nebula.client.integration.NebulaModMenu"
+      "dev.nebula.NebulaClient"
     ]
   },
+  "mixins": [
+    "nebula.mixins.json"
+  ],
   "depends": {
-    "fabricloader": ">=0.18.1",
+    "fabricloader": ">=0.17.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
   },
-  "suggests": {
-    "iris": "*"
-  },
-  "jars": [
-    {
-      "file": "jars/nebula-lyrics-hub.jar"
-    }
-  ]
+  "accessWidener": "nebula.accesswidener"
 }
