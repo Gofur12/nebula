@@ -222,7 +222,12 @@ public final class CyberspaceRenderer {
 
     private static int cachedSurfaceHeight(int baseX, int baseZ, int x, int z) {
         int dx = x - baseX + 10;
-        int     /**
+        int dz = z - baseZ + 10;
+        if (dx < 0 || dx >= 21 || dz < 0 || dz >= 21) return Integer.MIN_VALUE;
+        return SURFACE_HEIGHT_CACHE[dx][dz];
+    }
+
+    /**
      * Render-distance-sized chunk grid. Lines follow real terrain heights, while
      * segment spacing scales with effect density to cap mobile GPU vertex work.
      */
@@ -256,12 +261,6 @@ public final class CyberspaceRenderer {
                 double h0 = y0 + 0.145, h1 = y1 + 0.145;
                 line(out, pose, x, h0, z, x, h1, nz, color);
                 line(out, pose, x, h0 + 0.006, z, x, h1 + 0.006, nz, inner);
-            }
-        }
-    }
-
- pose, x, h0, z, x, h1, z + 1.0, color);
-                line(out, pose, x, h0 + 0.006, z, x, h1 + 0.006, z + 1.0, inner);
             }
         }
     }
@@ -338,7 +337,7 @@ public final class CyberspaceRenderer {
                 if (dx * dx + dz * dz > radiusSquared) continue;
                 int surfaceY = cachedSurfaceHeight(baseX, baseZ, x, z);
                 if (surfaceY <= mc.level.getMinY()) continue;
-                double y = surfaceY + 0.028;
+                double y = surfaceY + 0.125;
                 long hash = mix(((long) x * 0x9E3779B97F4A7C15L) ^ ((long) z * 0xC2B2AE3D27D4EB4FL));
                 double inset = 0.16 + ((hash >>> 8) & 3L) * 0.025;
                 double x0 = x + inset;
@@ -364,9 +363,28 @@ public final class CyberspaceRenderer {
                     line(out, pose, cx + 0.08, y, z1, cx + 0.08, y, cz, color);
                     line(out, pose, cx + 0.08, y, cz, x1, y, cz, color);
                 }
+                // Secondary branch, offset from the main trace, gives each tile
+                // a recognizable PCB routing pattern instead of a lone L marker.
+                double branchX = (hash & 8L) == 0L ? x0 + 0.08 : x1 - 0.08;
+                double branchZ = (hash & 16L) == 0L ? z0 + 0.08 : z1 - 0.08;
+                double branchMid = (branchX + cx) * 0.5;
+                int branchColor = argb((int) (alpha * 0.82), 105, 65, 190);
+                line(out, pose, branchX, y + 0.004, branchZ,
+                        branchMid, y + 0.004, branchZ, branchColor);
+                line(out, pose, branchMid, y + 0.004, branchZ,
+                        branchMid, y + 0.004, cz, branchColor);
+                line(out, pose, branchMid, y + 0.004, cz,
+                        cx, y + 0.004, cz, branchColor);
+
                 int nodeColor = argb((int) (alpha * 1.35), 205, 180, 255);
-                line(out, pose, cx - 0.075, y + 0.006, cz, cx + 0.075, y + 0.006, cz, nodeColor);
-                line(out, pose, cx, y + 0.006, cz - 0.075, cx, y + 0.006, cz + 0.075, nodeColor);
+                line(out, pose, cx - 0.075, y + 0.010, cz, cx + 0.075, y + 0.010, cz, nodeColor);
+                line(out, pose, cx, y + 0.010, cz - 0.075, cx, y + 0.010, cz + 0.075, nodeColor);
+                // Two small via pads at branch endpoints.
+                double via = 0.035;
+                line(out, pose, branchX - via, y + 0.012, branchZ,
+                        branchX + via, y + 0.012, branchZ, nodeColor);
+                line(out, pose, branchX, y + 0.012, branchZ - via,
+                        branchX, y + 0.012, branchZ + via, nodeColor);
 
                 // A restrained L-shaped corner marker makes individual block faces readable
                 // against the continuous floor grid. Only half the tiles receive one.
