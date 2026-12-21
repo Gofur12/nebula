@@ -238,7 +238,7 @@ public final class Draw {
     /** Radial glow: stacked translucent discs. */
     public static void radial(GuiGraphics g, int cx, int cy, int radius, int rgb, float peak) {
         if (quality == 0 || culled(cy - radius, radius * 2)) return;
-        int steps = quality == 1 ? 3 : 6;
+        int steps = quality == 1 ? 2 : 4;
         for (int i = 0; i < steps; i++) {
             float t = i / (float) steps;
             int r = Math.max(1, (int) (radius * (1 - t)));
