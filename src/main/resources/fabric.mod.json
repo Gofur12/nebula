@@ -34,5 +34,10 @@
   },
   "suggests": {
     "iris": "*"
-  }
+  },
+  "jars": [
+    {
+      "file": "jars/nebula-lyrics-hub.jar"
+    }
+  ]
 }
