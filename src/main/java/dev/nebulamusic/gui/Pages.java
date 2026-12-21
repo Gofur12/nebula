@@ -108,9 +108,6 @@ final class Pages {
          case STYLE:
             style(var3, var1);
             break;
-         case DISPLAY:
-            display(var3, var1);
-            break;
          case EXTRA:
             extra(var3, var1);
             break;
@@ -179,19 +176,6 @@ final class Pages {
 
       var0.add(
          var3.add(new Ui.Slider("nebula.opt.scale", 0.4, 2.5, 0.05, () -> c().lyricsScale, var0x -> c().lyricsScale = (float)var0x, Pages::mult))
-            .add(new Ui.Toggle("nebula.opt.top_bar", "nebula.opt.top_bar.desc", () -> c().showTopBar || c().showTopbarIsland, var0x -> {
-               c().showTopBar = var0x;
-               c().showTopbarIsland = var0x;
-            }))
-            .add(
-               new Ui.Choice(
-                  "nebula.opt.top_bar_shape",
-                  "nebula.opt.top_bar_shape.desc",
-                  new String[]{"nebula.topbar.shape.island", "nebula.topbar.shape.notch"},
-                  () -> c().topBarShape.ordinal(),
-                  var0x -> c().topBarShape = NebulaConfig.TopBarShape.values()[var0x]
-               )
-            )
             .add(new Ui.Toggle("nebula.opt.chroma", "nebula.opt.chroma.desc", () -> c().chroma, var0x -> c().chroma = var0x))
             .add(
                new Ui.Choice(
@@ -226,7 +210,15 @@ final class Pages {
          CollagePopLyrics.clear();
          StickerPulseLyrics.clear();
          SparkleDriftLyrics.clear();
-      })).add(styleSelector(var1, true)));
+      })).add(styleSelector(var1, true))
+         .add(new Ui.Toggle("nebula.opt.top_bar", "nebula.opt.top_bar.desc", () -> c().showTopBar || c().showTopbarIsland, var0x -> {
+            c().showTopBar = var0x;
+            c().showTopbarIsland = var0x;
+         }))
+         .add(new Ui.Choice("nebula.opt.top_bar_shape", "nebula.opt.top_bar_shape.desc",
+            new String[]{"nebula.topbar.shape.island", "nebula.topbar.shape.notch"},
+            () -> c().topBarShape.ordinal(),
+            var0x -> c().topBarShape = NebulaConfig.TopBarShape.values()[var0x])));
       var0.add(new Ui.Section("nebula.section.size"));
       Ui.Card var2 = new Ui.Card()
          .add(
