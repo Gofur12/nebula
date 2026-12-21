@@ -79,3 +79,10 @@ tasks.register("downloadNebulaLyricsHub") {
 }
 
 processResources.dependsOn(tasks.named("downloadNebulaLyricsHub"))
+
+
+// The downloaded nested binary is runtime content, not source code.
+tasks.named("sourcesJar") {
+    dependsOn(tasks.named("downloadNebulaLyricsHub"))
+    exclude("jars/nebula-lyrics-hub.jar")
+}
