@@ -993,7 +993,7 @@ public final class NativeAudioPlayer {
                            } else {
                               Nebula.LOG
                                  .info(
-                                    "[Nebula-Music] Mengunduh stream '{}' [provider={}, host={}] (URL bertoken disembunyikan)", new Object[]{var1.title, var1.activeStreamProvider, safeHost(var8)}
+                                    "[Nebula-Music] Mengunduh stream '{}' [provider={}] -> {}", new Object[]{var1.title, var1.activeStreamProvider, var8}
                                  );
 
                               try {
@@ -1019,8 +1019,8 @@ public final class NativeAudioPlayer {
                                     || var8.contains("youtube.com");
                                  Nebula.LOG
                                     .warn(
-                                       "[Nebula-Music] Stream download gagal untuk '{}' (http={}, wasYt={}, host={}): {}",
-                                       new Object[]{var1.title, var56, var18, safeHost(var8), var40.toString()}
+                                       "[Nebula-Music] Stream download gagal untuk '{}' (http={}, wasYt={}, url={}): {}",
+                                       new Object[]{var1.title, var56, var18, var8, var40.toString()}
                                     );
                                  if (!var16 && !var17) {
                                     var1.rejectedStreamUrls.add(var8);
@@ -2819,7 +2819,6 @@ public final class NativeAudioPlayer {
                   var11.setReadTimeout(15000);
                   var11.setRequestProperty("User-Agent", var8);
                   var11.setRequestProperty("Accept", "*/*");
-                  var11.setRequestProperty("Accept-Encoding", "identity");
                   var11.setRequestProperty("Connection", "keep-alive");
                   // Keep the full-download request aligned with the successful YouTube probe:
                   // same User-Agent and Accept headers, without browser-only Origin/Referer headers.
@@ -2847,7 +2846,7 @@ public final class NativeAudioPlayer {
 
                   if (var12 >= 400) {
                      var11.disconnect();
-                     Nebula.LOG.warn("[Nebula-Music] HTTP {} saat mengunduh audio host={} (URL bertoken disembunyikan)", new Object[]{var12, safeHost(var9)});
+                     Nebula.LOG.warn("[Nebula-Music] HTTP {} saat mengunduh audio url={}", new Object[]{var12, var9});
                      throw new NativeAudioPlayer.StreamHttpException(var12, var9);
                   }
 
@@ -4099,14 +4098,6 @@ public final class NativeAudioPlayer {
                }
             }
          }
-      }
-   }
-
-   private static String safeHost(String url) {
-      try {
-         return new URL(url).getHost();
-      } catch (Throwable ignored) {
-         return "unknown";
       }
    }
 
