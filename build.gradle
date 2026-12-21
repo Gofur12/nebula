@@ -14,6 +14,28 @@ repositories {
     // Fabric artifacts are resolved through the Loom plugin repositories.
 }
 
+// The migrated Music Hub sources retain Intermediary Minecraft names.
+// They are compiled by the MC project and embedded as a nested Fabric mod below;
+// compiling these files again in Nebula's Mojang-mapped source set mixes namespaces.
+sourceSets {
+    main {
+        java {
+            exclude 'dev/nebula/Keys.java'
+            exclude 'dev/nebula/Nebula.java'
+            exclude 'dev/nebula/NebulaClient.java'
+            exclude 'dev/nebula/compat/**'
+            exclude 'dev/nebula/config/**'
+            exclude 'dev/nebula/gui/**'
+            exclude 'dev/nebula/lyrics/**'
+            exclude 'dev/nebula/media/**'
+            exclude 'dev/nebula/mixin/**'
+            exclude 'dev/nebula/render/**'
+            exclude 'dev/nebula/server/**'
+            exclude 'dev/nebula/util/**'
+        }
+    }
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
