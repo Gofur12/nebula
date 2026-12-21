@@ -65,7 +65,7 @@ tasks.register("downloadNebulaLyricsHub") {
     outputs.upToDateWhen { false }
     doLast {
         nebulaLyricsHubJar.parentFile.mkdirs()
-        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/Nebula-Lyrics-Hub.jar")
+        def assetUrl = new URL("https://github.com/Gofur12/Mc/releases/download/nebula-lyrics-hub/Nebula.jar")
         def connection = assetUrl.openConnection()
         connection.connectTimeout = 20000
         connection.readTimeout = 60000

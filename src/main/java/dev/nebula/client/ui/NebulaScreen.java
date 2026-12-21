@@ -118,6 +118,19 @@ public final class NebulaScreen extends Screen {
         mc.setScreen(parent);
     }
 
+    /** Opens the bundled Lyrics Hub while retaining this Nebula screen as its return target. */
+    private void openMusicHub() {
+        try {
+            Class<?> hubClass = Class.forName("dev.nebula.gui.NebulaHubScreen");
+            Screen hub = (Screen) hubClass.getConstructor(Screen.class).newInstance(this);
+            Minecraft.getInstance().setScreen(hub);
+        } catch (Throwable error) {
+            NebulaClient.LOGGER.error("Could not open Nebula Music Hub", error);
+            st.page = Page.HOME;
+            st.toast("Music Hub is unavailable in this build", true);
+        }
+    }
+
     // ------------------------------------------------------------------ geometry
 
     private void computeGeometry(NebulaConfig cfg) {
@@ -207,6 +220,15 @@ public final class NebulaScreen extends Screen {
             ui.consumeClick();
         }
         ui.end();
+
+        // Music is a direct destination, not a settings page or a toggle.
+        if (st.page == Page.MUSIC) {
+            st.page = Page.HOME;
+            cfg.lastPage = Page.HOME.name();
+            if (cfg.autoSave) NebulaConfig.save();
+            openMusicHub();
+            return;
+        }
 
         // page / carousel change sounds
         if (lastPage != null && lastPage != st.page) ui.springSet("pagein", 0f);
