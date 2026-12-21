@@ -2390,6 +2390,10 @@ public final class NativeMusicHub {
                                  var9 = resolveViaGdstudioJoox(var0.artist, var0.title, var0, false);
                               }
 
+                              if (var9 == null && !isHostTripped("https://music-api.gdstudio.xyz")) {
+                                 var9 = resolveViaGdstudioMore(var0.artist, var0.title, var0, false);
+                              }
+
                               if (var9 != null && !var9.url.isEmpty() && !var0.rejectedStreamUrls.contains(var9.url)) {
                                  applyWinningStreamMetadata(var0, var9);
                                  var0.streamUrl = var9.url;
@@ -2478,6 +2482,9 @@ public final class NativeMusicHub {
                            NativeMusicHub.StreamChoice var22 = resolveViaGdstudioJoox(var11, var12, var0, true);
                            if (var22 == null || var22.url.isEmpty() || var0.rejectedStreamUrls.contains(var22.url)) {
                               var22 = resolveViaUnifiedNetease(var11, var12, var0, true);
+                           }
+                           if (var22 == null || var22.url.isEmpty() || var0.rejectedStreamUrls.contains(var22.url)) {
+                              var22 = resolveViaGdstudioMore(var11, var12, var0, true);
                            }
 
                            if (var22 != null && !var22.url.isEmpty() && !var0.rejectedStreamUrls.contains(var22.url)) {
@@ -2589,6 +2596,10 @@ public final class NativeMusicHub {
             if (var8 == null) {
                var8 = resolveViaUnifiedNetease(var12[0], var12[1], var2, true);
             }
+
+            if (var8 == null) {
+               var8 = resolveViaGdstudioMore(var12[0], var12[1], var2, true);
+            }
          }
 
          if (var8 != null && !var8.url.isEmpty() && !var2.rejectedStreamUrls.contains(var8.url)) {
@@ -2689,6 +2700,9 @@ public final class NativeMusicHub {
             NativeMusicHub.StreamChoice var15 = resolveViaGdstudioJoox(var14[0], var14[1], var0, true);
             if (var15 == null || var15.url.isEmpty() || var0.rejectedStreamUrls.contains(var15.url)) {
                var15 = resolveViaUnifiedNetease(var14[0], var14[1], var0, true);
+            }
+            if (var15 == null || var15.url.isEmpty() || var0.rejectedStreamUrls.contains(var15.url)) {
+               var15 = resolveViaGdstudioMore(var14[0], var14[1], var0, true);
             }
 
             if (var15 != null && !var15.url.isEmpty() && !var0.rejectedStreamUrls.contains(var15.url)) {
@@ -3433,6 +3447,125 @@ public final class NativeMusicHub {
       return null;
    }
 
+   private static NativeMusicHub.StreamChoice resolveViaGdstudioSource(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3, String srcName, String srcTag) {
+      if (isHostTripped("https://music-api.gdstudio.xyz")) {
+         return null;
+      }
+
+      try {
+         String[] var4 = sanitizeMetadataForFallback(var0, var1);
+         String var5 = var4[0];
+         String var6 = var4[1];
+         String var7 = (var5 + " " + var6).trim();
+         if (var7.isEmpty()) {
+            return null;
+         }
+
+         NativeMusicHub.HttpCallResult var8 = httpGetStatusAndBody(
+            "https://music-api.gdstudio.xyz/api.php?types=search&source=" + srcName + "&name=" + URLEncoder.encode(var7, StandardCharsets.UTF_8) + "&count=6",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+            "",
+            "",
+            4000,
+            5000
+         );
+         if (var8.statusCode == 503 || var8.statusCode == 429 || isHostTripped("https://music-api.gdstudio.xyz")) {
+            return null;
+         }
+
+         String var9 = var8.body;
+         if (var9 == null || !var9.trim().startsWith("[")) {
+            return null;
+         }
+
+         ArrayList<NativeMusicHub.Candidate> var10 = new ArrayList();
+
+         for (JsonElement var12 : JsonParser.parseString(var9).getAsJsonArray()) {
+            if (var12.isJsonObject()) {
+               JsonObject var13 = var12.getAsJsonObject();
+               String var14 = str(var13, "url_id");
+               if (var14.isEmpty()) {
+                  var14 = str(var13, "id");
+               }
+
+               String var15 = str(var13, "name");
+               String var16 = joinArtists(var13.get("artist"));
+               if (!var14.isEmpty() && !var15.isEmpty() && (var2 == null || !var2.failedIds.contains(srcTag + "-" + var14))) {
+                  String var17 = var2 != null && var2.requestQuery != null ? var2.requestQuery : "";
+                  if (!hasDisallowedStrictAlt(var6, var5, var17, var15, var16)) {
+                     int var18 = scoreMatch(var6, var5, var15, var16, var17);
+                     if (var18 >= (var3 ? 15 : 35)) {
+                        var10.add(new NativeMusicHub.Candidate(var14, var15, var16, 0L, var18));
+                     }
+                  }
+               }
+            }
+         }
+
+         var10.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
+
+         for (int var24 = 0; var24 < Math.min(3, var10.size()); var24++) {
+            if (isHostTripped("https://music-api.gdstudio.xyz")) {
+               return null;
+            }
+
+            NativeMusicHub.Candidate var25 = (NativeMusicHub.Candidate)var10.get(var24);
+
+            for (String var29 : new String[]{"320", "192", "128"}) {
+               if (isHostTripped("https://music-api.gdstudio.xyz")) {
+                  return null;
+               }
+
+               NativeMusicHub.HttpCallResult var30 = httpGetStatusAndBody(
+                  "https://music-api.gdstudio.xyz/api.php?types=url&source=" + srcName + "&id=" + URLEncoder.encode(var25.id, StandardCharsets.UTF_8) + "&br=" + var29,
+                  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                  "",
+                  "",
+                  4000,
+                  5000
+               );
+               if (var30.statusCode == 503 || var30.statusCode == 429 || isHostTripped("https://music-api.gdstudio.xyz")) {
+                  return null;
+               }
+
+               if (var30.body != null && var30.body.trim().startsWith("{")) {
+                  JsonObject var31 = JsonParser.parseString(var30.body).getAsJsonObject();
+                  String var19 = str(var31, "url");
+                  long var20 = longVal(var31, "size");
+                  boolean var22 = var2 != null && var2.rejectedStreamUrls.contains(var19);
+                  if (!var19.isEmpty()
+                     && !var22
+                     && !isDeprecatedPreviewUrl(var19)
+                     && !isStreamUrlExpired(var19)
+                     && (var20 <= 0L || var20 >= 1000000L)
+                     && probeAudioStream(var19)) {
+                     Nebula.LOG
+                        .info("[Nebula-Music] Resolved " + srcName + " '{}' - '{}' (br={}, score={})", new Object[]{var25.artist, var25.title, var29, var25.score});
+                     return new NativeMusicHub.StreamChoice(var19, var25.score + 8, var25.durationMs, srcName, srcTag + "-" + var25.id);
+                  }
+               }
+            }
+         }
+      } catch (Throwable var23) {
+         Nebula.LOG.warn("[Nebula-Music] Error " + srcName + " fallback untuk '{}': {}", new Object[]{var1, var23.toString()});
+      }
+
+      return null;
+   }
+
+   private static NativeMusicHub.StreamChoice resolveViaGdstudioMore(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
+      String[][] var4 = new String[][]{{"kuwo", "kw"}, {"kugou", "kg"}, {"migu", "mg"}};
+
+      for (String[] var8 : var4) {
+         NativeMusicHub.StreamChoice var9 = resolveViaGdstudioSource(var0, var1, var2, var3, var8[0], var8[1]);
+         if (var9 != null && var9.url != null && !var9.url.isEmpty()) {
+            return var9;
+         }
+      }
+
+      return null;
+   }
+
    private static NativeMusicHub.StreamChoice resolveViaJioSaavn(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
       try {
          String[] var4 = sanitizeMetadataForFallback(var0, var1);
@@ -3884,18 +4017,75 @@ public final class NativeMusicHub {
    }
 
    private static String[] fetchYoutubePlayerStream(String var0, NativeAudioPlayer.NativeTrack var1, boolean var2) {
+      return fetchYoutubePlayerStreamWith(NativeMusicHub.YtClient.ANDROID_VR, var0, var1, var2);
+   }
+
+   private static final class YtClient {
+      static final NativeMusicHub.YtClient ANDROID_VR = new NativeMusicHub.YtClient(
+         "ANDROID_VR", "28", "1.60.19", "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip", null,
+         new String[][]{{"deviceMake", "Oculus"}, {"deviceModel", "Quest 3"}, {"osName", "Android"}, {"osVersion", "12L"}}, 32
+      );
+      static final NativeMusicHub.YtClient[] ALTS = new NativeMusicHub.YtClient[]{
+         new NativeMusicHub.YtClient(
+            "ANDROID_VR", "28", "1.65.10",
+            "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip", null,
+            new String[][]{{"deviceMake", "Oculus"}, {"deviceModel", "Quest 3"}, {"osName", "Android"}, {"osVersion", "12L"}}, 32
+         ),
+         new NativeMusicHub.YtClient(
+            "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "85", "2.0", "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version", "https://www.youtube.com/",
+            new String[][]{}, 0
+         ),
+         new NativeMusicHub.YtClient(
+            "WEB_EMBEDDED_PLAYER", "56", "1.20250310.01.00",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", "https://www.youtube.com/",
+            new String[][]{}, 0
+         ),
+         new NativeMusicHub.YtClient(
+            "IOS", "5", "20.10.4", "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)", null,
+            new String[][]{{"deviceMake", "Apple"}, {"deviceModel", "iPhone16,2"}, {"osName", "iPhone"}, {"osVersion", "18.3.2.22D82"}}, 0
+         )
+      };
+      final String name;
+      final String id;
+      final String version;
+      final String ua;
+      final String embedUrl;
+      final String[][] extra;
+      final int sdk;
+
+      YtClient(String name, String id, String version, String ua, String embedUrl, String[][] extra, int sdk) {
+         this.name = name;
+         this.id = id;
+         this.version = version;
+         this.ua = ua;
+         this.embedUrl = embedUrl;
+         this.extra = extra;
+         this.sdk = sdk;
+      }
+
+      JsonObject clientJson() {
+         JsonObject var1 = new JsonObject();
+         var1.addProperty("clientName", this.name);
+         var1.addProperty("clientVersion", this.version);
+         var1.addProperty("hl", "en");
+         var1.addProperty("gl", "US");
+
+         for (String[] var5 : this.extra) {
+            var1.addProperty(var5[0], var5[1]);
+         }
+
+         if (this.sdk > 0) {
+            var1.addProperty("androidSdkVersion", this.sdk);
+         }
+
+         return var1;
+      }
+   }
+
+   private static String[] fetchYoutubePlayerStreamWith(NativeMusicHub.YtClient ytc, String var0, NativeAudioPlayer.NativeTrack var1, boolean var2) {
       try {
          String var3 = var2 ? fetchYoutubeVisitorData() : "";
-         JsonObject var4 = new JsonObject();
-         var4.addProperty("clientName", "ANDROID_VR");
-         var4.addProperty("clientVersion", "1.60.19");
-         var4.addProperty("hl", "en");
-         var4.addProperty("gl", "US");
-         var4.addProperty("deviceMake", "Oculus");
-         var4.addProperty("deviceModel", "Quest 3");
-         var4.addProperty("osName", "Android");
-         var4.addProperty("osVersion", "12L");
-         var4.addProperty("androidSdkVersion", 32);
+         JsonObject var4 = ytc.clientJson();
          var4.addProperty("utcOffsetMinutes", 0);
          if (!var3.isEmpty()) {
             var4.addProperty("visitorData", var3);
@@ -3903,6 +4093,11 @@ public final class NativeMusicHub {
 
          JsonObject var5 = new JsonObject();
          var5.add("client", var4);
+         if (ytc.embedUrl != null) {
+            JsonObject ytTp = new JsonObject();
+            ytTp.addProperty("embedUrl", ytc.embedUrl);
+            var5.add("thirdParty", ytTp);
+         }
          JsonObject var6 = new JsonObject();
          var6.add("context", var5);
          var6.addProperty("videoId", var0);
@@ -3911,9 +4106,9 @@ public final class NativeMusicHub {
          String var7 = httpPostJsonYoutube(
             "https://www.youtube.com/youtubei/v1/player?prettyPrint=false",
             var6.toString(),
-            "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
-            "28",
-            "1.60.19",
+            ytc.ua,
+            ytc.id,
+            ytc.version,
             var3
          );
          if (var7 != null && !var7.isBlank() && var7.trim().startsWith("{")) {
@@ -4021,15 +4216,15 @@ public final class NativeMusicHub {
                if (!isStreamUrlExpired(var30)
                   && (var1 == null || !var1.rejectedStreamUrls.contains(var30))
                   && probeAudioStream(
-                     var30, "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip"
+                     var30, ytc.ua
                   )) {
                   Nebula.LOG
                      .info(
                         "[Nebula-Music] Resolved direct YT stream ({} {}, itag={}) untuk videoId={}",
-                        new Object[]{"ANDROID_VR", "1.60.19", var15.itag, var0}
+                        new Object[]{ytc.name, ytc.version, var15.itag, var0}
                      );
                   return new String[]{
-                     var30, var13, "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip"
+                     var30, var13, ytc.ua
                   };
                }
 
@@ -4038,7 +4233,7 @@ public final class NativeMusicHub {
          }
       } catch (Throwable var24) {
          recordExceptionFailure(var24);
-         Nebula.LOG.warn("[Nebula-Music] InnerTube {} gagal untuk {}: {}", new Object[]{"ANDROID_VR", var0, var24.toString(), var24});
+         Nebula.LOG.warn("[Nebula-Music] InnerTube {} gagal untuk {}: {}", new Object[]{ytc.name, var0, var24.toString(), var24});
       }
 
       return null;
@@ -4067,6 +4262,24 @@ public final class NativeMusicHub {
          var6 = fetchYoutubePlayerStream(var0, var1, false);
       }
 
+      if (var6 == null && lastPlayerWasBotCheck && !isCancelled(var2, var4)) {
+         for (NativeMusicHub.YtClient var12 : NativeMusicHub.YtClient.ALTS) {
+            if (isCancelled(var2, var4)) {
+               break;
+            }
+
+            var6 = fetchYoutubePlayerStreamWith(var12, var0, var1, true);
+            if (var6 != null && var6[0] != null && !var6[0].isEmpty()) {
+               lastPlayerWasBotCheck = false;
+               Nebula.LOG.info("[Nebula-Music] Klien YT alternatif {} berhasil melewati bot-check untuk videoId={}", new Object[]{var12.name, var0});
+               break;
+            }
+
+            var6 = null;
+            lastPlayerWasBotCheck = true;
+         }
+      }
+
       if (isCancelled(var2, var4)) {
          return "";
       }
@@ -4091,7 +4304,7 @@ public final class NativeMusicHub {
 
          if (var1 != null) {
             var1.preview = false;
-            var1.streamUserAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip";
+            var1.streamUserAgent = (var6.length > 2 && var6[2] != null && !var6[2].isEmpty() ? var6[2] : "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip");
             var1.activeStreamVideoId = var0;
             var1.activeStreamProvider = "youtube";
             if (var7 > 0L) {
@@ -4101,7 +4314,7 @@ public final class NativeMusicHub {
             putCachedStream(
                var1,
                var6[0],
-               "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
+               (var6.length > 2 && var6[2] != null && !var6[2].isEmpty() ? var6[2] : "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip"),
                var0,
                "youtube",
                var1.durationMs
