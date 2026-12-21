@@ -172,7 +172,7 @@ public final class NebulaTitleScreen extends Screen {
 
         String[] menu = {
                 "Game Options", "Quit Game", "Nebula Client", "Visual",
-                "Cosmetics", "Premium", "Nebula Settings", "Lyrics Hub"
+                "Cosmetics", "Premium", "Nebula Settings", "Music"
         };
         for (int i = 0; i < menu.length; i++) {
             int y = 64 + i * 28;
@@ -285,10 +285,10 @@ public final class NebulaTitleScreen extends Screen {
     private void openLyricsHub(Minecraft mc) {
         try {
             Class<?> hubClass = Class.forName("Dev.nebula.gui.NebulaHubScreen");
-            Screen hub = (Screen) hubClass.getConstructor().newInstance();
+            Screen hub = (Screen) hubClass.getConstructor(Screen.class).newInstance(this);
             mc.setScreen(hub);
         } catch (Throwable error) {
-            NebulaClient.LOGGER.warn("Lyrics Hub is not bundled in this Nebula build yet", error);
+            NebulaClient.LOGGER.warn("Nebula Music Hub is not bundled in this Nebula build yet", error);
         }
     }
 
