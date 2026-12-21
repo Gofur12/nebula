@@ -33,6 +33,41 @@ public final class Draw {
     }
 
     private static final int[][] INSETS = new int[64][];
+    // Circle scanline geometry is independent of position and colour. Cache the
+    // expensive square-root results for the small radii used by UI knobs and glows.
+    private static final CircleShape[] CIRCLE_SHAPES = new CircleShape[129];
+
+    private static final class CircleShape {
+        final int[] dy;
+        final int[] half;
+        final int[] height;
+
+        CircleShape(int radius) {
+            int step = radius > 12 ? Math.max(2, radius / 8) : 1;
+            int count = (radius * 2) / step + 1;
+            dy = new int[count];
+            half = new int[count];
+            height = new int[count];
+            int index = 0;
+            for (int y = -radius; y <= radius; y += step) {
+                int mid = Math.min(radius, y + step / 2);
+                dy[index] = y;
+                half[index] = (int) Math.round(Math.sqrt(Math.max(0,
+                        radius * radius - mid * mid + radius * 0.4)));
+                height[index] = Math.min(step, radius - y + 1);
+                index++;
+            }
+        }
+    }
+
+    private static CircleShape circleShape(int radius) {
+        CircleShape shape = CIRCLE_SHAPES[radius];
+        if (shape == null) {
+            shape = new CircleShape(radius);
+            CIRCLE_SHAPES[radius] = shape;
+        }
+        return shape;
+    }
     /** inset[i] for each corner row i of a corner with radius r (cached). */
     private static int[] insets(int r) {
         if (r >= INSETS.length) r = INSETS.length - 1;
@@ -210,7 +245,17 @@ public final class Draw {
             return;
         }
         int c = col(color);
-        int step = r > 12 ? Math.max(2, r / 8) : 1;   // big soft discs use thicker bands
+        if (r < CIRCLE_SHAPES.length) {
+            CircleShape shape = circleShape(r);
+            for (int i = 0; i < shape.dy.length; i++) {
+                int y = cy + shape.dy[i];
+                g.fill(cx - shape.half[i], y, cx + shape.half[i] + 1,
+                        y + shape.height[i], c);
+            }
+            return;
+        }
+        // Uncommon large circles retain the original calculation without growing the cache.
+        int step = r > 12 ? Math.max(2, r / 8) : 1;
         for (int dy = -r; dy <= r; dy += step) {
             int mid = Math.min(r, dy + step / 2);
             int half = (int) Math.round(Math.sqrt(Math.max(0, r * r - mid * mid + r * 0.4)));
