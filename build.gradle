@@ -99,6 +99,12 @@ tasks.register("downloadNebulaLyricsHub") {
         if (!nebulaLyricsHubJar.isFile() || nebulaLyricsHubJar.length() < 1000000L) {
             throw new GradleException("Nebula Lyrics Hub nested mod download is missing or incomplete.")
         }
+        def actualSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(nebulaLyricsHubJar.bytes).encodeHex().toString()
+        def expectedSha256 = "cd1858dd6d56f9b7682489b9f07ee9f45fd1c38a55eb572dfedc81ae8bcb74fd"
+        if (actualSha256 != expectedSha256) {
+            throw new GradleException("Nebula Music Hub checksum mismatch: expected ${expectedSha256}, got ${actualSha256}")
+        }
     }
 }
 
