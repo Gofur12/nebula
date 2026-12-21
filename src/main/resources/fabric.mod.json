@@ -27,5 +27,10 @@
     "java": ">=21",
     "fabric-api": "*"
   },
-  "accessWidener": "nebula.accesswidener"
+  "accessWidener": "nebula.accesswidener",
+  "jars": [
+    {
+      "file": "jars/nebula-lyrics-hub.jar"
+    }
+  ]
 }
