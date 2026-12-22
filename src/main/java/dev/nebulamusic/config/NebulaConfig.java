@@ -97,6 +97,8 @@ public class NebulaConfig {
    public boolean customHotbar = false;
    public int hotbarColor = 0;
    public int hotbarBarColor = 0;
+   /** 0 = legacy glass, 1 = Crystal Wave, 2 = Aurora Bar. */
+   public int hotbarStyle = 1;
    public boolean hudPlayer = false;
    public boolean hudPlayerLyrics = true;
    public float playerX = -1.0F;
