@@ -3064,17 +3064,8 @@ public final class NativeMusicHub {
          try {
             NativeMusicHub.StreamChoice var17 = (NativeMusicHub.StreamChoice)var12.get(1800L, TimeUnit.MILLISECONDS);
             if (var17 != null && !var17.url.isEmpty()) {
-               boolean var18 = var9 <= 0L || var17.durationMs > 0L && Math.abs(var17.durationMs - var9) <= 1500L;
-               if (var18 && var17.score >= (var9 > 0L ? 210 : 115)) {
-                  applyWinningStreamMetadata(var2, var17);
-                  if (var2 != null) {
-                     var2.activeStreamProvider = "nebula";
-                     var2.activeStreamVideoId = var17.sourceId;
-                  }
-
-                  return var17.url;
-               }
-
+               // Keep the Netease result as a candidate; compare it with every
+               // other provider before committing to a stream URL.
                var16 = var17;
             }
          } catch (Throwable var27) {
