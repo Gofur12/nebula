@@ -666,7 +666,7 @@ public final class ModulePage {
 
         String activeCount = "Enabled " + countEnabled(cfg, entries) + " / " + entries.size();
         ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
-        ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(ui.theme.accent(), 0.90f));
+        ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Ui.TEXT);
         cy += 17;
         cy = ui.paragraph("Client modules run through local client hooks in multiplayer without a Nebula server add-on or operator command. Visual and HUD features render locally. Actions that change server-owned state—damage, flight, fall damage, block placement, mining, inventory and movement—remain subject to the server rules and validation; a client toggle cannot grant server authority.",
                 px + 2, cy, pw - 4, Ui.dim(0.78f));
