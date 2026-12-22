@@ -3530,15 +3530,14 @@ public final class NativeAudioPlayer {
                }
 
                var5.closeFrame();
-               continue;
+            }
 
-               byte[] var10 = var7.toByteArray();
-               if (var10.length < 4) {
-                  throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
-               }
+            byte[] var10 = var7.toByteArray();
+            if (var10.length < 4) {
+               throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
+            }
 
-               var11 = new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var10, var2, var3);
-               break;
+            var11 = new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var10, var2, var3);
             }
          } finally {
             try {
