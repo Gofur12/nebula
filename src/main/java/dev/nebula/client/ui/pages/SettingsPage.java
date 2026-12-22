@@ -224,7 +224,7 @@ public final class SettingsPage {
         ui.card(x, cy, w, 42, 8, false);
         ui.paragraph("The quick brown fox jumps over the lazy dog 0123456789", x + 8, cy + 7, w - 16, Ui.TEXT);
         cy += 48;
-        ui.text("Bundled TTF fonts · Unicode fallback enabled.", x + 2, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.6f));
+        ui.text("Bundled TTF fonts · Unicode fallback enabled.", x + 2, cy, Ui.dim(0.6f));
         return cy + ui.th() + 2;
     }
 
@@ -250,7 +250,7 @@ public final class SettingsPage {
         ui.text("Glossy highlight", x + 4, cy + 2, Ui.TEXT);
         c.glossyEnabled = ui.toggle("set:glossy", x + w - 30, cy, c.glossyEnabled);
         cy += 20;
-        ui.text("Shared settings · no separate HUD glass profile", x + 2, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.6f));
+        ui.text("Shared settings · no separate HUD glass profile", x + 2, cy, Ui.dim(0.6f));
         return cy + ui.th() + 2;
     }
 
@@ -279,7 +279,7 @@ public final class SettingsPage {
             if (ui.tap("q:" + i, bx, cy, qw, 20)) c.quality = i;
         }
         cy += 24;
-        cy = ui.paragraph("Low = best FPS: no glow, stars or soft light. Use it on slow phones.", x + 2, cy, w - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.6f));
+        cy = ui.paragraph("Low = best FPS: no glow, stars or soft light. Use it on slow phones.", x + 2, cy, w - 4, Ui.dim(0.6f));
         cy += 6;
         ui.text("Sound", x + 4, cy + 2, Ui.TEXT);
         c.sound = ui.toggle("set:sound", x + w - 30, cy, c.sound);
@@ -297,7 +297,7 @@ public final class SettingsPage {
         ui.text("Enable HUD", x + 4, cy + 2, Ui.TEXT);
         c.hudEnabled = ui.toggle("set:hud", x + w - 30, cy, c.hudEnabled);
         cy += 20;
-        ui.text("Sounds follow the selected theme.", x + 2, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.6f));
+        ui.text("Sounds follow the selected theme.", x + 2, cy, Ui.dim(0.6f));
         cy += ui.th() + 2;
         return cy;
     }
@@ -312,7 +312,7 @@ public final class SettingsPage {
         cy += 20;
         cy = ui.paragraph("Title screen applies next time it opens. Style recolours backgrounds and plain "
                 + "buttons of world list, create world, multiplayer, options and Mod Menu.", x + 2, cy, w - 4,
-                Draw.argb(Ui.DIM & 0xFFFFFF, 0.6f));
+                Ui.dim(0.6f));
         return cy;
     }
 
