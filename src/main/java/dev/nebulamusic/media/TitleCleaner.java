@@ -274,7 +274,7 @@ public final class TitleCleaner {
       ArrayList var6 = new ArrayList();
       String var7 = var0 == null ? "" : var0;
       String var8 = var1 == null ? "" : var1;
-      ArrayList<String[]> var9 = new ArrayList();
+      ArrayList var9 = new ArrayList();
       var9.add(new String[]{var7, var8});
       var9.add(new String[]{var7, FEAT.matcher(var8).replaceAll(" ").trim()});
       var9.add(new String[]{var7, clean(var8)});
