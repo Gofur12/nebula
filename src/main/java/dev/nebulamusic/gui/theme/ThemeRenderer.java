@@ -125,6 +125,24 @@ public final class ThemeRenderer {
       return var0 != null && var0.uiTheme != null ? var0.uiTheme : UiTheme.RE_GLASS;
    }
 
+   /** Refresh legacy Music Hub color constants from the active Nebula Client palette. */
+   public static void syncClientPalette() {
+      int text = getTextPrimary();
+      int muted = getTextMuted();
+      int accent = getAccent();
+      int accent2 = getAccentSecondary();
+      int panel = getPanelBg();
+      int card = getCardBg();
+      Ui.TEXT = text;
+      Ui.TEXT2 = muted;
+      Ui.TEXT3 = Col.alpha(muted, 0.78F);
+      Ui.BG = Col.alpha(panel, 0.94F);
+      Ui.CARD = Col.alpha(card, 0.92F);
+      Ui.CARD_HOVER = Col.alpha(Col.lerp(card, accent, 0.22F), 0.98F);
+      Ui.LINE = Col.alpha(accent2, 0.42F);
+      Ui.OFF = Col.alpha(getSurfaceBg(), 0.94F);
+   }
+
    public static boolean isReGlass() {
       return getTheme() == UiTheme.RE_GLASS;
    }
