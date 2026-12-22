@@ -3289,7 +3289,7 @@ public final class NativeMusicHub {
                               LyricsFetcher.registerPairedLyrics(var2.id, var2.artist, var2.title, var66, var68);
                            }
 
-                           return new NativeMusicHub.StreamChoice(var45, var59.score + 20, var59.durationMs, "nebula", var59.id);
+                           return new NativeMusicHub.StreamChoice(var45, var59.score + 20, var59.durationMs, "nebula", var59.id, var59.title, var59.artist);
                         }
 
                         if (var51 == null) {
@@ -3305,7 +3305,7 @@ public final class NativeMusicHub {
          }
 
          if (var51 != null && !var48.isEmpty()) {
-            return new NativeMusicHub.StreamChoice(var48, var51.score, var51.durationMs, "nebula", var51.id);
+            return new NativeMusicHub.StreamChoice(var48, var51.score, var51.durationMs, "nebula", var51.id, var51.title, var51.artist);
          }
       } catch (Throwable var42) {
          Nebula.LOG.warn("[Nebula-Music] Error Slot 1 (nebula) untuk '{}': {}, lanjut fallback...", new Object[]{var1, var42.toString()});
@@ -3456,7 +3456,7 @@ public final class NativeMusicHub {
                      && probeAudioStream(var19)) {
                      Nebula.LOG
                         .info("[Nebula-Music] Resolved JOOX '{}' - '{}' (br={}, score={})", new Object[]{var25.artist, var25.title, var29, var25.score});
-                     return new NativeMusicHub.StreamChoice(var19, var25.score + 8, var25.durationMs, "joox", "jx-" + var25.id);
+                     return new NativeMusicHub.StreamChoice(var19, var25.score + 8, var25.durationMs, "joox", "jx-" + var25.id, var25.title, var25.artist);
                   }
                }
             }
@@ -3562,7 +3562,7 @@ public final class NativeMusicHub {
                      && probeAudioStream(var19)) {
                      Nebula.LOG
                         .info("[Nebula-Music] Resolved " + srcName + " '{}' - '{}' (br={}, score={})", new Object[]{var25.artist, var25.title, var29, var25.score});
-                     return new NativeMusicHub.StreamChoice(var19, var25.score + 8, var25.durationMs, srcName, srcTag + "-" + var25.id);
+                     return new NativeMusicHub.StreamChoice(var19, var25.score + 8, var25.durationMs, srcName, srcTag + "-" + var25.id, var25.title, var25.artist);
                   }
                }
             }
@@ -3669,7 +3669,7 @@ public final class NativeMusicHub {
                   && probeAudioStream(
                      var27, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36", 4000
                   )) {
-                  return new NativeMusicHub.StreamChoice(var27, var29.score + 4, var29.durationMs, "jiosaavn", "");
+                  return new NativeMusicHub.StreamChoice(var27, var29.score + 4, var29.durationMs, "jiosaavn", "", var29.title, var29.artist);
                }
             }
          }
@@ -3747,7 +3747,7 @@ public final class NativeMusicHub {
             NativeMusicHub.Candidate var28 = (NativeMusicHub.Candidate)var13.get(var27);
             String var29 = "https://api.audius.co/v1/tracks/" + URLEncoder.encode(var28.id, StandardCharsets.UTF_8) + "/stream?app_name=Nebula";
             if ((var2 == null || !var2.rejectedStreamUrls.contains(var29)) && probeAudioStream(var29)) {
-               return new NativeMusicHub.StreamChoice(var29, var28.score, var28.durationMs, "audius", "au-" + var28.id);
+               return new NativeMusicHub.StreamChoice(var29, var28.score, var28.durationMs, "audius", "au-" + var28.id, var28.title, var28.artist);
             }
          }
       } catch (Throwable var26) {
@@ -3867,7 +3867,7 @@ public final class NativeMusicHub {
                                     "[Nebula-Music] Resolved SoundCloud (modern-hls) '{}' -> {} (score={})",
                                     new Object[]{str(var43, "title"), var29, var44}
                                  );
-                              return new NativeMusicHub.StreamChoice(var29, var44 + 14, var20, "soundcloud", var45.isEmpty() ? "" : "sc-" + var45);
+                              return new NativeMusicHub.StreamChoice(var29, var44 + 14, var20, "soundcloud", var45.isEmpty() ? "" : "sc-" + var45, str(var43, "title"), var43.has("user") && var43.get("user").isJsonObject() ? str(var43.getAsJsonObject("user"), "username") : "");
                            }
 
                            String var32 = var29.contains("?") ? "&" : "?";
@@ -3910,7 +3910,8 @@ public final class NativeMusicHub {
                                                 new Object[]{var37 ? "hls" : var56, str(var43, "title"), var36, var44}
                                              );
                                           return new NativeMusicHub.StreamChoice(
-                                             var36, var44 + (var37 ? 12 : 6), var20, "soundcloud", var45.isEmpty() ? "" : "sc-" + var45
+                                             var36, var44 + (var37 ? 12 : 6), var20, "soundcloud", var45.isEmpty() ? "" : "sc-" + var45,
+                                             str(var43, "title"), var43.has("user") && var43.get("user").isJsonObject() ? str(var43.getAsJsonObject("user"), "username") : ""
                                           );
                                        }
                                     }
@@ -5668,7 +5669,7 @@ public final class NativeMusicHub {
       }
    }
 
-   private record StreamChoice(String url, int score, long durationMs, String providerTag, String sourceId) {
+   private record StreamChoice(String url, int score, long durationMs, String providerTag, String sourceId, String candidateTitle, String candidateArtist) {
    }
 
    private record YoutubeFormatPick(String url, int itag, boolean sawSignatureCipher) {
