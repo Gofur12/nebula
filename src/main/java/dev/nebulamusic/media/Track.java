@@ -39,13 +39,13 @@ public final class Track {
       this.rawPositionMs = var10;
       this.updatedFt = var12;
       this.genre = var16 != null && !var16.isBlank()
-         ? TitleCleaner.normalizeGenreOrDefault(var16)
-         : TitleCleaner.inferGenre(this.title, this.artist, this.album);
+         ? dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var16)
+         : dev.nebulamusicmusic.media.TitleCleaner.inferGenre(this.title, this.artist, this.album);
    }
 
-   public Track keepClock(Track var1) {
+   public dev.nebulamusicmusic.media.Track keepClock(dev.nebulamusicmusic.media.Track var1) {
       String var2 = var1.genre != null && !"General".equals(var1.genre) ? var1.genre : this.genre;
-      return new Track(
+      return new dev.nebulamusicmusic.media.Track(
          var1.title,
          var1.artist,
          var1.album,
@@ -60,8 +60,8 @@ public final class Track {
       );
    }
 
-   public static Track at(Track var0, long var1) {
-      return new Track(
+   public static dev.nebulamusicmusic.media.Track at(dev.nebulamusicmusic.media.Track var0, long var1) {
+      return new dev.nebulamusicmusic.media.Track(
          var0.title,
          var0.artist,
          var0.album,
