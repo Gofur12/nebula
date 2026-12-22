@@ -62,7 +62,7 @@ public final class ConfigPage {
         }
         cy += 26;
         cy = ui.paragraph("Import reads config/nebulaclient/exports/<name>.json. Export a profile below, or place a compatible JSON export in that folder.",
-                px + 2, cy, pw - 4, Draw.argb(0xA99BC7, 0.70f));
+                px + 2, cy, pw - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.70f));
         cy += 5;
 
         List<ProfileManager.Profile> list = profiles(false);
@@ -122,7 +122,7 @@ public final class ConfigPage {
         }
         cy += 4;
         cy = ui.paragraph("Profiles include theme, font, glass, animation, module flags, favorites, HUD, performance preferences and keybind settings.",
-                px, cy, pw, Draw.argb(0xA99BC7, 0.65f));
+                px, cy, pw, Draw.argb(Ui.DIM & 0xFFFFFF, 0.65f));
         ui.endScroll(id, x, y, w, h, cy);
     }
 
