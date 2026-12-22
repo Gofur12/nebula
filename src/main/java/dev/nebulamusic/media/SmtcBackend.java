@@ -1,18 +1,18 @@
 package dev.nebulamusicmusic.media;
 
-import dev.nebulamusicmusic.config.NebulaConfig;
+import dev.nebulamusicmusic.config.NebulaConfig.Source;
 import java.util.Locale;
 
-public final class SmtcBackend implements MediaBackend {
+public final class SmtcBackend implements dev.nebulamusicmusic.media.MediaBackend {
    private static final boolean IS_WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-   private MediaBackend active;
-   private WinSmtcBackend win;
-   private MobileBridgeBackend mobile;
+   private dev.nebulamusicmusic.media.MediaBackend active;
+   private dev.nebulamusicmusic.media.WinSmtcBackend win;
+   private dev.nebulamusicmusic.media.MobileBridgeBackend mobile;
 
-   private MediaBackend delegate() {
+   private dev.nebulamusicmusic.media.MediaBackend delegate() {
       if (IS_WINDOWS) {
          if (this.win == null) {
-            this.win = new WinSmtcBackend();
+            this.win = new dev.nebulamusicmusic.media.WinSmtcBackend();
          }
 
          if (this.win.available()) {
@@ -22,7 +22,7 @@ public final class SmtcBackend implements MediaBackend {
       }
 
       if (this.mobile == null) {
-         this.mobile = new MobileBridgeBackend();
+         this.mobile = new dev.nebulamusicmusic.media.MobileBridgeBackend();
       }
 
       this.active = this.mobile;
@@ -35,12 +35,12 @@ public final class SmtcBackend implements MediaBackend {
    }
 
    @Override
-   public Track poll(NebulaConfig.Source var1) throws Exception {
-      MediaBackend var2 = this.delegate();
-      Track var3 = var2.poll(var1);
+   public dev.nebulamusicmusic.media.Track poll(Source var1) throws Exception {
+      dev.nebulamusicmusic.media.MediaBackend var2 = this.delegate();
+      dev.nebulamusicmusic.media.Track var3 = var2.poll(var1);
       if (IS_WINDOWS && var2 == this.win && !this.win.available()) {
          if (this.mobile == null) {
-            this.mobile = new MobileBridgeBackend();
+            this.mobile = new dev.nebulamusicmusic.media.MobileBridgeBackend();
          }
 
          this.active = this.mobile;
