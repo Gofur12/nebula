@@ -1,7 +1,7 @@
 package dev.nebula;
 
 import dev.nebula.config.ConfigManager;
-import dev.nebula.media.MediaManager;
+import dev.nebulamusicmusic.media.MediaManager;
 import dev.nebula.render.ExtraHud;
 import dev.nebula.render.Hud;
 import net.fabricmc.api.ClientModInitializer;
