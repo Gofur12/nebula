@@ -1873,7 +1873,7 @@ public class PlayerScreen extends class_437 {
          var11 + var14 + 4.0F + var14 / 2.0F,
          var13 + 4.5F,
          6.0F,
-         Col.alpha(var9 ? (var17 ? -1 : -219739) : ThemeRenderer.getTextMuted(), var8)
+         Col.alpha(var9 ? -1 : ThemeRenderer.getTextMuted(), var8)
       );
       float var18 = this.rightListBottom();
       float var41;
@@ -1939,7 +1939,7 @@ public class PlayerScreen extends class_437 {
                      var11 + var28 + 3.0F + var27 / 2.0F,
                      var34 + (var22 - 6.0F) / 2.0F,
                      6.0F,
-                     Col.alpha(var9 ? (var37 ? -1 : -219739) : ThemeRenderer.getTextPrimary(), var8)
+                     Col.alpha(var9 ? -1 : ThemeRenderer.getTextPrimary(), var8)
                   );
                }
             }
