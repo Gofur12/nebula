@@ -55,10 +55,10 @@ public final class PerformancePage {
                     cfg.simulationDistance = v;
                     updateDistances(cfg);
                 });
-        ui.text("Default render distance: 3 chunks", px + 3, cy, Draw.argb(0xAAB6D8, 0.78f));
+        ui.text("Default render distance: 3 chunks", px + 3, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.78f));
         cy += ui.th() + 2;
         cy = ui.paragraph("These values update Minecraft video settings immediately. A multiplayer server can limit the effective render distance.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.70f));
+                px + 2, cy, pw - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.70f));
         cy += 6;
 
         cy = ui.section("Adaptive interface", px, cy, pw);
@@ -68,7 +68,7 @@ public final class PerformancePage {
         cy = slider(ui, "perf:target", "UI FPS Target", px, cy, pw,
                 cfg.targetUiFps, 30, 144, " FPS", v -> cfg.targetUiFps = v);
         cy = ui.paragraph("This reduces Nebula interface decoration when frame time exceeds the target. It does not change Minecraft world rendering or guarantee a target FPS.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
+                px + 2, cy, pw - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.76f));
         cy += 6;
 
         cy = ui.section("Performance monitor", px, cy, pw);
