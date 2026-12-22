@@ -3,8 +3,11 @@ package dev.nebulamusicmusic.media;
 import dev.nebulamusicmusic.Nebula;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
+import dev.nebulamusicmusic.config.NebulaConfig.Source;
 import dev.nebulamusicmusic.lyrics.Lyrics;
 import dev.nebulamusicmusic.lyrics.LyricsFetcher;
+import dev.nebulamusicmusic.lyrics.Lyrics.Line;
+import dev.nebulamusicmusic.lyrics.Lyrics.Word;
 import com.google.gson.Gson;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,10 +24,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MediaManager {
-   private static final MediaManager INSTANCE = new MediaManager();
-   private final SmtcBackend smtc = new SmtcBackend();
+   private static final dev.nebulamusicmusic.media.MediaManager INSTANCE = new dev.nebulamusicmusic.media.MediaManager();
+   private final dev.nebulamusicmusic.media.SmtcBackend smtc = new dev.nebulamusicmusic.media.SmtcBackend();
    private final ConcurrentLinkedQueue<Runnable> commands = new ConcurrentLinkedQueue<>();
-   private final ConcurrentLinkedQueue<MediaManager.Event> events = new ConcurrentLinkedQueue<>();
+   private final ConcurrentLinkedQueue<dev.nebulamusicmusic.media.MediaManager.Event> events = new ConcurrentLinkedQueue<>();
    private final ExecutorService lyricsPool = Executors.newSingleThreadExecutor(var0 -> {
       Thread var1 = new Thread(var0, "Nebula-Lyrics");
       var1.setDaemon(true);
@@ -35,10 +38,10 @@ public final class MediaManager {
       var1.setDaemon(true);
       return var1;
    });
-   private volatile Track track;
+   private volatile dev.nebulamusicmusic.media.Track track;
    private volatile Lyrics lyrics;
-   private volatile MediaManager.LyricsState lyricsState = MediaManager.LyricsState.NONE;
-   private volatile String statusKey = "nebula.status.searching";
+   private volatile dev.nebulamusicmusic.media.MediaManager.LyricsState lyricsState = dev.nebulamusicmusic.media.MediaManager.LyricsState.NONE;
+   private volatile String statusKey = "lyricszymu.status.searching";
    private volatile boolean running;
    private volatile long songSeq;
    private volatile long actualMatchedSeq = -1L;
@@ -72,7 +75,7 @@ public final class MediaManager {
    private volatile String manualGenreValue = "";
    private static final Gson GSON = new Gson();
 
-   public static MediaManager get() {
+   public static dev.nebulamusicmusic.media.MediaManager get() {
       return INSTANCE;
    }
 
@@ -98,7 +101,7 @@ public final class MediaManager {
       this.rematchPool.shutdownNow();
    }
 
-   public Track track() {
+   public dev.nebulamusicmusic.media.Track track() {
       return this.track;
    }
 
@@ -106,7 +109,7 @@ public final class MediaManager {
       return this.lyrics;
    }
 
-   public MediaManager.LyricsState lyricsState() {
+   public dev.nebulamusicmusic.media.MediaManager.LyricsState lyricsState() {
       return this.lyricsState;
    }
 
@@ -127,7 +130,7 @@ public final class MediaManager {
    }
 
    public boolean isPlaying() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       return var1 != null && var1.playing;
    }
 
@@ -136,21 +139,23 @@ public final class MediaManager {
    }
 
    public boolean isPlaybackReady() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       if (var1 == null) {
          return false;
       }
 
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
+      dev.nebulamusicmusic.media.NativeAudioPlayer var2 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
       return var2.isActive() ? var2.isAudioStarted() && !var2.isBuffering() && var1.playing && this.playbackStarted : var1.playing && this.playbackStarted;
    }
 
    public boolean isBuffering() {
-      NativeAudioPlayer var1 = NativeAudioPlayer.get();
+      dev.nebulamusicmusic.media.NativeAudioPlayer var1 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
       if (var1.isActive()) {
          return var1.isResolvingAudio() || var1.isBuffering() || var1.isPlaying() && !var1.isAudioStarted();
-      } else if (!SpotifyWeb.busy() && !NativeMusicHub.loading() && !NativeMusicHub.isResolvingPlayback()) {
-         Track var2 = this.track;
+      } else if (!dev.nebulamusicmusic.media.SpotifyWeb.busy()
+         && !dev.nebulamusicmusic.media.NativeMusicHub.loading()
+         && !dev.nebulamusicmusic.media.NativeMusicHub.isResolvingPlayback()) {
+         dev.nebulamusicmusic.media.Track var2 = this.track;
          return var2 != null && var2.playing && !this.playbackStarted;
       } else {
          return true;
@@ -158,23 +163,23 @@ public final class MediaManager {
    }
 
    public String connectingSource() {
-      NativeAudioPlayer var1 = NativeAudioPlayer.get();
+      dev.nebulamusicmusic.media.NativeAudioPlayer var1 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
       if (var1.isActive() && var1.activeTrack() != null) {
          String var4 = var1.activeTrack().platform;
          return var4 != null && !var4.isEmpty() ? var4 : "Spotify";
       }
 
-      Track var2 = this.track;
+      dev.nebulamusicmusic.media.Track var2 = this.track;
       if (var2 != null && var2.sourceApp != null && !var2.sourceApp.isEmpty()) {
          return "Browser".equals(var2.sourceApp) ? "YouTube" : var2.sourceApp;
       }
 
-      if (SpotifyWeb.busy()) {
+      if (dev.nebulamusicmusic.media.SpotifyWeb.busy()) {
          return "Spotify";
       }
 
       NebulaConfig var3 = ConfigManager.get();
-      return var3 != null && var3.source == NebulaConfig.Source.YOUTUBE ? "YT Music" : "Spotify";
+      return var3 != null && var3.source == Source.YOUTUBE ? "YT Music" : "Spotify";
    }
 
    private void updateSyncAnchor(long var1, boolean var3) {
@@ -183,9 +188,9 @@ public final class MediaManager {
       this.lastSyncTimestampMs = var3 ? System.currentTimeMillis() : 0L;
    }
 
-   private long interpolatedPositionMs(Track var1) {
+   private long interpolatedPositionMs(dev.nebulamusicmusic.media.Track var1) {
       long var5 = this.lastSyncedPositionMs;
-      NativeAudioPlayer var7 = NativeAudioPlayer.get();
+      dev.nebulamusicmusic.media.NativeAudioPlayer var7 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
       boolean var4 = this.isAudioPlaying && var1 != null && var1.playing && this.lastSyncTimestampMs > 0L;
       if (var7.isActive() && (var7.isBuffering() || !var7.isPlaying() || !var7.isAudioStarted())) {
          var4 = false;
@@ -204,11 +209,11 @@ public final class MediaManager {
    }
 
    public long positionRaw() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       if (var1 == null) {
          return -1L;
       } else {
-         NativeAudioPlayer var2 = NativeAudioPlayer.get();
+         dev.nebulamusicmusic.media.NativeAudioPlayer var2 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
          if (var2.isActive()) {
             return !var2.isAudioStarted() ? 0L : var2.currentPositionMs();
          } else {
@@ -218,12 +223,12 @@ public final class MediaManager {
    }
 
    public long position() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       if (var1 == null) {
          return -1L;
       }
 
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
+      dev.nebulamusicmusic.media.NativeAudioPlayer var2 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
       long var3;
       if (var2.isActive()) {
          if (!var2.isAudioStarted()) {
@@ -240,22 +245,22 @@ public final class MediaManager {
       }
 
       NebulaConfig var5 = ConfigManager.get();
-      Integer var6 = var5.songOffsets == null ? null : var5.songOffsets.get(var1.key());
+      Integer var6 = var5.songOffsets == null ? null : (Integer)var5.songOffsets.get(var1.key());
       return Math.max(0L, var3 + var5.syncOffsetMs + var5.lyricOffsetMs + (var6 == null ? 0 : var6));
    }
 
    public int songLyricOffsetMs() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       NebulaConfig var2 = ConfigManager.get();
       return var1 != null && var2 != null && var2.songOffsets != null ? var2.songOffsets.getOrDefault(var1.key(), 0) : 0;
    }
 
    public int adjustSongLyricOffsetMs(int var1) {
-      Track var2 = this.track;
+      dev.nebulamusicmusic.media.Track var2 = this.track;
       NebulaConfig var3 = ConfigManager.get();
       if (var2 != null && var3 != null) {
          if (var3.songOffsets == null) {
-            var3.songOffsets = new HashMap<>();
+            var3.songOffsets = new HashMap();
          }
 
          int var4 = Math.max(-15000, Math.min(15000, var3.songOffsets.getOrDefault(var2.key(), 0) + var1));
@@ -273,7 +278,7 @@ public final class MediaManager {
    }
 
    public void resetSongLyricOffsetMs() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       NebulaConfig var2 = ConfigManager.get();
       if (var1 != null && var2 != null && var2.songOffsets != null) {
          if (var2.songOffsets.remove(var1.key()) != null) {
@@ -282,7 +287,7 @@ public final class MediaManager {
       }
    }
 
-   public MediaManager.Event pollEvent() {
+   public dev.nebulamusicmusic.media.MediaManager.Event pollEvent() {
       return this.events.poll();
    }
 
@@ -317,9 +322,9 @@ public final class MediaManager {
       this.repeatHold = System.currentTimeMillis() + 4000L;
       this.commands.add(() -> {
          this.backend().setRepeat(var1);
-         Track var2 = this.track;
+         dev.nebulamusicmusic.media.Track var2 = this.track;
          if (var2 != null && "Spotify".equals(var2.sourceApp)) {
-            this.lyricsPool.submit(() -> SpotifyWeb.setRepeat(var1));
+            this.lyricsPool.submit(() -> dev.nebulamusicmusic.media.SpotifyWeb.setRepeat(var1));
          }
 
          this.pollSoon = true;
@@ -331,9 +336,9 @@ public final class MediaManager {
          .add(
             () -> {
                this.backend().seek(var1);
-               Track var4 = this.track;
+               dev.nebulamusicmusic.media.Track var4 = this.track;
                if (var4 != null) {
-                  this.track = new Track(
+                  this.track = new dev.nebulamusicmusic.media.Track(
                      var4.title,
                      var4.artist,
                      var4.album,
@@ -349,7 +354,7 @@ public final class MediaManager {
                }
 
                boolean var3;
-               this.playbackStarted = (var3 = NativeAudioPlayer.get().isActive()) ? false : var1 > 0L;
+               this.playbackStarted = (var3 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) ? false : var1 > 0L;
                this.lastReportedPos = var1;
                this.externalZeroSinceMs = -1L;
                this.updateSyncAnchor(this.playbackStarted ? var1 : 0L, !var3 && this.playbackStarted && var4 != null && var4.playing);
@@ -364,7 +369,7 @@ public final class MediaManager {
          this.lastKey = "";
          this.track = null;
          this.lyrics = null;
-         this.lyricsState = MediaManager.LyricsState.NONE;
+         this.lyricsState = dev.nebulamusicmusic.media.MediaManager.LyricsState.NONE;
          this.actualMatchedSeq = -1L;
          this.actualMatchedDurationMs = -1L;
          this.actualMatchedGen = -1L;
@@ -376,7 +381,7 @@ public final class MediaManager {
    }
 
    public void refetch() {
-      Track var1 = this.track;
+      dev.nebulamusicmusic.media.Track var1 = this.track;
       if (var1 != null) {
          try {
             Files.deleteIfExists(cacheFile(var1));
@@ -393,12 +398,12 @@ public final class MediaManager {
    }
 
    public String setTrackGenre(String var1) {
-      String var2 = TitleCleaner.normalizeGenreOrDefault(var1);
-      Track var3 = this.track;
+      String var2 = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var1);
+      dev.nebulamusicmusic.media.Track var3 = this.track;
       if (var3 != null && !var3.isEmpty()) {
          this.manualGenreKey = var3.key();
          this.manualGenreValue = var2;
-         this.track = new Track(
+         this.track = new dev.nebulamusicmusic.media.Track(
             var3.title,
             var3.artist,
             var3.album,
@@ -416,7 +421,7 @@ public final class MediaManager {
       return var2;
    }
 
-   private MediaBackend backend() {
+   private dev.nebulamusicmusic.media.MediaBackend backend() {
       return this.smtc;
    }
 
@@ -477,9 +482,9 @@ public final class MediaManager {
 
    private void tick() throws Exception {
       NebulaConfig var1 = ConfigManager.get();
-      Track var2 = null;
+      dev.nebulamusicmusic.media.Track var2 = null;
       if (var1.enabled) {
-         MediaBackend var3 = this.backend();
+         dev.nebulamusicmusic.media.MediaBackend var3 = this.backend();
          var2 = var3.poll(var1.source);
          int var4 = var3.repeatMode();
          if (var4 >= 0 && var4 <= 2 && var4 != this.lastReportedRepeat) {
@@ -501,7 +506,7 @@ public final class MediaManager {
          this.missingSince = -1L;
          String var22 = var2.key();
          if (!var22.isEmpty() && var22.equals(this.manualGenreKey) && this.manualGenreValue != null && !this.manualGenreValue.isEmpty()) {
-            var2 = new Track(
+            var2 = new dev.nebulamusicmusic.media.Track(
                var2.title,
                var2.artist,
                var2.album,
@@ -526,13 +531,13 @@ public final class MediaManager {
             this.lastOffset = Long.MIN_VALUE;
             this.apiN = 0;
             long var23 = var2.rawPositionMs >= 0L ? var2.rawPositionMs : var2.positionMs;
-            NativeAudioPlayer var6 = NativeAudioPlayer.get();
+            dev.nebulamusicmusic.media.NativeAudioPlayer var6 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
             boolean var7 = var6.isActive();
             this.playbackStarted = var7 ? var6.isAudioStarted() : var23 > 0L;
             this.lastReportedPos = var23;
             long var8 = this.externalZeroSinceMs = !this.playbackStarted && var2.playing && !var7 ? System.currentTimeMillis() : -1L;
             if (!this.playbackStarted && !var7) {
-               var2 = Track.at(var2, 0L);
+               var2 = dev.nebulamusicmusic.media.Track.at(var2, 0L);
             }
 
             this.track = var2;
@@ -543,7 +548,7 @@ public final class MediaManager {
             this.actualMatchedDurationMs = -1L;
             this.actualMatchedGen = -1L;
             this.lyrics = null;
-            this.events.add(new MediaManager.Event(MediaManager.EventType.SONG, var2, System.nanoTime()));
+            this.events.add(new dev.nebulamusicmusic.media.MediaManager.Event(dev.nebulamusicmusic.media.MediaManager.EventType.SONG, var2, System.nanoTime()));
             this.cover = null;
             this.coverSeq = -1L;
             this.commands.add(() -> {
@@ -561,8 +566,8 @@ public final class MediaManager {
             });
             this.fetchLyrics(var2, var11);
          } else {
-            Track var26 = this.track;
-            NativeAudioPlayer var27 = NativeAudioPlayer.get();
+            dev.nebulamusicmusic.media.Track var26 = this.track;
+            dev.nebulamusicmusic.media.NativeAudioPlayer var27 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
             boolean var28 = var27.isActive();
             boolean var9 = var2.updatedFt > 0L && var2.updatedFt != this.pausedUpdatedFt;
             long var29 = System.nanoTime();
@@ -579,7 +584,7 @@ public final class MediaManager {
                         && var2.rawPositionMs >= 0L
                         && Math.abs(var2.rawPositionMs - var26.rawPositionMs) > 400L
                         && var2.updatedFt != var26.updatedFt;
-                     boolean var20 = var1.source == NebulaConfig.Source.SPOTIFY && SpotifyWeb.positionFor(var2) >= 0L;
+                     boolean var20 = var1.source == Source.SPOTIFY && dev.nebulamusicmusic.media.SpotifyWeb.positionFor(var2) >= 0L;
                      boolean var12 = var19 && this.stable >= 1 || var9 && this.stable >= 2 && !var20;
                      if (var12 && var17 > (this.forceSync ? 120 : 250)) {
                         Nebula.LOG
@@ -587,7 +592,7 @@ public final class MediaManager {
                               "[Nebula sync] re-sync {} ms (ours {} -> windows {}), fresh={}, seek={}, stable={}",
                               new Object[]{var13, var15, var2.positionMs, var9, var19, this.stable}
                            );
-                        var2 = Track.at(var2, var2.positionMs);
+                        var2 = dev.nebulamusicmusic.media.Track.at(var2, var2.positionMs);
                         this.lastOffset = 0L;
                      } else {
                         var2 = var26.keepClock(var2);
@@ -597,15 +602,15 @@ public final class MediaManager {
                      this.lastOffset = Long.MIN_VALUE;
                      if (!var9 && var2.rawPositionMs >= 0L) {
                         long var37 = Math.abs(var2.rawPositionMs - var26.positionMs) < 3000L ? var26.positionMs : var2.rawPositionMs;
-                        var2 = Track.at(var2, var37);
+                        var2 = dev.nebulamusicmusic.media.Track.at(var2, var37);
                      }
                   }
                }
 
-               if (var1.source == NebulaConfig.Source.SPOTIFY && var2.playing) {
-                  SpotifyWeb.start();
-                  long var38 = SpotifyWeb.sampleAt();
-                  long var32 = SpotifyWeb.positionFor(var2);
+               if (var1.source == Source.SPOTIFY && var2.playing) {
+                  dev.nebulamusicmusic.media.SpotifyWeb.start();
+                  long var38 = dev.nebulamusicmusic.media.SpotifyWeb.sampleAt();
+                  long var32 = dev.nebulamusicmusic.media.SpotifyWeb.positionFor(var2);
                   if (var32 >= 0L && var38 != this.lastApiAt) {
                      this.lastApiAt = var38;
                      long var25 = var32 - var2.positionNow();
@@ -617,7 +622,7 @@ public final class MediaManager {
                      boolean var30 = Math.abs(var25) > 1500L;
                      if (var30 || var40 >= 3 && Math.abs(var41) > 90L) {
                         Nebula.LOG.debug("[Nebula sync] spotify re-sync {} ms", new Object[]{var30 ? var25 : var41});
-                        var2 = Track.at(var2, var2.positionNow() + (var30 ? var25 : var41));
+                        var2 = dev.nebulamusicmusic.media.Track.at(var2, var2.positionNow() + (var30 ? var25 : var41));
                         this.apiN = 0;
                      }
                   }
@@ -640,7 +645,7 @@ public final class MediaManager {
                this.externalZeroSinceMs = -1L;
                long var14 = this.playbackStarted ? var27.currentPositionMs() : 0L;
                this.updateSyncAnchor(var14, false);
-               var2 = Track.at(var2, var14);
+               var2 = dev.nebulamusicmusic.media.Track.at(var2, var14);
             } else {
                long var33 = var2.rawPositionMs >= 0L ? var2.rawPositionMs : var2.positionMs;
                if (!this.playbackStarted) {
@@ -650,7 +655,9 @@ public final class MediaManager {
                            this.externalZeroSinceMs = System.currentTimeMillis();
                         }
 
-                        if (System.currentTimeMillis() - this.externalZeroSinceMs >= 1200L && !SpotifyWeb.busy() && !NativeMusicHub.loading()) {
+                        if (System.currentTimeMillis() - this.externalZeroSinceMs >= 1200L
+                           && !dev.nebulamusicmusic.media.SpotifyWeb.busy()
+                           && !dev.nebulamusicmusic.media.NativeMusicHub.loading()) {
                            this.playbackStarted = true;
                         }
                      } else {
@@ -664,7 +671,7 @@ public final class MediaManager {
 
                this.lastReportedPos = var33;
                if (!this.playbackStarted) {
-                  var2 = Track.at(var2, 0L);
+                  var2 = dev.nebulamusicmusic.media.Track.at(var2, 0L);
                }
             }
 
@@ -674,14 +681,21 @@ public final class MediaManager {
 
             this.track = var2;
             if (!var27.isActive()) {
-               boolean var35 = !this.playbackStarted || SpotifyWeb.busy() || NativeMusicHub.loading();
+               boolean var35 = !this.playbackStarted || dev.nebulamusicmusic.media.SpotifyWeb.busy() || dev.nebulamusicmusic.media.NativeMusicHub.loading();
                boolean var36 = var2.playing && this.playbackStarted && !var35;
                long var39 = this.playbackStarted ? var2.positionNow() : 0L;
                this.updateSyncAnchor(var39, var36);
             }
 
             if (var26 != null && var2.playing != this.lastPlaying) {
-               this.events.add(new MediaManager.Event(var2.playing ? MediaManager.EventType.RESUME : MediaManager.EventType.PAUSE, var2, System.nanoTime()));
+               this.events
+                  .add(
+                     new dev.nebulamusicmusic.media.MediaManager.Event(
+                        var2.playing ? dev.nebulamusicmusic.media.MediaManager.EventType.RESUME : dev.nebulamusicmusic.media.MediaManager.EventType.PAUSE,
+                        var2,
+                        System.nanoTime()
+                     )
+                  );
             }
 
             this.lastPlaying = var2.playing;
@@ -692,7 +706,7 @@ public final class MediaManager {
          }
 
          if (System.currentTimeMillis() - this.missingSince > 2500L) {
-            this.events.add(new MediaManager.Event(MediaManager.EventType.STOP, this.track, System.nanoTime()));
+            this.events.add(new dev.nebulamusicmusic.media.MediaManager.Event(dev.nebulamusicmusic.media.MediaManager.EventType.STOP, this.track, System.nanoTime()));
             this.track = null;
             this.lastKey = "";
             this.cover = null;
@@ -705,22 +719,22 @@ public final class MediaManager {
       }
    }
 
-   private void fetchLyrics(Track var1, long var2) {
-      this.lyricsState = MediaManager.LyricsState.SEARCHING;
+   private void fetchLyrics(dev.nebulamusicmusic.media.Track var1, long var2) {
+      this.lyricsState = dev.nebulamusicmusic.media.MediaManager.LyricsState.SEARCHING;
       this.lyricsPool
          .submit(
             () -> {
                if (var2 == this.songSeq) {
-                  NativeAudioPlayer var4 = NativeAudioPlayer.get();
-                  Track var5 = var1;
+                  dev.nebulamusicmusic.media.NativeAudioPlayer var4 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
+                  dev.nebulamusicmusic.media.Track var5 = var1;
                   String var6 = "";
                   if (var4.isActive() && var4.activeTrack() != null) {
-                     NativeAudioPlayer.NativeTrack var9 = var4.activeTrack();
+                     dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var9 = var4.activeTrack();
                      var6 = var9.id;
                      long var10 = var4.actualDurationMs();
                      long var7 = var10 > 0L ? var10 : (var9.durationMs > 0L ? var9.durationMs : var4.estimatedTotalMs());
                      if (var7 > 0L && var7 != var1.durationMs) {
-                        var5 = new Track(
+                        var5 = new dev.nebulamusicmusic.media.Track(
                            var1.title,
                            var1.artist,
                            var1.album,
@@ -741,7 +755,7 @@ public final class MediaManager {
                      writeCache(var5, var17);
                      if (var2 == this.songSeq) {
                         this.lyrics = var17;
-                        this.lyricsState = MediaManager.LyricsState.FOUND;
+                        this.lyricsState = dev.nebulamusicmusic.media.MediaManager.LyricsState.FOUND;
                      }
                   } else {
                      Lyrics var8 = readCache(var5);
@@ -809,7 +823,9 @@ public final class MediaManager {
                            );
                         if (!var20) {
                            this.lyrics = var8;
-                           this.lyricsState = var8 == null ? MediaManager.LyricsState.NOT_FOUND : MediaManager.LyricsState.FOUND;
+                           this.lyricsState = var8 == null
+                              ? dev.nebulamusicmusic.media.MediaManager.LyricsState.NOT_FOUND
+                              : dev.nebulamusicmusic.media.MediaManager.LyricsState.FOUND;
                         }
                      }
                   }
@@ -818,18 +834,18 @@ public final class MediaManager {
          );
    }
 
-   public void onActualDurationKnown(NativeAudioPlayer.NativeTrack var1, long var2, long var4) {
+   public void onActualDurationKnown(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2, long var4) {
       if (var1 != null && var2 > 0L && var2 <= 900000L) {
          this.pollSoon = true;
          this.rematchPool
             .submit(
                () -> {
                   try {
-                     Track var6 = this.track;
+                     dev.nebulamusicmusic.media.Track var6 = this.track;
                      String var7 = (var1.title + "|" + var1.artist).toLowerCase(Locale.ROOT);
 
                      for (int var8 = 0; var8 < 20 && (var6 == null || !var6.key().equals(var7)); var8++) {
-                        if (NativeAudioPlayer.get().currentGenerationId() != var4) {
+                        if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().currentGenerationId() != var4) {
                            return;
                         }
 
@@ -837,7 +853,7 @@ public final class MediaManager {
                         var6 = this.track;
                      }
 
-                     if (NativeAudioPlayer.get().currentGenerationId() != var4 || var6 == null || !var6.key().equals(var7)) {
+                     if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().currentGenerationId() != var4 || var6 == null || !var6.key().equals(var7)) {
                         return;
                      }
 
@@ -859,7 +875,7 @@ public final class MediaManager {
                         return;
                      }
 
-                     if (NativeAudioPlayer.get().currentGenerationId() != var4 || var20 != this.songSeq) {
+                     if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().currentGenerationId() != var4 || var20 != this.songSeq) {
                         return;
                      }
 
@@ -876,7 +892,7 @@ public final class MediaManager {
                      }
 
                      if (var13) {
-                        Track var21 = new Track(
+                        dev.nebulamusicmusic.media.Track var21 = new dev.nebulamusicmusic.media.Track(
                            var6.title,
                            var6.artist,
                            var6.album,
@@ -890,7 +906,7 @@ public final class MediaManager {
                            var6.genre
                         );
                         this.lyrics = var11;
-                        this.lyricsState = MediaManager.LyricsState.FOUND;
+                        this.lyricsState = dev.nebulamusicmusic.media.MediaManager.LyricsState.FOUND;
                         LyricsFetcher.registerPairedLyrics(var1.id, var1.artist, var1.title, var11, var2);
                         writeCache(var21, var11);
                      }
@@ -903,21 +919,23 @@ public final class MediaManager {
       }
    }
 
-   private static Path cacheFile(Track var0) throws Exception {
+   private static Path cacheFile(dev.nebulamusicmusic.media.Track var0) throws Exception {
       Path var1 = ConfigManager.dir().resolve("cache");
       Files.createDirectories(var1);
       byte[] var2 = MessageDigest.getInstance("SHA-1").digest((var0.key() + "|v8").getBytes(StandardCharsets.UTF_8));
       return var1.resolve(HexFormat.of().formatHex(var2, 0, 10) + ".json");
    }
 
-   private static Lyrics readCache(Track var0) {
+   private static Lyrics readCache(dev.nebulamusicmusic.media.Track var0) {
       try {
          Path var1 = cacheFile(var0);
          if (!Files.exists(var1)) {
             return null;
          }
 
-         MediaManager.CacheEntry var2 = (MediaManager.CacheEntry)GSON.fromJson(Files.readString(var1, StandardCharsets.UTF_8), MediaManager.CacheEntry.class);
+         dev.nebulamusicmusic.media.MediaManager.CacheEntry var2 = (dev.nebulamusicmusic.media.MediaManager.CacheEntry)GSON.fromJson(
+            Files.readString(var1, StandardCharsets.UTF_8), dev.nebulamusicmusic.media.MediaManager.CacheEntry.class
+         );
          if (var2 != null && !var2.texts.isEmpty()) {
             if (var0.durationMs > 0L && var2.duration > 0L && Math.abs(var0.durationMs - var2.duration) > 3000L) {
                return null;
@@ -941,7 +959,7 @@ public final class MediaManager {
                   ArrayList var6 = new ArrayList();
 
                   for (int var7 = 0; var7 < var2.words.get(var5).size(); var7++) {
-                     var6.add(Lyrics.Word.of(var2.words.get(var5).get(var7), var2.wordStarts.get(var5).get(var7), var2.wordEnds.get(var5).get(var7)));
+                     var6.add(Word.of(var2.words.get(var5).get(var7), var2.wordStarts.get(var5).get(var7), var2.wordEnds.get(var5).get(var7)));
                   }
 
                   var9.add(var6);
@@ -958,9 +976,9 @@ public final class MediaManager {
       }
    }
 
-   private static void writeCache(Track var0, Lyrics var1) {
+   private static void writeCache(dev.nebulamusicmusic.media.Track var0, Lyrics var1) {
       try {
-         MediaManager.CacheEntry var2 = new MediaManager.CacheEntry();
+         dev.nebulamusicmusic.media.MediaManager.CacheEntry var2 = new dev.nebulamusicmusic.media.MediaManager.CacheEntry();
          var2.synced = var1.synced;
          var2.source = var1.source;
          var2.duration = var0.durationMs;
@@ -971,7 +989,7 @@ public final class MediaManager {
             var2.wordEnds = new ArrayList<>();
          }
 
-         for (Lyrics.Line var4 : var1.lines) {
+         for (Line var4 : var1.lines) {
             var2.starts.add(var4.start);
             var2.ends.add(var4.end);
             var2.texts.add(var4.text);
@@ -980,7 +998,7 @@ public final class MediaManager {
                ArrayList var6 = new ArrayList();
                ArrayList var7 = new ArrayList();
 
-               for (Lyrics.Word var9 : var4.words) {
+               for (Word var9 : var4.words) {
                   var5.add(var9.text);
                   var6.add(var9.start);
                   var7.add(var9.end);
@@ -1010,7 +1028,7 @@ public final class MediaManager {
       List<List<Long>> wordEnds;
    }
 
-   public record Event(MediaManager.EventType type, Track track, long atNanos) {
+   public record Event(dev.nebulamusicmusic.media.MediaManager.EventType type, dev.nebulamusicmusic.media.Track track, long atNanos) {
    }
 
    public enum EventType {
