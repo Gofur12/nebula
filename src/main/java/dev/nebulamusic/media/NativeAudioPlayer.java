@@ -3538,7 +3538,6 @@ public final class NativeAudioPlayer {
             }
 
             var11 = new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var10, var2, var3);
-            }
          } finally {
             try {
                var5.close();
