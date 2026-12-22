@@ -210,6 +210,7 @@ public class NebulaHubScreen extends class_437 {
    }
 
    public void method_25394(class_332 var1, int var2, int var3, float var4) {
+      ThemeRenderer.syncClientPalette();
       Anim.frame();
       String var5 = Ui.F;
       Ui.syncFont();
