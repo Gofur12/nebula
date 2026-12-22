@@ -3,6 +3,7 @@ package dev.nebulamusicmusic.media;
 import dev.nebulamusicmusic.Nebula;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.util.Http;
+import dev.nebulamusicmusic.util.Http.Response;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -81,8 +82,8 @@ public final class SpotifyWeb {
    private static volatile String pendingVerifier = "";
    private static volatile String pendingStateTag = "";
    private static volatile String lastAuthUrl = "";
-   private static volatile List<SpotifyWeb.Item> items = Collections.emptyList();
-   private static volatile List<SpotifyWeb.Device> devices = Collections.emptyList();
+   private static volatile List<dev.nebulamusicmusic.media.SpotifyWeb.Item> items = Collections.emptyList();
+   private static volatile List<dev.nebulamusicmusic.media.SpotifyWeb.Device> devices = Collections.emptyList();
    private static volatile boolean busy = false;
    private static volatile String uiMessage = "";
    private static volatile String activeView = "search";
@@ -159,11 +160,11 @@ public final class SpotifyWeb {
       lastQuery = var0 == null ? "" : var0;
    }
 
-   public static List<SpotifyWeb.Item> items() {
+   public static List<dev.nebulamusicmusic.media.SpotifyWeb.Item> items() {
       return items;
    }
 
-   public static List<SpotifyWeb.Device> devices() {
+   public static List<dev.nebulamusicmusic.media.SpotifyWeb.Device> devices() {
       return devices;
    }
 
@@ -314,7 +315,7 @@ public final class SpotifyWeb {
          state = "waiting";
          error = "";
          uiMessage = "Menunggu login Spotify di browser...";
-         Thread var0 = new Thread(SpotifyWeb::loginFlow, "Nebula Spotify login");
+         Thread var0 = new Thread(dev.nebulamusicmusic.media.SpotifyWeb::loginFlow, "Nebula Spotify login");
          var0.setDaemon(true);
          var0.start();
       }
@@ -448,7 +449,7 @@ public final class SpotifyWeb {
                }
 
                Map var8 = parseQuery(var6);
-               var5 = (String)var8.getOrDefault("code", "");
+               var5 = var8.getOrDefault("code", "");
             } else if (!var3.contains(" ") && var3.length() > 20) {
                var5 = var3;
             }
@@ -470,13 +471,13 @@ public final class SpotifyWeb {
             String var2 = pendingVerifier;
             busy = true;
             uiMessage = "Menghubungkan akun Spotify...";
-            EXEC.execute(() -> finishCallbackLogin(var10, (String)var2, var1));
+            EXEC.execute(() -> lambda$completeFromCallbackUrl$3(var10, (String)var2, var1));
          }
       }
    }
 
    private static void exchangeCode(String var0, String var1) throws Exception {
-      Http.Response var2 = Http.send(
+      Response var2 = Http.send(
          "POST",
          "https://accounts.spotify.com/api/token",
          null,
@@ -511,15 +512,15 @@ public final class SpotifyWeb {
    }
 
    private static String token() throws Exception {
-      Class<SpotifyWeb> var1 = SpotifyWeb.class;
-      Class<SpotifyWeb> var2 = SpotifyWeb.class;
-      synchronized (SpotifyWeb.class) {
+      Class<dev.nebulamusicmusic.media.SpotifyWeb> var1 = dev.nebulamusicmusic.media.SpotifyWeb.class;
+      Class<dev.nebulamusicmusic.media.SpotifyWeb> var2 = dev.nebulamusicmusic.media.SpotifyWeb.class;
+      synchronized (dev.nebulamusicmusic.media.SpotifyWeb.class) {
          if (!access.isEmpty() && System.currentTimeMillis() < accessUntil) {
             return access;
          }
 
          if (!refresh.isEmpty() && !clientId.isEmpty()) {
-            Http.Response var3 = Http.send(
+            Response var3 = Http.send(
                "POST",
                "https://accounts.spotify.com/api/token",
                null,
@@ -581,7 +582,7 @@ public final class SpotifyWeb {
          }
 
          String var2 = var0 == 1 ? "track" : (var0 == 2 ? "context" : "off");
-         Http.Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/repeat?state=" + var2 + bestDeviceParam(), var1, null);
+         Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/repeat?state=" + var2 + bestDeviceParam(), var1, null);
          return var3.code() / 100 == 2;
       } catch (Throwable var4) {
          return false;
@@ -602,7 +603,7 @@ public final class SpotifyWeb {
             try {
                String var2 = token();
                if (var2 != null) {
-                  Http.Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/shuffle?state=" + var1 + bestDeviceParam(), var2, null);
+                  Response var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/shuffle?state=" + var1 + bestDeviceParam(), var2, null);
                   if (var3.code() == 404 && autoSelectDevice(var2)) {
                      var3 = sendJson("PUT", "https://api.spotify.com/v1/me/player/shuffle?state=" + var1 + bestDeviceParam(), var2, null);
                   }
@@ -646,7 +647,7 @@ public final class SpotifyWeb {
       }
    }
 
-   private static void fetchPagedTracks(String var0, String var1, List<SpotifyWeb.Item> var2, boolean var3, int var4) {
+   private static void fetchPagedTracks(String var0, String var1, List<dev.nebulamusicmusic.media.SpotifyWeb.Item> var2, boolean var3, int var4) {
       int var5 = 0;
       String var6 = var0;
 
@@ -654,7 +655,7 @@ public final class SpotifyWeb {
          var5++;
 
          try {
-            Http.Response var10 = Http.get(var6, Map.of("Authorization", "Bearer " + var1));
+            Response var10 = Http.get(var6, Map.of("Authorization", "Bearer " + var1));
             if (var10.code() != 200) {
                break;
             }
@@ -680,7 +681,7 @@ public final class SpotifyWeb {
                      }
 
                      JsonObject var13 = var12.getAsJsonObject();
-                     SpotifyWeb.Item var14 = var3
+                     dev.nebulamusicmusic.media.SpotifyWeb.Item var14 = var3
                         ? (var13.has("track") && var13.get("track").isJsonObject() ? parseTrackItem(var13.getAsJsonObject("track")) : null)
                         : parseTrackItem(var13);
                      if (var14 != null) {
@@ -699,7 +700,7 @@ public final class SpotifyWeb {
       }
    }
 
-   private static void fetchPagedPlaylists(String var0, String var1, List<SpotifyWeb.Item> var2, int var3) {
+   private static void fetchPagedPlaylists(String var0, String var1, List<dev.nebulamusicmusic.media.SpotifyWeb.Item> var2, int var3) {
       int var4 = 0;
       String var5 = var0;
 
@@ -707,7 +708,7 @@ public final class SpotifyWeb {
          var4++;
 
          try {
-            Http.Response var8 = Http.get(var5, Map.of("Authorization", "Bearer " + var1));
+            Response var8 = Http.get(var5, Map.of("Authorization", "Bearer " + var1));
             JsonObject var6;
             JsonArray var7;
             if (var8.code() != 200
@@ -722,7 +723,7 @@ public final class SpotifyWeb {
                if (var9.hasNext()) {
                   JsonElement var10 = (JsonElement)var9.next();
                   if (var2.size() < var3) {
-                     SpotifyWeb.Item var11;
+                     dev.nebulamusicmusic.media.SpotifyWeb.Item var11;
                      if (var10.isJsonObject() && (var11 = parsePlaylistItem(var10.getAsJsonObject())) != null) {
                         var2.add(var11);
                      }
@@ -767,7 +768,7 @@ public final class SpotifyWeb {
                   }
 
                   String var4 = "https://api.spotify.com/v1/search?q=" + Http.enc(var2) + "&type=track,playlist&limit=50";
-                  Http.Response var5 = Http.get(var4, Map.of("Authorization", "Bearer " + var3));
+                  Response var5 = Http.get(var4, Map.of("Authorization", "Bearer " + var3));
                   if (var5.code() == 200) {
                      JsonObject var6 = JsonParser.parseString(var5.body()).getAsJsonObject();
                      ArrayList var7 = new ArrayList();
@@ -776,7 +777,7 @@ public final class SpotifyWeb {
                         JsonArray var9 = var8.getAsJsonArray("items");
                         if (var9 != null) {
                            for (JsonElement var11 : var9) {
-                              SpotifyWeb.Item var2x;
+                              dev.nebulamusicmusic.media.SpotifyWeb.Item var2x;
                               if (var11.isJsonObject() && (var2x = parseTrackItem(var11.getAsJsonObject())) != null) {
                                  var7.add(var2x);
                               }
@@ -796,7 +797,7 @@ public final class SpotifyWeb {
                         int var21 = 0;
 
                         for (JsonElement var24 : var20) {
-                           SpotifyWeb.Item var19;
+                           dev.nebulamusicmusic.media.SpotifyWeb.Item var19;
                            if (var24.isJsonObject() && var21 < 8 && var7.size() < 100 && (var19 = parsePlaylistItem(var24.getAsJsonObject())) != null) {
                               var7.add(var19);
                               var21++;
@@ -848,14 +849,14 @@ public final class SpotifyWeb {
                      return;
                   }
 
-                  Http.Response var3 = Http.get("https://api.spotify.com/v1/me/tracks?limit=50", Map.of("Authorization", "Bearer " + var2));
+                  Response var3 = Http.get("https://api.spotify.com/v1/me/tracks?limit=50", Map.of("Authorization", "Bearer " + var2));
                   if (var3.code() == 200) {
                      JsonObject var4 = JsonParser.parseString(var3.body()).getAsJsonObject();
                      JsonArray var5 = var4.getAsJsonArray("items");
                      ArrayList var6 = new ArrayList();
                      if (var5 != null) {
                         for (JsonElement var10 : var5) {
-                           SpotifyWeb.Item var8;
+                           dev.nebulamusicmusic.media.SpotifyWeb.Item var8;
                            JsonObject var9;
                            if (var10.isJsonObject()
                               && (var9 = var10.getAsJsonObject()).has("track")
@@ -925,7 +926,7 @@ public final class SpotifyWeb {
             return;
          }
 
-         Http.Response var2 = Http.get("https://api.spotify.com/v1/me/playlists?limit=50", Map.of("Authorization", "Bearer " + var1));
+         Response var2 = Http.get("https://api.spotify.com/v1/me/playlists?limit=50", Map.of("Authorization", "Bearer " + var1));
          if (var2.code() != 200) {
             uiMessage = friendlyApiError(var2.code(), var2.body(), "Playlist");
             return;
@@ -936,7 +937,7 @@ public final class SpotifyWeb {
          ArrayList var5 = new ArrayList();
          if (var4 != null) {
             for (JsonElement var8 : var4) {
-               SpotifyWeb.Item var7;
+               dev.nebulamusicmusic.media.SpotifyWeb.Item var7;
                if (var8.isJsonObject() && (var7 = parsePlaylistItem(var8.getAsJsonObject())) != null) {
                   var5.add(var7);
                }
@@ -976,14 +977,14 @@ public final class SpotifyWeb {
                      return;
                   }
 
-                  Http.Response var2 = Http.get("https://api.spotify.com/v1/me/player/recently-played?limit=50", Map.of("Authorization", "Bearer " + var1));
+                  Response var2 = Http.get("https://api.spotify.com/v1/me/player/recently-played?limit=50", Map.of("Authorization", "Bearer " + var1));
                   if (var2.code() == 200) {
                      JsonObject var3 = JsonParser.parseString(var2.body()).getAsJsonObject();
                      JsonArray var4 = var3.getAsJsonArray("items");
                      ArrayList var5 = new ArrayList();
                      if (var4 != null) {
                         for (JsonElement var7 : var4) {
-                           SpotifyWeb.Item var8;
+                           dev.nebulamusicmusic.media.SpotifyWeb.Item var8;
                            JsonObject var9;
                            if (var7.isJsonObject()
                               && (var9 = var7.getAsJsonObject()).has("track")
@@ -1054,7 +1055,7 @@ public final class SpotifyWeb {
       }
    }
 
-   public static void transferDevice(SpotifyWeb.Device var0, Runnable var1) {
+   public static void transferDevice(dev.nebulamusicmusic.media.SpotifyWeb.Device var0, Runnable var1) {
       if (var0 != null && !var0.id.isEmpty()) {
          selectedDeviceId = var0.id;
          sDeviceId = var0.id;
@@ -1066,7 +1067,7 @@ public final class SpotifyWeb {
                String var2 = token();
                if (var2 != null) {
                   String var3 = "{\"device_ids\":[" + jsonQuote(var0.id) + "],\"play\":true}";
-                  Http.Response var4 = sendJson("PUT", "https://api.spotify.com/v1/me/player", var2, var3);
+                  Response var4 = sendJson("PUT", "https://api.spotify.com/v1/me/player", var2, var3);
                   if (var4.code() / 100 == 2) {
                      uiMessage = "Aktif di: " + var0.name;
                      devices = fetchDevices(var2);
@@ -1093,7 +1094,7 @@ public final class SpotifyWeb {
       }
    }
 
-   public static void playItem(SpotifyWeb.Item var0, Runnable var1) {
+   public static void playItem(dev.nebulamusicmusic.media.SpotifyWeb.Item var0, Runnable var1) {
       if (var0 != null && !var0.uri.isEmpty()) {
          load();
          if (!connected()) {
@@ -1112,7 +1113,7 @@ public final class SpotifyWeb {
                      if (var2 != null) {
                         String var3 = var0.isContext() ? "{\"context_uri\":" + jsonQuote(var0.uri) + "}" : "{\"uris\":[" + jsonQuote(var0.uri) + "]}";
                         String var4 = bestDeviceParam();
-                        Http.Response var5 = sendJson("PUT", "https://api.spotify.com/v1/me/player/play" + var4, var2, var3);
+                        Response var5 = sendJson("PUT", "https://api.spotify.com/v1/me/player/play" + var4, var2, var3);
                         if (var5.code() == 404 && autoSelectDevice(var2)) {
                            var5 = sendJson("PUT", "https://api.spotify.com/v1/me/player/play" + bestDeviceParam(), var2, var3);
                         }
@@ -1156,7 +1157,7 @@ public final class SpotifyWeb {
       }
    }
 
-   public static void queueItem(SpotifyWeb.Item var0, Runnable var1) {
+   public static void queueItem(dev.nebulamusicmusic.media.SpotifyWeb.Item var0, Runnable var1) {
       if (var0 != null && !var0.uri.isEmpty() && !var0.isContext()) {
          load();
          if (connected()) {
@@ -1166,7 +1167,7 @@ public final class SpotifyWeb {
                   if (var2 != null) {
                      String var3 = bestDeviceParam();
                      String var4 = "https://api.spotify.com/v1/me/player/queue?uri=" + Http.enc(var0.uri) + (var3.isEmpty() ? "" : "&" + var3.substring(1));
-                     Http.Response var5 = sendJson("POST", var4, var2, null);
+                     Response var5 = sendJson("POST", var4, var2, null);
                      if (var5.code() == 404 && autoSelectDevice(var2)) {
                         String var6 = bestDeviceParam();
                         var4 = "https://api.spotify.com/v1/me/player/queue?uri=" + Http.enc(var0.uri) + (var6.isEmpty() ? "" : "&" + var6.substring(1));
@@ -1221,15 +1222,15 @@ public final class SpotifyWeb {
    }
 
    private static boolean autoSelectDevice(String var0) {
-      List<SpotifyWeb.Device> var1 = fetchDevices(var0);
+      List var1 = fetchDevices(var0);
       devices = var1;
       if (var1.isEmpty()) {
          return false;
       }
 
-      SpotifyWeb.Device var2 = (SpotifyWeb.Device)var1.get(0);
+      dev.nebulamusicmusic.media.SpotifyWeb.Device var2 = (dev.nebulamusicmusic.media.SpotifyWeb.Device)var1.get(0);
 
-      for (SpotifyWeb.Device var4 : var1) {
+      for (dev.nebulamusicmusic.media.SpotifyWeb.Device var4 : var1) {
          if (var4.active) {
             var2 = var4;
             break;
@@ -1246,11 +1247,11 @@ public final class SpotifyWeb {
       return !var2.id.isEmpty();
    }
 
-   private static List<SpotifyWeb.Device> fetchDevices(String var0) {
+   private static List<dev.nebulamusicmusic.media.SpotifyWeb.Device> fetchDevices(String var0) {
       ArrayList var1 = new ArrayList();
 
       try {
-         Http.Response var2 = Http.get("https://api.spotify.com/v1/me/player/devices", Map.of("Authorization", "Bearer " + var0));
+         Response var2 = Http.get("https://api.spotify.com/v1/me/player/devices", Map.of("Authorization", "Bearer " + var0));
          if (var2.code() != 200) {
             return var1;
          }
@@ -1266,7 +1267,7 @@ public final class SpotifyWeb {
                   String var10 = str(var7, "type");
                   boolean var11 = var7.has("is_active") && !var7.get("is_active").isJsonNull() && var7.get("is_active").getAsBoolean();
                   int var12 = var7.has("volume_percent") && !var7.get("volume_percent").isJsonNull() ? var7.get("volume_percent").getAsInt() : -1;
-                  var1.add(new SpotifyWeb.Device(var8, var9, var10, var11, var12));
+                  var1.add(new dev.nebulamusicmusic.media.SpotifyWeb.Device(var8, var9, var10, var11, var12));
                }
             }
          }
@@ -1276,7 +1277,7 @@ public final class SpotifyWeb {
       return var1;
    }
 
-   private static SpotifyWeb.Item parseTrackItem(JsonObject var0) {
+   private static dev.nebulamusicmusic.media.SpotifyWeb.Item parseTrackItem(JsonObject var0) {
       String var1 = str(var0, "uri");
       String var2 = str(var0, "id");
       String var3 = str(var0, "name");
@@ -1296,13 +1297,13 @@ public final class SpotifyWeb {
          }
 
          long var8 = var0.has("duration_ms") && !var0.get("duration_ms").isJsonNull() ? var0.get("duration_ms").getAsLong() : 0L;
-         return new SpotifyWeb.Item("track", var1, var2, var3, var4.toString(), var8);
+         return new dev.nebulamusicmusic.media.SpotifyWeb.Item("track", var1, var2, var3, var4.toString(), var8);
       } else {
          return null;
       }
    }
 
-   private static SpotifyWeb.Item parsePlaylistItem(JsonObject var0) {
+   private static dev.nebulamusicmusic.media.SpotifyWeb.Item parsePlaylistItem(JsonObject var0) {
       String var1 = str(var0, "uri");
       String var2 = str(var0, "id");
       String var3 = str(var0, "name");
@@ -1318,7 +1319,7 @@ public final class SpotifyWeb {
          }
 
          String var6 = "Playlist" + (var4.isEmpty() ? "" : " · " + var4) + (var5 > 0 ? " (" + var5 + ")" : "");
-         return new SpotifyWeb.Item("playlist", var1, var2, var3, var6, 0L);
+         return new dev.nebulamusicmusic.media.SpotifyWeb.Item("playlist", var1, var2, var3, var6, 0L);
       } else {
          return null;
       }
@@ -1353,7 +1354,7 @@ public final class SpotifyWeb {
                }
 
                long var5 = System.nanoTime();
-               Http.Response var7 = Http.get("https://api.spotify.com/v1/me/player", Map.of("Authorization", "Bearer " + var4));
+               Response var7 = Http.get("https://api.spotify.com/v1/me/player", Map.of("Authorization", "Bearer " + var4));
                long var8 = System.nanoTime();
                if (var7.code() == 204) {
                   sPos = -1L;
@@ -1367,9 +1368,9 @@ public final class SpotifyWeb {
                }
 
                if (var7.code() == 401) {
-                  Class<SpotifyWeb> var26 = SpotifyWeb.class;
-                  Class<SpotifyWeb> var28 = SpotifyWeb.class;
-                  synchronized (SpotifyWeb.class) {
+                  Class<dev.nebulamusicmusic.media.SpotifyWeb> var26 = dev.nebulamusicmusic.media.SpotifyWeb.class;
+                  Class<dev.nebulamusicmusic.media.SpotifyWeb> var28 = dev.nebulamusicmusic.media.SpotifyWeb.class;
+                  synchronized (dev.nebulamusicmusic.media.SpotifyWeb.class) {
                      access = "";
                      return;
                   }
@@ -1456,7 +1457,7 @@ public final class SpotifyWeb {
       }
    }
 
-   static long positionFor(Track var0) {
+   static long positionFor(dev.nebulamusicmusic.media.Track var0) {
       long var1 = sPos;
       if (var1 >= 0L && var0 != null) {
          long var3 = (System.nanoTime() - sAt) / 1000000L;
@@ -1474,7 +1475,7 @@ public final class SpotifyWeb {
       }
    }
 
-   public static Track nowPlaying() {
+   public static dev.nebulamusicmusic.media.Track nowPlaying() {
       start();
       long var0 = sPos;
       if (var0 >= 0L && !sTitle.isEmpty()) {
@@ -1484,7 +1485,7 @@ public final class SpotifyWeb {
          }
 
          long var4 = sPlaying ? var0 + var2 : var0;
-         return new Track(sTitle, sArtist, sAlbum, sDur, var4, sPlaying, "Spotify", var4);
+         return new dev.nebulamusicmusic.media.Track(sTitle, sArtist, sAlbum, sDur, var4, sPlaying, "Spotify", var4);
       } else {
          return null;
       }
@@ -1505,7 +1506,7 @@ public final class SpotifyWeb {
             String var3 = var1.contains("?") ? "&" : "?";
             String var4 = bestDeviceParam();
             String var5 = var4.isEmpty() ? "" : var3 + var4.substring(1);
-            Http.Response var6 = sendJson(var0, "https://api.spotify.com/v1/me/player/" + var1 + var5, var2, null);
+            Response var6 = sendJson(var0, "https://api.spotify.com/v1/me/player/" + var1 + var5, var2, null);
             if (var6.code() == 404 && autoSelectDevice(var2)) {
                String var7 = bestDeviceParam();
                String var8 = var7.isEmpty() ? "" : var3 + var7.substring(1);
@@ -1534,19 +1535,19 @@ public final class SpotifyWeb {
       return sAt;
    }
 
-   private static Http.Response sendJson(String var0, String var1, String var2, String var3) throws Exception {
+   private static Response sendJson(String var0, String var1, String var2, String var3) throws Exception {
       BodyPublisher var4 = var3 == null ? BodyPublishers.noBody() : BodyPublishers.ofString(var3, StandardCharsets.UTF_8);
       Builder var5 = HttpRequest.newBuilder(URI.create(var1))
          .timeout(Duration.ofMillis(5000L))
          .method(var0, var4)
-         .header("User-Agent", "Nebula/1.0 (Minecraft mod; https://modrinth.com/mod/nebula)")
+         .header("User-Agent", "Nebula/1.0 (Minecraft mod; https://modrinth.com/mod/lyricszymu)")
          .header("Authorization", "Bearer " + var2);
       if (var3 != null) {
          var5.header("Content-Type", "application/json");
       }
 
       HttpResponse var6 = JSON_CLIENT.send(var5.build(), BodyHandlers.ofString(StandardCharsets.UTF_8));
-      return new Http.Response(var6.statusCode(), (String)var6.body());
+      return new Response(var6.statusCode(), (String)var6.body());
    }
 
    private static String str(JsonObject var0, String var1) {
@@ -1649,7 +1650,7 @@ public final class SpotifyWeb {
       return var1;
    }
 
-   private static void finishCallbackLogin(String var0, String var1, Runnable var2) {
+   private static void lambda$completeFromCallbackUrl$3(String var0, String var1, Runnable var2) {
       try {
          exchangeCode(var0, var1);
          uiMessage = "Spotify terhubung! Memuat library...";
@@ -1702,11 +1703,13 @@ public final class SpotifyWeb {
          this.title = var4 == null ? "" : var4;
          this.subtitle = var5 == null ? "" : var5;
          this.durationMs = Math.max(0L, var6);
-         this.genre = var8 != null && !var8.isBlank() ? TitleCleaner.normalizeGenreOrDefault(var8) : TitleCleaner.inferGenre(this.title, this.subtitle, "");
+         this.genre = var8 != null && !var8.isBlank()
+            ? dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var8)
+            : dev.nebulamusicmusic.media.TitleCleaner.inferGenre(this.title, this.subtitle, "");
       }
 
       public void setGenre(String var1) {
-         this.genre = TitleCleaner.normalizeGenreOrDefault(var1);
+         this.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var1);
       }
 
       public boolean isContext() {
