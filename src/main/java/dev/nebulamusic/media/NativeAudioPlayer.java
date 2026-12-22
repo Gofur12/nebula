@@ -1544,6 +1544,7 @@ public final class NativeAudioPlayer {
                   boolean var23 = var10 > 0L || this.estimatedTotalMs > 0L;
                   int var24 = 0;
                   int var25 = 0;
+                  SampleBuffer var30 = null;
 
                   while (this.trackGenerationId.get() == var3 && this.active) {
                      if (this.pendingSeekMs >= 0L) {
