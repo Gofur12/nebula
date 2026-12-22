@@ -2857,43 +2857,44 @@ public final class NativeMusicHub {
          return null;
       }
 
-      CompletableFuture var7 = CompletableFuture.supplyAsync(() -> resolveViaSoundCloudProgressive(var5, var6, var2, var3), HUB_IO_POOL);
-      CompletableFuture var8 = CompletableFuture.supplyAsync(() -> resolveViaAudius(var5, var6, var2, var3), HUB_IO_POOL);
-      CompletableFuture var9 = CompletableFuture.supplyAsync(() -> resolveViaJioSaavn(var5, var6, var2, var3), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> soundCloudFuture =
+         CompletableFuture.supplyAsync(() -> resolveViaSoundCloudProgressive(var5, var6, var2, var3), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> audiusFuture =
+         CompletableFuture.supplyAsync(() -> resolveViaAudius(var5, var6, var2, var3), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> jioSaavnFuture =
+         CompletableFuture.supplyAsync(() -> resolveViaJioSaavn(var5, var6, var2, var3), HUB_IO_POOL);
 
-      try {
-         NativeMusicHub.StreamChoice var10 = (NativeMusicHub.StreamChoice)var7.get(8000L, TimeUnit.MILLISECONDS);
-         if (var10 != null && !var10.url.isEmpty() && (var2 == null || !var2.rejectedStreamUrls.contains(var10.url))) {
-            return var10;
+      // Give all providers the same overall window. A fast SoundCloud response must
+      // not win before the other providers have had a chance to return a better match.
+      long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(8L);
+      NativeMusicHub.StreamChoice best = null;
+      CompletableFuture<?>[] futures = new CompletableFuture<?>[]{soundCloudFuture, audiusFuture, jioSaavnFuture};
+
+      for (CompletableFuture<?> future : futures) {
+         NativeMusicHub.StreamChoice choice = null;
+         try {
+            if (future.isDone()) {
+               choice = (NativeMusicHub.StreamChoice)future.get();
+            } else {
+               long remainingNanos = deadlineNanos - System.nanoTime();
+               if (remainingNanos > 0L) {
+                  choice = (NativeMusicHub.StreamChoice)future.get(remainingNanos, TimeUnit.NANOSECONDS);
+               }
+            }
+         } catch (Throwable ignored) {
+            // A provider timeout/failure must not discard valid results from others.
          }
-      } catch (Throwable var19) {
-      }
 
-      NativeMusicHub.StreamChoice var20 = null;
-      NativeMusicHub.StreamChoice var11 = null;
-
-      try {
-         var20 = (NativeMusicHub.StreamChoice)var8.get(5500L, TimeUnit.MILLISECONDS);
-      } catch (Throwable var18) {
-      }
-
-      try {
-         var11 = (NativeMusicHub.StreamChoice)var9.get(5500L, TimeUnit.MILLISECONDS);
-      } catch (Throwable var17) {
-      }
-
-      NativeMusicHub.StreamChoice var12 = null;
-
-      for (NativeMusicHub.StreamChoice var16 : new NativeMusicHub.StreamChoice[]{var20, var11}) {
-         if (var16 != null
-            && !var16.url.isEmpty()
-            && (var2 == null || !var2.rejectedStreamUrls.contains(var16.url))
-            && (var12 == null || var16.score > var12.score)) {
-            var12 = var16;
+         if (choice != null
+            && choice.url != null
+            && !choice.url.isEmpty()
+            && (var2 == null || !var2.rejectedStreamUrls.contains(choice.url))
+            && (best == null || choice.score > best.score)) {
+            best = choice;
          }
       }
 
-      return var12;
+      return best;
    }
 
    private static String resolveSlot3FallbackStream(NativeAudioPlayer.NativeTrack var0, boolean var1, long var2, long var4) {
