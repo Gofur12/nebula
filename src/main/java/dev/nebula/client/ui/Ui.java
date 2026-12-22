@@ -747,7 +747,7 @@ public final class Ui {
                 glassColor(0xFFFFFF, 0.18f), glassColor(0xFFFFFF, 0f));
         if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.26f));
         else Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.26f));
-        text(s, x + 6, y + 3, accent && !ThemeManager.LIGHT_ID.equals(theme.id()) ? 0xFFF4E8FF : DIM);
+        text(s, x + 6, y + 3, accent ? (ThemeManager.LIGHT_ID.equals(theme.id()) ? TEXT : 0xFFF4E8FF) : DIM);
         return w;
     }
 
