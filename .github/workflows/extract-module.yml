@@ -1,62 +1,36 @@
-name: Extract Lyrics_zymu.zip
+name: Extract ZIP
 
 on:
-  workflow_dispatch:
-    inputs:
-      zip_path:
-        description: "Path file zip di repo"
-        default: "Lyrics_zymu.zip"
-        required: true
-      target_dir:
-        description: "Folder tujuan ekstrak (. = root repo)"
-        default: "."
-        required: true
-      delete_zip:
-        description: "Hapus zip setelah diekstrak?"
-        type: boolean
-        default: true
   push:
     paths:
-      - "Lyrics_zymu.zip"
+      - media.zip
+      - .github/workflows/extract-zip.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: extract-zip-${{ github.ref }}
 
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Ekstrak zip
-        env:
-          ZIP: ${{ github.event.inputs.zip_path || 'Lyrics_zymu.zip' }}
-          DEST: ${{ github.event.inputs.target_dir || '.' }}
-        run: |
-          set -e
-          if [ ! -f "$ZIP" ]; then
-            echo "File $ZIP tidak ditemukan"; exit 1
-          fi
-          mkdir -p "$DEST"
-          unzip -o "$ZIP" -d "$DEST" -x "__MACOSX/*" "*.DS_Store"
-          echo "Jumlah file hasil ekstrak:"
-          find "$DEST/src" "$DEST/tools" -type f 2>/dev/null | wc -l
+      - name: Extract media.zip
+        run: unzip -o media.zip
 
-      - name: Hapus zip (opsional)
-        if: ${{ github.event_name == 'push' || github.event.inputs.delete_zip == 'true' }}
-        env:
-          ZIP: ${{ github.event.inputs.zip_path || 'Lyrics_zymu.zip' }}
-        run: git rm -f "$ZIP"
-
-      - name: Commit hasil ekstrak
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
+          # -f: tetap ditambahkan walau *.class ada di .gitignore
+          unzip -Z1 media.zip | grep -v '/$' | git add -f --pathspec-from-file=-
           if git diff --cached --quiet; then
-            echo "Tidak ada perubahan"
+            echo "Tidak ada perubahan."
           else
-            git commit -m "Ekstrak Lyrics_zymu.zip"
+            git commit -m "chore: extract media.zip"
             git push
           fi
