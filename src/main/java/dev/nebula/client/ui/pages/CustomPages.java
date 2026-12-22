@@ -171,7 +171,7 @@ public final class CustomPages {
         }
         cy += 25;
         cy = ui.paragraph("HUD values are read live from the client player. Snap to Center overrides X/Y. The HUD is visible in-world when no screen is open.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.76f));
+                px + 2, cy, pw - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.76f));
         ui.endScroll(id, x, y, w, h, cy);
     }
 
