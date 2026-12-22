@@ -496,7 +496,7 @@ public final class ThemeRenderer {
 
    public static int getReGlassPillText(boolean var0) {
       ensureReGlassCache();
-      return var0 ? cOnAccentText : cTextPrimary;
+      return var0 ? getOnAccentText() : getTextPrimary();
    }
 
    public static int getReGlassPanelTop() {
@@ -690,6 +690,8 @@ public final class ThemeRenderer {
    }
 
    public static int getOnAccentText() {
+      int clientOnAccent = NebulaThemeBridge.onAccentText(0);
+      if (clientOnAccent != 0) return clientOnAccent;
       UiTheme var0 = getTheme();
       if (var0 == UiTheme.RE_GLASS || var0 == UiTheme.FOX_GLASS) {
          ensureReGlassCache();
