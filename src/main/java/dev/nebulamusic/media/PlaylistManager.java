@@ -287,7 +287,7 @@ public final class PlaylistManager {
    }
 
    public dev.nebulamusicmusic.media.PlaylistManager.Playlist selectedPlaylist() {
-      List var1 = this.playlists();
+      List<dev.nebulamusicmusic.media.PlaylistManager.Playlist> var1 = this.playlists();
       String var2 = this.selectedPlaylistId;
       if (var2 != null) {
          for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var4 : var1) {
