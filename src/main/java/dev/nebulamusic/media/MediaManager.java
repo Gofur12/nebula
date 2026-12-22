@@ -1,13 +1,13 @@
 package dev.nebulamusicmusic.media;
 
-import dev.nebulamusic.Nebula;
-import dev.nebulamusic.config.ConfigManager;
-import dev.nebulamusic.config.NebulaConfig;
-import dev.nebulamusic.config.NebulaConfig.Source;
-import dev.nebulamusic.lyrics.Lyrics;
-import dev.nebulamusic.lyrics.LyricsFetcher;
-import dev.nebulamusic.lyrics.Lyrics.Line;
-import dev.nebulamusic.lyrics.Lyrics.Word;
+import dev.nebulamusicmusic.Nebula;
+import dev.nebulamusicmusic.config.ConfigManager;
+import dev.nebulamusicmusic.config.NebulaConfig;
+import dev.nebulamusicmusic.config.NebulaConfig.Source;
+import dev.nebulamusicmusic.lyrics.Lyrics;
+import dev.nebulamusicmusic.lyrics.LyricsFetcher;
+import dev.nebulamusicmusic.lyrics.Lyrics.Line;
+import dev.nebulamusicmusic.lyrics.Lyrics.Word;
 import com.google.gson.Gson;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
