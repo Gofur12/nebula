@@ -13,7 +13,7 @@ public final class HotbarSettingsBridge {
 
     public static boolean enabled() {
         NebulaConfig config = ConfigManager.get();
-        return config != null && config.enabled && config.customHotbar;
+        return config != null && config.customHotbar;
     }
 
     public static int style() {
