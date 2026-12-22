@@ -3325,24 +3325,28 @@ public final class NativeMusicHub {
          CompletableFuture.supplyAsync(() -> resolveViaUnifiedNetease(artist, title, track, allowLooseMatch), HUB_IO_POOL);
       CompletableFuture<NativeMusicHub.StreamChoice> joox =
          CompletableFuture.supplyAsync(() -> resolveViaGdstudioJoox(artist, title, track, allowLooseMatch), HUB_IO_POOL);
-      CompletableFuture<NativeMusicHub.StreamChoice> more =
-         CompletableFuture.supplyAsync(() -> resolveViaGdstudioMore(artist, title, track, allowLooseMatch), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> kuwo =
+         CompletableFuture.supplyAsync(() -> resolveViaGdstudioSource(artist, title, track, allowLooseMatch, "kuwo", "kw"), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> kugou =
+         CompletableFuture.supplyAsync(() -> resolveViaGdstudioSource(artist, title, track, allowLooseMatch, "kugou", "kg"), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> migu =
+         CompletableFuture.supplyAsync(() -> resolveViaGdstudioSource(artist, title, track, allowLooseMatch, "migu", "mg"), HUB_IO_POOL);
 
-      long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(8L);
+      CompletableFuture<?>[] futures = new CompletableFuture<?>[]{netease, joox, kuwo, kugou, migu};
+      try {
+         CompletableFuture.allOf(futures).get(8L, TimeUnit.SECONDS);
+      } catch (Throwable ignored) {
+         // Inspect every completed provider even when another provider times out or fails.
+      }
+
       NativeMusicHub.StreamChoice best = null;
-      CompletableFuture<?>[] futures = new CompletableFuture<?>[]{netease, joox, more};
       for (CompletableFuture<?> future : futures) {
-         try {
-            NativeMusicHub.StreamChoice choice = null;
-            if (future.isDone()) {
-               choice = (NativeMusicHub.StreamChoice)future.get();
-            } else {
-               long remainingNanos = deadlineNanos - System.nanoTime();
-               if (remainingNanos > 0L) {
-                  choice = (NativeMusicHub.StreamChoice)future.get(remainingNanos, TimeUnit.NANOSECONDS);
-               }
-            }
+         if (!future.isDone() || future.isCancelled()) {
+            continue;
+         }
 
+         try {
+            NativeMusicHub.StreamChoice choice = (NativeMusicHub.StreamChoice)future.get();
             if (choice != null
                && choice.url != null
                && !choice.url.isEmpty()
@@ -3351,7 +3355,7 @@ public final class NativeMusicHub {
                best = choice;
             }
          } catch (Throwable ignored) {
-            // Keep valid results from other providers when one provider times out or fails.
+            // Keep valid results from other providers when one provider fails.
          }
       }
 
