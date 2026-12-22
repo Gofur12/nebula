@@ -27,8 +27,8 @@ import java.util.Map;
 public final class Ui {
     public static int TEXT = 0xFFF4EEFF;
     public static int DIM = 0xFFA99BC7;
-    public static final int ERROR = 0xFFFF6B8B;
-    public static final int OK = 0xFF7CF2B0;
+    public static int ERROR = 0xFFFF6B8B;
+    public static int OK = 0xFF7CF2B0;
 
     public GuiGraphics g;
     public Font font;
@@ -80,6 +80,8 @@ public final class Ui {
         boolean lightMode = ThemeManager.LIGHT_ID.equals(this.theme.id());
         TEXT = lightMode ? 0xFF171426 : 0xFFF4EEFF;
         DIM = lightMode ? 0xFF625D73 : 0xFFA99BC7;
+        ERROR = lightMode ? 0xFFB42345 : 0xFFFF6B8B;
+        OK = lightMode ? 0xFF16734A : 0xFF7CF2B0;
         this.glass = cfg.liquidGlass;
         this.mx = lx;
         this.my = ly;
@@ -745,7 +747,7 @@ public final class Ui {
                 glassColor(0xFFFFFF, 0.18f), glassColor(0xFFFFFF, 0f));
         if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, radius, Draw.argb(0xFFFFFF, 0.26f));
         else Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.26f));
-        text(s, x + 6, y + 3, accent ? 0xFFF4E8FF : DIM);
+        text(s, x + 6, y + 3, accent && !ThemeManager.LIGHT_ID.equals(theme.id()) ? 0xFFF4E8FF : DIM);
         return w;
     }
 
@@ -832,7 +834,7 @@ public final class Ui {
         title = tr(title);
         Draw.roundGradient(g, x, y + 1, 3, Math.max(8, th() - 1), 2,
                 Draw.argb(theme.accent(), 0.98f), Draw.argb(theme.accent2(), 0.62f));
-        text(title, x + 10, y, 0xFFF1E9FF);
+        text(title, x + 10, y, TEXT);
         return y + th() + 11;
     }
 
