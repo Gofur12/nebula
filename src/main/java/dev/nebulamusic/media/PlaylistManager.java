@@ -1,4 +1,4 @@
-package dev.nebulamusic.media;
+package dev.nebulamusicmusic.media;
 
 import dev.nebulamusic.Nebula;
 import com.google.gson.Gson;
@@ -24,10 +24,10 @@ public final class PlaylistManager {
       var1.setDaemon(true);
       return var1;
    });
-   private static final dev.nebulamusic.media.PlaylistManager INSTANCE = new dev.nebulamusic.media.PlaylistManager();
+   private static final dev.nebulamusicmusic.media.PlaylistManager INSTANCE = new dev.nebulamusicmusic.media.PlaylistManager();
    private final Object lock = new Object();
-   private final List<dev.nebulamusic.media.PlaylistManager.Playlist> store = new ArrayList<>();
-   private volatile List<dev.nebulamusic.media.PlaylistManager.Playlist> snapshot = Collections.emptyList();
+   private final List<dev.nebulamusicmusic.media.PlaylistManager.Playlist> store = new ArrayList<>();
+   private volatile List<dev.nebulamusicmusic.media.PlaylistManager.Playlist> snapshot = Collections.emptyList();
    private volatile String selectedPlaylistId = "";
    private volatile String activePlaylistId = "";
    private volatile String statusNotice = "";
@@ -52,7 +52,7 @@ public final class PlaylistManager {
       }
    }
 
-   public static dev.nebulamusic.media.PlaylistManager get() {
+   public static dev.nebulamusicmusic.media.PlaylistManager get() {
       return INSTANCE;
    }
 
@@ -84,7 +84,7 @@ public final class PlaylistManager {
    private void rebuildSnapshotLocked() {
       ArrayList var1 = new ArrayList(this.store.size());
 
-      for (dev.nebulamusic.media.PlaylistManager.Playlist var3 : this.store) {
+      for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var3 : this.store) {
          if (var3 != null) {
             var1.add(var3.immutableCopy());
          }
@@ -100,7 +100,7 @@ public final class PlaylistManager {
       } else if (!this.selectedPlaylistId.isEmpty()) {
          boolean var5 = false;
 
-         for (dev.nebulamusic.media.PlaylistManager.Playlist var4 : this.store) {
+         for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var4 : this.store) {
             if (var4 != null && this.selectedPlaylistId.equals(var4.id)) {
                var5 = true;
                break;
@@ -121,19 +121,19 @@ public final class PlaylistManager {
             try {
                Path var5 = filePath();
                String var4;
-               dev.nebulamusic.media.PlaylistManager.PlaylistStore var14;
+               dev.nebulamusicmusic.media.PlaylistManager.PlaylistStore var14;
                if (var5 != null
                   && Files.exists(var5)
                   && Files.isRegularFile(var5)
                   && (var4 = Files.readString(var5, StandardCharsets.UTF_8)) != null
                   && !var4.isBlank()
                   && GSON != null
-                  && (var14 = (dev.nebulamusic.media.PlaylistManager.PlaylistStore)GSON.fromJson(var4, dev.nebulamusic.media.PlaylistManager.PlaylistStore.class))
+                  && (var14 = (dev.nebulamusicmusic.media.PlaylistManager.PlaylistStore)GSON.fromJson(var4, dev.nebulamusicmusic.media.PlaylistManager.PlaylistStore.class))
                      != null
                   && var14.playlists != null) {
                   this.store.clear();
 
-                  for (dev.nebulamusic.media.PlaylistManager.Playlist var7 : var14.playlists) {
+                  for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var7 : var14.playlists) {
                      if (var7 != null) {
                         if (var7.id == null || var7.id.isBlank()) {
                            var7.id = UUID.randomUUID().toString();
@@ -148,12 +148,12 @@ public final class PlaylistManager {
                         } else {
                            var7.tracks.removeIf(var0 -> var0 == null);
 
-                           for (dev.nebulamusic.media.PlaylistManager.PlaylistTrack var9 : var7.tracks) {
-                              var9.genre = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(var9.genre);
+                           for (dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var9 : var7.tracks) {
+                              var9.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var9.genre);
                            }
                         }
 
-                        var7.genre = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(var7.genre);
+                        var7.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var7.genre);
                         this.store.add(var7);
                      }
                   }
@@ -179,11 +179,11 @@ public final class PlaylistManager {
             return;
          }
 
-         dev.nebulamusic.media.PlaylistManager.PlaylistStore var2 = new dev.nebulamusic.media.PlaylistManager.PlaylistStore();
+         dev.nebulamusicmusic.media.PlaylistManager.PlaylistStore var2 = new dev.nebulamusicmusic.media.PlaylistManager.PlaylistStore();
          var2.version = 1;
          var2.playlists = new ArrayList<>(this.store.size());
 
-         for (dev.nebulamusic.media.PlaylistManager.Playlist var4 : this.store) {
+         for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var4 : this.store) {
             if (var4 != null) {
                var2.playlists.add(var4.deepCopy());
             }
@@ -254,7 +254,7 @@ public final class PlaylistManager {
       }
    }
 
-   public List<dev.nebulamusic.media.PlaylistManager.Playlist> playlists() {
+   public List<dev.nebulamusicmusic.media.PlaylistManager.Playlist> playlists() {
       if (!this.loaded) {
          this.loadFromDisk();
       }
@@ -286,28 +286,28 @@ public final class PlaylistManager {
       this.selectedPlaylistId = var1 == null ? "" : var1;
    }
 
-   public dev.nebulamusic.media.PlaylistManager.Playlist selectedPlaylist() {
+   public dev.nebulamusicmusic.media.PlaylistManager.Playlist selectedPlaylist() {
       List var1 = this.playlists();
       String var2 = this.selectedPlaylistId;
       if (var2 != null) {
-         for (dev.nebulamusic.media.PlaylistManager.Playlist var4 : var1) {
+         for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var4 : var1) {
             if (var4 != null && var2.equals(var4.id)) {
                return var4;
             }
          }
       }
 
-      return var1.isEmpty() ? null : (dev.nebulamusic.media.PlaylistManager.Playlist)var1.get(0);
+      return var1.isEmpty() ? null : (dev.nebulamusicmusic.media.PlaylistManager.Playlist)var1.get(0);
    }
 
-   public dev.nebulamusic.media.PlaylistManager.Playlist createPlaylist(String var1) {
+   public dev.nebulamusicmusic.media.PlaylistManager.Playlist createPlaylist(String var1) {
       synchronized (this.lock) {
          String var4 = var1 == null ? "" : var1.trim();
          if (var4.isEmpty()) {
             var4 = "Playlist " + (this.store.size() + 1);
          }
 
-         dev.nebulamusic.media.PlaylistManager.Playlist var5 = new dev.nebulamusic.media.PlaylistManager.Playlist();
+         dev.nebulamusicmusic.media.PlaylistManager.Playlist var5 = new dev.nebulamusicmusic.media.PlaylistManager.Playlist();
          var5.id = "pl_" + Long.toHexString(System.currentTimeMillis()) + "_" + (this.store.size() + 1);
          var5.name = var4;
          var5.createdAt = System.currentTimeMillis();
@@ -331,7 +331,7 @@ public final class PlaylistManager {
             String var4 = "";
 
             for (int var5 = 0; var5 < this.store.size(); var5++) {
-               dev.nebulamusic.media.PlaylistManager.Playlist var6 = this.store.get(var5);
+               dev.nebulamusicmusic.media.PlaylistManager.Playlist var6 = this.store.get(var5);
                if (var6 != null && var1.equals(var6.id)) {
                   var4 = var6.name != null ? var6.name : "";
                   this.store.remove(var5);
@@ -352,7 +352,7 @@ public final class PlaylistManager {
       }
    }
 
-   public boolean addTrack(String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2) {
+   public boolean addTrack(String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2) {
       if (var2 != null && var2.title != null && !var2.title.isBlank()) {
          synchronized (this.lock) {
             if (!this.loaded) {
@@ -361,7 +361,7 @@ public final class PlaylistManager {
 
             Object var6 = null;
             if (var1 != null && !var1.isEmpty()) {
-               for (dev.nebulamusic.media.PlaylistManager.Playlist var8 : this.store) {
+               for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var8 : this.store) {
                   if (var8 != null && var1.equals(var8.id)) {
                      var6 = var8;
                      break;
@@ -371,7 +371,7 @@ public final class PlaylistManager {
 
             if (var6 == null) {
                if (this.store.isEmpty()) {
-                  dev.nebulamusic.media.PlaylistManager.Playlist var5 = new dev.nebulamusic.media.PlaylistManager.Playlist();
+                  dev.nebulamusicmusic.media.PlaylistManager.Playlist var5 = new dev.nebulamusicmusic.media.PlaylistManager.Playlist();
                   var5.id = "pl_fav";
                   var5.name = "Favorit Zymu";
                   var5.createdAt = System.currentTimeMillis();
@@ -384,23 +384,23 @@ public final class PlaylistManager {
                }
             }
 
-            if (((dev.nebulamusic.media.PlaylistManager.Playlist)var6).tracks == null) {
-               ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).tracks = new ArrayList<>();
+            if (((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).tracks == null) {
+               ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).tracks = new ArrayList<>();
             }
 
-            dev.nebulamusic.media.PlaylistManager.PlaylistTrack var12 = dev.nebulamusic.media.PlaylistManager.PlaylistTrack.fromNativeTrack(var2);
+            dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var12 = dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack.fromNativeTrack(var2);
             String var13 = var12.key();
 
-            for (dev.nebulamusic.media.PlaylistManager.PlaylistTrack var9 : ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).tracks) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var9 : ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).tracks) {
                if (var9 != null && var9.key().equals(var13)) {
-                  this.statusNotice = "Sudah ada di " + ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).name + ": " + var12.title;
+                  this.statusNotice = "Sudah ada di " + ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).name + ": " + var12.title;
                   return false;
                }
             }
 
-            ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).tracks.add(var12);
-            this.selectedPlaylistId = ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).id;
-            this.statusNotice = "+ " + var12.title + " -> " + ((dev.nebulamusic.media.PlaylistManager.Playlist)var6).name;
+            ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).tracks.add(var12);
+            this.selectedPlaylistId = ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).id;
+            this.statusNotice = "+ " + var12.title + " -> " + ((dev.nebulamusicmusic.media.PlaylistManager.Playlist)var6).name;
             this.rebuildSnapshotLocked();
             this.scheduleSaveLocked();
             return true;
@@ -412,19 +412,19 @@ public final class PlaylistManager {
    }
 
    public boolean addCurrentTrack(String var1) {
-      dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2 = dev.nebulamusic.media.NativeAudioPlayer.get().activeTrack();
-      if (var2 != null && dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().activeTrack();
+      if (var2 != null && dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
          return this.addTrack(var1, var2);
       }
 
-      dev.nebulamusic.media.Track var3 = dev.nebulamusic.media.MediaManager.get().track();
+      dev.nebulamusicmusic.media.Track var3 = dev.nebulamusicmusic.media.MediaManager.get().track();
       if (var3 != null && !var3.isEmpty()) {
          String var4 = var3.sourceApp != null && !var3.sourceApp.isBlank() ? var3.sourceApp : "Spotify";
          if ("YouTube".equalsIgnoreCase(var4) || "Browser".equalsIgnoreCase(var4)) {
             var4 = "YT Music";
          }
 
-         dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var6 = new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
+         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var6 = new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
             var3.key(), var4, var3.title, var3.artist, var3.album, var3.durationMs, "", null, "", "", "", "", false, var3.genre
          );
          return this.addTrack(var1, var6);
@@ -436,13 +436,13 @@ public final class PlaylistManager {
 
    public String setPlaylistGenre(String var1, String var2) {
       if (var1 != null && !var1.isEmpty()) {
-         String var3 = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(var2);
+         String var3 = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var2);
          synchronized (this.lock) {
             if (!this.loaded) {
                this.loadFromDisk();
             }
 
-            for (dev.nebulamusic.media.PlaylistManager.Playlist var6 : this.store) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var6 : this.store) {
                if (var6 != null && var1.equals(var6.id)) {
                   var6.genre = var3;
                   this.statusNotice = var6.name + " · Genre: " + var3;
@@ -466,9 +466,9 @@ public final class PlaylistManager {
                this.loadFromDisk();
             }
 
-            for (dev.nebulamusic.media.PlaylistManager.Playlist var4 : this.store) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var4 : this.store) {
                if (var4 != null && var1.equals(var4.id)) {
-                  String var5 = dev.nebulamusic.media.TitleCleaner.nextGenre(var4.genre);
+                  String var5 = dev.nebulamusicmusic.media.TitleCleaner.nextGenre(var4.genre);
                   var4.genre = var5;
                   this.statusNotice = var4.name + " · Genre: " + var5;
                   this.rebuildSnapshotLocked();
@@ -486,15 +486,15 @@ public final class PlaylistManager {
 
    public String setTrackGenre(String var1, int var2, String var3) {
       if (var1 != null && !var1.isEmpty() && var2 >= 0) {
-         String var4 = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(var3);
+         String var4 = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var3);
          synchronized (this.lock) {
             if (!this.loaded) {
                this.loadFromDisk();
             }
 
-            for (dev.nebulamusic.media.PlaylistManager.Playlist var7 : this.store) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var7 : this.store) {
                if (var7 != null && var1.equals(var7.id) && var7.tracks != null && var2 < var7.tracks.size()) {
-                  dev.nebulamusic.media.PlaylistManager.PlaylistTrack var8 = var7.tracks.get(var2);
+                  dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var8 = var7.tracks.get(var2);
                   if (var8 != null) {
                      var8.genre = var4;
                      this.statusNotice = var8.title + " · Genre: " + var4;
@@ -519,11 +519,11 @@ public final class PlaylistManager {
                this.loadFromDisk();
             }
 
-            for (dev.nebulamusic.media.PlaylistManager.Playlist var5 : this.store) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var5 : this.store) {
                if (var5 != null && var1.equals(var5.id) && var5.tracks != null && var2 < var5.tracks.size()) {
-                  dev.nebulamusic.media.PlaylistManager.PlaylistTrack var6 = var5.tracks.get(var2);
+                  dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var6 = var5.tracks.get(var2);
                   if (var6 != null) {
-                     String var7 = dev.nebulamusic.media.TitleCleaner.nextGenre(var6.genre);
+                     String var7 = dev.nebulamusicmusic.media.TitleCleaner.nextGenre(var6.genre);
                      var6.genre = var7;
                      this.statusNotice = var6.title + " · Genre: " + var7;
                      this.rebuildSnapshotLocked();
@@ -547,10 +547,10 @@ public final class PlaylistManager {
                this.loadFromDisk();
             }
 
-            for (dev.nebulamusic.media.PlaylistManager.Playlist var6 : this.store) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var6 : this.store) {
                if (var6 != null && var1.equals(var6.id) && var6.tracks != null) {
                   if (var2 < var6.tracks.size()) {
-                     dev.nebulamusic.media.PlaylistManager.PlaylistTrack var7 = var6.tracks.remove(var2);
+                     dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var7 = var6.tracks.remove(var2);
                      String var8 = var7 != null && var7.title != null ? var7.title : "Track";
                      this.statusNotice = "Dihapus dari " + var6.name + ": " + var8;
                      this.rebuildSnapshotLocked();
@@ -566,9 +566,9 @@ public final class PlaylistManager {
 
    public void playPlaylist(String var1, int var2) {
       if (var1 != null && !var1.isEmpty()) {
-         dev.nebulamusic.media.PlaylistManager.Playlist var3 = null;
+         dev.nebulamusicmusic.media.PlaylistManager.Playlist var3 = null;
 
-         for (dev.nebulamusic.media.PlaylistManager.Playlist var5 : this.playlists()) {
+         for (dev.nebulamusicmusic.media.PlaylistManager.Playlist var5 : this.playlists()) {
             if (var5 != null && var1.equals(var5.id)) {
                var3 = var5;
                break;
@@ -578,7 +578,7 @@ public final class PlaylistManager {
          if (var3 != null && var3.tracks != null && !var3.tracks.isEmpty()) {
             ArrayList var7 = new ArrayList(var3.tracks.size());
 
-            for (dev.nebulamusic.media.PlaylistManager.PlaylistTrack var6 : var3.tracks) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var6 : var3.tracks) {
                if (var6 != null) {
                   var7.add(var6.toNativeTrack());
                }
@@ -591,7 +591,7 @@ public final class PlaylistManager {
                this.selectedPlaylistId = var3.id;
                int var9 = Math.max(0, Math.min(var7.size() - 1, var2));
                this.statusNotice = "Memutar playlist: " + var3.name;
-               dev.nebulamusic.media.NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
+               dev.nebulamusicmusic.media.NativeAudioPlayer.get().playPlaylist(var3.id, var7, var9);
             }
          } else {
             this.statusNotice = "Playlist masih kosong";
@@ -606,18 +606,18 @@ public final class PlaylistManager {
       public String name = "";
       public String genre = "General";
       public long createdAt = 0L;
-      public List<dev.nebulamusic.media.PlaylistManager.PlaylistTrack> tracks = new ArrayList<>();
+      public List<dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack> tracks = new ArrayList<>();
 
-      dev.nebulamusic.media.PlaylistManager.Playlist deepCopy() {
-         dev.nebulamusic.media.PlaylistManager.Playlist var1 = new dev.nebulamusic.media.PlaylistManager.Playlist();
+      dev.nebulamusicmusic.media.PlaylistManager.Playlist deepCopy() {
+         dev.nebulamusicmusic.media.PlaylistManager.Playlist var1 = new dev.nebulamusicmusic.media.PlaylistManager.Playlist();
          var1.id = this.id == null ? "" : this.id;
          var1.name = this.name == null ? "Playlist Zymu" : this.name;
-         var1.genre = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre);
+         var1.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre);
          var1.createdAt = this.createdAt;
          int var2 = this.tracks == null ? 0 : this.tracks.size();
          var1.tracks = new ArrayList<>(var2);
          if (this.tracks != null) {
-            for (dev.nebulamusic.media.PlaylistManager.PlaylistTrack var4 : this.tracks) {
+            for (dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var4 : this.tracks) {
                if (var4 != null) {
                   var1.tracks.add(var4.copy());
                }
@@ -627,8 +627,8 @@ public final class PlaylistManager {
          return var1;
       }
 
-      dev.nebulamusic.media.PlaylistManager.Playlist immutableCopy() {
-         dev.nebulamusic.media.PlaylistManager.Playlist var1 = this.deepCopy();
+      dev.nebulamusicmusic.media.PlaylistManager.Playlist immutableCopy() {
+         dev.nebulamusicmusic.media.PlaylistManager.Playlist var1 = this.deepCopy();
          var1.tracks = Collections.unmodifiableList(var1.tracks);
          return var1;
       }
@@ -636,7 +636,7 @@ public final class PlaylistManager {
 
    public static final class PlaylistStore {
       public int version = 1;
-      public List<dev.nebulamusic.media.PlaylistManager.Playlist> playlists = new ArrayList<>();
+      public List<dev.nebulamusicmusic.media.PlaylistManager.Playlist> playlists = new ArrayList<>();
    }
 
    public static final class PlaylistTrack {
@@ -660,8 +660,8 @@ public final class PlaylistManager {
             .toLowerCase(Locale.ROOT);
       }
 
-      dev.nebulamusic.media.PlaylistManager.PlaylistTrack copy() {
-         dev.nebulamusic.media.PlaylistManager.PlaylistTrack var1 = new dev.nebulamusic.media.PlaylistManager.PlaylistTrack();
+      dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack copy() {
+         dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var1 = new dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack();
          var1.id = this.id == null ? "" : this.id;
          var1.title = this.title == null ? "" : this.title;
          var1.artist = this.artist == null ? "" : this.artist;
@@ -674,13 +674,13 @@ public final class PlaylistManager {
          var1.externalUrl = this.externalUrl == null ? "" : this.externalUrl;
          var1.spotifyUri = this.spotifyUri == null ? "" : this.spotifyUri;
          var1.ytVideoId = this.ytVideoId == null ? "" : this.ytVideoId;
-         var1.genre = dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre);
+         var1.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre);
          var1.preview = this.preview;
          return var1;
       }
 
-      public static dev.nebulamusic.media.PlaylistManager.PlaylistTrack fromNativeTrack(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
-         dev.nebulamusic.media.PlaylistManager.PlaylistTrack var1 = new dev.nebulamusic.media.PlaylistManager.PlaylistTrack();
+      public static dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack fromNativeTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+         dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack var1 = new dev.nebulamusicmusic.media.PlaylistManager.PlaylistTrack();
          if (var0 == null) {
             var1.id = UUID.randomUUID().toString();
             return var1;
@@ -698,14 +698,14 @@ public final class PlaylistManager {
             var1.spotifyUri = var0.spotifyUri == null ? "" : var0.spotifyUri;
             var1.ytVideoId = var0.ytVideoId == null ? "" : var0.ytVideoId;
             var1.genre = var0.genre != null && !var0.genre.isBlank()
-               ? dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(var0.genre)
-               : dev.nebulamusic.media.TitleCleaner.inferGenre(var1.title, var1.artist, var1.album);
+               ? dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var0.genre)
+               : dev.nebulamusicmusic.media.TitleCleaner.inferGenre(var1.title, var1.artist, var1.album);
             var1.preview = var0.preview;
             return var1;
          }
       }
 
-      public dev.nebulamusic.media.NativeAudioPlayer.NativeTrack toNativeTrack() {
+      public dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack toNativeTrack() {
          Path var1 = null;
          if (this.localPath != null && !this.localPath.isBlank()) {
             try {
@@ -714,7 +714,7 @@ public final class PlaylistManager {
             }
          }
 
-         return new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
+         return new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
             this.id == null ? "" : this.id,
             this.platform != null && !this.platform.isBlank() ? this.platform : "Spotify",
             this.title == null ? "" : this.title,
@@ -728,7 +728,7 @@ public final class PlaylistManager {
             this.spotifyUri == null ? "" : this.spotifyUri,
             this.ytVideoId == null ? "" : this.ytVideoId,
             this.preview,
-            dev.nebulamusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre)
+            dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(this.genre)
          );
       }
    }
