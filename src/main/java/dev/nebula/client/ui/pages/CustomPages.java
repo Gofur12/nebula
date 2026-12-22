@@ -40,6 +40,22 @@ public final class CustomPages {
                 c.moduleStates.getOrDefault("hud_snap_center", false), v -> c.moduleStates.put("hud_snap_center", v));
         cy = toggleRow(ui, "hud:preview", "HUD Preview", px, cy, pw,
                 c.moduleStates.getOrDefault("hud_preview", true), v -> c.moduleStates.put("hud_preview", v));
+        cy = ui.section("Hotbar Design", px, cy + 5, pw);
+        boolean hotbarEnabled = HotbarBridge.enabled();
+        cy = toggleRow(ui, "hud:hotbar-enabled", "Custom Hotbar", px, cy, pw, hotbarEnabled, HotbarBridge::setEnabled);
+        int hotbarStyle = HotbarBridge.style();
+        int optionW = (pw - 6) / 2;
+        ui.card(px, cy, optionW, 34, 8, hotbarStyle == 1);
+        ui.textCentered("Crystal Wave", px + optionW / 2, cy + 7, hotbarStyle == 1 ? Ui.TEXT : Ui.DIM);
+        ui.textCentered("Liquid glass", px + optionW / 2, cy + 19, Ui.DIM);
+        if (ui.tap("hud:hotbar-style:crystal", px, cy, optionW, 34)) HotbarBridge.setStyle(1);
+        ui.card(px + optionW + 6, cy, optionW, 34, 8, hotbarStyle == 2);
+        ui.textCentered("Aurora Bar", px + optionW + 6 + optionW / 2, cy + 7, hotbarStyle == 2 ? Ui.TEXT : Ui.DIM);
+        ui.textCentered("Aurora glass", px + optionW + 6 + optionW / 2, cy + 19, Ui.DIM);
+        if (ui.tap("hud:hotbar-style:aurora", px + optionW + 6, cy, optionW, 34)) HotbarBridge.setStyle(2);
+        cy += 40;
+        cy = ui.paragraph("Choose a hotbar shape. The renderer and item slots remain native Minecraft; only the frame and selection glass change.", px + 2, cy, pw - 4, Ui.dim(0.72f));
+
         cy = sliderRow(ui, "hud:scale", "HUD Scale", px, cy, pw, c.hudScale, 50, 200, "%", v -> c.hudScale = v);
         cy = sliderRow(ui, "hud:transparency", "HUD Transparency", px, cy, pw, c.hudTransparency, 0, 100, "%", v -> c.hudTransparency = v);
         cy = colorEditor(ui, "hud:text", "HUD Text Color", px, cy, pw, c.hudTextColor, v -> c.hudTextColor = v);
@@ -173,6 +189,29 @@ public final class CustomPages {
         cy = ui.paragraph("HUD values are read live from the client player. Snap to Center overrides X/Y. The HUD is visible in-world when no screen is open.",
                 px + 2, cy, pw - 4, Ui.dim(0.76f));
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+
+    /** Music Hub owns the hotbar renderer/config; expose its existing settings in Nebula Client HUD. */
+    private static final class HotbarBridge {
+        private static Object invoke(String method, Class<?>[] types, Object... args) {
+            try {
+                Class<?> bridge = Class.forName("dev.nebulamusicmusic.render.HotbarSettingsBridge");
+                return bridge.getMethod(method, types).invoke(null, args);
+            } catch (Throwable ignored) {
+                return null;
+            }
+        }
+        static boolean enabled() {
+            Object value = invoke("enabled", new Class<?>[0]);
+            return value instanceof Boolean b && b;
+        }
+        static int style() {
+            Object value = invoke("style", new Class<?>[0]);
+            return value instanceof Number n ? Math.max(1, Math.min(2, n.intValue())) : 1;
+        }
+        static void setEnabled(boolean value) { invoke("setEnabled", new Class<?>[]{boolean.class}, value); }
+        static void setStyle(int value) { invoke("setStyle", new Class<?>[]{int.class}, value); }
     }
 
     private static Path hudLayoutPath() {
