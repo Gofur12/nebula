@@ -116,7 +116,7 @@ public final class Pages {
         cy += 28;
         if (ui.button("home:settings", px, cy, pw, 22, "Open Settings", false)) st.page = Page.SETTINGS;
         cy += 28;
-        ui.text("Online status is local client state; not a server connection check.", px + 2, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.64f));
+        ui.text("Online status is local client state; not a server connection check.", px + 2, cy, Ui.dim(0.64f));
         cy += ui.th() + 4;
         ui.endScroll(id, x, y, w, h, cy);
     }
