@@ -1,4 +1,4 @@
-package dev.nebulamusic.media;
+package dev.nebulamusicmusic.media;
 
 import dev.nebulamusic.Nebula;
 import java.io.BufferedInputStream;
