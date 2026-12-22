@@ -1,18 +1,18 @@
-package dev.nebulamusicmusic.media;
+package dev.nebulamusic.media;
 
-import dev.nebulamusicmusic.config.NebulaConfig.Source;
+import dev.nebulamusic.config.NebulaConfig.Source;
 import java.util.Locale;
 
-public final class SmtcBackend implements dev.nebulamusicmusic.media.MediaBackend {
+public final class SmtcBackend implements dev.nebulamusic.media.MediaBackend {
    private static final boolean IS_WINDOWS = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
-   private dev.nebulamusicmusic.media.MediaBackend active;
-   private dev.nebulamusicmusic.media.WinSmtcBackend win;
-   private dev.nebulamusicmusic.media.MobileBridgeBackend mobile;
+   private dev.nebulamusic.media.MediaBackend active;
+   private dev.nebulamusic.media.WinSmtcBackend win;
+   private dev.nebulamusic.media.MobileBridgeBackend mobile;
 
-   private dev.nebulamusicmusic.media.MediaBackend delegate() {
+   private dev.nebulamusic.media.MediaBackend delegate() {
       if (IS_WINDOWS) {
          if (this.win == null) {
-            this.win = new dev.nebulamusicmusic.media.WinSmtcBackend();
+            this.win = new dev.nebulamusic.media.WinSmtcBackend();
          }
 
          if (this.win.available()) {
@@ -22,7 +22,7 @@ public final class SmtcBackend implements dev.nebulamusicmusic.media.MediaBacken
       }
 
       if (this.mobile == null) {
-         this.mobile = new dev.nebulamusicmusic.media.MobileBridgeBackend();
+         this.mobile = new dev.nebulamusic.media.MobileBridgeBackend();
       }
 
       this.active = this.mobile;
@@ -35,12 +35,12 @@ public final class SmtcBackend implements dev.nebulamusicmusic.media.MediaBacken
    }
 
    @Override
-   public dev.nebulamusicmusic.media.Track poll(Source var1) throws Exception {
-      dev.nebulamusicmusic.media.MediaBackend var2 = this.delegate();
-      dev.nebulamusicmusic.media.Track var3 = var2.poll(var1);
+   public dev.nebulamusic.media.Track poll(Source var1) throws Exception {
+      dev.nebulamusic.media.MediaBackend var2 = this.delegate();
+      dev.nebulamusic.media.Track var3 = var2.poll(var1);
       if (IS_WINDOWS && var2 == this.win && !this.win.available()) {
          if (this.mobile == null) {
-            this.mobile = new dev.nebulamusicmusic.media.MobileBridgeBackend();
+            this.mobile = new dev.nebulamusic.media.MobileBridgeBackend();
          }
 
          this.active = this.mobile;
