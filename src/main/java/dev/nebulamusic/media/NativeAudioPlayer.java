@@ -1,6 +1,6 @@
 package dev.nebulamusicmusic.media;
 
-import dev.nebulamusic.Nebula;
+import dev.nebulamusicmusic.Nebula;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.ByteArrayOutputStream;
@@ -34,10 +34,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Bitstream;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Decoder;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Header;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.SampleBuffer;
+import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Bitstream;
+import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Decoder;
+import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Header;
+import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.SampleBuffer;
 import dev.nebulamusicmusic.lib.jaad.adts.ADTSDemultiplexer;
 import dev.nebulamusicmusic.lib.jaad.mp4.MP4Container;
 import dev.nebulamusicmusic.lib.jaad.mp4.MP4InputStream;
