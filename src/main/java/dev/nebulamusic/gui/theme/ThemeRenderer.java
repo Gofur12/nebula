@@ -306,6 +306,7 @@ public final class ThemeRenderer {
          int var14 = Math.round(var12 * 1000.0F);
          if (!cacheInitialized
             || var0 != cachedKeyFox
+            || clientLight != cachedKeyClientLight
             || var9 != cachedKeyTint
             || var13 != cachedKeyAlpha
             || var11 != cachedKeyAccent
