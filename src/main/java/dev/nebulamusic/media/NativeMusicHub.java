@@ -418,8 +418,8 @@ public final class NativeMusicHub {
          double var7 = var6 > 0 ? 1.0 - (double)levenshteinDistance(var2, var3) / var6 : 0.0;
          String[] var9 = var2.split("\\s+");
          String[] var10 = var3.split("\\s+");
-         HashSet var11 = new HashSet<>(Arrays.asList(var9));
-         HashSet var12 = new HashSet<>(Arrays.asList(var10));
+         HashSet<String> var11 = new HashSet<>(Arrays.asList(var9));
+         HashSet<String> var12 = new HashSet<>(Arrays.asList(var10));
          int var13 = 0;
 
          for (String var15 : var11) {
@@ -1477,7 +1477,7 @@ public final class NativeMusicHub {
       } catch (Throwable var14) {
       }
 
-      ArrayList<dev.nebulamusicmusic.media.NativeMusicHub.Candidate> var11 = new ArrayList<>();
+      ArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var11 = new ArrayList<>();
 
       for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var13 : var9) {
          if (isAllowedCatalogResult(var0.query, var13)) {
@@ -2841,7 +2841,7 @@ public final class NativeMusicHub {
             long var16 = longVal(var35, "duration");
             String var37 = str(var35, "track_authorization");
             JsonArray var19 = var35.getAsJsonObject("media").getAsJsonArray("transcodings");
-            ArrayList var38 = new ArrayList();
+            ArrayList<JsonObject> var38 = new ArrayList<>();
 
             for (JsonElement var42 : var19) {
                if (var42.isJsonObject()) {
@@ -3495,7 +3495,7 @@ public final class NativeMusicHub {
       for (Path var5 : localMusicDirs()) {
          try {
             if (Files.isDirectory(var5)) {
-               Stream var6 = Files.walk(var5, 3);
+               Stream<Path> var6 = Files.walk(var5, 3);
 
                try {
                   for (Path var7 : var6.filter(var0x -> Files.isRegularFile(var0x)).toList()) {
@@ -3529,7 +3529,7 @@ public final class NativeMusicHub {
    }
 
    private static Set<Path> localMusicDirs() {
-      LinkedHashSet var0 = new LinkedHashSet();
+      LinkedHashSet<Path> var0 = new LinkedHashSet<>();
 
       try {
          Path var1 = ConfigManager.dir().resolve("music");
