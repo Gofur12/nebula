@@ -1,9 +1,9 @@
-package dev.nebulamusicmusic.media;
+package dev.nebulamusic.media;
 
-import dev.nebulamusicmusic.Nebula;
-import dev.nebulamusicmusic.config.ConfigManager;
-import dev.nebulamusicmusic.lyrics.Lyrics;
-import dev.nebulamusicmusic.lyrics.LyricsFetcher;
+import dev.nebulamusic.Nebula;
+import dev.nebulamusic.config.ConfigManager;
+import dev.nebulamusic.lyrics.Lyrics;
+import dev.nebulamusic.lyrics.LyricsFetcher;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -157,26 +157,26 @@ public final class NativeMusicHub {
       .executor(HTTP_CALLBACK_POOL)
       .build();
    private static final long SEARCH_CACHE_TTL_MS = 300000L;
-   private static final Map<String, dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch> SEARCH_CACHE = Collections.synchronizedMap(
-      new LinkedHashMap<String, dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch>(32, 0.75F, true) {
+   private static final Map<String, dev.nebulamusic.media.NativeMusicHub.CachedSearch> SEARCH_CACHE = Collections.synchronizedMap(
+      new LinkedHashMap<String, dev.nebulamusic.media.NativeMusicHub.CachedSearch>(32, 0.75F, true) {
          @Override
-         protected boolean removeEldestEntry(Entry<String, dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch> var1) {
+         protected boolean removeEldestEntry(Entry<String, dev.nebulamusic.media.NativeMusicHub.CachedSearch> var1) {
             return this.size() > 24;
          }
       }
    );
    private static final Set<String> LYRICS_IN_FLIGHT = ConcurrentHashMap.newKeySet();
-   private static final CopyOnWriteArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> SPOTIFY_LIST = new CopyOnWriteArrayList<>();
-   private static final CopyOnWriteArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> YTM_LIST = new CopyOnWriteArrayList<>();
-   private static final CopyOnWriteArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> LOCAL_LIST = new CopyOnWriteArrayList<>();
+   private static final CopyOnWriteArrayList<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> SPOTIFY_LIST = new CopyOnWriteArrayList<>();
+   private static final CopyOnWriteArrayList<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> YTM_LIST = new CopyOnWriteArrayList<>();
+   private static final CopyOnWriteArrayList<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> LOCAL_LIST = new CopyOnWriteArrayList<>();
    private static final Object SESSION_LOCK = new Object();
    private static final AtomicLong SPOTIFY_GEN = new AtomicLong(0L);
    private static final AtomicLong YTM_GEN = new AtomicLong(0L);
    private static final AtomicLong PLAY_GEN = new AtomicLong(0L);
    private static final String[] PIPED_MIRRORS = new String[0];
    private static final String[] INVIDIOUS_FALLBACK_HOSTS = new String[0];
-   private static volatile dev.nebulamusicmusic.media.NativeMusicHub.SearchSession spotifySession = null;
-   private static volatile dev.nebulamusicmusic.media.NativeMusicHub.SearchSession ytmSession = null;
+   private static volatile dev.nebulamusic.media.NativeMusicHub.SearchSession spotifySession = null;
+   private static volatile dev.nebulamusic.media.NativeMusicHub.SearchSession ytmSession = null;
    private static volatile boolean loading = false;
    private static volatile boolean resolvingPlayback = false;
    private static volatile String resolvingTitle = "";
@@ -327,7 +327,7 @@ public final class NativeMusicHub {
       return false;
    }
 
-   private static boolean isAllowedCatalogResult(String var0, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
+   private static boolean isAllowedCatalogResult(String var0, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1) {
       if (var1 == null || var1.title == null || var1.title.isBlank()) {
          return false;
       } else {
@@ -355,7 +355,7 @@ public final class NativeMusicHub {
       }
 
       if (var1 != null && !var1.isBlank()) {
-         String[] var2 = dev.nebulamusicmusic.media.TitleCleaner.splitYoutube(var1, var0 == null ? "" : var0);
+         String[] var2 = dev.nebulamusic.media.TitleCleaner.splitYoutube(var1, var0 == null ? "" : var0);
          if (var2 != null && var2.length > 0 && !isGenericArtistLabel(var2[0])) {
             return var2[0].trim();
          }
@@ -401,8 +401,8 @@ public final class NativeMusicHub {
    }
 
    private static double pairArtistSimilarity(String var0, String var1) {
-      String var2 = normalizeWords(dev.nebulamusicmusic.media.TitleCleaner.fold(var0));
-      String var3 = normalizeWords(dev.nebulamusicmusic.media.TitleCleaner.fold(var1));
+      String var2 = normalizeWords(dev.nebulamusic.media.TitleCleaner.fold(var0));
+      String var3 = normalizeWords(dev.nebulamusic.media.TitleCleaner.fold(var1));
       if (!var2.isEmpty() && !var3.isEmpty()) {
          if (var2.equals(var3)) {
             return 1.0;
@@ -527,25 +527,25 @@ public final class NativeMusicHub {
       status = lastErrorMessage;
    }
 
-   public static boolean loadingMore(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0) {
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+   public static boolean loadingMore(dev.nebulamusic.media.NativeMusicHub.Channel var0) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
          return loadingMoreSpotify;
       } else {
-         return var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC ? loadingMoreYtm : false;
+         return var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC ? loadingMoreYtm : false;
       }
    }
 
-   public static boolean hasMore(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0) {
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
-         dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var2 = spotifySession;
+   public static boolean hasMore(dev.nebulamusic.media.NativeMusicHub.Channel var0) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
+         dev.nebulamusic.media.NativeMusicHub.SearchSession var2 = spotifySession;
          return var2 != null && var2.hasMore && SPOTIFY_LIST.size() < 100;
       }
 
-      if (var0 != dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+      if (var0 != dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
          return false;
       }
 
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var1 = ytmSession;
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var1 = ytmSession;
       return var1 != null && var1.hasMore && YTM_LIST.size() < 100;
    }
 
@@ -554,8 +554,8 @@ public final class NativeMusicHub {
          return "Memuat audio...";
       }
 
-      String var0 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().statusMessage();
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive() && var0 != null && !var0.isBlank()) {
+      String var0 = dev.nebulamusic.media.NativeAudioPlayer.get().statusMessage();
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive() && var0 != null && !var0.isBlank()) {
          return var0;
       }
 
@@ -563,38 +563,38 @@ public final class NativeMusicHub {
       return !var1.isEmpty() ? var1 : status;
    }
 
-   public static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> tracks(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0) {
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+   public static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> tracks(dev.nebulamusic.media.NativeMusicHub.Channel var0) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
          return YTM_LIST;
       } else {
-         return var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.LOCAL ? LOCAL_LIST : SPOTIFY_LIST;
+         return var0 == dev.nebulamusic.media.NativeMusicHub.Channel.LOCAL ? LOCAL_LIST : SPOTIFY_LIST;
       }
    }
 
-   public static void ensureInitial(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0, Runnable var1) {
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+   public static void ensureInitial(dev.nebulamusic.media.NativeMusicHub.Channel var0, Runnable var1) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
          if (!initialLoadedSpotify) {
             initialLoadedSpotify = true;
-            search(dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY, "", var1);
+            search(dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY, "", var1);
          }
-      } else if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+      } else if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
          if (!initialLoadedYtm) {
             initialLoadedYtm = true;
-            search(dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC, "", var1);
+            search(dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC, "", var1);
          }
-      } else if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.LOCAL && !initialLoadedLocal) {
+      } else if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.LOCAL && !initialLoadedLocal) {
          initialLoadedLocal = true;
-         search(dev.nebulamusicmusic.media.NativeMusicHub.Channel.LOCAL, "", var1);
+         search(dev.nebulamusic.media.NativeMusicHub.Channel.LOCAL, "", var1);
       }
    }
 
-   public static void search(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0, String var1, Runnable var2) {
+   public static void search(dev.nebulamusic.media.NativeMusicHub.Channel var0, String var1, Runnable var2) {
       String var3 = var1 == null ? "" : var1.trim();
       loading = true;
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
          SPOTIFY_GEN.incrementAndGet();
          loadingMoreSpotify = false;
-      } else if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+      } else if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
          YTM_GEN.incrementAndGet();
          loadingMoreYtm = false;
       }
@@ -603,22 +603,22 @@ public final class NativeMusicHub {
       EXEC.submit(() -> {
          try {
             List var3x;
-            if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+            if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
                long var4 = SPOTIFY_GEN.get();
                lastSpotifyQuery = var3;
                String var6 = "SPOTIFY|" + var3.toLowerCase(Locale.ROOT);
-               dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch var7 = getCachedSearch(var6);
+               dev.nebulamusic.media.NativeMusicHub.CachedSearch var7 = getCachedSearch(var6);
                if (var7 != null) {
                   var3x = new ArrayList<>(var7.tracks);
                   synchronized (SESSION_LOCK) {
                      if (var4 == SPOTIFY_GEN.get()) {
                         SPOTIFY_LIST.clear();
                         SPOTIFY_LIST.addAll(var3x);
-                        spotifySession = new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(var7.session, var4);
+                        spotifySession = new dev.nebulamusic.media.NativeMusicHub.SearchSession(var7.session, var4);
                      }
                   }
                } else {
-                  dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var30 = new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(var4, var3);
+                  dev.nebulamusic.media.NativeMusicHub.SearchSession var30 = new dev.nebulamusic.media.NativeMusicHub.SearchSession(var4, var3);
                   var3x = fetchSpotifyCatalogSession(var30, 65);
                   if (!var3x.isEmpty()) {
                      putCachedSearch(var6, var3x, var30);
@@ -632,23 +632,23 @@ public final class NativeMusicHub {
                      }
                   }
                }
-            } else if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+            } else if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
                long var27 = YTM_GEN.get();
                lastYtmQuery = var3;
                String var28 = var3.isEmpty() ? "official audio top hits" : var3;
                String var29 = "YTMUSIC|" + var28.toLowerCase(Locale.ROOT);
-               dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch var31 = getCachedSearch(var29);
+               dev.nebulamusic.media.NativeMusicHub.CachedSearch var31 = getCachedSearch(var29);
                if (var31 != null) {
                   var3x = new ArrayList<>(var31.tracks);
                   synchronized (SESSION_LOCK) {
                      if (var27 == YTM_GEN.get()) {
                         YTM_LIST.clear();
                         YTM_LIST.addAll(var3x);
-                        ytmSession = new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(var31.session, var27);
+                        ytmSession = new dev.nebulamusic.media.NativeMusicHub.SearchSession(var31.session, var27);
                      }
                   }
                } else {
-                  dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var33 = new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(var27, var28);
+                  dev.nebulamusic.media.NativeMusicHub.SearchSession var33 = new dev.nebulamusic.media.NativeMusicHub.SearchSession(var27, var28);
                   var3x = fetchYoutubeMusicSession(var33, 65);
                   if (!var3x.isEmpty()) {
                      putCachedSearch(var29, var3x, var33);
@@ -682,10 +682,10 @@ public final class NativeMusicHub {
       });
    }
 
-   public static void loadMore(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0, Runnable var1) {
-      if (var0 != dev.nebulamusicmusic.media.NativeMusicHub.Channel.LOCAL && !loading) {
-         dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var2;
-         if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+   public static void loadMore(dev.nebulamusic.media.NativeMusicHub.Channel var0, Runnable var1) {
+      if (var0 != dev.nebulamusic.media.NativeMusicHub.Channel.LOCAL && !loading) {
+         dev.nebulamusic.media.NativeMusicHub.SearchSession var2;
+         if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
             var2 = spotifySession;
             if (var2 == null || !var2.hasMore || loadingMoreSpotify || SPOTIFY_LIST.size() >= 100) {
                return;
@@ -703,7 +703,7 @@ public final class NativeMusicHub {
 
          LOAD_MORE_EXEC.submit(() -> {
             try {
-               if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+               if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
                   if (var2.generation != SPOTIFY_GEN.get()) {
                      return;
                   }
@@ -734,7 +734,7 @@ public final class NativeMusicHub {
                   return;
                }
 
-               if (var0 != dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+               if (var0 != dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
                   return;
                }
 
@@ -768,7 +768,7 @@ public final class NativeMusicHub {
                Nebula.LOG.warn("[Nebula] MusicHub loadMore error: {}", var18.toString());
                return;
             } finally {
-               if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY) {
+               if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY) {
                   loadingMoreSpotify = false;
                } else {
                   loadingMoreYtm = false;
@@ -782,11 +782,11 @@ public final class NativeMusicHub {
       }
    }
 
-   public static String lastQuery(dev.nebulamusicmusic.media.NativeMusicHub.Channel var0) {
-      if (var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.YTMUSIC) {
+   public static String lastQuery(dev.nebulamusic.media.NativeMusicHub.Channel var0) {
+      if (var0 == dev.nebulamusic.media.NativeMusicHub.Channel.YTMUSIC) {
          return lastYtmQuery;
       } else {
-         return var0 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.LOCAL ? lastLocalQuery : lastSpotifyQuery;
+         return var0 == dev.nebulamusic.media.NativeMusicHub.Channel.LOCAL ? lastLocalQuery : lastSpotifyQuery;
       }
    }
 
@@ -794,11 +794,11 @@ public final class NativeMusicHub {
       return var0 > 0L && var0 != PLAY_GEN.get();
    }
 
-   public static void play(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0, dev.nebulamusicmusic.media.NativeMusicHub.Channel var1) {
+   public static void play(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0, dev.nebulamusic.media.NativeMusicHub.Channel var1) {
       if (var0 != null) {
-         if (var1 == dev.nebulamusicmusic.media.NativeMusicHub.Channel.SPOTIFY && dev.nebulamusicmusic.media.SpotifyWeb.connected() && !var0.spotifyUri.isEmpty()) {
-            dev.nebulamusicmusic.media.SpotifyWeb.playItem(
-               new dev.nebulamusicmusic.media.SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null
+         if (var1 == dev.nebulamusic.media.NativeMusicHub.Channel.SPOTIFY && dev.nebulamusic.media.SpotifyWeb.connected() && !var0.spotifyUri.isEmpty()) {
+            dev.nebulamusic.media.SpotifyWeb.playItem(
+               new dev.nebulamusic.media.SpotifyWeb.Item("track", var0.spotifyUri, var0.id, var0.title, var0.artist, var0.durationMs), null
             );
          }
 
@@ -810,8 +810,8 @@ public final class NativeMusicHub {
          lastErrorUntilMs = 0L;
          resetFailureTracking();
          status = "Memuat audio...";
-         long var5 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().beginLoadingTrack(var0, var4);
-         dev.nebulamusicmusic.media.MediaManager.get().resync();
+         long var5 = dev.nebulamusic.media.NativeAudioPlayer.get().beginLoadingTrack(var0, var4);
+         dev.nebulamusic.media.MediaManager.get().resync();
          Nebula.LOG
             .info(
                "[Nebula-Music] Memilih langsung '{}' - '{}' (platform={}, ytVideoId={}), mulai memuat audio di background...",
@@ -831,8 +831,8 @@ public final class NativeMusicHub {
                      resolvingTitle = "";
                      Nebula.LOG
                         .info("[Nebula-Music] Stream terbuka '{}' -> {}", var0.title, var0.localPath != null ? var0.localPath.toString() : var0.streamUrl);
-                     dev.nebulamusicmusic.media.NativeAudioPlayer.get().startResolvedTrackPlayback(var0, var5);
-                     dev.nebulamusicmusic.media.MediaManager.get().resync();
+                     dev.nebulamusic.media.NativeAudioPlayer.get().startResolvedTrackPlayback(var0, var5);
+                     dev.nebulamusic.media.MediaManager.get().resync();
                   } else {
                      String var9 = lastFailureSummary();
                      if (var9 == null || var9.isBlank()) {
@@ -842,9 +842,9 @@ public final class NativeMusicHub {
                      String var10 = var9.startsWith("Gagal") ? var9 : "Gagal stream (" + var9 + ")";
                      resolvingPlayback = false;
                      resolvingTitle = "";
-                     dev.nebulamusicmusic.media.NativeAudioPlayer.get().failLoadingTrack(var5, var10);
+                     dev.nebulamusic.media.NativeAudioPlayer.get().failLoadingTrack(var5, var10);
                      reportPlaybackError(var10);
-                     dev.nebulamusicmusic.media.MediaManager.get().resync();
+                     dev.nebulamusic.media.MediaManager.get().resync();
                      Nebula.LOG.warn("[Nebula-Music] Gagal stream '{}' ({})", new Object[]{var0.title, var10});
                   }
                } catch (Throwable var8) {
@@ -853,9 +853,9 @@ public final class NativeMusicHub {
                      String var7 = var6.startsWith("Gagal") ? var6 : "Gagal stream (" + var6 + ")";
                      resolvingPlayback = false;
                      resolvingTitle = "";
-                     dev.nebulamusicmusic.media.NativeAudioPlayer.get().failLoadingTrack(var5, var7);
+                     dev.nebulamusic.media.NativeAudioPlayer.get().failLoadingTrack(var5, var7);
                      reportPlaybackError(var7);
-                     dev.nebulamusicmusic.media.MediaManager.get().resync();
+                     dev.nebulamusic.media.MediaManager.get().resync();
                      Nebula.LOG.warn("[Nebula-Music] Exception saat memutar '{}': {}", new Object[]{var0.title, var7, var8});
                   }
                }
@@ -864,7 +864,7 @@ public final class NativeMusicHub {
       }
    }
 
-   public static void playRequestTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   public static void playRequestTrack(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       if (var0 != null) {
          long var1 = PLAY_GEN.incrementAndGet();
          List var3 = Collections.singletonList(var0);
@@ -874,8 +874,8 @@ public final class NativeMusicHub {
          lastErrorUntilMs = 0L;
          resetFailureTracking();
          status = "Memuat audio...";
-         long var4 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().beginLoadingTrack(var0, var3);
-         dev.nebulamusicmusic.media.MediaManager.get().resync();
+         long var4 = dev.nebulamusic.media.NativeAudioPlayer.get().beginLoadingTrack(var0, var3);
+         dev.nebulamusic.media.MediaManager.get().resync();
          Nebula.LOG
             .info(
                "[Nebula-Music] Memutar request !sr '{}' - '{}' (platform={}, ytVideoId={})",
@@ -892,8 +892,8 @@ public final class NativeMusicHub {
                   var0.streamResolvedByHub = true;
                   resolvingPlayback = false;
                   resolvingTitle = "";
-                  dev.nebulamusicmusic.media.NativeAudioPlayer.get().startResolvedTrackPlayback(var0, var4);
-                  dev.nebulamusicmusic.media.MediaManager.get().resync();
+                  dev.nebulamusic.media.NativeAudioPlayer.get().startResolvedTrackPlayback(var0, var4);
+                  dev.nebulamusic.media.MediaManager.get().resync();
                } else {
                   String var9 = lastFailureSummary();
                   if (var9 == null || var9.isBlank()) {
@@ -903,9 +903,9 @@ public final class NativeMusicHub {
                   String var10 = var9.startsWith("Gagal") ? var9 : "Gagal stream (" + var9 + ")";
                   resolvingPlayback = false;
                   resolvingTitle = "";
-                  dev.nebulamusicmusic.media.NativeAudioPlayer.get().failLoadingTrack(var4, var10);
+                  dev.nebulamusic.media.NativeAudioPlayer.get().failLoadingTrack(var4, var10);
                   reportPlaybackError(var10);
-                  dev.nebulamusicmusic.media.MediaManager.get().resync();
+                  dev.nebulamusic.media.MediaManager.get().resync();
                   Nebula.LOG.warn("[Nebula-Music] Gagal stream request !sr '{}' ({})", new Object[]{var0.title, var10});
                }
             } catch (Throwable var8) {
@@ -914,9 +914,9 @@ public final class NativeMusicHub {
                   String var7 = var6.startsWith("Gagal") ? var6 : "Gagal stream (" + var6 + ")";
                   resolvingPlayback = false;
                   resolvingTitle = "";
-                  dev.nebulamusicmusic.media.NativeAudioPlayer.get().failLoadingTrack(var4, var7);
+                  dev.nebulamusic.media.NativeAudioPlayer.get().failLoadingTrack(var4, var7);
                   reportPlaybackError(var7);
-                  dev.nebulamusicmusic.media.MediaManager.get().resync();
+                  dev.nebulamusic.media.MediaManager.get().resync();
                   Nebula.LOG.warn("[Nebula-Music] Exception saat memutar request !sr '{}': {}", new Object[]{var0.title, var7, var8});
                }
             }
@@ -924,11 +924,11 @@ public final class NativeMusicHub {
       }
    }
 
-   public static boolean resolvePlayableStreamUrl(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   public static boolean resolvePlayableStreamUrl(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       return resolvePlayableStreamUrl(var0, 0L);
    }
 
-   public static boolean resolvePlayableStreamUrl(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0, long var1) {
+   public static boolean resolvePlayableStreamUrl(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0, long var1) {
       if (var0 != null && !isPlayCancelled(var1)) {
          String var3 = var0.streamUrl == null ? "" : var0.streamUrl.trim();
          if (var0.localPath != null && Files.exists(var0.localPath)) {
@@ -994,40 +994,40 @@ public final class NativeMusicHub {
       }
    }
 
-   public static CompletableFuture<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> resolveRequestTrackAsync(String var0, String var1) {
+   public static CompletableFuture<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> resolveRequestTrackAsync(String var0, String var1) {
       return CompletableFuture.supplyAsync(() -> resolveBestTrackForRequest(var0, var1), HUB_IO_POOL);
    }
 
-   public static dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack resolveBestTrackForRequest(String var0, String var1) {
+   public static dev.nebulamusic.media.NativeAudioPlayer.NativeTrack resolveBestTrackForRequest(String var0, String var1) {
       String var2 = var0 == null ? "" : var0.replaceAll("\\s+", " ").trim();
       if (var2.isEmpty()) {
          return null;
       }
 
       String var3 = var1 == null ? "YTMUSIC" : var1.trim().toUpperCase(Locale.ROOT);
-      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var4 = null;
+      dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var4 = null;
       if ("LOCAL".equals(var3)) {
          var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
          if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          }
 
          if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          }
       } else if ("SPOTIFY".equals(var3)) {
-         var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+         var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+            var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          }
 
          if (var4 == null) {
             var4 = pickBestQueryCandidate(var2, scanLocalMusic(var2));
          }
       } else {
-         var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+         var4 = pickBestQueryCandidate(var2, fetchYoutubeMusicSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          if (var4 == null) {
-            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
+            var4 = pickBestQueryCandidate(var2, fetchSpotifyCatalogSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var2), 10));
          }
 
          if (var4 == null) {
@@ -1042,11 +1042,11 @@ public final class NativeMusicHub {
       return var4;
    }
 
-   private static dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack pickBestQueryCandidate(
-      String var0, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1
+   private static dev.nebulamusic.media.NativeAudioPlayer.NativeTrack pickBestQueryCandidate(
+      String var0, List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var1
    ) {
       if (var1 != null && !var1.isEmpty()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2 = null;
+         dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2 = null;
          int var3 = Integer.MIN_VALUE;
          String var4 = var0.toLowerCase(Locale.ROOT);
          String var5 = normalizeWords(var0);
@@ -1054,7 +1054,7 @@ public final class NativeMusicHub {
          int var7 = Math.min(12, var1.size());
 
          for (int var8 = 0; var8 < var7; var8++) {
-            dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var9 = (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var1.get(var8);
+            dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var9 = (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var1.get(var8);
             if (var9 != null && var9.title != null && !var9.title.isBlank()) {
                String var10 = var9.artist == null ? "" : var9.artist;
                if (!hasDisallowedStrictAlt(var0, "", var9.title, var10)) {
@@ -1078,13 +1078,13 @@ public final class NativeMusicHub {
             }
          }
 
-         return var2 != null ? var2 : (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var1.get(0);
+         return var2 != null ? var2 : (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var1.get(0);
       } else {
          return null;
       }
    }
 
-   public static void openInExternalApp(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   public static void openInExternalApp(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       if (var0 != null) {
          String var1;
          if (!var0.spotifyUri.isEmpty()) {
@@ -1135,12 +1135,12 @@ public final class NativeMusicHub {
       var2.start();
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalog(String var0) {
-      return fetchSpotifyCatalogSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var0 == null ? "" : var0), 65);
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalog(String var0) {
+      return fetchSpotifyCatalogSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var0 == null ? "" : var0), 65);
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogSession(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogSession(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1
    ) {
       ArrayList var2 = new ArrayList();
       int var3 = Math.min(100, var1);
@@ -1159,7 +1159,7 @@ public final class NativeMusicHub {
       } catch (Throwable var10) {
       }
 
-      for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var9 : var6) {
+      for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var9 : var6) {
          if (isAllowedCatalogResult(var0.query, var9)) {
             if (var2.size() >= var3 || var0.totalCollected >= 100) {
                var0.spotifyOverflow.addLast(var9);
@@ -1169,7 +1169,7 @@ public final class NativeMusicHub {
          }
       }
 
-      for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var14 : var7) {
+      for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var14 : var7) {
          if (isAllowedCatalogResult(var0.query, var14)) {
             if (var2.size() >= var3 || var0.totalCollected >= 100) {
                var0.spotifyOverflow.addLast(var14);
@@ -1180,7 +1180,7 @@ public final class NativeMusicHub {
       }
 
       if (var2.isEmpty() && !var0.query.isEmpty()) {
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var15 : searchCatalogFallbackTracks(var0.query, 60)) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var15 : searchCatalogFallbackTracks(var0.query, 60)) {
             if (var2.size() >= var3) {
                break;
             }
@@ -1195,14 +1195,14 @@ public final class NativeMusicHub {
       return var2;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogMore(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchSpotifyCatalogMore(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1
    ) {
       ArrayList var2 = new ArrayList();
       int var3 = Math.min(100, var0.totalCollected + var1);
 
       while (!var0.spotifyOverflow.isEmpty() && var0.totalCollected < var3 && var0.totalCollected < 100) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var4 = var0.spotifyOverflow.pollFirst();
+         dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var4 = var0.spotifyOverflow.pollFirst();
          if (isAllowedCatalogResult(var0.query, var4) && var0.addSpotifyUnique(var4)) {
             var2.add(var4);
          }
@@ -1229,7 +1229,7 @@ public final class NativeMusicHub {
          } catch (Throwable var11) {
          }
 
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var10 : var7) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var10 : var7) {
             if (isAllowedCatalogResult(var0.query, var10)) {
                if (var0.totalCollected >= var3 || var0.totalCollected >= 100) {
                   var0.spotifyOverflow.addLast(var10);
@@ -1239,7 +1239,7 @@ public final class NativeMusicHub {
             }
          }
 
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var15 : var8) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var15 : var8) {
             if (isAllowedCatalogResult(var0.query, var15)) {
                if (var0.totalCollected >= var3 || var0.totalCollected >= 100) {
                   var0.spotifyOverflow.addLast(var15);
@@ -1254,8 +1254,8 @@ public final class NativeMusicHub {
       return var2;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> collectDeezerRaw(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> collectDeezerRaw(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
    ) {
       ArrayList var3 = new ArrayList();
 
@@ -1282,7 +1282,7 @@ public final class NativeMusicHub {
                break;
             }
 
-            dev.nebulamusicmusic.media.NativeMusicHub.DeezerPage var7 = parseDeezerResponse(var9);
+            dev.nebulamusic.media.NativeMusicHub.DeezerPage var7 = parseDeezerResponse(var9);
             if (var7.tracks.isEmpty()) {
                var0.deezerHasMore = false;
                break;
@@ -1309,8 +1309,8 @@ public final class NativeMusicHub {
       return var3;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> collectItunesRaw(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> collectItunesRaw(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
    ) {
       ArrayList var3 = new ArrayList();
 
@@ -1349,7 +1349,7 @@ public final class NativeMusicHub {
       return var3;
    }
 
-   public static dev.nebulamusicmusic.media.NativeMusicHub.DeezerPage parseDeezerResponse(String var0) {
+   public static dev.nebulamusic.media.NativeMusicHub.DeezerPage parseDeezerResponse(String var0) {
       ArrayList var1 = new ArrayList();
       String var2 = "";
       int var3 = 0;
@@ -1373,7 +1373,7 @@ public final class NativeMusicHub {
                         long var15 = longVal(var9, "duration") * 1000L;
                         String var17 = URLEncoder.encode((var12 + " " + var11).trim(), StandardCharsets.UTF_8).replace("+", "%20");
                         var1.add(
-                           new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                           new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                               "sp-" + var10,
                               "Spotify",
                               var11,
@@ -1396,13 +1396,13 @@ public final class NativeMusicHub {
          } catch (Throwable var18) {
          }
 
-         return new dev.nebulamusicmusic.media.NativeMusicHub.DeezerPage(var1, var2, var3);
+         return new dev.nebulamusic.media.NativeMusicHub.DeezerPage(var1, var2, var3);
       } else {
-         return new dev.nebulamusicmusic.media.NativeMusicHub.DeezerPage(var1, "", 0);
+         return new dev.nebulamusic.media.NativeMusicHub.DeezerPage(var1, "", 0);
       }
    }
 
-   public static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> parseItunesResponse(String var0) {
+   public static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> parseItunesResponse(String var0) {
       ArrayList var1 = new ArrayList();
       if (var0 != null && !var0.isBlank()) {
          try {
@@ -1421,7 +1421,7 @@ public final class NativeMusicHub {
                         String var14 = "it-" + str(var7, "trackId");
                         String var15 = URLEncoder.encode((var9 + " " + var8).trim(), StandardCharsets.UTF_8).replace("+", "%20");
                         var1.add(
-                           new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                           new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                               var14,
                               "Spotify",
                               var8,
@@ -1450,12 +1450,12 @@ public final class NativeMusicHub {
       }
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusic(String var0) {
-      return fetchYoutubeMusicSession(new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(0L, var0 == null ? "" : var0), 65);
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusic(String var0) {
+      return fetchYoutubeMusicSession(new dev.nebulamusic.media.NativeMusicHub.SearchSession(0L, var0 == null ? "" : var0), 65);
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusicSession(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusicSession(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1
    ) {
       int var2 = Math.min(100, var1);
       boolean var3 = isInstrumentalOrLongQuery(var0.query);
@@ -1479,7 +1479,7 @@ public final class NativeMusicHub {
 
       ArrayList var11 = new ArrayList();
 
-      for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var13 : var9) {
+      for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var13 : var9) {
          if (isAllowedCatalogResult(var0.query, var13)) {
             if (var11.size() >= var2 || var0.totalCollected >= 100) {
                var0.ytOverflow.addLast(var13);
@@ -1489,7 +1489,7 @@ public final class NativeMusicHub {
          }
       }
 
-      for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var18 : var10) {
+      for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var18 : var10) {
          if (isAllowedCatalogResult(var0.query, var18)) {
             if (var11.size() >= var2 || var0.totalCollected >= 100) {
                var0.ytOverflow.addLast(var18);
@@ -1500,7 +1500,7 @@ public final class NativeMusicHub {
       }
 
       if (var11.isEmpty()) {
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var19 : searchCatalogFallbackTracks(var0.query, 60)) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var19 : searchCatalogFallbackTracks(var0.query, 60)) {
             if (var11.size() >= var2) {
                break;
             }
@@ -1521,14 +1521,14 @@ public final class NativeMusicHub {
       return var11;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusicMore(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> fetchYoutubeMusicMore(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1
    ) {
       ArrayList var2 = new ArrayList();
       int var3 = Math.min(100, var0.totalCollected + var1);
 
       while (!var0.ytOverflow.isEmpty() && var0.totalCollected < var3 && var0.totalCollected < 100) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var4 = var0.ytOverflow.pollFirst();
+         dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var4 = var0.ytOverflow.pollFirst();
          if (isAllowedCatalogResult(var0.query, var4) && var0.addYtUnique(var4)) {
             var2.add(var4);
          }
@@ -1558,7 +1558,7 @@ public final class NativeMusicHub {
          } catch (Throwable var14) {
          }
 
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var13 : var10) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var13 : var10) {
             if (isAllowedCatalogResult(var0.query, var13)) {
                if (var0.totalCollected >= var3 || var0.totalCollected >= 100) {
                   var0.ytOverflow.addLast(var13);
@@ -1568,7 +1568,7 @@ public final class NativeMusicHub {
             }
          }
 
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var18 : var11) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var18 : var11) {
             if (isAllowedCatalogResult(var0.query, var18)) {
                if (var0.totalCollected >= var3 || var0.totalCollected >= 100) {
                   var0.ytOverflow.addLast(var18);
@@ -1589,8 +1589,8 @@ public final class NativeMusicHub {
       return var2;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> collectYoutubeMusicRaw(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> collectYoutubeMusicRaw(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
    ) {
       ArrayList var3 = new ArrayList();
 
@@ -1635,7 +1635,7 @@ public final class NativeMusicHub {
                break;
             }
 
-            dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult var10 = parseYoutubeMusicJson(var9);
+            dev.nebulamusic.media.NativeMusicHub.YtBatchResult var10 = parseYoutubeMusicJson(var9);
             var3.addAll(var10.tracks);
             if (!var10.continuationToken.isEmpty() && !var10.continuationToken.equals(var0.ytmToken)) {
                var0.ytmToken = var10.continuationToken;
@@ -1653,8 +1653,8 @@ public final class NativeMusicHub {
       return var3;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> collectYoutubeWebRaw(
-      dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> collectYoutubeWebRaw(
+      dev.nebulamusic.media.NativeMusicHub.SearchSession var0, int var1, int var2
    ) {
       ArrayList var3 = new ArrayList();
       long var4 = maxYoutubeDurationMs(var0.query);
@@ -1697,9 +1697,9 @@ public final class NativeMusicHub {
                "https://www.youtube.com"
             );
             var0.ytWebBatchIndex++;
-            dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult var7 = var12 != null && !var12.isBlank()
+            dev.nebulamusic.media.NativeMusicHub.YtBatchResult var7 = var12 != null && !var12.isBlank()
                ? parseYoutubeWebJson(var12, var4)
-               : new dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult(new ArrayList<>(), "");
+               : new dev.nebulamusic.media.NativeMusicHub.YtBatchResult(new ArrayList<>(), "");
             if (var8 && var7.tracks.isEmpty()) {
                try {
                   JsonObject var14 = new JsonObject();
@@ -1747,7 +1747,7 @@ public final class NativeMusicHub {
       return var3;
    }
 
-   public static dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult parseYoutubeMusicJson(String var0) {
+   public static dev.nebulamusic.media.NativeMusicHub.YtBatchResult parseYoutubeMusicJson(String var0) {
       ArrayList var1 = new ArrayList();
       String var2 = "";
       if (var0 != null && !var0.isBlank()) {
@@ -1793,7 +1793,7 @@ public final class NativeMusicHub {
                   if (!var10.isEmpty()) {
                      String var8 = extractThumbnail(var7);
                      var1.add(
-                        new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                        new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                            "yt-" + var9,
                            "YT Music",
                            var10,
@@ -1815,17 +1815,17 @@ public final class NativeMusicHub {
          } catch (Throwable var24) {
          }
 
-         return new dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult(var1, var2);
+         return new dev.nebulamusic.media.NativeMusicHub.YtBatchResult(var1, var2);
       } else {
-         return new dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult(var1, "");
+         return new dev.nebulamusic.media.NativeMusicHub.YtBatchResult(var1, "");
       }
    }
 
-   public static dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult parseYoutubeWebJson(String var0) {
+   public static dev.nebulamusic.media.NativeMusicHub.YtBatchResult parseYoutubeWebJson(String var0) {
       return parseYoutubeWebJson(var0, 900000L);
    }
 
-   public static dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult parseYoutubeWebJson(String var0, long var1) {
+   public static dev.nebulamusic.media.NativeMusicHub.YtBatchResult parseYoutubeWebJson(String var0, long var1) {
       ArrayList var5 = new ArrayList();
       String var6 = "";
       long var3 = var1 > 0L ? var1 : 900000L;
@@ -1876,7 +1876,7 @@ public final class NativeMusicHub {
                         }
 
                         var5.add(
-                           new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                           new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                               "yt-" + var16,
                               "YouTube",
                               var17,
@@ -1899,19 +1899,19 @@ public final class NativeMusicHub {
          } catch (Throwable var23) {
          }
 
-         return new dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult(var5, var6);
+         return new dev.nebulamusic.media.NativeMusicHub.YtBatchResult(var5, var6);
       } else {
-         return new dev.nebulamusicmusic.media.NativeMusicHub.YtBatchResult(var5, "");
+         return new dev.nebulamusic.media.NativeMusicHub.YtBatchResult(var5, "");
       }
    }
 
-   public static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> mergeYoutubeDualSource(
-      List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var0, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1, int var2
+   public static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> mergeYoutubeDualSource(
+      List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var0, List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var1, int var2
    ) {
       ArrayList var4 = new ArrayList();
       LinkedHashSet var5 = new LinkedHashSet();
       if (var0 != null) {
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var7 : var0) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var7 : var0) {
             if (var4.size() >= var2) {
                break;
             }
@@ -1926,7 +1926,7 @@ public final class NativeMusicHub {
       }
 
       if (var1 != null) {
-         for (dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var11 : var1) {
+         for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var11 : var1) {
             if (var4.size() >= var2) {
                break;
             }
@@ -2084,11 +2084,11 @@ public final class NativeMusicHub {
       return "";
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> searchCatalogFallbackTracks(String var0) {
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> searchCatalogFallbackTracks(String var0) {
       return searchCatalogFallbackTracks(var0, 60);
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> searchCatalogFallbackTracks(String var0, int var1) {
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> searchCatalogFallbackTracks(String var0, int var1) {
       ArrayList var8 = new ArrayList();
 
       try {
@@ -2125,7 +2125,7 @@ public final class NativeMusicHub {
                      String var16 = var2.toString();
                      if (!hasDisallowedStrictAlt(var0, "", var3, var16)) {
                         var8.add(
-                           new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                           new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                               "ne-" + var4, "YT Music", var3, var16, var27, var28, "", null, "", "https://music.163.com/#/song?id=" + var4, "", "", false
                            )
                         );
@@ -2155,7 +2155,7 @@ public final class NativeMusicHub {
                         if (!hasDisallowedStrictAlt(var0, "", var21, var20)) {
                            String var19 = str(var26, "album");
                            var8.add(
-                              new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                              new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                                  "ne-" + var5, "YT Music", var21, var20, var19, 0L, "", null, "", "https://music.163.com/#/song?id=" + var5, "", "", false
                               )
                            );
@@ -2171,11 +2171,11 @@ public final class NativeMusicHub {
       return var8;
    }
 
-   public static void resolveFullAudio(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   public static void resolveFullAudio(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       resolveFullAudio(var0, 0L);
    }
 
-   public static void resolveFullAudio(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0, long var1) {
+   public static void resolveFullAudio(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0, long var1) {
       if (var0 != null && !isPlayCancelled(var1)) {
          if (var0.localPath != null && Files.exists(var0.localPath)) {
             var0.preview = false;
@@ -2231,7 +2231,7 @@ public final class NativeMusicHub {
       }
    }
 
-   public static String resolveYoutubeAudioUrl(String var0, String var1, String var2, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var3) {
+   public static String resolveYoutubeAudioUrl(String var0, String var1, String var2, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var3) {
       boolean var6 = var3 != null && var3.durationMs > 900000L;
       boolean var5 = var0 != null
          && !var0.isBlank()
@@ -2251,7 +2251,7 @@ public final class NativeMusicHub {
       }
    }
 
-   public static String resolveFallbackAudioUrl(String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2) {
+   public static String resolveFallbackAudioUrl(String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2) {
       if (var2 != null && !var2.ytVideoId.isEmpty()) {
          String var3 = resolveYoutubeDirectStream(var2.ytVideoId, var2);
          if (!var3.isEmpty() && !var2.rejectedStreamUrls.contains(var3)) {
@@ -2272,11 +2272,11 @@ public final class NativeMusicHub {
                List var6 = fetchYoutubeMusic(var4);
                String var5;
                if (!var6.isEmpty()
-                  && !((dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId.isEmpty()
-                  && !(var5 = resolveYoutubeDirectStream(((dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId, var2)).isEmpty()
+                  && !((dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId.isEmpty()
+                  && !(var5 = resolveYoutubeDirectStream(((dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).ytVideoId, var2)).isEmpty()
                   && (var2 == null || !var2.rejectedStreamUrls.contains(var5))) {
-                  if (var2 != null && var2.durationMs <= 0L && ((dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs > 0L) {
-                     var2.durationMs = ((dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs;
+                  if (var2 != null && var2.durationMs <= 0L && ((dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs > 0L) {
+                     var2.durationMs = ((dev.nebulamusic.media.NativeAudioPlayer.NativeTrack)var6.get(0)).durationMs;
                   }
 
                   ensurePairedLyricsAsync(var2);
@@ -2293,7 +2293,7 @@ public final class NativeMusicHub {
       }
    }
 
-   private static void ensurePairedLyricsAsync(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   private static void ensurePairedLyricsAsync(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       if (var0 != null && !var0.title.isEmpty() && var0.durationMs <= 900000L) {
          if (LyricsFetcher.getPairedLyrics(var0.id, var0.artist, var0.title, var0.durationMs) == null) {
             String var1 = (var0.id + "|" + var0.artist + "|" + var0.title).toLowerCase(Locale.ROOT);
@@ -2310,7 +2310,7 @@ public final class NativeMusicHub {
       }
    }
 
-   private static void ensurePairedLyricsForTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0) {
+   private static void ensurePairedLyricsForTrack(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0) {
       if (var0 != null && !var0.title.isEmpty() && var0.durationMs <= 900000L) {
          if (LyricsFetcher.getPairedLyrics(var0.id, var0.artist, var0.title, var0.durationMs) == null) {
             try {
@@ -2325,7 +2325,7 @@ public final class NativeMusicHub {
    }
 
    private static void applyWinningStreamMetadata(
-      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var0, dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var1
+      dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var0, dev.nebulamusic.media.NativeMusicHub.StreamChoice var1
    ) {
       if (var0 != null && var1 != null && var1.url != null && !var1.url.isEmpty()) {
          synchronized (var0) {
@@ -2355,11 +2355,11 @@ public final class NativeMusicHub {
       }
    }
 
-   private static String resolveCatalogFullStream(String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3) {
+   private static String resolveCatalogFullStream(String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3) {
       return resolveCatalogFullStream(var0, var1, var2, var3, 0L);
    }
 
-   private static String resolveCatalogFullStream(String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3, long var4) {
+   private static String resolveCatalogFullStream(String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3, long var4) {
       if (isPlayCancelled(var4)) {
          return "";
       }
@@ -2378,10 +2378,10 @@ public final class NativeMusicHub {
       CompletableFuture var13 = CompletableFuture.supplyAsync(() -> resolveViaSoundCloudProgressive(var7, var6, var2, var3), HUB_IO_POOL);
       CompletableFuture var14 = CompletableFuture.supplyAsync(() -> resolveViaJioSaavn(var7, var6, var2, var3), HUB_IO_POOL);
       CompletableFuture var15 = CompletableFuture.supplyAsync(() -> resolveViaAudius(var7, var6, var2, var3), HUB_IO_POOL);
-      dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var16 = null;
+      dev.nebulamusic.media.NativeMusicHub.StreamChoice var16 = null;
       if (!var11) {
          try {
-            dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var17 = (dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice)var12.get(1800L, TimeUnit.MILLISECONDS);
+            dev.nebulamusic.media.NativeMusicHub.StreamChoice var17 = (dev.nebulamusic.media.NativeMusicHub.StreamChoice)var12.get(1800L, TimeUnit.MILLISECONDS);
             if (var17 != null && !var17.url.isEmpty()) {
                boolean var18 = var9 <= 0L || var17.durationMs > 0L && Math.abs(var17.durationMs - var9) <= 1500L;
                if (var18 && var17.score >= (var9 > 0L ? 210 : 115)) {
@@ -2399,12 +2399,12 @@ public final class NativeMusicHub {
          return "";
       }
 
-      dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var28 = null;
-      dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var29 = null;
-      dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var19 = null;
+      dev.nebulamusic.media.NativeMusicHub.StreamChoice var28 = null;
+      dev.nebulamusic.media.NativeMusicHub.StreamChoice var29 = null;
+      dev.nebulamusic.media.NativeMusicHub.StreamChoice var19 = null;
 
       try {
-         var28 = (dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice)var13.join();
+         var28 = (dev.nebulamusic.media.NativeMusicHub.StreamChoice)var13.join();
       } catch (Throwable var26) {
       }
 
@@ -2413,7 +2413,7 @@ public final class NativeMusicHub {
       }
 
       try {
-         var29 = (dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice)var14.join();
+         var29 = (dev.nebulamusic.media.NativeMusicHub.StreamChoice)var14.join();
       } catch (Throwable var25) {
       }
 
@@ -2422,7 +2422,7 @@ public final class NativeMusicHub {
       }
 
       try {
-         var19 = (dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice)var15.join();
+         var19 = (dev.nebulamusic.media.NativeMusicHub.StreamChoice)var15.join();
       } catch (Throwable var24) {
       }
 
@@ -2430,7 +2430,7 @@ public final class NativeMusicHub {
          return "";
       }
 
-      for (dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice var23 : new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice[]{var28, var29, var19}) {
+      for (dev.nebulamusic.media.NativeMusicHub.StreamChoice var23 : new dev.nebulamusic.media.NativeMusicHub.StreamChoice[]{var28, var29, var19}) {
          if (var23 != null && !var23.url.isEmpty() && (var16 == null || var23.score > var16.score)) {
             var16 = var23;
          }
@@ -2444,19 +2444,19 @@ public final class NativeMusicHub {
       }
    }
 
-   private static dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice resolveViaUnifiedNetease(
-      String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
+   private static dev.nebulamusic.media.NativeMusicHub.StreamChoice resolveViaUnifiedNetease(
+      String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
    ) {
       if (isHostTripped("https://music-api.gdstudio.xyz")) {
          return null;
       }
 
       try {
-         ArrayList var13 = new ArrayList();
+         ArrayList<dev.nebulamusic.media.NativeMusicHub.Candidate> var13 = new ArrayList<>();
          long var11 = var2 != null ? var2.durationMs : 0L;
          String var10;
          if (var2 != null && var2.id != null && var2.id.startsWith("ne-") && !(var10 = var2.id.substring(3).trim()).isEmpty()) {
-            var13.add(new dev.nebulamusicmusic.media.NativeMusicHub.Candidate(var10, var1, var0, var11, 1000));
+            var13.add(new dev.nebulamusic.media.NativeMusicHub.Candidate(var10, var1, var0, var11, 1000));
          }
 
          String var9;
@@ -2500,7 +2500,7 @@ public final class NativeMusicHub {
                         if (var22 >= (var3 ? 10 : 35)) {
                            var22 = applyDurationScore(var22, var11, var53, var3);
                            if (var22 != Integer.MIN_VALUE) {
-                              var13.add(new dev.nebulamusicmusic.media.NativeMusicHub.Candidate(var6, var5, var50, var53, var22));
+                              var13.add(new dev.nebulamusic.media.NativeMusicHub.Candidate(var6, var5, var50, var53, var22));
                            }
                         }
                      }
@@ -2533,7 +2533,7 @@ public final class NativeMusicHub {
                      && !var40.isEmpty()
                      && !hasDisallowedStrictAlt(var1, var0, var40, var39)
                      && (var51 = scoreMatch(var1, var0, var40, var39)) >= (var3 ? 10 : 35)) {
-                     var13.add(new dev.nebulamusicmusic.media.NativeMusicHub.Candidate(var42, var40, var39, 0L, var51));
+                     var13.add(new dev.nebulamusic.media.NativeMusicHub.Candidate(var42, var40, var39, 0L, var51));
                   }
                }
             }
@@ -2541,11 +2541,11 @@ public final class NativeMusicHub {
 
          var13.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
          var8 = "";
-         dev.nebulamusicmusic.media.NativeMusicHub.Candidate var47 = null;
-         int var49 = var13.isEmpty() ? 0 : ((dev.nebulamusicmusic.media.NativeMusicHub.Candidate)var13.get(0)).score;
+         dev.nebulamusic.media.NativeMusicHub.Candidate var47 = null;
+         int var49 = var13.isEmpty() ? 0 : ((dev.nebulamusic.media.NativeMusicHub.Candidate)var13.get(0)).score;
 
          for (int var52 = 0; var52 < Math.min(4, var13.size()); var52++) {
-            dev.nebulamusicmusic.media.NativeMusicHub.Candidate var54 = (dev.nebulamusicmusic.media.NativeMusicHub.Candidate)var13.get(var52);
+            dev.nebulamusic.media.NativeMusicHub.Candidate var54 = (dev.nebulamusic.media.NativeMusicHub.Candidate)var13.get(var52);
             if (var47 != null && var54.score < var49 - 20) {
                break;
             }
@@ -2591,7 +2591,7 @@ public final class NativeMusicHub {
                      LyricsFetcher.registerPairedLyrics(var2.id, var2.artist, var2.title, var59, var61);
                   }
 
-                  return new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice(var41, var54.score + 20, var54.durationMs, "netease");
+                  return new dev.nebulamusic.media.NativeMusicHub.StreamChoice(var41, var54.score + 20, var54.durationMs, "netease");
                }
 
                if (var47 == null) {
@@ -2602,7 +2602,7 @@ public final class NativeMusicHub {
          }
 
          if (var47 != null && !var8.isEmpty()) {
-            return new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice(var8, var47.score, var47.durationMs, "netease");
+            return new dev.nebulamusic.media.NativeMusicHub.StreamChoice(var8, var47.score, var47.durationMs, "netease");
          }
       } catch (Throwable var38) {
       }
@@ -2610,8 +2610,8 @@ public final class NativeMusicHub {
       return null;
    }
 
-   private static dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice resolveViaJioSaavn(
-      String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
+   private static dev.nebulamusic.media.NativeMusicHub.StreamChoice resolveViaJioSaavn(
+      String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
    ) {
       try {
          String var4 = extractEffectiveTargetArtist(var0, var1);
@@ -2665,7 +2665,7 @@ public final class NativeMusicHub {
                         && (var14 = scoreMatch(var1, var4, var5, var29)) >= 45) {
                         var14 = applyDurationScore(var14, var9, var19 * 1000L, var3);
                         if (var14 != Integer.MIN_VALUE && var14 >= 50) {
-                           dev.nebulamusicmusic.media.NativeMusicHub.Candidate var21 = new dev.nebulamusicmusic.media.NativeMusicHub.Candidate(
+                           dev.nebulamusic.media.NativeMusicHub.Candidate var21 = new dev.nebulamusic.media.NativeMusicHub.Candidate(
                               var16, var5, var29, var19 * 1000L, var14
                            );
                            var21.flag = "true".equalsIgnoreCase(str(var18, "320kbps"));
@@ -2680,12 +2680,12 @@ public final class NativeMusicHub {
          var11.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
 
          for (int var25 = 0; var25 < Math.min(2, var11.size()); var25++) {
-            dev.nebulamusicmusic.media.NativeMusicHub.Candidate var26 = (dev.nebulamusicmusic.media.NativeMusicHub.Candidate)var11.get(var25);
+            dev.nebulamusic.media.NativeMusicHub.Candidate var26 = (dev.nebulamusic.media.NativeMusicHub.Candidate)var11.get(var25);
             String var28 = decryptJioSaavnUrl(var26.id);
             if (!var28.isEmpty()) {
                String var24 = var26.flag ? var28.replace("_96.mp4", "_320.mp4") : var28.replace("_96.mp4", "_160.mp4");
                if ((var2 == null || !var2.rejectedStreamUrls.contains(var24)) && probeAudioStream(var24)) {
-                  return new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice(var24, var26.score + 4, var26.durationMs, "jiosaavn");
+                  return new dev.nebulamusic.media.NativeMusicHub.StreamChoice(var24, var26.score + 4, var26.durationMs, "jiosaavn");
                }
             }
          }
@@ -2695,8 +2695,8 @@ public final class NativeMusicHub {
       return null;
    }
 
-   private static dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice resolveViaAudius(
-      String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
+   private static dev.nebulamusic.media.NativeMusicHub.StreamChoice resolveViaAudius(
+      String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
    ) {
       try {
          String var4 = extractEffectiveTargetArtist(var0, var1);
@@ -2747,7 +2747,7 @@ public final class NativeMusicHub {
                            if (var15 >= 45) {
                               var15 = applyDurationScore(var15, var8, var16 * 1000L, var3);
                               if (var15 != Integer.MIN_VALUE && var15 >= 50) {
-                                 var11.add(new dev.nebulamusicmusic.media.NativeMusicHub.Candidate(var19, var20, var14, var16 * 1000L, var15));
+                                 var11.add(new dev.nebulamusic.media.NativeMusicHub.Candidate(var19, var20, var14, var16 * 1000L, var15));
                               }
                            }
                         }
@@ -2760,10 +2760,10 @@ public final class NativeMusicHub {
          var11.sort((var0x, var1x) -> Integer.compare(var1x.score, var0x.score));
 
          for (int var24 = 0; var24 < Math.min(2, var11.size()); var24++) {
-            dev.nebulamusicmusic.media.NativeMusicHub.Candidate var25 = (dev.nebulamusicmusic.media.NativeMusicHub.Candidate)var11.get(var24);
+            dev.nebulamusic.media.NativeMusicHub.Candidate var25 = (dev.nebulamusic.media.NativeMusicHub.Candidate)var11.get(var24);
             String var26 = "https://api.audius.co/v1/tracks/" + URLEncoder.encode(var25.id, StandardCharsets.UTF_8) + "/stream?app_name=Nebula";
             if ((var2 == null || !var2.rejectedStreamUrls.contains(var26)) && probeAudioStream(var26)) {
-               return new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice(var26, var25.score, var25.durationMs, "audius");
+               return new dev.nebulamusic.media.NativeMusicHub.StreamChoice(var26, var25.score, var25.durationMs, "audius");
             }
          }
       } catch (Throwable var23) {
@@ -2772,8 +2772,8 @@ public final class NativeMusicHub {
       return null;
    }
 
-   private static dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice resolveViaSoundCloudProgressive(
-      String var0, String var1, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
+   private static dev.nebulamusic.media.NativeMusicHub.StreamChoice resolveViaSoundCloudProgressive(
+      String var0, String var1, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var2, boolean var3
    ) {
       try {
          String var4 = getSoundCloudClientId();
@@ -2878,7 +2878,7 @@ public final class NativeMusicHub {
                                        "[Nebula-Music] Resolved SoundCloud ({}) '{}' -> {} (score={})",
                                        new Object[]{var24, str(var35, "title"), var29, var36}
                                     );
-                                 return new dev.nebulamusicmusic.media.NativeMusicHub.StreamChoice(var29, var36 + 6, var16, "soundcloud");
+                                 return new dev.nebulamusic.media.NativeMusicHub.StreamChoice(var29, var36 + 6, var16, "soundcloud");
                               }
                            }
                         }
@@ -3054,11 +3054,11 @@ public final class NativeMusicHub {
       return null;
    }
 
-   private static String resolveYoutubeDirectStream(String var0, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
+   private static String resolveYoutubeDirectStream(String var0, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1) {
       return resolveYoutubeDirectStream(var0, var1, 0L);
    }
 
-   private static String resolveYoutubeDirectStream(String var0, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
+   private static String resolveYoutubeDirectStream(String var0, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
       if (var0 != null && !var0.isBlank() && !isPlayCancelled(var2)) {
          String var4 = "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 14; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip";
          String var5 = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)";
@@ -3112,11 +3112,11 @@ public final class NativeMusicHub {
       }
    }
 
-   private static String resolveViaPiped(String var0, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
+   private static String resolveViaPiped(String var0, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1) {
       return "";
    }
 
-   private static String resolveViaPiped(String var0, dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
+   private static String resolveViaPiped(String var0, dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
       return "";
    }
 
@@ -3555,7 +3555,7 @@ public final class NativeMusicHub {
       return var0;
    }
 
-   private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
+   private static List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
       ArrayList var1 = new ArrayList();
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT).trim();
       LinkedHashSet var3 = new LinkedHashSet();
@@ -3585,7 +3585,7 @@ public final class NativeMusicHub {
       return var1;
    }
 
-   private static void addLocalFile(List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var0, Set<String> var1, String var2, Path var3) {
+   private static void addLocalFile(List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var0, Set<String> var1, String var2, Path var3) {
       if (var0.size() < 300) {
          String var5 = var3.getFileName().toString();
          String var6 = var5.toLowerCase(Locale.ROOT);
@@ -3606,7 +3606,7 @@ public final class NativeMusicHub {
             if (var2.isEmpty() || var9.toLowerCase(Locale.ROOT).contains(var2) || var8.toLowerCase(Locale.ROOT).contains(var2)) {
                String var11 = var3.getParent() != null ? var3.getParent().getFileName().toString() : "Local";
                var0.add(
-                  new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+                  new dev.nebulamusic.media.NativeAudioPlayer.NativeTrack(
                      "loc-" + Integer.toHexString(var4.hashCode()), "Musik HP", var9, var8, var11, 0L, "", var3, "", "", "", "", false
                   )
                );
@@ -3630,7 +3630,7 @@ public final class NativeMusicHub {
                && (var2 = var3.getAsJsonArray("data").get(0).getAsJsonObject()).has("album")
                && var2.get("album").isJsonObject()
                && !(var1 = str(var2.getAsJsonObject("album"), "cover_medium")).isEmpty()) {
-               return dev.nebulamusicmusic.media.NativeAudioPlayer.downloadBytes(var1, 524288);
+               return dev.nebulamusic.media.NativeAudioPlayer.downloadBytes(var1, 524288);
             }
          } catch (Throwable var5) {
          }
@@ -3836,8 +3836,8 @@ public final class NativeMusicHub {
       }
    }
 
-   private static dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch getCachedSearch(String var0) {
-      dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch var1 = SEARCH_CACHE.get(var0);
+   private static dev.nebulamusic.media.NativeMusicHub.CachedSearch getCachedSearch(String var0) {
+      dev.nebulamusic.media.NativeMusicHub.CachedSearch var1 = SEARCH_CACHE.get(var0);
       if (var1 == null) {
          return null;
       } else if (System.currentTimeMillis() - var1.createdAtMs > 300000L) {
@@ -3849,13 +3849,13 @@ public final class NativeMusicHub {
    }
 
    private static void putCachedSearch(
-      String var0, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1, dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var2
+      String var0, List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var1, dev.nebulamusic.media.NativeMusicHub.SearchSession var2
    ) {
       if (var1 != null && !var1.isEmpty() && var2 != null) {
          SEARCH_CACHE.put(
             var0,
-            new dev.nebulamusicmusic.media.NativeMusicHub.CachedSearch(
-               System.currentTimeMillis(), new ArrayList<>(var1), new dev.nebulamusicmusic.media.NativeMusicHub.SearchSession(var2, var2.generation)
+            new dev.nebulamusic.media.NativeMusicHub.CachedSearch(
+               System.currentTimeMillis(), new ArrayList<>(var1), new dev.nebulamusic.media.NativeMusicHub.SearchSession(var2, var2.generation)
             )
          );
       }
@@ -4131,10 +4131,10 @@ public final class NativeMusicHub {
 
    private static final class CachedSearch {
       final long createdAtMs;
-      final List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> tracks;
-      final dev.nebulamusicmusic.media.NativeMusicHub.SearchSession session;
+      final List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> tracks;
+      final dev.nebulamusic.media.NativeMusicHub.SearchSession session;
 
-      CachedSearch(long var1, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var3, dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var4) {
+      CachedSearch(long var1, List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var3, dev.nebulamusic.media.NativeMusicHub.SearchSession var4) {
          this.createdAtMs = var1;
          this.tracks = var3;
          this.session = var4;
@@ -4171,11 +4171,11 @@ public final class NativeMusicHub {
    }
 
    public static final class DeezerPage {
-      public final List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> tracks;
+      public final List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> tracks;
       public final String nextUrl;
       public final int rawCount;
 
-      public DeezerPage(List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1, String var2, int var3) {
+      public DeezerPage(List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var1, String var2, int var3) {
          this.tracks = var1;
          this.nextUrl = var2 == null ? "" : var2;
          this.rawCount = var3;
@@ -4187,8 +4187,8 @@ public final class NativeMusicHub {
       final String query;
       final Set<String> spotifySeenKeys = new HashSet<>();
       final Set<String> ytSeenVideoIds = new HashSet<>();
-      final Deque<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> spotifyOverflow = new ArrayDeque<>();
-      final Deque<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> ytOverflow = new ArrayDeque<>();
+      final Deque<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> spotifyOverflow = new ArrayDeque<>();
+      final Deque<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> ytOverflow = new ArrayDeque<>();
       int totalCollected = 0;
       volatile int deezerIndex = 0;
       volatile String deezerNextUrl = "";
@@ -4208,7 +4208,7 @@ public final class NativeMusicHub {
          this.query = var3 == null ? "" : var3;
       }
 
-      SearchSession(dev.nebulamusicmusic.media.NativeMusicHub.SearchSession var1, long var2) {
+      SearchSession(dev.nebulamusic.media.NativeMusicHub.SearchSession var1, long var2) {
          this.generation = var2;
          this.query = var1.query;
          synchronized (var1) {
@@ -4233,7 +4233,7 @@ public final class NativeMusicHub {
          this.hasMore = var1.hasMore;
       }
 
-      synchronized boolean addSpotifyUnique(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
+      synchronized boolean addSpotifyUnique(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1) {
          if (var1 != null && this.totalCollected < 100) {
             String var2 = (var1.title + "|" + var1.artist).toLowerCase(Locale.ROOT).trim();
             if (!this.spotifySeenKeys.add(var2)) {
@@ -4247,7 +4247,7 @@ public final class NativeMusicHub {
          }
       }
 
-      synchronized boolean addYtUnique(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
+      synchronized boolean addYtUnique(dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var1) {
          if (var1 != null && this.totalCollected < 100) {
             String var2 = !var1.ytVideoId.isEmpty() ? var1.ytVideoId : var1.id;
             if (!var2.isEmpty() && !this.ytSeenVideoIds.add(var2)) {
@@ -4271,10 +4271,10 @@ public final class NativeMusicHub {
    }
 
    public static final class YtBatchResult {
-      public final List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> tracks;
+      public final List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> tracks;
       public final String continuationToken;
 
-      public YtBatchResult(List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1, String var2) {
+      public YtBatchResult(List<dev.nebulamusic.media.NativeAudioPlayer.NativeTrack> var1, String var2) {
          this.tracks = var1;
          this.continuationToken = var2 == null ? "" : var2;
       }
