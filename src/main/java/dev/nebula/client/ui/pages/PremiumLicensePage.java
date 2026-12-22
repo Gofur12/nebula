@@ -16,10 +16,10 @@ public final class PremiumLicensePage {
         int px=x+4,pw=w-14,cy=top+3;boolean active=PremiumLicense.isActive();
         ui.card(px,cy,pw,56,10,true);
         ui.text("NEBULA PREMIUM",px+9,cy+8,Ui.TEXT);
-        ui.text(active?"License active":"Premium features locked",px+9,cy+25,active?0xFF8EF0B0:Ui.DIM);
+        ui.text(active?"License active":"Premium features locked",px+9,cy+25,active?Ui.OK:Ui.DIM);
         ui.chip(active?"ACTIVE":"LOCKED",px+pw-66,cy+8,active);cy+=64;
         cy=ui.section("License status",px,cy,pw);
-        cy=ui.paragraph(PremiumLicense.status(),px+2,cy,pw-4,active?0xFF8EF0B0:Ui.DIM);
+        cy=ui.paragraph(PremiumLicense.status(),px+2,cy,pw-4,active?Ui.OK:Ui.DIM);
         if(active&&PremiumLicense.expiresAt()>0L)cy=info(ui,px,cy,pw,"Expires",DATE.format(Instant.ofEpochMilli(PremiumLicense.expiresAt())));
         cy=info(ui,px,cy,pw,"Device binding",deviceSuffix())+5;
         cy=ui.section("Activate license key",px,cy,pw);
