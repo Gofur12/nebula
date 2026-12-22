@@ -62,6 +62,8 @@ public final class ThemeRenderer {
    private static boolean cachedKeySync = true;
    private static boolean cachedKeyFox = false;
    private static boolean cachedKeyClientLight = false;
+   private static int cachedKeyClientBgBottom = -1;
+   private static int cachedKeyClientAccent2 = -1;
    private static int cTintRgb = 988970;
    private static float cGlassAlpha = 0.55F;
    private static float cAccentAlpha = 0.78F;
@@ -296,17 +298,24 @@ public final class ThemeRenderer {
    private static void ensureReGlassCache() {
       boolean var0 = isFoxGlass();
       NebulaConfig var1 = ConfigManager.get();
-      String var2 = var0 ? "#09111E" : (var1 != null ? var1.reGlassTintHex : "#0F172A");
-      float var3 = var0 ? 0.38F : (var1 != null ? var1.reGlassAlpha : 0.55F);
-      String var4 = var0 ? "#FF6B1A" : (var1 != null ? var1.reGlassAccentHex : "#38BDF8");
-      float var5 = var0 ? 0.92F : (var1 != null ? var1.reGlassAccentAlpha : 0.78F);
-      boolean var6 = !var0 && (var1 == null || var1.reGlassSyncAccent);
       boolean clientLight = NebulaThemeBridge.isLightMode();
+      int clientBgTop = NebulaThemeBridge.bgTop(0);
+      int clientBgBottom = NebulaThemeBridge.bgBottom(0);
+      int clientAccent = NebulaThemeBridge.accent(0);
+      int clientAccent2 = NebulaThemeBridge.accent2(0);
+      boolean clientPalette = clientBgTop != 0 && clientAccent != 0;
+      String var2 = clientPalette ? formatHex(clientBgTop) : (var0 ? "#09111E" : (var1 != null ? var1.reGlassTintHex : "#0F172A"));
+      float var3 = clientPalette ? (clientLight ? 0.72F : 0.62F) : (var0 ? 0.38F : (var1 != null ? var1.reGlassAlpha : 0.55F));
+      String var4 = clientPalette ? formatHex(clientAccent) : (var0 ? "#FF6B1A" : (var1 != null ? var1.reGlassAccentHex : "#38BDF8"));
+      float var5 = clientPalette ? 0.86F : (var0 ? 0.92F : (var1 != null ? var1.reGlassAccentAlpha : 0.78F));
+      boolean var6 = clientPalette ? false : (!var0 && (var1 == null || var1.reGlassSyncAccent));
       int var7 = Float.floatToRawIntBits(var3);
       int var8 = Float.floatToRawIntBits(var5);
       if (!cacheInitialized
          || var0 != cachedKeyFox
          || clientLight != cachedKeyClientLight
+         || clientBgBottom != cachedKeyClientBgBottom
+         || clientAccent2 != cachedKeyClientAccent2
          || var6 != cachedKeySync
          || var7 != cachedRawGlassBits
          || var8 != cachedRawAccBits
@@ -325,6 +334,8 @@ public final class ThemeRenderer {
          if (!cacheInitialized
             || var0 != cachedKeyFox
             || clientLight != cachedKeyClientLight
+            || clientBgBottom != cachedKeyClientBgBottom
+            || clientAccent2 != cachedKeyClientAccent2
             || var9 != cachedKeyTint
             || var13 != cachedKeyAlpha
             || var11 != cachedKeyAccent
@@ -333,6 +344,8 @@ public final class ThemeRenderer {
             cacheInitialized = true;
             cachedKeyFox = var0;
             cachedKeyClientLight = clientLight;
+            cachedKeyClientBgBottom = clientBgBottom;
+            cachedKeyClientAccent2 = clientAccent2;
             cachedKeyTint = var9;
             cachedKeyAlpha = var13;
             cachedKeyAccent = var11;
@@ -355,7 +368,8 @@ public final class ThemeRenderer {
                cTextMuted = -3418655;
             } else {
                cAccentPrimary = var16;
-               cAccentSecondary = var18 > 0.72F ? Col.darken(var16, 0.18F) : Col.brighten(var16, 0.24F);
+               cAccentSecondary = clientPalette && clientAccent2 != 0 ? clientAccent2
+                  : (var18 > 0.72F ? Col.darken(var16, 0.18F) : Col.brighten(var16, 0.24F));
                cOnAccentText = var18 > 0.56F ? -16117989 : -1;
                cTextPrimary = cLightSurface ? -15788246 : -460036;
                cTextMuted = cLightSurface ? -12102295 : -3418655;
@@ -364,7 +378,8 @@ public final class ThemeRenderer {
             int var19 = cLightSurface ? Col.lerp(var15, -1, 0.1F) & 16777215 : cTintRgb & 16777215;
             int var20 = (cLightSurface ? Col.darken(var15, 0.08F) : Col.darken(var15, 0.26F)) & 16777215;
             cPanelTop = withAlphaFloat(var19, var10);
-            cPanelBot = withAlphaFloat(var20, clampf(var10 + 0.09F, 0.14F, 0.94F));
+            cPanelBot = withAlphaFloat(clientPalette && clientBgBottom != 0 ? clientBgBottom : var20,
+               clampf(var10 + 0.09F, 0.14F, 0.94F));
             int var21 = cLightSurface ? Col.lerp(var15, -1, 0.28F) : Col.lerp(var15, -1, 0.08F);
             int var22 = cLightSurface ? Col.darken(var21, 0.06F) : Col.darken(var15, 0.16F);
             int var23 = cLightSurface ? Col.lerp(var15, -1, 0.46F) : Col.lerp(var21, var16, 0.14F);
