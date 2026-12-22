@@ -806,21 +806,6 @@ final class Pages {
             }))
       );
       var0.add(new Ui.Info(() -> Ui.tr("nebula.info.hud_chat")));
-      var0.add(new Ui.Section("nebula.section.hotbar"));
-      Ui.Card var2 = new Ui.Card().add(new Ui.Toggle("nebula.opt.custom_hotbar", "nebula.opt.custom_hotbar.desc", () -> c().customHotbar, var1x -> {
-         c().customHotbar = var1x;
-         var1.rebuildSoon();
-      }));
-      if (c().customHotbar) {
-         var2.add(new Ui.Colors("nebula.opt.hotbar_color", "nebula.opt.hotbar_color.desc", () -> c().hotbarColor, var0x -> c().hotbarColor = var0x))
-            .add(
-               new Ui.Colors(
-                  "nebula.opt.hotbar_bar_color", "nebula.opt.hotbar_bar_color.desc", () -> c().hotbarBarColor, var0x -> c().hotbarBarColor = var0x
-               )
-            );
-      }
-
-      var0.add(var2);
    }
 
    private static void saved(List<Ui.Widget> var0, NebulaHubScreen var1) {
