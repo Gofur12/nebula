@@ -1,9 +1,9 @@
-package dev.nebulamusic.media;
+package dev.nebulamusicmusic.media;
 
 import dev.nebulamusic.config.NebulaConfig.Source;
 
 public interface MediaBackend {
-   dev.nebulamusic.media.Track poll(Source var1) throws Exception;
+   dev.nebulamusicmusic.media.Track poll(Source var1) throws Exception;
 
    byte[] cover();
 
