@@ -12,6 +12,7 @@ public final class NebulaThemeBridge {
    private static volatile int bgBottom;
    private static volatile int text;
    private static volatile int textDim;
+   private static volatile int onAccentText;
 
    private NebulaThemeBridge() {
    }
@@ -42,11 +43,26 @@ public final class NebulaThemeBridge {
                text = color(themeType.getField("TEXT").get(null));
                textDim = color(themeType.getField("TEXT_DIM").get(null));
             }
+            onAccentText = readableOnAccent(accent);
          } catch (Throwable ignored) {
-            accent = accent2 = bgTop = bgBottom = text = textDim = 0;
+            accent = accent2 = bgTop = bgBottom = text = textDim = onAccentText = 0;
          }
          refreshedAt = now;
       }
+   }
+
+   private static int readableOnAccent(int argb) {
+      int rgb = argb & 0xFFFFFF;
+      double r = linear((rgb >> 16) & 255);
+      double g = linear((rgb >> 8) & 255);
+      double b = linear(rgb & 255);
+      double luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      return luminance > 0.42 ? 0xFF211A32 : 0xFFFFFFFF;
+   }
+
+   private static double linear(int channel) {
+      double value = channel / 255.0;
+      return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
    }
 
    private static int color(Object value) {
@@ -59,4 +75,5 @@ public final class NebulaThemeBridge {
    public static int bgBottom(int fallback) { refresh(); return bgBottom != 0 ? bgBottom : fallback; }
    public static int text(int fallback) { refresh(); return text != 0 ? text : fallback; }
    public static int textDim(int fallback) { refresh(); return textDim != 0 ? textDim : fallback; }
+   public static int onAccentText(int fallback) { refresh(); return onAccentText != 0 ? onAccentText : fallback; }
 }
