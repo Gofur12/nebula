@@ -29,6 +29,7 @@ public final class Ui {
     public static int DIM = 0xFFA99BC7;
     public static int ERROR = 0xFFFF6B8B;
     public static int OK = 0xFF7CF2B0;
+    public static boolean LIGHT_MODE;
 
     public GuiGraphics g;
     public Font font;
@@ -78,6 +79,7 @@ public final class Ui {
         this.cfg = NebulaConfig.get();
         this.theme = ThemeManager.current();
         boolean lightMode = ThemeManager.LIGHT_ID.equals(this.theme.id());
+        LIGHT_MODE = lightMode;
         TEXT = lightMode ? 0xFF171426 : 0xFFF4EEFF;
         DIM = lightMode ? 0xFF625D73 : 0xFFA99BC7;
         ERROR = lightMode ? 0xFFB42345 : 0xFFFF6B8B;
@@ -443,6 +445,11 @@ public final class Ui {
 
     public int accentA(float a) {
         return Draw.argb(theme.accent(), a);
+    }
+
+    /** Keeps secondary copy readable on the bright Light surfaces while preserving dark-theme softness. */
+    public static int dim(float alpha) {
+        return Draw.argb(DIM & 0xFFFFFF, LIGHT_MODE ? Math.max(alpha, 0.92f) : alpha);
     }
 
     // ------------------------------------------------------------------ surfaces
