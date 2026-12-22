@@ -289,14 +289,14 @@ public final class ModulePage {
                 boolean on = ui.cfg.moduleStates.getOrDefault(module.id(), false);
                 int cardHeight = 38 + module.opts().size() * 31;
                 ui.card(combatX, combatY, combatW, cardHeight, 8, on);
-                ui.text(ui.fit(module.name(), combatW - 48), combatX + 8, combatY + 5, on ? Ui.TEXT : 0xFFD8D7E6);
+                ui.text(ui.fit(module.name(), combatW - 48), combatX + 8, combatY + 5, on ? Ui.TEXT : Ui.DIM);
                 boolean next = ui.toggle("pvp:toggle:" + module.id(), combatX + combatW - 27, combatY + 5, on);
                 if (next != on) {
                     if (next && PremiumLicense.requiresPremium(module.id()) && !PremiumLicense.isActive()) {
                         st.toast("Premium license required", true); st.page = Page.PREMIUM_LICENSE;
                     } else { ui.cfg.moduleStates.put(module.id(), next); save(ui.cfg); }
                 }
-                ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Draw.argb(0xAAB6D8, 0.72f));
+                ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Draw.argb(Ui.DIM & 0xFFFFFF, 0.72f));
                 int optionY = combatY + 36;
                 for (dev.nebula.client.runtime.PvpModules.Opt option : module.opts()) {
                     if (option.choices() != null && option.choices().length > 0) {
@@ -666,10 +666,10 @@ public final class ModulePage {
 
         String activeCount = "Enabled " + countEnabled(cfg, entries) + " / " + entries.size();
         ui.text(activeCount, px + 3, cy + 2, Ui.DIM);
-        ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(0x70D9FF, 0.86f));
+        ui.textRight("LIVE CLIENT", px + pw - 3, cy + 2, Draw.argb(ui.theme.accent(), 0.90f));
         cy += 17;
         cy = ui.paragraph("Client modules run through local client hooks in multiplayer without a Nebula server add-on or operator command. Visual and HUD features render locally. Actions that change server-owned state—damage, flight, fall damage, block placement, mining, inventory and movement—remain subject to the server rules and validation; a client toggle cannot grant server authority.",
-                px + 2, cy, pw - 4, Draw.argb(0xAAB6D8, 0.78f));
+                px + 2, cy, pw - 4, Draw.argb(Ui.DIM & 0xFFFFFF, 0.78f));
         cy += 4;
 
         List<Entry> visible = new ArrayList<>();
@@ -689,8 +689,8 @@ public final class ModulePage {
                     : cfg.moduleStates.getOrDefault(entry.id(), false);
             boolean fav = cfg.favoriteModules.contains(entry.id());
             ui.card(px, cy, pw, 31, 8, enabled);
-            ui.text(ui.fit(entry.name(), pw - 92), px + 8, cy + 5, enabled ? Ui.TEXT : 0xFFD8D7E6);
-            ui.text(ui.fit(entry.detail(), pw - 92), px + 8, cy + 17, Draw.argb(0xAAB6D8, 0.65f));
+            ui.text(ui.fit(entry.name(), pw - 92), px + 8, cy + 5, enabled ? Ui.TEXT : Ui.DIM);
+            ui.text(ui.fit(entry.detail(), pw - 92), px + 8, cy + 17, Draw.argb(Ui.DIM & 0xFFFFFF, 0.65f));
             int favX = px + pw - 62;
             if (ui.button("module:fav:" + entry.id(), favX, cy + 7, 28, 17, fav ? "★" : "☆", fav)) {
                 if (fav) cfg.favoriteModules.remove(entry.id());
@@ -720,7 +720,7 @@ public final class ModulePage {
         for (Entry entry : entries) {
             boolean enabled = cfg.moduleStates.getOrDefault(entry.id(), false);
             ui.card(x, cy, w, 27, 7, enabled);
-            ui.text(ui.fit(entry.name(), w - 44), x + 7, cy + 7, enabled ? Ui.TEXT : 0xFFD8D7E6);
+            ui.text(ui.fit(entry.name(), w - 44), x + 7, cy + 7, enabled ? Ui.TEXT : Ui.DIM);
             boolean next = ui.toggle("module:toggle:" + entry.id(), x + w - 27, cy + 7, enabled);
             if (next != enabled) {
                 setModuleEnabled(cfg, entry.id(), next);
