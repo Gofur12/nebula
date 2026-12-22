@@ -1,8 +1,8 @@
-package dev.nebulamusicmusic.media;
+package dev.nebulamusic.media;
 
-import dev.nebulamusicmusic.Nebula;
-import dev.nebulamusicmusic.config.ConfigManager;
-import dev.nebulamusicmusic.config.NebulaConfig.Source;
+import dev.nebulamusic.Nebula;
+import dev.nebulamusic.config.ConfigManager;
+import dev.nebulamusic.config.NebulaConfig.Source;
 import com.sun.jna.Memory;
 import com.sun.jna.NativeLibrary;
 import com.sun.jna.Platform;
@@ -51,11 +51,11 @@ public final class AppVolume {
    }
 
    private static boolean useNativePlayer() {
-      return !Platform.isWindows() && dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive();
+      return !Platform.isWindows() && dev.nebulamusic.media.NativeAudioPlayer.get().isActive();
    }
 
    private static boolean useSpotifyRemote() {
-      return !Platform.isWindows() && dev.nebulamusicmusic.media.SpotifyWeb.connected();
+      return !Platform.isWindows() && dev.nebulamusic.media.SpotifyWeb.connected();
    }
 
    public static boolean supported() {
@@ -63,17 +63,17 @@ public final class AppVolume {
    }
 
    private static boolean noSong() {
-      dev.nebulamusicmusic.media.Track var0 = dev.nebulamusicmusic.media.MediaManager.get().track();
+      dev.nebulamusic.media.Track var0 = dev.nebulamusic.media.MediaManager.get().track();
       return var0 == null || var0.isEmpty();
    }
 
    public static float get() {
       if (useNativePlayer()) {
-         return dev.nebulamusicmusic.media.NativeAudioPlayer.get().volume();
+         return dev.nebulamusic.media.NativeAudioPlayer.get().volume();
       }
 
       if (useSpotifyRemote()) {
-         return dev.nebulamusicmusic.media.SpotifyWeb.volumeFloat();
+         return dev.nebulamusic.media.SpotifyWeb.volumeFloat();
       }
 
       if (Platform.isWindows() && !failed && !noSong()) {
@@ -95,17 +95,17 @@ public final class AppVolume {
 
    public static boolean muted() {
       if (useNativePlayer()) {
-         return dev.nebulamusicmusic.media.NativeAudioPlayer.get().muted();
+         return dev.nebulamusic.media.NativeAudioPlayer.get().muted();
       } else {
-         return useSpotifyRemote() ? dev.nebulamusicmusic.media.SpotifyWeb.muted() : muted;
+         return useSpotifyRemote() ? dev.nebulamusic.media.SpotifyWeb.muted() : muted;
       }
    }
 
    public static void set(float var0) {
       if (useNativePlayer()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().setVolume(var0);
+         dev.nebulamusic.media.NativeAudioPlayer.get().setVolume(var0);
       } else if (useSpotifyRemote()) {
-         dev.nebulamusicmusic.media.SpotifyWeb.setVolumeFloat(var0);
+         dev.nebulamusic.media.SpotifyWeb.setVolumeFloat(var0);
       } else if (Platform.isWindows() && !failed && !noSong()) {
          var0 = Math.max(0.0F, Math.min(1.0F, var0));
          volume = var0;
@@ -122,9 +122,9 @@ public final class AppVolume {
 
    public static void toggleMute() {
       if (useNativePlayer()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().toggleMute();
+         dev.nebulamusic.media.NativeAudioPlayer.get().toggleMute();
       } else if (useSpotifyRemote()) {
-         dev.nebulamusicmusic.media.SpotifyWeb.toggleMute();
+         dev.nebulamusic.media.SpotifyWeb.toggleMute();
       } else if (Platform.isWindows() && !failed && !noSong()) {
          boolean var0 = !muted;
          muted = var0;
@@ -197,7 +197,7 @@ public final class AppVolume {
             int var8 = ole32.getFunction("CoCreateInstance")
                .invokeInt(
                   new Object[]{
-                     dev.nebulamusicmusic.media.AppVolume.WinGuids.CLSID_ENUMERATOR, null, 23, dev.nebulamusicmusic.media.AppVolume.WinGuids.IID_ENUMERATOR, var7
+                     dev.nebulamusic.media.AppVolume.WinGuids.CLSID_ENUMERATOR, null, 23, dev.nebulamusic.media.AppVolume.WinGuids.IID_ENUMERATOR, var7
                   }
                );
             if (var8 < 0) {
@@ -205,49 +205,49 @@ public final class AppVolume {
             }
 
             var2 = var7.getValue();
-            var3 = dev.nebulamusicmusic.media.Com.outPtr(var2, 4, 0, 1);
+            var3 = dev.nebulamusic.media.Com.outPtr(var2, 4, 0, 1);
             if (var3 == null) {
                return;
             }
 
-            var4 = dev.nebulamusicmusic.media.Com.outPtr(var3, 3, dev.nebulamusicmusic.media.AppVolume.WinGuids.IID_SESSION_MANAGER2, 23, null);
+            var4 = dev.nebulamusic.media.Com.outPtr(var3, 3, dev.nebulamusic.media.AppVolume.WinGuids.IID_SESSION_MANAGER2, 23, null);
             if (var4 == null) {
                return;
             }
 
-            var5 = dev.nebulamusicmusic.media.Com.outPtr(var4, 5);
+            var5 = dev.nebulamusic.media.Com.outPtr(var4, 5);
             if (var5 != null) {
-               int var9 = dev.nebulamusicmusic.media.Com.outInt(var5, 3);
+               int var9 = dev.nebulamusic.media.Com.outInt(var5, 3);
                float var10 = -1.0F;
                boolean var11 = false;
 
                for (int var12 = 0; var12 < var9; var12++) {
-                  Pointer var13 = dev.nebulamusicmusic.media.Com.outPtr(var5, 4, var12);
+                  Pointer var13 = dev.nebulamusic.media.Com.outPtr(var5, 4, var12);
                   if (var13 != null) {
                      var6.add(var13);
-                     Pointer var14 = dev.nebulamusicmusic.media.Com.queryInterface(var13, dev.nebulamusicmusic.media.AppVolume.WinGuids.IID_SESSION_CONTROL2);
+                     Pointer var14 = dev.nebulamusic.media.Com.queryInterface(var13, dev.nebulamusic.media.AppVolume.WinGuids.IID_SESSION_CONTROL2);
                      if (var14 != null) {
                         var6.add(var14);
-                        int var15 = dev.nebulamusicmusic.media.Com.outInt(var14, 14);
+                        int var15 = dev.nebulamusic.media.Com.outInt(var14, 14);
                         if (var15 > 0 && wanted(exeName(var15))) {
-                           Pointer var16 = dev.nebulamusicmusic.media.Com.queryInterface(var13, dev.nebulamusicmusic.media.AppVolume.WinGuids.IID_SIMPLE_VOLUME);
+                           Pointer var16 = dev.nebulamusic.media.Com.queryInterface(var13, dev.nebulamusic.media.AppVolume.WinGuids.IID_SIMPLE_VOLUME);
                            if (var16 != null) {
                               var6.add(var16);
                               if (var0 >= 0.0F) {
-                                 dev.nebulamusicmusic.media.Com.call(var16, 3, var0, null);
+                                 dev.nebulamusic.media.Com.call(var16, 3, var0, null);
                               }
 
                               if (var1 != null) {
-                                 dev.nebulamusicmusic.media.Com.call(var16, 5, var1 ? 1 : 0, null);
+                                 dev.nebulamusic.media.Com.call(var16, 5, var1 ? 1 : 0, null);
                               }
 
                               FloatByReference var17 = new FloatByReference();
-                              if (dev.nebulamusicmusic.media.Com.call(var16, 4, var17) >= 0) {
+                              if (dev.nebulamusic.media.Com.call(var16, 4, var17) >= 0) {
                                  var10 = Math.max(var10, var17.getValue());
                               }
 
                               IntByReference var18 = new IntByReference();
-                              if (dev.nebulamusicmusic.media.Com.call(var16, 6, var18) >= 0 && var18.getValue() != 0) {
+                              if (dev.nebulamusic.media.Com.call(var16, 6, var18) >= 0 && var18.getValue() != 0) {
                                  var11 = true;
                               }
                            }
@@ -270,22 +270,22 @@ public final class AppVolume {
             return;
          } finally {
             for (Pointer var21 : var6) {
-               dev.nebulamusicmusic.media.Com.release(var21);
+               dev.nebulamusic.media.Com.release(var21);
             }
 
-            dev.nebulamusicmusic.media.Com.release(var5);
-            dev.nebulamusicmusic.media.Com.release(var4);
-            dev.nebulamusicmusic.media.Com.release(var3);
-            dev.nebulamusicmusic.media.Com.release(var2);
+            dev.nebulamusic.media.Com.release(var5);
+            dev.nebulamusic.media.Com.release(var4);
+            dev.nebulamusic.media.Com.release(var3);
+            dev.nebulamusic.media.Com.release(var2);
          }
       }
    }
 
    private static final class WinGuids {
-      static final Memory CLSID_ENUMERATOR = dev.nebulamusicmusic.media.Com.guid("bcde0395-e52f-467c-8e3d-c4579291692e");
-      static final Memory IID_ENUMERATOR = dev.nebulamusicmusic.media.Com.guid("a95664d2-9614-4f35-a746-de8db63617e6");
-      static final Memory IID_SESSION_MANAGER2 = dev.nebulamusicmusic.media.Com.guid("77aa99a0-1bd6-484f-8bc7-2c654c9a9b6f");
-      static final Memory IID_SESSION_CONTROL2 = dev.nebulamusicmusic.media.Com.guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d");
-      static final Memory IID_SIMPLE_VOLUME = dev.nebulamusicmusic.media.Com.guid("87ce5498-68d6-44e5-9215-6da47ef883d8");
+      static final Memory CLSID_ENUMERATOR = dev.nebulamusic.media.Com.guid("bcde0395-e52f-467c-8e3d-c4579291692e");
+      static final Memory IID_ENUMERATOR = dev.nebulamusic.media.Com.guid("a95664d2-9614-4f35-a746-de8db63617e6");
+      static final Memory IID_SESSION_MANAGER2 = dev.nebulamusic.media.Com.guid("77aa99a0-1bd6-484f-8bc7-2c654c9a9b6f");
+      static final Memory IID_SESSION_CONTROL2 = dev.nebulamusic.media.Com.guid("bfb7ff88-7239-4fc9-8fa2-07c950be9c6d");
+      static final Memory IID_SIMPLE_VOLUME = dev.nebulamusic.media.Com.guid("87ce5498-68d6-44e5-9215-6da47ef883d8");
    }
 }
