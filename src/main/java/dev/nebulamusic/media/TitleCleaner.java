@@ -1,4 +1,4 @@
-package dev.nebulamusicmusic.media;
+package dev.nebulamusic.media;
 
 import java.text.Normalizer;
 import java.text.Normalizer.Form;
