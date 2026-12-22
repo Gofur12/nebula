@@ -1155,7 +1155,7 @@ public final class NativeMusicHub {
       }
 
       try {
-         var7 = (List)var5.join();
+         var7 = var5.join();
       } catch (Throwable var10) {
       }
 
@@ -1210,14 +1210,14 @@ public final class NativeMusicHub {
 
       if (var0.totalCollected < var3 && (var0.deezerHasMore || var0.itunesHasMore)) {
          int var13 = var3 - var0.totalCollected;
-         CompletableFuture var5 = var0.deezerHasMore
+         CompletableFuture<List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack>> var5 = var0.deezerHasMore
             ? CompletableFuture.supplyAsync(() -> collectDeezerRaw(var0, var13, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         CompletableFuture var6 = var0.itunesHasMore
+         CompletableFuture<List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack>> var6 = var0.itunesHasMore
             ? CompletableFuture.supplyAsync(() -> collectItunesRaw(var0, var13, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         List var7 = Collections.emptyList();
-         List var8 = Collections.emptyList();
+         List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var7 = Collections.emptyList();
+         List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var8 = Collections.emptyList();
 
          try {
             var7 = (List)var5.join();
@@ -1225,7 +1225,7 @@ public final class NativeMusicHub {
          }
 
          try {
-            var8 = (List)var6.join();
+            var8 = var6.join();
          } catch (Throwable var11) {
          }
 
@@ -1473,7 +1473,7 @@ public final class NativeMusicHub {
       }
 
       try {
-         var10 = (List)var8.join();
+         var10 = var8.join();
       } catch (Throwable var14) {
       }
 
@@ -1539,14 +1539,14 @@ public final class NativeMusicHub {
          boolean var5 = !var0.ytWebExhausted;
          int var6 = Math.max(10, var1 / 2);
          int var7 = var3 - var0.totalCollected;
-         CompletableFuture var8 = var16
+         CompletableFuture<List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack>> var8 = var16
             ? CompletableFuture.supplyAsync(() -> collectYoutubeMusicRaw(var0, var6, 1), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         CompletableFuture var9 = var5
+         CompletableFuture<List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack>> var9 = var5
             ? CompletableFuture.supplyAsync(() -> collectYoutubeWebRaw(var0, var7, 2), HUB_IO_POOL)
             : CompletableFuture.completedFuture(Collections.emptyList());
-         List var10 = Collections.emptyList();
-         List var11 = Collections.emptyList();
+         List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var10 = Collections.emptyList();
+         List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var11 = Collections.emptyList();
 
          try {
             var10 = (List)var8.join();
@@ -1554,7 +1554,7 @@ public final class NativeMusicHub {
          }
 
          try {
-            var11 = (List)var9.join();
+            var11 = var9.join();
          } catch (Throwable var14) {
          }
 
@@ -3558,7 +3558,7 @@ public final class NativeMusicHub {
    private static List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> scanLocalMusic(String var0) {
       ArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var1 = new ArrayList<>();
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT).trim();
-      LinkedHashSet<Path> var3 = new LinkedHashSet<>();
+      LinkedHashSet<String> var3 = new LinkedHashSet<>();
 
       for (Path var5 : localMusicDirs()) {
          if (var1.size() >= 300) {
