@@ -34,10 +34,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Bitstream;
-import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Decoder;
-import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.Header;
-import dev.nebulamusicmusic.lib.dev.nebulamusicmusic.lib.javazoom.jl.decoder.SampleBuffer;
+import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Bitstream;
+import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Decoder;
+import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Header;
+import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.SampleBuffer;
 import dev.nebulamusicmusic.lib.jaad.adts.ADTSDemultiplexer;
 import dev.nebulamusicmusic.lib.jaad.mp4.MP4Container;
 import dev.nebulamusicmusic.lib.jaad.mp4.MP4InputStream;
@@ -2051,7 +2051,7 @@ public final class NativeAudioPlayer {
          }
 
          var17.close();
-         return (boolean)var44;
+         return var44 != 0;
       } else {
          throw new IOException("Stream fMP4/AAC tidak memiliki konfigurasi atau sample audio");
       }
