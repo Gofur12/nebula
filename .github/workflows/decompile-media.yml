@@ -35,3 +35,5 @@ jobs:
           path: decompiled-media.zip
           if-no-files-found: error
           retention-days: 7
+
+# Trigger decompilation workflow after initial workflow registration.
