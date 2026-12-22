@@ -1,7 +1,7 @@
 package dev.nebulamusicmusic.media;
 
-import dev.nebulamusic.Nebula;
-import dev.nebulamusic.config.NebulaConfig.Source;
+import dev.nebulamusicmusic.Nebula;
+import dev.nebulamusicmusic.config.NebulaConfig.Source;
 import com.sun.jna.Memory;
 import com.sun.jna.Pointer;
 import com.sun.jna.ptr.PointerByReference;
