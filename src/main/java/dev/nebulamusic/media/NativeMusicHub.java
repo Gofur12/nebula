@@ -2385,14 +2385,7 @@ public final class NativeMusicHub {
                         String var8 = "";
                         if (!var7 && var0.durationMs <= 900000L && !isCancelled(var1, var3)) {
                            try {
-                              NativeMusicHub.StreamChoice var9 = resolveViaUnifiedNetease(var0.artist, var0.title, var0, false);
-                              if (var9 == null && !isHostTripped("https://music-api.gdstudio.xyz")) {
-                                 var9 = resolveViaGdstudioJoox(var0.artist, var0.title, var0, false);
-                              }
-
-                              if (var9 == null && !isHostTripped("https://music-api.gdstudio.xyz")) {
-                                 var9 = resolveViaGdstudioMore(var0.artist, var0.title, var0, false);
-                              }
+                              NativeMusicHub.StreamChoice var9 = resolveBestGdstudioFallback(var0.artist, var0.title, var0, false);
 
                               if (var9 != null && !var9.url.isEmpty() && !var0.rejectedStreamUrls.contains(var9.url)) {
                                  applyWinningStreamMetadata(var0, var9);
@@ -2479,13 +2472,7 @@ public final class NativeMusicHub {
                         }
 
                         if (!isCancelled(var1, var3) && var0.durationMs <= 900000L && !isHostTripped("https://music-api.gdstudio.xyz")) {
-                           NativeMusicHub.StreamChoice var22 = resolveViaGdstudioJoox(var11, var12, var0, true);
-                           if (var22 == null || var22.url.isEmpty() || var0.rejectedStreamUrls.contains(var22.url)) {
-                              var22 = resolveViaUnifiedNetease(var11, var12, var0, true);
-                           }
-                           if (var22 == null || var22.url.isEmpty() || var0.rejectedStreamUrls.contains(var22.url)) {
-                              var22 = resolveViaGdstudioMore(var11, var12, var0, true);
-                           }
+                           NativeMusicHub.StreamChoice var22 = resolveBestGdstudioFallback(var11, var12, var0, true);
 
                            if (var22 != null && !var22.url.isEmpty() && !var0.rejectedStreamUrls.contains(var22.url)) {
                               applyWinningStreamMetadata(var0, var22);
@@ -2697,13 +2684,7 @@ public final class NativeMusicHub {
 
          if (!isHostTripped("https://music-api.gdstudio.xyz")) {
             String[] var14 = resolveEffectiveFallbackMeta(var0);
-            NativeMusicHub.StreamChoice var15 = resolveViaGdstudioJoox(var14[0], var14[1], var0, true);
-            if (var15 == null || var15.url.isEmpty() || var0.rejectedStreamUrls.contains(var15.url)) {
-               var15 = resolveViaUnifiedNetease(var14[0], var14[1], var0, true);
-            }
-            if (var15 == null || var15.url.isEmpty() || var0.rejectedStreamUrls.contains(var15.url)) {
-               var15 = resolveViaGdstudioMore(var14[0], var14[1], var0, true);
-            }
+            NativeMusicHub.StreamChoice var15 = resolveBestGdstudioFallback(var14[0], var14[1], var0, true);
 
             if (var15 != null && !var15.url.isEmpty() && !var0.rejectedStreamUrls.contains(var15.url)) {
                applyWinningStreamMetadata(var0, var15);
@@ -3331,6 +3312,50 @@ public final class NativeMusicHub {
       }
 
       return null;
+   }
+
+   private static NativeMusicHub.StreamChoice resolveBestGdstudioFallback(
+      String artist, String title, NativeAudioPlayer.NativeTrack track, boolean allowLooseMatch
+   ) {
+      if (isHostTripped("https://music-api.gdstudio.xyz")) {
+         return null;
+      }
+
+      CompletableFuture<NativeMusicHub.StreamChoice> netease =
+         CompletableFuture.supplyAsync(() -> resolveViaUnifiedNetease(artist, title, track, allowLooseMatch), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> joox =
+         CompletableFuture.supplyAsync(() -> resolveViaGdstudioJoox(artist, title, track, allowLooseMatch), HUB_IO_POOL);
+      CompletableFuture<NativeMusicHub.StreamChoice> more =
+         CompletableFuture.supplyAsync(() -> resolveViaGdstudioMore(artist, title, track, allowLooseMatch), HUB_IO_POOL);
+
+      long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(8L);
+      NativeMusicHub.StreamChoice best = null;
+      CompletableFuture<?>[] futures = new CompletableFuture<?>[]{netease, joox, more};
+      for (CompletableFuture<?> future : futures) {
+         try {
+            NativeMusicHub.StreamChoice choice = null;
+            if (future.isDone()) {
+               choice = (NativeMusicHub.StreamChoice)future.get();
+            } else {
+               long remainingNanos = deadlineNanos - System.nanoTime();
+               if (remainingNanos > 0L) {
+                  choice = (NativeMusicHub.StreamChoice)future.get(remainingNanos, TimeUnit.NANOSECONDS);
+               }
+            }
+
+            if (choice != null
+               && choice.url != null
+               && !choice.url.isEmpty()
+               && (track == null || !track.rejectedStreamUrls.contains(choice.url))
+               && (best == null || choice.score > best.score)) {
+               best = choice;
+            }
+         } catch (Throwable ignored) {
+            // Keep valid results from other providers when one provider times out or fails.
+         }
+      }
+
+      return best;
    }
 
    private static NativeMusicHub.StreamChoice resolveViaGdstudioJoox(String var0, String var1, NativeAudioPlayer.NativeTrack var2, boolean var3) {
