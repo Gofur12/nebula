@@ -120,21 +120,23 @@ public final class HotbarStyle {
                float var16 = 18.0F;
                boolean var17 = var8 == UiTheme.RE_GLASS || var8 == UiTheme.FOX_GLASS;
                float var18 = style == 1 ? 7.0F : (style == 2 ? 9.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
-               Gfx.round(var0, var19, var20, var16, var16, var18, Col.alpha(var10, var17 ? 0.28F : 0.22F));
-               if (var17 && !Gfx.isUltraPerf()) {
-                  Gfx.roundOutlineSpecular(
-                     var0,
-                     var19,
-                     var20,
-                     var16,
-                     var16,
-                     var18,
-                     1.0F,
-                     ThemeRenderer.getReGlassCardRimTL(true),
-                     Col.alpha(var10, 0.95F),
-                     Col.alpha(ThemeRenderer.getAccentSecondary(), 0.65F),
-                     Col.alpha(var10, 0.45F)
-                  );
+               int selectedFill = style == 1 ? 0x583CBEF0 : (style == 2 ? 0x604F38D8 : Col.alpha(var10, var17 ? 0.28F : 0.22F));
+               Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
+                  style == 1 ? 0x6545D9FF : (style == 2 ? 0x704C42D9 : selectedFill),
+                  style == 1 ? 0x353C78E8 : (style == 2 ? 0x5040C8D8 : selectedFill));
+               if (style > 0 && !Gfx.isUltraPerf()) {
+                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.1F,
+                     style == 1 ? 0xD8E9FFFF : 0xD5B6A5FF,
+                     style == 1 ? 0xB65BCBFF : 0xB94ADCE8,
+                     style == 1 ? 0x8A4D9FE8 : 0x925B4BCF,
+                     style == 1 ? 0xB98CEBFF : 0xB63D9ECF);
+                  if (style == 2) {
+                     Gfx.glow(var0, var19 + 9.0F, var20 + 9.0F, 1.5F, 1.5F, 3.0F, 3.0F, 0x704C9DFF);
+                  }
+               } else if (var17 && !Gfx.isUltraPerf()) {
+                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.0F,
+                     ThemeRenderer.getReGlassCardRimTL(true), Col.alpha(var10, 0.95F),
+                     Col.alpha(ThemeRenderer.getAccentSecondary(), 0.65F), Col.alpha(var10, 0.45F));
                } else {
                   Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
                }
