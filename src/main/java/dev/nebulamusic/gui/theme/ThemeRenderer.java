@@ -61,6 +61,7 @@ public final class ThemeRenderer {
    private static int cachedKeyAccentAlpha = -1;
    private static boolean cachedKeySync = true;
    private static boolean cachedKeyFox = false;
+   private static boolean cachedKeyClientLight = false;
    private static int cTintRgb = 988970;
    private static float cGlassAlpha = 0.55F;
    private static float cAccentAlpha = 0.78F;
@@ -282,10 +283,12 @@ public final class ThemeRenderer {
       String var4 = var0 ? "#FF6B1A" : (var1 != null ? var1.reGlassAccentHex : "#38BDF8");
       float var5 = var0 ? 0.92F : (var1 != null ? var1.reGlassAccentAlpha : 0.78F);
       boolean var6 = !var0 && (var1 == null || var1.reGlassSyncAccent);
+      boolean clientLight = NebulaThemeBridge.isLightMode();
       int var7 = Float.floatToRawIntBits(var3);
       int var8 = Float.floatToRawIntBits(var5);
       if (!cacheInitialized
          || var0 != cachedKeyFox
+         || clientLight != cachedKeyClientLight
          || var6 != cachedKeySync
          || var7 != cachedRawGlassBits
          || var8 != cachedRawAccBits
@@ -310,6 +313,7 @@ public final class ThemeRenderer {
             || var6 != cachedKeySync) {
             cacheInitialized = true;
             cachedKeyFox = var0;
+            cachedKeyClientLight = clientLight;
             cachedKeyTint = var9;
             cachedKeyAlpha = var13;
             cachedKeyAccent = var11;
@@ -323,7 +327,7 @@ public final class ThemeRenderer {
             int var16 = 0xFF000000 | cAccentRgb;
             float var17 = relativeLuminance(cTintRgb);
             float var18 = relativeLuminance(cAccentRgb);
-            cLightSurface = !var0 && var17 > 0.42F && var10 >= 0.35F;
+            cLightSurface = !var0 && (clientLight || var17 > 0.42F && var10 >= 0.35F);
             if (var0) {
                cAccentPrimary = -38118;
                cAccentSecondary = -460036;
