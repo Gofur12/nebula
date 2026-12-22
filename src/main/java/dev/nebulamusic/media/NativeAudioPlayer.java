@@ -34,31 +34,32 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Bitstream;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Decoder;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.Header;
-import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.SampleBuffer;
-import dev.nebulamusicmusic.lib.jaad.adts.ADTSDemultiplexer;
-import dev.nebulamusicmusic.lib.jaad.mp4.MP4Container;
-import dev.nebulamusicmusic.lib.jaad.mp4.MP4InputStream;
-import dev.nebulamusicmusic.lib.jaad.mp4.api.AudioTrack;
-import dev.nebulamusicmusic.lib.jaad.mp4.api.Frame;
-import dev.nebulamusicmusic.lib.jaad.mp4.api.Movie;
-import dev.nebulamusicmusic.lib.jaad.mp4.api.Type;
+import javazoom.jl.decoder.Bitstream;
+import javazoom.jl.decoder.Decoder;
+import javazoom.jl.decoder.Header;
+import javazoom.jl.decoder.SampleBuffer;
+import net.sourceforge.jaad.adts.ADTSDemultiplexer;
+import net.sourceforge.jaad.mp4.MP4Container;
+import net.sourceforge.jaad.mp4.MP4InputStream;
+import net.sourceforge.jaad.mp4.api.AudioTrack;
+import net.sourceforge.jaad.mp4.api.Frame;
+import net.sourceforge.jaad.mp4.api.Movie;
+import net.sourceforge.jaad.mp4.api.Type;
+import net.sourceforge.jaad.mp4.api.AudioTrack.AudioCodec;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryUtil;
 
 public final class NativeAudioPlayer {
-   private static final NativeAudioPlayer INSTANCE = new NativeAudioPlayer();
+   private static final dev.nebulamusicmusic.media.NativeAudioPlayer INSTANCE = new dev.nebulamusicmusic.media.NativeAudioPlayer();
    private static final int AL_BUFFER_COUNT = 8;
    private static final int AL_SEC_OFFSET = 4132;
    private final Object lock = new Object();
-   private final CopyOnWriteArrayList<NativeAudioPlayer.NativeTrack> queue = new CopyOnWriteArrayList<>();
+   private final CopyOnWriteArrayList<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> queue = new CopyOnWriteArrayList<>();
    private final Random rng = new Random();
    private volatile int queueIndex = -1;
-   private volatile NativeAudioPlayer.NativeTrack activeTrack = null;
+   private volatile dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack activeTrack = null;
    private volatile boolean active = false;
    private volatile boolean playing = false;
    private volatile boolean buffering = false;
@@ -117,7 +118,7 @@ public final class NativeAudioPlayer {
    private NativeAudioPlayer() {
    }
 
-   public static NativeAudioPlayer get() {
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer get() {
       return INSTANCE;
    }
 
@@ -149,7 +150,7 @@ public final class NativeAudioPlayer {
       return this.actualDurationMs;
    }
 
-   private void reportActualDurationMs(NativeAudioPlayer.NativeTrack var1, long var2, long var4) {
+   private void reportActualDurationMs(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2, long var4) {
       if (var2 > 0L && this.trackGenerationId.get() == var4 && this.active) {
          this.estimatedTotalMs = var2;
          this.actualDurationMs = var2;
@@ -161,18 +162,18 @@ public final class NativeAudioPlayer {
             this.actualDurationGen = var4;
 
             try {
-               MediaManager.get().onActualDurationKnown(var1, var2, var4);
+               dev.nebulamusicmusic.media.MediaManager.get().onActualDurationKnown(var1, var2, var4);
             } catch (Throwable var7) {
             }
          }
       }
    }
 
-   private void verifyStreamDurationNotTruncated(NativeAudioPlayer.NativeTrack var1, long var2) throws NativeAudioPlayer.TruncatedStreamException {
+   private void verifyStreamDurationNotTruncated(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2) throws dev.nebulamusicmusic.media.NativeAudioPlayer.TruncatedStreamException {
       if (var1 != null && !var1.preview && this.enforceFullDuration && var2 > 0L) {
          long var4 = var1.initialCatalogDurationMs > 0L ? var1.initialCatalogDurationMs : var1.durationMs;
          if (var4 >= 60000L && var2 < (long)(var4 * 0.72) && var4 - var2 > 20000L) {
-            throw new NativeAudioPlayer.TruncatedStreamException(var2, var4);
+            throw new dev.nebulamusicmusic.media.NativeAudioPlayer.TruncatedStreamException(var2, var4);
          }
       }
    }
@@ -189,15 +190,11 @@ public final class NativeAudioPlayer {
       return this.trackGenerationId.get();
    }
 
-   public boolean isGenerationActive(long var1) {
-      return var1 <= 0L || this.active && this.trackGenerationId.get() == var1;
-   }
-
-   public NativeAudioPlayer.NativeTrack activeTrack() {
+   public dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack activeTrack() {
       return this.activeTrack;
    }
 
-   public List<NativeAudioPlayer.NativeTrack> queue() {
+   public List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> queue() {
       return Collections.unmodifiableList(new ArrayList<>(this.queue));
    }
 
@@ -326,13 +323,13 @@ public final class NativeAudioPlayer {
       }
    }
 
-   public Track toModTrack() {
-      NativeAudioPlayer.NativeTrack var1 = this.activeTrack;
+   public dev.nebulamusicmusic.media.Track toModTrack() {
+      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1 = this.activeTrack;
       if (this.active && var1 != null) {
          long var2 = this.actualDurationMs > 0L ? this.actualDurationMs : (var1.durationMs > 0L ? var1.durationMs : this.estimatedTotalMs);
          long var4 = this.currentPositionMs();
          boolean var6 = this.playing && !this.buffering && this.audioStarted;
-         return new Track(var1.title, var1.artist, var1.album, var2, var4, var6, var1.platform, var4, -1L, System.nanoTime(), var1.genre);
+         return new dev.nebulamusicmusic.media.Track(var1.title, var1.artist, var1.album, var2, var4, var6, var1.platform, var4, -1L, System.nanoTime(), var1.genre);
       } else {
          return null;
       }
@@ -376,7 +373,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   public void enqueue(NativeAudioPlayer.NativeTrack var1) {
+   public void enqueue(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
       if (var1 != null) {
          this.queue.add(var1);
          this.statusMessage = "+ Antrean: " + var1.title;
@@ -386,7 +383,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   public void playTrack(NativeAudioPlayer.NativeTrack var1, List<NativeAudioPlayer.NativeTrack> var2) {
+   public void playTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var2) {
       if (var1 != null) {
          synchronized (this.lock) {
             this.activePlaylistId = "";
@@ -432,9 +429,9 @@ public final class NativeAudioPlayer {
       }
    }
 
-   public void playPlaylist(String var1, List<NativeAudioPlayer.NativeTrack> var2, int var3) {
+   public void playPlaylist(String var1, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var2, int var3) {
       if (var2 != null && !var2.isEmpty()) {
-         NativeAudioPlayer.NativeTrack var4;
+         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var4;
          synchronized (this.lock) {
             this.queue.clear();
             this.queue.addAll(var2);
@@ -451,7 +448,7 @@ public final class NativeAudioPlayer {
    }
 
    public void playQueueIndex(int var1) {
-      NativeAudioPlayer.NativeTrack var2 = null;
+      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2 = null;
       synchronized (this.lock) {
          if (var1 >= 0 && var1 < this.queue.size()) {
             this.queueIndex = var1;
@@ -466,7 +463,7 @@ public final class NativeAudioPlayer {
 
    public void removeQueueIndex(int var1) {
       boolean var2 = false;
-      NativeAudioPlayer.NativeTrack var3 = null;
+      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var3 = null;
       synchronized (this.lock) {
          if (var1 < 0 || var1 >= this.queue.size()) {
             return;
@@ -543,7 +540,7 @@ public final class NativeAudioPlayer {
    public void next() {
       if (this.tryAcquireManualSkipPermit()) {
          {
-            NativeAudioPlayer.NativeTrack var1;
+            dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1;
             synchronized (this.lock) {
                if (this.queue.isEmpty()) {
                   return;
@@ -572,7 +569,7 @@ public final class NativeAudioPlayer {
          if (this.isActive() && this.currentPositionMs() > 3500L) {
             this.seek(0L);
          } else {
-            NativeAudioPlayer.NativeTrack var1;
+            dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1;
             synchronized (this.lock) {
                if (this.queue.isEmpty()) {
                   return;
@@ -632,7 +629,9 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private void updateQueueForTrackLocked(NativeAudioPlayer.NativeTrack var1, List<NativeAudioPlayer.NativeTrack> var2) {
+   private void updateQueueForTrackLocked(
+      dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var2
+   ) {
       this.activePlaylistId = "";
       if (var2 != null && !var2.isEmpty()) {
          this.queue.clear();
@@ -672,7 +671,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   public long beginLoadingTrack(NativeAudioPlayer.NativeTrack var1, List<NativeAudioPlayer.NativeTrack> var2) {
+   public long beginLoadingTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, List<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> var2) {
       if (var1 == null) {
          return -1L;
       }
@@ -709,7 +708,7 @@ public final class NativeAudioPlayer {
       return var3;
    }
 
-   public void startResolvedTrackPlayback(NativeAudioPlayer.NativeTrack var1, long var2) {
+   public void startResolvedTrackPlayback(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
       if (var1 != null) {
          synchronized (this.lock) {
             if (this.trackGenerationId.get() == var2 && this.active) {
@@ -781,7 +780,7 @@ public final class NativeAudioPlayer {
       this.cleanupTempFile();
    }
 
-   private void startTrackInternal(NativeAudioPlayer.NativeTrack var1) {
+   private void startTrackInternal(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
       synchronized (this.lock) {
          long var4 = this.trackGenerationId.incrementAndGet();
          this.tryStopOpenAlQuietly();
@@ -811,7 +810,7 @@ public final class NativeAudioPlayer {
       this.loadCoverAsync(var1);
    }
 
-   private void loadCoverAsync(NativeAudioPlayer.NativeTrack var1) {
+   private void loadCoverAsync(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
       String var2 = var1.key() + "|" + var1.coverUrl + "|" + (var1.localPath != null ? var1.localPath.toString() : "");
       if (!var2.equals(this.activeCoverKey) || this.activeCover == null) {
          this.activeCoverKey = var2;
@@ -832,7 +831,7 @@ public final class NativeAudioPlayer {
                }
 
                if (var3 == null || var3.length < 64) {
-                  var3 = NativeMusicHub.fetchCoverForQuery(var1.artist + " " + var1.title);
+                  var3 = dev.nebulamusicmusic.media.NativeMusicHub.fetchCoverForQuery(var1.artist + " " + var1.title);
                }
 
                if (var3 != null && var3.length >= 64 && var2.equals(this.activeCoverKey) && this.active) {
@@ -862,7 +861,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private void runPlayback(NativeAudioPlayer.NativeTrack var1, long var2) {
+   private void runPlayback(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, long var2) {
       boolean var4 = false;
       Path var5 = null;
       Path var6 = null;
@@ -874,14 +873,9 @@ public final class NativeAudioPlayer {
             var7 = detectFormat(var6);
             this.resolvingAudio = false;
          } else {
-            if (var1.streamUrl != null && !var1.streamUrl.isBlank() && NativeMusicHub.isStreamUrlExpired(var1.streamUrl)) {
-               Nebula.LOG.info("[Nebula-Music] URL stream '{}' sudah mendekati/melewati expire, hapus cache & cari ID/URL terbaru...", var1.title);
-               NativeMusicHub.invalidateFailedStream(var1, var1.streamUrl, var1.activeStreamVideoId);
-            }
-
             if (!var1.streamResolvedByHub && (var1.preview || var1.streamUrl == null || var1.streamUrl.isBlank())) {
                this.statusMessage = "Memuat audio...";
-               NativeMusicHub.resolveFullAudioForPlayer(var1, var2);
+               dev.nebulamusicmusic.media.NativeMusicHub.resolveFullAudio(var1, var2);
             }
 
             if (this.trackGenerationId.get() != var2 || !this.active) {
@@ -894,37 +888,21 @@ public final class NativeAudioPlayer {
                this.resolvingAudio = false;
             } else {
                String var8 = var1.streamUrl;
-               if (var8 != null && !var8.isBlank() && NativeMusicHub.isStreamUrlExpired(var8)) {
-                  NativeMusicHub.invalidateFailedStream(var1, var8, var1.activeStreamVideoId);
-                  var8 = NativeMusicHub.recoverStreamForPlayback(var1, var2, "youtube".equals(var1.activeStreamProvider), true, 0);
-                  if (var8 != null && !var8.isBlank()) {
-                     var1.streamUrl = var8;
-                  }
-               }
-
-               if ((var8 == null || var8.isBlank())
-                  && !var1.ytVideoId.isEmpty()
-                  && !var1.failedIds.contains(var1.ytVideoId)
-                  && this.trackGenerationId.get() == var2
-                  && this.active) {
+               if ((var8 == null || var8.isBlank()) && !var1.ytVideoId.isEmpty() && this.trackGenerationId.get() == var2 && this.active) {
                   this.statusMessage = "Memuat audio...";
-                  String var44 = NativeMusicHub.resolveYoutubeAudioUrl(var1.ytVideoId, var1.artist, var1.title, var1);
-                  if (var44 != null && !var44.isBlank()) {
-                     var8 = var44;
-                     var1.streamUrl = var44;
+                  String var38 = dev.nebulamusicmusic.media.NativeMusicHub.resolveYoutubeAudioUrl(var1.ytVideoId, var1.artist, var1.title, var1);
+                  if (var38 != null && !var38.isBlank()) {
+                     var8 = var38;
+                     var1.streamUrl = var38;
                   }
                }
 
                if ((var8 == null || var8.isBlank()) && this.trackGenerationId.get() == var2 && this.active) {
                   this.statusMessage = "Memuat audio...";
-                  String var45 = NativeMusicHub.recoverStreamForPlayback(var1, var2, false, false, 0);
-                  if (var45 == null || var45.isBlank()) {
-                     var45 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
-                  }
-
-                  if (var45 != null && !var45.isBlank()) {
-                     var8 = var45;
-                     var1.streamUrl = var45;
+                  String var39 = dev.nebulamusicmusic.media.NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  if (var39 != null && !var39.isBlank()) {
+                     var8 = var39;
+                     var1.streamUrl = var39;
                   }
                }
 
@@ -934,23 +912,23 @@ public final class NativeAudioPlayer {
                }
 
                if (var8 == null || var8.isBlank()) {
-                  String var47 = NativeMusicHub.lastFailureSummary();
-                  if (var47 == null || var47.isBlank()) {
-                     var47 = "Stream tidak tersedia";
+                  String var41 = dev.nebulamusicmusic.media.NativeMusicHub.lastFailureSummary();
+                  if (var41 == null || var41.isBlank()) {
+                     var41 = "Stream tidak tersedia";
                   }
 
-                  String var50 = var47.startsWith("Gagal") ? var47 : "Gagal stream (" + var47 + ")";
+                  String var44 = var41.startsWith("Gagal") ? var41 : "Gagal stream (" + var41 + ")";
                   this.active = false;
                   this.activeTrack = null;
                   this.playing = false;
                   this.buffering = false;
                   this.audioStarted = false;
-                  this.statusMessage = var50;
-                  NativeMusicHub.reportPlaybackError(var50);
+                  this.statusMessage = var44;
+                  dev.nebulamusicmusic.media.NativeMusicHub.reportPlaybackError(var44);
                   Nebula.LOG
                      .warn(
                         "[Nebula-Music] Stream tidak tersedia untuk '{}' (id={}, ytVideoId={}): {}",
-                        new Object[]{var1.title, var1.id, var1.ytVideoId, var50}
+                        new Object[]{var1.title, var1.id, var1.ytVideoId, var44}
                      );
                   return;
                }
@@ -961,106 +939,40 @@ public final class NativeAudioPlayer {
 
                this.enforceFullDuration = !var1.preview;
                this.statusMessage = "Memuat audio...";
-               int var46 = 0;
-               byte var49 = 5;
-               Throwable var11 = null;
-               int var12 = 0;
+               Nebula.LOG.info("[Nebula-Music] Mengunduh stream '{}' -> {}", var1.title, var8);
 
-               while (true) {
-                  label1100: {
-                     if (var12 < var49) {
-                        if (this.trackGenerationId.get() != var2 || !this.active) {
-                           return;
-                        }
-
-                        if (var8 != null && !var8.isBlank()) {
-                           if (NativeMusicHub.isStreamUrlExpired(var8)) {
-                              Nebula.LOG.warn("[Nebula-Music] URL '{}' kadaluarsa sebelum unduh, mencari ID & URL terbaru...", var1.title);
-                              boolean var13 = "youtube".equals(var1.activeStreamProvider) || var8.contains("googlevideo.com") || var8.contains("youtube.com");
-                              NativeMusicHub.invalidateFailedStream(var1, var8, var1.activeStreamVideoId);
-                              String var14 = NativeMusicHub.recoverStreamForPlayback(var1, var2, var13, true, var46);
-                              if (var14 == null || var14.isBlank()) {
-                                 throw new NativeAudioPlayer.ExpiredStreamException(var8);
-                              }
-
-                              var8 = var14;
-                              var1.streamUrl = var14;
-                              if (var12 + 1 < var49) {
-                                 break label1100;
-                              }
-
-                              var11 = new NativeAudioPlayer.ExpiredStreamException(var8);
-                           } else {
-                              Nebula.LOG
-                                 .info(
-                                    "[Nebula-Music] Mengunduh stream '{}' [provider={}] -> {}", new Object[]{var1.title, var1.activeStreamProvider, var8}
-                                 );
-
-                              try {
-                                 NativeAudioPlayer.StreamFile var54 = this.downloadToTempFile(var8, 268435456L, var2, var1.streamUserAgent);
-                                 var5 = var54.path();
-                                 this.activeTempFile = var5;
-                                 var6 = var5;
-                                 var7 = var54.format();
-                                 var11 = null;
-                              } catch (Throwable var40) {
-                                 if (this.isCancelledException(var40, var2)) {
-                                    Nebula.LOG.info("[Nebula-Music] Unduhan stream '{}' dibatalkan karena perpindahan lagu", var1.title);
-                                    return;
-                                 }
-
-                                 var11 = var40;
-                                 int var56 = var40 instanceof NativeAudioPlayer.StreamHttpException var15 ? var15.statusCode : -1;
-                                 boolean var57 = var40 instanceof NativeAudioPlayer.ExpiredStreamException;
-                                 boolean var16 = var57 || var56 == 403 || var56 == 404 || var56 == 410;
-                                 boolean var17 = var56 == 429 || var56 == 503;
-                                 boolean var18 = "youtube".equals(var1.activeStreamProvider)
-                                    || var8.contains("googlevideo.com")
-                                    || var8.contains("youtube.com");
-                                 Nebula.LOG
-                                    .warn(
-                                       "[Nebula-Music] Stream download gagal untuk '{}' (http={}, wasYt={}, url={}): {}",
-                                       new Object[]{var1.title, var56, var18, var8, var40.toString()}
-                                    );
-                                 if (!var16 && !var17) {
-                                    var1.rejectedStreamUrls.add(var8);
-                                    var1.streamUrl = "";
-                                    var1.streamUserAgent = "";
-                                 } else {
-                                    NativeMusicHub.invalidateFailedStream(var1, var8, var1.activeStreamVideoId);
-                                    if (var18 && !var57 && !var17) {
-                                       var46++;
-                                    }
-                                 }
-
-                                 if (var12 + 1 >= var49 || this.trackGenerationId.get() != var2 || !this.active) {
-                                    throw var40;
-                                 }
-
-                                 this.statusMessage = "Memuat audio...";
-                                 String var19 = NativeMusicHub.recoverStreamForPlayback(var1, var2, var18, var16 || var17, var46);
-                                 if (var19 == null || var19.isBlank() || var1.rejectedStreamUrls.contains(var19)) {
-                                    throw var40;
-                                 }
-
-                                 var1.streamUrl = var19;
-                                 var8 = var19;
-                                 if (var1.durationMs > 0L) {
-                                    this.estimatedTotalMs = var1.durationMs;
-                                 }
-                                 break label1100;
-                              }
-                           }
-                        }
-                     }
-
-                     if (var6 == null && var11 != null) {
-                        throw var11;
-                     }
-                     break;
+               try {
+                  dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile var40 = this.downloadToTempFile(var8, 268435456L, var2, var1.streamUserAgent);
+                  var5 = var40.path();
+                  this.activeTempFile = var5;
+                  var6 = var5;
+                  var7 = var40.format();
+               } catch (Throwable var32) {
+                  if (this.isCancelledException(var32, var2)) {
+                     Nebula.LOG.info("[Nebula-Music] Unduhan stream '{}' dibatalkan karena perpindahan lagu", var1.title);
+                     return;
                   }
 
-                  var12++;
+                  Nebula.LOG
+                     .warn("[Nebula-Music] Stream download failed for '{}' (url={}): {}", new Object[]{var1.title, var8, var32.toString(), var32});
+                  if (!var8.isBlank()) {
+                     var1.rejectedStreamUrls.add(var8);
+                  }
+
+                  var1.streamUrl = "";
+                  var1.streamUserAgent = "";
+                  String var43 = dev.nebulamusicmusic.media.NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  if (var43 == null || var43.isBlank() || var1.rejectedStreamUrls.contains(var43) || this.trackGenerationId.get() != var2 || !this.active) {
+                     throw var32;
+                  }
+
+                  Nebula.LOG.info("[Nebula-Music] Fallback stream '{}' -> {}", var1.title, var43);
+                  var1.streamUrl = var43;
+                  dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile var11 = this.downloadToTempFile(var43, 268435456L, var2, var1.streamUserAgent);
+                  var5 = var11.path();
+                  this.activeTempFile = var5;
+                  var6 = var5;
+                  var7 = var11.format();
                }
             }
          }
@@ -1076,7 +988,7 @@ public final class NativeAudioPlayer {
             this.buffering = false;
             this.audioStarted = false;
             this.statusMessage = "Gagal stream (OpenAL tidak siap)";
-            NativeMusicHub.reportPlaybackError("Gagal stream (OpenAL tidak siap)");
+            dev.nebulamusicmusic.media.NativeMusicHub.reportPlaybackError("Gagal stream (OpenAL tidak siap)");
             return;
          }
 
@@ -1084,76 +996,72 @@ public final class NativeAudioPlayer {
 
          try {
             var4 = this.decodeAndPlay(var1, var6, var7, var2);
-         } catch (Throwable var41) {
-            label1199: {
-               if (this.isCancelledException(var41, var2)) {
+         } catch (Throwable var33) {
+            label703: {
+               if (this.isCancelledException(var33, var2)) {
                   Nebula.LOG.debug("[Nebula-Music] Decode '{}' dihentikan karena skip/stop", new Object[]{var1.title});
                   return;
                }
 
                if (var1.localPath == null && this.trackGenerationId.get() == var2 && this.active) {
                   Nebula.LOG
-                     .warn("[Nebula-Music] Decode/durasi bermasalah untuk '{}' (url={}): {}", new Object[]{var1.title, var1.streamUrl, var41.toString()});
-                  String var48 = var1.streamUrl == null ? "" : var1.streamUrl;
-                  boolean var51 = "youtube".equals(var1.activeStreamProvider) || var48.contains("googlevideo.com") || var48.contains("youtube.com");
-                  if (!var48.isBlank()) {
-                     NativeMusicHub.invalidateFailedStream(var1, var48, var1.activeStreamVideoId);
+                     .warn("[Nebula-Music] Decode/durasi bermasalah untuk '{}' (url={}): {}", new Object[]{var1.title, var1.streamUrl, var33.toString()});
+                  String var42 = var1.streamUrl == null ? "" : var1.streamUrl;
+                  if (!var42.isBlank()) {
+                     var1.rejectedStreamUrls.add(var42);
                   }
 
-                  String var52 = NativeMusicHub.recoverStreamForPlayback(var1, var2, var51, false, 2);
-                  if (var52 == null || var52.isBlank()) {
-                     var52 = NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
-                  }
-
-                  if (var52 != null && !var52.isBlank() && !var1.rejectedStreamUrls.contains(var52) && this.trackGenerationId.get() == var2 && this.active) {
+                  var1.streamUrl = "";
+                  var1.streamUserAgent = "";
+                  String var45 = dev.nebulamusicmusic.media.NativeMusicHub.resolveFallbackAudioUrl(var1.artist, var1.title, var1);
+                  if (var45 != null && !var45.isBlank() && !var1.rejectedStreamUrls.contains(var45) && this.trackGenerationId.get() == var2 && this.active) {
                      if (var5 != null) {
                         try {
                            Files.deleteIfExists(var5);
-                        } catch (Throwable var39) {
+                        } catch (Throwable var31) {
                         }
 
                         var5 = null;
                      }
 
-                     var1.streamUrl = var52;
-                     NativeAudioPlayer.StreamFile var55 = this.downloadToTempFile(var52, 268435456L, var2, var1.streamUserAgent);
-                     var5 = var55.path();
-                     var7 = var55.format();
+                     var1.streamUrl = var45;
+                     dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile var12 = this.downloadToTempFile(var45, 268435456L, var2, var1.streamUserAgent);
+                     var5 = var12.path();
                      this.activeTempFile = var5;
                      this.enforceFullDuration = false;
                      this.statusMessage = "Memuat audio...";
-                     var4 = this.decodeAndPlay(var1, var5, var7, var2);
-                     break label1199;
+                     var4 = this.decodeAndPlay(var1, var5, var12.format(), var2);
+                     break label703;
                   }
 
-                  if (var41 instanceof NativeAudioPlayer.TruncatedStreamException var53
-                     && var53.actualMs >= Math.max(55000L, (long)(var53.catalogMs * 0.5))
+                  if (var33 instanceof dev.nebulamusicmusic.media.NativeAudioPlayer.TruncatedStreamException var46
+                     && var46.actualMs >= Math.max(55000L, (long)(var46.catalogMs * 0.5))
                      && var5 != null
                      && Files.exists(var5)) {
                      Nebula.LOG
                         .warn(
                            "[Nebula-Music] Tidak ada mirror full lain untuk '{}', memutar stream {}ms/{}ms",
-                           new Object[]{var1.title, var53.actualMs, var53.catalogMs}
+                           new Object[]{var1.title, var46.actualMs, var46.catalogMs}
                         );
                      this.enforceFullDuration = false;
                      this.statusMessage = "Memuat audio...";
                      var4 = this.decodeAndPlay(var1, var5, var7, var2);
-                     break label1199;
+                     break label703;
                   }
 
-                  throw var41;
+                  throw var33;
                }
 
-               throw var41;
+               throw var33;
             }
          }
-      } catch (Throwable var42) {
-         if (this.isCancelledException(var42, var2)) {
+      } catch (Throwable var34) {
+         if (this.isCancelledException(var34, var2)) {
             Nebula.LOG.debug("[Nebula-Music] Playback '{}' dibatalkan secara normal", new Object[]{var1.title});
          } else if (this.trackGenerationId.get() == var2 && this.active) {
             Nebula.LOG
-               .warn("[Nebula-Music] Native playback error for '{}' (url={}): {}", new Object[]{var1.title, var1.streamUrl, var42.toString(), var42});
-            String var9 = var42.getMessage() != null && !var42.getMessage().isBlank() ? var42.getMessage() : var42.getClass().getSimpleName();
+               .warn("[Nebula-Music] Native playback error for '{}' (url={}): {}", new Object[]{var1.title, var1.streamUrl, var34.toString(), var34});
+            String var9 = var34.getMessage() != null && !var34.getMessage().isBlank() ? var34.getMessage() : var34.getClass().getSimpleName();
             String var10 = var9.startsWith("Gagal") ? var9 : "Gagal stream (" + var9 + ")";
             this.active = false;
             this.activeTrack = null;
@@ -1161,7 +1069,7 @@ public final class NativeAudioPlayer {
             this.buffering = false;
             this.audioStarted = false;
             this.statusMessage = var10;
-            NativeMusicHub.reportPlaybackError(var10);
+            dev.nebulamusicmusic.media.NativeMusicHub.reportPlaybackError(var10);
          }
       } finally {
          this.resolvingAudio = false;
@@ -1169,14 +1077,10 @@ public final class NativeAudioPlayer {
             this.cleanupOpenAlQueue();
          }
 
-         if (var4 && this.trackGenerationId.get() == var2 && this.active && var1.localPath == null && !var1.preview && var5 != null && Files.exists(var5)) {
-            NativeMusicHub.saveTrackToAutoCache(var1, var5, var7);
-         }
-
          if (var5 != null) {
             try {
                Files.deleteIfExists(var5);
-            } catch (Throwable var38) {
+            } catch (Throwable var30) {
             }
 
             if (this.activeTempFile == var5) {
@@ -1194,10 +1098,8 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private boolean decodeAndPlay(NativeAudioPlayer.NativeTrack var1, Path var2, String var3, long var4) throws Exception {
-      if ("webm".equals(var3)) {
-         throw new IOException("Format WebM/Opus tidak didukung decoder native");
-      } else if ("mp3".equals(var3)) {
+   private boolean decodeAndPlay(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, Path var2, String var3, long var4) throws Exception {
+      if ("mp3".equals(var3)) {
          return this.playMp3(var1, var2, var4);
       } else if ("m4a".equals(var3) || "mp4".equals(var3) || "aac".equals(var3)) {
          return this.playAacOrMp4(var1, var2, var3, var4);
@@ -1208,11 +1110,11 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private void onTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
+   private void onTrackCompleted(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1) {
       if (this.repeatMode == 1) {
          this.startTrackInternal(var1);
       } else {
-         NativeAudioPlayer.NativeTrack var2 = null;
+         dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var2 = null;
          synchronized (this.lock) {
             if (this.queue.isEmpty()) {
                this.playing = false;
@@ -1407,7 +1309,7 @@ public final class NativeAudioPlayer {
          }
 
          if (var25) {
-            NativeAudioPlayer.NativeTrack var27 = this.activeTrack;
+            dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var27 = this.activeTrack;
             if (var27 != null) {
                this.statusMessage = var27.platform + (var27.preview ? " (Preview)" : " (Full)") + ": " + var27.title;
             }
@@ -1606,7 +1508,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private boolean playMp3(NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
+   private boolean playMp3(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
       long var5 = 0L;
       byte[] var7 = new byte[65536];
       long var8 = Files.size(var2);
@@ -1712,7 +1614,6 @@ public final class NativeAudioPlayer {
                         var16 += var56;
                         var14.closeFrame();
                      } else {
-                        SampleBuffer var30;
                         try {
                            var30 = (SampleBuffer)var15.decodeFrame(var28, var14);
                            var25 = 0;
@@ -1790,7 +1691,7 @@ public final class NativeAudioPlayer {
       return false;
    }
 
-   private boolean playAacOrMp4(NativeAudioPlayer.NativeTrack var1, Path var2, String var3, long var4) throws Exception {
+   private boolean playAacOrMp4(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, Path var2, String var3, long var4) throws Exception {
       if ("aac".equals(var3) && !looksLikeMp4File(var2)) {
          return this.playAdtsAac(var1, var2, var4);
       }
@@ -1820,7 +1721,7 @@ public final class NativeAudioPlayer {
                   throw new IOException("MP4 tidak memiliki atom movie yang valid");
                }
 
-               List var15 = var14.getTracks(AudioTrack.AudioCodec.AAC);
+               List var15 = var14.getTracks(AudioCodec.AAC);
                if (var15.isEmpty()) {
                   var15 = var14.getTracks(Type.AUDIO);
                }
@@ -1845,8 +1746,8 @@ public final class NativeAudioPlayer {
                   var16.seek(var6 / 1000.0);
                }
 
-               dev.nebulamusicmusic.lib.jaad.aac.Decoder var45 = dev.nebulamusicmusic.lib.jaad.aac.Decoder.create(var16.getDecoderSpecificInfo().getData());
-               dev.nebulamusicmusic.lib.jaad.SampleBuffer var20 = new dev.nebulamusicmusic.lib.jaad.SampleBuffer();
+               net.sourceforge.jaad.aac.Decoder var45 = net.sourceforge.jaad.aac.Decoder.create(var16.getDecoderSpecificInfo().getData());
+               net.sourceforge.jaad.SampleBuffer var20 = new net.sourceforge.jaad.SampleBuffer();
                var20.setBigEndian(false);
                int var21 = 0;
                int var22 = Math.max(8000, var16.getSampleRate());
@@ -1964,13 +1865,13 @@ public final class NativeAudioPlayer {
       return false;
    }
 
-   private boolean playFragmentedMp4(NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
-      NativeAudioPlayer.Fmp4ParseResult var5 = parseFragmentedMp4(var2);
+   private boolean playFragmentedMp4(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
+      dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4ParseResult var5 = parseFragmentedMp4(var2);
       if (var5.audioSpecificConfig != null && var5.audioSpecificConfig.length >= 2 && !var5.samples.isEmpty()) {
          long var6 = Math.max(1L, var5.timescale);
          long var8 = 0L;
 
-         for (NativeAudioPlayer.Fmp4Sample var11 : var5.samples) {
+         for (dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample var11 : var5.samples) {
             var8 += Math.max(1, var11.durationTicks);
          }
 
@@ -2001,8 +1902,8 @@ public final class NativeAudioPlayer {
                         var17 = new RandomAccessFile(var2.toFile(), "r");
 
                         try {
-                           dev.nebulamusicmusic.lib.jaad.aac.Decoder var18 = dev.nebulamusicmusic.lib.jaad.aac.Decoder.create(var5.audioSpecificConfig);
-                           dev.nebulamusicmusic.lib.jaad.SampleBuffer var19 = new dev.nebulamusicmusic.lib.jaad.SampleBuffer();
+                           net.sourceforge.jaad.aac.Decoder var18 = net.sourceforge.jaad.aac.Decoder.create(var5.audioSpecificConfig);
+                           net.sourceforge.jaad.SampleBuffer var19 = new net.sourceforge.jaad.SampleBuffer();
                            var19.setBigEndian(false);
                            int var20 = 0;
                            int var21 = 44100;
@@ -2013,7 +1914,7 @@ public final class NativeAudioPlayer {
                            long var27 = var12 * var6 / 1000L;
                            long var29 = 0L;
 
-                           for (NativeAudioPlayer.Fmp4Sample var32 : var5.samples) {
+                           for (dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample var32 : var5.samples) {
                               if (this.trackGenerationId.get() != var3 || !this.active) {
                                  var44 = 0;
                                  break label202;
@@ -2150,7 +2051,7 @@ public final class NativeAudioPlayer {
          }
 
          var17.close();
-         return var44 != 0;
+         return (boolean)var44;
       } else {
          throw new IOException("Stream fMP4/AAC tidak memiliki konfigurasi atau sample audio");
       }
@@ -2197,7 +2098,7 @@ public final class NativeAudioPlayer {
       return false;
    }
 
-   private static NativeAudioPlayer.Fmp4ParseResult parseFragmentedMp4(Path var0) throws IOException {
+   private static dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4ParseResult parseFragmentedMp4(Path var0) throws IOException {
       byte[] var1 = null;
       long var2 = 44100L;
       int var4 = 1024;
@@ -2238,7 +2139,7 @@ public final class NativeAudioPlayer {
                byte[] var21 = new byte[(int)var13];
                var7.seek(var10);
                var7.readFully(var21);
-               NativeAudioPlayer.Fmp4MoovInfo var18 = parseMoovInfo(var21, var15, var21.length);
+               dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4MoovInfo var18 = parseMoovInfo(var21, var15, var21.length);
                if (var18.audioSpecificConfig != null) {
                   var1 = var18.audioSpecificConfig;
                }
@@ -2265,16 +2166,16 @@ public final class NativeAudioPlayer {
          }
       }
 
-      return new NativeAudioPlayer.Fmp4ParseResult(var1, var2, var6);
+      return new dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4ParseResult(var1, var2, var6);
    }
 
-   private static NativeAudioPlayer.Fmp4MoovInfo parseMoovInfo(byte[] var0, int var1, int var2) {
-      NativeAudioPlayer.Fmp4MoovInfo var3 = new NativeAudioPlayer.Fmp4MoovInfo();
+   private static dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4MoovInfo parseMoovInfo(byte[] var0, int var1, int var2) {
+      dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4MoovInfo var3 = new dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4MoovInfo();
       walkMoovBoxes(var0, var1, var2, var3, new long[]{0L});
       return var3;
    }
 
-   private static void walkMoovBoxes(byte[] var0, int var1, int var2, NativeAudioPlayer.Fmp4MoovInfo var3, long[] var4) {
+   private static void walkMoovBoxes(byte[] var0, int var1, int var2, dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4MoovInfo var3, long[] var4) {
       int var5 = var1;
 
       while (var5 + 8 <= var2) {
@@ -2388,7 +2289,9 @@ public final class NativeAudioPlayer {
       return null;
    }
 
-   private static void parseMoofSamples(byte[] var0, int var1, int var2, long var3, long var5, int var7, int var8, List<NativeAudioPlayer.Fmp4Sample> var9) {
+   private static void parseMoofSamples(
+      byte[] var0, int var1, int var2, long var3, long var5, int var7, int var8, List<dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample> var9
+   ) {
       int var10 = var1;
 
       while (var10 + 8 <= var2) {
@@ -2406,7 +2309,9 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private static void parseTrafSamples(byte[] var0, int var1, int var2, long var3, long var5, int var7, int var8, List<NativeAudioPlayer.Fmp4Sample> var9) {
+   private static void parseTrafSamples(
+      byte[] var0, int var1, int var2, long var3, long var5, int var7, int var8, List<dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample> var9
+   ) {
       long var10 = var3;
       boolean var12 = false;
       int var13 = var7;
@@ -2486,7 +2391,7 @@ public final class NativeAudioPlayer {
                   var24 += 4;
                }
 
-               var9.add(new NativeAudioPlayer.Fmp4Sample(var25, var29, var28));
+               var9.add(new dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample(var25, var29, var28));
                var25 += Math.max(0, var29);
             }
 
@@ -2520,7 +2425,7 @@ public final class NativeAudioPlayer {
          | var0[var1 + 7] & 0xFF;
    }
 
-   private boolean playAdtsAac(NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
+   private boolean playAdtsAac(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack var1, Path var2, long var3) throws Exception {
       long var5 = computeAdtsAacActualDurationMs(var2);
       if (var5 > 0L) {
          this.verifyStreamDurationNotTruncated(var1, var5);
@@ -2536,8 +2441,8 @@ public final class NativeAudioPlayer {
 
       try (BufferedInputStream var10 = new BufferedInputStream(Files.newInputStream(var2), 16384)) {
          ADTSDemultiplexer var11 = new ADTSDemultiplexer(var10);
-         dev.nebulamusicmusic.lib.jaad.aac.Decoder var12 = dev.nebulamusicmusic.lib.jaad.aac.Decoder.create(var11.getDecoderInfo());
-         dev.nebulamusicmusic.lib.jaad.SampleBuffer var13 = new dev.nebulamusicmusic.lib.jaad.SampleBuffer();
+         net.sourceforge.jaad.aac.Decoder var12 = net.sourceforge.jaad.aac.Decoder.create(var11.getDecoderInfo());
+         net.sourceforge.jaad.SampleBuffer var13 = new net.sourceforge.jaad.SampleBuffer();
          var13.setBigEndian(false);
          int var14 = 44100;
          int var15 = 2;
@@ -2694,7 +2599,7 @@ public final class NativeAudioPlayer {
    }
 
    private boolean playWav(Path var1, long var2) throws Exception {
-      NativeAudioPlayer.PcmAudio var4 = decodeWavToPcm(var1, 0);
+      dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio var4 = decodeWavToPcm(var1, 0);
       byte[] var5 = var4.pcm16Le();
       int var6 = var4.sampleRate();
       int var7 = var4.channels();
@@ -2758,196 +2663,180 @@ public final class NativeAudioPlayer {
       return false;
    }
 
-   private NativeAudioPlayer.StreamFile downloadToTempFile(String var1, long var2, long var4) throws IOException {
+   private dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile downloadToTempFile(String var1, long var2, long var4) throws IOException {
       return this.downloadToTempFile(var1, var2, var4, "");
    }
 
-   private NativeAudioPlayer.StreamFile downloadToTempFile(String var1, long var2, long var4, String var6) throws IOException {
+   private dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile downloadToTempFile(String var1, long var2, long var4, String var6) throws IOException {
       if (var1 != null && !var1.isBlank()) {
          if (var1.startsWith("file:")) {
-            Path var117 = Path.of(URI.create(var1));
-            Path var118 = Files.createTempFile("nebula_audio_", ".tmp");
+            Path var116 = Path.of(URI.create(var1));
+            Path var117 = Files.createTempFile("lyricszymu_audio_", ".tmp");
 
             try {
-               Files.copy(var117, var118, StandardCopyOption.REPLACE_EXISTING);
-               return new NativeAudioPlayer.StreamFile(var118, detectFormat(var118));
-            } catch (Throwable var104) {
+               Files.copy(var116, var117, StandardCopyOption.REPLACE_EXISTING);
+               return new dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile(var117, detectFormat(var117));
+            } catch (Throwable var103) {
                try {
-                  Files.deleteIfExists(var118);
-               } catch (Throwable var103) {
+                  Files.deleteIfExists(var117);
+               } catch (Throwable var102) {
                }
 
-               if (var104 instanceof IOException) {
-                  throw (IOException)var104;
+               if (var103 instanceof IOException) {
+                  throw (IOException)var103;
                } else {
-                  throw new IOException(var104);
+                  throw new IOException(var103);
                }
             }
          } else {
-            if (NativeMusicHub.isDeprecatedPreviewUrl(var1)) {
+            if (dev.nebulamusicmusic.media.NativeMusicHub.isDeprecatedPreviewUrl(var1)) {
                throw new IOException("Stream preview diblokir: " + var1);
             }
 
-            if (NativeMusicHub.isStreamUrlExpired(var1)) {
-               throw new NativeAudioPlayer.ExpiredStreamException(var1);
-            }
-
-            String var7 = var1.toLowerCase(Locale.ROOT);
-            String var8 = var6 != null && !var6.isBlank()
+            String var7 = var6 != null && !var6.isBlank()
                ? var6
-               : (
-                  !var7.contains("googlevideo.com") && !var7.contains("youtube.com")
-                     ? "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-                     : "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip"
-               );
-            String var9 = var1;
-            int var10 = 0;
+               : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
+            String var8 = var1;
+            int var9 = 0;
 
-            while (var10 < 6) {
+            while (var9 < 6) {
                if (this.trackGenerationId.get() == var4 && this.active && !Thread.currentThread().isInterrupted()) {
-                  if (NativeMusicHub.isDeprecatedPreviewUrl(var9)) {
-                     throw new IOException("Stream preview diblokir: " + var9);
+                  if (dev.nebulamusicmusic.media.NativeMusicHub.isDeprecatedPreviewUrl(var8)) {
+                     throw new IOException("Stream preview diblokir: " + var8);
                   }
 
-                  if (NativeMusicHub.isStreamUrlExpired(var9)) {
-                     throw new NativeAudioPlayer.ExpiredStreamException(var9);
-                  }
+                  HttpURLConnection var10 = (HttpURLConnection)new URL(var8).openConnection();
+                  var10.setInstanceFollowRedirects(false);
+                  var10.setConnectTimeout(6000);
+                  var10.setReadTimeout(15000);
+                  var10.setRequestProperty("User-Agent", var7);
+                  var10.setRequestProperty("Accept", "*/*");
 
-                  HttpURLConnection var11 = (HttpURLConnection)new URL(var9).openConnection();
-                  var11.setInstanceFollowRedirects(false);
-                  var11.setConnectTimeout(6000);
-                  var11.setReadTimeout(15000);
-                  var11.setRequestProperty("User-Agent", var8);
-                  var11.setRequestProperty("Accept", "*/*");
-                  var11.setRequestProperty("Connection", "keep-alive");
-                  // Keep the full-download request aligned with the successful YouTube probe:
-                  // same User-Agent and Accept headers, without browser-only Origin/Referer headers.
-
-                  int var12;
+                  int var11;
                   try {
-                     var12 = var11.getResponseCode();
-                  } catch (SocketTimeoutException var106) {
-                     var11.disconnect();
-                     Nebula.LOG.warn("[Nebula-Music] Timeout saat koneksi stream url={}", new Object[]{var9, var106});
-                     throw new IOException("Timeout", var106);
+                     var11 = var10.getResponseCode();
+                  } catch (SocketTimeoutException var105) {
+                     var10.disconnect();
+                     Nebula.LOG.warn("[Nebula-Music] Timeout saat koneksi stream url={}", new Object[]{var8, var105});
+                     throw new IOException("Timeout", var105);
                   }
 
-                  if (var12 >= 300 && var12 < 400) {
-                     String var119 = var11.getHeaderField("Location");
-                     var11.disconnect();
-                     if (var119 != null && !var119.isBlank()) {
-                        var9 = new URL(new URL(var9), var119).toString();
-                        var10++;
+                  if (var11 >= 300 && var11 < 400) {
+                     String var118 = var10.getHeaderField("Location");
+                     var10.disconnect();
+                     if (var118 != null && !var118.isBlank()) {
+                        var8 = new URL(new URL(var8), var118).toString();
+                        var9++;
                         continue;
                      }
 
                      throw new IOException("Empty redirect");
                   }
 
-                  if (var12 >= 400) {
-                     var11.disconnect();
-                     Nebula.LOG.warn("[Nebula-Music] HTTP {} saat mengunduh audio url={}", new Object[]{var12, var9});
-                     throw new NativeAudioPlayer.StreamHttpException(var12, var9);
+                  if (var11 >= 400) {
+                     var10.disconnect();
+                     Nebula.LOG.warn("[Nebula-Music] HTTP {} saat mengunduh audio url={}", new Object[]{var11, var8});
+                     throw new IOException("HTTP " + var11);
                   }
 
-                  long var13 = var11.getContentLengthLong();
-                  if (var13 > var2) {
-                     var11.disconnect();
+                  long var12 = var10.getContentLengthLong();
+                  if (var12 > var2) {
+                     var10.disconnect();
                      throw new IOException("Audio stream too large");
                   }
 
-                  String var15 = var11.getContentType();
-                  String var16 = var15 == null ? "" : var15.toLowerCase(Locale.ROOT);
-                  boolean var17 = var9.toLowerCase(Locale.ROOT).contains(".m3u8") || var16.contains("mpegurl");
-                  if (!var17 && var13 > 0L && var13 < 1000000L) {
-                     var11.disconnect();
-                     throw new IOException("Stream audio preview (< 1MB) ditolak: " + var13 + " B");
+                  String var14 = var10.getContentType();
+                  String var15 = var14 == null ? "" : var14.toLowerCase(Locale.ROOT);
+                  boolean var16 = var8.toLowerCase(Locale.ROOT).contains(".m3u8") || var15.contains("mpegurl");
+                  if (!var16 && var12 > 0L && var12 < 1000000L) {
+                     var10.disconnect();
+                     throw new IOException("Stream audio preview (< 1MB) ditolak: " + var12 + " B");
                   }
 
-                  if (var17) {
-                     String var120;
-                     try (InputStream var121 = var11.getInputStream()) {
-                        var120 = new String(var121.readNBytes(524288), StandardCharsets.UTF_8);
+                  if (var16) {
+                     String var119;
+                     try (InputStream var120 = var10.getInputStream()) {
+                        var119 = new String(var120.readNBytes(524288), StandardCharsets.UTF_8);
                      } finally {
-                        var11.disconnect();
+                        var10.disconnect();
                      }
 
-                     return this.downloadHlsToTempFile(var9, var120, var2, var4, var8);
+                     return this.downloadHlsToTempFile(var8, var119, var2, var4, var7);
                   }
 
-                  Path var18 = Files.createTempFile("nebula_audio_", ".tmp");
-                  byte[] var19 = new byte[32];
-                  int var20 = 0;
-                  long var21 = 0L;
-                  boolean var23 = false;
+                  Path var17 = Files.createTempFile("lyricszymu_audio_", ".tmp");
+                  byte[] var18 = new byte[32];
+                  int var19 = 0;
+                  long var20 = 0L;
+                  boolean var22 = false;
 
                   try {
                      try (
-                        InputStream var24 = var11.getInputStream();
-                        BufferedOutputStream var25 = new BufferedOutputStream(Files.newOutputStream(var18), 16384);
+                        InputStream var23 = var10.getInputStream();
+                        BufferedOutputStream var24 = new BufferedOutputStream(Files.newOutputStream(var17), 16384);
                      ) {
-                        byte[] var26 = new byte[8192];
+                        byte[] var25 = new byte[8192];
 
-                        int var27;
-                        while ((var27 = var24.read(var26)) >= 0) {
+                        int var26;
+                        while ((var26 = var23.read(var25)) >= 0) {
                            if (this.trackGenerationId.get() != var4 || !this.active || Thread.currentThread().isInterrupted()) {
                               throw new IOException("Unduhan dibatalkan");
                            }
 
-                           if (var27 != 0) {
-                              if (!var23) {
-                                 var23 = true;
+                           if (var26 != 0) {
+                              if (!var22) {
+                                 var22 = true;
                                  Nebula.LOG
                                     .info(
                                        "[Nebula-Music] Stream terbuka (HTTP {}, expected={}B), menerima byte audio dari {}",
-                                       new Object[]{var12, var13, var9}
+                                       new Object[]{var11, var12, var8}
                                     );
                               }
 
-                              if (var20 < var19.length) {
-                                 int var28 = Math.min(var27, var19.length - var20);
-                                 System.arraycopy(var26, 0, var19, var20, var28);
-                                 var20 += var28;
+                              if (var19 < var18.length) {
+                                 int var27 = Math.min(var26, var18.length - var19);
+                                 System.arraycopy(var25, 0, var18, var19, var27);
+                                 var19 += var27;
                               }
 
-                              var21 += var27;
-                              if (var21 > var2) {
+                              var20 += var26;
+                              if (var20 > var2) {
                                  throw new IOException("Audio stream too large");
                               }
 
-                              var25.write(var26, 0, var27);
+                              var24.write(var25, 0, var26);
                            }
                         }
 
-                        var25.flush();
+                        var24.flush();
                      } finally {
-                        var11.disconnect();
+                        var10.disconnect();
                      }
 
-                     if (var21 <= 0L) {
+                     if (var20 <= 0L) {
                         throw new IOException("Stream audio kosong");
                      }
 
-                     if (var20 >= 7
-                        && var19[0] == 35
-                        && var19[1] == 69
-                        && var19[2] == 88
-                        && var19[3] == 84
-                        && var19[4] == 77
-                        && var19[5] == 51
-                        && var19[6] == 85) {
-                        String var124 = Files.readString(var18, StandardCharsets.UTF_8);
+                     if (var19 >= 7
+                        && var18[0] == 35
+                        && var18[1] == 69
+                        && var18[2] == 88
+                        && var18[3] == 84
+                        && var18[4] == 77
+                        && var18[5] == 51
+                        && var18[6] == 85) {
+                        String var123 = Files.readString(var17, StandardCharsets.UTF_8);
 
                         try {
-                           Files.deleteIfExists(var18);
-                        } catch (Throwable var105) {
+                           Files.deleteIfExists(var17);
+                        } catch (Throwable var104) {
                         }
 
-                        return this.downloadHlsToTempFile(var9, var124, var2, var4, var8);
+                        return this.downloadHlsToTempFile(var8, var123, var2, var4, var7);
                      }
 
-                     if (var20 < 4 || var19[0] != 60 && (var19[0] != 123 || var19[1] != 34)) {
-                        for (int var122 = 0; var13 > 0L && var21 < var13 && var122 < 4; var122++) {
+                     if (var19 < 4 || var18[0] != 60 && (var18[0] != 123 || var18[1] != 34)) {
+                        for (int var121 = 0; var12 > 0L && var20 < var12 && var121 < 4; var121++) {
                            if (this.trackGenerationId.get() != var4 || !this.active || Thread.currentThread().isInterrupted()) {
                               throw new IOException("Unduhan dibatalkan");
                            }
@@ -2955,90 +2844,89 @@ public final class NativeAudioPlayer {
                            Nebula.LOG
                               .warn(
                                  "[Nebula-Music] Stream terputus di {}/{} bytes, mencoba Range resume ke-{} untuk {}",
-                                 new Object[]{var21, var13, var122 + 1, var9}
+                                 new Object[]{var20, var12, var121 + 1, var8}
                               );
-                           HttpURLConnection var126 = (HttpURLConnection)new URL(var9).openConnection();
-                           var126.setInstanceFollowRedirects(true);
-                           var126.setConnectTimeout(6000);
-                           var126.setReadTimeout(15000);
-                           var126.setRequestProperty("User-Agent", var8);
-                           var126.setRequestProperty("Accept", "*/*");
-                           var126.setRequestProperty("Connection", "keep-alive");
-                           var126.setRequestProperty("Range", "bytes=" + var21 + "-");
+                           HttpURLConnection var125 = (HttpURLConnection)new URL(var8).openConnection();
+                           var125.setInstanceFollowRedirects(true);
+                           var125.setConnectTimeout(6000);
+                           var125.setReadTimeout(15000);
+                           var125.setRequestProperty("User-Agent", var7);
+                           var125.setRequestProperty("Accept", "*/*");
+                           var125.setRequestProperty("Range", "bytes=" + var20 + "-");
 
                            try {
-                              int var127 = var126.getResponseCode();
-                              if (var127 != 206) {
-                                 throw new IOException("Stream audio terpotong (" + var21 + "/" + var13 + " bytes, HTTP " + var127 + ")");
+                              int var126 = var125.getResponseCode();
+                              if (var126 != 206) {
+                                 throw new IOException("Stream audio terpotong (" + var20 + "/" + var12 + " bytes, HTTP " + var126 + ")");
                               }
 
-                              String var128 = var126.getHeaderField("Content-Range");
-                              if (var128 != null && !var128.isBlank() && !var128.toLowerCase(Locale.ROOT).startsWith("bytes " + var21 + "-")) {
-                                 throw new IOException("Content-Range tidak cocok saat resume (" + var128 + ", expected " + var21 + ")");
+                              String var127 = var125.getHeaderField("Content-Range");
+                              if (var127 != null && !var127.isBlank() && !var127.toLowerCase(Locale.ROOT).startsWith("bytes " + var20 + "-")) {
+                                 throw new IOException("Content-Range tidak cocok saat resume (" + var127 + ", expected " + var20 + ")");
                               }
 
                               try (
-                                 InputStream var129 = var126.getInputStream();
-                                 BufferedOutputStream var29 = new BufferedOutputStream(Files.newOutputStream(var18, StandardOpenOption.APPEND), 16384);
+                                 InputStream var128 = var125.getInputStream();
+                                 BufferedOutputStream var28 = new BufferedOutputStream(Files.newOutputStream(var17, StandardOpenOption.APPEND), 16384);
                               ) {
-                                 byte[] var30 = new byte[8192];
+                                 byte[] var29 = new byte[8192];
 
-                                 int var31;
-                                 while ((var31 = var129.read(var30)) >= 0) {
+                                 int var30;
+                                 while ((var30 = var128.read(var29)) >= 0) {
                                     if (this.trackGenerationId.get() != var4 || !this.active || Thread.currentThread().isInterrupted()) {
                                        throw new IOException("Unduhan dibatalkan");
                                     }
 
-                                    if (var31 != 0) {
-                                       var21 += var31;
-                                       if (var21 > var2) {
+                                    if (var30 != 0) {
+                                       var20 += var30;
+                                       if (var20 > var2) {
                                           throw new IOException("Audio stream too large");
                                        }
 
-                                       var29.write(var30, 0, var31);
+                                       var28.write(var29, 0, var30);
                                     }
                                  }
 
-                                 var29.flush();
+                                 var28.flush();
                               }
                            } finally {
-                              var126.disconnect();
+                              var125.disconnect();
                            }
                         }
 
-                        if (var13 > 0L && var21 < var13) {
-                           throw new IOException("Stream audio terpotong (" + var21 + "/" + var13 + " bytes)");
+                        if (var12 > 0L && var20 < var12) {
+                           throw new IOException("Stream audio terpotong (" + var20 + "/" + var12 + " bytes)");
                         }
 
-                        if (var21 < 1000000L) {
-                           throw new IOException("Stream audio preview (< 1MB) ditolak: " + var21 + " B");
+                        if (var20 < 1000000L) {
+                           throw new IOException("Stream audio preview (< 1MB) ditolak: " + var20 + " B");
                         }
 
-                        String var123 = var9 + (var15 != null ? " " + var15 : "");
-                        String var125 = detectFormat(var123, Arrays.copyOf(var19, var20));
-                        return new NativeAudioPlayer.StreamFile(var18, var125);
+                        String var122 = var8 + (var14 != null ? " " + var14 : "");
+                        String var124 = detectFormat(var122, Arrays.copyOf(var18, var19));
+                        return new dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile(var17, var124);
                      }
 
                      throw new IOException("Server returned non-audio payload");
-                  } catch (SocketTimeoutException var115) {
+                  } catch (SocketTimeoutException var114) {
                      try {
-                        Files.deleteIfExists(var18);
-                     } catch (Throwable var97) {
-                     }
-
-                     Nebula.LOG.warn("[Nebula-Music] Read Timeout saat mengunduh audio url={}", new Object[]{var9, var115});
-                     throw new IOException("Timeout", var115);
-                  } catch (Throwable var116) {
-                     try {
-                        Files.deleteIfExists(var18);
+                        Files.deleteIfExists(var17);
                      } catch (Throwable var96) {
                      }
 
-                     if (var116 instanceof IOException) {
-                        throw (IOException)var116;
+                     Nebula.LOG.warn("[Nebula-Music] Read Timeout saat mengunduh audio url={}", new Object[]{var8, var114});
+                     throw new IOException("Timeout", var114);
+                  } catch (Throwable var115) {
+                     try {
+                        Files.deleteIfExists(var17);
+                     } catch (Throwable var95) {
                      }
 
-                     throw new IOException(var116);
+                     if (var115 instanceof IOException) {
+                        throw (IOException)var115;
+                     }
+
+                     throw new IOException(var115);
                   }
                }
 
@@ -3052,7 +2940,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private NativeAudioPlayer.StreamFile downloadHlsToTempFile(String var1, String var2, long var3, long var5, String var7) throws IOException {
+   private dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile downloadHlsToTempFile(String var1, String var2, long var3, long var5, String var7) throws IOException {
       String var8 = var1;
       String var9 = var2;
       int var10 = 0;
@@ -3112,7 +3000,7 @@ public final class NativeAudioPlayer {
                   long var27 = var25.group(2) != null ? Long.parseLong(var25.group(2)) : -1L;
                   long var29 = var25.group(3) != null ? Long.parseLong(var25.group(3)) : (var27 > 0L ? 0L : -1L);
                   long var31 = var29 >= 0L && var27 > 0L ? var29 + var27 - 1L : -1L;
-                  var57.add(new NativeAudioPlayer.HlsSegment(var26, var29, var31));
+                  var57.add(new dev.nebulamusicmusic.media.NativeAudioPlayer.HlsSegment(var26, var29, var31));
                } else {
                   Matcher var68 = var13.matcher(var24);
                   if (var68.find()) {
@@ -3123,7 +3011,7 @@ public final class NativeAudioPlayer {
                      String var70 = new URL(new URL(var8), var24).toString();
                      long var28 = var14;
                      long var30 = var14 >= 0L && var16 > 0L ? var14 + var16 - 1L : -1L;
-                     var57.add(new NativeAudioPlayer.HlsSegment(var70, var28, var30));
+                     var57.add(new dev.nebulamusicmusic.media.NativeAudioPlayer.HlsSegment(var70, var28, var30));
                      var14 = -1L;
                      var16 = -1L;
                   }
@@ -3135,7 +3023,7 @@ public final class NativeAudioPlayer {
             throw new IOException("Playlist HLS tidak memiliki segmen audio");
          }
 
-         Path var63 = Files.createTempFile("nebula_hls_", ".tmp");
+         Path var63 = Files.createTempFile("lyricszymu_hls_", ".tmp");
          byte[] var64 = new byte[32];
          int var65 = 0;
          long var66 = 0L;
@@ -3145,7 +3033,7 @@ public final class NativeAudioPlayer {
 
             label412:
             for (int var71 = 0; var71 < var57.size(); var71++) {
-               NativeAudioPlayer.HlsSegment var73 = (NativeAudioPlayer.HlsSegment)var57.get(var71);
+               dev.nebulamusicmusic.media.NativeAudioPlayer.HlsSegment var73 = (dev.nebulamusicmusic.media.NativeAudioPlayer.HlsSegment)var57.get(var71);
                byte[] var75 = null;
                IOException var76 = null;
                int var77 = 0;
@@ -3234,9 +3122,9 @@ public final class NativeAudioPlayer {
             }
 
             var67.flush();
-            String var72 = var11 ? "m4a" : detectFormat(((NativeAudioPlayer.HlsSegment)var57.get(0)).url, Arrays.copyOf(var64, var65));
+            String var72 = var11 ? "m4a" : detectFormat(((dev.nebulamusicmusic.media.NativeAudioPlayer.HlsSegment)var57.get(0)).url, Arrays.copyOf(var64, var65));
             Nebula.LOG.info("[Nebula-Music] Selesai unduh HLS ({} segmen, {} bytes, fmt={})", new Object[]{var57.size(), var66, var72});
-            return new NativeAudioPlayer.StreamFile(var63, var72);
+            return new dev.nebulamusicmusic.media.NativeAudioPlayer.StreamFile(var63, var72);
          } catch (Throwable var56) {
             try {
                Files.deleteIfExists(var63);
@@ -3411,16 +3299,10 @@ public final class NativeAudioPlayer {
          if (var1.length >= 2 && (var1[0] & 255) == 255 && (var1[1] & 246) == 240) {
             return "aac";
          }
-
-         if (var1.length >= 4 && (var1[0] & 255) == 26 && var1[1] == 69 && (var1[2] & 255) == 223 && (var1[3] & 255) == 163) {
-            return "webm";
-         }
       }
 
       String var2 = var0 == null ? "" : var0.toLowerCase(Locale.ROOT);
-      if (var2.contains(".webm") || var2.contains("mime=audio%2fwebm") || var2.contains("mime=audio/webm")) {
-         return "webm";
-      } else if (var2.contains(".m4a") || var2.contains(".mp4") || var2.contains("mime=audio%2fmp4") || var2.contains("mime=audio/mp4")) {
+      if (var2.contains(".m4a") || var2.contains(".mp4") || var2.contains("mime=audio%2fmp4") || var2.contains("mime=audio/mp4")) {
          return "m4a";
       } else if (var2.contains(".ogg") || var2.contains("mime=audio%2fogg")) {
          return "ogg";
@@ -3521,7 +3403,7 @@ public final class NativeAudioPlayer {
       return true;
    }
 
-   public static NativeAudioPlayer.PcmAudio generateDefaultChimePcm() {
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio generateDefaultChimePcm() {
       byte[] var0 = new byte[24696];
 
       for (int var1 = 0; var1 < 12348; var1++) {
@@ -3556,10 +3438,10 @@ public final class NativeAudioPlayer {
          var0[var1 * 2 + 1] = (byte)(var23 >>> 8 & 0xFF);
       }
 
-      return new NativeAudioPlayer.PcmAudio(var0, 44100, 1);
+      return new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var0, 44100, 1);
    }
 
-   public static NativeAudioPlayer.PcmAudio decodeNotificationFile(Path var0) throws Exception {
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio decodeNotificationFile(Path var0) throws Exception {
       if (var0 != null && Files.isRegularFile(var0)) {
          String var1 = detectFormat(var0);
          if ("ogg".equals(var1)) {
@@ -3574,7 +3456,7 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private static NativeAudioPlayer.PcmAudio decodeOggToPcm(Path var0, int var1) throws Exception {
+   private static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio decodeOggToPcm(Path var0, int var1) throws Exception {
       byte[] var2 = Files.readAllBytes(var0);
       ByteBuffer var3 = MemoryUtil.memAlloc(var2.length);
       IntBuffer var4 = MemoryUtil.memAllocInt(1);
@@ -3604,7 +3486,7 @@ public final class NativeAudioPlayer {
             var10[var11 * 2 + 1] = (byte)(var12 >>> 8 & 0xFF);
          }
 
-         return new NativeAudioPlayer.PcmAudio(var10, var8, var7);
+         return new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var10, var8, var7);
       } finally {
          MemoryUtil.memFree(var3);
          MemoryUtil.memFree(var4);
@@ -3615,11 +3497,11 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private static NativeAudioPlayer.PcmAudio decodeMp3ToPcm(Path var0, int var1) throws Exception {
+   private static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio decodeMp3ToPcm(Path var0, int var1) throws Exception {
       int var2 = 44100;
       int var3 = 2;
 
-      NativeAudioPlayer.PcmAudio var11;
+      dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio var11;
       try (BufferedInputStream var4 = new BufferedInputStream(Files.newInputStream(var0), 16384)) {
          Bitstream var5 = new Bitstream(var4);
 
@@ -3647,14 +3529,16 @@ public final class NativeAudioPlayer {
                }
 
                var5.closeFrame();
-            }
+               continue;
 
-            byte[] var10 = var7.toByteArray();
-            if (var10.length < 4) {
-               throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
-            }
+               byte[] var10 = var7.toByteArray();
+               if (var10.length < 4) {
+                  throw new IOException("Stream MP3 kosong atau tidak memiliki frame audio");
+               }
 
-            var11 = new NativeAudioPlayer.PcmAudio(var10, var2, var3);
+               var11 = new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var10, var2, var3);
+               break;
+            }
          } finally {
             try {
                var5.close();
@@ -3666,12 +3550,12 @@ public final class NativeAudioPlayer {
       return var11;
    }
 
-   private static NativeAudioPlayer.PcmAudio decodeM4aToPcm(Path var0, String var1, int var2) throws Exception {
+   private static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio decodeM4aToPcm(Path var0, String var1, int var2) throws Exception {
       if ("aac".equals(var1) && !looksLikeMp4File(var0)) {
          try (BufferedInputStream var25 = new BufferedInputStream(Files.newInputStream(var0), 16384)) {
             ADTSDemultiplexer var26 = new ADTSDemultiplexer(var25);
-            dev.nebulamusicmusic.lib.jaad.aac.Decoder var27 = dev.nebulamusicmusic.lib.jaad.aac.Decoder.create(var26.getDecoderInfo());
-            dev.nebulamusicmusic.lib.jaad.SampleBuffer var28 = new dev.nebulamusicmusic.lib.jaad.SampleBuffer();
+            net.sourceforge.jaad.aac.Decoder var27 = net.sourceforge.jaad.aac.Decoder.create(var26.getDecoderInfo());
+            net.sourceforge.jaad.SampleBuffer var28 = new net.sourceforge.jaad.SampleBuffer();
             var28.setBigEndian(false);
             int var29 = 44100;
             int var30 = 2;
@@ -3716,77 +3600,97 @@ public final class NativeAudioPlayer {
             if (var34.length < 4) {
                throw new IOException("Stream AAC kosong");
             } else {
-               return new NativeAudioPlayer.PcmAudio(var34, var29, var30);
+               return new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var34, var29, var30);
             }
          }
       } else {
-         try (
-            RandomAccessFile var3 = new RandomAccessFile(var0.toFile(), "r");
+         dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio var16;
+         try (RandomAccessFile var3 = new RandomAccessFile(var0.toFile(), "r")) {
             MP4InputStream var4 = MP4InputStream.open(var3);
-         ) {
-            MP4Container var5 = new MP4Container(var4);
-            Movie var6 = var5.getMovie();
-            if (var6 == null) {
-               throw new IOException("MP4/M4A tidak memiliki atom movie yang valid");
-            }
 
-            List var7 = var6.getTracks(AudioTrack.AudioCodec.AAC);
-            if (var7.isEmpty()) {
-               var7 = var6.getTracks(Type.AUDIO);
-            }
+            try {
+               MP4Container var5 = new MP4Container(var4);
+               Movie var6 = var5.getMovie();
+               if (var6 == null) {
+                  throw new IOException("MP4/M4A tidak memiliki atom movie yang valid");
+               }
 
-            if (var7.isEmpty()) {
-               throw new IOException("Tidak ada track audio AAC pada M4A/MP4");
-            }
+               List var7 = var6.getTracks(AudioCodec.AAC);
+               if (var7.isEmpty()) {
+                  var7 = var6.getTracks(Type.AUDIO);
+               }
 
-            AudioTrack var8 = (AudioTrack)var7.get(0);
-            dev.nebulamusicmusic.lib.jaad.aac.Decoder var9 = dev.nebulamusicmusic.lib.jaad.aac.Decoder.create(var8.getDecoderSpecificInfo().getData());
-            dev.nebulamusicmusic.lib.jaad.SampleBuffer var10 = new dev.nebulamusicmusic.lib.jaad.SampleBuffer();
-            var10.setBigEndian(false);
-            int var11 = Math.max(8000, var8.getSampleRate());
-            int var12 = Math.max(1, Math.min(2, var8.getChannelCount()));
-            int var13 = var2 > 0 ? var11 * var12 * 2 * var2 : Integer.MAX_VALUE;
-            ByteArrayOutputStream var14 = new ByteArrayOutputStream(65536);
+               if (var7.isEmpty()) {
+                  throw new IOException("Tidak ada track audio AAC pada M4A/MP4");
+               }
 
-            while (var8.hasMoreFrames() && var14.size() < var13) {
-               Frame var15 = var8.readNextFrame();
-               if (var15 != null) {
-                  var9.decodeFrame(var15.getData(), var10);
-                  byte[] var39 = var10.getData();
-                  if (var39 != null && var39.length > 0) {
-                     if (var10.getSampleRate() > 0) {
-                        var11 = Math.max(8000, var10.getSampleRate());
-                     }
+               AudioTrack var8 = (AudioTrack)var7.get(0);
+               net.sourceforge.jaad.aac.Decoder var9 = net.sourceforge.jaad.aac.Decoder.create(var8.getDecoderSpecificInfo().getData());
+               net.sourceforge.jaad.SampleBuffer var10 = new net.sourceforge.jaad.SampleBuffer();
+               var10.setBigEndian(false);
+               int var11 = Math.max(8000, var8.getSampleRate());
+               int var12 = Math.max(1, Math.min(2, var8.getChannelCount()));
+               int var13 = var2 > 0 ? var11 * var12 * 2 * var2 : Integer.MAX_VALUE;
+               ByteArrayOutputStream var14 = new ByteArrayOutputStream(65536);
 
-                     if (var10.getChannels() > 0) {
-                        var12 = Math.max(1, Math.min(2, var10.getChannels()));
-                     }
+               while (true) {
+                  if (var8.hasMoreFrames() && var14.size() < var13) {
+                     Frame var15 = var8.readNextFrame();
+                     if (var15 != null) {
+                        var9.decodeFrame(var15.getData(), var10);
+                        byte[] var39 = var10.getData();
+                        if (var39 != null && var39.length > 0) {
+                           if (var10.getSampleRate() > 0) {
+                              var11 = Math.max(8000, var10.getSampleRate());
+                           }
 
-                     if (var2 > 0) {
-                        var13 = var11 * var12 * 2 * var2;
-                     }
+                           if (var10.getChannels() > 0) {
+                              var12 = Math.max(1, Math.min(2, var10.getChannels()));
+                           }
 
-                     int var17 = Math.min(var39.length, var13 - var14.size());
-                     if (var17 > 0) {
-                        var14.write(var39, 0, var17);
+                           if (var2 > 0) {
+                              var13 = var11 * var12 * 2 * var2;
+                           }
+
+                           int var17 = Math.min(var39.length, var13 - var14.size());
+                           if (var17 > 0) {
+                              var14.write(var39, 0, var17);
+                           }
+                        }
+                        continue;
                      }
                   }
-                  continue;
+
+                  byte[] var38 = var14.toByteArray();
+                  if (var38.length < 4) {
+                     throw new IOException("Track M4A tidak menghasilkan frame PCM");
+                  }
+
+                  var16 = new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var38, var11, var12);
+                  break;
                }
-               break;
+            } catch (Throwable var23) {
+               if (var4 != null) {
+                  try {
+                     var4.close();
+                  } catch (Throwable var19) {
+                     var23.addSuppressed(var19);
+                  }
+               }
+
+               throw var23;
             }
 
-            byte[] var38 = var14.toByteArray();
-            if (var38.length < 4) {
-               throw new IOException("Track M4A tidak menghasilkan frame PCM");
-            } else {
-               return new NativeAudioPlayer.PcmAudio(var38, var11, var12);
+            if (var4 != null) {
+               var4.close();
             }
          }
+
+         return var16;
       }
    }
 
-   public static NativeAudioPlayer.PcmAudio decodeWavToPcm(Path var0, int var1) throws IOException {
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio decodeWavToPcm(Path var0, int var1) throws IOException {
       byte[] var2 = Files.readAllBytes(var0);
       if (var2.length >= 44
          && var2[0] == 82
@@ -3894,7 +3798,7 @@ public final class NativeAudioPlayer {
                }
             }
 
-            return new NativeAudioPlayer.PcmAudio(var26, var5, var25);
+            return new dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio(var26, var5, var25);
          } else {
             throw new IOException("Metadata chunk WAV tidak valid");
          }
@@ -3913,7 +3817,7 @@ public final class NativeAudioPlayer {
 
    private void playNotificationSfxInternal(Path var1, float var2, long var3) {
       if (this.sfxGenerationId.get() == var3) {
-         NativeAudioPlayer.PcmAudio var5 = null;
+         dev.nebulamusicmusic.media.NativeAudioPlayer.PcmAudio var5 = null;
          String var6 = "Default Chime";
          if (var1 != null) {
             String var7 = var1.getFileName() != null ? var1.getFileName().toString() : var1.toString();
@@ -4101,15 +4005,6 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private static final class ExpiredStreamException extends IOException {
-      final String url;
-
-      ExpiredStreamException(String var1) {
-         super("URL stream kadaluarsa (expire)");
-         this.url = var1 == null ? "" : var1;
-      }
-   }
-
    private static final class Fmp4MoovInfo {
       byte[] audioSpecificConfig;
       long timescale;
@@ -4117,7 +4012,7 @@ public final class NativeAudioPlayer {
       int trexDefaultSize;
    }
 
-   private record Fmp4ParseResult(byte[] audioSpecificConfig, long timescale, List<NativeAudioPlayer.Fmp4Sample> samples) {
+   private record Fmp4ParseResult(byte[] audioSpecificConfig, long timescale, List<dev.nebulamusicmusic.media.NativeAudioPlayer.Fmp4Sample> samples) {
    }
 
    private record Fmp4Sample(long fileOffset, int size, int durationTicks) {
@@ -4143,15 +4038,8 @@ public final class NativeAudioPlayer {
       public volatile boolean preview;
       public volatile boolean streamResolvedByHub = false;
       public volatile String streamUserAgent = "";
-      public volatile String activeStreamVideoId = "";
-      public volatile String activeStreamProvider = "";
-      public volatile String backupStreamUrl = "";
-      public volatile String backupStreamUserAgent = "";
-      public volatile String backupStreamProvider = "";
       public volatile String genre;
-      public transient volatile String requestQuery = "";
       public final Set<String> rejectedStreamUrls = Collections.synchronizedSet(new HashSet<>());
-      public final Set<String> failedIds = Collections.synchronizedSet(new HashSet<>());
 
       public NativeTrack(
          String var1,
@@ -4202,12 +4090,12 @@ public final class NativeAudioPlayer {
          this.ytVideoId = var13 == null ? "" : var13;
          this.preview = var14;
          this.genre = var15 != null && !var15.isBlank()
-            ? TitleCleaner.normalizeGenreOrDefault(var15)
-            : TitleCleaner.inferGenre(this.title, this.artist, this.album);
+            ? dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var15)
+            : dev.nebulamusicmusic.media.TitleCleaner.inferGenre(this.title, this.artist, this.album);
       }
 
       public void setGenre(String var1) {
-         this.genre = TitleCleaner.normalizeGenreOrDefault(var1);
+         this.genre = dev.nebulamusicmusic.media.TitleCleaner.normalizeGenreOrDefault(var1);
       }
 
       public String key() {
@@ -4223,17 +4111,6 @@ public final class NativeAudioPlayer {
    }
 
    private record StreamFile(Path path, String format) {
-   }
-
-   private static final class StreamHttpException extends IOException {
-      final int statusCode;
-      final String url;
-
-      StreamHttpException(int var1, String var2) {
-         super("HTTP " + var1);
-         this.statusCode = var1;
-         this.url = var2 == null ? "" : var2;
-      }
    }
 
    private static final class TruncatedStreamException extends IOException {
