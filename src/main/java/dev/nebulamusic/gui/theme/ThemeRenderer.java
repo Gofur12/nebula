@@ -797,6 +797,7 @@ public final class ThemeRenderer {
    }
 
    public static int getPillText(boolean var0) {
+      if (NebulaThemeBridge.accent(0) != 0) return var0 ? getOnAccentText() : getTextPrimary();
       UiTheme var1 = getTheme();
       if (var1 == UiTheme.FROSTED_CYAN) {
          return var0 ? -16117989 : -2299905;
