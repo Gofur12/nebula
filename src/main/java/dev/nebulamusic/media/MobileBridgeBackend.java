@@ -1,8 +1,8 @@
-package dev.nebulamusicmusic.media;
+package dev.nebulamusic.media;
 
-import dev.nebulamusicmusic.Nebula;
-import dev.nebulamusicmusic.config.ConfigManager;
-import dev.nebulamusicmusic.config.NebulaConfig.Source;
+import dev.nebulamusic.Nebula;
+import dev.nebulamusic.config.ConfigManager;
+import dev.nebulamusic.config.NebulaConfig.Source;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -31,7 +31,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.MediaBackend {
+public final class MobileBridgeBackend implements dev.nebulamusic.media.MediaBackend {
    private static final int DEFAULT_PORT = 8765;
    private static final int MAX_BODY_BYTES = 65536;
    private static final int MAX_COVER_BYTES = 4194304;
@@ -43,9 +43,9 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
    private volatile long pollIntervalMs = 1000L;
    private volatile List<String> bridgeUrls = new ArrayList<>();
    private volatile List<Path> watchFiles = new ArrayList<>();
-   private volatile dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload httpPayload = null;
-   private volatile dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload polledPayload = null;
-   private volatile dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload filePayload = null;
+   private volatile dev.nebulamusic.media.MobileBridgeBackend.TrackPayload httpPayload = null;
+   private volatile dev.nebulamusic.media.MobileBridgeBackend.TrackPayload polledPayload = null;
+   private volatile dev.nebulamusic.media.MobileBridgeBackend.TrackPayload filePayload = null;
    private String lastPolledSig = "";
    private final Map<Path, Long> fileMtimes = new HashMap<>();
    private volatile String activeCoverUrl = "";
@@ -104,7 +104,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
          if (Files.exists(var7)) {
             var8 = Files.readString(var7, StandardCharsets.UTF_8);
          } else {
-            try (InputStream var9 = dev.nebulamusicmusic.media.MobileBridgeBackend.class.getResourceAsStream("/assets/lyricszymu/mobile_bridge.json")) {
+            try (InputStream var9 = dev.nebulamusic.media.MobileBridgeBackend.class.getResourceAsStream("/assets/lyricszymu/mobile_bridge.json")) {
                if (var9 != null) {
                   var8 = new String(var9.readAllBytes(), StandardCharsets.UTF_8);
 
@@ -269,9 +269,9 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
             if (!"/state".equals(var9) && !"/api/bridge/state".equals(var9)) {
                if ("/update".equals(var9)) {
                   Map var23 = parseQuery(var10);
-                  String var25 = var23.getOrDefault("action", "").toLowerCase(Locale.ROOT);
+                  String var25 = String.valueOf(var23.getOrDefault("action", "")).toLowerCase(Locale.ROOT);
                   if (!"stop".equals(var25) && !"clear".equals(var25)) {
-                     dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var17 = payloadFromQuery(var23, this.httpPayload);
+                     dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var17 = payloadFromQuery(var23, this.httpPayload);
                      if (var17 != null) {
                         this.httpPayload = var17;
                         writeResponse(
@@ -291,7 +291,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
                   writeResponse(var1, 200, "application/json", "{\"ok\":true,\"service\":\"Nebula-MobileBridge\",\"port\":" + this.httpPort + "}");
                }
             } else if (!"POST".equals(var8) && !"PUT".equals(var8)) {
-               dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var22 = this.bestPayload();
+               dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var22 = this.bestPayload();
                String var24 = "{\"ok\":true,\"mode\":\"mobile-bridge\",\"port\":"
                   + this.httpPort
                   + ",\"hasTrack\":"
@@ -305,7 +305,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
                   + "}";
                writeResponse(var1, 200, "application/json", var24);
             } else {
-               dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var21 = parseJsonPayload(var20);
+               dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var21 = parseJsonPayload(var20);
                if (var21 != null) {
                   this.httpPayload = var21;
                   writeResponse(var1, 200, "application/json", "{\"ok\":true,\"mode\":\"mobile-bridge\",\"title\":" + jsonQuote(var21.title) + "}");
@@ -332,7 +332,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
                try {
                   String var6 = httpGet(var4, 5000);
                   if (var6 != null && !var6.isBlank()) {
-                     dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var7 = parseJsonPayload(var6);
+                     dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var7 = parseJsonPayload(var6);
                      String var5;
                      if (var7 != null && !(var5 = var7.title + "|" + var7.artist + "|" + var7.playing + "|" + var7.updatedAtMs).equals(this.lastPolledSig)) {
                         this.lastPolledSig = var5;
@@ -369,7 +369,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
                if (var5 == null || var5 != var3) {
                   this.fileMtimes.put(var2, var3);
                   String var6 = Files.readString(var2, StandardCharsets.UTF_8);
-                  dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var7 = parseJsonPayload(var6);
+                  dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var7 = parseJsonPayload(var6);
                   if (var7 != null) {
                      this.filePayload = var7;
                   }
@@ -380,10 +380,10 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
       }
    }
 
-   private dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload bestPayload() {
-      dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var2 = null;
+   private dev.nebulamusic.media.MobileBridgeBackend.TrackPayload bestPayload() {
+      dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var2 = null;
 
-      for (dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var6 : new dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload[]{
+      for (dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var6 : new dev.nebulamusic.media.MobileBridgeBackend.TrackPayload[]{
          this.httpPayload, this.filePayload, this.polledPayload
       }) {
          if (var6 != null && !isIdlePlaceholder(var6) && (var2 == null || var6.receivedMonoNs > var2.receivedMonoNs)) {
@@ -394,7 +394,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
       return var2;
    }
 
-   private static boolean isIdlePlaceholder(dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var0) {
+   private static boolean isIdlePlaceholder(dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var0) {
       if (var0.title != null && !var0.title.isBlank()) {
          String var2 = var0.title.trim().toLowerCase(Locale.ROOT);
          String var1 = var0.sourceRaw == null ? "" : var0.sourceRaw.trim().toLowerCase(Locale.ROOT);
@@ -410,22 +410,22 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
    }
 
    @Override
-   public dev.nebulamusicmusic.media.Track poll(Source var1) {
+   public dev.nebulamusic.media.Track poll(Source var1) {
       this.ensureStarted();
       this.checkFiles();
-      dev.nebulamusicmusic.media.Track var6 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().toModTrack();
+      dev.nebulamusic.media.Track var6 = dev.nebulamusic.media.NativeAudioPlayer.get().toModTrack();
       if (var6 != null && !var6.isEmpty()) {
          this.activeSourceApp = var6.sourceApp;
          this.status = var6.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
          return var6;
       }
 
-      dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var7 = this.bestPayload();
-      dev.nebulamusicmusic.media.Track var8 = dev.nebulamusicmusic.media.SpotifyWeb.connected() ? dev.nebulamusicmusic.media.SpotifyWeb.nowPlaying() : null;
+      dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var7 = this.bestPayload();
+      dev.nebulamusic.media.Track var8 = dev.nebulamusic.media.SpotifyWeb.connected() ? dev.nebulamusic.media.SpotifyWeb.nowPlaying() : null;
       boolean var5 = var8 != null && !var8.isEmpty() && (var7 == null || var1 == Source.SPOTIFY || isSpotifySource(var7.sourceRaw) || var8.playing);
       if (var5) {
          this.activeSourceApp = "Spotify";
-         String var17 = dev.nebulamusicmusic.media.SpotifyWeb.coverUrl();
+         String var17 = dev.nebulamusic.media.SpotifyWeb.coverUrl();
          if (var17 != null && !var17.isBlank()) {
             this.activeCoverUrl = var17;
          }
@@ -449,7 +449,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
          String var11 = var7.artist;
          if (!"Spotify".equals(var4)
             && (var11.isBlank() || var11.equalsIgnoreCase("YouTube Music") || var11.equalsIgnoreCase("YouTube") || var11.equalsIgnoreCase("Unknown Artist"))) {
-            String[] var12 = dev.nebulamusicmusic.media.TitleCleaner.splitYoutube(var10, var11);
+            String[] var12 = dev.nebulamusic.media.TitleCleaner.splitYoutube(var10, var11);
             if (!var12[0].isBlank()) {
                var11 = var12[0];
             }
@@ -474,22 +474,22 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
 
          long var16 = var7.updatedAtMs > 0L ? var7.updatedAtMs : var7.receivedAtMs;
          this.status = var7.playing ? "lyricszymu.status.playing" : "lyricszymu.status.paused";
-         return new dev.nebulamusicmusic.media.Track(var10, var11, var7.album, var7.durationMs, var18, var7.playing, var4, var7.positionMs, var16, System.nanoTime());
+         return new dev.nebulamusic.media.Track(var10, var11, var7.album, var7.durationMs, var18, var7.playing, var4, var7.positionMs, var16, System.nanoTime());
       }
    }
 
    @Override
    public byte[] cover() {
       byte[] var1;
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()
-         && (var1 = dev.nebulamusicmusic.media.NativeAudioPlayer.get().coverBytes()) != null
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()
+         && (var1 = dev.nebulamusic.media.NativeAudioPlayer.get().coverBytes()) != null
          && var1.length > 0) {
          return var1;
       }
 
       String var2 = this.activeCoverUrl;
       if (var2 == null || var2.isBlank()) {
-         var2 = dev.nebulamusicmusic.media.SpotifyWeb.coverUrl();
+         var2 = dev.nebulamusic.media.SpotifyWeb.coverUrl();
       }
 
       if (var2 == null || var2.isBlank()) {
@@ -530,60 +530,60 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
 
    @Override
    public void playPause() {
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().playPause();
-      } else if (dev.nebulamusicmusic.media.SpotifyWeb.connected() && ("Spotify".equals(this.activeSourceApp) || this.activeSourceApp.isEmpty())) {
-         dev.nebulamusicmusic.media.SpotifyWeb.command("PUT", dev.nebulamusicmusic.media.SpotifyWeb.isPlaying() ? "pause" : "play");
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+         dev.nebulamusic.media.NativeAudioPlayer.get().playPause();
+      } else if (dev.nebulamusic.media.SpotifyWeb.connected() && ("Spotify".equals(this.activeSourceApp) || this.activeSourceApp.isEmpty())) {
+         dev.nebulamusic.media.SpotifyWeb.command("PUT", dev.nebulamusic.media.SpotifyWeb.isPlaying() ? "pause" : "play");
       } else {
          this.pendingCommands.add("play_pause");
-         dev.nebulamusicmusic.media.NativeMusicHub.sendMacroCommand("play_pause", "");
+         dev.nebulamusic.media.NativeMusicHub.sendMacroCommand("play_pause", "");
       }
    }
 
    @Override
    public void next() {
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().next();
-      } else if (!dev.nebulamusicmusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+         dev.nebulamusic.media.NativeAudioPlayer.get().next();
+      } else if (!dev.nebulamusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
          this.pendingCommands.add("next");
-         dev.nebulamusicmusic.media.NativeMusicHub.sendMacroCommand("next", "");
+         dev.nebulamusic.media.NativeMusicHub.sendMacroCommand("next", "");
       } else {
-         dev.nebulamusicmusic.media.SpotifyWeb.command("POST", "next");
+         dev.nebulamusic.media.SpotifyWeb.command("POST", "next");
       }
    }
 
    @Override
    public void previous() {
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().previous();
-      } else if (!dev.nebulamusicmusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+         dev.nebulamusic.media.NativeAudioPlayer.get().previous();
+      } else if (!dev.nebulamusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
          this.pendingCommands.add("previous");
-         dev.nebulamusicmusic.media.NativeMusicHub.sendMacroCommand("previous", "");
+         dev.nebulamusic.media.NativeMusicHub.sendMacroCommand("previous", "");
       } else {
-         dev.nebulamusicmusic.media.SpotifyWeb.command("POST", "previous");
+         dev.nebulamusic.media.SpotifyWeb.command("POST", "previous");
       }
    }
 
    @Override
    public int repeatMode() {
-      return dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive() ? dev.nebulamusicmusic.media.NativeAudioPlayer.get().repeatMode() : -1;
+      return dev.nebulamusic.media.NativeAudioPlayer.get().isActive() ? dev.nebulamusic.media.NativeAudioPlayer.get().repeatMode() : -1;
    }
 
    @Override
    public void setRepeat(int var1) {
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().setRepeatMode(var1);
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+         dev.nebulamusic.media.NativeAudioPlayer.get().setRepeatMode(var1);
       }
    }
 
    @Override
    public void seek(long var1) {
-      if (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()) {
-         dev.nebulamusicmusic.media.NativeAudioPlayer.get().seek(var1);
-      } else if (!dev.nebulamusicmusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
+      if (dev.nebulamusic.media.NativeAudioPlayer.get().isActive()) {
+         dev.nebulamusic.media.NativeAudioPlayer.get().seek(var1);
+      } else if (!dev.nebulamusic.media.SpotifyWeb.connected() || !"Spotify".equals(this.activeSourceApp) && !this.activeSourceApp.isEmpty()) {
          this.pendingCommands.add("seek:" + Math.max(0L, var1));
       } else {
-         dev.nebulamusicmusic.media.SpotifyWeb.command("PUT", "seek?position_ms=" + Math.max(0L, var1));
+         dev.nebulamusic.media.SpotifyWeb.command("PUT", "seek?position_ms=" + Math.max(0L, var1));
       }
    }
 
@@ -635,15 +635,15 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
       }
    }
 
-   private static dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload payloadFromQuery(
-      Map<String, String> var0, dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var1
+   private static dev.nebulamusic.media.MobileBridgeBackend.TrackPayload payloadFromQuery(
+      Map<String, String> var0, dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var1
    ) {
       String var4 = sanitizeField(firstNonBlank((String)var0.get("title"), (String)var0.get("track"), (String)var0.get("trackName"), ""));
       if (var4.isBlank()) {
          return null;
       }
 
-      dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var5 = new dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload();
+      dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var5 = new dev.nebulamusic.media.MobileBridgeBackend.TrackPayload();
       var5.title = var4;
       var5.artist = sanitizeField(firstNonBlank((String)var0.get("artist"), (String)var0.get("artistName"), (String)var0.get("text"), ""));
       var5.album = sanitizeField(firstNonBlank((String)var0.get("album"), (String)var0.get("albumName"), ""));
@@ -666,7 +666,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
       return var5;
    }
 
-   private static dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload parseJsonPayload(String var0) {
+   private static dev.nebulamusic.media.MobileBridgeBackend.TrackPayload parseJsonPayload(String var0) {
       if (var0 != null && !var0.isBlank()) {
          try {
             JsonElement var6 = JsonParser.parseString(var0);
@@ -684,7 +684,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
                return null;
             }
 
-            dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload var8 = new dev.nebulamusicmusic.media.MobileBridgeBackend.TrackPayload();
+            dev.nebulamusic.media.MobileBridgeBackend.TrackPayload var8 = new dev.nebulamusic.media.MobileBridgeBackend.TrackPayload();
             var8.title = var5;
             var8.artist = sanitizeField(strField(var7, "artist", "artistName", "author"));
             var8.album = sanitizeField(strField(var7, "album", "albumName"));
