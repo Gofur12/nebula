@@ -31,14 +31,14 @@ import net.minecraft.class_3675;
 import net.minecraft.class_3675.class_306;
 
 public final class Ui {
-   public static final int BG = -233893609;
-   public static final int CARD = -15328474;
-   public static final int CARD_HOVER = -14735818;
-   public static final int LINE = 718581559;
-   public static final int TEXT = -658970;
-   public static final int TEXT2 = -4672864;
-   public static final int TEXT3 = -8551018;
-   public static final int OFF = -14143680;
+   public static int BG = -233893609;
+   public static int CARD = -15328474;
+   public static int CARD_HOVER = -14735818;
+   public static int LINE = 718581559;
+   public static int TEXT = -658970;
+   public static int TEXT2 = -4672864;
+   public static int TEXT3 = -8551018;
+   public static int OFF = -14143680;
    public static String F = "outfit";
    public static String FB = "outfit_bold";
    private static float clipTop = Float.NEGATIVE_INFINITY;
