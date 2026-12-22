@@ -7,10 +7,10 @@ import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -27,7 +27,7 @@ public abstract class InventoryScreenMixin {
     @Shadow protected int imageWidth;
     @Shadow protected int imageHeight;
 
-    @Shadow @Final protected net.minecraft.world.inventory.InventoryMenu menu;
+    @Shadow @Final protected AbstractContainerMenu menu;
 
     @Inject(method = "renderBg", at = @At("TAIL"))
     private void nebula$inventoryGlass(GuiGraphics graphics, float partialTick,
