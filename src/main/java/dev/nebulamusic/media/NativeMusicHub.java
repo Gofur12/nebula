@@ -1477,7 +1477,7 @@ public final class NativeMusicHub {
       } catch (Throwable var14) {
       }
 
-      ArrayList var11 = new ArrayList();
+      ArrayList<dev.nebulamusic.media.NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
       for (dev.nebulamusic.media.NativeAudioPlayer.NativeTrack var13 : var9) {
          if (isAllowedCatalogResult(var0.query, var13)) {
@@ -2634,7 +2634,7 @@ public final class NativeMusicHub {
          }
 
          long var9 = var2 != null ? var2.durationMs : 0L;
-         ArrayList var11 = new ArrayList();
+         ArrayList<dev.nebulamusic.media.NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var8.getAsJsonArray("results")) {
             if (var13.isJsonObject()) {
@@ -2717,7 +2717,7 @@ public final class NativeMusicHub {
 
          long var8 = var2 != null ? var2.durationMs : 0L;
          String var10 = normalizeKeywordText((var1 == null ? "" : var1) + " " + var4);
-         ArrayList var11 = new ArrayList();
+         ArrayList<dev.nebulamusic.media.NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var7.getAsJsonArray("data")) {
             if (var13.isJsonObject()) {
@@ -2797,7 +2797,7 @@ public final class NativeMusicHub {
 
          long var8 = var2 != null ? var2.durationMs : 0L;
          ArrayList var10 = new ArrayList();
-         ArrayList var11 = new ArrayList();
+         ArrayList<dev.nebulamusic.media.NativeMusicHub.Candidate> var11 = new ArrayList<>();
 
          for (JsonElement var13 : var7.getAsJsonArray("collection")) {
             if (var13.isJsonObject()) {
