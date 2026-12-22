@@ -1,0 +1,37 @@
+name: Decompile media classes
+on:
+  push:
+    branches:
+      - combat-migration-next
+    paths:
+      - ".github/workflows/decompile-media.yml"
+      - "media/**"
+      - "vineflower-1.12.0-slim.jar"
+  workflow_dispatch:
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Decompile media classes
+        run: |
+          test -f vineflower-1.12.0-slim.jar
+          test -d media
+          mkdir -p decompiled-media
+          java -jar vineflower-1.12.0-slim.jar --folder media decompiled-media
+          find decompiled-media -type f -name '*.java' -print
+      - name: Package decompiled sources
+        run: zip -qr decompiled-media.zip decompiled-media
+      - name: Upload decompiled sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: nebula-media-decompiled
+          path: decompiled-media.zip
+          if-no-files-found: error
+          retention-days: 7
