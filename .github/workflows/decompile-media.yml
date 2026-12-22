@@ -8,12 +8,16 @@ on:
       - "media/**"
       - "vineflower-1.12.0-slim.jar"
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   decompile:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: combat-migration-next
       - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
@@ -25,15 +29,16 @@ jobs:
           test -d media
           mkdir -p decompiled-media
           java -jar vineflower-1.12.0-slim.jar --folder media decompiled-media
+          test -n "$(find decompiled-media -type f -name '*.java' -print -quit)"
           find decompiled-media -type f -name '*.java' -print
-      - name: Package decompiled sources
-        run: zip -qr decompiled-media.zip decompiled-media
-      - name: Upload decompiled sources
-        uses: actions/upload-artifact@v4
-        with:
-          name: nebula-media-decompiled
-          path: decompiled-media.zip
-          if-no-files-found: error
-          retention-days: 7
-
-# Trigger decompilation workflow after initial workflow registration.
+      - name: Commit decompiled Java sources
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add decompiled-media
+          if git diff --cached --quiet; then
+            echo "No decompiled source changes."
+          else
+            git commit -m "Add decompiled media Java sources"
+            git push origin HEAD:combat-migration-next
+          fi
