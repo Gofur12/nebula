@@ -166,7 +166,7 @@ public final class NebulaTitleScreen extends Screen {
         // Slightly narrower and shorter right navigation panel.
         ui.panel(484, 18, 124, 284, 16);
         ui.text("NEBULA", 495, 27, Ui.TEXT);
-        ui.text("QUICK MENU", 495, 43, Draw.argb(ui.theme.accent2(), 0.92f));
+        ui.text("QUICK MENU", 495, 43, Ui.DIM);
         Draw.roundGradient(ui.g, 495, 56, 102, 1, 1,
                 Draw.argb(0xFFFFFF, 0.22f), Draw.argb(ui.theme.accent(), 0.10f));
 
