@@ -14,8 +14,23 @@ public final class HotbarStyle {
    private HotbarStyle() {
    }
 
-   private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6) {
-      if (var5 != 0) {
+   private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6, int style) {
+      if (style == 1 || style == 2) {
+         int fillTop = var5 != 0 ? (0xCC000000 | var5 & 0xFFFFFF) : ThemeRenderer.getReGlassPanelTop();
+         int fillBottom = var5 != 0 ? (0xDD000000 | var5 & 0xFFFFFF) : ThemeRenderer.getReGlassPanelBot();
+         float radius = style == 1 ? Math.min(var4 * 0.46F, 10.0F) : Math.min(var4 * 0.5F, 14.0F);
+         Gfx.roundGradient(var0, var1, var2, var3, var4, radius, fillTop, fillBottom);
+         Gfx.roundGradient(var0, var1 + 1.0F, var2 + 0.7F, var3 - 2.0F,
+            Math.min(var4 * (style == 1 ? 0.48F : 0.58F), 11.0F), Math.max(2.0F, radius - 2.0F),
+            ThemeRenderer.isReGlassLight() ? 0x3AFFFFFF : 0x2500D9FF, 0x00FFFFFF);
+         if (!Gfx.isUltraPerf()) {
+            Gfx.roundOutlineSpecular(var0, var1, var2, var3, var4, radius, style == 1 ? 1.05F : 1.25F,
+               ThemeRenderer.getReGlassRimTL(), ThemeRenderer.getReGlassRimTR(),
+               ThemeRenderer.getReGlassRimBL(), ThemeRenderer.getReGlassRimBR());
+         } else {
+            Gfx.roundOutline(var0, var1, var2, var3, var4, radius, 0.9F, ThemeRenderer.getBorder());
+         }
+      } else if (var5 != 0) {
          int var8 = -671088640 | var5 & 16777215;
          Gfx.round(var0, var1, var2, var3, var4, 5.5F, var8);
       } else {
@@ -70,16 +85,17 @@ public final class HotbarStyle {
          int var9 = var6.hotbarColor;
          int var10 = var9 != 0 ? var9 | 0xFF000000 : ThemeRenderer.getAccent() | 0xFF000000;
          int var11 = var6.hotbarBarColor;
+         int style = Math.max(0, Math.min(2, var6.hotbarStyle));
          switch (var7) {
             case "hud/hotbar":
-               drawBar(var0, var2, var3, var4, var5, var11, var8);
+               drawBar(var0, var2, var3, var4, var5, var11, var8, style);
                return true;
             case "hud/hotbar_selection":
                float var19 = var2 + 3.0F;
                float var20 = var3 + 3.0F;
                float var16 = 18.0F;
                boolean var17 = var8 == UiTheme.RE_GLASS || var8 == UiTheme.FOX_GLASS;
-               float var18 = var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F);
+               float var18 = style == 1 ? 7.0F : (style == 2 ? 9.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
                Gfx.round(var0, var19, var20, var16, var16, var18, Col.alpha(var10, var17 ? 0.28F : 0.22F));
                if (var17 && !Gfx.isUltraPerf()) {
                   Gfx.roundOutlineSpecular(
@@ -104,7 +120,7 @@ public final class HotbarStyle {
             case "hud/hotbar_offhand_right":
                float var14 = var7.endsWith("left") ? var2 : var2 + var4 - 22;
                float var15 = var3 + 1.0F;
-               drawBar(var0, var14, var15 - 1.0F, 22.0F, 22.0F, var11, var8);
+               drawBar(var0, var14, var15 - 1.0F, 22.0F, 22.0F, var11, var8, style);
                return true;
             default:
                return false;
