@@ -54,7 +54,7 @@ public final class Pages {
 
         ui.card(px, cy, pw, 64, 10, true);
         ui.text("NEBULA CLIENT", px + 10, cy + 8, Ui.TEXT);
-        ui.text("Modern Fabric client experience", px + 10, cy + 23, 0xFFD8D0FF);
+        ui.text("Modern Fabric client experience", px + 10, cy + 23, Ui.DIM);
         ui.text("v" + version() + "  ·  " + minecraftVersion(), px + 10, cy + 40, Ui.DIM);
         ui.chip(c.performancePreset, px + pw - ui.tw(c.performancePreset) - 24, cy + 8, true);
         cy += 72;
@@ -116,7 +116,7 @@ public final class Pages {
         cy += 28;
         if (ui.button("home:settings", px, cy, pw, 22, "Open Settings", false)) st.page = Page.SETTINGS;
         cy += 28;
-        ui.text("Online status is local client state; not a server connection check.", px + 2, cy, Draw.argb(0xAAB6D8, 0.64f));
+        ui.text("Online status is local client state; not a server connection check.", px + 2, cy, Draw.argb(Ui.DIM & 0xFFFFFF, 0.64f));
         cy += ui.th() + 4;
         ui.endScroll(id, x, y, w, h, cy);
     }
