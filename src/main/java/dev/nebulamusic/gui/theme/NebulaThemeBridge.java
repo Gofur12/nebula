@@ -13,6 +13,7 @@ public final class NebulaThemeBridge {
    private static volatile int text;
    private static volatile int textDim;
    private static volatile int onAccentText;
+   private static volatile boolean clientLightMode;
 
    private NebulaThemeBridge() {
    }
@@ -36,7 +37,8 @@ public final class NebulaThemeBridge {
             bgBottom = color(type.getMethod("bgBottom").invoke(theme));
             Class<?> themeType = Class.forName("dev.nebula.client.theme.Theme");
             String themeId = String.valueOf(type.getMethod("id").invoke(theme));
-            if ("light".equalsIgnoreCase(themeId)) {
+            clientLightMode = "light".equalsIgnoreCase(themeId);
+            if (clientLightMode) {
                text = 0xFF211A32;
                textDim = 0xFF6C647C;
             } else {
@@ -46,6 +48,7 @@ public final class NebulaThemeBridge {
             onAccentText = readableOnAccent(accent);
          } catch (Throwable ignored) {
             accent = accent2 = bgTop = bgBottom = text = textDim = onAccentText = 0;
+            clientLightMode = false;
          }
          refreshedAt = now;
       }
@@ -76,4 +79,5 @@ public final class NebulaThemeBridge {
    public static int text(int fallback) { refresh(); return text != 0 ? text : fallback; }
    public static int textDim(int fallback) { refresh(); return textDim != 0 ? textDim : fallback; }
    public static int onAccentText(int fallback) { refresh(); return onAccentText != 0 ? onAccentText : fallback; }
+   public static boolean isLightMode() { refresh(); return clientLightMode; }
 }
