@@ -11,48 +11,69 @@ import net.minecraft.class_332;
 public final class HotbarStyle {
    private static float selX = Float.NaN;
    private static final float[] WAVE_X = new float[13];
-   private static final float[] WAVE_Y = new float[25];
+   private static final float[] WAVE_Y = new float[13];
 
    private HotbarStyle() {
    }
 
    private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6, int style) {
-      if (style == 1 || style == 2) {
-         float radius = style == 1 ? Math.min(var4 * 0.48F, 11.0F) : Math.min(var4 * 0.34F, 7.0F);
-         int fillTop = var5 != 0 ? (0xD9000000 | var5 & 0xFFFFFF) : (style == 1 ? 0xD9152442 : 0xD91A1645);
-         int fillBottom = var5 != 0 ? (0xE6000000 | var5 & 0xFFFFFF) : (style == 1 ? 0xE60A1730 : 0xE60B102B);
-         Gfx.roundGradient(var0, var1, var2, var3, var4, radius, fillTop, fillBottom);
-         if (style == 1) {
-            // Crystal Wave: a cool glass surface with a flowing, curved specular ribbon.
-            Gfx.roundGradient(var0, var1 + 1.0F, var2 + 0.8F, var3 - 2.0F, Math.min(var4 * 0.52F, 10.0F),
-               Math.max(2.0F, radius - 1.5F), 0x4DFFFFFF, 0x00FFFFFF);
+      if (style == 1) {
+         int accent = ThemeRenderer.getAccent();
+         int accent2 = ThemeRenderer.getAccentSecondary();
+         int panelTop = ThemeRenderer.getPanelBg();
+         int panelBottom = ThemeRenderer.getPanelBgBottom();
+         if (var3 > 40.0F) {
+            // Crystal Wave: nine separate floating crystal tiles; the silhouette is no longer the stock bar.
+            for (int slot = 0; slot < 9; slot++) {
+               float sx = var1 + slot * 20.0F + 1.0F;
+               float sy = var2 + 1.0F + (float)Math.sin(slot * 0.72F) * 0.65F;
+               Gfx.roundGradient(var0, sx, sy, 18.0F, var4 - 2.0F, 6.5F,
+                  Col.alpha(Col.lerp(panelTop, 0xFFFFFFFF, 0.10F), 0.78F),
+                  Col.alpha(Col.lerp(panelBottom, accent, 0.16F), 0.88F));
+               Gfx.roundOutline(var0, sx, sy, 18.0F, var4 - 2.0F, 6.5F, 0.8F, Col.alpha(accent, 0.68F));
+               if (!Gfx.isUltraPerf()) {
+                  Gfx.band(var0, sx + 3.0F, sy + 2.0F, sx + 14.0F, sy + 2.0F, 0.65F, 0x70FFFFFF);
+               }
+            }
             if (!Gfx.isUltraPerf()) {
                for (int i = 0; i < 13; i++) {
                   float t = i / 12.0F;
-                  WAVE_X[i] = var1 + 5.0F + (var3 - 10.0F) * t;
-                  WAVE_Y[i] = var2 + var4 * 0.43F + (float)Math.sin(t * Math.PI * 2.0F) * Math.min(2.4F, var4 * 0.12F);
+                  WAVE_X[i] = var1 + 3.0F + (var3 - 6.0F) * t;
+                  WAVE_Y[i] = var2 + var4 - 1.2F + (float)Math.sin(t * Math.PI * 2.0F) * 1.1F;
                }
-               Gfx.bandPath(var0, WAVE_X, WAVE_Y, 13, 1.15F, 0x9B72E8FF);
-               Gfx.band(var0, var1 + 8.0F, var2 + 2.0F, var1 + var3 * 0.42F, var2 + 1.5F, 1.0F, 0x8EFFFFFF);
-               Gfx.glow(var0, var1 + var3 * 0.72F, var2 + var4 * 0.55F, 3.0F, 2.0F, 3.0F, 4.0F, 0x5573D9FF);
+               Gfx.bandPath(var0, WAVE_X, WAVE_Y, 13, 1.05F, Col.alpha(accent2, 0.82F));
             }
          } else {
-            // Aurora Bar: layered violet-to-cyan aurora bands over a deeper glass base.
-            Gfx.roundGradient(var0, var1 + 1.0F, var2 + 1.0F, var3 - 2.0F, var4 - 2.0F,
-               Math.max(2.0F, radius - 1.0F), 0x553E2D91, 0x0022C9E8);
-            if (!Gfx.isUltraPerf()) {
-               Gfx.glow(var0, var1 + var3 * 0.28F, var2 + var4 * 0.52F, var3 * 0.28F, var4 * 0.18F, 5.0F, 5.0F, 0x503C5BFF);
-               Gfx.glow(var0, var1 + var3 * 0.70F, var2 + var4 * 0.42F, var3 * 0.22F, var4 * 0.16F, 5.0F, 5.0F, 0x4540DFFF);
-               Gfx.gradientH(var0, var1 + 5.0F, var2 + var4 - 3.0F, var3 - 10.0F, 1.0F, 0xB45C42D8, 0xB43DD9E8);
-               Gfx.band(var0, var1 + 7.0F, var2 + 3.0F, var1 + var3 - 7.0F, var2 + 3.0F, 0.8F, 0x65FFFFFF);
-            }
+            Gfx.roundGradient(var0, var1, var2, var3, var4, 8.0F, panelTop, panelBottom);
+            Gfx.roundOutline(var0, var1, var2, var3, var4, 8.0F, 1.0F, Col.alpha(accent, 0.82F));
          }
-         if (!Gfx.isUltraPerf()) {
-            Gfx.roundOutlineSpecular(var0, var1, var2, var3, var4, radius, style == 1 ? 1.15F : 1.35F,
-               style == 1 ? 0xB8E7FFFF : 0xB89B8BFF, style == 1 ? 0x8063CFFF : 0xB84DDBE8,
-               style == 1 ? 0x7045A9E8 : 0x805C4CCF, style == 1 ? 0x8C8BEFFF : 0xB83A9CCF);
+      } else if (style == 2) {
+         int accent = ThemeRenderer.getAccent();
+         int accent2 = ThemeRenderer.getAccentSecondary();
+         int panelTop = ThemeRenderer.getPanelBg();
+         int panelBottom = ThemeRenderer.getPanelBgBottom();
+         if (var3 > 40.0F) {
+            // Aurora Bar: three wide floating modules with a raised centre bridge and aurora gradient.
+            float moduleGap = 3.0F;
+            float moduleW = (var3 - moduleGap * 2.0F) / 3.0F;
+            for (int module = 0; module < 3; module++) {
+               float mx = var1 + module * (moduleW + moduleGap);
+               float my = var2 + (module == 1 ? 0.0F : 2.0F);
+               float mh = var4 - (module == 1 ? 0.0F : 4.0F);
+               int tintA = Col.lerp(panelTop, module == 0 ? accent : accent2, 0.22F);
+               int tintB = Col.lerp(panelBottom, module == 0 ? accent2 : accent, 0.34F);
+               Gfx.roundGradient(var0, mx, my, moduleW, mh, 9.0F, Col.alpha(tintA, 0.86F), Col.alpha(tintB, 0.94F));
+               Gfx.roundOutline(var0, mx, my, moduleW, mh, 9.0F, 1.0F, Col.alpha(module == 1 ? accent : accent2, 0.82F));
+               if (!Gfx.isUltraPerf()) {
+                  Gfx.glow(var0, mx + moduleW * 0.5F, my + mh * 0.55F, moduleW * 0.28F, 2.0F, 4.0F, 3.0F,
+                     Col.alpha(module == 1 ? accent2 : accent, 0.32F));
+                  Gfx.band(var0, mx + 7.0F, my + 2.2F, mx + moduleW - 7.0F, my + 2.2F, 0.7F, 0x72FFFFFF);
+               }
+            }
          } else {
-            Gfx.roundOutline(var0, var1, var2, var3, var4, radius, 0.9F, style == 1 ? 0x997ADFFF : 0x9984BFFF);
+            Gfx.roundGradient(var0, var1, var2, var3, var4, 10.0F,
+               Col.alpha(Col.lerp(panelTop, accent, 0.26F), 0.9F), Col.alpha(Col.lerp(panelBottom, accent2, 0.34F), 0.96F));
+            Gfx.roundOutline(var0, var1, var2, var3, var4, 10.0F, 1.1F, Col.alpha(accent2, 0.88F));
          }
       } else if (var5 != 0) {
          int var8 = -671088640 | var5 & 16777215;
@@ -120,16 +141,14 @@ public final class HotbarStyle {
                float var16 = 18.0F;
                boolean var17 = var8 == UiTheme.RE_GLASS || var8 == UiTheme.FOX_GLASS;
                float var18 = style == 1 ? 7.0F : (style == 2 ? 9.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
-               int selectedFill = style == 1 ? 0x583CBEF0 : (style == 2 ? 0x604F38D8 : Col.alpha(var10, var17 ? 0.28F : 0.22F));
+               int selectedFill = Col.alpha(ThemeRenderer.getAccent(), style == 1 ? 0.32F : 0.38F);
                Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
-                  style == 1 ? 0x6545D9FF : (style == 2 ? 0x704C42D9 : selectedFill),
-                  style == 1 ? 0x353C78E8 : (style == 2 ? 0x5040C8D8 : selectedFill));
+                  style == 1 ? Col.alpha(ThemeRenderer.getAccent(), 0.44F) : (style == 2 ? Col.alpha(ThemeRenderer.getAccentSecondary(), 0.52F) : selectedFill),
+                  style == 1 ? Col.alpha(ThemeRenderer.getAccentSecondary(), 0.28F) : (style == 2 ? Col.alpha(ThemeRenderer.getAccent(), 0.34F) : selectedFill));
                if (style > 0 && !Gfx.isUltraPerf()) {
                   Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.1F,
-                     style == 1 ? 0xD8E9FFFF : 0xD5B6A5FF,
-                     style == 1 ? 0xB65BCBFF : 0xB94ADCE8,
-                     style == 1 ? 0x8A4D9FE8 : 0x925B4BCF,
-                     style == 1 ? 0xB98CEBFF : 0xB63D9ECF);
+                     Col.alpha(ThemeRenderer.getAccent(), 0.96F), Col.alpha(ThemeRenderer.getAccentSecondary(), 0.92F),
+                     Col.alpha(ThemeRenderer.getAccentSecondary(), 0.72F), Col.alpha(ThemeRenderer.getAccent(), 0.86F));
                   if (style == 2) {
                      Gfx.glow(var0, var19 + 9.0F, var20 + 9.0F, 1.5F, 1.5F, 3.0F, 3.0F, 0x704C9DFF);
                   }
