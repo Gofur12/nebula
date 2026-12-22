@@ -10,6 +10,8 @@ import net.minecraft.class_332;
 
 public final class HotbarStyle {
    private static float selX = Float.NaN;
+   private static final float[] WAVE_X = new float[25];
+   private static final float[] WAVE_Y = new float[25];
 
    private HotbarStyle() {
    }
@@ -25,14 +27,12 @@ public final class HotbarStyle {
             Gfx.roundGradient(var0, var1 + 1.0F, var2 + 0.8F, var3 - 2.0F, Math.min(var4 * 0.52F, 10.0F),
                Math.max(2.0F, radius - 1.5F), 0x4DFFFFFF, 0x00FFFFFF);
             if (!Gfx.isUltraPerf()) {
-               float[] xs = new float[25];
-               float[] ys = new float[25];
                for (int i = 0; i < 25; i++) {
                   float t = i / 24.0F;
-                  xs[i] = var1 + 5.0F + (var3 - 10.0F) * t;
-                  ys[i] = var2 + var4 * 0.43F + (float)Math.sin(t * Math.PI * 2.0F) * Math.min(2.4F, var4 * 0.12F);
+                  WAVE_X[i] = var1 + 5.0F + (var3 - 10.0F) * t;
+                  WAVE_Y[i] = var2 + var4 * 0.43F + (float)Math.sin(t * Math.PI * 2.0F) * Math.min(2.4F, var4 * 0.12F);
                }
-               Gfx.bandPath(var0, xs, ys, 25, 1.15F, 0x9B72E8FF);
+               Gfx.bandPath(var0, WAVE_X, WAVE_Y, 25, 1.15F, 0x9B72E8FF);
                Gfx.band(var0, var1 + 8.0F, var2 + 2.0F, var1 + var3 * 0.42F, var2 + 1.5F, 1.0F, 0x8EFFFFFF);
                Gfx.glow(var0, var1 + var3 * 0.72F, var2 + var4 * 0.55F, 3.0F, 2.0F, 3.0F, 4.0F, 0x5573D9FF);
             }
