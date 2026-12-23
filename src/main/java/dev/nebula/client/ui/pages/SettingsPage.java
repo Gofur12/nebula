@@ -306,9 +306,10 @@ public final class SettingsPage {
 
     private static int inventorySkinSection(Ui ui, int x, int y, int w, NebulaConfig c) {
         int cy = ui.section("Inventory Skin", x, y, w);
-        ui.text("Enable Inventory Skin", x + 4, cy + 2, Ui.TEXT);
-        boolean enabled = ui.toggle("set:inventorySkinEnabled", x + w - 30, cy, c.inventorySkinEnabled);
-        if (enabled != c.inventorySkinEnabled) {
+        ui.text("Enable Complete GUI Skin", x + 4, cy + 2, Ui.TEXT);
+        boolean enabled = ui.toggle("set:completeGuiSkin", x + w - 30, cy, c.menuSkin && c.inventorySkinEnabled);
+        if (enabled != (c.menuSkin && c.inventorySkinEnabled)) {
+            c.menuSkin = enabled;
             c.inventorySkinEnabled = enabled;
             NebulaConfig.save();
         }
@@ -329,7 +330,7 @@ public final class SettingsPage {
             NebulaConfig.save();
         }
         cy += 30;
-        cy = ui.paragraph("Changes the inventory frame and slot styling. Player preview, item stacks, crafting, tooltips and normal inventory interactions remain handled by Minecraft.",
+        cy = ui.paragraph("One switch controls Nebula styling across Minecraft menus, inventory, containers, inputs, buttons, sliders and tooltips. Minecraft keeps native item rendering and interactions.",
                 x + 2, cy, w - 4, Ui.dim(0.6f));
         return cy;
     }
@@ -338,11 +339,7 @@ public final class SettingsPage {
         ui.text("Nebula Title Screen", x + 4, cy + 2, Ui.TEXT);
         c.nebulaTitle = ui.toggle("set:title", x + w - 30, cy, c.nebulaTitle);
         cy += 20;
-        ui.text("Style Minecraft Menus", x + 4, cy + 2, Ui.TEXT);
-        c.menuSkin = ui.toggle("set:skin", x + w - 30, cy, c.menuSkin);
-        cy += 20;
-        cy = ui.paragraph("Title screen applies next time it opens. Style recolours backgrounds and plain "
-                + "buttons of world list, create world, multiplayer, options and Mod Menu.", x + 2, cy, w - 4,
+        cy = ui.paragraph("The Complete GUI Skin switch above controls the shared menu and screen styling. The Nebula title screen remains independently configurable. Title screen changes apply next time it opens.", x + 2, cy, w - 4,
                 Ui.dim(0.6f));
         return cy;
     }
