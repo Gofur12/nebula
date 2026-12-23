@@ -40,6 +40,8 @@ public abstract class TooltipRenderUtilMixin {
 
         Draw.roundGradient(graphics, x - 2, y - 2, width + 4, height + 4,
                 radius + 2, top, bottom);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, x, y, width, height,
+                config.inventorySkinStyle, crystal ? 0.24f : 0.30f);
         Draw.outline(graphics, x - 2, y - 2, width + 4, height + 4,
                 radius + 2, rim);
         Draw.outline(graphics, x - 1, y - 1, width + 2, height + 2,
