@@ -1025,7 +1025,9 @@ public final class Ui {
             return false;
          }
 
-         if (this.reset != null && var1 >= this.rx && var1 < this.rx + 16.0F) {
+         float resetY = var6 + this.y + (this.h - 16.0F) / 2.0F;
+         if (this.reset != null
+            && Ui.inside(var1, var3, this.rx, resetY, 16.0F, 16.0F)) {
             this.reset.run();
             this.spin = 1.0F;
             Ui.save();
