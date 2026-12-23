@@ -34,7 +34,8 @@
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
-    "SkyRendererMixin"
+    "SkyRendererMixin",
+    "GlobalFontManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 0
