@@ -32,7 +32,7 @@ public abstract class InventoryScreenMixin {
     private void nebula$inventoryGlass(GuiGraphics graphics, float partialTick,
                                        int mouseX, int mouseY, CallbackInfo ci) {
         NebulaConfig config = NebulaConfig.get();
-        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
+        if (config == null || !config.inventorySkinEnabled) return;
 
         ci.cancel(); // Do not draw the vanilla inventory texture.
         Theme theme = ThemeManager.current();
@@ -50,6 +50,7 @@ public abstract class InventoryScreenMixin {
         int softRim = Draw.argb(theme.accent2(), 0.34f);
 
         // Main floating chassis replaces the complete rectangular vanilla texture.
+        // Inventory skin is intentionally independent from the general menu skin toggle.
         Draw.roundGradient(graphics, leftPos, topPos, imageWidth, imageHeight,
                 radius + 3, outerTop, outerBottom);
         Draw.outline(graphics, leftPos, topPos, imageWidth, imageHeight, radius + 3, rim);
@@ -71,11 +72,18 @@ public abstract class InventoryScreenMixin {
                 Math.max(5, radius), Draw.argb(theme.accent(), 0.30f));
 
         if (crystal) {
-            // Crystal Wave: separated luminous slot tiles with a flowing accent rail.
-            Draw.line(graphics, leftPos + 14, topPos + 101, leftPos + imageWidth - 14,
-                    topPos + 101, Draw.argb(theme.accent(), light ? 0.46f : 0.52f));
-            Draw.line(graphics, leftPos + 26, topPos + 102, leftPos + imageWidth - 26,
-                    topPos + 102, Draw.argb(theme.accent2(), 0.26f));
+            // Crystal Wave: layered flowing rails, offset highlights and separated glass tiles.
+            int railY = topPos + 101;
+            Draw.line(graphics, leftPos + 13, railY, leftPos + imageWidth - 13,
+                    railY, Draw.argb(theme.accent(), light ? 0.78f : 0.88f));
+            Draw.line(graphics, leftPos + 23, railY + 2, leftPos + imageWidth - 23,
+                    railY + 2, Draw.argb(theme.accent2(), 0.52f));
+            Draw.line(graphics, leftPos + 35, topPos + 5, leftPos + 59, topPos + 5,
+                    Draw.argb(0xFFFFFF, light ? 0.78f : 0.48f));
+            Draw.line(graphics, leftPos + imageWidth - 59, topPos + 5, leftPos + imageWidth - 35,
+                    topPos + 5, Draw.argb(theme.accent2(), 0.72f));
+            Draw.roundGradient(graphics, leftPos + 11, topPos + 97, imageWidth - 22, 5, 2,
+                    Draw.argb(theme.accent(), 0.42f), Draw.argb(theme.accent2(), 0.16f));
         } else {
             // Aurora Bar: continuous rails group each slot row into glass modules.
             for (int i = 0; i < menu.slots.size(); i++) {
@@ -102,7 +110,11 @@ public abstract class InventoryScreenMixin {
                 Draw.outline(graphics, x, y, w, 24, Math.min(12, radius + 3),
                         Draw.argb(theme.accent2(), 0.44f));
                 Draw.line(graphics, x + 9, y + 1, x + w - 9, y + 1,
-                        Draw.argb(0xFFFFFF, light ? 0.56f : 0.28f));
+                        Draw.argb(0xFFFFFF, light ? 0.82f : 0.52f));
+                Draw.line(graphics, x + 5, y + 12, x + 5, y + 18,
+                        Draw.argb(theme.accent(), 0.76f));
+                Draw.line(graphics, x + w - 5, y + 6, x + w - 5, y + 12,
+                        Draw.argb(theme.accent2(), 0.82f));
             }
         }
 
@@ -121,7 +133,7 @@ public abstract class InventoryScreenMixin {
             int y = topPos + slot.y - 1;
             boolean hovered = mouseX >= x && mouseX < x + 18
                     && mouseY >= y && mouseY < y + 18;
-            int slotRadius = crystal ? Math.max(4, radius) : Math.max(2, radius - 3);
+            int slotRadius = crystal ? Math.max(6, radius + 1) : Math.max(2, radius - 3);
             int slotTop = Draw.argb(light ? 0xFFFFFF : theme.bgTop(),
                     hovered ? (light ? 0.98f : 0.88f) : (crystal ? 0.68f : 0.48f));
             int slotBottom = Draw.argb(theme.bgBottom(), hovered ? 0.80f : 0.44f);
@@ -130,8 +142,13 @@ public abstract class InventoryScreenMixin {
                     Draw.argb(hovered ? theme.accent() : (light ? theme.accent2() : 0xFFFFFF),
                             hovered ? 1.0f : (crystal ? 0.48f : 0.30f)));
             if (crystal) {
+                Draw.line(graphics, x + 3, y + 1, x + 14, y + 1,
+                        Draw.argb(0xFFFFFF, light ? 0.82f : 0.58f));
+                Draw.line(graphics, x + 2, y + 5, x + 2, y + 12,
+                        Draw.argb(theme.accent2(), 0.56f));
+            } else {
                 Draw.line(graphics, x + 4, y + 1, x + 13, y + 1,
-                        Draw.argb(0xFFFFFF, light ? 0.62f : 0.34f));
+                        Draw.argb(0xFFFFFF, light ? 0.66f : 0.42f));
             }
             if (hovered) {
                 Draw.outline(graphics, x + 1, y + 1, 16, 16, Math.max(1, slotRadius - 1),
