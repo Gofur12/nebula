@@ -175,8 +175,14 @@ public final class NebulaVanillaThemeRenderer {
          }
          if ((var7 == UiTheme.RE_GLASS || var7 == UiTheme.FOX_GLASS) && var3 >= 28 && var4 >= 16) {
             int rail = ThemeRenderer.getAccentSecondary() & 0x55FFFFFF;
-            var0.method_25294(var1 + 3, var2 + 3, var1 + 7, var2 + 4, rail);
-            var0.method_25294(var1 + var3 - 7, var2 + 3, var1 + var3 - 3, var2 + 4, rail);
+            int edge = ThemeRenderer.getAccent() & 0x66FFFFFF;
+            // Diorama instrument-frame corners; kept inside the field so glyphs stay crisp.
+            var0.method_25294(var1 + 3, var2 + 3, var1 + 8, var2 + 4, rail);
+            var0.method_25294(var1 + 3, var2 + 3, var1 + 4, var2 + 8, edge);
+            var0.method_25294(var1 + var3 - 8, var2 + 3, var1 + var3 - 3, var2 + 4, rail);
+            var0.method_25294(var1 + var3 - 4, var2 + 3, var1 + var3 - 3, var2 + 8, edge);
+            var0.method_25294(var1 + 3, var2 + var4 - 4, var1 + 8, var2 + var4 - 3, rail);
+            var0.method_25294(var1 + var3 - 8, var2 + var4 - 4, var1 + var3 - 3, var2 + var4 - 3, rail);
          }
       }
    }
