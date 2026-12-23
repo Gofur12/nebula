@@ -1358,7 +1358,7 @@ public final class ThemeRenderer {
       float var18 = var4 * var16;
       float var19 = var1 + (var3 - var17) / 2.0F;
       float var20 = var2 + (var4 - var18) / 2.0F;
-      float var12 = var14 == UiTheme.TERMINAL ? 2.5F : (var14 == UiTheme.FROSTED_CYAN ? Math.min(6.0F, var18 / 2.0F) : var18 / 2.0F);
+      float var12 = var14 == UiTheme.TERMINAL ? 2.5F : (var14 == UiTheme.FROSTED_CYAN ? Math.min(6.0F, var18 / 2.0F) : (var14 == UiTheme.RE_GLASS || var14 == UiTheme.FOX_GLASS ? 3.0F : var18 / 2.0F));
       if (var14 != UiTheme.FROSTED_CYAN && (var13 || var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS)) {
          int var26 = var7 ? getAccent() : (var14 == UiTheme.TERMINAL ? -435743987 : getCardBg());
          int var11 = var8 ? Col.brighten(var26, 0.12F) : var26;
