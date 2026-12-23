@@ -104,3 +104,16 @@ tasks.named("remapJar") {
         logger.lifecycle("Merged Music Hub classes/resources into ${targetJar.name}")
     }
 }
+
+
+tasks.register("generateContainerGuiTextures", Exec) {
+    group = "nebula"
+    description = "Generate screen-specific internal GUI textures."
+    workingDir project.rootDir
+    commandLine "python3", "scripts/generate_container_gui_textures.py"
+    inputs.file("scripts/generate_container_gui_textures.py")
+    outputs.dir("src/main/resources/resourcepacks/complete_gui/assets/nebula/textures/gui/containers")
+}
+tasks.named("processResources") {
+    dependsOn("generateContainerGuiTextures")
+}
