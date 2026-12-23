@@ -74,6 +74,7 @@ public abstract class CreativeModeInventoryScreenMixin {
         float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
+        try {
 
         int baseTop = Draw.argb(light ? 0xF8F5FF : theme.bgTop(), 0.99f);
         int baseBottom = Draw.argb(light ? 0xE5DFF4 : theme.bgBottom(), 0.99f);
@@ -126,7 +127,9 @@ public abstract class CreativeModeInventoryScreenMixin {
             dev.nebula.client.ui.render.MenuSkin.drawSlotTexture(graphics, x, y, 18, config.inventorySkinStyle, hovered ? 0.84f : 0.62f);
             Draw.line(graphics, x + 3, y + 1, x + 14, y + 1, Draw.argb(0xFFFFFF, 0.72f));
         }
-        Draw.quality = previousDrawQuality;
-        Draw.alpha = previousDrawAlpha;
+        } finally {
+            Draw.quality = previousDrawQuality;
+            Draw.alpha = previousDrawAlpha;
+        }
     }
 }
