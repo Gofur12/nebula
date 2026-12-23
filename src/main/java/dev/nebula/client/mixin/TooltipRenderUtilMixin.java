@@ -22,7 +22,7 @@ public abstract class TooltipRenderUtilMixin {
                                             int width, int height, int z,
                                             CallbackInfo ci) {
         NebulaConfig config = NebulaConfig.get();
-        if (config == null || !config.inventorySkinEnabled) return;
+        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
 
         ci.cancel();
         Theme theme = ThemeManager.current();
