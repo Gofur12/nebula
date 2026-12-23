@@ -193,7 +193,6 @@ public final class InGameLandscapeLayout extends Layout {
         ui.icon(Icons.KEY, kx + 11, 313, 4, Ui.DIM);
         ui.text(key, kx + 20, 309, Ui.TEXT);
 
-        ui.textCentered("Scroll or drag to turn  -  Enter to open", W / 2, H - 9, Draw.argb(0xA99BC7, 0.65f));
     }
 
     private String lastQuery = "";
