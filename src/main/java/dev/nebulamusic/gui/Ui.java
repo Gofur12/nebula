@@ -1587,7 +1587,7 @@ public final class Ui {
          Gfx.line(var1, var12 + 2.0F, var13 + var11 - 1.0F, var12 + 6.0F, var13 + var11 - 1.0F, 1.0F,
             Col.alpha(ThemeRenderer.getAccentSecondary(), var8 * 0.72F));
          Gfx.line(var1, var12 + var10 - 6.0F, var13 + var11 - 1.0F, var12 + var10 - 2.0F, var13 + var11 - 1.0F, 1.0F,
-            Col.alpha(ThemeRenderer.getAccentPrimary(), var8 * 0.72F));
+            Col.alpha(ThemeRenderer.getAccent(), var8 * 0.72F));
          if (var14 || ThemeRenderer.isGlassTheme()) {
             Gfx.roundOutline(
                var1, var12, var13, var10, var11, var15, 0.6F, Col.alpha(this.knob > 0.5F ? ThemeRenderer.getAccent() : ThemeRenderer.getBorder(), var8)
