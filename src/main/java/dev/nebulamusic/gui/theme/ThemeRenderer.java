@@ -872,6 +872,34 @@ public final class ThemeRenderer {
       }
    }
 
+   /** Diorama-inspired stepped chassis trim shared by Nebula and Music glass surfaces. */
+   private static void drawDioramaTrim(class_332 g, float x, float y, float w, float h, float alpha, boolean active) {
+      if (w < 28.0F || h < 20.0F || Gfx.isUltraPerf()) return;
+      ensureReGlassCache();
+      float a = alpha * (active ? 1.0F : 0.72F);
+      int left = Col.alpha(cAccentPrimary, a * 0.78F);
+      int right = Col.alpha(cAccentSecondary, a * 0.78F);
+      int shine = Col.alpha(-1, a * (cLightSurface ? 0.48F : 0.24F));
+      int shade = Col.alpha(cTintRgb, a * 0.30F);
+      // Double inset rails create the layered, machined frame seen in the diorama artwork.
+      Gfx.rect(g, x + 8.0F, y + 1.0F, Math.max(1.0F, w - 16.0F), 1.0F, shine);
+      Gfx.rect(g, x + 10.0F, y + 3.0F, Math.max(1.0F, w - 20.0F), 1.0F, left);
+      Gfx.rect(g, x + 8.0F, y + h - 2.0F, Math.max(1.0F, w - 16.0F), 1.0F, right);
+      Gfx.rect(g, x + 1.0F, y + 8.0F, 1.0F, Math.max(1.0F, h - 16.0F), left);
+      Gfx.rect(g, x + w - 2.0F, y + 8.0F, 1.0F, Math.max(1.0F, h - 16.0F), right);
+      // Stepped corner brackets and tiny luminous terminals remain crisp at every UI scale.
+      Gfx.rect(g, x + 3.0F, y + 5.0F, 5.0F, 1.0F, shine);
+      Gfx.rect(g, x + 3.0F, y + 5.0F, 1.0F, 5.0F, left);
+      Gfx.rect(g, x + w - 8.0F, y + 5.0F, 5.0F, 1.0F, shine);
+      Gfx.rect(g, x + w - 4.0F, y + 5.0F, 1.0F, 5.0F, right);
+      Gfx.rect(g, x + 3.0F, y + h - 6.0F, 5.0F, 1.0F, left);
+      Gfx.rect(g, x + 3.0F, y + h - 10.0F, 1.0F, 5.0F, left);
+      Gfx.rect(g, x + w - 8.0F, y + h - 6.0F, 5.0F, 1.0F, right);
+      Gfx.rect(g, x + w - 4.0F, y + h - 10.0F, 1.0F, 5.0F, right);
+      Gfx.rect(g, x + 12.0F, y + 5.0F, 3.0F, 2.0F, shade);
+      Gfx.rect(g, x + w - 15.0F, y + 5.0F, 3.0F, 2.0F, shade);
+   }
+
    public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       ensureReGlassCache();
       float var7 = Math.max(var5, 13.0F);
@@ -898,6 +926,7 @@ public final class ThemeRenderer {
          Gfx.roundOutline(var0, var1, var2, var3, var4, var7, 1.05F, Col.alpha(Col.lerp(cRimTL, cRimTR, 0.5F), var6));
          Gfx.roundOutline(var0, var1 + 1.0F, var2 + 1.0F, var3 - 2.0F, var4 - 2.0F, Math.max(0.0F, var7 - 2.0F), 0.7F, Col.alpha(cRimTL, var6 * 0.42F));
       }
+         drawDioramaTrim(var0, var1, var2, var3, var4, var6, false);
    }
 
    @Deprecated
@@ -1019,6 +1048,7 @@ public final class ThemeRenderer {
                   Col.alpha(cRimBL, var7),
                   Col.alpha(cRimBR, var7)
                );
+               drawDioramaTrim(var0, var1, var2, var3, var4, var7, var6);
                break;
             case TERMINAL:
             default:
