@@ -185,6 +185,45 @@ public final class HotbarStyle {
       }
    }
 
+
+   private static void drawAngularSelection(class_332 g, float x, float y, float size, int top, int bottom, int rimA, int rimB, boolean aurora) {
+      // Scanline-filled polygon: no rounded-rectangle primitive, so the silhouette stays angular.
+      for (int row = 0; row < 18; row++) {
+         float inset;
+         if (aurora) {
+            inset = row < 3 ? 4.0F - row : (row > 14 ? row - 14.0F : 1.0F);
+         } else {
+            inset = row < 5 ? 5.0F - row : (row > 12 ? row - 12.0F : 0.0F);
+         }
+         float left = x + inset;
+         float width = 18.0F - inset * 2.0F;
+         if (width > 0.0F) {
+            Gfx.gradientV(g, left, y + row, width, 1.15F,
+               Col.alpha(top, 0.88F), Col.alpha(bottom, 0.78F));
+         }
+      }
+      // Bevelled polygon rim and cut corners.
+      if (aurora) {
+         Gfx.band(g, x + 4, y + 1, x + 14, y + 1, 1.15F, Col.alpha(rimA, 0.98F));
+         Gfx.band(g, x + 1, y + 4, x + 1, y + 14, 1.15F, Col.alpha(rimA, 0.92F));
+         Gfx.band(g, x + 4, y + 17, x + 14, y + 17, 1.15F, Col.alpha(rimB, 0.96F));
+         Gfx.band(g, x + 17, y + 4, x + 17, y + 14, 1.15F, Col.alpha(rimB, 0.96F));
+         Gfx.band(g, x + 1, y + 4, x + 4, y + 1, 1.15F, Col.alpha(rimA, 0.96F));
+         Gfx.band(g, x + 14, y + 1, x + 17, y + 4, 1.15F, Col.alpha(rimB, 0.96F));
+         Gfx.band(g, x + 1, y + 14, x + 4, y + 17, 1.15F, Col.alpha(rimA, 0.96F));
+         Gfx.band(g, x + 14, y + 17, x + 17, y + 14, 1.15F, Col.alpha(rimB, 0.96F));
+      } else {
+         Gfx.band(g, x + 5, y, x + 13, y, 1.2F, Col.alpha(0xFFFFFFFF, 0.98F));
+         Gfx.band(g, x, y + 5, x, y + 13, 1.2F, Col.alpha(rimA, 0.98F));
+         Gfx.band(g, x + 5, y + 18, x + 13, y + 18, 1.2F, Col.alpha(rimB, 0.98F));
+         Gfx.band(g, x + 18, y + 5, x + 18, y + 13, 1.2F, Col.alpha(rimA, 0.98F));
+         Gfx.band(g, x, y + 5, x + 5, y, 1.2F, Col.alpha(rimA, 0.98F));
+         Gfx.band(g, x + 13, y, x + 18, y + 5, 1.2F, Col.alpha(rimB, 0.98F));
+         Gfx.band(g, x, y + 13, x + 5, y + 18, 1.2F, Col.alpha(rimA, 0.98F));
+         Gfx.band(g, x + 13, y + 18, x + 18, y + 13, 1.2F, Col.alpha(rimB, 0.98F));
+      }
+   }
+
    public static boolean draw(class_332 var0, class_2960 var1, int var2, int var3, int var4, int var5) {
       NebulaConfig var6 = ConfigManager.get();
       if (var6.customHotbar && "minecraft".equals(var1.method_12836())) {
@@ -208,51 +247,34 @@ public final class HotbarStyle {
                float var18 = style == 1 ? 4.2F : (style == 2 ? 8.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
                float pulse = 0.5F + 0.5F * (float)Math.sin(Anim.seconds() * 3.6F);
                if (style == 2) {
-                  int auroraViolet = 0xFF9B72FF;
-                  int auroraCyan = 0xFF65E8FF;
-                  int auroraMint = 0xFF71FFD2;
-                  Gfx.glow(var0, var19 + 8.0F, var20 + 9.0F, 9.0F, 8.0F, 5.0F, 4.0F,
-                     Col.alpha(auroraViolet, 0.28F + pulse * 0.10F));
-                  Gfx.glow(var0, var19 + 10.0F, var20 + 8.0F, 8.0F, 8.0F, 5.0F, 4.0F,
-                     Col.alpha(auroraCyan, 0.34F + pulse * 0.12F));
-                  Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
-                     Col.alpha(auroraViolet, 0.42F + pulse * 0.10F),
-                     Col.alpha(auroraCyan, 0.42F + pulse * 0.10F));
-                  Gfx.roundGradient(var0, var19 + 2.0F, var20 + 2.0F, var16 - 4.0F, var16 - 4.0F, 6.0F,
-                     Col.alpha(auroraMint, 0.18F), Col.alpha(auroraCyan, 0.06F));
+                  int violet = 0xFF9B72FF;
+                  int cyan = 0xFF65E8FF;
+                  int mint = 0xFF71FFD2;
+                  Gfx.glow(var0, var19 + 9.0F, var20 + 9.0F, 9.0F, 8.0F, 5.0F, 4.0F,
+                     Col.alpha(cyan, 0.30F + pulse * 0.10F));
+                  drawAngularSelection(var0, var19, var20, var16,
+                     Col.lerp(violet, cyan, 0.35F), Col.lerp(cyan, mint, 0.45F),
+                     violet, mint, true);
                   if (!Gfx.isUltraPerf()) {
                      float flow = (float)((Anim.seconds() * 0.7D) % 1.0D);
-                     float sx = var19 + 3.0F + flow * 10.0F;
-                     Gfx.band(var0, sx, var20 + 3.0F, sx + 2.5F, var20 + 13.0F, 1.0F,
-                        Col.alpha(0xFFFFFFFF, 0.58F + pulse * 0.20F));
-                     Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.2F,
-                        Col.alpha(0xFFF8FFFF, 0.94F), Col.alpha(auroraViolet, 0.98F),
-                        Col.alpha(auroraCyan, 1.0F), Col.alpha(auroraMint, 0.94F));
-                  } else {
-                     Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(auroraCyan, 0.92F));
+                     float sx = var19 + 3.0F + flow * 11.0F;
+                     Gfx.band(var0, sx, var20 + 4.0F, sx + 2.0F, var20 + 14.0F, 1.0F,
+                        Col.alpha(0xFFFFFFFF, 0.72F + pulse * 0.16F));
                   }
                } else if (style == 1) {
                   int crystalA = ThemeRenderer.getAccent();
                   int crystalB = ThemeRenderer.getAccentSecondary();
                   Gfx.glow(var0, var19 + 9.0F, var20 + 9.0F, 8.0F, 8.0F, 4.0F, 3.5F,
-                     Col.alpha(crystalB, 0.26F + pulse * 0.10F));
-                  Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
-                     Col.alpha(crystalA, 0.40F + pulse * 0.10F), Col.alpha(crystalB, 0.32F));
-                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.25F,
-                     Col.alpha(0xFFFFFFFF, 0.94F), Col.alpha(crystalA, 0.98F),
-                     Col.alpha(crystalB, 0.96F), Col.alpha(crystalA, 0.90F));
-                  Gfx.band(var0, var19 + 4.0F, var20 + 3.0F, var19 + 13.0F, var20 + 3.0F,
-                     0.9F, Col.alpha(0xFFFFFFFF, 0.62F));
+                     Col.alpha(crystalB, 0.28F + pulse * 0.10F));
+                  drawAngularSelection(var0, var19, var20, var16,
+                     Col.lerp(crystalA, 0xFFFFFFFF, 0.18F), Col.lerp(crystalB, crystalA, 0.35F),
+                     crystalA, crystalB, false);
+                  Gfx.band(var0, var19 + 5.0F, var20 + 2.0F, var19 + 13.0F, var20 + 2.0F,
+                     0.9F, Col.alpha(0xFFFFFFFF, 0.68F));
                } else {
                   int selectedFill = Col.alpha(ThemeRenderer.getAccent(), 0.36F + pulse * 0.08F);
                   Gfx.roundGradient(var0, var19, var20, var16, var16, var18, selectedFill, selectedFill);
-                  if (var17 && !Gfx.isUltraPerf()) {
-                     Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.0F,
-                        ThemeRenderer.getReGlassCardRimTL(true), Col.alpha(var10, 0.95F),
-                        Col.alpha(ThemeRenderer.getAccentSecondary(), 0.65F), Col.alpha(var10, 0.45F));
-                  } else {
-                     Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
-                  }
+                  Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
                }
 
                return true;
