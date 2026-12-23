@@ -65,8 +65,14 @@ public abstract class AbstractContainerScreenMixin {
             Draw.rect(g, x + w / 2 - 4, y + 10, 8, 6, Draw.argb(dark, 0.92f));
             Draw.outline(g, x + w / 2 - 4, y + 10, 8, 6, crystal ? 2 : 0, Draw.argb(rail, 0.88f));
             Draw.rect(g, x + w / 2 - 1, y + 11, 2, 3, Draw.argb(accent2, 1f));
-            Draw.line(g, x + 8, y + 5, x + 13, y + 5, Draw.argb(rail, 0.85f));
-            Draw.line(g, x + w - 13, y + 5, x + w - 8, y + 5, Draw.argb(rail, 0.85f));
+            if (kind.contains("Shulker")) {
+                Draw.line(g, x + 10, y + 4, x + 18, y + 11, Draw.argb(accent2, 0.95f));
+                Draw.line(g, x + w - 10, y + 4, x + w - 18, y + 11, Draw.argb(accent, 0.95f));
+                Draw.line(g, x + 14, y + 3, x + w - 14, y + 3, Draw.argb(rail, 0.75f));
+            } else {
+                Draw.line(g, x + 8, y + 5, x + 13, y + 5, Draw.argb(rail, 0.85f));
+                Draw.line(g, x + w - 13, y + 5, x + w - 8, y + 5, Draw.argb(rail, 0.85f));
+            }
         } else if (kind.contains("Furnace") || kind.contains("Smoker") || kind.contains("Blast")) {
             int cx = x + w / 2;
             Draw.round(g, cx - 12, y + 3, 24, 12, crystal ? 5 : 1, Draw.argb(dark, 0.90f));
@@ -74,7 +80,20 @@ public abstract class AbstractContainerScreenMixin {
             Draw.rect(g, cx - 6, y + 7, 12, 4, Draw.argb(accent2, 0.62f));
             Draw.line(g, x + 5, y + 5, x + 5, y + 15, Draw.argb(accent, 0.8f));
             Draw.line(g, x + w - 5, y + 5, x + w - 5, y + 15, Draw.argb(accent2, 0.8f));
-        } else if (kind.contains("Anvil") || kind.contains("Grindstone") || kind.contains("Smithing")) {
+        } else if (kind.contains("Grindstone")) {
+            int cx = x + w / 2;
+            Draw.round(g, cx - 10, y + 2, 20, 15, crystal ? 7 : 2, Draw.argb(dark, 0.92f));
+            Draw.outline(g, cx - 9, y + 3, 18, 13, crystal ? 6 : 1, Draw.argb(accent, 0.96f));
+            Draw.round(g, cx - 5, y + 6, 10, 7, 4, Draw.argb(accent2, 0.70f));
+            Draw.line(g, cx - 15, y + 17, cx + 15, y + 17, Draw.argb(rail, 0.9f));
+        } else if (kind.contains("Smithing")) {
+            int cx = x + w / 2;
+            Draw.line(g, cx, y + 1, cx + 9, y + 8, Draw.argb(accent2, 0.98f));
+            Draw.line(g, cx + 9, y + 8, cx, y + 16, Draw.argb(rail, 0.98f));
+            Draw.line(g, cx, y + 16, cx - 9, y + 8, Draw.argb(accent, 0.98f));
+            Draw.line(g, cx - 9, y + 8, cx, y + 1, Draw.argb(rail, 0.98f));
+            Draw.rect(g, cx - 2, y + 6, 4, 4, Draw.argb(dark, 0.92f));
+        } else if (kind.contains("Anvil")) {
             int cx = x + w / 2;
             Draw.rect(g, cx - 16, y + 4, 32, 4, Draw.argb(accent, 0.72f));
             Draw.rect(g, cx - 10, y + 8, 20, 4, Draw.argb(dark, 0.92f));
