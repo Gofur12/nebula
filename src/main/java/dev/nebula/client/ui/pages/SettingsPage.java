@@ -330,7 +330,7 @@ public final class SettingsPage {
             NebulaConfig.save();
         }
         cy += 30;
-        cy = ui.paragraph("One switch controls Nebula styling across Minecraft menus, inventory, containers, inputs, buttons, sliders and tooltips. Minecraft keeps native item rendering and interactions.",
+        cy = ui.paragraph("One switch controls Nebula styling. Inventory and containers use the built-in animated Nebula dioramas; the style above applies to menus, inputs, buttons, sliders and tooltips.",
                 x + 2, cy, w - 4, Ui.dim(0.6f));
         return cy;
     }

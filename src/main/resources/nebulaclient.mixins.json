@@ -6,6 +6,7 @@
   "client": [
     "MinecraftMixin",
     "ScreenMixin",
+    "GuiGraphicsPackMixin",
     "AbstractScrollAreaMixin",
     "AbstractSelectionListMixin",
     "InventoryScreenMixin",

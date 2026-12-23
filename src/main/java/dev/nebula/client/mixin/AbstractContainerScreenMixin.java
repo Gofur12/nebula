@@ -265,6 +265,8 @@ public abstract class AbstractContainerScreenMixin {
         if (((Object) this) instanceof InventoryScreen || ((Object) this) instanceof CreativeModeInventoryScreen) return;
         NebulaConfig config = NebulaConfig.get();
         if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
+        // Vanilla containers use the bundled diorama; modded ones keep this vector skin.
+        if (getClass().getName().startsWith("net.minecraft.")) return;
 
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());

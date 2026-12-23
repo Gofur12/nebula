@@ -71,7 +71,9 @@ public abstract class InventoryScreenMixin {
             NebulaClient.LOGGER.info("[Nebula] InventoryScreenMixin renderBg hook active; inventorySkinEnabled={}, style={}",
                     config != null && config.inventorySkinEnabled, config == null ? -1 : config.inventorySkinStyle);
         }
-        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
+        // With the bundled diorama active, vanilla renderBg runs and its texture is swapped.
+        if (config == null || !config.menuSkin || !config.inventorySkinEnabled
+                || dev.nebula.client.ui.render.NebulaGuiPack.active()) return;
 
         ci.cancel(); // Do not draw the vanilla inventory texture.
         Theme theme = ThemeManager.current();

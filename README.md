@@ -1,31 +1,72 @@
-# Modul Custom Sky 3D (Nebula Client)
+# Nebula Skin Preview (drop-in source)
 
-Isi:
-- `src/main/java/com/nebula/client/visual/NebulaSky.java` : logika modul (bola 3D, 5 lapisan, animasi)
-- `src/main/java/com/nebula/client/mixin/SkyRendererMixin.java` : hook render sky
-- `src/main/resources/assets/nebula/textures/sky/` : cloud, gas, core, stars_a, stars_b (equirect 2048x1024, ±4 MB, sudah dipertajam)
+Preview skin/player 3D ala Bedrock untuk Minecraft Java **1.21.11** (Fabric, Java 21, **Yarn mappings**).
 
-## Integrasi
-1. Salin `src` ke proyek. Sesuaikan package `com.nebula.client` dan `MOD_ID` ("nebula"); namespace folder assets harus sama dengan MOD_ID.
-2. Daftarkan `SkyRendererMixin` di `*.mixins.json` (bagian `"client"`).
-3. Hubungkan `enabled`, `brightness`, `speed`, `hideVanillaSky` ke toggle/slider di Visual Hub (halaman Custom Sky) dan Config Manager.
-4. Build lewat GitHub Actions.
+> STATUS: belum di-compile dan belum diuji di game. Anggap ini draf yang perlu dicoba dulu.
 
-## Cara kerja
-Foto dipisah jadi lapisan alpha: awan gelap (dasar), gas magenta, tiga inti terang, dan bintang (dua kelompok dengan kedipan berbeda). Digambar sebagai bola mengelilingi kamera. Di posisi diam kelima lapisan menyusun ulang foto asli. Saat animasi, gas dan awan bergeser berlawanan arah maksimal sekitar 2,5 derajat (dibatasi, jadi bentuk tetap seperti foto), gas berdenyut, inti dan bintang berkedip. Seluruh langit berputar pelan.
+## Isi
 
-## Kalau langit tidak muncul / error
-- Langit tidak terlihat: set `flipWinding = true` (sisi dalam bola ter-cull).
-- Compile atau mixin error: baris bertanda `[VERSI]` (Identifier vs ResourceLocation, `RenderType.celestial`, `addVertex/setUv/setColor`, signature `renderSunMoonAndStars`). Kirim pesan errornya.
-- Warna terlalu terang di siang hari: turunkan `brightness`.
+| File | Fungsi |
+|---|---|
+| `SkinPreviewWidget.java` | Komponen utama: render model, putar 360°, inertia, animasi idle, bayangan lantai |
+| `LiquidGlassPanel.java` | Latar Liquid Glass (glow, kaca gradien, kilau, pita kilau bergerak, tepi gradien) |
+| `SkinPreviewDemoScreen.java` | Contoh Screen untuk memasang widget di sisi kiri + meneruskan input mouse |
 
-Catatan: sumber foto cuma 1024x512, jadi ketajaman hasil denoise + sharpening (bukan detail asli). Tiap tekstur memakai ±8 MB VRAM (total ±40 MB). Kalau HP berat, turunkan tekstur ke 1536x768 lewat resize biasa. Kalau punya versi 4096x2048, tekstur bisa dibuat ulang dengan detail asli.
+Semua ada di `src/main/java/com/nebula/client/ui/skinpreview/`.
+Ganti nama package di ketiga file kalau struktur project kamu beda.
 
+## Pasang
 
-## Lyrics Hub
+1. Salin folder `skinpreview` ke source client kamu.
+2. Di Screen / panel UI kamu:
 
-- Quick menu di title screen memiliki shortcut **Lyrics Hub**.
-- Shortcut membuka `Dev.nebula.gui.NebulaHubScreen` dari nested Fabric module.
-- Build mengambil `Nebula-Lyrics-Hub.jar` dari rolling release `Gofur12/Mc` (tag `nebula-lyrics-hub`) dan membundelnya ke dalam JAR Nebula.
-- Palet hub membaca `ThemeManager` Nebula; tidak ada pemilih tema lokal di modul Lyrics Hub.
-- Dynamic Island dan HUD musik tetap aktif, sementara title screen serta menu Minecraft versi lama dari modul tersebut dinonaktifkan.
+```java
+private final SkinPreviewWidget preview =
+        new SkinPreviewWidget(SkinPreviewWidget.localPlayerSkin());
+
+// init() / resize
+preview.placeOnLeft(width, height);
+
+// render()
+preview.render(ctx, mouseX, mouseY);
+
+// input (1.21.9+ memakai Click)
+preview.mouseClicked(click.x(), click.y(), click.button());
+preview.mouseDragged(click.x(), click.y(), click.button(), offsetX, offsetY);
+preview.mouseReleased(click.x(), click.y(), click.button());
+```
+
+3. Untuk tes cepat: `MinecraftClient.getInstance().setScreen(new SkinPreviewDemoScreen());`
+
+## Opsi
+
+```java
+preview.setSensitivity(1.35f);   // derajat per piksel GUI
+preview.setAllowPitch(false);    // true = drag vertikal untuk miring
+preview.setFollowCursor(true);   // kepala melirik kursor
+preview.setFloorShadow(true);
+preview.setOuterLayers(true);    // jacket / sleeve / pants / hat
+preview.setAutoRotate(0f);       // derajat per detik
+
+// Liquid Glass bawaan, samakan dengan tema Nebula
+preview.setBackdrop(new LiquidGlassPanel().accent(0x7C9CFF).opacity(1f).glow(1f).radius(12));
+
+// Pakai renderer Liquid Glass Nebula sendiri
+preview.setBackdrop((ctx, x, y, w, h, time, focus) -> MyGlass.draw(ctx, x, y, w, h));
+
+// Tanpa latar
+preview.setBackdrop(null);
+```
+
+Kontrol: drag = putar, lepas = meluncur pelan (inertia), double click = reset sudut.
+
+## Kalau ada error compile / tampilan meleset
+
+- `skin.body().texturePath()` dan `ctx.addPlayerSkin(...)` adalah dua titik yang paling mungkin beda.
+  Buka `PlayerSkinWidget.renderWidget` di source hasil genSources dan samakan pemanggilannya.
+- Pakai Mojang mappings? Nama kelas/method berbeda dan perlu disesuaikan.
+- Bayangan tidak pas di kaki: ubah `FEET_OFFSET` di `SkinPreviewWidget`.
+- Kepala menoleh ke arah yang salah: ubah `FRONT_YAW` atau tanda minus pada `head.yaw` di `animate(...)`.
+- Model kepotong saat berputar: naikkan rasio lebar di `placeOnLeft(...)` (sekarang `ph * 0.70`).
+- `LiquidGlassPanel` bukan blur sungguhan. Blur latar mengikuti background Screen vanilla,
+  atau pakai renderer blur Nebula lewat `setBackdrop(...)`.
