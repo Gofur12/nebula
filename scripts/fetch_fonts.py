@@ -20,6 +20,23 @@ LIC_DIR = os.path.join(ROOT, "src/main/resources/assets/nebulaclient/licenses")
 
 # id -> (google/fonts directory, [candidate file names], license tag)
 FONTS = {
+    "bebas": ("bebasneue", ["BebasNeue-Regular.ttf"], "BebasNeue"),
+    "comfortaa": ("comfortaa", ["Comfortaa[wght].ttf"], "Comfortaa"),
+    "courgette": ("courgette", ["Courgette-Regular.ttf"], "Courgette"),
+    "damion": ("damion", ["Damion-Regular.ttf"], "Damion"),
+    "grandhotel": ("grandhotel", ["GrandHotel-Regular.ttf"], "GrandHotel"),
+    "kaushan": ("kaushanscript", ["KaushanScript-Regular.ttf"], "KaushanScript"),
+    "caveatbrush": ("caveatbrush", ["CaveatBrush-Regular.ttf"], "CaveatBrush"),
+    "fredoka": ("fredoka", ["Fredoka[wght].ttf"], "Fredoka"),
+    "lobster": ("lobster", ["Lobster-Regular.ttf"], "Lobster"),
+    "marck": ("marckscript", ["MarckScript-Regular.ttf"], "MarckScript"),
+    "norican": ("norican", ["Norican-Regular.ttf"], "Norican"),
+    "quicksand": ("quicksand", ["Quicksand[wght].ttf"], "Quicksand"),
+    "syne": ("syne", ["Syne[wght].ttf"], "Syne"),
+    "yellowtail": ("yellowtail", ["Yellowtail-Regular.ttf"], "Yellowtail"),
+    "yesteryear": ("yesteryear", ["Yesteryear-Regular.ttf"], "Yesteryear"),
+    "pacifico": ("pacifico", ["Pacifico-Regular.ttf"], "Pacifico"),
+    "outfit_bold": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
     "inter": ("inter", ["Inter[opsz,wght].ttf", "Inter[wght].ttf"], "Inter"),
     "outfit": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
     "plusjakartasans": ("plusjakartasans", ["PlusJakartaSans[wght].ttf"], "PlusJakartaSans"),
