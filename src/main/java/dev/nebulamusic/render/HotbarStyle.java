@@ -35,8 +35,8 @@ public final class HotbarStyle {
          for (int i = 0; i < columns; i++) {
             float t = (i + 0.5F) / columns;
             float envelope = (float)Math.sin(Math.PI * t);
-            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 1.65F * envelope
-               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.48F * envelope;
+            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 3.4F * envelope
+               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.95F * envelope;
             float cap = Math.min(h * 0.42F, Math.min(i + 1, columns - i) * (w / columns) * 0.75F);
             float columnTop = y + 1.0F + cap * 0.12F + wave;
             float columnBottom = y + h - 1.0F - cap * 0.12F - wave * 0.72F;
@@ -71,11 +71,14 @@ public final class HotbarStyle {
                Col.alpha(style == 1 ? 0xFFFFFFFF : 0xFF8BEAFF, 0.38F));
             Gfx.band(g, sx - 9.0F, y + 3.0F, sx + 7.0F, y + 5.0F, 1.2F,
                Col.alpha(0xFFFFFFFF, 0.56F));
-            Gfx.roundOutlineSpecular(g, x, y, w, h, h * 0.42F, 1.0F,
-               Col.alpha(0xFFEFFFFF, 0.96F),
-               Col.alpha(style == 1 ? accent2 : 0xFF8BEAFF, 0.96F),
-               Col.alpha(style == 1 ? accent : 0xFF5ADFFF, 0.88F),
-               Col.alpha(accent2, 0.92F));
+            // Trace the actual animated silhouette; a rounded-rectangle rim
+            // would cover the wave and make both presets look like vanilla capsules.
+            Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 1.15F, Col.alpha(0xFFEFFFFF, 0.96F));
+            Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, 1.05F,
+               Col.alpha(style == 1 ? accent2 : 0xFF8BEAFF, 0.90F));
+            Gfx.band(g, x + 1.0F, y + h * 0.38F, x + 1.0F, y + h * 0.62F, 1.0F, Col.alpha(0xFFEFFFFF, 0.72F));
+            Gfx.band(g, x + w - 1.0F, y + h * 0.38F, x + w - 1.0F, y + h * 0.62F, 1.0F,
+               Col.alpha(style == 1 ? accent : 0xFF5ADFFF, 0.78F));
          } else {
             Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 0.9F, Col.alpha(accent, 0.78F));
             Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, 0.75F, Col.alpha(accent2, 0.58F));
