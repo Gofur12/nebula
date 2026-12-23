@@ -34,6 +34,8 @@ public final class SettingsPage {
         cy += 8;
         cy = interfaceSection(ui, px, cy, pw, c);
         cy += 8;
+        cy = inventorySkinSection(ui, px, cy, pw, c);
+        cy += 8;
         cy = menusSection(ui, px, cy, pw, c);
         cy += 8;
         cy = ui.section("Keybind", px, cy, pw);
@@ -302,6 +304,35 @@ public final class SettingsPage {
         return cy;
     }
 
+    private static int inventorySkinSection(Ui ui, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Inventory Skin", x, y, w);
+        ui.text("Enable Inventory Skin", x + 4, cy + 2, Ui.TEXT);
+        boolean enabled = ui.toggle("set:inventorySkinEnabled", x + w - 30, cy, c.inventorySkinEnabled);
+        if (enabled != c.inventorySkinEnabled) {
+            c.inventorySkinEnabled = enabled;
+            NebulaConfig.save();
+        }
+        cy += 24;
+
+        ui.text("Inventory Style", x + 4, cy + 2, Ui.TEXT);
+        cy += 17;
+        int gap = 6;
+        int bw = (w - gap) / 2;
+        if (ui.button("inventory:crystal", x, cy, bw, 24, "Crystal Wave",
+                c.inventorySkinStyle == 1)) {
+            c.inventorySkinStyle = 1;
+            NebulaConfig.save();
+        }
+        if (ui.button("inventory:aurora", x + bw + gap, cy, bw, 24, "Aurora Bar",
+                c.inventorySkinStyle == 2)) {
+            c.inventorySkinStyle = 2;
+            NebulaConfig.save();
+        }
+        cy += 30;
+        cy = ui.paragraph("Changes the inventory frame and slot styling. Player preview, item stacks, crafting, tooltips and normal inventory interactions remain handled by Minecraft.",
+                x + 2, cy, w - 4, Ui.dim(0.6f));
+        return cy;
+    }
     private static int menusSection(Ui ui, int x, int y, int w, NebulaConfig c) {
         int cy = ui.section("Minecraft Menus", x, y, w);
         ui.text("Nebula Title Screen", x + 4, cy + 2, Ui.TEXT);
