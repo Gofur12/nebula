@@ -1151,6 +1151,8 @@ public final class ThemeRenderer {
             );
          }
       }
+   
+      if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var8, false);
    }
 
    public static void drawGlassContainer(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
@@ -1203,6 +1205,8 @@ public final class ThemeRenderer {
             );
          }
       }
+   
+      if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var8, false);
    }
 
    public static void drawGlassRowCard(
@@ -1292,6 +1296,8 @@ public final class ThemeRenderer {
             }
          }
       }
+   
+      if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var9, var6);
    }
 
    public static void drawGlassActionPill(
@@ -1383,6 +1389,8 @@ public final class ThemeRenderer {
             }
          }
       }
+   
+      if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var10, var6);
    }
 
    public static void drawButton(
