@@ -59,7 +59,7 @@ public abstract class AbstractContainerScreenMixin {
     ))
     private void nebula$skinHandledScreens(GuiGraphics graphics, int mouseX, int mouseY,
                                            float partialTick, CallbackInfo ci) {
-        if (this instanceof InventoryScreen || this instanceof CreativeModeInventoryScreen) return;
+        if (((Object) this) instanceof InventoryScreen || ((Object) this) instanceof CreativeModeInventoryScreen) return;
         NebulaConfig config = NebulaConfig.get();
         if (config == null || !config.inventorySkinEnabled) return;
 
