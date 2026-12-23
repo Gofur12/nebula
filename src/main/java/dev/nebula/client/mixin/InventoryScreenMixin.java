@@ -71,7 +71,7 @@ public abstract class InventoryScreenMixin {
             NebulaClient.LOGGER.info("[Nebula] InventoryScreenMixin renderBg hook active; inventorySkinEnabled={}, style={}",
                     config != null && config.inventorySkinEnabled, config == null ? -1 : config.inventorySkinStyle);
         }
-        if (config == null || !config.inventorySkinEnabled) return;
+        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
 
         ci.cancel(); // Do not draw the vanilla inventory texture.
         Theme theme = ThemeManager.current();
@@ -87,7 +87,7 @@ public abstract class InventoryScreenMixin {
         int panelTop = Draw.argb(light ? 0xFFFFFF : theme.bgTop(), light ? 0.88f : 0.70f);
         int panelBottom = Draw.argb(light ? 0xEDE9FA : theme.bgBottom(), light ? 0.84f : 0.58f);
         // Main floating chassis replaces the complete rectangular vanilla texture.
-        // Inventory skin is intentionally independent from the general menu skin toggle.
+        // Inventory skin follows the same master toggle as every other Nebula menu surface.
         skinPanel(graphics, leftPos, topPos, imageWidth, imageHeight, outerTop, outerBottom, theme.accent(), theme.accent2(), crystal);
         // Separate portrait, crafting and storage surfaces make the new silhouette readable.
         skinPanel(graphics, leftPos + 7, topPos + 7, 72, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
