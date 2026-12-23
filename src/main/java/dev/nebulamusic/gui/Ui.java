@@ -636,11 +636,9 @@ public final class Ui {
                }
             }
 
-            this.set.accept((this.get.getAsInt() + 1) % var7);
-            Ui.save();
-            UiSounds.play(UiSounds.CLICK, 1.0F);
-            this.ripple(var1, var3);
-            return true;
+            // A click on the row label or empty spacing is not a choice selection.
+            // Keep selection changes confined to the visible segmented controls.
+            return false;
          } else {
             return false;
          }
