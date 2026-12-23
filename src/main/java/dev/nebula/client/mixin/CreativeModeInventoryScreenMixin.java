@@ -1,5 +1,6 @@
 package dev.nebula.client.mixin;
 
+import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.theme.Theme;
 import dev.nebula.client.theme.ThemeManager;
@@ -23,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(CreativeModeInventoryScreen.class)
 public abstract class CreativeModeInventoryScreenMixin {
+    private static boolean nebula$inventoryHookReported = false;
     @Shadow protected int leftPos;
     @Shadow protected int topPos;
     @Shadow protected int imageWidth;
@@ -51,10 +53,15 @@ public abstract class CreativeModeInventoryScreenMixin {
         }
     }
 
-    @Inject(method = "renderBg", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderBg", at = @At("HEAD"), cancellable = true, require = 1)
     private void nebula$creativeInventoryGlass(GuiGraphics graphics, float partialTick,
                                                int mouseX, int mouseY, CallbackInfo ci) {
         NebulaConfig config = NebulaConfig.get();
+        if (!nebula$inventoryHookReported) {
+            nebula$inventoryHookReported = true;
+            NebulaClient.LOGGER.info("[Nebula] CreativeModeInventoryScreenMixin renderBg hook active; inventorySkinEnabled={}, style={}",
+                    config != null && config.inventorySkinEnabled, config == null ? -1 : config.inventorySkinStyle);
+        }
         if (config == null || !config.inventorySkinEnabled) return;
 
         ci.cancel();
