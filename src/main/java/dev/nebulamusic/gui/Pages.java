@@ -556,7 +556,7 @@ final class Pages {
                      var17 + var13 / 2.0F - 4.0F,
                      var18 + var21 + (var2 - var23) / 2.0F - 1.0F,
                      var23,
-                     Col.alpha(Col.lerp(-6515020, -856070, var1[var15]), var12)
+                     Col.alpha(Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), var1[var15]), var12)
                   );
                }
             }
