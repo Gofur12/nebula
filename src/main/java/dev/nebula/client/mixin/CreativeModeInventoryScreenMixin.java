@@ -81,17 +81,26 @@ public abstract class CreativeModeInventoryScreenMixin {
         // Full opaque chassis: vanilla's grey creative-inventory texture is not drawn.
         panel(graphics, leftPos, topPos, imageWidth, imageHeight,
                 baseTop, baseBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
+                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
 
         // Distinct glass zones for the avatar/equipment area and the item catalogue.
         int portraitW = Math.min(72, imageWidth / 3);
         panel(graphics, leftPos + 7, topPos + 7, portraitW, Math.min(82, imageHeight - 14),
                 surfaceTop, surfaceBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 8,
+                portraitW - 2, Math.min(80, imageHeight - 16), config.inventorySkinStyle, 0.18f);
         panel(graphics, leftPos + portraitW + 14, topPos + 7,
                 Math.max(1, imageWidth - portraitW - 21), Math.min(82, imageHeight - 14),
                 surfaceTop, surfaceBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + portraitW + 15, topPos + 8,
+                Math.max(1, imageWidth - portraitW - 23), Math.max(1, Math.min(80, imageHeight - 16)),
+                config.inventorySkinStyle, 0.18f);
         panel(graphics, leftPos + 7, topPos + 94, imageWidth - 14,
                 Math.max(1, imageHeight - 101), surfaceTop, surfaceBottom,
                 theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 95,
+                imageWidth - 16, Math.max(1, imageHeight - 103), config.inventorySkinStyle, 0.16f);
 
         // Rebuild the player preview in the same central portrait zone.
         Minecraft minecraft = Minecraft.getInstance();
