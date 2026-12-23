@@ -55,6 +55,27 @@ public final class CustomPages {
         if (ui.tap("hud:hotbar-style:aurora", px + optionW + 6, cy, optionW, 34)) HotbarBridge.setStyle(2);
         cy += 40;
         cy = ui.paragraph("Choose a hotbar shape. The renderer and item slots remain native Minecraft; only the frame and selection glass change.", px + 2, cy, pw - 4, Ui.dim(0.72f));
+        cy = ui.section("Inventory Design", px, cy + 5, pw);
+        cy = toggleRow(ui, "hud:inventory-enabled", "Custom Inventory", px, cy, pw,
+                c.inventorySkinEnabled, v -> c.inventorySkinEnabled = v);
+        int inventoryStyle = c.inventorySkinStyle;
+        ui.card(px, cy, optionW, 34, 8, inventoryStyle == 1);
+        ui.textCentered("Crystal Wave", px + optionW / 2, cy + 7, inventoryStyle == 1 ? Ui.TEXT : Ui.DIM);
+        ui.textCentered("Floating glass slots", px + optionW / 2, cy + 19, Ui.DIM);
+        if (ui.tap("hud:inventory-style:crystal", px, cy, optionW, 34)) {
+            c.inventorySkinStyle = 1;
+            if (c.autoSave) NebulaConfig.save();
+        }
+        ui.card(px + optionW + 6, cy, optionW, 34, 8, inventoryStyle == 2);
+        ui.textCentered("Aurora Bar", px + optionW + 6 + optionW / 2, cy + 7, inventoryStyle == 2 ? Ui.TEXT : Ui.DIM);
+        ui.textCentered("Segmented glass", px + optionW + 6 + optionW / 2, cy + 19, Ui.DIM);
+        if (ui.tap("hud:inventory-style:aurora", px + optionW + 6, cy, optionW, 34)) {
+            c.inventorySkinStyle = 2;
+            if (c.autoSave) NebulaConfig.save();
+        }
+        cy += 40;
+        cy = ui.paragraph("Use the same two visual families as the hotbar. Inventory interactions, item rendering, crafting and tooltips remain vanilla.", px + 2, cy, pw - 4, Ui.dim(0.72f));
+
 
         cy = sliderRow(ui, "hud:scale", "HUD Scale", px, cy, pw, c.hudScale, 50, 200, "%", v -> c.hudScale = v);
         cy = sliderRow(ui, "hud:transparency", "HUD Transparency", px, cy, pw, c.hudTransparency, 0, 100, "%", v -> c.hudTransparency = v);
