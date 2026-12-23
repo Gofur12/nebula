@@ -62,7 +62,7 @@ public abstract class CreativeModeInventoryScreenMixin {
             NebulaClient.LOGGER.info("[Nebula] CreativeModeInventoryScreenMixin renderBg hook active; inventorySkinEnabled={}, style={}",
                     config != null && config.inventorySkinEnabled, config == null ? -1 : config.inventorySkinStyle);
         }
-        if (config == null || !config.inventorySkinEnabled) return;
+        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
 
         ci.cancel();
         Theme theme = ThemeManager.current();
