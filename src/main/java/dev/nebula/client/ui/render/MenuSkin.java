@@ -83,7 +83,9 @@ public final class MenuSkin {
     }
 
     public static boolean active(Screen s) {
-        return NebulaConfig.get().menuSkin && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen);
+        NebulaConfig config = NebulaConfig.get();
+        return config.menuSkin && config.inventorySkinEnabled
+                && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen);
     }
 
     /** Plain text buttons and cycle controls use the Nebula glass treatment. */
