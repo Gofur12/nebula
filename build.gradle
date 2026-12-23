@@ -19,6 +19,9 @@ repositories {
 sourceSets {
     main {
         java {
+            // Keep the standalone Yarn-mapped skin-preview prototype out of this Mojang-mapped source set.
+            // The source files remain in the repository as a porting reference; no live UI references them yet.
+            exclude 'com/nebula/client/ui/skinpreview/**'
             exclude 'dev/nebula/Keys.java'
             exclude 'dev/nebula/Nebula.java'
             exclude 'dev/nebula/NebulaClient.java'
