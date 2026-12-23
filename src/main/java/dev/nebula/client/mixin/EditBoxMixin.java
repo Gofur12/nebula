@@ -33,7 +33,8 @@ public abstract class EditBoxMixin {
         boolean focused = box.isFocused();
         boolean hovered = box.isActive() && mouseX >= x && mouseX < x + w
                 && mouseY >= y && mouseY < y + h;
-        int radius = crystal ? 5 : 2;
+        // Keep the input silhouette aligned with Pixel Modern: near-square Crystal, square Aurora.
+        int radius = crystal ? 2 : 0;
         int edge = Draw.argb(focused ? theme.accent() : (light ? theme.accent() : 0xFFFFFF),
                 focused ? 0.92f : hovered ? 0.62f : 0.34f);
         Draw.outline(graphics, x, y, w, h, radius, edge);
