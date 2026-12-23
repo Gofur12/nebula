@@ -203,29 +203,56 @@ public final class HotbarStyle {
                float var20 = var3 + 3.0F;
                float var16 = 18.0F;
                boolean var17 = var8 == UiTheme.RE_GLASS || var8 == UiTheme.FOX_GLASS;
-               float var18 = style == 1 ? 7.5F : (style == 2 ? 9.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
+               // Selection geometry follows the chosen hotbar skin:
+               // Crystal Wave uses a crisp cut-glass corner; Aurora uses a soft luminous capsule.
+               float var18 = style == 1 ? 4.2F : (style == 2 ? 8.0F : (var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F)));
                float pulse = 0.5F + 0.5F * (float)Math.sin(Anim.seconds() * 3.6F);
-               int selectedFill = Col.alpha(ThemeRenderer.getAccent(), style == 1 ? 0.30F + pulse * 0.08F : 0.36F + pulse * 0.08F);
-               if (style > 0 && !Gfx.isUltraPerf()) {
+               if (style == 2) {
+                  int auroraViolet = 0xFF9B72FF;
+                  int auroraCyan = 0xFF65E8FF;
+                  int auroraMint = 0xFF71FFD2;
+                  Gfx.glow(var0, var19 + 8.0F, var20 + 9.0F, 9.0F, 8.0F, 5.0F, 4.0F,
+                     Col.alpha(auroraViolet, 0.28F + pulse * 0.10F));
+                  Gfx.glow(var0, var19 + 10.0F, var20 + 8.0F, 8.0F, 8.0F, 5.0F, 4.0F,
+                     Col.alpha(auroraCyan, 0.34F + pulse * 0.12F));
+                  Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
+                     Col.alpha(auroraViolet, 0.42F + pulse * 0.10F),
+                     Col.alpha(auroraCyan, 0.42F + pulse * 0.10F));
+                  Gfx.roundGradient(var0, var19 + 2.0F, var20 + 2.0F, var16 - 4.0F, var16 - 4.0F, 6.0F,
+                     Col.alpha(auroraMint, 0.18F), Col.alpha(auroraCyan, 0.06F));
+                  if (!Gfx.isUltraPerf()) {
+                     float flow = (float)((Anim.seconds() * 0.7D) % 1.0D);
+                     float sx = var19 + 3.0F + flow * 10.0F;
+                     Gfx.band(var0, sx, var20 + 3.0F, sx + 2.5F, var20 + 13.0F, 1.0F,
+                        Col.alpha(0xFFFFFFFF, 0.58F + pulse * 0.20F));
+                     Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.2F,
+                        Col.alpha(0xFFF8FFFF, 0.94F), Col.alpha(auroraViolet, 0.98F),
+                        Col.alpha(auroraCyan, 1.0F), Col.alpha(auroraMint, 0.94F));
+                  } else {
+                     Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(auroraCyan, 0.92F));
+                  }
+               } else if (style == 1) {
+                  int crystalA = ThemeRenderer.getAccent();
+                  int crystalB = ThemeRenderer.getAccentSecondary();
                   Gfx.glow(var0, var19 + 9.0F, var20 + 9.0F, 8.0F, 8.0F, 4.0F, 3.5F,
-                     Col.alpha(style == 1 ? ThemeRenderer.getAccent() : ThemeRenderer.getAccentSecondary(), 0.20F + pulse * 0.12F));
-               }
-               Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
-                  style == 1 ? Col.alpha(ThemeRenderer.getAccent(), 0.36F + pulse * 0.10F) : (style == 2 ? Col.alpha(ThemeRenderer.getAccentSecondary(), 0.48F + pulse * 0.10F) : selectedFill),
-                  style == 1 ? Col.alpha(ThemeRenderer.getAccentSecondary(), 0.26F) : (style == 2 ? Col.alpha(ThemeRenderer.getAccent(), 0.34F) : selectedFill));
-               if (style > 0 && !Gfx.isUltraPerf()) {
-                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.15F,
-                     Col.alpha(0xFFFFFFFF, 0.92F), Col.alpha(ThemeRenderer.getAccent(), 0.98F),
-                     Col.alpha(ThemeRenderer.getAccentSecondary(), 0.92F), Col.alpha(ThemeRenderer.getAccent(), 0.90F));
-                  float sweep = (float)((Anim.seconds() * 0.55D) % 1.0D);
-                  float shineX = var19 + 2.0F + sweep * 13.0F;
-                  Gfx.band(var0, shineX, var20 + 2.0F, shineX + 3.5F, var20 + 8.0F, 0.8F, Col.alpha(0xFFFFFFFF, 0.40F + pulse * 0.20F));
-               } else if (var17 && !Gfx.isUltraPerf()) {
-                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.0F,
-                     ThemeRenderer.getReGlassCardRimTL(true), Col.alpha(var10, 0.95F),
-                     Col.alpha(ThemeRenderer.getAccentSecondary(), 0.65F), Col.alpha(var10, 0.45F));
+                     Col.alpha(crystalB, 0.26F + pulse * 0.10F));
+                  Gfx.roundGradient(var0, var19, var20, var16, var16, var18,
+                     Col.alpha(crystalA, 0.40F + pulse * 0.10F), Col.alpha(crystalB, 0.32F));
+                  Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.25F,
+                     Col.alpha(0xFFFFFFFF, 0.94F), Col.alpha(crystalA, 0.98F),
+                     Col.alpha(crystalB, 0.96F), Col.alpha(crystalA, 0.90F));
+                  Gfx.band(var0, var19 + 4.0F, var20 + 3.0F, var19 + 13.0F, var20 + 3.0F,
+                     0.9F, Col.alpha(0xFFFFFFFF, 0.62F));
                } else {
-                  Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
+                  int selectedFill = Col.alpha(ThemeRenderer.getAccent(), 0.36F + pulse * 0.08F);
+                  Gfx.roundGradient(var0, var19, var20, var16, var16, var18, selectedFill, selectedFill);
+                  if (var17 && !Gfx.isUltraPerf()) {
+                     Gfx.roundOutlineSpecular(var0, var19, var20, var16, var16, var18, 1.0F,
+                        ThemeRenderer.getReGlassCardRimTL(true), Col.alpha(var10, 0.95F),
+                        Col.alpha(ThemeRenderer.getAccentSecondary(), 0.65F), Col.alpha(var10, 0.45F));
+                  } else {
+                     Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
+                  }
                }
 
                return true;
