@@ -26,6 +26,7 @@ float shape(vec2 p) {
     vec2 c = Rect.xy + half_;
     // snap to a coarse grid so the glass edge is stair-stepped like the container art
     vec2 q = (floor((p - c) / 6.0) + 0.5) * 6.0;
+    if (Params.x >= min(Rect.z, Rect.w) * 0.49) q = p - c; // round lens: no stair-step
     return box(q, half_, Params.x);
 }
 
@@ -43,6 +44,7 @@ vec3 frost(vec2 uv, float radius) {
 void main() {
     vec2 p = gl_FragCoord.xy;
     float d = shape(p);
+    float soft = box(p - Rect.xy - Rect.zw * 0.5, Rect.zw * 0.5, Params.x);
     float shadow = (1.0 - smoothstep(0.0, 28.0, d)) * 0.30;
     if (d > 0.0) {
         if (shadow <= 0.001) discard;
@@ -50,15 +52,19 @@ void main() {
         return;
     }
 
-    vec2 n = vec2(shape(p + vec2(1.0, 0.0)) - shape(p - vec2(1.0, 0.0)),
-                  shape(p + vec2(0.0, 1.0)) - shape(p - vec2(0.0, 1.0)));
+    vec2 c = p - Rect.xy - Rect.zw * 0.5;
+    vec2 h2 = Rect.zw * 0.5;
+    vec2 n = vec2(box(c + vec2(1.0, 0.0), h2, Params.x) - box(c - vec2(1.0, 0.0), h2, Params.x),
+                  box(c + vec2(0.0, 1.0), h2, Params.x) - box(c - vec2(0.0, 1.0), h2, Params.x));
     n = n / max(length(n), 0.0001);
 
     float bevel = max(min(Rect.z, Rect.w) * 0.11, 14.0);
-    float edge = pow(1.0 - clamp(-d / bevel, 0.0, 1.0), 2.0);
+    float edge = pow(1.0 - clamp(-soft / bevel, 0.0, 1.0), 2.0);
     vec2 size = vec2(textureSize(Sampler0, 0));
     vec2 bend = -n * edge * bevel * (0.6 + Mouse.z) / size;
-    vec2 uv = p / size + bend;
+    // slow liquid ripple
+    vec2 ripple = vec2(sin(p.y * 0.025 + Params.y * 2.1), cos(p.x * 0.031 - Params.y * 1.7)) * 3.0 / size;
+    vec2 uv = p / size + bend + ripple;
 
     float radius = 3.0 + Params.w * 16.0;
     vec3 col = frost(uv, radius);
@@ -68,11 +74,13 @@ void main() {
 
     col = mix(col, vec3(0.07, 0.06, 0.16), 0.26);            // keeps text readable
     float light = dot(n, normalize(vec2(-0.6, 0.8)));
-    float rim = smoothstep(-3.0, -0.5, d);
+    float rim = smoothstep(-3.0, -0.5, soft);
     col += rim * (0.18 + 0.55 * abs(light));                  // specular rim
     col += edge * max(light, 0.0) * 0.22;
     vec3 rainbow = 0.5 + 0.5 * cos(6.2831 * (light * 0.5 + Params.y * 0.05) + vec3(0.0, 2.1, 4.2));
     col += rainbow * edge * 0.12;
 
+    col += exp(-length(p - Mouse.xy) / 90.0) * 0.14;          // highlight follows the cursor
+    col += pow(max(sin((p.x + p.y) * 0.006 - Params.y * 0.8), 0.0), 12.0) * 0.08; // moving sheen
     fragColor = vec4(col, Params.z);
 }

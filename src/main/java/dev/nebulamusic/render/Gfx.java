@@ -703,21 +703,14 @@ public final class Gfx {
 
    // Pixel-stepped UI surfaces. The palette and alpha are still supplied by ThemeRenderer.
    private static int pixelInset(int row, int radius) {
-      int r = radius;
-      double dy = r - row - 1.0;
-      int raw = (int)Math.round(r - Math.sqrt(Math.max(0.0, (double)r * r - dy * dy)));
-      int step = r >= 10 ? 4 : 2;
-      return Math.min(r, (raw + step - 1) / step * step);
-   }
-
-   private static int shapeRadius(float w, float h, float radius) {
-      float scaled = radius * dev.nebulamusicmusic.gui.theme.NebulaThemeBridge.roundness();
-      return Math.max(0, Math.min(Math.round(scaled), Math.round(Math.min(w, h) / 2.0F)));
+      float dy = radius - row - 0.5F;
+      int raw = radius - Math.round((float)Math.sqrt(Math.max(0.0F, radius * radius - dy * dy)));
+      return Math.min(radius, Math.round(raw / 2.0F) * 2);
    }
 
    private static void pixelSurface(class_332 g, float x, float y, float w, float h, float radius, int top, int bottom, boolean gradient) {
       if (w <= 0.0F || h <= 0.0F) return;
-      int r = shapeRadius(w, h, radius);
+      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
       if (r == 0) {
          if (gradient) gradientV(g, x, y, w, h, top, bottom);
          else rect(g, x, y, w, h, top);
@@ -745,20 +738,26 @@ public final class Gfx {
 
    private static void pixelBorder(class_332 g, float x, float y, float w, float h, float radius, float thickness, int color) {
       if (w <= 0.0F || h <= 0.0F || thickness <= 0.0F || Col.a(color) == 0) return;
-      int r = shapeRadius(w, h, radius);
+      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
       float t = Math.max(1.0F, thickness);
       rect(g, x + r, y, Math.max(0.0F, w - 2.0F * r), t, color);
       rect(g, x + r, y + h - t, Math.max(0.0F, w - 2.0F * r), t, color);
       rect(g, x, y + r, t, Math.max(0.0F, h - 2.0F * r), color);
       rect(g, x + w - t, y + r, t, Math.max(0.0F, h - 2.0F * r), color);
+      int prev = r;
       for (int row = 0; row < r; row += 2) {
          int inset = pixelInset(row, r), hh = Math.min(2, r - row);
-         rect(g, x + inset, y + row, Math.max(t, w - inset * 2), t, color);
-         rect(g, x + inset, y + h - row - hh, Math.max(t, w - inset * 2), t, color);
+         float run = Math.max(t, prev - inset);
+         float by = y + h - row - hh;
+         rect(g, x + inset, y + row, run, t, color);
+         rect(g, x + w - inset - run, y + row, run, t, color);
+         rect(g, x + inset, by + hh - t, run, t, color);
+         rect(g, x + w - inset - run, by + hh - t, run, t, color);
          rect(g, x + inset, y + row, t, hh, color);
          rect(g, x + w - inset - t, y + row, t, hh, color);
-         rect(g, x + inset, y + h - row - hh, t, hh, color);
-         rect(g, x + w - inset - t, y + h - row - hh, t, hh, color);
+         rect(g, x + inset, by, t, hh, color);
+         rect(g, x + w - inset - t, by, t, hh, color);
+         prev = inset;
       }
    }
 

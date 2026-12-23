@@ -310,13 +310,13 @@ public final class Draw {
     /** Radial glow: stacked translucent discs. */
     public static void radial(GuiGraphics g, int cx, int cy, int radius, int rgb, float peak) {
         if (quality == 0 || culled(cy - radius, radius * 2)) return;
-        int steps = quality == 1 ? 2 : 4;
-        for (int i = 0; i < steps; i++) {
-            float t = i / (float) steps;
-            int r = Math.max(1, (int) (radius * (1 - t)));
-            circle(g, cx, cy, r, argb(rgb, peak / steps * 1.7f));
-        }
+        // One smooth pre-baked falloff, tinted: no visible discs or banding.
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SOFT_GLOW, cx - radius, cy - radius,
+                0f, 0f, radius * 2, radius * 2, radius * 2, radius * 2, col(argb(rgb, Math.min(1f, peak * 1.6f))));
     }
+
+    private static final net.minecraft.resources.Identifier SOFT_GLOW = net.minecraft.resources.Identifier
+            .fromNamespaceAndPath(dev.nebula.client.NebulaClient.MOD_ID, "textures/gui/soft_glow.png");
 
     public static void line(GuiGraphics g, float x0, float y0, float x1, float y1, int color) {
         int c = col(color);

@@ -481,8 +481,8 @@ public final class Ui {
         boolean shader = glass && dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r);
         if (shader) {
             // Light is frosted white; Dark keeps the deep violet tint.
-            Draw.round(g, x, y, w, h, r, light ? Draw.argb(0xFFFFFF, 0.50f + 0.48f * back)
-                    : Draw.argb(theme.bgBottom(), 0.85f * back));
+            Draw.round(g, x, y, w, h, r, light ? Draw.argb(0xFFFFFF, 0.45f + 0.30f * back)
+                    : Draw.argb(theme.bgBottom(), 0.35f * back));
             Draw.outline(g, x, y, w, h, r, Draw.argb(light ? theme.accent() : 0xFFFFFF, 0.45f));
             Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, h / 4), Math.max(2, r - 2),
                     Draw.argb(0xFFFFFF, 0.10f), Draw.argb(0xFFFFFF, 0f));

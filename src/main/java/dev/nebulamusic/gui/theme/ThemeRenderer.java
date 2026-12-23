@@ -1263,6 +1263,29 @@ public final class ThemeRenderer {
       if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var8, var6);
    }
 
+   /** Same surface as the client's Ui.panel: liquid glass shader, tint, thin rim. */
+   private static void clientGlass(class_332 g, float x, float y, float w, float h, float radius, float alpha) {
+      boolean light = NebulaThemeBridge.isLightMode();
+      float back = 0.45F;
+      boolean shader = false;
+      try {
+         Class<?> cfgType = Class.forName("dev.nebula.client.config.NebulaConfig");
+         Object cfg = cfgType.getMethod("get").invoke(null);
+         back = 1.0F - cfgType.getField("transparency").getInt(cfg) / 100.0F;
+         for (java.lang.reflect.Method m : Class.forName("dev.nebula.client.ui.render.LiquidBackdrop").getMethods()) {
+            if (alpha >= 0.95F && m.getName().equals("draw") && m.getParameterCount() == 6) {
+               shader = (Boolean)m.invoke(null, g, Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius));
+            }
+         }
+      } catch (ReflectiveOperationException | RuntimeException e) {
+         shader = false; // standalone music mod: plain tinted panel
+      }
+      float fill = light ? 0.45F + 0.30F * back : (shader ? 0.35F * back : 0.90F * back);
+      Gfx.round(g, x, y, w, h, radius, Col.alpha(light ? 0xFFFFFFFF : 0xFF100C24, fill * alpha));
+      Gfx.roundOutline(g, x, y, w, h, radius, 1.0F, Col.alpha(0x73FFFFFF, alpha));
+      Gfx.roundGradient(g, x + 2.0F, y + 2.0F, w - 4.0F, h / 4.0F, radius - 2.0F, Col.alpha(0x1AFFFFFF, alpha), 0x00FFFFFF);
+   }
+
    public static void drawGlassContainer(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       UiTheme var7 = getTheme();
       if (var7 == UiTheme.TERMINAL) {
@@ -1277,49 +1300,8 @@ public final class ThemeRenderer {
       } else if (var7 != UiTheme.RE_GLASS && var7 != UiTheme.FOX_GLASS) {
          drawCard(var0, var1, var2, var3, var4, var5, false, var6);
       } else {
-         ensureReGlassCache();
-         float var8 = Math.min(Math.max(var5, 11.0F), Math.min(var3, var4) * 0.48F);
-         // Only large backgrounds follow the Transparency slider; small boxes stay solid.
-         float back = var3 >= 200.0F && var4 >= 120.0F ? NebulaThemeBridge.backAlpha() : 1.0F;
-         boolean white = NebulaThemeBridge.isLightMode();
-         int fillTop = white ? Col.alpha(0xFFFFFFFF, 0.50F + 0.48F * back) : Col.alpha(cContTop, back);
-         int fillBot = white ? Col.alpha(0xFFF4F6FC, 0.50F + 0.48F * back) : Col.alpha(cContBot, back);
-         if (Gfx.isUltraPerf()) {
-            Gfx.round(var0, var1, var2, var3, var4, var8, Col.alpha(fillTop, var6));
-            Gfx.roundOutline(var0, var1, var2, var3, var4, var8, 0.75F, Col.alpha(cCardRimTL, var6));
-         } else {
-            Gfx.roundGradient(var0, var1, var2, var3, var4, var8, Col.alpha(fillTop, var6), Col.alpha(fillBot, var6));
-            float var9 = Math.min(var4 * 0.14F, 24.0F);
-            if (var9 > 6.0F && var3 > 12.0F) {
-               Gfx.roundGradient(
-                  var0,
-                  var1 + 1.0F,
-                  var2 + 1.0F,
-                  var3 - 2.0F,
-                  var9,
-                  Math.max(4.0F, var8 - 1.0F),
-                  Col.alpha(withAlphaFloat(-1, cLightSurface ? 0.22F : 0.08F), var6),
-                  16777215
-               );
-            }
-
-            Gfx.roundOutlineSpecular(
-               var0,
-               var1,
-               var2,
-               var3,
-               var4,
-               var8,
-               0.95F,
-               Col.alpha(cCardRimTL, var6),
-               Col.alpha(cCardRimTR, var6),
-               Col.alpha(cRimBL, var6),
-               Col.alpha(cRimBR, var6)
-            );
-         }
+         clientGlass(var0, var1, var2, var3, var4, Math.min(Math.max(var5, 11.0F), Math.min(var3, var4) * 0.48F), var6);
       }
-   
-      if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var6, false);
    }
 
    public static void drawGlassRowCard(

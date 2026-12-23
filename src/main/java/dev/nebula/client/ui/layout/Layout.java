@@ -34,7 +34,10 @@ public abstract class Layout {
         float glow = ui.cfg.glowEnabled ? ui.cfg.glow / 100f : 0.25f;
         int bob = Math.round((float) Math.sin(ui.now / 900.0) * 2f);
         Draw.radial(ui.g, cx, cy, r * 3, ui.theme.accent(), 0.45f * glow + 0.06f);
-        Logo.draw(ui.g, cx, cy + bob, r * 3, false);
+        // Liquid glass lens behind the logo (falls back to the glow alone at low quality).
+        int lens = r * 12 / 5; // logo + lens at 80% so they sit inside the layout
+        dev.nebula.client.ui.render.LiquidBackdrop.draw(ui.g, cx - lens / 2, cy + bob - lens / 2, lens, lens, lens / 2);
+        Logo.draw(ui.g, cx, cy + bob, lens, false);
     }
 
     protected void drawToast(Ui ui, UiState st) {
