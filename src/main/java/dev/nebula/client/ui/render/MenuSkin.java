@@ -171,6 +171,18 @@ public final class MenuSkin {
         if (crystal) {
             Draw.line(g, x + r + 2, y + 2, x + Math.max(r + 2, bw / 2), y + 2,
                     Draw.argb(0xFFFFFF, hov ? 0.58f : 0.34f));
+            // Slow specular sweep: a narrow moving highlight keeps the glass alive
+            // without a framebuffer blur or per-frame texture allocation.
+            if (c.animations && bw > 28 && bh > 8 && c.quality > 0) {
+                float speed = Math.max(0.5f, Math.min(2.0f, c.animSpeed / 100.0f));
+                float phase = (System.currentTimeMillis() % (2600L / Math.max(1, (int) speed))) 
+                        / (float) (2600L / Math.max(1, (int) speed));
+                int sx = x + 3 + Math.round(phase * Math.max(1, bw - 8));
+                if (sx < x + bw - 3) {
+                    Draw.line(g, sx, y + 3, Math.min(x + bw - 3, sx + 5), y + bh - 3,
+                            Draw.argb(0xFFFFFF, (hov ? 0.30f : 0.16f) * (c.glassStrength / 100.0f)));
+                }
+            }
         } else {
             Draw.line(g, x + 5, y + 2, x + bw - 5, y + 2,
                     Draw.argb(0xFFFFFF, hov ? 0.46f : 0.26f));
@@ -178,6 +190,13 @@ public final class MenuSkin {
                     Draw.argb(t.accent(), hov ? 0.92f : 0.58f));
             Draw.line(g, x + bw - 2, y + r + 2, x + bw - 2, y + bh - r - 2,
                     Draw.argb(t.accent2(), hov ? 0.92f : 0.58f));
+            // Aurora Bar breathes between the two accent rails.
+            if (c.animations && bw > 32 && bh > 8 && c.quality > 0) {
+                double phase = (System.currentTimeMillis() % 2400L) / 2400.0 * Math.PI * 2.0;
+                float pulse = (float) (0.20 + 0.22 * (0.5 + 0.5 * Math.sin(phase)));
+                Draw.line(g, x + 5, y + bh - 3, x + bw - 5, y + bh - 3,
+                        Draw.argb(t.accent2(), pulse));
+            }
         }
         boolean cycle = w instanceof CycleButton<?>;
         int textLeft = x + 8;
