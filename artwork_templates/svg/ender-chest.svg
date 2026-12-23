@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="352px" height="332px" viewBox="0 0 176 166">
+<title>Nebula GUI Artwork Template - Ender Chest</title>
+<desc>Transparent 2x artwork canvas. Draw in artwork-layer. Hide guide-layer before PNG export.</desc>
+<g id="artwork-layer" inkscape:groupmode="layer" inkscape:label="ARTWORK - draw here"></g>
+<g id="guide-layer" inkscape:groupmode="layer" inkscape:label="GUIDES - hide before export" fill="none" stroke-linecap="round"><rect x=".5" y=".5" width="175" height="165" stroke="#ff3b8d" stroke-width=".6" stroke-dasharray="2 1"/><rect x="3" y="3" width="170" height="160" stroke="#39d8ff" stroke-width=".45" stroke-dasharray="1.5 1.5"/><path d="M 88 0 V 166 M 0 83 H 176" stroke="#fff" stroke-opacity=".28" stroke-width=".35" stroke-dasharray="1 2"/><g fill="#ff3b8d" stroke="none" font-family="sans-serif" font-size="3"><text x="3" y="6">ender-chest • 176x166 logical / 352x332 px</text></g></g></svg>
