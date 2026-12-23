@@ -52,6 +52,61 @@ public abstract class AbstractContainerScreenMixin {
         }
     }
 
+
+    /** Screen-family ornaments: each container reads as its own object, not a generic card. */
+    private void nebula$drawContainerIdentity(GuiGraphics g, int accent, int accent2,
+                                               boolean crystal, String kind) {
+        int x = leftPos, y = topPos, w = imageWidth;
+        int rail = crystal ? 0xFFFFFFFF : accent;
+        int dark = crystal ? 0xFF17102D : 0xFF090719;
+        if (kind.contains("Chest") || kind.contains("Shulker")) {
+            Draw.round(g, x + 3, y + 2, w - 6, 13, crystal ? 5 : 2, Draw.argb(accent, 0.30f));
+            Draw.line(g, x + 5, y + 14, x + w - 5, y + 14, Draw.argb(accent2, 0.95f));
+            Draw.rect(g, x + w / 2 - 4, y + 10, 8, 6, Draw.argb(dark, 0.92f));
+            Draw.outline(g, x + w / 2 - 4, y + 10, 8, 6, crystal ? 2 : 0, Draw.argb(rail, 0.88f));
+            Draw.rect(g, x + w / 2 - 1, y + 11, 2, 3, Draw.argb(accent2, 1f));
+            Draw.line(g, x + 8, y + 5, x + 13, y + 5, Draw.argb(rail, 0.85f));
+            Draw.line(g, x + w - 13, y + 5, x + w - 8, y + 5, Draw.argb(rail, 0.85f));
+        } else if (kind.contains("Furnace") || kind.contains("Smoker") || kind.contains("Blast")) {
+            int cx = x + w / 2;
+            Draw.round(g, cx - 12, y + 3, 24, 12, crystal ? 5 : 1, Draw.argb(dark, 0.90f));
+            Draw.outline(g, cx - 12, y + 3, 24, 12, crystal ? 5 : 1, Draw.argb(accent, 0.96f));
+            Draw.rect(g, cx - 6, y + 7, 12, 4, Draw.argb(accent2, 0.62f));
+            Draw.line(g, x + 5, y + 5, x + 5, y + 15, Draw.argb(accent, 0.8f));
+            Draw.line(g, x + w - 5, y + 5, x + w - 5, y + 15, Draw.argb(accent2, 0.8f));
+        } else if (kind.contains("Anvil") || kind.contains("Grindstone") || kind.contains("Smithing")) {
+            int cx = x + w / 2;
+            Draw.rect(g, cx - 16, y + 4, 32, 4, Draw.argb(accent, 0.72f));
+            Draw.rect(g, cx - 10, y + 8, 20, 4, Draw.argb(dark, 0.92f));
+            Draw.line(g, cx - 15, y + 4, cx + 15, y + 4, Draw.argb(rail, 0.95f));
+            Draw.line(g, cx, y + 12, cx, y + 17, Draw.argb(accent2, 0.90f));
+        } else if (kind.contains("Enchant")) {
+            int cx = x + w / 2;
+            Draw.line(g, cx, y + 2, cx + 5, y + 8, Draw.argb(accent2, 0.95f));
+            Draw.line(g, cx + 5, y + 8, cx, y + 14, Draw.argb(rail, 0.95f));
+            Draw.line(g, cx, y + 14, cx - 5, y + 8, Draw.argb(accent, 0.95f));
+            Draw.line(g, cx - 5, y + 8, cx, y + 2, Draw.argb(rail, 0.95f));
+            Draw.line(g, x + 8, y + 8, x + w - 8, y + 8, Draw.argb(accent, 0.45f));
+        } else if (kind.contains("Brewing")) {
+            for (int i = -1; i <= 1; i++) {
+                int bx = x + w / 2 + i * 12 - 3;
+                Draw.rect(g, bx + 1, y + 3, 4, 3, Draw.argb(rail, 0.9f));
+                Draw.round(g, bx, y + 6, 6, 9, crystal ? 2 : 0, Draw.argb(accent2, 0.56f));
+                Draw.outline(g, bx, y + 6, 6, 9, crystal ? 2 : 0, Draw.argb(rail, 0.8f));
+            }
+        } else if (kind.contains("Hopper") || kind.contains("Dispenser") || kind.contains("Dropper")) {
+            int cx = x + w / 2;
+            Draw.line(g, cx - 11, y + 3, cx + 11, y + 3, Draw.argb(rail, 0.9f));
+            Draw.line(g, cx - 11, y + 3, cx, y + 14, Draw.argb(accent, 0.95f));
+            Draw.line(g, cx + 11, y + 3, cx, y + 14, Draw.argb(accent2, 0.95f));
+            Draw.line(g, cx - 4, y + 14, cx + 4, y + 14, Draw.argb(rail, 0.9f));
+        } else {
+            Draw.line(g, x + 7, y + 4, x + w - 7, y + 4, Draw.argb(rail, crystal ? 0.66f : 0.42f));
+            Draw.rect(g, x + 5, y + 7, 2, 5, Draw.argb(accent, 0.86f));
+            Draw.rect(g, x + w - 7, y + 7, 2, 5, Draw.argb(accent2, 0.86f));
+        }
+    }
+
     @Inject(method = "render", at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V",
@@ -82,6 +137,9 @@ public abstract class AbstractContainerScreenMixin {
                 chassisTop, chassisBottom, theme.accent(), theme.accent2(), crystal);
         dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
                 imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
+
+        String screenKind = ((Object) this).getClass().getSimpleName();
+        nebula$drawContainerIdentity(graphics, theme.accent(), theme.accent2(), crystal, screenKind);
 
         // Frame the full dynamic slot grid: works with single/double chests and
         // other handled screens without hard-coded menu dimensions.
