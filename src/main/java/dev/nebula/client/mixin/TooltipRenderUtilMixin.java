@@ -31,19 +31,17 @@ public abstract class TooltipRenderUtilMixin {
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
 
-        int radius = crystal ? 7 : 4;
-        // Minecraft's native tooltip text uses bright semantic colours; keep a dark
-        // glass surface even in Light UI so item names and enchantment details stay legible.
-        int top = Draw.argb(light ? 0x302443 : theme.bgTop(), 0.97f);
-        int bottom = Draw.argb(light ? 0x171024 : theme.bgBottom(), 0.96f);
+        int radius = 2;
+        // Keep the tooltip readable in both themes while retaining a translucent glass chassis.
+        int top = Draw.argb(light ? 0x302443 : theme.bgTop(), 0.88f);
         int rim = Draw.argb(theme.accent(), light ? 0.92f : 0.86f);
         int inner = Draw.argb(0xFFFFFF, light ? 0.34f : 0.22f);
 
-        Draw.roundGradient(graphics, x - 2, y - 2, width + 4, height + 4,
-                radius + 2, top, bottom);
+        Draw.glassRound(graphics, x - 2, y - 2, width + 4, height + 4,
+                radius + 2, top);
         dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, x, y, width, height,
                 config.inventorySkinStyle, crystal ? 0.24f : 0.30f);
-        Draw.outline(graphics, x - 2, y - 2, width + 4, height + 4,
+        Draw.glassOutline(graphics, x - 2, y - 2, width + 4, height + 4,
                 radius + 2, rim);
         Draw.outline(graphics, x - 1, y - 1, width + 2, height + 2,
                 radius + 1, inner);
