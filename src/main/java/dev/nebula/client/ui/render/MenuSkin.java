@@ -34,7 +34,23 @@ public final class MenuSkin {
         Identifier texture = Identifier.fromNamespaceAndPath("nebula",
                 crystal ? "textures/gui/complete/crystal_panel.png" : "textures/gui/complete/aurora_panel.png");
         int tint = Draw.argb(0xFFFFFF, Math.min(1f, opacity));
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 32, 32, tint);
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 128, 128, tint);
+    }
+
+    /** Original 32px slot frame artwork; item stacks remain rendered by vanilla. */
+    public static void drawSlotTexture(GuiGraphics g, int x, int y, int size, int style, float opacity) {
+        Identifier texture = Identifier.fromNamespaceAndPath("nebula",
+                style == 1 ? "textures/gui/complete/crystal_slot.png" : "textures/gui/complete/aurora_slot.png");
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, size, size, 32, 32,
+                Draw.argb(0xFFFFFF, Math.min(1f, opacity)));
+    }
+
+    /** Original horizontal button frame artwork. */
+    public static void drawButtonTexture(GuiGraphics g, int x, int y, int w, int h, int style, float opacity) {
+        Identifier texture = Identifier.fromNamespaceAndPath("nebula",
+                style == 1 ? "textures/gui/complete/crystal_button.png" : "textures/gui/complete/aurora_button.png");
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 64, 24,
+                Draw.argb(0xFFFFFF, Math.min(1f, opacity)));
     }
 
     /** Shared internal resource-pack surface used by all vanilla menu families. */
@@ -169,6 +185,7 @@ public final class MenuSkin {
             Draw.glassRound(g, x, y, bw, bh, r,
                     Draw.argb(panelTop(t, light, act), light ? 0xA8 / 255f : act ? 0.62f : 0.44f));
             drawThemeTexture(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), crystal, light ? 0.18f : 0.26f);
+            drawButtonTexture(g, x, y, bw, bh, c.inventorySkinStyle, hov ? 0.72f : 0.48f);
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh / 2), Math.max(1, r - 1),
                     Draw.argb(0xFFFFFF, hov ? 0.18f : 0.10f), Draw.argb(0xFFFFFF, 0f));
         } else {

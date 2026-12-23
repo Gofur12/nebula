@@ -170,6 +170,7 @@ public abstract class InventoryScreenMixin {
                     hovered ? (light ? 0.98f : 0.88f) : (crystal ? 0.68f : 0.48f));
             int slotBottom = Draw.argb(theme.bgBottom(), hovered ? 0.80f : 0.44f);
             skinPanel(graphics, x, y, 18, 18, slotTop, slotBottom, theme.accent(), theme.accent2(), crystal);
+            dev.nebula.client.ui.render.MenuSkin.drawSlotTexture(graphics, x, y, 18, config.inventorySkinStyle, hovered ? 0.82f : 0.60f);
             if (crystal) {
                 Draw.line(graphics, x + 3, y + 1, x + 14, y + 1,
                         Draw.argb(0xFFFFFF, light ? 0.82f : 0.58f));

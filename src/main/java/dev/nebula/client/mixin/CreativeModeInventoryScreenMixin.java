@@ -121,6 +121,7 @@ public abstract class CreativeModeInventoryScreenMixin {
                     hovered ? 0.96f : (crystal ? 0.80f : 0.62f));
             int b = Draw.argb(theme.bgBottom(), hovered ? 0.88f : 0.68f);
             panel(graphics, x, y, 18, 18, a, b, theme.accent(), theme.accent2(), crystal);
+            dev.nebula.client.ui.render.MenuSkin.drawSlotTexture(graphics, x, y, 18, config.inventorySkinStyle, hovered ? 0.84f : 0.62f);
             Draw.line(graphics, x + 3, y + 1, x + 14, y + 1, Draw.argb(0xFFFFFF, 0.72f));
         }
         Draw.quality = previousDrawQuality;

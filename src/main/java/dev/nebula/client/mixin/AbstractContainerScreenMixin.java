@@ -320,6 +320,7 @@ public abstract class AbstractContainerScreenMixin {
             int bottom = Draw.argb(theme.bgBottom(), hovered ? 0.88f : 0.52f);
             nebula$panel(graphics, x, y, 18, 18, top, bottom,
                     theme.accent(), theme.accent2(), crystal);
+            dev.nebula.client.ui.render.MenuSkin.drawSlotTexture(graphics, x, y, 18, config.inventorySkinStyle, hovered ? 0.84f : 0.62f);
             Draw.line(graphics, x + 3, y + 1, x + 14, y + 1,
                     Draw.argb(0xFFFFFF, hovered ? 0.88f : 0.56f));
             if (hovered) Draw.line(graphics, x + 2, y + 4, x + 2, y + 13,
