@@ -307,7 +307,8 @@ public abstract class AbstractContainerScreenMixin {
 
         }
 
-        nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),\n                panelTop, panelBottom, crystal);
+        nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),
+                panelTop, panelBottom, crystal);
 
         // Draw angular glass slot wells underneath the vanilla item stacks.
         for (Slot slot : menu.slots) {
