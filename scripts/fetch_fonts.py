@@ -27,13 +27,13 @@ FONTS = {
     "grandhotel": ("grandhotel", ["GrandHotel-Regular.ttf"], "GrandHotel"),
     "kaushan": ("kaushanscript", ["KaushanScript-Regular.ttf"], "KaushanScript"),
     "caveatbrush": ("caveatbrush", ["CaveatBrush-Regular.ttf"], "CaveatBrush"),
-    "fredoka": ("fredoka", ["Fredoka[wght].ttf"], "Fredoka"),
+    "fredoka": ("fredoka", ["Fredoka[wdth,wght].ttf"], "Fredoka"),
     "lobster": ("lobster", ["Lobster-Regular.ttf"], "Lobster"),
     "marck": ("marckscript", ["MarckScript-Regular.ttf"], "MarckScript"),
     "norican": ("norican", ["Norican-Regular.ttf"], "Norican"),
     "quicksand": ("quicksand", ["Quicksand[wght].ttf"], "Quicksand"),
     "syne": ("syne", ["Syne[wght].ttf"], "Syne"),
-    "yellowtail": ("yellowtail", ["Yellowtail-Regular.ttf"], "Yellowtail"),
+    "yellowtail": ("apache/yellowtail", ["Yellowtail-Regular.ttf"], "Yellowtail"),
     "yesteryear": ("yesteryear", ["Yesteryear-Regular.ttf"], "Yesteryear"),
     "pacifico": ("pacifico", ["Pacifico-Regular.ttf"], "Pacifico"),
     "outfit_bold": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
@@ -81,7 +81,10 @@ def main():
                 with open(target, "wb") as fh:
                     fh.write(data)
                 try:
-                    lic = get(BASE + folder + "/OFL.txt")
+                    # Yellowtail is under apache/ and ships LICENSE.txt.
+                    license_name = "LICENSE.txt" if fid == "yellowtail" else "OFL.txt"
+                    license_base = "apache/yellowtail" if fid == "yellowtail" else folder
+                    lic = get(BASE + license_base + "/" + license_name)
                     with open(os.path.join(LIC_DIR, "OFL-" + tag + ".txt"), "wb") as fh:
                         fh.write(lic)
                 except Exception as exc:  # license failure is not fatal
