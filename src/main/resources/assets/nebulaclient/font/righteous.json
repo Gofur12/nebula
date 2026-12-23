@@ -2,19 +2,31 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "lyricszymu:ttf/righteous.ttf",
-      "size": 16.0,
-      "oversample": 2.0,
-      "shift": [0.0, 0.0]
+      "file": "nebula:font/ttf/righteous.ttf",
+      "size": 16,
+      "oversample": 2,
+      "shift": [
+        0,
+        0
+      ]
     },
     {
       "type": "ttf",
-      "file": "lyricszymu:ttf/arabic.ttf",
-      "size": 16.0,
-      "oversample": 2.0,
-      "shift": [0.0, 0.0]
+      "file": "nebula:font/ttf/arabic.ttf",
+      "size": 16,
+      "oversample": 2,
+      "shift": [
+        0,
+        0
+      ]
     },
-    { "type": "reference", "id": "minecraft:include/default" },
-    { "type": "reference", "id": "minecraft:include/unifont" }
+    {
+      "type": "reference",
+      "id": "minecraft:include/default"
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
+    }
   ]
 }

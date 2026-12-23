@@ -53,9 +53,9 @@ public final class FontManager {
         }
         // Build the styled component directly. Serializing and decoding a tiny JSON
         // object for every new label was unnecessary CPU work on the first menu frame.
-        String namespace = hasLyricsZymuFont(font) ? "lyricszymu" : NebulaClient.MOD_ID;
+        // Every Nebula font definition lives in assets/nebulaclient/font/.
         c = Component.literal(text).withStyle(style ->
-                style.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath(namespace, font.id))));
+                style.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, font.id))));
         per.put(text, c);
         return c;
     }
@@ -66,24 +66,15 @@ public final class FontManager {
         if (b == null) {
             try {
                 var resources = Minecraft.getInstance().getResourceManager();
-                b = resources.getResource(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "font/" + font.id + ".ttf"))
-                        .isPresent() || hasLyricsZymuFont(font);
+                b = resources.getResource(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "font/" + font.id + ".ttf")).isPresent()
+                        || resources.getResource(Identifier.fromNamespaceAndPath("nebula", "font/ttf/" + font.id + ".ttf")).isPresent()
+                        || resources.getResource(Identifier.fromNamespaceAndPath("nebulamusic", "font/ttf/" + font.id + ".ttf")).isPresent();
             } catch (Exception e) {
                 b = false;
             }
             BUNDLED.put(font, b);
         }
         return b;
-    }
-
-    private static boolean hasLyricsZymuFont(NebulaFont font) {
-        try {
-            var resources = Minecraft.getInstance().getResourceManager();
-            return resources.getResource(Identifier.fromNamespaceAndPath("lyricszymu", "font/" + font.id + ".json")).isPresent()
-                    && resources.getResource(Identifier.fromNamespaceAndPath("lyricszymu", "ttf/" + font.id + ".ttf")).isPresent();
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     /** Call after resource reloads. */
