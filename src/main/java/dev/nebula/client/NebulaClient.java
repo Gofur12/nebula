@@ -33,7 +33,7 @@ public final class NebulaClient implements ClientModInitializer {
     private static void registerInternalGuiPack() {
         FabricLoader.getInstance().getModContainer("nebula").ifPresent(container -> {
             boolean registered = ResourceLoader.registerBuiltinPack(
-                    Identifier.of("nebula", "complete_gui"),
+                    Identifier.fromNamespaceAndPath("nebula", "complete_gui"),
                     container,
                     Component.literal("Nebula Complete GUI"),
                     PackActivationType.ALWAYS_ENABLED
