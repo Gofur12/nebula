@@ -7,6 +7,8 @@ import dev.nebula.client.theme.ThemeManager;
 import dev.nebula.client.ui.NebulaScreen;
 import dev.nebula.client.ui.NebulaTitleScreen;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -25,6 +27,14 @@ public final class MenuSkin {
     private static int labelColor(boolean light, boolean active) {
         return light ? (active ? 0xFF242033 : 0xFF777184)
                 : (active ? 0xFFF4EEFF : 0xFF8F83A6);
+    }
+
+    private static void drawThemeTexture(GuiGraphics g, int x, int y, int w, int h, boolean crystal, float opacity) {
+        if (w <= 0 || h <= 0 || opacity <= 0f) return;
+        Identifier texture = Identifier.fromNamespaceAndPath("nebula",
+                crystal ? "textures/gui/complete/crystal_panel.png" : "textures/gui/complete/aurora_panel.png");
+        int tint = Draw.argb(0xFFFFFF, Math.min(1f, opacity));
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 32, 32, tint);
     }
 
     private static int panelTop(Theme theme, boolean light, boolean active) {
@@ -103,6 +113,7 @@ public final class MenuSkin {
 
         Draw.glassRound(g, x, by, box, box, boxRadius,
                 Draw.argb(panelBottom(t, light, active), light ? 0.62f : active ? 0.78f : 0.48f));
+        drawThemeTexture(g, x, by, box, box, crystal, light ? 0.22f : 0.30f);
         if (checked) {
             Draw.roundGradient(g, x + 1, by + 1, box - 2, box - 2, Math.max(1, boxRadius - 1),
                     Draw.argb(t.accent(), active ? 0.96f : 0.48f),
@@ -149,6 +160,7 @@ public final class MenuSkin {
         if (c.liquidGlass) {
             Draw.glassRound(g, x, y, bw, bh, r,
                     Draw.argb(panelTop(t, light, act), light ? 0xA8 / 255f : act ? 0.62f : 0.44f));
+            drawThemeTexture(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), crystal, light ? 0.18f : 0.26f);
             Draw.roundGradient(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh / 2), Math.max(1, r - 1),
                     Draw.argb(0xFFFFFF, hov ? 0.18f : 0.10f), Draw.argb(0xFFFFFF, 0f));
         } else {
