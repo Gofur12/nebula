@@ -878,6 +878,70 @@ public final class ThemeRenderer {
       Gfx.rect(g, beaconX + 1.0F, y + h, 3.0F, 1.0F, shine);
       Gfx.rect(g, x + 17.0F, y + h + 1.0F, 3.0F, 2.0F, left);
       Gfx.rect(g, x + w - 20.0F, y + h + 1.0F, 3.0F, 2.0F, right);
+
+      
+      // Nebula micro-world: a small architectural stage built from crisp pixel geometry.
+      // It lives in the lower safe band so titles and controls remain readable.
+      if (w >= 180.0F && h >= 88.0F) {
+         float floorY = y + h - 18.0F;
+         int far = Col.alpha(Col.darken(cTintRgb, 0.34F), a * 0.48F);
+         int mid = Col.alpha(Col.darken(cAccentPrimary, 0.42F), a * 0.78F);
+         int edge = Col.alpha(cAccentSecondary, a * 0.82F);
+         int window = Col.alpha(cLightSurface ? 0xFFFFFFFF : cAccentSecondary, a * 0.88F);
+         int floor = Col.alpha(Col.darken(cTintRgb, 0.20F), a * 0.58F);
+
+         // Receding horizon and stepped floating-island floor.
+         Gfx.rect(g, x + 13.0F, floorY + 7.0F, w - 26.0F, 1.0F, Col.alpha(cAccentPrimary, a * 0.42F));
+         Gfx.rect(g, x + 20.0F, floorY + 9.0F, w - 40.0F, 2.0F, floor);
+         Gfx.rect(g, x + 28.0F, floorY + 11.0F, w - 56.0F, 1.0F, Col.alpha(cAccentSecondary, a * 0.54F));
+         Gfx.rect(g, x + 38.0F, floorY + 12.0F, w - 76.0F, 1.0F, deep);
+
+         // Distant pixel skyline, deliberately asymmetric for a miniature-world silhouette.
+         Gfx.rect(g, x + 34.0F, floorY - 8.0F, 7.0F, 8.0F, far);
+         Gfx.rect(g, x + 36.0F, floorY - 12.0F, 3.0F, 4.0F, mid);
+         Gfx.rect(g, x + 47.0F, floorY - 13.0F, 8.0F, 13.0F, far);
+         Gfx.rect(g, x + 49.0F, floorY - 17.0F, 4.0F, 4.0F, mid);
+         Gfx.rect(g, x + w - 59.0F, floorY - 10.0F, 8.0F, 10.0F, far);
+         Gfx.rect(g, x + w - 57.0F, floorY - 15.0F, 4.0F, 5.0F, mid);
+         Gfx.rect(g, x + w - 45.0F, floorY - 16.0F, 9.0F, 16.0F, far);
+         Gfx.rect(g, x + w - 42.0F, floorY - 20.0F, 3.0F, 4.0F, mid);
+
+         // Two foreground observatory towers with illuminated pixel windows.
+         Gfx.rect(g, x + 17.0F, floorY - 20.0F, 11.0F, 20.0F, deep);
+         Gfx.rect(g, x + 19.0F, floorY - 23.0F, 7.0F, 3.0F, mid);
+         Gfx.rect(g, x + 20.0F, floorY - 17.0F, 2.0F, 3.0F, window);
+         Gfx.rect(g, x + 24.0F, floorY - 17.0F, 2.0F, 3.0F, window);
+         Gfx.rect(g, x + 20.0F, floorY - 9.0F, 2.0F, 3.0F, edge);
+         Gfx.rect(g, x + 24.0F, floorY - 9.0F, 2.0F, 3.0F, edge);
+         Gfx.rect(g, x + w - 28.0F, floorY - 22.0F, 11.0F, 22.0F, deep);
+         Gfx.rect(g, x + w - 26.0F, floorY - 25.0F, 7.0F, 3.0F, mid);
+         Gfx.rect(g, x + w - 25.0F, floorY - 19.0F, 2.0F, 3.0F, window);
+         Gfx.rect(g, x + w - 21.0F, floorY - 19.0F, 2.0F, 3.0F, window);
+         Gfx.rect(g, x + w - 25.0F, floorY - 10.0F, 2.0F, 3.0F, edge);
+         Gfx.rect(g, x + w - 21.0F, floorY - 10.0F, 2.0F, 3.0F, edge);
+
+         // Central portal / reactor gate gives the stage a clear focal landmark.
+         float gateX = x + w * 0.5F - 12.0F;
+         Gfx.rect(g, gateX - 2.0F, floorY - 17.0F, 4.0F, 18.0F, deep);
+         Gfx.rect(g, gateX + 20.0F, floorY - 17.0F, 4.0F, 18.0F, deep);
+         Gfx.rect(g, gateX, floorY - 20.0F, 20.0F, 4.0F, mid);
+         Gfx.rect(g, gateX + 3.0F, floorY - 16.0F, 14.0F, 13.0F, Col.alpha(cAccentPrimary, a * 0.18F));
+         Gfx.rect(g, gateX + 5.0F, floorY - 14.0F, 10.0F, 9.0F, Col.alpha(cAccentSecondary, a * 0.22F));
+         Gfx.rect(g, gateX + 8.0F, floorY - 19.0F, 4.0F, 1.0F, window);
+         Gfx.rect(g, gateX + 1.0F, floorY + 1.0F, 18.0F, 2.0F, edge);
+
+         // Circuit paths connect the structures to the central gate.
+         Gfx.rect(g, x + 28.0F, floorY + 3.0F, Math.max(2.0F, gateX - x - 28.0F), 1.0F, Col.alpha(cAccentPrimary, a * 0.62F));
+         Gfx.rect(g, gateX + 24.0F, floorY + 3.0F, Math.max(2.0F, x + w - gateX - 52.0F), 1.0F, Col.alpha(cAccentSecondary, a * 0.62F));
+         Gfx.rect(g, x + 31.0F, floorY + 1.0F, 1.0F, 3.0F, edge);
+         Gfx.rect(g, x + w - 32.0F, floorY + 1.0F, 1.0F, 3.0F, edge);
+
+         // Always-moving energy mote and beacon crown.
+         float moteX = x + 34.0F + (w - 68.0F) * phase;
+         Gfx.circle(g, moteX, floorY - 26.0F, 2.0F, Col.alpha(cAccentSecondary, a * 0.88F));
+         Gfx.rect(g, moteX - 3.0F, floorY - 27.0F, 6.0F, 1.0F, Col.alpha(window, a * 0.62F));
+         Gfx.rect(g, gateX + 9.0F, floorY - 24.0F, 2.0F, 3.0F, window);
+      }
    }
 
    public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
