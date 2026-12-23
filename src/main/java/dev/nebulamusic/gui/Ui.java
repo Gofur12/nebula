@@ -1582,11 +1582,11 @@ public final class Ui {
 
          Gfx.round(var1, var12, var13, var10, var11, var15, Col.alpha(var16, var8));
          // Thin chassis highlights add diorama depth without softening the glass surface.
-         Gfx.line(var1, var12 + 4.0F, var13 + 1.0F, var12 + var10 - 4.0F, var13 + 1.0F,
+         Gfx.line(var1, var12 + 4.0F, var13 + 1.0F, var12 + var10 - 4.0F, var13 + 1.0F, 1.0F,
             Col.alpha(-1, var8 * 0.30F));
-         Gfx.line(var1, var12 + 2.0F, var13 + var11 - 1.0F, var12 + 6.0F, var13 + var11 - 1.0F,
+         Gfx.line(var1, var12 + 2.0F, var13 + var11 - 1.0F, var12 + 6.0F, var13 + var11 - 1.0F, 1.0F,
             Col.alpha(ThemeRenderer.getAccentSecondary(), var8 * 0.72F));
-         Gfx.line(var1, var12 + var10 - 6.0F, var13 + var11 - 1.0F, var12 + var10 - 2.0F, var13 + var11 - 1.0F,
+         Gfx.line(var1, var12 + var10 - 6.0F, var13 + var11 - 1.0F, var12 + var10 - 2.0F, var13 + var11 - 1.0F, 1.0F,
             Col.alpha(ThemeRenderer.getAccentPrimary(), var8 * 0.72F));
          if (var14 || ThemeRenderer.isGlassTheme()) {
             Gfx.roundOutline(
