@@ -97,7 +97,8 @@ def main():
                     "shift": [0.0, 0.0],
                     "skip": ""
                 },
-                {"type": "reference", "id": "minecraft:include/default"}
+                {"type": "reference", "id": "minecraft:include/default"},
+                {"type": "reference", "id": "minecraft:include/unifont"}
             ]
         }
         with open(os.path.join(FONT_DIR, fid + ".json"), "w", encoding="utf-8") as fh:
