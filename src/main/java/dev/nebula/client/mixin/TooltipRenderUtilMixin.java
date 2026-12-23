@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
+ * Uses the bundled Crystal Wave/Aurora panel textures for tooltip surfaces.
  * Skins the vanilla tooltip panel while leaving Minecraft responsible for tooltip
  * layout, text, item data, advanced details and positioning.
  */
