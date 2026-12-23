@@ -275,6 +275,7 @@ public abstract class AbstractContainerScreenMixin {
         float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
+        try {
 
         int chassisTop = Draw.argb(light ? 0xF8F6FF : theme.bgTop(), 0.97f);
         int chassisBottom = Draw.argb(light ? 0xE4DFF2 : theme.bgBottom(), 0.96f);
@@ -334,7 +335,9 @@ public abstract class AbstractContainerScreenMixin {
             if (hovered) Draw.line(graphics, x + 2, y + 4, x + 2, y + 13,
                     Draw.argb(theme.accent2(), 0.98f));
         }
-        Draw.quality = previousDrawQuality;
-        Draw.alpha = previousDrawAlpha;
+        } finally {
+            Draw.quality = previousDrawQuality;
+            Draw.alpha = previousDrawAlpha;
+        }
     }
 }
