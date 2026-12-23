@@ -70,6 +70,8 @@ public abstract class InventoryScreenMixin {
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean crystal = config.inventorySkinStyle == 1;
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
 
@@ -157,5 +159,7 @@ public abstract class InventoryScreenMixin {
                         Draw.argb(0xFFFFFF, light ? 0.66f : 0.42f));
             }
         }
+        Draw.quality = previousDrawQuality;
+        Draw.alpha = previousDrawAlpha;
     }
 }
