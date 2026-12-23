@@ -164,6 +164,32 @@ public final class Draw {
         float strength = (cfg.glassStrength / 100.0f) * opacity
                 * Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
         LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
+        dioramaTrim(g, x, y, w, h, radius, strength);
+    }
+
+    /** Sharp stepped chassis details inspired by Nebula's animated container dioramas. */
+    private static void dioramaTrim(GuiGraphics g, int x, int y, int w, int h, int radius, float strength) {
+        if (quality <= 0 || strength <= 0.04f || w < 30 || h < 22) return;
+        int violet = argb(0x9C7BFF, 0.22f * strength);
+        int cyan = argb(0x69DFFF, 0.18f * strength);
+        int shine = argb(0xFFFFFF, 0.20f * strength);
+        // Thin double rails preserve the transparent glass body while giving it a machined frame.
+        rect(g, x + 8, y + 1, Math.max(1, w - 16), 1, shine);
+        rect(g, x + 11, y + 3, Math.max(1, w - 22), 1, violet);
+        rect(g, x + 8, y + h - 2, Math.max(1, w - 16), 1, cyan);
+        rect(g, x + 1, y + 8, 1, Math.max(1, h - 16), violet);
+        rect(g, x + w - 2, y + 8, 1, Math.max(1, h - 16), cyan);
+        // Pixel-stepped corner terminals stay crisp; no text, icon, or slot is blurred.
+        rect(g, x + 3, y + 5, 5, 1, shine);
+        rect(g, x + 3, y + 5, 1, 5, violet);
+        rect(g, x + w - 8, y + 5, 5, 1, shine);
+        rect(g, x + w - 4, y + 5, 1, 5, cyan);
+        rect(g, x + 3, y + h - 6, 5, 1, violet);
+        rect(g, x + 3, y + h - 10, 1, 5, violet);
+        rect(g, x + w - 8, y + h - 6, 5, 1, cyan);
+        rect(g, x + w - 4, y + h - 10, 1, 5, cyan);
+    }
+
     }
 
     /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
