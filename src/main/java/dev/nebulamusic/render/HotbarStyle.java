@@ -23,32 +23,76 @@ public final class HotbarStyle {
    private static void drawBar(class_332 g, float x, float y, float w, float h, int customColor, UiTheme theme, int style) {
       if (style == 1 || style == 2) {
          if (style == 2) {
-            // Aurora Bar: keep the clean, straight capsule silhouette from reference #6.
-            // The aurora is concentrated at both ends instead of deforming the bar into a wave.
+            // Aurora Bar: a calm glass capsule filled with moving, layered aurora curtains.
+            float time = (float)Anim.seconds();
+            float pulse = 0.5F + 0.5F * (float)Math.sin(time * 1.7F);
             int panelTop = ThemeRenderer.getPanelBg();
             int panelBottom = ThemeRenderer.getPanelBgBottom();
-            int violet = ThemeRenderer.getAccent();
-            int cyan = 0xFF69DFFF;
-            Gfx.glow(g, x + 7.0F, y + h * 0.52F, w * 0.19F, h * 0.42F, 9.0F, 6.0F,
-               Col.alpha(violet, 0.42F));
-            Gfx.glow(g, x + w - 7.0F, y + h * 0.52F, w * 0.19F, h * 0.42F, 9.0F, 6.0F,
-               Col.alpha(cyan, 0.48F));
+            int violet = 0xFF9B72FF;
+            int cyan = 0xFF65E8FF;
+            int mint = 0xFF71FFD2;
+            int blue = 0xFF648BFF;
+
+            Gfx.glow(g, x + w * 0.28F, y + h * 0.52F, w * 0.30F, h * 0.48F, 9.0F, 5.0F,
+               Col.alpha(violet, 0.30F + pulse * 0.08F));
+            Gfx.glow(g, x + w * 0.70F, y + h * 0.48F, w * 0.32F, h * 0.48F, 9.0F, 5.0F,
+               Col.alpha(cyan, 0.34F + pulse * 0.08F));
             Gfx.roundGradient(g, x, y, w, h, Math.min(10.0F, h * 0.46F),
-               Col.alpha(Col.lerp(panelTop, violet, 0.22F), 0.94F),
-               Col.alpha(Col.lerp(panelBottom, cyan, 0.24F), 0.96F));
+               Col.alpha(Col.lerp(panelTop, 0xFF172A48, 0.34F), 0.96F),
+               Col.alpha(Col.lerp(panelBottom, 0xFF172C50, 0.30F), 0.98F));
             Gfx.roundGradient(g, x + 2.0F, y + 1.0F, w - 4.0F, Math.max(2.0F, h * 0.34F),
-               Math.min(8.0F, h * 0.30F), Col.alpha(0xFFFFFFFF, 0.20F), Col.alpha(0xFFFFFFFF, 0.015F));
+               Math.min(8.0F, h * 0.30F), Col.alpha(0xFFFFFFFF, 0.18F), Col.alpha(0xFFFFFFFF, 0.008F));
+
             if (!Gfx.isUltraPerf()) {
-               Gfx.roundOutlineSpecular(g, x, y, w, h, Math.min(10.0F, h * 0.46F), 1.25F,
-                  Col.alpha(0xFFF7F1FF, 0.98F), Col.alpha(violet, 0.96F),
-                  Col.alpha(cyan, 0.98F), Col.alpha(0xFFB8F4FF, 0.92F));
-               float travel = (float)((Anim.seconds() * 0.14D) % 1.0D);
-               float shineX = x + 8.0F + travel * (w - 20.0F);
-               Gfx.band(g, shineX, y + 2.0F, shineX + 10.0F, y + 3.0F, 1.0F,
-                  Col.alpha(0xFFFFFFFF, 0.56F));
+               // Three independent flowing curtains create the characteristic northern-light ribbons.
+               for (int ribbon = 0; ribbon < 3; ribbon++) {
+                  float speed = 0.34F + ribbon * 0.10F;
+                  float phase = time * speed + ribbon * 2.15F;
+                  for (int i = 0; i < CURVE_POINTS; i++) {
+                     float t = i / (float)(CURVE_POINTS - 1);
+                     float envelope = (float)Math.sin(Math.PI * t);
+                     WAVE_X[i] = x + 4.0F + (w - 8.0F) * t;
+                     float drift = (float)Math.sin(t * Math.PI * (2.0F + ribbon) + phase) * h * 0.15F;
+                     float fold = (float)Math.sin(t * Math.PI * 5.0F - phase * 0.65F) * h * 0.075F;
+                     WAVE_Y[i] = y + h * (0.28F + ribbon * 0.13F) + (drift + fold) * envelope;
+                  }
+                  int tint = ribbon == 0 ? violet : (ribbon == 1 ? cyan : mint);
+                  Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 4.2F,
+                     Col.alpha(tint, 0.13F + pulse * 0.04F));
+                  Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 2.0F,
+                     Col.alpha(tint, 0.42F + pulse * 0.12F));
+                  Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 0.9F,
+                     Col.alpha(0xFFEFFFFF, 0.68F));
+               }
+
+               // Slow luminous sweep and scattered aurora particles.
+               float sweep = (float)((time * 0.105D) % 1.0D);
+               float sweepX = x + 7.0F + sweep * (w - 14.0F);
+               Gfx.glow(g, sweepX, y + h * 0.46F, 13.0F, h * 0.42F, 8.0F, 5.0F,
+                  Col.alpha(cyan, 0.38F));
+               Gfx.band(g, sweepX - 5.0F, y + 2.0F, sweepX + 5.0F, y + h - 2.0F, 1.0F,
+                  Col.alpha(0xFFFFFFFF, 0.48F));
+               for (int i = 0; i < 7; i++) {
+                  float seed = i * 0.6180339F;
+                  float drift = (float)((time * (0.035D + i * 0.004D) + seed) % 1.0D);
+                  float px = x + 7.0F + drift * (w - 14.0F);
+                  float py = y + h * (0.22F + 0.56F * (0.5F + 0.5F * (float)Math.sin(time * 0.8F + i * 2.4F)));
+                  float twinkle = 0.35F + 0.45F * (0.5F + 0.5F * (float)Math.sin(time * 2.2F + i * 1.7F));
+                  Gfx.glow(g, px, py, 1.6F, 1.6F, 3.0F, 2.0F,
+                     Col.alpha(i % 2 == 0 ? 0xFFFFFFFF : mint, twinkle));
+               }
+
+               Gfx.roundOutlineSpecular(g, x, y, w, h, Math.min(10.0F, h * 0.46F), 1.2F,
+                  Col.alpha(0xFFF8FFFF, 0.90F), Col.alpha(violet, 0.94F),
+                  Col.alpha(cyan, 0.98F), Col.alpha(mint, 0.88F));
+               Gfx.band(g, x + 8.0F, y + 2.0F, x + w * 0.36F, y + 2.0F, 0.8F,
+                  Col.alpha(0xFFFFFFFF, 0.42F));
             } else {
+               // Lightweight fallback keeps the Aurora identity on low-end devices.
                Gfx.roundOutline(g, x, y, w, h, Math.min(10.0F, h * 0.46F), 0.9F,
-                  Col.alpha(cyan, 0.72F));
+                  Col.alpha(cyan, 0.78F));
+               Gfx.band(g, x + 4.0F, y + h * 0.34F, x + w - 4.0F, y + h * 0.34F, 1.0F,
+                  Col.alpha(mint, 0.52F));
             }
          } else {
          float time = (float)Anim.seconds();
