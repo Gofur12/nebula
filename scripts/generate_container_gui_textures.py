@@ -38,7 +38,7 @@ def pixel(buf,x,y,c):
   da=buf[i+3]; oa=a+da*(255-a)//255
   if oa==0:return
   for k in range(3):
-   buf[i+k]=(c[k]*a+buf[i+k]*da*(255-a)//255)//oa
+   buf[i+k]=min(255,max(0,(c[k]*a+buf[i+k]*da*(255-a)//255)//oa))
   buf[i+3]=oa
 def line(b,x0,y0,x1,y1,c,width=1):
  dx=abs(x1-x0); sx=1 if x0<x1 else -1
