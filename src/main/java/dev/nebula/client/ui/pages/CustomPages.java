@@ -56,8 +56,10 @@ public final class CustomPages {
         cy += 40;
         cy = ui.paragraph("Choose a hotbar shape. The renderer and item slots remain native Minecraft; only the frame and selection glass change.", px + 2, cy, pw - 4, Ui.dim(0.72f));
         cy = ui.section("Inventory Design", px, cy + 5, pw);
-        cy = toggleRow(ui, "hud:inventory-enabled", "Custom Inventory", px, cy, pw,
-                c.inventorySkinEnabled, v -> c.inventorySkinEnabled = v);
+        cy = ui.paragraph(c.inventorySkinEnabled
+                ? "Inventory Skin is enabled in Settings. Choose its visual style here."
+                : "Inventory Skin is disabled in Settings. Choose its visual style here.",
+                px + 2, cy, pw - 4, Ui.dim(0.72f));
         int inventoryStyle = c.inventorySkinStyle;
         ui.card(px, cy, optionW, 34, 8, inventoryStyle == 1);
         ui.textCentered("Crystal Wave", px + optionW / 2, cy + 7, inventoryStyle == 1 ? Ui.TEXT : Ui.DIM);
