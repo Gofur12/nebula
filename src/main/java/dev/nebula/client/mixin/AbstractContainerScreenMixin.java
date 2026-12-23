@@ -264,7 +264,7 @@ public abstract class AbstractContainerScreenMixin {
                                            float partialTick, CallbackInfo ci) {
         if (((Object) this) instanceof InventoryScreen || ((Object) this) instanceof CreativeModeInventoryScreen) return;
         NebulaConfig config = NebulaConfig.get();
-        if (config == null || !config.inventorySkinEnabled) return;
+        if (config == null || !config.menuSkin || !config.inventorySkinEnabled) return;
 
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
