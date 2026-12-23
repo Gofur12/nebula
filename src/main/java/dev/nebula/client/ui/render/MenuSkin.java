@@ -81,23 +81,25 @@ public final class MenuSkin {
         boolean light = light(t);
         int x = w.getX(), y = w.getY(), h = w.getHeight();
         int box = Math.min(12, Math.max(9, h - 2));
+        boolean crystal = c.inventorySkinStyle == 1;
+        int boxRadius = crystal ? 3 : 1;
         int by = y + Math.max(0, (h - box) / 2);
         boolean active = w.isActive();
         boolean checked = w.selected();
         boolean hovered = active && (w.isFocused()
                 || mouseX >= x && mouseX < x + w.getWidth() && mouseY >= y && mouseY < y + h);
 
-        Draw.glassRound(g, x, by, box, box, 3,
+        Draw.glassRound(g, x, by, box, box, boxRadius,
                 Draw.argb(panelBottom(t, light, active), light ? 0.62f : active ? 0.78f : 0.48f));
         if (checked) {
-            Draw.roundGradient(g, x + 1, by + 1, box - 2, box - 2, 2,
+            Draw.roundGradient(g, x + 1, by + 1, box - 2, box - 2, Math.max(1, boxRadius - 1),
                     Draw.argb(t.accent(), active ? 0.96f : 0.48f),
                     Draw.argb(t.accent2(), active ? 0.84f : 0.42f));
         }
         if (hovered && c.glowEnabled) Draw.glow(g, x, by, box, box, 3, t.accent(), (light ? 0.10f : 0.20f) * c.glow / 100f);
-        Draw.glassOutline(g, x, by, box, box, 3,
+        Draw.glassOutline(g, x, by, box, box, boxRadius,
                 Draw.argb(light ? t.accent() : 0xFFFFFF, hovered ? 0.68f : active ? 0.38f : 0.18f));
-        Draw.outline(g, x + 1, by + 1, box - 2, box - 2, 2,
+        Draw.outline(g, x + 1, by + 1, box - 2, box - 2, Math.max(1, boxRadius - 1),
                 Draw.argb(t.accent(), checked ? 0.58f : 0.12f));
         if (checked) {
             Draw.line(g, x + 3, by + box / 2, x + box / 2 - 1, by + box - 4,
