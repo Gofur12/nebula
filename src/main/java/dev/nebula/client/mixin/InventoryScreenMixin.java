@@ -73,27 +73,18 @@ public abstract class InventoryScreenMixin {
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
 
-        int radius = Math.max(4, Math.min(14, config.uiRoundness / 7));
         int outerTop = Draw.argb(light ? 0xF7F5FF : theme.bgTop(), light ? 0.97f : 0.94f);
         int outerBottom = Draw.argb(light ? 0xE5E0F5 : theme.bgBottom(), light ? 0.97f : 0.94f);
         int panelTop = Draw.argb(light ? 0xFFFFFF : theme.bgTop(), light ? 0.88f : 0.70f);
         int panelBottom = Draw.argb(light ? 0xEDE9FA : theme.bgBottom(), light ? 0.84f : 0.58f);
-        int rim = Draw.argb(light ? theme.accent() : 0xFFFFFF, light ? 0.72f : 0.42f);
-        int softRim = Draw.argb(theme.accent2(), 0.34f);
-
         // Main floating chassis replaces the complete rectangular vanilla texture.
         // Inventory skin is intentionally independent from the general menu skin toggle.
         skinPanel(graphics, leftPos, topPos, imageWidth, imageHeight, outerTop, outerBottom, theme.accent(), theme.accent2(), crystal);
-        ;
-        ;
 
         // Separate portrait, crafting and storage surfaces make the new silhouette readable.
         skinPanel(graphics, leftPos + 7, topPos + 7, 72, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        ;
         skinPanel(graphics, leftPos + 84, topPos + 7, imageWidth - 91, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        ;
         skinPanel(graphics, leftPos + 7, topPos + 103, imageWidth - 14, 55, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        ;
 
         if (crystal) {
             // Crystal Wave: layered flowing rails, offset highlights and separated glass tiles.
@@ -128,7 +119,6 @@ public abstract class InventoryScreenMixin {
                 int y = topPos + slot.y - 3;
                 int w = maxX - minX + 26;
                 skinPanel(graphics, x, y, w, 24, Draw.argb(light ? 0xFFFFFF : theme.bgTop(), light ? 0.74f : 0.56f), Draw.argb(theme.bgBottom(), light ? 0.72f : 0.48f), theme.accent(), theme.accent2(), crystal);
-                ;
                 Draw.line(graphics, x + 9, y + 1, x + w - 9, y + 1,
                         Draw.argb(0xFFFFFF, light ? 0.82f : 0.52f));
                 Draw.line(graphics, x + 5, y + 12, x + 5, y + 18,
@@ -153,12 +143,10 @@ public abstract class InventoryScreenMixin {
             int y = topPos + slot.y - 1;
             boolean hovered = mouseX >= x && mouseX < x + 18
                     && mouseY >= y && mouseY < y + 18;
-            int slotRadius = crystal ? Math.max(6, radius + 1) : Math.max(2, radius - 3);
             int slotTop = Draw.argb(light ? 0xFFFFFF : theme.bgTop(),
                     hovered ? (light ? 0.98f : 0.88f) : (crystal ? 0.68f : 0.48f));
             int slotBottom = Draw.argb(theme.bgBottom(), hovered ? 0.80f : 0.44f);
             skinPanel(graphics, x, y, 18, 18, slotTop, slotBottom, theme.accent(), theme.accent2(), crystal);
-            ;
             if (crystal) {
                 Draw.line(graphics, x + 3, y + 1, x + 14, y + 1,
                         Draw.argb(0xFFFFFF, light ? 0.82f : 0.58f));
@@ -167,9 +155,6 @@ public abstract class InventoryScreenMixin {
             } else {
                 Draw.line(graphics, x + 4, y + 1, x + 13, y + 1,
                         Draw.argb(0xFFFFFF, light ? 0.66f : 0.42f));
-            }
-            if (hovered) {
-                ;
             }
         }
     }
