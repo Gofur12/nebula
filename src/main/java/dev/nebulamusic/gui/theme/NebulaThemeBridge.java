@@ -14,6 +14,8 @@ public final class NebulaThemeBridge {
    private static volatile int textDim;
    private static volatile int onAccentText;
    private static volatile boolean clientLightMode;
+   private static volatile float backAlpha = 1.0F;
+   private static volatile float roundness = 1.0F;
 
    private NebulaThemeBridge() {
    }
@@ -46,9 +48,14 @@ public final class NebulaThemeBridge {
                textDim = color(themeType.getField("TEXT_DIM").get(null));
             }
             onAccentText = readableOnAccent(accent);
+            Class<?> cfgType = Class.forName("dev.nebula.client.config.NebulaConfig");
+            Object cfg = cfgType.getMethod("get").invoke(null);
+            backAlpha = 1.0F - cfgType.getField("transparency").getInt(cfg) / 100.0F;
+            roundness = cfgType.getField("uiRoundness").getInt(cfg) / 62.0F;
          } catch (Throwable ignored) {
             accent = accent2 = bgTop = bgBottom = text = textDim = onAccentText = 0;
             clientLightMode = false;
+            backAlpha = roundness = 1.0F;
          }
          refreshedAt = now;
       }
@@ -79,5 +86,9 @@ public final class NebulaThemeBridge {
    public static int text(int fallback) { refresh(); return text != 0 ? text : fallback; }
    public static int textDim(int fallback) { refresh(); return textDim != 0 ? textDim : fallback; }
    public static int onAccentText(int fallback) { refresh(); return onAccentText != 0 ? onAccentText : fallback; }
+   /** Client Transparency slider, as background alpha (1 = solid). */
+   public static float backAlpha() { refresh(); return backAlpha; }
+   /** Client Roundness slider, relative to its default. */
+   public static float roundness() { refresh(); return roundness; }
    public static boolean isLightMode() { refresh(); return clientLightMode; }
 }

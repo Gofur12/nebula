@@ -703,14 +703,21 @@ public final class Gfx {
 
    // Pixel-stepped UI surfaces. The palette and alpha are still supplied by ThemeRenderer.
    private static int pixelInset(int row, int radius) {
-      float dy = radius - row - 0.5F;
-      int raw = radius - Math.round((float)Math.sqrt(Math.max(0.0F, radius * radius - dy * dy)));
-      return Math.min(radius, Math.round(raw / 2.0F) * 2);
+      int r = radius;
+      double dy = r - row - 1.0;
+      int raw = (int)Math.round(r - Math.sqrt(Math.max(0.0, (double)r * r - dy * dy)));
+      int step = r >= 10 ? 4 : 2;
+      return Math.min(r, (raw + step - 1) / step * step);
+   }
+
+   private static int shapeRadius(float w, float h, float radius) {
+      float scaled = radius * dev.nebulamusicmusic.gui.theme.NebulaThemeBridge.roundness();
+      return Math.max(0, Math.min(Math.round(scaled), Math.round(Math.min(w, h) / 2.0F)));
    }
 
    private static void pixelSurface(class_332 g, float x, float y, float w, float h, float radius, int top, int bottom, boolean gradient) {
       if (w <= 0.0F || h <= 0.0F) return;
-      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
+      int r = shapeRadius(w, h, radius);
       if (r == 0) {
          if (gradient) gradientV(g, x, y, w, h, top, bottom);
          else rect(g, x, y, w, h, top);
@@ -738,7 +745,7 @@ public final class Gfx {
 
    private static void pixelBorder(class_332 g, float x, float y, float w, float h, float radius, float thickness, int color) {
       if (w <= 0.0F || h <= 0.0F || thickness <= 0.0F || Col.a(color) == 0) return;
-      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
+      int r = shapeRadius(w, h, radius);
       float t = Math.max(1.0F, thickness);
       rect(g, x + r, y, Math.max(0.0F, w - 2.0F * r), t, color);
       rect(g, x + r, y + h - t, Math.max(0.0F, w - 2.0F * r), t, color);

@@ -1279,11 +1279,16 @@ public final class ThemeRenderer {
       } else {
          ensureReGlassCache();
          float var8 = Math.min(Math.max(var5, 11.0F), Math.min(var3, var4) * 0.48F);
+         // Only large backgrounds follow the Transparency slider; small boxes stay solid.
+         float back = var3 >= 200.0F && var4 >= 120.0F ? NebulaThemeBridge.backAlpha() : 1.0F;
+         boolean white = NebulaThemeBridge.isLightMode();
+         int fillTop = white ? Col.alpha(0xFFFFFFFF, 0.50F + 0.48F * back) : Col.alpha(cContTop, back);
+         int fillBot = white ? Col.alpha(0xFFF4F6FC, 0.50F + 0.48F * back) : Col.alpha(cContBot, back);
          if (Gfx.isUltraPerf()) {
-            Gfx.round(var0, var1, var2, var3, var4, var8, Col.alpha(cContTop, var6));
+            Gfx.round(var0, var1, var2, var3, var4, var8, Col.alpha(fillTop, var6));
             Gfx.roundOutline(var0, var1, var2, var3, var4, var8, 0.75F, Col.alpha(cCardRimTL, var6));
          } else {
-            Gfx.roundGradient(var0, var1, var2, var3, var4, var8, Col.alpha(cContTop, var6), Col.alpha(cContBot, var6));
+            Gfx.roundGradient(var0, var1, var2, var3, var4, var8, Col.alpha(fillTop, var6), Col.alpha(fillBot, var6));
             float var9 = Math.min(var4 * 0.14F, 24.0F);
             if (var9 > 6.0F && var3 > 12.0F) {
                Gfx.roundGradient(
