@@ -304,6 +304,42 @@ public final class Draw {
         }
     }
 
+    /** 2px-grid line used by the pixel-modern icon set. */
+    public static void pixelLine(GuiGraphics g, float x0, float y0, float x1, float y1, int color) {
+        int x = Math.round(x0 / 2f) * 2, y = Math.round(y0 / 2f) * 2;
+        int tx = Math.round(x1 / 2f) * 2, ty = Math.round(y1 / 2f) * 2;
+        int dx = Math.abs(tx - x), sx = x < tx ? 2 : -2;
+        int dy = -Math.abs(ty - y), sy = y < ty ? 2 : -2;
+        int err = dx + dy, c = col(color);
+        while (true) {
+            g.fill(x, y, x + 2, y + 2, c);
+            if (x == tx && y == ty) break;
+            int e2 = 2 * err;
+            if (e2 >= dy) { err += dy; x += sx; }
+            if (e2 <= dx) { err += dx; y += sy; }
+        }
+    }
+
+    /** Stepped 2px-grid disc for pixel iconography (not used by glass highlights). */
+    public static void pixelCircle(GuiGraphics g, int cx, int cy, int radius, int color) {
+        if (radius <= 0) { rect(g, cx, cy, 2, 2, color); return; }
+        int r = Math.max(1, Math.round(radius / 2f)) * 2, c = col(color);
+        for (int dy = -r; dy <= r; dy += 2) {
+            int half = (int)Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)) / 2f) * 2;
+            g.fill(cx - half, cy + dy, cx + half + 2, cy + dy + 2, c);
+        }
+    }
+
+    /** Stepped hollow ring on a 2px grid. */
+    public static void pixelRing(GuiGraphics g, int cx, int cy, int radius, int color) {
+        int r = Math.max(2, Math.round(radius / 2f) * 2), inner = Math.max(0, r - 2), c = col(color);
+        for (int dy = -r; dy <= r; dy += 2) {
+            int outer = (int)Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)) / 2f) * 2;
+            int inside = Math.abs(dy) >= inner || inner == 0 ? -1 : (int)Math.floor(Math.sqrt(Math.max(0, inner * inner - dy * dy)) / 2f) * 2;
+            if (inside < 0) g.fill(cx - outer, cy + dy, cx + outer + 2, cy + dy + 2, c);
+            else { g.fill(cx - outer, cy + dy, cx - inside, cy + dy + 2, c); g.fill(cx + inside + 2, cy + dy, cx + outer + 2, cy + dy + 2, c); }
+        }
+    }
     /** Cached deterministic star coordinates; only animated drift/twinkle is evaluated per frame. */
     private static final StarPositions[] STAR_LAYERS = {
             new StarPositions(0L), new StarPositions(11L), new StarPositions(23L),
