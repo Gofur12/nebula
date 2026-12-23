@@ -66,6 +66,8 @@ public abstract class AbstractContainerScreenMixin {
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean crystal = config.inventorySkinStyle == 1;
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
 
@@ -111,5 +113,7 @@ public abstract class AbstractContainerScreenMixin {
             if (hovered) Draw.line(graphics, x + 2, y + 4, x + 2, y + 13,
                     Draw.argb(theme.accent2(), 0.98f));
         }
+        Draw.quality = previousDrawQuality;
+        Draw.alpha = previousDrawAlpha;
     }
 }
