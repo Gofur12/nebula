@@ -1188,7 +1188,7 @@ public final class ThemeRenderer {
          if (!var6) {
             Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.75F, Col.alpha(var13, var8));
          }
-      } else if (var9 || var10 != UiTheme.RE_GLASS && var10 != UiTheme.FOX_GLASS) {
+      } else if (var10 != UiTheme.RE_GLASS && var10 != UiTheme.FOX_GLASS) {
          int var12 = var6 ? getAccent() : (var7 ? getCardBgHover() : getCardBg());
          Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var12, var8));
          Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? getAccent() : (var7 ? getBorderHover() : getBorder()), var8));
@@ -1197,50 +1197,46 @@ public final class ThemeRenderer {
       }
    }
 
-   public static void drawReGlassPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+   /** Pixel-stepped Liquid Glass control shared by Music Hub and player screens. */
+   private static void drawPixelGlassPill(class_332 g, float x, float y, float w, float h, boolean active, boolean hovered, float alpha) {
+      if (w <= 4.0F || h <= 4.0F || alpha <= 0.0F) return;
       ensureReGlassCache();
-      if (Gfx.isUltraPerf()) {
-         int var12 = var6 ? cPillActBg : (var7 ? cPillHoverBg : cPillIdleBg);
-         Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var12, var8));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.65F, Col.alpha(var6 ? cAccentPrimary : (var7 ? cCardRimTLHov : cCardRimTL), var8));
-      } else {
-         if (var6) {
-            int var9 = var7 ? cPillActHoverBg : cPillActBg;
-            int var10 = Col.darken(var9, 0.22F);
-            Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(var9, var8), Col.alpha(var10, var8));
-            Gfx.roundOutlineSpecular(
-               var0,
-               var1,
-               var2,
-               var3,
-               var4,
-               var5,
-               0.9F,
-               Col.alpha(cCardRimTLHov, var8),
-               Col.alpha(cCardRimTRHov, var8),
-               Col.alpha(cRimBL, var8),
-               Col.alpha(cRimBR, var8)
-            );
-         } else {
-            int var11 = var7 ? cPillHoverBg : cPillIdleBg;
-            int var13 = Col.darken(var11, cLightSurface ? 0.06F : 0.16F);
-            Gfx.roundGradient(var0, var1, var2, var3, var4, var5, Col.alpha(var11, var8), Col.alpha(var13, var8));
-            Gfx.roundOutlineSpecular(
-               var0,
-               var1,
-               var2,
-               var3,
-               var4,
-               var5,
-               0.85F,
-               Col.alpha(var7 ? cCardRimTLHov : cCardRimTL, var8),
-               Col.alpha(var7 ? cCardRimTRHov : cCardRimTR, var8),
-               Col.alpha(cRimBL, var8),
-               0
-            );
-         }
+      int top = active ? (hovered ? cPillActHoverBg : cPillActBg) : (hovered ? cPillHoverBg : cPillIdleBg);
+      int bottom = Col.darken(top, cLightSurface ? 0.07F : (active ? 0.20F : 0.15F));
+      int rimTop = active ? cCardRimTLHov : (hovered ? cCardRimTLHov : cCardRimTL);
+      int rimSide = active ? cCardRimTRHov : (hovered ? cCardRimTRHov : cCardRimTR);
+      int rimBottom = active ? cAccentPrimary : cRimBL;
+      float cut = Math.min(3.0F, Math.min(w, h) * 0.18F);
+      if (active && !Gfx.isUltraPerf()) {
+         Gfx.glow(g, x + 1.0F, y + 1.0F, w - 2.0F, h - 2.0F, cut, 3.0F, Col.alpha(cGlowColor, alpha * 0.48F));
       }
-   
+      if (Gfx.isUltraPerf()) {
+         Gfx.rect(g, x + cut, y, Math.max(1.0F, w - cut * 2.0F), h, Col.alpha(top, alpha));
+         Gfx.rect(g, x, y + cut, cut, Math.max(1.0F, h - cut * 2.0F), Col.alpha(top, alpha));
+         Gfx.rect(g, x + w - cut, y + cut, cut, Math.max(1.0F, h - cut * 2.0F), Col.alpha(top, alpha));
+      } else {
+         Gfx.gradientV(g, x + cut, y, Math.max(1.0F, w - cut * 2.0F), h, Col.alpha(top, alpha), Col.alpha(bottom, alpha));
+         Gfx.gradientV(g, x, y + cut, cut, Math.max(1.0F, h - cut * 2.0F), Col.alpha(top, alpha), Col.alpha(bottom, alpha));
+         Gfx.gradientV(g, x + w - cut, y + cut, cut, Math.max(1.0F, h - cut * 2.0F), Col.alpha(top, alpha), Col.alpha(bottom, alpha));
+         Gfx.rect(g, x + cut + 1.0F, y + 1.0F, Math.max(1.0F, w - cut * 2.0F - 2.0F), 1.0F, Col.alpha(cSheenTop, alpha));
+         Gfx.rect(g, x + cut + 3.0F, y + 2.0F, Math.max(1.0F, w - cut * 2.0F - 6.0F), 1.0F, Col.alpha(cRimTL, alpha * 0.42F));
+      }
+      Gfx.rect(g, x + cut, y, Math.max(1.0F, w - cut * 2.0F), 1.0F, Col.alpha(rimTop, alpha));
+      Gfx.rect(g, x + cut, y + 1.0F, 1.0F, 1.0F, Col.alpha(rimTop, alpha * 0.78F));
+      Gfx.rect(g, x, y + cut, 1.0F, Math.max(1.0F, h - cut * 2.0F), Col.alpha(rimTop, alpha * 0.72F));
+      Gfx.rect(g, x + w - 1.0F, y + cut, 1.0F, Math.max(1.0F, h - cut * 2.0F), Col.alpha(rimSide, alpha * 0.88F));
+      Gfx.rect(g, x + cut, y + h - 1.0F, Math.max(1.0F, w - cut * 2.0F), 1.0F, Col.alpha(rimBottom, alpha * 0.76F));
+      Gfx.rect(g, x + 1.0F, y + cut, Math.max(1.0F, cut - 1.0F), 1.0F, Col.alpha(rimTop, alpha * 0.84F));
+      Gfx.rect(g, x + w - cut, y + cut, Math.max(1.0F, cut - 1.0F), 1.0F, Col.alpha(rimSide, alpha * 0.84F));
+      Gfx.rect(g, x + 1.0F, y + h - cut - 1.0F, Math.max(1.0F, cut - 1.0F), 1.0F, Col.alpha(rimBottom, alpha * 0.68F));
+      Gfx.rect(g, x + w - cut, y + h - cut - 1.0F, Math.max(1.0F, cut - 1.0F), 1.0F, Col.alpha(rimSide, alpha * 0.68F));
+      if (w > 24.0F && h > 10.0F) {
+         Gfx.rect(g, x + cut + 3.0F, y + h - 3.0F, Math.max(1.0F, w - cut * 2.0F - 6.0F), 1.0F, Col.alpha(cLipRight, alpha * 0.42F));
+      }
+   }
+
+   public static void drawReGlassPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+      drawPixelGlassPill(var0, var1, var2, var3, var4, var6, var7, var8);
       if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var8, var6);
    }
 
@@ -1493,7 +1489,7 @@ public final class ThemeRenderer {
       float var19 = var1 + (var3 - var17) / 2.0F;
       float var20 = var2 + (var4 - var18) / 2.0F;
       float var12 = var14 == UiTheme.TERMINAL ? 2.5F : (var14 == UiTheme.FROSTED_CYAN ? Math.min(6.0F, var18 / 2.0F) : (var14 == UiTheme.RE_GLASS || var14 == UiTheme.FOX_GLASS ? 3.0F : var18 / 2.0F));
-      if (var14 != UiTheme.FROSTED_CYAN && (var13 || var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS)) {
+      if (var14 != UiTheme.FROSTED_CYAN && var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS) {
          int var26 = var7 ? getAccent() : (var14 == UiTheme.TERMINAL ? -435743987 : getCardBg());
          int var11 = var8 ? Col.brighten(var26, 0.12F) : var26;
          if (!var13 && var7 && (var8 || var14 == UiTheme.TERMINAL)) {
