@@ -305,7 +305,7 @@ final class Pages {
                   var0x -> 34.0F,
                   (var0x, var1x, var2x, var3, var4, var5, var7, var9) -> {
                      int var10 = c().lyricOffsetMs;
-                     Gfx.text(var0x, "Geser Waktu Lirik", Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(-856070, var9));
+                     Gfx.text(var0x, "Geser Waktu Lirik", Ui.FB, var1x + 4.0F, var2x + 3.0F, 7.0F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
                      float var11 = Math.min(48.0F, (var3 - 28.0F) / 6.0F);
                      float var12 = 4.0F;
                      float var13 = var1x + 4.0F;
@@ -324,7 +324,7 @@ final class Pages {
                         }
 
                         Gfx.textCentered(
-                           var0x, var15[var16], Ui.FB, var18 + var11 / 2.0F, var14 + 4.5F, 5.8F, Col.alpha(var16 == 2 ? Themes.accent() : -1, var9)
+                           var0x, var15[var16], Ui.FB, var18 + var11 / 2.0F, var14 + 4.5F, 5.8F, Col.alpha(var16 == 2 ? ThemeRenderer.getAccent() : (var17 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary()), var9)
                         );
                      }
                   },
