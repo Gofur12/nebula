@@ -283,10 +283,12 @@ public abstract class AbstractContainerScreenMixin {
         // slot coordinates, item rendering and click handling remain native.
         nebula$panel(graphics, leftPos, topPos, imageWidth, imageHeight,
                 chassisTop, chassisBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
+                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.28f : 0.34f);
         nebula$drawSurfaceOrnaments(graphics, theme.accent(), theme.accent2(), crystal);
 
         String screenKind = ((Object) this).getClass().getSimpleName();
-        // Original Nebula vector artwork is drawn directly; no generated textures or external pack.
+        // Container-specific vector identity remains layered over the shared material texture.
         nebula$drawContainerIdentity(graphics, theme.accent(), theme.accent2(), crystal, screenKind);
 
         // Frame the full dynamic slot grid: works with single/double chests and
@@ -301,10 +303,14 @@ public abstract class AbstractContainerScreenMixin {
         }
         if (minX != Integer.MAX_VALUE) {
             int pad = 7;
-            nebula$panel(graphics, leftPos + minX - pad, topPos + minY - pad,
-                    maxX - minX + pad * 2, maxY - minY + pad * 2,
+            int bayX = leftPos + minX - pad;
+            int bayY = topPos + minY - pad;
+            int bayW = maxX - minX + pad * 2;
+            int bayH = maxY - minY + pad * 2;
+            nebula$panel(graphics, bayX, bayY, bayW, bayH,
                     panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-
+            dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, bayX + 1, bayY + 1,
+                    bayW - 2, bayH - 2, config.inventorySkinStyle, 0.14f);
         }
 
         nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),
