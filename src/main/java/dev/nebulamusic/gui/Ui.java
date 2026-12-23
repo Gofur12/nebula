@@ -1573,14 +1573,22 @@ public final class Ui {
          float var13 = var3 + this.y + (this.h - var11) / 2.0F;
          this.drawLabel(var1, var2, var3, var8, this.w - var10 - 14.0F);
          boolean var14 = ThemeRenderer.isTerminal();
-         float var15 = var14 ? 2.5F : var11 / 2.0F;
+         // Compact stepped geometry keeps the Music switch aligned with Nebula Pixel Modern.
+         float var15 = var14 ? 2.0F : 3.0F;
          int var16 = Col.lerp(var14 ? -16114413 : (ThemeRenderer.isGlassTheme() ? ThemeRenderer.getTrackBg() : -12962480), ThemeRenderer.getAccent(), this.knob);
          if (this.knob > 0.5F) {
             Gfx.glow(var1, var12, var13, var10, var11, var15, 3.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.35F * this.knob));
          }
 
          Gfx.round(var1, var12, var13, var10, var11, var15, Col.alpha(var16, var8));
-         if (var14) {
+         // Thin chassis highlights add diorama depth without softening the glass surface.
+         Gfx.line(var1, var12 + 4.0F, var13 + 1.0F, var12 + var10 - 4.0F, var13 + 1.0F,
+            Col.alpha(-1, var8 * 0.30F));
+         Gfx.line(var1, var12 + 2.0F, var13 + var11 - 1.0F, var12 + 6.0F, var13 + var11 - 1.0F,
+            Col.alpha(ThemeRenderer.getAccentSecondary(), var8 * 0.72F));
+         Gfx.line(var1, var12 + var10 - 6.0F, var13 + var11 - 1.0F, var12 + var10 - 2.0F, var13 + var11 - 1.0F,
+            Col.alpha(ThemeRenderer.getAccentPrimary(), var8 * 0.72F));
+         if (var14 || ThemeRenderer.isGlassTheme()) {
             Gfx.roundOutline(
                var1, var12, var13, var10, var11, var15, 0.6F, Col.alpha(this.knob > 0.5F ? ThemeRenderer.getAccent() : ThemeRenderer.getBorder(), var8)
             );
@@ -1590,9 +1598,11 @@ public final class Ui {
          float var18 = var11 - 3.4F;
          float var19 = var18 * var17;
          float var20 = var12 + 1.7F + (var10 - 3.4F - var19) * Anim.easeInOut(this.knob);
-         float var21 = var14 ? 1.8F : var18 / 2.0F;
+         float var21 = var14 ? 1.8F : 2.2F;
          Gfx.shadow(var1, var20, var13 + 1.7F, var19, var18, var21, 1.5F, Col.alpha(-16777216, var8 * 0.4F));
          Gfx.round(var1, var20, var13 + 1.7F, var19, var18, var21, Col.alpha(var14 && this.knob > 0.5F ? -16575990 : -1, var8));
+         Gfx.roundOutline(var1, var20, var13 + 1.7F, var19, var18, var21, 0.55F,
+            Col.alpha(this.knob > 0.5F ? ThemeRenderer.getAccent() : -1, var8 * 0.70F));
       }
 
       @Override
