@@ -761,6 +761,16 @@ public final class Gfx {
          }
       }
    }
+   // Legacy smooth primitives reserved for the existing hotbar so its appearance is unchanged.
+   public static void roundSmooth(class_332 g, float x, float y, float w, float h, float radius, int color) {
+      if (Col.a(color) != 0 && w > 0.0F && h > 0.0F) { if (radius < 0.4F) rect(g, x, y, w, h, color); else nine(g, ROUND, 136, 64, x, y, w, h, radius, color, color); }
+   }
+   public static void roundGradientSmooth(class_332 g, float x, float y, float w, float h, float radius, int top, int bottom) {
+      if (w > 0.0F && h > 0.0F) { if (isUltraPerf()) roundSmooth(g, x, y, w, h, radius, top); else if (radius < 0.4F) gradientV(g, x, y, w, h, top, bottom); else nine(g, ROUND, 136, 64, x, y, w, h, radius, top, bottom); }
+   }
+   public static void roundOutlineSmooth(class_332 g, float x, float y, float w, float h, float radius, float thickness, int color) {
+      if (Col.a(color) != 0 && w > 0.0F && h > 0.0F) { float r = Math.min(Math.max(radius, thickness * 3.0F), Math.min(w, h) / 2.0F); nine(g, RING, 136, 64, x, y, w, h, r, color, color); }
+   }
    public static void roundOutlineSpecular(
       class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, int var7, int var8, int var9, int var10
    ) {

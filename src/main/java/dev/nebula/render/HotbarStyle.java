@@ -17,24 +17,24 @@ public final class HotbarStyle {
    private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6) {
       if (var5 != 0) {
          int var8 = -671088640 | var5 & 16777215;
-         Gfx.round(var0, var1, var2, var3, var4, 5.5F, var8);
+         Gfx.roundSmooth(var0, var1, var2, var3, var4, 5.5F, var8);
       } else {
          boolean var7 = Gfx.isUltraPerf();
          if (var6 != UiTheme.RE_GLASS && var6 != UiTheme.FOX_GLASS) {
             if (var6 == UiTheme.MINIMALIST_LITE) {
-               Gfx.round(var0, var1, var2, var3, var4, 3.5F, Col.alpha(var6.panelBg, 0.9F));
-               Gfx.roundOutline(var0, var1, var2, var3, var4, 3.5F, 0.65F, Col.alpha(var6.borderNormal, 0.7F));
+               Gfx.roundSmooth(var0, var1, var2, var3, var4, 3.5F, Col.alpha(var6.panelBg, 0.9F));
+               Gfx.roundOutlineSmooth(var0, var1, var2, var3, var4, 3.5F, 0.65F, Col.alpha(var6.borderNormal, 0.7F));
             } else {
-               Gfx.round(var0, var1, var2, var3, var4, 5.5F, Col.alpha(var6.panelBg, 0.9F));
-               Gfx.roundOutline(var0, var1, var2, var3, var4, 5.5F, 0.6F, Col.alpha(var6.borderNormal, 0.55F));
+               Gfx.roundSmooth(var0, var1, var2, var3, var4, 5.5F, Col.alpha(var6.panelBg, 0.9F));
+               Gfx.roundOutlineSmooth(var0, var1, var2, var3, var4, 5.5F, 0.6F, Col.alpha(var6.borderNormal, 0.55F));
             }
          } else {
             if (var7) {
-               Gfx.round(var0, var1, var2, var3, var4, 6.5F, ThemeRenderer.getPanelBg());
-               Gfx.roundOutline(var0, var1, var2, var3, var4, 6.5F, 0.8F, ThemeRenderer.getBorder());
+               Gfx.roundSmooth(var0, var1, var2, var3, var4, 6.5F, ThemeRenderer.getPanelBg());
+               Gfx.roundOutlineSmooth(var0, var1, var2, var3, var4, 6.5F, 0.8F, ThemeRenderer.getBorder());
             } else {
-               Gfx.roundGradient(var0, var1, var2, var3, var4, 6.5F, ThemeRenderer.getReGlassPanelTop(), ThemeRenderer.getReGlassPanelBot());
-               Gfx.roundGradient(
+               Gfx.roundGradientSmooth(var0, var1, var2, var3, var4, 6.5F, ThemeRenderer.getReGlassPanelTop(), ThemeRenderer.getReGlassPanelBot());
+               Gfx.roundGradientSmooth(
                   var0,
                   var1 + 1.0F,
                   var2 + 0.7F,
@@ -80,7 +80,7 @@ public final class HotbarStyle {
                float var16 = 18.0F;
                boolean var17 = var8 == UiTheme.RE_GLASS || var8 == UiTheme.FOX_GLASS;
                float var18 = var17 ? 4.0F : (var8 == UiTheme.MINIMALIST_LITE ? 2.0F : 3.0F);
-               Gfx.round(var0, var19, var20, var16, var16, var18, Col.alpha(var10, var17 ? 0.28F : 0.22F));
+               Gfx.roundSmooth(var0, var19, var20, var16, var16, var18, Col.alpha(var10, var17 ? 0.28F : 0.22F));
                if (var17 && !Gfx.isUltraPerf()) {
                   Gfx.roundOutlineSpecular(
                      var0,
@@ -96,7 +96,7 @@ public final class HotbarStyle {
                      Col.alpha(var10, 0.45F)
                   );
                } else {
-                  Gfx.roundOutline(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
+                  Gfx.roundOutlineSmooth(var0, var19, var20, var16, var16, var18, 1.0F, Col.alpha(var10, 0.95F));
                }
 
                return true;
