@@ -130,7 +130,8 @@ public final class MenuSkin {
         int x = w.getX(), y = w.getY(), bw = w.getWidth(), bh = w.getHeight();
         boolean act = w.isActive();
         boolean hov = act && (w.isFocused() || (mouseX >= x && mouseX < x + bw && mouseY >= y && mouseY < y + bh));
-        int r = Math.min(6, bh / 2);
+        boolean crystal = c.inventorySkinStyle == 1;
+        int r = Math.min(crystal ? 6 : 2, bh / 2);
         if (c.liquidGlass) {
             Draw.glassRound(g, x, y, bw, bh, r,
                     Draw.argb(panelTop(t, light, act), light ? 0xA8 / 255f : act ? 0.62f : 0.44f));
@@ -151,6 +152,19 @@ public final class MenuSkin {
         else Draw.outline(g, x, y, bw, bh, r, Draw.argb(t.accent(), hov ? 0.95f : act ? 0.35f : 0.15f));
         Draw.outline(g, x + 1, y + 1, Math.max(1, bw - 2), Math.max(1, bh - 2), Math.max(1, r - 1),
                 Draw.argb(t.accent(), hov ? 0.38f : 0.12f));
+        // Crystal Wave uses a broad glass highlight; Aurora Bar uses clipped,
+        // angular edge markers so the two styles remain distinct across menu screens.
+        if (crystal) {
+            Draw.line(g, x + r + 2, y + 2, x + Math.max(r + 2, bw / 2), y + 2,
+                    Draw.argb(0xFFFFFF, hov ? 0.58f : 0.34f));
+        } else {
+            Draw.line(g, x + 5, y + 2, x + bw - 5, y + 2,
+                    Draw.argb(0xFFFFFF, hov ? 0.46f : 0.26f));
+            Draw.line(g, x + 2, y + r + 2, x + 2, y + bh - r - 2,
+                    Draw.argb(t.accent(), hov ? 0.92f : 0.58f));
+            Draw.line(g, x + bw - 2, y + r + 2, x + bw - 2, y + bh - r - 2,
+                    Draw.argb(t.accent2(), hov ? 0.92f : 0.58f));
+        }
         boolean cycle = w instanceof CycleButton<?>;
         int textLeft = x + 8;
         int textRight = x + bw - (cycle ? 25 : 8);
