@@ -28,69 +28,57 @@ public final class HotbarStyle {
          int accent2 = ThemeRenderer.getAccentSecondary();
          int top = ThemeRenderer.getPanelBg();
          int bottom = ThemeRenderer.getPanelBgBottom();
-         float radius = Math.min(h * 0.48F, style == 1 ? 8.5F : 10.0F);
+         final int columns = 64;
 
-         if (style == 1) {
-            // Crystal Wave: one continuous liquid-glass body, with a living wave silhouette.
-            int fillTop = Col.alpha(Col.lerp(top, 0xFFFFFFFF, 0.15F), 0.88F);
-            int fillBottom = Col.alpha(Col.lerp(bottom, accent, 0.20F), 0.94F);
-            Gfx.glow(g, x + w * 0.50F, y + h * 0.54F, w * 0.43F, h * 0.22F, 5.0F, 5.0F, Col.alpha(accent, 0.20F));
-            Gfx.roundGradient(g, x, y + 1.0F, w, h - 2.0F, radius, fillTop, fillBottom);
+         // Both presets share the same liquid-wave silhouette. Only the lighting
+         // treatment changes, so Crystal Wave and Aurora Bar have identical geometry.
+         for (int i = 0; i < columns; i++) {
+            float t = (i + 0.5F) / columns;
+            float envelope = (float)Math.sin(Math.PI * t);
+            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 1.65F * envelope
+               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.48F * envelope;
+            float cap = Math.min(h * 0.42F, Math.min(i + 1, columns - i) * (w / columns) * 0.75F);
+            float columnTop = y + 1.0F + cap * 0.12F + wave;
+            float columnBottom = y + h - 1.0F - cap * 0.12F - wave * 0.72F;
+            float columnX = x + i * (w / columns);
+            float columnW = w / columns + 0.65F;
+            int baseTop = Col.alpha(Col.lerp(top, 0xFFFFFFFF, 0.13F), 0.90F);
+            int baseBottom = Col.alpha(Col.lerp(bottom, accent, 0.20F), 0.94F);
+            Gfx.gradientV(g, columnX, columnTop, columnW, Math.max(1.0F, columnBottom - columnTop), baseTop, baseBottom);
+         }
 
-            for (int i = 0; i < CURVE_POINTS; i++) {
-               float t = i / (float)(CURVE_POINTS - 1);
-               float envelope = (float)Math.sin(Math.PI * t);
-               float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 1.55F
-                  + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.52F;
-               WAVE_X[i] = x + 2.0F + (w - 4.0F) * t;
-               WAVE_Y[i] = y + 2.0F + wave * envelope;
-               WAVE_X2[i] = WAVE_X[i];
-               WAVE_Y2[i] = y + h - 2.0F - wave * envelope * 0.72F;
-            }
-            if (!Gfx.isUltraPerf()) {
-               Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 1.25F, Col.alpha(accent2, 0.88F));
-               Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, 0.85F, Col.alpha(accent, 0.55F));
-               float shine = (time * 0.19F) % 1.0F;
-               float sx = x + 8.0F + shine * (w - 16.0F);
-               Gfx.glow(g, sx, y + h * 0.24F, 9.0F, 1.2F, 5.0F, 3.0F, Col.alpha(0xFFFFFFFF, 0.34F));
-               Gfx.band(g, sx - 9.0F, y + 3.0F, sx + 5.0F, y + 5.0F, 1.15F, Col.alpha(0xFFFFFFFF, 0.58F));
-               Gfx.roundGradient(g, x + 2.0F, y + 1.5F, w - 4.0F, Math.max(2.0F, h * 0.30F), radius - 1.0F,
-                  Col.alpha(0xFFFFFFFF, 0.17F), Col.alpha(0xFFFFFFFF, 0.015F));
-               Gfx.roundOutlineSpecular(g, x, y + 1.0F, w, h - 2.0F, radius, 1.0F,
-                  Col.alpha(0xFFE9FF, 0.98F), Col.alpha(accent2, 0.95F),
-                  Col.alpha(accent, 0.84F), Col.alpha(accent2, 0.96F));
-            } else {
-               Gfx.roundOutline(g, x, y + 1.0F, w, h - 2.0F, radius, 0.8F, Col.alpha(accent, 0.78F));
-            }
+         for (int i = 0; i < CURVE_POINTS; i++) {
+            float t = i / (float)(CURVE_POINTS - 1);
+            float envelope = (float)Math.sin(Math.PI * t);
+            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 1.65F * envelope
+               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.48F * envelope;
+            WAVE_X[i] = x + w * t;
+            WAVE_Y[i] = y + 1.0F + wave;
+            WAVE_X2[i] = WAVE_X[i];
+            WAVE_Y2[i] = y + h - 1.0F - wave * 0.72F;
+         }
+
+         int waveTint = style == 1 ? Col.alpha(accent2, 0.84F) : Col.alpha(0xFF8BEAFF, 0.78F);
+         int lowerTint = style == 1 ? Col.alpha(accent, 0.58F) : Col.alpha(0xFF5ADFFF, 0.62F);
+         Gfx.glow(g, x + w * 0.50F, y + h * 0.52F, w * 0.44F, h * 0.28F, 6.0F, 5.0F,
+            Col.alpha(style == 1 ? accent : 0xFF66DFFF, 0.24F));
+         if (!Gfx.isUltraPerf()) {
+            Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 1.35F, waveTint);
+            Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, 1.0F, lowerTint);
+            float travel = (time * (style == 1 ? 0.19F : 0.12F)) % 1.0F;
+            float sx = x + 8.0F + travel * (w - 16.0F);
+            Gfx.glow(g, sx, y + h * (style == 1 ? 0.24F : 0.42F), 11.0F, h * 0.20F, 7.0F, 4.0F,
+               Col.alpha(style == 1 ? 0xFFFFFFFF : 0xFF8BEAFF, 0.38F));
+            Gfx.band(g, sx - 9.0F, y + 3.0F, sx + 7.0F, y + 5.0F, 1.2F,
+               Col.alpha(0xFFFFFFFF, 0.56F));
+            Gfx.roundOutlineSpecular(g, x, y, w, h, h * 0.42F, 1.0F,
+               Col.alpha(0xFFEFFFFF, 0.96F),
+               Col.alpha(style == 1 ? accent2 : 0xFF8BEAFF, 0.96F),
+               Col.alpha(style == 1 ? accent : 0xFF5ADFFF, 0.88F),
+               Col.alpha(accent2, 0.92F));
          } else {
-            // Aurora Bar: a single seamless capsule with a violet-to-cyan aurora travelling through it.
-            int auroraA = Col.lerp(top, accent, 0.26F);
-            int auroraB = Col.lerp(bottom, 0xFF42D9FF, 0.36F);
-            Gfx.glow(g, x + w * 0.50F, y + h * 0.50F, w * 0.46F, h * 0.30F, 7.0F, 5.0F, Col.alpha(accent2, 0.30F));
-            Gfx.roundGradient(g, x, y, w, h, radius, Col.alpha(auroraA, 0.91F), Col.alpha(auroraB, 0.96F));
-            if (!Gfx.isUltraPerf()) {
-               for (int i = 0; i < CURVE_POINTS; i++) {
-                  float t = i / (float)(CURVE_POINTS - 1);
-                  float envelope = (float)Math.sin(Math.PI * t);
-                  WAVE_X[i] = x + 3.0F + (w - 6.0F) * t;
-                  WAVE_Y[i] = y + h * 0.42F + (float)Math.sin(t * Math.PI * 2.0F - phase) * h * 0.16F * envelope;
-                  WAVE_X2[i] = WAVE_X[i];
-                  WAVE_Y2[i] = y + h * 0.64F + (float)Math.sin(t * Math.PI * 2.0F + phase * 0.82F + 1.7F) * h * 0.12F * envelope;
-               }
-               Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, Math.max(1.1F, h * 0.10F), Col.alpha(accent2, 0.36F));
-               Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, Math.max(0.8F, h * 0.065F), Col.alpha(0xFF75E9FF, 0.32F));
-               float travel = (time * 0.12F) % 1.0F;
-               float sx = x + 8.0F + travel * (w - 16.0F);
-               Gfx.glow(g, sx, y + h * 0.42F, 14.0F, h * 0.24F, 8.0F, 5.0F, Col.alpha(0xFF8BEAFF, 0.52F));
-               Gfx.band(g, sx - 12.0F, y + 3.0F, sx + 9.0F, y + 4.0F, 1.3F, Col.alpha(0xFFFFFFFF, 0.55F));
-               Gfx.roundGradient(g, x + 2.0F, y + 1.0F, w - 4.0F, Math.max(2.0F, h * 0.34F), radius - 1.0F,
-                  Col.alpha(0xFFFFFFFF, 0.20F), Col.alpha(0xFFFFFFFF, 0.01F));
-               Gfx.roundOutlineSpecular(g, x, y, w, h, radius, 1.1F,
-                  Col.alpha(accent, 0.98F), Col.alpha(0xFF8BEAFF, 0.98F),
-                  Col.alpha(0xFF5ADFFF, 0.92F), Col.alpha(accent2, 0.96F));
-            } else {
-               Gfx.roundOutline(g, x, y, w, h, radius, 0.9F, Col.alpha(accent2, 0.88F));
-            }
+            Gfx.bandPath(g, WAVE_X, WAVE_Y, CURVE_POINTS, 0.9F, Col.alpha(accent, 0.78F));
+            Gfx.bandPath(g, WAVE_X2, WAVE_Y2, CURVE_POINTS, 0.75F, Col.alpha(accent2, 0.58F));
          }
       } else if (customColor != 0) {
          int color = -671088640 | customColor & 16777215;
