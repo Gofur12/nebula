@@ -25,7 +25,12 @@ public final class FontManager {
     private FontManager() {}
 
     public static NebulaFont current() {
-        return NebulaFont.byId(NebulaConfig.get().font);
+        NebulaFont selected = NebulaFont.byId(NebulaConfig.get().font);
+        if (!isBundled(selected)) {
+            selected = NebulaFont.ROBOTO;
+            NebulaConfig.get().font = selected.id;
+        }
+        return selected;
     }
 
     public static Component styled(String text) {
