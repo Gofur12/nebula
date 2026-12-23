@@ -1,37 +1,57 @@
-name: Extract ZIP ke repo
+name: Ekstrak ZIP ke Repo
 
 on:
   push:
-    paths: ['*.zip']
+    paths:
+      - 'src.zip'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag Release berisi src.zip (kosong = pakai src.zip di repo)'
+        required: false
+        default: ''
+      ganti_total:
+        description: 'Hapus folder src lama sebelum ekstrak'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
+concurrency:
+  group: ekstrak-zip-${{ github.ref }}
+
 jobs:
-  extract:
+  ekstrak:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Ekstrak, commit, push
-        shell: bash
+      - name: Ambil src.zip dari Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: gh release download "$TAG" --pattern src.zip --clobber
+
+      - name: Ekstrak
+        env:
+          GANTI: ${{ inputs.ganti_total }}
         run: |
-          shopt -s nullglob
-          zips=(*.zip)
-          if [ ${#zips[@]} -eq 0 ]; then
-            echo "Tidak ada file zip di root repo"
-            exit 0
-          fi
-          for z in "${zips[@]}"; do
-            echo "Ekstrak: $z"
-            # .github dilewati karena token bawaan tidak boleh push file workflow
-            unzip -o "$z" -x '.github/*' '*.args'
-            rm -- "$z"
-          done
+          test -f src.zip || { echo "::error::src.zip tidak ditemukan"; exit 1; }
+          unzip -tq src.zip
+          if [ "$GANTI" = "true" ]; then rm -rf src; fi
+          unzip -oq src.zip -x '.git/*' '.github/*' '__MACOSX/*'
+          rm src.zip
+
+      - name: Commit dan push
+        run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git diff --cached --quiet && exit 0
-          git commit -m "Ekstrak ZIP: ${zips[*]}"
-          git push
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "Ekstrak src.zip"
+            git push
+          fi
