@@ -849,9 +849,9 @@ public final class ThemeRenderer {
             Gfx.rect(var0, var1 + 1.0F, var2 + var7, 0.9F, var4 - var7 * 2.0F, Col.alpha(cLipLeft, var6 * 0.55F));
          }
 
-         Gfx.roundOutlineSpecular(
-            var0, var1, var2, var3, var4, var7, 1.05F, Col.alpha(cRimTL, var6), Col.alpha(cRimTR, var6), Col.alpha(cRimBL, var6), Col.alpha(cRimBR, var6)
-         );
+         // Pixel-stepped rim keeps the glass silhouette angular without losing its layered highlight.
+         Gfx.roundOutline(var0, var1, var2, var3, var4, var7, 1.05F, Col.alpha(Col.lerp(cRimTL, cRimTR, 0.5F), var6));
+         Gfx.roundOutline(var0, var1 + 1.0F, var2 + 1.0F, var3 - 2.0F, var4 - 2.0F, Math.max(0.0F, var7 - 2.0F), 0.7F, Col.alpha(cRimTL, var6 * 0.42F));
       }
    }
 
