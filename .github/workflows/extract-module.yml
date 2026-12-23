@@ -1,57 +1,51 @@
-name: Ekstrak ZIP ke Repo
+name: Extract ZIP
 
 on:
-  push:
-    paths:
-      - 'src.zip'
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: 'Tag Release berisi src.zip (kosong = pakai src.zip di repo)'
+      tag:
+        description: 'Tag release (kosongkan untuk release terbaru)'
         required: false
-        default: ''
-      ganti_total:
-        description: 'Hapus folder src lama sebelum ekstrak'
-        type: boolean
-        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: ekstrak-zip-${{ github.ref }}
+  group: extract-zip
+  cancel-in-progress: false
 
 jobs:
-  ekstrak:
+  extract:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout branch utama
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
-      - name: Ambil src.zip dari Release
-        if: ${{ inputs.release_tag != '' }}
+      - name: Download ZIP dari Release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-        run: gh release download "$TAG" --pattern src.zip --clobber
-
-      - name: Ekstrak
-        env:
-          GANTI: ${{ inputs.ganti_total }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          test -f src.zip || { echo "::error::src.zip tidak ditemukan"; exit 1; }
-          unzip -tq src.zip
-          if [ "$GANTI" = "true" ]; then rm -rf src; fi
-          unzip -oq src.zip -x '.git/*' '.github/*' '__MACOSX/*'
-          rm src.zip
+          gh release download ${TAG:+"$TAG"} --pattern 'src-fixed.zip' --dir "$RUNNER_TEMP"
+
+      - name: Cek dan ekstrak (ganti src lama)
+        run: |
+          ZIP="$RUNNER_TEMP/src-fixed.zip"
+          unzip -tq "$ZIP"
+          unzip -Z1 "$ZIP" | grep '^src/main/' > /dev/null || { echo "::error::Isi ZIP harus diawali src/main/"; exit 1; }
+          rm -rf src
+          unzip -q "$ZIP" 'src/*'
+          find src -name 'javac.*.args' -delete
 
       - name: Commit dan push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if git diff --cached --quiet; then
-            echo "Tidak ada perubahan"
-          else
-            git commit -m "Ekstrak src.zip"
-            git push
-          fi
+          git add -A src
+          git diff --cached --quiet && { echo "Tidak ada perubahan"; exit 0; }
+          git commit -m "Ekstrak src-fixed.zip dari release"
+          git push
