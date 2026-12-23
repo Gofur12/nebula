@@ -1036,7 +1036,9 @@ public final class Ui {
             return true;
          }
 
-         if (var1 < this.bx) {
+         // Only the visible selector chassis is interactive; the trailing row gap must
+         // not accidentally advance the selected item on touch screens.
+         if (var1 < this.bx || var1 >= this.bx + this.bw) {
             return false;
          }
 
