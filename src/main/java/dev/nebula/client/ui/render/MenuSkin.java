@@ -128,7 +128,8 @@ public final class MenuSkin {
         int x = w.getX(), y = w.getY(), h = w.getHeight();
         int box = Math.min(12, Math.max(9, h - 2));
         boolean crystal = c.inventorySkinStyle == 1;
-        int boxRadius = crystal ? 3 : 1;
+        // Pixel Modern keeps the glass body, but uses stepped, near-square geometry.
+        int boxRadius = crystal ? 2 : 0;
         int by = y + Math.max(0, (h - box) / 2);
         boolean active = w.isActive();
         boolean checked = w.selected();
@@ -148,11 +149,19 @@ public final class MenuSkin {
                 Draw.argb(light ? t.accent() : 0xFFFFFF, hovered ? 0.68f : active ? 0.38f : 0.18f));
         Draw.outline(g, x + 1, by + 1, box - 2, box - 2, Math.max(1, boxRadius - 1),
                 Draw.argb(t.accent(), checked ? 0.58f : 0.12f));
+        // Tiny chassis terminals make the control read as a miniature diorama module.
+        if (box >= 10) {
+            Draw.rect(g, x + 1, by + 2, 2, 1, Draw.argb(0xFFFFFF, hovered ? 0.72f : 0.38f));
+            Draw.rect(g, x + box - 3, by + box - 3, 2, 1,
+                    Draw.argb(t.accent2(), hovered ? 0.82f : 0.48f));
+        }
         if (checked) {
-            Draw.line(g, x + 3, by + box / 2, x + box / 2 - 1, by + box - 4,
-                    Draw.argb(0xFFFFFF, 0.98f));
-            Draw.line(g, x + box / 2 - 1, by + box - 4, x + box - 2, by + 3,
-                    Draw.argb(0xFFFFFF, 0.98f));
+            // Crisp 2px-grid checkmark: no thin diagonal aliasing at mobile GUI scales.
+            int mark = Draw.argb(0xFFFFFF, 0.98f);
+            Draw.rect(g, x + 3, by + box / 2, 2, 2, mark);
+            Draw.rect(g, x + 5, by + box / 2 + 2, 2, 2, mark);
+            Draw.rect(g, x + 7, by + box / 2, 2, 2, mark);
+            if (box >= 12) Draw.rect(g, x + 9, by + 3, 2, 2, mark);
         }
 
         String raw = w.getMessage().getString();
