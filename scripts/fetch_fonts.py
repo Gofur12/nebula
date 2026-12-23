@@ -6,6 +6,7 @@ This script is best effort: any font that cannot be downloaded is skipped and th
 mod falls back to Minecraft's default font for that family (the UI marks it as
 "not bundled"). Run it locally or let GitHub Actions run it before the build.
 """
+import json
 import os
 import sys
 import urllib.error
@@ -73,6 +74,27 @@ def main():
             except (urllib.error.URLError, OSError) as exc:
                 print("  failed", url, exc)
         (ok if done else failed).append(fid)
+    # Keep generated definitions aligned with the actual bundled TTF path.
+    # Older definitions pointed at nebulaclient:<name>.ttf while the downloader
+    # stores files under nebulaclient:font/<name>.ttf.
+    for fid in FONTS:
+        definition = {
+            "providers": [
+                {
+                    "type": "ttf",
+                    "file": f"nebulaclient:font/{fid}.ttf",
+                    "size": 10.0,
+                    "oversample": 8.0,
+                    "shift": [0.0, 0.0],
+                    "skip": ""
+                },
+                {"type": "reference", "id": "minecraft:include/default"}
+            ]
+        }
+        with open(os.path.join(FONT_DIR, fid + ".json"), "w", encoding="utf-8") as fh:
+            json.dump(definition, fh, indent=2)
+            fh.write("\\n")
+
     print("fonts ready :", ", ".join(ok) or "-")
     print("fonts missing:", ", ".join(failed) or "-")
     return 0
