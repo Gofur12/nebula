@@ -53,6 +53,44 @@ public abstract class AbstractContainerScreenMixin {
     }
 
 
+    /** Hand-drawn surface detailing: faceted glass for Crystal Wave, circuit rails for Aurora Bar. */
+    private void nebula$drawSurfaceOrnaments(GuiGraphics g, int accent, int accent2,
+                                              boolean crystal) {
+        int x = leftPos, y = topPos, w = imageWidth, h = imageHeight;
+        if (w < 40 || h < 36) return;
+        if (crystal) {
+            int shine = Draw.argb(0xFFFFFF, 0.30f);
+            int facet = Draw.argb(accent2, 0.46f);
+            // Cut-glass corner facets; kept outside the slot field.
+            Draw.line(g, x + 7, y + 17, x + 25, y + 5, shine);
+            Draw.line(g, x + 25, y + 5, x + 39, y + 5, facet);
+            Draw.line(g, x + w - 7, y + 17, x + w - 25, y + 5, shine);
+            Draw.line(g, x + w - 25, y + 5, x + w - 39, y + 5, facet);
+            Draw.line(g, x + 7, y + h - 17, x + 23, y + h - 5, facet);
+            Draw.line(g, x + w - 7, y + h - 17, x + w - 23, y + h - 5, facet);
+            Draw.line(g, x + 12, y + 20, x + 19, y + 15, Draw.argb(0xFFFFFF, 0.18f));
+            Draw.line(g, x + w - 12, y + 20, x + w - 19, y + 15, Draw.argb(0xFFFFFF, 0.18f));
+            // A pair of offset wave rails makes the glass silhouette feel layered.
+            Draw.line(g, x + 31, y + 3, x + w / 2 - 15, y + 3, Draw.argb(accent, 0.44f));
+            Draw.line(g, x + w / 2 + 15, y + 3, x + w - 31, y + 3, Draw.argb(accent2, 0.44f));
+        } else {
+            int railA = Draw.argb(accent, 0.88f);
+            int railB = Draw.argb(accent2, 0.88f);
+            // Angular edge bus-lines and short circuit terminals.
+            Draw.line(g, x + 8, y + 6, x + 8, y + 18, railA);
+            Draw.line(g, x + 8, y + 18, x + 20, y + 18, railA);
+            Draw.rect(g, x + 18, y + 16, 4, 4, railA);
+            Draw.line(g, x + w - 8, y + 6, x + w - 8, y + 18, railB);
+            Draw.line(g, x + w - 8, y + 18, x + w - 20, y + 18, railB);
+            Draw.rect(g, x + w - 22, y + 16, 4, 4, railB);
+            Draw.line(g, x + 12, y + h - 7, x + 30, y + h - 7, Draw.argb(accent, 0.46f));
+            Draw.line(g, x + w - 30, y + h - 7, x + w - 12, y + h - 7, Draw.argb(accent2, 0.46f));
+            Draw.rect(g, x + 30, y + h - 8, 3, 3, railA);
+            Draw.rect(g, x + w - 33, y + h - 8, 3, 3, railB);
+        }
+    }
+
+
     /** Screen-family ornaments: each container reads as its own object, not a generic card. */
     private void nebula$drawContainerIdentity(GuiGraphics g, int accent, int accent2,
                                                boolean crystal, String kind) {
@@ -245,8 +283,7 @@ public abstract class AbstractContainerScreenMixin {
         // slot coordinates, item rendering and click handling remain native.
         nebula$panel(graphics, leftPos, topPos, imageWidth, imageHeight,
                 chassisTop, chassisBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
-                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
+        nebula$drawSurfaceOrnaments(graphics, theme.accent(), theme.accent2(), crystal);
 
         String screenKind = ((Object) this).getClass().getSimpleName();
         // Original Nebula vector artwork is drawn directly; no generated textures or external pack.
@@ -267,9 +304,7 @@ public abstract class AbstractContainerScreenMixin {
             nebula$panel(graphics, leftPos + minX - pad, topPos + minY - pad,
                     maxX - minX + pad * 2, maxY - minY + pad * 2,
                     panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-            dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + minX - pad + 1,
-                    topPos + minY - pad + 1, maxX - minX + pad * 2 - 2,
-                    maxY - minY + pad * 2 - 2, config.inventorySkinStyle, 0.20f);
+
         }
 
         nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),\n                panelTop, panelBottom, crystal);
