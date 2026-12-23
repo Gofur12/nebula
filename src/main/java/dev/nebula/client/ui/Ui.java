@@ -614,7 +614,8 @@ public final class Ui {
     /** @return the new value. */
     public boolean toggle(String id, int x, int y, boolean value) {
         int w = 28, h = 16;
-        int radius = shapeRadius(8);
+        // Pixel Modern switch chassis: keep the glass body, tighten the silhouette.
+        int radius = shapeRadius(3);
         float t = spring(id + ":t", value ? 1f : 0f, 300f, 17f);
         int track = Draw.lerp(Draw.argb(theme.bgBottom(), 0.88f), accent(), t);
         if (glass) {
@@ -635,9 +636,16 @@ public final class Ui {
         if (value && cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, radius, theme.accent(),
                     (ThemeManager.LIGHT_ID.equals(theme.id()) ? 0.06f : 0.22f) * cfg.glow / 100f);
+        // Stepped chassis rails and a square glass slider keep the control crisp at GUI scale.
+        Draw.rect(g, x + 4, y + 1, w - 8, 1, Draw.argb(0xFFFFFF, 0.22f));
+        Draw.rect(g, x + 2, y + h - 2, 4, 1, Draw.argb(theme.accent2(), 0.58f));
+        Draw.rect(g, x + w - 6, y + h - 2, 4, 1, Draw.argb(theme.accent(), 0.58f));
         int knobX = x + 8 + (int) (12 * t);
-        Draw.circle(g, knobX, y + 8, 6, Draw.argb(0xFFFFFF, 0.22f));
-        Draw.circle(g, knobX, y + 8, 5, 0xFFFFFFFF);
+        Draw.glassRound(g, knobX - 4, y + 4, 8, 8, 2,
+                Draw.argb(0xFFFFFF, 0.96f));
+        Draw.glassOutline(g, knobX - 4, y + 4, 8, 8, 2,
+                Draw.argb(value ? theme.accent() : 0xFFFFFF, 0.72f));
+        Draw.rect(g, knobX - 2, y + 5, 4, 1, Draw.argb(0xFFFFFF, 0.72f));
         boolean clicked = rawClick(x - 3, y - 3, w + 6, h + 6);
         if (clicked && cfg.moduleSounds) NebulaSounds.play(value ? NebulaSounds.Kind.TOGGLE_OFF : NebulaSounds.Kind.TOGGLE_ON, theme.id());
         return clicked ? !value : value;
