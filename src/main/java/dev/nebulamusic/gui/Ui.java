@@ -603,8 +603,8 @@ public final class Ui {
          for (int var21 = 0; var21 < var11; var21++) {
             float var22 = this.ox0[var21] + this.ow[var21] / 2.0F;
             float var23 = Math.abs(var30 + this.pillX + this.pillW / 2.0F - var22) / Math.max(1.0F, this.ow[var21]);
-            int var24 = var20 ? ThemeRenderer.getOnAccentText() : -15330529;
-            int var25 = var20 ? ThemeRenderer.getTextMuted() : -6515020;
+            int var24 = var20 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextPrimary();
+            int var25 = ThemeRenderer.getTextMuted();
             int var26 = Col.lerp(var24, var25, Math.min(1.0F, var23 * 1.6F));
             boolean var27 = Ui.inside(var4, var6, this.ox0[var21], var33, this.ow[var21], var32);
             if (var27 && var21 != var29) {
