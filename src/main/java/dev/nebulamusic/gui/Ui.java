@@ -1216,7 +1216,9 @@ public final class Ui {
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          double var9 = this.get.getAsDouble();
-         float var11 = (float)((var9 - this.min) / (this.max - this.min));
+         double var10 = this.max - this.min;
+         float var11 = var10 > 0.0 ? (float)((var9 - this.min) / var10) : 0.0F;
+         var11 = Math.max(0.0F, Math.min(1.0F, var11));
          if (Float.isNaN(this.shown)) {
             this.shown = var11;
          }
@@ -1258,7 +1260,12 @@ public final class Ui {
       }
 
       private void apply(double var1, float var3) {
-         double var4 = (var1 - this.trackX(var3)) / this.trackW();
+         float trackWidth = this.trackW();
+         if (!(this.max > this.min) || !(trackWidth > 0.0F)) {
+            return;
+         }
+
+         double var4 = (var1 - this.trackX(var3)) / trackWidth;
          var4 = Math.max(0.0, Math.min(1.0, var4));
          double var6 = this.min + (this.max - this.min) * var4;
          if (this.step > 0.0) {
