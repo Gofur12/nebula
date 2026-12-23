@@ -872,7 +872,7 @@ public final class ThemeRenderer {
       }
    }
 
-   /** Diorama-inspired stepped chassis trim shared by Nebula and Music glass surfaces. */
+   /** Procedural Nebula diorama chassis. No vanilla container artwork is sampled or reused. */
    private static void drawDioramaTrim(class_332 g, float x, float y, float w, float h, float alpha, boolean active) {
       if (w < 28.0F || h < 20.0F || Gfx.isUltraPerf()) return;
       ensureReGlassCache();
@@ -881,13 +881,14 @@ public final class ThemeRenderer {
       int right = Col.alpha(cAccentSecondary, a * 0.78F);
       int shine = Col.alpha(-1, a * (cLightSurface ? 0.48F : 0.24F));
       int shade = Col.alpha(cTintRgb, a * 0.30F);
-      // Double inset rails create the layered, machined frame seen in the diorama artwork.
+      int deep = Col.alpha(Col.darken(cTintRgb, 0.62F), a * 0.68F);
+
+      // Main glass rim and stepped corner brackets.
       Gfx.rect(g, x + 8.0F, y + 1.0F, Math.max(1.0F, w - 16.0F), 1.0F, shine);
       Gfx.rect(g, x + 10.0F, y + 3.0F, Math.max(1.0F, w - 20.0F), 1.0F, left);
       Gfx.rect(g, x + 8.0F, y + h - 2.0F, Math.max(1.0F, w - 16.0F), 1.0F, right);
       Gfx.rect(g, x + 1.0F, y + 8.0F, 1.0F, Math.max(1.0F, h - 16.0F), left);
       Gfx.rect(g, x + w - 2.0F, y + 8.0F, 1.0F, Math.max(1.0F, h - 16.0F), right);
-      // Stepped corner brackets and tiny luminous terminals remain crisp at every UI scale.
       Gfx.rect(g, x + 3.0F, y + 5.0F, 5.0F, 1.0F, shine);
       Gfx.rect(g, x + 3.0F, y + 5.0F, 1.0F, 5.0F, left);
       Gfx.rect(g, x + w - 8.0F, y + 5.0F, 5.0F, 1.0F, shine);
@@ -898,6 +899,30 @@ public final class ThemeRenderer {
       Gfx.rect(g, x + w - 4.0F, y + h - 10.0F, 1.0F, 5.0F, right);
       Gfx.rect(g, x + 12.0F, y + 5.0F, 3.0F, 2.0F, shade);
       Gfx.rect(g, x + w - 15.0F, y + 5.0F, 3.0F, 2.0F, shade);
+
+      // Large surfaces become miniature floating stages with an underside and stepped plinth.
+      if (w < 112.0F || h < 64.0F) return;
+      Gfx.rect(g, x + 7.0F, y + h - 1.0F, w - 14.0F, 3.0F, deep);
+      Gfx.rect(g, x + 12.0F, y + h + 1.0F, w - 24.0F, 1.0F, Col.alpha(cTintRgb, a * 0.52F));
+      Gfx.rect(g, x + 14.0F, y + h + 2.0F, Math.max(1.0F, w - 28.0F), 1.0F, Col.alpha(cAccentSecondary, a * 0.36F));
+      Gfx.rect(g, x + 10.0F, y + h - 3.0F, 5.0F, 2.0F, deep);
+      Gfx.rect(g, x + w - 15.0F, y + h - 3.0F, 5.0F, 2.0F, deep);
+      Gfx.rect(g, x + 2.0F, y + 13.0F, 2.0F, Math.max(2.0F, h - 29.0F), deep);
+      Gfx.rect(g, x + w - 4.0F, y + 13.0F, 2.0F, Math.max(2.0F, h - 29.0F), deep);
+      Gfx.rect(g, x + 5.0F, y + 12.0F, 1.0F, Math.max(2.0F, h - 28.0F), left);
+      Gfx.rect(g, x + w - 6.0F, y + 12.0F, 1.0F, Math.max(2.0F, h - 28.0F), right);
+
+      // Low-cost animated beacon on the plinth; frozen when UI animations are disabled.
+      NebulaConfig cfg = ConfigManager.get();
+      boolean animate = cfg != null && cfg.animations;
+      float speed = cfg == null ? 1.0F : Math.max(0.25F, cfg.animSpeed / 100.0F);
+      float phase = animate ? (System.nanoTime() / 1_000_000_000.0F * speed) % 1.0F : 0.5F;
+      float beaconX = x + 18.0F + Math.max(1.0F, w - 36.0F) * phase;
+      int beacon = Col.alpha(Col.lerp(cAccentPrimary, cAccentSecondary, phase), a * (animate ? 0.95F : 0.48F));
+      Gfx.rect(g, beaconX, y + h + 1.0F, 5.0F, 2.0F, beacon);
+      Gfx.rect(g, beaconX + 1.0F, y + h, 3.0F, 1.0F, shine);
+      Gfx.rect(g, x + 17.0F, y + h + 1.0F, 3.0F, 2.0F, left);
+      Gfx.rect(g, x + w - 20.0F, y + h + 1.0F, 3.0F, 2.0F, right);
    }
 
    public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
