@@ -108,13 +108,12 @@ def main():
                     "shift": [0.0, 0.0],
                     "skip": ""
                 },
-                {"type": "reference", "id": "minecraft:include/default"},
-                {"type": "reference", "id": "minecraft:include/unifont"}
+                {"type": "reference", "id": "minecraft:include/default"}
             ]
         }
         with open(os.path.join(FONT_DIR, fid + ".json"), "w", encoding="utf-8") as fh:
             json.dump(definition, fh, indent=2)
-            fh.write("\n")
+            fh.write("\\n")
 
     print("fonts ready :", ", ".join(ok) or "-")
     print("fonts missing:", ", ".join(failed) or "-")
