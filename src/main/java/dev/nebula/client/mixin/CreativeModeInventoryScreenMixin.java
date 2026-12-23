@@ -61,6 +61,8 @@ public abstract class CreativeModeInventoryScreenMixin {
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean crystal = config.inventorySkinStyle == 1;
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
 
@@ -105,5 +107,7 @@ public abstract class CreativeModeInventoryScreenMixin {
             panel(graphics, x, y, 18, 18, a, b, theme.accent(), theme.accent2(), crystal);
             Draw.line(graphics, x + 3, y + 1, x + 14, y + 1, Draw.argb(0xFFFFFF, 0.72f));
         }
+        Draw.quality = previousDrawQuality;
+        Draw.alpha = previousDrawAlpha;
     }
 }
