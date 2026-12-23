@@ -37,6 +37,12 @@ public final class MenuSkin {
         g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 32, 32, tint);
     }
 
+    /** Shared internal resource-pack surface used by all vanilla menu families. */
+    public static void drawPanelTexture(GuiGraphics g, int x, int y, int w, int h,
+                                        int style, float opacity) {
+        drawThemeTexture(g, x, y, w, h, style == 1, opacity);
+    }
+
     private static int panelTop(Theme theme, boolean light, boolean active) {
         return light ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFFFF, active ? 0.86f : 0.78f)
                 : theme.bgTop();
