@@ -315,7 +315,11 @@ public final class NebulaScreen extends Screen {
             if (key == GLFW.GLFW_KEY_A && (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
                 sb.setLength(0);
             } else if (key == GLFW.GLFW_KEY_BACKSPACE) {
-                if (sb.length() > 0) sb.setLength(sb.length() - 1);
+                // Delete one Unicode code point, not half of a surrogate pair.
+                if (sb.length() > 0) {
+                    int start = sb.offsetByCodePoints(sb.length(), -1);
+                    sb.delete(start, sb.length());
+                }
             } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
                 ui.focusText = null;
             } else if (NebulaKeybinds.matches(key) && key >= GLFW.GLFW_KEY_F1) {
@@ -364,7 +368,7 @@ public final class NebulaScreen extends Screen {
         if (ui.focusText != null) {
             int cp = event.codepoint();
             StringBuilder sb = ui.textBuffer(ui.focusText);
-            if (cp >= 32 && cp != 127 && sb.length() < 24) sb.appendCodePoint(cp);
+            if (cp >= 32 && cp != 127 && sb.codePointCount(0, sb.length()) < 48) sb.appendCodePoint(cp);
             return true;
         }
         return false;
