@@ -28,10 +28,13 @@ public abstract class TooltipRenderUtilMixin {
         Theme theme = ThemeManager.current();
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean crystal = config.inventorySkinStyle == 1;
-        Draw.quality = config.quality;
-        Draw.alpha = 1.0f;
+        int previousQuality = Draw.quality;
+        float previousAlpha = Draw.alpha;
+        try {
+            Draw.quality = config.quality;
+            Draw.alpha = 1.0f;
 
-        int radius = 2;
+            int radius = 2;
         // Keep the tooltip readable in both themes while retaining a translucent glass chassis.
         int top = Draw.argb(light ? 0x302443 : theme.bgTop(), 0.88f);
         int rim = Draw.argb(theme.accent(), light ? 0.92f : 0.86f);
@@ -49,10 +52,14 @@ public abstract class TooltipRenderUtilMixin {
         if (crystal) {
             Draw.line(graphics, x + 5, y - 1, x + Math.max(5, width - 5), y - 1,
                     Draw.argb(theme.accent2(), light ? 0.72f : 0.56f));
-        } else {
-            Draw.roundGradient(graphics, x, y, width, Math.min(2, height), 1,
-                    Draw.argb(theme.accent2(), light ? 0.62f : 0.54f),
-                    Draw.argb(theme.accent(), light ? 0.22f : 0.20f));
+            } else {
+                Draw.roundGradient(graphics, x, y, width, Math.min(2, height), 1,
+                        Draw.argb(theme.accent2(), light ? 0.62f : 0.54f),
+                        Draw.argb(theme.accent(), light ? 0.22f : 0.20f));
+            }
+        } finally {
+            Draw.quality = previousQuality;
+            Draw.alpha = previousAlpha;
         }
     }
 }
