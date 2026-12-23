@@ -8,6 +8,7 @@ import dev.nebula.client.sound.NebulaSounds;
 import dev.nebula.client.theme.ThemeManager;
 import dev.nebula.client.ui.layout.LandscapeLayout;
 import dev.nebula.client.ui.layout.Layout;
+import dev.nebula.client.ui.layout.InGameLandscapeLayout;
 import dev.nebula.client.ui.layout.PortraitLayout;
 import dev.nebula.client.ui.pages.KeybindPanel;
 import dev.nebula.client.ui.pages.PerformancePage;
@@ -28,7 +29,7 @@ import org.lwjgl.glfw.GLFW;
 public final class NebulaScreen extends Screen {
     private final UiMode mode;
     private final Screen parent;
-    private final Layout layout;
+    private Layout layout;
     private final Ui ui = new Ui();
     private final UiState st = new UiState();
 
@@ -133,7 +134,18 @@ public final class NebulaScreen extends Screen {
 
     // ------------------------------------------------------------------ geometry
 
+    private void updateInGameLayoutForOrientation() {
+        if (mode != UiMode.IN_GAME) return;
+        boolean landscape = width > height;
+        boolean currentlyLandscape = layout instanceof InGameLandscapeLayout;
+        if (landscape != currentlyLandscape) {
+            layout = landscape ? new InGameLandscapeLayout() : new PortraitLayout();
+            dragging = false;
+        }
+    }
+
     private void computeGeometry(NebulaConfig cfg) {
+        updateInGameLayoutForOrientation();
         float s = layout.fitScale(width, height) * cfg.uiScale / 100f;
         s = Math.min(s, Math.min(width * 0.98f / layout.width(), height * 0.98f / layout.height()));
         scale = Math.max(0.2f, s);
@@ -315,18 +327,33 @@ public final class NebulaScreen extends Screen {
             beginClose();
             return true;
         }
-        if (layout instanceof PortraitLayout pl && st.page == Page.MAIN_MENU) {
-            if (key == GLFW.GLFW_KEY_LEFT) {
-                pl.turn(st, -1);
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_RIGHT) {
-                pl.turn(st, 1);
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                pl.openCurrent(st);
-                return true;
+        if (st.page == Page.MAIN_MENU) {
+            if (layout instanceof PortraitLayout pl) {
+                if (key == GLFW.GLFW_KEY_LEFT) {
+                    pl.turn(st, -1);
+                    return true;
+                }
+                if (key == GLFW.GLFW_KEY_RIGHT) {
+                    pl.turn(st, 1);
+                    return true;
+                }
+                if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                    pl.openCurrent(st);
+                    return true;
+                }
+            } else if (layout instanceof InGameLandscapeLayout ll) {
+                if (key == GLFW.GLFW_KEY_LEFT) {
+                    ll.turn(st, -1);
+                    return true;
+                }
+                if (key == GLFW.GLFW_KEY_RIGHT) {
+                    ll.turn(st, 1);
+                    return true;
+                }
+                if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                    ll.openCurrent(st);
+                    return true;
+                }
             }
         }
         return true;
