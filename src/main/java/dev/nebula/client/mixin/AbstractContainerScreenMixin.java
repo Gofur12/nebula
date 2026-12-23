@@ -80,6 +80,8 @@ public abstract class AbstractContainerScreenMixin {
         // slot coordinates, item rendering and click handling remain native.
         nebula$panel(graphics, leftPos, topPos, imageWidth, imageHeight,
                 chassisTop, chassisBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
+                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
 
         // Frame the full dynamic slot grid: works with single/double chests and
         // other handled screens without hard-coded menu dimensions.
@@ -96,6 +98,9 @@ public abstract class AbstractContainerScreenMixin {
             nebula$panel(graphics, leftPos + minX - pad, topPos + minY - pad,
                     maxX - minX + pad * 2, maxY - minY + pad * 2,
                     panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
+            dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + minX - pad + 1,
+                    topPos + minY - pad + 1, maxX - minX + pad * 2 - 2,
+                    maxY - minY + pad * 2 - 2, config.inventorySkinStyle, 0.20f);
         }
 
         // Draw angular glass slot wells underneath the vanilla item stacks.
