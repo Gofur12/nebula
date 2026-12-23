@@ -12,7 +12,7 @@ import dev.nebula.client.ui.layout.InGameLandscapeLayout;
 import dev.nebula.client.ui.layout.PortraitLayout;
 import dev.nebula.client.ui.pages.KeybindPanel;
 import dev.nebula.client.ui.pages.PerformancePage;
-import dev.nebula.client.ui.render.Draw;
+import dev.nebula.client.ui.render.Draw;\nimport dev.nebula.client.ui.render.DioramaEnvironment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;

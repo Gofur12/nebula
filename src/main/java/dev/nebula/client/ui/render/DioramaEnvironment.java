@@ -48,7 +48,7 @@ public final class DioramaEnvironment {
         float pulse = .55f + .45f * (float)Math.sin(t * 1.7f);
         crystal(g, side - 7, (int)(height * .43f + Math.sin(t * .8f) * 5), 0x9E8DEBFF);
         crystal(g, width - side + 4, (int)(height * .50f + Math.cos(t * .7f) * 6), 0x9E8DEBFF);
-        g.fill(8, horizon - 41, 11, horizon - 38, withAlpha(0x9FEAFF, pulse));
+        fill(g, 8, horizon - 41, 11, horizon - 38, withAlpha(0x9FEAFF, pulse));
         g.fill(width - 13, horizon - 51, width - 10, horizon - 48, withAlpha(0x9FEAFF, pulse));
 
         // A stepped luminous stream and moving water glints on both cliff edges.
@@ -72,7 +72,7 @@ public final class DioramaEnvironment {
         g.fill(0, height - 3, width, height, 0x44301B5C);
     }
 
-    private static void block(GuiGraphics g, int x, int y, int w, int h, int base, int top) {
+    private static void fill(GuiGraphics g, int x, int y, int right, int bottom, int color) {\n        g.fill(x, y, right, bottom, Draw.col(color));\n    }\n\n    private static void block(GuiGraphics g, int x, int y, int w, int h, int base, int top) {
         if (w <= 0 || h <= 0) return;
         g.fill(x, y, x + w, y + h, base);
         g.fill(x, y, x + w, y + 3, top);
