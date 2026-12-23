@@ -27,6 +27,9 @@ public final class NebulaHud {
     private NebulaHud() {}
 
     public static void render(GuiGraphics g, net.minecraft.client.DeltaTracker tickCounter) {
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
+        try {
         Minecraft mc = Minecraft.getInstance();
         NebulaConfig cfg = NebulaConfig.get();
         if (mc.player == null || mc.level == null || mc.options.hideGui) return;
@@ -141,6 +144,10 @@ public final class NebulaHud {
         }
         renderTargetPanel(g, mc);
         renderBlockTargetPanel(g, mc);
+        } finally {
+            Draw.quality = previousDrawQuality;
+            Draw.alpha = previousDrawAlpha;
+        }
     }
 
     /** Passive target telemetry only: reads the entity already selected by Minecraft's crosshair. */
