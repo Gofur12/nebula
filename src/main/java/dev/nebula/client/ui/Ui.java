@@ -462,7 +462,7 @@ public final class Ui {
     /** Alpha multiplier shared by decorative glass layers; the base glass fill is scaled in Draw. */
     private int glassTint(int color) {
         int alpha = (color >>> 24) & 255;
-        int scaled = Math.round(alpha * (1f - cfg.transparency / 100f));
+        int scaled = alpha; // cards, buttons and rims stay solid
         return (scaled << 24) | (color & 0xFFFFFF);
     }
 
@@ -477,27 +477,21 @@ public final class Ui {
         r = shapeRadius(Math.max(r, Math.min(22, Math.min(w, h) / 5)));
         if (cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
-        if (glass && dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r)) {
-            // The shader already drew blur, refraction and rim: keep only a faint sheen.
+        float back = 1f - cfg.transparency / 100f; // Transparency slider: background fill only
+        boolean shader = glass && dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r);
+        if (shader) {
+            // Light is frosted white; Dark keeps the deep violet tint.
+            Draw.round(g, x, y, w, h, r, light ? Draw.argb(0xFFFFFF, 0.50f + 0.48f * back)
+                    : Draw.argb(theme.bgBottom(), 0.85f * back));
+            Draw.outline(g, x, y, w, h, r, Draw.argb(light ? theme.accent() : 0xFFFFFF, 0.45f));
             Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, h / 4), Math.max(2, r - 2),
-                    glassColor(0xFFFFFF, 0.10f), glassColor(0xFFFFFF, 0f));
+                    Draw.argb(0xFFFFFF, 0.10f), Draw.argb(0xFFFFFF, 0f));
         } else if (glass) {
-            float tr = cfg.transparency / 100f;
-            float glassOpacity = 1f - tr;
-            // Keep a stable tint baseline; Draw.glassRound applies transparency to the base fill.
-            float opacity = light ? 0.70f : 0.78f;
-            // Light mode uses frosted white glass; Dark mode keeps Nebula's deep tinted glass.
-            int panelTop = light ? ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.24f)
-                    : ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f);
-            int panelBottom = light ? ThemeManager.mixRgb(theme.bgBottom(), 0xFFFFFF, 0.30f)
-                    : ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f);
-            if (Draw.quality > 0) {
-                Draw.glassRound(g, x, y, w, h, r, Draw.argb(panelTop, opacity));
-            } else {
-                Draw.roundGradient(g, x, y, w, h, r,
-                        Draw.argb(panelTop, opacity * glassOpacity),
-                        Draw.argb(panelBottom, Math.min(0.94f, opacity + (light ? 0.08f : 0.16f)) * glassOpacity));
-            }
+            float glassOpacity = 1f; // decorative layers ignore the slider
+            int panelTop = light ? 0xFFFFFF : ThemeManager.mixRgb(theme.bgTop(), 0xFFFFFF, 0.10f);
+            int panelBottom = light ? 0xF4F6FC : ThemeManager.mixRgb(theme.bgBottom(), 0x080612, 0.18f);
+            float fill = light ? 0.50f + 0.48f * back : 0.92f * back;
+            Draw.roundGradient(g, x, y, w, h, r, Draw.argb(panelTop, fill), Draw.argb(panelBottom, fill));
             // Frosted inner veil: progressively smaller translucent layers.
             int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
             float frost = (light ? 0.030f : 0.018f) + 0.035f * (cfg.blur / 100f);
@@ -541,7 +535,6 @@ public final class Ui {
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         r = shapeRadius(Math.max(r, Math.min(16, Math.min(w, h) / 4)));
         if (glass) {
-            float glassOpacity = 1f - cfg.transparency / 100f;
             int tint = highlight ? theme.accent() : 0xFFFFFF;
             if (Draw.quality > 0) {
                 Draw.glassRound(g, x, y, w, h, r,

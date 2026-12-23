@@ -78,7 +78,8 @@ public final class Draw {
                 double dy = r - i - 0.5;
                 int raw = r - (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
                 // Pixel-modern stepped corners; glass layers and alpha remain unchanged.
-                t[i] = Math.min(r, Math.round(raw / 2.0f) * 2);
+                int step = r >= 10 ? 4 : 2;
+                t[i] = Math.min(r, (raw + step - 1) / step * step);
             }
             INSETS[r] = t;
         }
@@ -144,7 +145,7 @@ public final class Draw {
         NebulaConfig cfg = NebulaConfig.get();
         // Apply transparency to every glass layer, including the highlight and shadow.
         // Mixing with opaque white/black here used to force the final panel back to alpha=255.
-        float opacity = 1.0f - cfg.transparency / 100.0f;
+        float opacity = 1.0f; // slider only affects the panel background (Ui.panel)
         int tintAlpha = (tint >>> 24) & 255;
         int translucentBase = ((Math.round(tintAlpha * opacity) & 255) << 24) | (tint & 0xFFFFFF);
         int highlight = argb(0xFFFFFF, 0.13f * opacity);
@@ -193,7 +194,7 @@ public final class Draw {
     /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
     public static void glassOutline(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         if (w <= 1 || h <= 1) return;
-        float opacity = 1.0f - NebulaConfig.get().transparency / 100.0f;
+        float opacity = 1.0f;
         int tintAlpha = Math.round(((tint >>> 24) & 255) * opacity);
         outline(g, x, y, w, h, radius, (tintAlpha << 24) | (tint & 0xFFFFFF));
         outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),

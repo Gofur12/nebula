@@ -24,18 +24,9 @@ float smin(float a, float b, float k) {
 float shape(vec2 p) {
     vec2 half_ = Rect.zw * 0.5;
     vec2 c = Rect.xy + half_;
-    float t = Params.y;
-    float k = max(Params.x, 12.0) * 1.4;
-    float d = box(p - c, half_, Params.x);
-    d += sin(p.x * 0.025 + t * 2.1) * sin(p.y * 0.031 - t * 1.7) * 2.5;
-    // two droplets sliding along the top and bottom edges
-    float s = k * 0.55;
-    vec2 a = c + vec2(sin(t * 0.55) * half_.x * 0.8, half_.y);
-    vec2 b = c + vec2(cos(t * 0.43) * half_.x * 0.8, -half_.y);
-    d = smin(d, length(p - a) - s, k);
-    d = smin(d, length(p - b) - s * 0.8, k);
-    d = smin(d, length(p - Mouse.xy) - s * 0.6, k);
-    return d;
+    // snap to a coarse grid so the glass edge is stair-stepped like the container art
+    vec2 q = (floor((p - c) / 6.0) + 0.5) * 6.0;
+    return box(q, half_, Params.x);
 }
 
 vec3 frost(vec2 uv, float radius) {
