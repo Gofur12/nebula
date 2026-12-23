@@ -37,11 +37,15 @@ public final class HotbarStyle {
                Col.alpha(violet, 0.30F + pulse * 0.08F));
             Gfx.glow(g, x + w * 0.70F, y + h * 0.48F, w * 0.32F, h * 0.48F, 9.0F, 5.0F,
                Col.alpha(cyan, 0.34F + pulse * 0.08F));
-            Gfx.roundGradient(g, x, y, w, h, Math.min(10.0F, h * 0.46F),
+            drawAngularAuroraPanel(g, x, y, w, h,
                Col.alpha(Col.lerp(panelTop, 0xFF172A48, 0.34F), 0.96F),
-               Col.alpha(Col.lerp(panelBottom, 0xFF172C50, 0.30F), 0.98F));
-            Gfx.roundGradient(g, x + 2.0F, y + 1.0F, w - 4.0F, Math.max(2.0F, h * 0.34F),
-               Math.min(8.0F, h * 0.30F), Col.alpha(0xFFFFFFFF, 0.18F), Col.alpha(0xFFFFFFFF, 0.008F));
+               Col.alpha(Col.lerp(panelBottom, 0xFF172C50, 0.30F), 0.98F),
+               violet, cyan);
+            // A narrow specular strip replaces the rounded capsule highlight.
+            Gfx.band(g, x + 9.0F, y + 2.0F, x + w * 0.42F, y + 2.0F, 1.0F,
+               Col.alpha(0xFFFFFFFF, 0.32F));
+            Gfx.band(g, x + w * 0.62F, y + 2.0F, x + w - 9.0F, y + 2.0F, 0.8F,
+               Col.alpha(cyan, 0.24F));
 
             if (!Gfx.isUltraPerf()) {
                // Three independent flowing curtains create the characteristic northern-light ribbons.
@@ -82,11 +86,23 @@ public final class HotbarStyle {
                      Col.alpha(i % 2 == 0 ? 0xFFFFFFFF : mint, twinkle));
                }
 
-               Gfx.roundOutlineSpecular(g, x, y, w, h, Math.min(10.0F, h * 0.46F), 1.2F,
-                  Col.alpha(0xFFF8FFFF, 0.90F), Col.alpha(violet, 0.94F),
-                  Col.alpha(cyan, 0.98F), Col.alpha(mint, 0.88F));
-               Gfx.band(g, x + 8.0F, y + 2.0F, x + w * 0.36F, y + 2.0F, 0.8F,
-                  Col.alpha(0xFFFFFFFF, 0.42F));
+               // Chamfered four-sided rim: Aurora keeps a glass silhouette without a capsule shape.
+               Gfx.band(g, x + 7.0F, y + 0.8F, x + w - 7.0F, y + 0.8F, 1.1F,
+                  Col.alpha(0xFFF8FFFF, 0.88F));
+               Gfx.band(g, x + 7.0F, y + h - 0.8F, x + w - 7.0F, y + h - 0.8F, 1.1F,
+                  Col.alpha(mint, 0.90F));
+               Gfx.band(g, x + 0.8F, y + 5.0F, x + 0.8F, y + h - 5.0F, 1.1F,
+                  Col.alpha(violet, 0.94F));
+               Gfx.band(g, x + w - 0.8F, y + 5.0F, x + w - 0.8F, y + h - 5.0F, 1.1F,
+                  Col.alpha(cyan, 0.98F));
+               Gfx.band(g, x + 0.8F, y + 5.0F, x + 7.0F, y + 0.8F, 1.1F,
+                  Col.alpha(violet, 0.94F));
+               Gfx.band(g, x + w - 7.0F, y + 0.8F, x + w - 0.8F, y + 5.0F, 1.1F,
+                  Col.alpha(cyan, 0.98F));
+               Gfx.band(g, x + 0.8F, y + h - 5.0F, x + 7.0F, y + h - 0.8F, 1.1F,
+                  Col.alpha(violet, 0.90F));
+               Gfx.band(g, x + w - 7.0F, y + h - 0.8F, x + w - 0.8F, y + h - 5.0F, 1.1F,
+                  Col.alpha(mint, 0.90F));
             } else {
                // Lightweight fallback keeps the Aurora identity on low-end devices.
                Gfx.roundOutline(g, x, y, w, h, Math.min(10.0F, h * 0.46F), 0.9F,
@@ -185,6 +201,31 @@ public final class HotbarStyle {
       }
    }
 
+
+   private static void drawAngularAuroraPanel(class_332 g, float x, float y, float w, float h,
+                                                   int top, int bottom, int violet, int cyan) {
+      // Bevelled scanline fill. The ends are cut diagonally instead of rounded.
+      int rows = Math.max(8, (int)h);
+      float bevel = Math.min(7.0F, h * 0.34F);
+      for (int row = 0; row < rows; row++) {
+         float t = row / (float)Math.max(1, rows - 1);
+         float edge = row < bevel ? bevel - row : (row >= rows - bevel ? row - (rows - bevel - 1) : 0.0F);
+         float left = x + edge;
+         float width = w - edge * 2.0F;
+         if (width > 0.0F) {
+            Gfx.gradientV(g, left, y + row * (h / rows), width, h / rows + 0.8F,
+               Col.alpha(top, 0.96F), Col.alpha(bottom, 0.98F));
+         }
+      }
+      Gfx.band(g, x + bevel, y + 0.8F, x + w - bevel, y + 0.8F, 1.0F, Col.alpha(0xFFFFFFFF, 0.42F));
+      Gfx.band(g, x + bevel, y + h - 0.8F, x + w - bevel, y + h - 0.8F, 1.0F, Col.alpha(cyan, 0.56F));
+      Gfx.band(g, x + 0.8F, y + bevel, x + 0.8F, y + h - bevel, 1.0F, Col.alpha(violet, 0.74F));
+      Gfx.band(g, x + w - 0.8F, y + bevel, x + w - 0.8F, y + h - bevel, 1.0F, Col.alpha(cyan, 0.82F));
+      Gfx.band(g, x + 0.8F, y + bevel, x + bevel, y + 0.8F, 1.0F, Col.alpha(violet, 0.84F));
+      Gfx.band(g, x + w - bevel, y + 0.8F, x + w - 0.8F, y + bevel, 1.0F, Col.alpha(cyan, 0.88F));
+      Gfx.band(g, x + 0.8F, y + h - bevel, x + bevel, y + h - 0.8F, 1.0F, Col.alpha(violet, 0.76F));
+      Gfx.band(g, x + w - bevel, y + h - 0.8F, x + w - 0.8F, y + h - bevel, 1.0F, Col.alpha(cyan, 0.88F));
+   }
 
    private static void drawAngularSelection(class_332 g, float x, float y, float size, int top, int bottom, int rimA, int rimB, boolean aurora) {
       // Scanline-filled polygon: no rounded-rectangle primitive, so the silhouette stays angular.
