@@ -960,13 +960,19 @@ public final class Ui {
             var17 = 20.0F;
             boolean var10 = Ui.inside(var4, var6, this.rx, var16, 16.0F, 16.0F);
             this.spin = Anim.approach(this.spin, 0.0F, 6.0F);
-            float var9 = ThemeRenderer.radius(8.0F, 2.5F);
-            Gfx.round(var1, this.rx, var16, 16.0F, 16.0F, var9, Col.alpha(var10 ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getInputBg(), var8));
-            if (ThemeRenderer.isTerminal()) {
+            float var9 = ThemeRenderer.radius(8.0F, 2.0F);
+            Gfx.round(var1, this.rx, var16, 16.0F, 16.0F, var9,
+               Col.alpha(var10 ? ThemeRenderer.getSurfaceHoverBg() : ThemeRenderer.getInputBg(), var8));
+            if (ThemeRenderer.isTerminal() || ThemeRenderer.isGlassTheme()) {
                Gfx.roundOutline(
-                  var1, this.rx, var16, 16.0F, 16.0F, var9, 0.55F, Col.alpha(var10 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getBorder(), var8)
+                  var1, this.rx, var16, 16.0F, 16.0F, var9, 0.65F,
+                  Col.alpha(var10 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getBorder(), var8)
                );
             }
+            Gfx.line(var1, this.rx + 3.0F, var16 + 1.0F, this.rx + 12.0F, var16 + 1.0F,
+               1.0F, Col.alpha(-1, var8 * 0.32F));
+            Gfx.rect(var1, this.rx + 2.0F, var16 + 13.0F, 4.0F, 1.0F,
+               Col.alpha(ThemeRenderer.getAccentSecondary(), var8 * 0.68F));
 
             var1.method_51448().pushMatrix();
             var1.method_51448().translate(this.rx + 8.0F, var16 + 8.0F);
@@ -977,13 +983,22 @@ public final class Ui {
 
          this.drawLabel(var1, var2, var3, var8, this.w - this.bw - 12.0F - var17);
          this.flash = Anim.approach(this.flash, 0.0F, 8.0F);
-         float var20 = ThemeRenderer.radius(8.0F, 2.5F);
+         float var20 = ThemeRenderer.radius(8.0F, 2.0F);
          Gfx.round(
-            var1, this.bx, var16, this.bw, 16.0F, var20, Col.alpha(Col.lerp(ThemeRenderer.getInputBg(), ThemeRenderer.getSurfaceHoverBg(), this.flash), var8)
+            var1, this.bx, var16, this.bw, 16.0F, var20,
+            Col.alpha(Col.lerp(ThemeRenderer.getInputBg(), ThemeRenderer.getSurfaceHoverBg(), this.flash), var8)
          );
-         if (ThemeRenderer.isTerminal()) {
-            Gfx.roundOutline(var1, this.bx, var16, this.bw, 16.0F, var20, 0.6F, Col.alpha(ThemeRenderer.getBorder(), var8));
+         if (ThemeRenderer.isTerminal() || ThemeRenderer.isGlassTheme()) {
+            Gfx.roundOutline(var1, this.bx, var16, this.bw, 16.0F, var20, 0.65F,
+               Col.alpha(ThemeRenderer.getBorder(), var8));
          }
+         // Stepped selector chassis; text and original glyphs remain untouched.
+         Gfx.line(var1, this.bx + 5.0F, var16 + 1.0F, this.bx + this.bw - 5.0F, var16 + 1.0F,
+            1.0F, Col.alpha(-1, var8 * 0.28F));
+         Gfx.rect(var1, this.bx + 2.0F, var16 + 14.0F, 5.0F, 1.0F,
+            Col.alpha(ThemeRenderer.getAccentSecondary(), var8 * 0.72F));
+         Gfx.rect(var1, this.bx + this.bw - 7.0F, var16 + 14.0F, 5.0F, 1.0F,
+            Col.alpha(ThemeRenderer.getAccent(), var8 * 0.72F));
 
          boolean var21 = Ui.inside(var4, var6, this.bx, var16, this.bw / 2.0F, 16.0F);
          boolean var18 = Ui.inside(var4, var6, this.bx + this.bw / 2.0F, var16, this.bw / 2.0F, 16.0F);
