@@ -314,23 +314,7 @@ public final class SettingsPage {
             NebulaConfig.save();
         }
         cy += 24;
-
-        ui.text("Inventory Style", x + 4, cy + 2, Ui.TEXT);
-        cy += 17;
-        int gap = 6;
-        int bw = (w - gap) / 2;
-        if (ui.button("inventory:crystal", x, cy, bw, 24, "Crystal Wave",
-                c.inventorySkinStyle == 1)) {
-            c.inventorySkinStyle = 1;
-            NebulaConfig.save();
-        }
-        if (ui.button("inventory:aurora", x + bw + gap, cy, bw, 24, "Aurora Bar",
-                c.inventorySkinStyle == 2)) {
-            c.inventorySkinStyle = 2;
-            NebulaConfig.save();
-        }
-        cy += 30;
-        cy = ui.paragraph("One switch controls Nebula styling. Inventory and containers use the built-in animated Nebula dioramas; the style above applies to menus, inputs, buttons, sliders and tooltips.",
+        cy = ui.paragraph("Your resource pack supplies the inventory and container artwork. This switch only enables or disables the Complete GUI Skin.",
                 x + 2, cy, w - 4, Ui.dim(0.6f));
         return cy;
     }
