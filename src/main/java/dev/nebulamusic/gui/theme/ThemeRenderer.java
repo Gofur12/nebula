@@ -989,12 +989,34 @@ public final class ThemeRenderer {
       }
    }
 
+   /** Crisp stepped glass frame; uses a small fixed number of rects on mobile GPUs. */
+   private static void drawPixelGlassPanelFrame(class_332 g, float x, float y, float w, float h, float alpha) {
+      if (w <= 8.0F || h <= 8.0F || alpha <= 0.0F) return;
+      float c = Math.min(5.0F, Math.min(w, h) * 0.12F);
+      float edge = 1.0F;
+      Gfx.rect(g, x + c, y, w - c * 2.0F, edge, Col.alpha(cRimTL, alpha));
+      Gfx.rect(g, x + c, y + edge, 2.0F, edge, Col.alpha(cRimTL, alpha * 0.76F));
+      Gfx.rect(g, x, y + c, edge, h - c * 2.0F, Col.alpha(cRimTL, alpha * 0.72F));
+      Gfx.rect(g, x + w - edge, y + c, edge, h - c * 2.0F, Col.alpha(cRimTR, alpha * 0.88F));
+      Gfx.rect(g, x + c, y + h - edge, w - c * 2.0F, edge, Col.alpha(cRimBL, alpha * 0.76F));
+      Gfx.rect(g, x + edge, y + 1.0F, c - edge, edge, Col.alpha(cRimTL, alpha * 0.82F));
+      Gfx.rect(g, x + w - c, y + 1.0F, c - edge, edge, Col.alpha(cRimTR, alpha * 0.82F));
+      Gfx.rect(g, x + edge, y + h - c - edge, c - edge, edge, Col.alpha(cRimBL, alpha * 0.68F));
+      Gfx.rect(g, x + w - c, y + h - c - edge, c - edge, edge, Col.alpha(cRimTR, alpha * 0.68F));
+      if (w > 32.0F) Gfx.rect(g, x + c + 4.0F, y + 2.0F, w - c * 2.0F - 8.0F, edge, Col.alpha(cSheenTop, alpha * 0.52F));
+   }
+
    public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       ensureReGlassCache();
       float var7 = Math.max(var5, 13.0F);
       if (Gfx.isUltraPerf()) {
-         Gfx.round(var0, var1, var2, var3, var4, Math.min(var7, 10.0F), Col.alpha(cPanelTop, var6));
-         Gfx.roundOutline(var0, var1, var2, var3, var4, Math.min(var7, 10.0F), 0.9F, Col.alpha(cRimTL, var6));
+         float cut = Math.min(5.0F, Math.min(var3, var4) * 0.12F);
+         Gfx.rect(var0, var1 + cut, var2, var3 - cut * 2.0F, var4 - cut * 2.0F, Col.alpha(cPanelTop, var6));
+         Gfx.rect(var0, var1 + cut, var2, var3 - cut * 2.0F, cut, Col.alpha(cPanelTop, var6));
+         Gfx.rect(var0, var1 + cut, var2 + var4 - cut, var3 - cut * 2.0F, cut, Col.alpha(cPanelBot, var6));
+         Gfx.rect(var0, var1, var2 + cut, cut, var4 - cut * 2.0F, Col.alpha(cPanelTop, var6));
+         Gfx.rect(var0, var1 + var3 - cut, var2 + cut, cut, var4 - cut * 2.0F, Col.alpha(cPanelTop, var6));
+         drawPixelGlassPanelFrame(var0, var1, var2, var3, var4, var6);
       } else {
          Gfx.shadow(var0, var1, var2, var3, var4, var7, 9.0F, Col.alpha(-16777216, var6 * (cLightSurface ? 0.24F : 0.42F)));
          Gfx.roundGradient(var0, var1, var2, var3, var4, var7, Col.alpha(cPanelTop, var6), Col.alpha(cPanelBot, var6));
@@ -1014,6 +1036,7 @@ public final class ThemeRenderer {
          // Pixel-stepped rim keeps the glass silhouette angular without losing its layered highlight.
          Gfx.roundOutline(var0, var1, var2, var3, var4, var7, 1.05F, Col.alpha(Col.lerp(cRimTL, cRimTR, 0.5F), var6));
          Gfx.roundOutline(var0, var1 + 1.0F, var2 + 1.0F, var3 - 2.0F, var4 - 2.0F, Math.max(0.0F, var7 - 2.0F), 0.7F, Col.alpha(cRimTL, var6 * 0.42F));
+         drawPixelGlassPanelFrame(var0, var1, var2, var3, var4, var6);
       }
          drawDioramaTrim(var0, var1, var2, var3, var4, var6, false);
    }
@@ -1026,7 +1049,7 @@ public final class ThemeRenderer {
    public static void drawPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       UiTheme var7 = getTheme();
       boolean var8 = Gfx.isUltraPerf();
-      if (var8 && var7 != UiTheme.TERMINAL) {
+      if (var8 && var7 != UiTheme.TERMINAL && var7 != UiTheme.RE_GLASS && var7 != UiTheme.FOX_GLASS) {
          Gfx.round(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), Col.alpha(getPanelBg(), var6));
          Gfx.roundOutline(var0, var1, var2, var3, var4, Math.min(var5, 8.0F), 0.8F, Col.alpha(getBorder(), var6));
       } else {
