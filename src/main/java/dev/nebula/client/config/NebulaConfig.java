@@ -3,6 +3,7 @@ package dev.nebula.client.config;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.nebula.client.NebulaClient;
+import dev.nebula.client.font.NebulaFont;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -494,7 +495,7 @@ public final class NebulaConfig {
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
         if (theme == null) theme = "nebula_aurora";
-        if (font == null || !font.equals("poppins") && !font.equals("montserrat") && !font.equals("roboto")) font = "poppins";
+        if (font == null || java.util.Arrays.stream(NebulaFont.values()).noneMatch(available -> available.id.equals(font))) font = "roboto";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
