@@ -89,11 +89,19 @@ public abstract class InventoryScreenMixin {
         // Main floating chassis replaces the complete rectangular vanilla texture.
         // Inventory skin is intentionally independent from the general menu skin toggle.
         skinPanel(graphics, leftPos, topPos, imageWidth, imageHeight, outerTop, outerBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
+                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
 
         // Separate portrait, crafting and storage surfaces make the new silhouette readable.
         skinPanel(graphics, leftPos + 7, topPos + 7, 72, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 8,
+                70, 89, config.inventorySkinStyle, 0.18f);
         skinPanel(graphics, leftPos + 84, topPos + 7, imageWidth - 91, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 85, topPos + 8,
+                imageWidth - 93, 89, config.inventorySkinStyle, 0.18f);
         skinPanel(graphics, leftPos + 7, topPos + 103, imageWidth - 14, 55, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
+        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 104,
+                imageWidth - 16, 53, config.inventorySkinStyle, 0.16f);
 
         if (crystal) {
             // Crystal Wave: layered flowing rails, offset highlights and separated glass tiles.
