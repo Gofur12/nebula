@@ -256,6 +256,8 @@ public final class NebulaConfig {
         quality = d.quality;
         nebulaTitle = d.nebulaTitle;
         menuSkin = d.menuSkin;
+        inventorySkinEnabled = d.inventorySkinEnabled;
+        inventorySkinStyle = d.inventorySkinStyle;
         sound = d.sound;
         soundVolume = d.soundVolume;
         animSpeed = d.animSpeed;
@@ -377,6 +379,9 @@ public final class NebulaConfig {
         uiScale = p.uiScale;
         animations = p.animations;
         quality = p.quality;
+        menuSkin = p.menuSkin;
+        inventorySkinEnabled = p.inventorySkinEnabled;
+        inventorySkinStyle = p.inventorySkinStyle;
         sound = p.sound;
         soundVolume = p.soundVolume;
         animSpeed = p.animSpeed;
