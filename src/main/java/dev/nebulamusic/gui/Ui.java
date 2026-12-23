@@ -1567,8 +1567,9 @@ public final class Ui {
                this.all = false;
             }
 
-            if (this.get.get().length() < 120) {
-               this.set.accept(this.get.get() + var2);
+            String current = this.get.get();
+            if (current.codePointCount(0, current.length()) < 120) {
+               this.set.accept(limitCodePoints(current + var2, 120));
                if (this.onChange != null) {
                   this.onChange.run();
                }
