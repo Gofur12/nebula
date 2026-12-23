@@ -2,7 +2,7 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "nebula:font/ttf/righteous.ttf",
+      "file": "nebula:ttf/righteous.ttf",
       "size": 16,
       "oversample": 2,
       "shift": [
@@ -12,7 +12,7 @@
     },
     {
       "type": "ttf",
-      "file": "nebula:font/ttf/arabic.ttf",
+      "file": "nebula:ttf/arabic.ttf",
       "size": 16,
       "oversample": 2,
       "shift": [

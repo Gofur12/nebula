@@ -69,6 +69,72 @@ public final class DioramaEnvironment {
         r(g, 2, scanY, 2, 7, 0x6674E8FF);
         r(g, width - 4, scanY, 2, 7, 0x6674E8FF);
         r(g, 0, height - 2, width, 2, 0x333C2B70);
+
+        garland(g, width, t);
+        vine(g, 3, 0, height * 2 / 3, t);
+        vine(g, width - 8, 0, height / 2, t + 2f);
+        waterfall(g, width - rail / 2 - 6, height / 3, 12, bottom - height / 3, t);
+        gear(g, rail / 2, top + height / 8, Math.max(7, rail / 5), t);
+        petals(g, width, height, t, count * 2);
+    }
+
+    private static void garland(GuiGraphics g, int w, float t) {
+        int[] bulbs = {0xFFFF8FC7, 0xFFFFD86B, 0xFF7DEBFF, 0xFFB99CFF};
+        for (int x = 0, i = 0; x < w; x += 6, i++) {
+            int y = 3 + (int) (Math.abs(Math.sin(x * 0.03)) * 9 + Math.sin(t * 1.3 + x * 0.02));
+            r(g, x, y, 6, 1, 0xAA2A2150);
+            if (i % 4 == 0) {
+                int c = bulbs[(i / 4) % bulbs.length];
+                float glow = 0.25f + 0.2f * (float) Math.sin(t * 3f + i);
+                r(g, x - 2, y, 7, 7, alpha(c, glow));
+                r(g, x, y + 1, 3, 4, c);
+            }
+        }
+    }
+
+    private static void vine(GuiGraphics g, int x, int y, int len, float t) {
+        for (int i = 0; i < len; i += 4) {
+            int sway = (int) Math.round(Math.sin(t * 1.4 + i * 0.08) * (2.0 * i / Math.max(1, len)));
+            r(g, x + sway, y + i, 2, 4, 0xDD2F7D63);
+            if (i % 12 == 0) r(g, x + sway - 3, y + i, 4, 3, 0xEE49B58A);
+            if (i % 12 == 4) r(g, x + sway + 2, y + i, 4, 3, 0xEE63D6A0);
+            if (i % 44 == 20) {
+                r(g, x + sway - 1, y + i - 1, 4, 4, 0xFFFF9AD0);
+                r(g, x + sway, y + i, 2, 2, 0xFFFFF0A0);
+            }
+        }
+    }
+
+    private static void waterfall(GuiGraphics g, int x, int y, int w, int h, float t) {
+        r(g, x, y, w, h, 0x55398BFF);
+        for (int i = 0; i < 16; i++) {
+            int yy = y + (int) ((t * (38 + i % 4 * 9) + i * 37) % Math.max(1, h - 8));
+            r(g, x + (i * 5) % (w - 1), yy, 1, 8, 0xBB9EE8FF);
+        }
+        for (int i = 0; i < 9; i++) {
+            int fx = x - 6 + i * 3;
+            int fy = y + h - 3 + (int) (Math.sin(t * 5 + i * 1.3) * 2);
+            r(g, fx, fy, 4, 3, 0xCCE8F8FF);
+        }
+    }
+
+    private static void gear(GuiGraphics g, int cx, int cy, int rad, float t) {
+        for (int i = 0; i < 8; i++) {
+            double a = t * 0.8 + i * Math.PI / 4;
+            r(g, cx + (int) Math.round(Math.cos(a) * rad) - 2, cy + (int) Math.round(Math.sin(a) * rad) - 2,
+                    5, 5, 0xEE9A6BE0);
+        }
+        Draw.circle(g, cx, cy, rad - 1, 0xEE7B52C7);
+        Draw.circle(g, cx, cy, Math.max(2, rad / 3), 0xFF1D1638);
+    }
+
+    private static void petals(GuiGraphics g, int w, int h, float t, int n) {
+        for (int i = 0; i < n; i++) {
+            int y = (int) ((t * (9 + i % 5 * 3) + i * 71) % h);
+            int x = Math.floorMod((int) (i * 97 + t * 6 + Math.sin(t + i) * 14), w);
+            boolean flip = Math.sin(t * 3 + i) > 0;
+            r(g, x, y, flip ? 3 : 2, flip ? 2 : 3, i % 2 == 0 ? 0xAAFF9AD0 : 0x99B99CFF);
+        }
     }
 
     private static void tower(GuiGraphics g, int x, int y, int w, int h, boolean right, float t) {

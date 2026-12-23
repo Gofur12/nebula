@@ -477,7 +477,11 @@ public final class Ui {
         r = shapeRadius(Math.max(r, Math.min(22, Math.min(w, h) / 5)));
         if (cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
-        if (glass) {
+        if (glass && dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r)) {
+            // The shader already drew blur, refraction and rim: keep only a faint sheen.
+            Draw.roundGradient(g, x + 2, y + 2, Math.max(1, w - 4), Math.max(4, h / 4), Math.max(2, r - 2),
+                    glassColor(0xFFFFFF, 0.10f), glassColor(0xFFFFFF, 0f));
+        } else if (glass) {
             float tr = cfg.transparency / 100f;
             float glassOpacity = 1f - tr;
             // Keep a stable tint baseline; Draw.glassRound applies transparency to the base fill.
