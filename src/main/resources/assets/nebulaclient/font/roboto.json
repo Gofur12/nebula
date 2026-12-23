@@ -2,7 +2,7 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "nebulaclient:roboto.ttf",
+      "file": "nebulaclient:font/roboto.ttf",
       "size": 10.0,
       "oversample": 8.0,
       "shift": [
