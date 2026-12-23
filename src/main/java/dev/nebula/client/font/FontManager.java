@@ -26,11 +26,7 @@ public final class FontManager {
 
     public static NebulaFont current() {
         NebulaFont selected = NebulaFont.byId(NebulaConfig.get().font);
-        if (!isBundled(selected)) {
-            selected = NebulaFont.ROBOTO;
-            NebulaConfig.get().font = selected.id;
-        }
-        return selected;
+        return isBundled(selected) ? selected : NebulaFont.ROBOTO;
     }
 
     public static Component styled(String text) {
@@ -72,7 +68,9 @@ public final class FontManager {
             } catch (Exception e) {
                 b = false;
             }
-            BUNDLED.put(font, b);
+            // Cache only positive hits. Resource reloads may expose optional packs
+            // after the first early lookup during client startup.
+            if (b) BUNDLED.put(font, true);
         }
         return b;
     }
