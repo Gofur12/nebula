@@ -186,6 +186,8 @@ public final class MenuSkin {
     public static void drawButton(GuiGraphics g, AbstractWidget w, int mouseX, int mouseY) {
         NebulaConfig c = NebulaConfig.get();
         Theme t = ThemeManager.current();
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
         Draw.quality = c.quality;
         Draw.alpha = 1f;
         boolean light = light(t);
