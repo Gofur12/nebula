@@ -17,6 +17,11 @@ import dev.nebula.client.runtime.NebulaServerFeatures;
 import dev.nebula.client.runtime.NebulaPacketRuntime;
 import dev.nebula.client.ui.UiMode;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.fabricmc.fabric.api.resource.v1.pack.PackActivationType;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import org.slf4j.Logger;
@@ -25,9 +30,26 @@ import org.slf4j.LoggerFactory;
 public final class NebulaClient implements ClientModInitializer {
     public static final String MOD_ID = "nebulaclient";
     public static final Logger LOGGER = LoggerFactory.getLogger("NebulaClient");
+    private static void registerInternalGuiPack() {
+        FabricLoader.getInstance().getModContainer("nebula").ifPresent(container -> {
+            boolean registered = ResourceLoader.registerBuiltinPack(
+                    Identifier.of("nebula", "complete_gui"),
+                    container,
+                    Component.literal("Nebula Complete GUI"),
+                    PackActivationType.ALWAYS_ENABLED
+            );
+            if (registered) {
+                LOGGER.info("Registered hidden, always-enabled Nebula Complete GUI resource pack");
+            } else {
+                LOGGER.error("Failed to register Nebula Complete GUI resource pack");
+            }
+        });
+    }
+
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        registerInternalGuiPack();
         PremiumLicense.initialize();
 
         NebulaKeybinds.register();
