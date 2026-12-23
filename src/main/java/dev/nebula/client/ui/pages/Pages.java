@@ -178,7 +178,7 @@ public final class Pages {
         cy = ui.section("Environment", px, cy, pw);
         cy = infoRow(ui, px, cy, pw, "Minecraft", minecraftVersion());
         cy = infoRow(ui, px, cy, pw, "Mod Menu", FabricLoader.getInstance().isModLoaded("modmenu") ? "detected" : "not installed");
-        cy = infoRow(ui, px, cy, pw, "Layout", st.mode == UiMode.IN_GAME ? "Portrait (draggable)" : "Landscape (fixed)");
+        cy = infoRow(ui, px, cy, pw, "Layout", st.mode == UiMode.IN_GAME ? "Adaptive portrait / landscape (draggable)" : "Landscape (fixed)");
         cy += 6;
         cy = ui.section("Notes", px, cy, pw);
         cy = ui.paragraph("Both layouts share one design system and one config file. "
