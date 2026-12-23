@@ -1482,6 +1482,15 @@ public final class Ui {
          return this.focused;
       }
 
+      private static String limitCodePoints(String value, int max) {
+         int count = value.codePointCount(0, value.length());
+         if (count <= max) {
+            return value;
+         }
+
+         return value.substring(0, value.offsetByCodePoints(0, max));
+      }
+
       @Override
       public boolean key(class_11908 var1) {
          if (!this.focused) {
@@ -1500,7 +1509,8 @@ public final class Ui {
             if (var1.comp_4795() != 259 && var1.comp_4795() != 261) {
                if (var1.comp_4795() == 86 && var2) {
                   String var6 = class_310.method_1551().field_1774.method_1460();
-                  this.set.accept(((this.all ? "" : var3) + (var6 == null ? "" : var6.trim())).replaceAll("[\\r\\n]", ""));
+                  String pasted = (this.all ? "" : var3) + (var6 == null ? "" : var6.trim()).replaceAll("[\\r\\n]", "");
+                  this.set.accept(limitCodePoints(pasted, 120));
                   this.all = false;
                   var4 = true;
                } else {
@@ -1520,7 +1530,8 @@ public final class Ui {
                   this.set.accept("");
                   var4 = true;
                } else if (!var3.isEmpty()) {
-                  this.set.accept(var3.substring(0, var3.length() - 1));
+                  int previousCodePoint = var3.offsetByCodePoints(var3.length(), -1);
+                  this.set.accept(var3.substring(0, previousCodePoint));
                   var4 = true;
                }
 
