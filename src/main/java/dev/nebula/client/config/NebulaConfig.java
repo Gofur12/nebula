@@ -56,6 +56,9 @@ public final class NebulaConfig {
     public int quality = 1;            // 0 low, 1 medium, 2 high (decorative effects)
     public boolean nebulaTitle = true;   // replace Minecraft's title screen
     public boolean menuSkin = true;      // Nebula background + buttons on Minecraft menus
+    public boolean inventorySkinEnabled = true;
+    /** 1 = Crystal Wave, 2 = Aurora Bar. */
+    public int inventorySkinStyle = 1;
     public boolean sound = true;
     public int soundVolume = 60;       // 0..100
     public int animSpeed = 100;        // 50..200 (%)
@@ -518,6 +521,7 @@ public final class NebulaConfig {
         customSkyTime = clamp(customSkyTime, 0, 24000);
         customSkyGradientStrength = clamp(customSkyGradientStrength, 0, 100);
         uiRoundness = clamp(uiRoundness, 0, 100);
+        inventorySkinStyle = clamp(inventorySkinStyle, 1, 2);
         blur = clamp(blur, 0, 100);
         transparency = clamp(transparency, 0, 100);
         glassStrength = clamp(glassStrength, 0, 100);
