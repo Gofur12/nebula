@@ -165,7 +165,7 @@ public final class InGameLandscapeLayout extends Layout {
             ui.icon(pages[i].icon, nx, ny, Math.max(4, Math.round(9 * scale)),
                     Draw.argb(0xFFFFFF, center ? 1f : 0.75f * fade));
             if (ad < 1.6f) {
-                ui.textCentered(pages[i].title, nx, ny + r + 6, Draw.argb(0xD8C8F5, center ? 0.95f : 0.45f * fade));
+                ui.textCentered(pages[i].title, nx, ny + r + 6, Draw.argb(Ui.LIGHT_MODE ? Ui.TEXT & 0xFFFFFF : 0xD8C8F5, center ? 0.95f : 0.45f * fade));
             }
         }
         ui.popClip();

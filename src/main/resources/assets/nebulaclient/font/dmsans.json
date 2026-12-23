@@ -2,9 +2,9 @@
   "providers": [
     {
       "type": "ttf",
-      "file": "nebulaclient:rajdhani.ttf",
+      "file": "nebulaclient:dmsans.ttf",
       "size": 10.0,
-      "oversample": 8.0,
+      "oversample": 4.0,
       "shift": [
         0.0,
         0.0

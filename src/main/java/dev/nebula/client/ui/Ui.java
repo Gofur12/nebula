@@ -589,10 +589,10 @@ public final class Ui {
                     Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.34f) * cfg.glow / 100f);
                 if (Draw.quality > 0) {
                     Draw.glassRound(g, x, y, w, h, r,
-                            Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv));
+                            Draw.lerp(accent(), light ? 0xFF000000 : 0xFFFFFFFF, light ? 0.04f + 0.08f * hv : 0.20f + 0.12f * hv));
                 } else {
                     Draw.roundGradient(g, x, y, w, h, r,
-                            glassTint(Draw.lerp(accent(), 0xFFFFFFFF, 0.20f + 0.12f * hv)),
+                            glassTint(Draw.lerp(accent(), light ? 0xFF000000 : 0xFFFFFFFF, light ? 0.04f + 0.08f * hv : 0.20f + 0.12f * hv)),
                             glassTint(Draw.lerp(0xFF000000 | theme.accent2(), 0xFF000000 | theme.accent(), 0.18f)));
                 }
                 Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, h / 2), Math.max(1, r - 1),
@@ -605,13 +605,14 @@ public final class Ui {
                 if (hv > 0.01f) Draw.round(g, x, y, w, h, r, glassTint(accentA(0.10f + 0.12f * hv)));
             }
         } else if (primary) {
-            Draw.roundGradient(g, x, y, w, h, r, Draw.lerp(accent(), 0xFFFFFFFF, 0.12f + 0.10f * hv), 0xFF000000 | theme.accent2());
+            Draw.roundGradient(g, x, y, w, h, r, Draw.lerp(accent(), light ? 0xFF000000 : 0xFFFFFFFF, 0.12f + 0.10f * hv),
+                    light ? accent() : 0xFF000000 | theme.accent2());
         } else {
             card(x, y, w, h, r, false);
         }
         String s = fit(label, w - 14);
         textCentered(s, x + w / 2, y + (h - th()) / 2,
-                primary && light ? 0xFF211B32 : primary ? 0xFFFFFFFF : TEXT);
+                primary ? 0xFFFFFFFF : TEXT);
         return hit;
     }
 

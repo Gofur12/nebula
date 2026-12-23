@@ -126,7 +126,7 @@ public final class NebulaTitleScreen extends Screen {
         ui.g.pose().pushMatrix();
         ui.g.pose().translate(310, 30);
         ui.g.pose().scale(0.68f, 0.68f);
-        ui.textCentered("NEBULA CLIENT", 0, 0, Draw.argb(ui.theme.accent2(), 0.82f));
+        ui.textCentered("NEBULA CLIENT", 0, 0, Ui.LIGHT_MODE ? ui.accent() : Draw.argb(ui.theme.accent2(), 0.82f));
         ui.g.pose().popMatrix();
         ui.g.pose().pushMatrix();
         ui.g.pose().translate(310, 44);
@@ -191,7 +191,7 @@ public final class NebulaTitleScreen extends Screen {
                         Draw.argb(0xFFFFFF, 0.10f + 0.12f * hv));
             }
             ui.text(menu[i], 500, y + 8, Ui.TEXT);
-            ui.text("›", 588, y + 6, Draw.argb(ui.theme.accent2(), 0.95f));
+            ui.text("›", 588, y + 6, Ui.LIGHT_MODE ? ui.accent() : Draw.argb(ui.theme.accent2(), 0.95f));
             if (ui.tap("right-menu:" + i, 493, y, 106, 24)) {
                 if (i <= 1) action(i + 3);
                 else if (i == 7) openLyricsHub(Minecraft.getInstance());

@@ -167,7 +167,7 @@ public final class SettingsPage {
             Draw.roundGradient(ui.g, x, cy, w, 40, ui.shapeRadius(10), 0xFF000000 | t.bgTop(), 0xFF000000 | t.bgBottom());
             Draw.roundGradient(ui.g, x + 8, cy + 11, 70, 18, ui.shapeRadius(9), 0xFF000000 | t.accent(), 0xFF000000 | t.accent2());
         }
-        ui.textCentered("Preview", x + 43, cy + 16, ThemeManager.LIGHT_ID.equals(ui.theme.id()) ? Ui.TEXT : 0xFFFFFFFF);
+        ui.textCentered("Preview", x + 43, cy + 16, 0xFFFFFFFF);
         ui.text("Live", x + w - 8 - ui.tw("Live"), cy + 16, Ui.DIM);
         Draw.outline(ui.g, x, cy, w, 40, ui.shapeRadius(10), Draw.argb(t.accent(), 0.6f));
         cy += 48;

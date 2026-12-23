@@ -36,7 +36,7 @@ public final class NebulaConfig {
     public int glow = 70;              // 0..100
 
     // ---- font ----
-    public String font = "roboto";
+    public String font = "dmsans";
     /** UI language is a client preference and is intentionally not copied from profiles. */
     public String language = "en_us";
 

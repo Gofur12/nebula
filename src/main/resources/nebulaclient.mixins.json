@@ -35,7 +35,8 @@
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
     "SkyRendererMixin",
-    "GlobalFontManagerMixin"
+    "GlobalFontManagerMixin",
+    "FontSmoothingMixin"
   ],
   "injectors": {
     "defaultRequire": 0

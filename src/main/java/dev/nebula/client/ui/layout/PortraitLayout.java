@@ -165,7 +165,7 @@ public final class PortraitLayout extends Layout {
             ui.icon(pages[i].icon, nx, ny, Math.max(4, Math.round(9 * scale)),
                     Draw.argb(0xFFFFFF, center ? 1f : 0.75f * fade));
             if (ad < 1.6f) {
-                ui.textCentered(pages[i].title, nx, ny + r + 6, Draw.argb(0xD8C8F5, center ? 0.95f : 0.45f * fade));
+                ui.textCentered(pages[i].title, nx, ny + r + 6, Draw.argb(Ui.LIGHT_MODE ? Ui.TEXT & 0xFFFFFF : 0xD8C8F5, center ? 0.95f : 0.45f * fade));
             }
         }
         ui.popClip();
@@ -193,7 +193,7 @@ public final class PortraitLayout extends Layout {
         ui.icon(Icons.KEY, kx + 11, 385, 4, Ui.DIM);
         ui.text(key, kx + 20, 381, Ui.TEXT);
 
-        ui.textCentered("Scroll or drag to turn  -  Enter to open", W / 2, H - 22, Draw.argb(0xA99BC7, 0.65f));
+        ui.textCentered("Scroll or drag to turn  -  Enter to open", W / 2, H - 22, Ui.dim(0.65f));
     }
 
     private String lastQuery = "";

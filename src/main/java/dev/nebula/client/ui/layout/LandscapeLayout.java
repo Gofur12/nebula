@@ -139,8 +139,8 @@ public final class LandscapeLayout extends Layout {
         // footer status
         Draw.roundGradient(ui.g, x + 4, y + h - 24, w - 8, 1, 1,
                 Draw.argb(0xFFFFFF, 0.20f), Draw.argb(ui.theme.accent2(), 0.06f));
-        ui.text("Nebula Client  •  Landscape", x + 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
-        ui.textRight("Esc / key to close", x + w - 8, y + h - 15, Draw.argb(0xA99BC7, 0.7f));
+        ui.text("Nebula Client  •  Landscape", x + 8, y + h - 15, Ui.dim(0.7f));
+        ui.textRight("Esc / key to close", x + w - 8, y + h - 15, Ui.dim(0.7f));
     }
 
     private void grid(Ui ui, UiState st, int x, int y, int w, int h) {
@@ -170,7 +170,7 @@ public final class LandscapeLayout extends Layout {
             ui.icon(p.icon, cx + tw / 2, cy + 18, 6, 0xFFFFFFFF);
             ui.textCentered(ui.fit(p.title, tw - 6), cx + tw / 2, cy + 35, Ui.TEXT);
             ui.textCentered(p.implemented ? "Ready" : "Coming", cx + tw / 2, cy + 47,
-                    p.implemented ? 0xFFC9B4F0 : Draw.argb(0xA99BC7, 0.7f));
+                    p.implemented ? 0xFFC9B4F0 : Ui.dim(0.7f));
             if (ui.tap("grid:" + p.name(), cx, cy, tw, th)) st.page = p == Page.MAIN_MENU ? Page.HOME : p;
             idx++;
         }
