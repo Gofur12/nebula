@@ -914,7 +914,7 @@ public final class ThemeRenderer {
 
       // Low-cost animated beacon on the plinth; frozen when UI animations are disabled.
       NebulaConfig cfg = ConfigManager.get();
-      boolean animate = cfg != null && cfg.animations;
+      boolean animate = true; // Diorama animation is always active; no user toggle.
       float speed = cfg == null ? 1.0F : Math.max(0.25F, cfg.animSpeed / 100.0F);
       float phase = animate ? (System.nanoTime() / 1_000_000_000.0F * speed) % 1.0F : 0.5F;
       float beaconX = x + 18.0F + Math.max(1.0F, w - 36.0F) * phase;
