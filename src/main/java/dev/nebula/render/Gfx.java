@@ -771,107 +771,41 @@ public final class Gfx {
    public static void roundOutlineSmooth(class_332 g, float x, float y, float w, float h, float radius, float thickness, int color) {
       if (Col.a(color) != 0 && w > 0.0F && h > 0.0F) { float r = Math.min(Math.max(radius, thickness * 3.0F), Math.min(w, h) / 2.0F); nine(g, RING, 136, 64, x, y, w, h, r, color, color); }
    }
+   private static void pixelBorderSpecular(class_332 g, float x, float y, float w, float h, float radius, float thickness, int topLeft, int topRight, int bottomLeft, int bottomRight) {
+      if (w <= 0.0F || h <= 0.0F || thickness <= 0.0F) return;
+      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
+      float t = Math.max(1.0F, thickness);
+      float edgeW = Math.max(0.0F, w - 2.0F * r);
+      float edgeH = Math.max(0.0F, h - 2.0F * r);
+      if (edgeW > 0.0F) {
+         gradientH(g, x + r, y, edgeW, t, topLeft, topRight);
+         gradientH(g, x + r, y + h - t, edgeW, t, bottomLeft, bottomRight);
+      }
+      if (edgeH > 0.0F) {
+         gradientV(g, x, y + r, t, edgeH, topLeft, bottomLeft);
+         gradientV(g, x + w - t, y + r, t, edgeH, topRight, bottomRight);
+      }
+      for (int row = 0; row < r; row += 2) {
+         int inset = pixelInset(row, r);
+         int step = Math.min(2, r - row);
+         float f = r == 0 ? 0.0F : (float) row / r;
+         int left = Col.lerp(topLeft, bottomLeft, f);
+         int right = Col.lerp(topRight, bottomRight, f);
+         rect(g, x + inset, y + row, Math.max(t, step), t, left);
+         rect(g, x + w - inset - Math.max(t, step), y + row, Math.max(t, step), t, right);
+         rect(g, x + inset, y + h - row - t, Math.max(t, step), t, Col.lerp(bottomLeft, topLeft, f));
+         rect(g, x + w - inset - Math.max(t, step), y + h - row - t, Math.max(t, step), t, Col.lerp(bottomRight, topRight, f));
+      }
+   }
+
    public static void roundOutlineSpecular(
-      class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, int var7, int var8, int var9, int var10
+      class_332 g, float x, float y, float w, float h, float radius, float thickness, int topLeft, int topRight, int bottomLeft, int bottomRight
    ) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F) && !inWorld()) {
-         if (isUltraPerf()) {
-            roundOutline(var0, var1, var2, var3, var4, var5, var6, var7);
-         } else {
-            float var16 = scale();
-            int var17 = Math.round(var1 * var16);
-            int var18 = Math.round(var2 * var16);
-            int var19 = Math.round((var1 + var3) * var16);
-            int var20 = Math.round((var2 + var4) * var16);
-            int var21 = var19 - var17;
-            int var22 = var20 - var18;
-            if (var21 > 0 && var22 > 0) {
-               float var23 = Math.max(var5, var6 * 11.0F);
-               int var24 = Math.max(1, Math.min(Math.round(var23 * var16), Math.min(var21, var22) / 2));
-               int var25 = var21 - 2 * var24;
-               int var26 = var22 - 2 * var24;
-               short var27 = 136;
-               byte var28 = 64;
-               int var29 = var27 - 2 * var28;
-               var0.method_51448().pushMatrix();
-               var0.method_51448().scale(1.0F / var16, 1.0F / var16);
-               if (Col.a(var7) > 1) {
-                  var0.method_25293(class_10799.field_56883, RING, var17, var18, 0.0F, 0.0F, var24, var24, var28, var28, var27, var27, var7);
-               }
-
-               if (Col.a(var8) > 1) {
-                  var0.method_25293(class_10799.field_56883, RING, var19 - var24, var18, var28 + var29, 0.0F, var24, var24, var28, var28, var27, var27, var8);
-               }
-
-               if (Col.a(var9) > 1) {
-                  var0.method_25293(class_10799.field_56883, RING, var17, var20 - var24, 0.0F, var28 + var29, var24, var24, var28, var28, var27, var27, var9);
-               }
-
-               if (Col.a(var10) > 1) {
-                  var0.method_25293(
-                     class_10799.field_56883, RING, var19 - var24, var20 - var24, var28 + var29, var28 + var29, var24, var24, var28, var28, var27, var27, var10
-                  );
-               }
-
-               if (var25 > 0 && (Col.a(var7) > 1 || Col.a(var8) > 1)) {
-                  int var15 = var7 != var8 && var25 >= 48 ? Math.max(2, Math.min(4, var25 / 72)) : 1;
-
-                  for (int var14 = 0; var14 < var15; var14++) {
-                     int var13 = var17 + var24 + var25 * var14 / var15;
-                     int var12 = var17 + var24 + var25 * (var14 + 1) / var15;
-                     int var11 = var15 == 1 ? Col.lerp(var7, var8, 0.5F) : Col.lerp(var7, var8, (var14 + 0.5F) / var15);
-                     if (var12 > var13 && Col.a(var11) > 1) {
-                        var0.method_25293(class_10799.field_56883, RING, var13, var18, var28, 0.0F, var12 - var13, var24, var29, var28, var27, var27, var11);
-                     }
-                  }
-               }
-
-               if (var25 > 0 && (Col.a(var9) > 1 || Col.a(var10) > 1)) {
-                  int var43 = var9 != var10 && var25 >= 48 ? Math.max(2, Math.min(4, var25 / 80)) : 1;
-
-                  for (int var40 = 0; var40 < var43; var40++) {
-                     int var37 = var17 + var24 + var25 * var40 / var43;
-                     int var34 = var17 + var24 + var25 * (var40 + 1) / var43;
-                     int var31 = var43 == 1 ? Col.lerp(var9, var10, 0.5F) : Col.lerp(var9, var10, (var40 + 0.5F) / var43);
-                     if (var34 > var37 && Col.a(var31) > 1) {
-                        var0.method_25293(
-                           class_10799.field_56883, RING, var37, var20 - var24, var28, var28 + var29, var34 - var37, var24, var29, var28, var27, var27, var31
-                        );
-                     }
-                  }
-               }
-
-               if (var26 > 0 && (Col.a(var7) > 1 || Col.a(var9) > 1)) {
-                  int var44 = var7 != var9 && var26 >= 48 ? Math.max(2, Math.min(4, var26 / 72)) : 1;
-
-                  for (int var41 = 0; var41 < var44; var41++) {
-                     int var38 = var18 + var24 + var26 * var41 / var44;
-                     int var35 = var18 + var24 + var26 * (var41 + 1) / var44;
-                     int var32 = var44 == 1 ? Col.lerp(var7, var9, 0.5F) : Col.lerp(var7, var9, (var41 + 0.5F) / var44);
-                     if (var35 > var38 && Col.a(var32) > 1) {
-                        var0.method_25293(class_10799.field_56883, RING, var17, var38, 0.0F, var28, var24, var35 - var38, var28, var29, var27, var27, var32);
-                     }
-                  }
-               }
-
-               if (var26 > 0 && (Col.a(var8) > 1 || Col.a(var10) > 1)) {
-                  int var45 = var8 != var10 && var26 >= 48 ? Math.max(2, Math.min(4, var26 / 80)) : 1;
-
-                  for (int var42 = 0; var42 < var45; var42++) {
-                     int var39 = var18 + var24 + var26 * var42 / var45;
-                     int var36 = var18 + var24 + var26 * (var42 + 1) / var45;
-                     int var33 = var45 == 1 ? Col.lerp(var8, var10, 0.5F) : Col.lerp(var8, var10, (var42 + 0.5F) / var45);
-                     if (var36 > var39 && Col.a(var33) > 1) {
-                        var0.method_25293(
-                           class_10799.field_56883, RING, var19 - var24, var39, var28 + var29, var28, var24, var36 - var39, var28, var29, var27, var27, var33
-                        );
-                     }
-                  }
-               }
-
-               var0.method_51448().popMatrix();
-            }
-         }
+      if (w <= 0.0F || h <= 0.0F || thickness <= 0.0F) return;
+      if (!inWorld()) {
+         pixelBorderSpecular(g, x, y, w, h, radius, thickness, topLeft, topRight, bottomLeft, bottomRight);
+      } else {
+         roundOutline(g, x, y, w, h, radius, thickness, Col.lerp(topLeft, bottomRight, 0.5F));
       }
    }
 
