@@ -208,6 +208,7 @@ public final class NebulaScreen extends Screen {
 
         ui.inputEnabled = Math.abs(open - 1f) < 0.04f && !closing;
         Draw.alpha = p;
+        DioramaEnvironment.render(g, width, height, nowMs, Draw.quality);
 
         g.pose().pushMatrix();
         try {

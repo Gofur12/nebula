@@ -207,6 +207,7 @@ public class NebulaHubScreen extends class_437 {
       } else {
          Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-1442379506, var2), Col.alpha(-670363881, var2));
       }
+      MusicDioramaEnvironment.render(var1, this.field_22789, this.field_22790, System.currentTimeMillis(), var2);
    }
 
    public void method_25394(class_332 var1, int var2, int var3, float var4) {
