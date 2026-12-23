@@ -1143,7 +1143,7 @@ public final class ThemeRenderer {
          if (!var6) {
             Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.75F, Col.alpha(var13, var8));
          }
-      } else if (var9 || var10 != UiTheme.RE_GLASS && var10 != UiTheme.FOX_GLASS) {
+      } else if (var10 != UiTheme.RE_GLASS && var10 != UiTheme.FOX_GLASS) {
          int var12 = var6 ? getAccent() : (var7 ? getCardBgHover() : getCardBg());
          Gfx.round(var0, var1, var2, var3, var4, var5, Col.alpha(var12, var8));
          Gfx.roundOutline(var0, var1, var2, var3, var4, var5, 0.55F, Col.alpha(var6 ? getAccent() : (var7 ? getBorderHover() : getBorder()), var8));
@@ -1447,7 +1447,7 @@ public final class ThemeRenderer {
       float var19 = var1 + (var3 - var17) / 2.0F;
       float var20 = var2 + (var4 - var18) / 2.0F;
       float var12 = var14 == UiTheme.TERMINAL ? 2.5F : (var14 == UiTheme.FROSTED_CYAN ? Math.min(6.0F, var18 / 2.0F) : (var14 == UiTheme.RE_GLASS || var14 == UiTheme.FOX_GLASS ? 3.0F : var18 / 2.0F));
-      if (var14 != UiTheme.FROSTED_CYAN && (var13 || var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS)) {
+      if (var14 != UiTheme.FROSTED_CYAN && var14 != UiTheme.RE_GLASS && var14 != UiTheme.FOX_GLASS) {
          int var26 = var7 ? getAccent() : (var14 == UiTheme.TERMINAL ? -435743987 : getCardBg());
          int var11 = var8 ? Col.brighten(var26, 0.12F) : var26;
          if (!var13 && var7 && (var8 || var14 == UiTheme.TERMINAL)) {
