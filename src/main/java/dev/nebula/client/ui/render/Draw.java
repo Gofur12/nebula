@@ -190,8 +190,6 @@ public final class Draw {
         rect(g, x + w - 4, y + h - 10, 1, 5, cyan);
     }
 
-    }
-
     /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
     public static void glassOutline(GuiGraphics g, int x, int y, int w, int h, int radius, int tint) {
         if (w <= 1 || h <= 1) return;
