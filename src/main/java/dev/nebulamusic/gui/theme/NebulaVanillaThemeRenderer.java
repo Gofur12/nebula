@@ -173,6 +173,11 @@ public final class NebulaVanillaThemeRenderer {
          if (var5 && var3 > 8) {
             var0.method_25294(var1 + 2, var2 + var4 - 2, var1 + var3 - 2, var2 + var4 - 1, ThemeRenderer.getAccent());
          }
+         if ((var7 == UiTheme.RE_GLASS || var7 == UiTheme.FOX_GLASS) && var3 >= 28 && var4 >= 16) {
+            int rail = ThemeRenderer.getAccentSecondary() & 0x55FFFFFF;
+            var0.method_25294(var1 + 3, var2 + 3, var1 + 7, var2 + 4, rail);
+            var0.method_25294(var1 + var3 - 7, var2 + 3, var1 + var3 - 3, var2 + 4, rail);
+         }
       }
    }
 
@@ -357,6 +362,18 @@ public final class NebulaVanillaThemeRenderer {
          var0.method_25294(var1 + 1, var2 + var4 - 1, var1 + var3 - 1, var2 + var4, var19);
          var0.method_25294(var1, var2 + 1, var1 + 1, var2 + var4 - 1, var19);
          var0.method_25294(var1 + var3 - 1, var2 + 1, var1 + var3, var2 + var4 - 1, var19);
+      }
+      if (var8 && !var16 && var3 >= 28 && var4 >= 18) {
+         int leftRail = scaleAlpha(ThemeRenderer.getAccent(), var7 * 0.38F);
+         int rightRail = scaleAlpha(ThemeRenderer.getAccentSecondary(), var7 * 0.38F);
+         int glint = scaleAlpha(-1, var7 * 0.20F);
+         // Diorama-style stepped corner rails; text and glyphs are rendered above this layer.
+         var0.method_25294(var1 + 3, var2 + 4, var1 + 8, var2 + 5, glint);
+         var0.method_25294(var1 + 3, var2 + 4, var1 + 4, var2 + 9, leftRail);
+         var0.method_25294(var1 + var3 - 8, var2 + 4, var1 + var3 - 3, var2 + 5, glint);
+         var0.method_25294(var1 + var3 - 4, var2 + 4, var1 + var3 - 3, var2 + 9, rightRail);
+         var0.method_25294(var1 + 3, var2 + var4 - 5, var1 + 8, var2 + var4 - 4, leftRail);
+         var0.method_25294(var1 + var3 - 8, var2 + var4 - 5, var1 + var3 - 3, var2 + var4 - 4, rightRail);
       }
    }
 
