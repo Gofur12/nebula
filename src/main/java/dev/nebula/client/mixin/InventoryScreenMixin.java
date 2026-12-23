@@ -89,19 +89,25 @@ public abstract class InventoryScreenMixin {
         // Main floating chassis replaces the complete rectangular vanilla texture.
         // Inventory skin is intentionally independent from the general menu skin toggle.
         skinPanel(graphics, leftPos, topPos, imageWidth, imageHeight, outerTop, outerBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
-                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
-
         // Separate portrait, crafting and storage surfaces make the new silhouette readable.
         skinPanel(graphics, leftPos + 7, topPos + 7, 72, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 8,
-                70, 89, config.inventorySkinStyle, 0.18f);
         skinPanel(graphics, leftPos + 84, topPos + 7, imageWidth - 91, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 85, topPos + 8,
-                imageWidth - 93, 89, config.inventorySkinStyle, 0.18f);
         skinPanel(graphics, leftPos + 7, topPos + 103, imageWidth - 14, 55, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 104,
-                imageWidth - 16, 53, config.inventorySkinStyle, 0.16f);
+
+        // Hand-drawn corner facets and edge rails replace tiled decorative overlays.
+        if (crystal) {
+            Draw.line(graphics, leftPos + 10, topPos + 22, leftPos + 28, topPos + 9, Draw.argb(0xFFFFFF, 0.34f));
+            Draw.line(graphics, leftPos + 28, topPos + 9, leftPos + 43, topPos + 9, Draw.argb(theme.accent2(), 0.48f));
+            Draw.line(graphics, leftPos + imageWidth - 10, topPos + 22, leftPos + imageWidth - 28, topPos + 9, Draw.argb(0xFFFFFF, 0.34f));
+            Draw.line(graphics, leftPos + imageWidth - 28, topPos + 9, leftPos + imageWidth - 43, topPos + 9, Draw.argb(theme.accent(), 0.48f));
+            Draw.line(graphics, leftPos + 12, topPos + 100, leftPos + imageWidth / 2 - 18, topPos + 100, Draw.argb(0xFFFFFF, 0.30f));
+            Draw.line(graphics, leftPos + imageWidth / 2 + 18, topPos + 100, leftPos + imageWidth - 12, topPos + 100, Draw.argb(theme.accent2(), 0.46f));
+        } else {
+            Draw.line(graphics, leftPos + 9, topPos + 18, leftPos + 9, topPos + 31, Draw.argb(theme.accent(), 0.92f));
+            Draw.line(graphics, leftPos + 9, topPos + 31, leftPos + 22, topPos + 31, Draw.argb(theme.accent(), 0.92f));
+            Draw.line(graphics, leftPos + imageWidth - 9, topPos + 18, leftPos + imageWidth - 9, topPos + 31, Draw.argb(theme.accent2(), 0.92f));
+            Draw.line(graphics, leftPos + imageWidth - 9, topPos + 31, leftPos + imageWidth - 22, topPos + 31, Draw.argb(theme.accent2(), 0.92f));
+        }
 
         if (crystal) {
             // Crystal Wave: layered flowing rails, offset highlights and separated glass tiles.
