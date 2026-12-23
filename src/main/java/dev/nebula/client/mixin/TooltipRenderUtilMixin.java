@@ -31,10 +31,12 @@ public abstract class TooltipRenderUtilMixin {
         Draw.alpha = 1.0f;
 
         int radius = crystal ? 7 : 4;
-        int top = Draw.argb(light ? 0xFFFFFF : theme.bgTop(), light ? 0.97f : 0.96f);
-        int bottom = Draw.argb(light ? 0xEAE5F7 : theme.bgBottom(), light ? 0.96f : 0.93f);
+        // Minecraft's native tooltip text uses bright semantic colours; keep a dark
+        // glass surface even in Light UI so item names and enchantment details stay legible.
+        int top = Draw.argb(light ? 0x302443 : theme.bgTop(), 0.97f);
+        int bottom = Draw.argb(light ? 0x171024 : theme.bgBottom(), 0.96f);
         int rim = Draw.argb(theme.accent(), light ? 0.92f : 0.86f);
-        int inner = Draw.argb(light ? 0xFFFFFF : 0xFFFFFF, light ? 0.78f : 0.22f);
+        int inner = Draw.argb(0xFFFFFF, light ? 0.34f : 0.22f);
 
         Draw.roundGradient(graphics, x - 2, y - 2, width + 4, height + 4,
                 radius + 2, top, bottom);
