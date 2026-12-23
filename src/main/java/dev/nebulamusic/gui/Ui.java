@@ -1389,6 +1389,7 @@ public final class Ui {
       private Runnable onChange;
       private boolean focused;
       private boolean all;
+      private int cursor;
 
       public TextField(String var1, String var2, String var3, Supplier<String> var4, Consumer<String> var5) {
          super(var1, var2);
@@ -1407,74 +1408,76 @@ public final class Ui {
          return 44.0F;
       }
 
+      private static String limitCodePoints(String value, int max) {
+         int count = value.codePointCount(0, value.length());
+         return count <= max ? value : value.substring(0, value.offsetByCodePoints(0, max));
+      }
+
+      private static int previousBoundary(String value, int at) {
+         return at <= 0 ? 0 : value.offsetByCodePoints(at, -1);
+      }
+
+      private static int nextBoundary(String value, int at) {
+         return at >= value.length() ? value.length() : value.offsetByCodePoints(at, 1);
+      }
+
+      private void changed(String value) {
+         value = limitCodePoints(value, 120);
+         this.set.accept(value);
+         this.cursor = Math.min(this.cursor, value.length());
+         this.all = false;
+         if (this.onChange != null) this.onChange.run();
+         Ui.save();
+      }
+
       @Override
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
          this.drawHover(var1, var2, var3, var4, var6, var8);
          Gfx.text(var1, Ui.tr(this.label), Ui.FB, var2 + this.x + 2.0F, var3 + this.y + 4.0F, 8.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          if (this.desc != null) {
-            Gfx.text(
-               var1,
-               Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w),
-               Ui.F,
-               var2 + this.x + 2.0F,
-               var3 + this.y + 14.5F,
-               6.8F,
-               Col.alpha(ThemeRenderer.getTextMuted(), var8)
-            );
+            Gfx.text(var1, Gfx.ellipsize(Ui.tr(this.desc), Ui.F, 6.8F, this.w), Ui.F, var2 + this.x + 2.0F, var3 + this.y + 14.5F, 6.8F, Col.alpha(ThemeRenderer.getTextMuted(), var8));
          }
 
-         float var9 = var2 + this.x + 2.0F;
-         float var10 = var3 + this.y + 25.0F;
-         float var11 = this.w - 4.0F;
-         float var12 = 15.0F;
-         float var13 = ThemeRenderer.radius(5.0F, 2.5F);
-         Gfx.round(var1, var9, var10, var11, var12, var13, Col.alpha(ThemeRenderer.getInputBg(), var8));
-         Gfx.roundOutline(
-            var1,
-            var9,
-            var10,
-            var11,
-            var12,
-            var13,
-            this.focused ? 1.0F : 0.55F,
-            Col.alpha(
-               this.focused
-                  ? ThemeRenderer.getAccent()
-                  : (!ThemeRenderer.isTerminal() && !ThemeRenderer.isGlassTheme() ? 822083583 : ThemeRenderer.getBorder()),
-               var8
-            )
-         );
-         String var14 = this.get.get();
-         boolean var15 = var14.isEmpty();
-         String var16 = var15 ? Ui.tr(this.placeholder) : var14;
-         float var17 = Gfx.textWidth(var16, Ui.F, 7.4F);
-         float var18 = Math.max(0.0F, var17 - (var11 - 12.0F));
-         var1.method_44379((int)var9 + 1, (int)var10, (int)(var9 + var11 - 1.0F), (int)(var10 + var12));
-         if (this.focused && this.all && !var15) {
-            Gfx.round(var1, var9 + 5.0F - var18, var10 + 2.5F, var17 + 2.0F, var12 - 5.0F, 2.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.55F));
+         float x = var2 + this.x + 2.0F;
+         float y = var3 + this.y + 25.0F;
+         float width = this.w - 4.0F;
+         float height = 15.0F;
+         float radius = ThemeRenderer.radius(5.0F, 2.5F);
+         Gfx.round(var1, x, y, width, height, radius, Col.alpha(ThemeRenderer.getInputBg(), var8));
+         Gfx.roundOutline(var1, x, y, width, height, radius, this.focused ? 1.0F : 0.55F,
+            Col.alpha(this.focused ? ThemeRenderer.getAccent() : (!ThemeRenderer.isTerminal() && !ThemeRenderer.isGlassTheme() ? 822083583 : ThemeRenderer.getBorder()), var8));
+
+         String value = this.get.get();
+         boolean empty = value.isEmpty();
+         String shown = empty ? Ui.tr(this.placeholder) : value;
+         this.cursor = Math.max(0, Math.min(this.cursor, value.length()));
+         float textWidth = Gfx.textWidth(shown, Ui.F, 7.4F);
+         float available = Math.max(1.0F, width - 12.0F);
+         float cursorWidth = empty ? 0.0F : Gfx.textWidth(value.substring(0, this.cursor), Ui.F, 7.4F);
+         float scroll = Math.max(0.0F, cursorWidth - available + 2.0F);
+         scroll = Math.min(scroll, Math.max(0.0F, textWidth - available));
+         var1.method_44379((int)x + 1, (int)y, (int)(x + width - 1.0F), (int)(y + height));
+         if (this.focused && this.all && !empty) {
+            Gfx.round(var1, x + 5.0F - scroll, y + 2.5F, textWidth + 2.0F, height - 5.0F, 2.0F, Col.alpha(ThemeRenderer.getAccent(), var8 * 0.55F));
          }
 
-         Gfx.text(
-            var1, var16, Ui.F, var9 + 6.0F - var18, var10 + 4.0F, 7.4F, Col.alpha(var15 ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8)
-         );
+         Gfx.text(var1, shown, Ui.F, x + 6.0F - scroll, y + 4.0F, 7.4F,
+            Col.alpha(empty ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var8));
          if (this.focused && !this.all && System.currentTimeMillis() / 500L % 2L == 0L) {
-            float var19 = var9 + 6.0F - var18 + (var15 ? 0.0F : var17) + 0.5F;
-            Gfx.rect(var1, var19, var10 + 3.5F, 0.8F, 8.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
+            float caretX = x + 6.0F - scroll + cursorWidth + 0.5F;
+            Gfx.rect(var1, caretX, y + 3.5F, 0.8F, 8.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
          }
-
          var1.method_44380();
       }
 
       @Override
-      public boolean click(double var1, double var3, float var5, float var6) {
-         boolean var7 = Ui.inside(var1, var3, var5 + this.x, var6 + this.y + 24.0F, this.w, 17.0F);
-         if (var7 && !this.focused) {
-            UiSounds.play(UiSounds.CLICK, 1.2F);
-         }
-
-         this.focused = var7;
+      public boolean click(double mouseX, double mouseY, float originX, float originY) {
+         boolean inside = Ui.inside(mouseX, mouseY, originX + this.x, originY + this.y + 24.0F, this.w, 17.0F);
+         if (inside && !this.focused) UiSounds.play(UiSounds.CLICK, 1.2F);
+         this.focused = inside;
          this.all = false;
-         return var7;
+         if (inside) this.cursor = this.get.get().length();
+         return inside;
       }
 
       @Override
@@ -1482,104 +1485,99 @@ public final class Ui {
          return this.focused;
       }
 
-      private static String limitCodePoints(String value, int max) {
-         int count = value.codePointCount(0, value.length());
-         if (count <= max) {
-            return value;
-         }
-
-         return value.substring(0, value.offsetByCodePoints(0, max));
-      }
-
       @Override
-      public boolean key(class_11908 var1) {
-         if (!this.focused) {
-            return false;
-         }
+      public boolean key(class_11908 key) {
+         if (!this.focused) return false;
+         String value = this.get.get();
+         int code = key.comp_4795();
+         boolean control = (key.comp_4797() & 10) != 0;
+         boolean changed = false;
 
-         String var3 = this.get.get();
-         boolean var4 = false;
-         boolean var2 = (var1.comp_4797() & 10) != 0;
-         if (var2 && var1.comp_4795() == 65) {
+         if (control && code == 65) {
             this.all = true;
+            this.cursor = value.length();
+            return true;
+         }
+         if (control && (code == 67 || code == 88)) {
+            class_310.method_1551().field_1774.method_1455(this.all ? value : value.substring(0, this.cursor));
+            if (code == 88) {
+               if (this.all) value = "";
+               else value = value.substring(0, this.cursor);
+               this.cursor = value.length();
+               this.changed(value);
+            }
+            return true;
+         }
+         if (control && code == 86) {
+            String clipboard = class_310.method_1551().field_1774.method_1460();
+            String insert = clipboard == null ? "" : clipboard.trim().replaceAll("[\\r\\n]", "");
+            String prefix = this.all ? "" : value.substring(0, this.cursor);
+            String suffix = this.all ? "" : value.substring(this.cursor);
+            String next = limitCodePoints(prefix + insert + suffix, 120);
+            this.cursor = Math.min(prefix.length() + insert.length(), next.length());
+            this.changed(next);
             return true;
          }
 
-         if (!var2 || var1.comp_4795() != 67 && var1.comp_4795() != 88) {
-            if (var1.comp_4795() != 259 && var1.comp_4795() != 261) {
-               if (var1.comp_4795() == 86 && var2) {
-                  String var6 = class_310.method_1551().field_1774.method_1460();
-                  String pasted = (this.all ? "" : var3) + (var6 == null ? "" : var6.trim()).replaceAll("[\\r\\n]", "");
-                  this.set.accept(limitCodePoints(pasted, 120));
-                  this.all = false;
-                  var4 = true;
-               } else {
-                  if (var1.comp_4795() == 263 || var1.comp_4795() == 262 || var1.comp_4795() == 269 || var1.comp_4795() == 268) {
-                     this.all = false;
-                     return true;
-                  }
-
-                  if (var1.comp_4795() != 257 && var1.comp_4795() != 256 && var1.comp_4795() != 258) {
-                     return var1.comp_4795() != 256;
-                  }
-
-                  this.focused = false;
-               }
-            } else {
-               if (this.all || var2) {
-                  this.set.accept("");
-                  var4 = true;
-               } else if (!var3.isEmpty()) {
-                  int previousCodePoint = var3.offsetByCodePoints(var3.length(), -1);
-                  this.set.accept(var3.substring(0, previousCodePoint));
-                  var4 = true;
-               }
-
-               this.all = false;
+         if (code == 263) {
+            this.cursor = previousBoundary(value, this.cursor);
+            this.all = false;
+            return true;
+         }
+         if (code == 262) {
+            this.cursor = nextBoundary(value, this.cursor);
+            this.all = false;
+            return true;
+         }
+         if (code == 268) {
+            this.cursor = 0;
+            this.all = false;
+            return true;
+         }
+         if (code == 269) {
+            this.cursor = value.length();
+            this.all = false;
+            return true;
+         }
+         if (code == 259 || code == 261) {
+            if (this.all) {
+               value = "";
+               this.cursor = 0;
+               changed = true;
+            } else if (code == 259 && this.cursor > 0) {
+               int previous = previousBoundary(value, this.cursor);
+               value = value.substring(0, previous) + value.substring(this.cursor);
+               this.cursor = previous;
+               changed = true;
+            } else if (code == 261 && this.cursor < value.length()) {
+               value = value.substring(0, this.cursor) + value.substring(nextBoundary(value, this.cursor));
+               changed = true;
             }
+            this.all = false;
+         } else if (code == 257 || code == 256 || code == 258) {
+            this.focused = false;
+            this.all = false;
+            return true;
          } else {
-            class_310.method_1551().field_1774.method_1455(var3);
-            if (var1.comp_4795() == 88) {
-               this.set.accept("");
-               this.all = false;
-               var4 = true;
-            }
+            return code != 256;
          }
 
-         if (var4 && this.onChange != null) {
-            this.onChange.run();
-         }
-
-         Ui.save();
+         if (changed) this.changed(value);
          return true;
       }
 
       @Override
-      public boolean chr(class_11905 var1) {
-         if (!this.focused) {
-            return false;
-         }
-
-         String var2 = var1.method_74226();
-         if (!var2.isEmpty() && !Character.isISOControl(var2.charAt(0))) {
-            if (this.all) {
-               this.set.accept("");
-               this.all = false;
-            }
-
-            String current = this.get.get();
-            if (current.codePointCount(0, current.length()) < 120) {
-               this.set.accept(limitCodePoints(current + var2, 120));
-               if (this.onChange != null) {
-                  this.onChange.run();
-               }
-            }
-
-            Ui.save();
-            return true;
-         } else {
-            return true;
-         }
+      public boolean chr(class_11905 character) {
+         if (!this.focused) return false;
+         String insert = character.method_74226();
+         if (insert.isEmpty() || Character.isISOControl(insert.codePointAt(0))) return true;
+         String value = this.get.get();
+         String prefix = this.all ? "" : value.substring(0, this.cursor);
+         String suffix = this.all ? "" : value.substring(this.cursor);
+         String next = limitCodePoints(prefix + insert + suffix, 120);
+         this.cursor = Math.min(prefix.length() + insert.length(), next.length());
+         this.changed(next);
+         return true;
       }
    }
 
