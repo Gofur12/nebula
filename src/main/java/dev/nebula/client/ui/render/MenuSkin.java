@@ -44,10 +44,22 @@ public final class MenuSkin {
     /** Plain text buttons and cycle controls use the Nebula glass treatment. */
     public static boolean skinButton(AbstractWidget w) {
         if (!NebulaConfig.get().menuSkin) return false;
-        if (!(w instanceof Button) && !(w instanceof CycleButton)) return false;
+        // These controls have dedicated renderers/mixins; intercepting them here
+        // would suppress their native text, caret, slider interaction visuals or tick.
+        if (w instanceof net.minecraft.client.gui.components.Checkbox
+                || w instanceof net.minecraft.client.gui.components.AbstractSliderButton
+                || w instanceof net.minecraft.client.gui.components.EditBox
+                || w instanceof net.minecraft.client.gui.components.StringWidget) return false;
+
+        // Vanilla buttons plus button-like custom widgets (notably screen tabs)
+        // share the same Nebula surface while retaining their native callbacks.
+        String type = w.getClass().getSimpleName();
+        boolean buttonLike = w instanceof Button || w instanceof CycleButton
+                || type.contains("Button") || type.contains("Tab");
+        if (!buttonLike) return false;
         Screen s = Minecraft.getInstance().screen;
         if (s == null || !active(s)) return false;
-        return !w.getMessage().getString().isEmpty();
+        return !w.getMessage().getString().isEmpty() || type.contains("Tab");
     }
 
     /** Fit labels by Unicode code point and keep the ellipsis inside the available width. */
