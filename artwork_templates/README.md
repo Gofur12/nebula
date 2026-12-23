@@ -1,37 +1,29 @@
-# Nebula GUI Artwork Templates — Vanilla Layout Edition
+# Nebula GUI Artwork Templates — ORIGINAL VANILLA REFERENCES
 
-These are **vanilla-layout templates, not blank white canvases**. Each SVG shows a Minecraft-style GUI panel, title/labels, slot wells, input/output positions and player inventory where applicable.
+The guide layers in these SVGs use **original Minecraft Java Edition 1.21.11 GUI texture PNGs**, not hand-drawn approximations. The reference images are stored in `vanilla_reference/` and linked relatively, so keep the folder beside `svg/` when opening templates.
 
 ## Workflow
-1. Open the SVG in Illustrator, Inkscape or Affinity Designer.
-2. Keep **VANILLA LAYOUT - reference, hide before export** visible while illustrating.
-3. Draw the custom Crystal Wave or Aurora Bar skin on **ARTWORK - draw theme here**.
-4. Hide the vanilla guide layer before export.
-5. Export transparent PNG at the SVG's native pixel dimensions (2× logical): 176×166 becomes 352×332 px; Creative is 390×272 px; double chest is 352×444 px.
-6. Do not crop, resize or add padding. Leave native item icons, slot contents, text, buttons and hit areas unobstructed.
-7. Export one PNG per theme, e.g. `chest-single_crystal-wave.png` and `chest-single_aurora-bar.png`.
+1. Download the repository folder (or clone the branch) so both `svg/` and `vanilla_reference/` remain together.
+2. Open a template SVG in Illustrator, Inkscape or Affinity Designer.
+3. Keep **VANILLA ORIGINAL - hide before export** visible as the exact Minecraft texture reference.
+4. Draw your theme in **ARTWORK - draw here**.
+5. Hide the vanilla layer before exporting the finished transparent PNG.
+6. Preserve the native GUI proportions and do not cover the actual slot/item/text/hit regions.
+7. Export separate art for Crystal Wave and Aurora Bar.
 
-## Included
-- `survival-inventory.svg` — Survival Inventory (176×166 logical px).
-- `creative-inventory.svg` — Creative Inventory (195×136 logical px).
-- `crafting-table.svg` — Crafting Table (176×166 logical px).
-- `chest-single.svg` — Chest Single (176×166 logical px).
-- `chest-double.svg` — Chest Double (176×222 logical px).
-- `ender-chest.svg` — Ender Chest (176×166 logical px).
-- `shulker-box.svg` — Shulker Box (176×166 logical px).
-- `furnace.svg` — Furnace (176×166 logical px).
-- `blast-furnace.svg` — Blast Furnace (176×166 logical px).
-- `smoker.svg` — Smoker (176×166 logical px).
-- `anvil.svg` — Anvil (176×166 logical px).
-- `grindstone.svg` — Grindstone (176×166 logical px).
-- `smithing-table.svg` — Smithing Table (176×166 logical px).
-- `enchanting-table.svg` — Enchanting Table (176×166 logical px).
-- `brewing-stand.svg` — Brewing Stand (176×166 logical px).
-- `hopper.svg` — Hopper (176×166 logical px).
-- `dispenser.svg` — Dispenser (176×166 logical px).
-- `dropper.svg` — Dropper (176×166 logical px).
-- `stonecutter.svg` — Stonecutter (176×166 logical px).
-- `loom.svg` — Loom (176×166 logical px).
-- `cartography-table.svg` — Cartography Table (176×166 logical px).
+## Source
+Vanilla reference assets are from the Minecraft Java Edition **1.21.11** asset tree, mirrored at:
+https://github.com/InventivetalentDev/minecraft-assets/tree/1.21.11/assets/minecraft/textures/gui/container
 
-The guides are positional references, not runtime textures. Verify dynamic states and modded screens in Minecraft 1.21.11 before final export. Hotbar is excluded and must remain unchanged.
+Original texture files are kept in `vanilla_reference/`. The SVG guide shows the relevant original texture cropped to the actual logical screen area; the artwork layer is intentionally empty for your illustration.
+
+## Templates
+- Survival inventory — `inventory.png`
+- Creative inventory — original creative inventory tab sprites
+- Crafting table — `crafting_table.png`
+- Single/double chest, Ender Chest and Shulker Box — `generic_54.png` with the correct screen canvas size
+- Furnace, Blast Furnace, Smoker
+- Anvil, Grindstone, Smithing Table, Enchanting Table
+- Brewing Stand, Hopper, Dispenser, Dropper, Stonecutter, Loom, Cartography Table
+
+These are reference templates, not runtime resource-pack files. Verify dynamic elements against the live 1.21.11 screen. Hotbar is excluded and must remain unchanged.
