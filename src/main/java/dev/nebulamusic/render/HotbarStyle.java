@@ -50,12 +50,13 @@ public final class HotbarStyle {
          for (int i = 0; i < CURVE_POINTS; i++) {
             float t = i / (float)(CURVE_POINTS - 1);
             float envelope = (float)Math.sin(Math.PI * t);
-            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 1.65F * envelope
-               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.48F * envelope;
+            float wave = (float)Math.sin(t * Math.PI * 3.0F + phase) * 3.4F * envelope
+               + (float)Math.sin(t * Math.PI * 6.0F - phase * 0.72F) * 0.95F * envelope;
+            float cap = Math.min(h * 0.42F, Math.min(t, 1.0F - t) * w * 0.75F);
             WAVE_X[i] = x + w * t;
-            WAVE_Y[i] = y + 1.0F + wave;
+            WAVE_Y[i] = y + 1.0F + cap * 0.12F + wave;
             WAVE_X2[i] = WAVE_X[i];
-            WAVE_Y2[i] = y + h - 1.0F - wave * 0.72F;
+            WAVE_Y2[i] = y + h - 1.0F - cap * 0.12F - wave * 0.72F;
          }
 
          int waveTint = style == 1 ? Col.alpha(accent2, 0.84F) : Col.alpha(0xFF8BEAFF, 0.78F);
