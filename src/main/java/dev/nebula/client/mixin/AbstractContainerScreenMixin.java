@@ -119,6 +119,26 @@ public abstract class AbstractContainerScreenMixin {
             Draw.line(g, cx - 11, y + 3, cx, y + 14, Draw.argb(accent, 0.95f));
             Draw.line(g, cx + 11, y + 3, cx, y + 14, Draw.argb(accent2, 0.95f));
             Draw.line(g, cx - 4, y + 14, cx + 4, y + 14, Draw.argb(rail, 0.9f));
+        } else if (kind.contains("Stonecutter")) {
+            int cx = x + w / 2;
+            Draw.line(g, cx - 13, y + 16, cx + 13, y + 16, Draw.argb(rail, 0.96f));
+            Draw.line(g, cx - 9, y + 15, cx, y + 2, Draw.argb(accent, 0.98f));
+            Draw.line(g, cx, y + 2, cx + 9, y + 15, Draw.argb(accent2, 0.98f));
+            Draw.line(g, cx, y + 2, cx, y + 16, Draw.argb(rail, 0.84f));
+        } else if (kind.contains("Loom")) {
+            int cx = x + w / 2;
+            Draw.round(g, cx - 14, y + 2, 28, 15, crystal ? 4 : 1, Draw.argb(dark, 0.90f));
+            for (int i = -2; i <= 2; i++) {
+                Draw.line(g, cx + i * 5, y + 4, cx + i * 5, y + 15, Draw.argb(i % 2 == 0 ? accent : accent2, 0.88f));
+            }
+            Draw.line(g, cx - 14, y + 8, cx + 14, y + 8, Draw.argb(rail, 0.92f));
+        } else if (kind.contains("Cartography")) {
+            int cx = x + w / 2;
+            Draw.round(g, cx - 13, y + 2, 26, 15, crystal ? 4 : 1, Draw.argb(dark, 0.90f));
+            Draw.line(g, cx - 9, y + 5, cx - 2, y + 8, Draw.argb(accent, 0.96f));
+            Draw.line(g, cx - 2, y + 8, cx + 4, y + 4, Draw.argb(accent2, 0.96f));
+            Draw.line(g, cx + 4, y + 4, cx + 10, y + 10, Draw.argb(rail, 0.96f));
+            Draw.line(g, cx - 8, y + 13, cx + 8, y + 13, Draw.argb(accent, 0.68f));
         } else {
             Draw.line(g, x + 7, y + 4, x + w - 7, y + 4, Draw.argb(rail, crystal ? 0.66f : 0.42f));
             Draw.rect(g, x + 5, y + 7, 2, 5, Draw.argb(accent, 0.86f));
