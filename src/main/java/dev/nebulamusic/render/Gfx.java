@@ -701,35 +701,72 @@ public final class Gfx {
       }
    }
 
-   public static void round(class_332 var0, float var1, float var2, float var3, float var4, float var5, int var6) {
-      if (Col.a(var6) != 0 && !(var3 <= 0.0F) && !(var4 <= 0.0F)) {
-         if (var5 < 0.4F) {
-            rect(var0, var1, var2, var3, var4, var6);
-         } else {
-            nine(var0, ROUND, 136, 64, var1, var2, var3, var4, var5, var6, var6);
-         }
+   // Pixel-stepped UI surfaces. The palette and alpha are still supplied by ThemeRenderer.
+   private static int pixelInset(int row, int radius) {
+      float dy = radius - row - 0.5F;
+      int raw = radius - Math.round((float)Math.sqrt(Math.max(0.0F, radius * radius - dy * dy)));
+      return Math.min(radius, Math.round(raw / 2.0F) * 2);
+   }
+
+   private static void pixelSurface(class_332 g, float x, float y, float w, float h, float radius, int top, int bottom, boolean gradient) {
+      if (w <= 0.0F || h <= 0.0F) return;
+      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
+      if (r == 0) {
+         if (gradient) gradientV(g, x, y, w, h, top, bottom);
+         else rect(g, x, y, w, h, top);
+         return;
+      }
+      for (int row = 0; row < r; row += 2) {
+         int rows = Math.min(2, r - row), inset = pixelInset(row, r);
+         float yy = y + row, hh = rows;
+         if (gradient) gradientV(g, x + inset, yy, Math.max(0.0F, w - inset * 2), hh,
+               Col.lerp(top, bottom, yy / Math.max(1.0F, h)),
+               Col.lerp(top, bottom, (yy + hh) / Math.max(1.0F, h)));
+         else rect(g, x + inset, yy, Math.max(0.0F, w - inset * 2), hh, top);
+         float by = y + h - row - rows;
+         if (gradient) gradientV(g, x + inset, by, Math.max(0.0F, w - inset * 2), hh,
+               Col.lerp(top, bottom, by / Math.max(1.0F, h)),
+               Col.lerp(top, bottom, (by + hh) / Math.max(1.0F, h)));
+         else rect(g, x + inset, by, Math.max(0.0F, w - inset * 2), hh, top);
+      }
+      float my = y + r, mh = Math.max(0.0F, h - 2.0F * r);
+      if (gradient) gradientV(g, x, my, w, mh,
+            Col.lerp(top, bottom, my / Math.max(1.0F, h)),
+            Col.lerp(top, bottom, (my + mh) / Math.max(1.0F, h)));
+      else rect(g, x, my, w, mh, top);
+   }
+
+   private static void pixelBorder(class_332 g, float x, float y, float w, float h, float radius, float thickness, int color) {
+      if (w <= 0.0F || h <= 0.0F || thickness <= 0.0F || Col.a(color) == 0) return;
+      int r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2.0F)));
+      float t = Math.max(1.0F, thickness);
+      rect(g, x + r, y, Math.max(0.0F, w - 2.0F * r), t, color);
+      rect(g, x + r, y + h - t, Math.max(0.0F, w - 2.0F * r), t, color);
+      rect(g, x, y + r, t, Math.max(0.0F, h - 2.0F * r), color);
+      rect(g, x + w - t, y + r, t, Math.max(0.0F, h - 2.0F * r), color);
+      for (int row = 0; row < r; row += 2) {
+         int inset = pixelInset(row, r), hh = Math.min(2, r - row);
+         rect(g, x + inset, y + row, Math.max(t, w - inset * 2), t, color);
+         rect(g, x + inset, y + h - row - hh, Math.max(t, w - inset * 2), t, color);
+         rect(g, x + inset, y + row, t, hh, color);
+         rect(g, x + w - inset - t, y + row, t, hh, color);
+         rect(g, x + inset, y + h - row - hh, t, hh, color);
+         rect(g, x + w - inset - t, y + h - row - hh, t, hh, color);
       }
    }
 
-   public static void roundGradient(class_332 var0, float var1, float var2, float var3, float var4, float var5, int var6, int var7) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F)) {
-         if (isUltraPerf()) {
-            round(var0, var1, var2, var3, var4, var5, var6);
-         } else if (var5 < 0.4F) {
-            gradientV(var0, var1, var2, var3, var4, var6, var7);
-         } else {
-            nine(var0, ROUND, 136, 64, var1, var2, var3, var4, var5, var6, var7);
-         }
-      }
+   public static void round(class_332 g, float x, float y, float w, float h, float radius, int color) {
+      if (Col.a(color) != 0) pixelSurface(g, x, y, w, h, radius, color, color, false);
+   }
+
+   public static void roundGradient(class_332 g, float x, float y, float w, float h, float radius, int top, int bottom) {
+      if (w > 0.0F && h > 0.0F) pixelSurface(g, x, y, w, h, radius, top, bottom, true);
    }
 
    public static void roundOutline(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6, int var7) {
       if (Col.a(var7) != 0 && !(var3 <= 0.0F) && !(var4 <= 0.0F)) {
          if (!inWorld()) {
-            float var23 = Math.max(var5, var6 * 3.0F);
-            float var24 = Math.max(var23, var6 * 16.0F);
-            var24 = Math.min(var24, Math.min(var3, var4) / 2.0F);
-            nine(var0, RING, 136, 64, var1, var2, var3, var4, var24, var7, var7);
+            pixelBorder(var0, var1, var2, var3, var4, var5, var6, var7);
          } else {
             float var8 = var1 + var3 / 2.0F;
             float var9 = var2 + var4 / 2.0F;
