@@ -189,7 +189,8 @@ public final class MenuSkin {
         boolean act = w.isActive();
         boolean hov = act && (w.isFocused() || (mouseX >= x && mouseX < x + bw && mouseY >= y && mouseY < y + bh));
         boolean crystal = c.inventorySkinStyle == 1;
-        int r = Math.min(crystal ? 6 : 2, bh / 2);
+        // Both menu skins use the same sharp Pixel Modern silhouette; glass remains layered beneath.
+        int r = Math.min(2, bh / 2);
         if (c.liquidGlass) {
             Draw.glassRound(g, x, y, bw, bh, r,
                     Draw.argb(panelTop(t, light, act), light ? 0xA8 / 255f : act ? 0.62f : 0.44f));
