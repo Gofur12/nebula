@@ -7,6 +7,7 @@
     "MinecraftMixin",
     "ScreenMixin",
     "AbstractScrollAreaMixin",
+    "AbstractSelectionListMixin",
     "InventoryScreenMixin",
     "AbstractContainerScreenMixin",
     "CreativeModeInventoryScreenMixin",
