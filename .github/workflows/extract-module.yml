@@ -1,17 +1,12 @@
-name: Extract ZIP
+name: Extract ZIP ke repo
 
 on:
   push:
-    paths:
-      - media.zip
-      - .github/workflows/extract-zip.yml
+    paths: ['*.zip']
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: extract-zip-${{ github.ref }}
 
 jobs:
   extract:
@@ -19,18 +14,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Extract media.zip
-        run: unzip -o media.zip
-
-      - name: Commit and push
+      - name: Ekstrak, commit, push
+        shell: bash
         run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "Tidak ada file zip di root repo"
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            echo "Ekstrak: $z"
+            # .github dilewati karena token bawaan tidak boleh push file workflow
+            unzip -o "$z" -x '.github/*' '*.args'
+            rm -- "$z"
+          done
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # -f: tetap ditambahkan walau *.class ada di .gitignore
-          unzip -Z1 media.zip | grep -v '/$' | git add -f --pathspec-from-file=-
-          if git diff --cached --quiet; then
-            echo "Tidak ada perubahan."
-          else
-            git commit -m "chore: extract media.zip"
-            git push
-          fi
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -m "Ekstrak ZIP: ${zips[*]}"
+          git push
