@@ -1,5 +1,6 @@
 package dev.nebula.client.mixin;
 
+import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.theme.Theme;
 import dev.nebula.client.theme.ThemeManager;
@@ -22,6 +23,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(InventoryScreen.class)
 public abstract class InventoryScreenMixin {
+    private static boolean nebula$inventoryHookReported = false;
 
     private static void skinPanel(GuiGraphics g, int x, int y, int w, int h,
                                   int top, int bottom, int accentA, int accentB, boolean crystal) {
@@ -60,10 +62,15 @@ public abstract class InventoryScreenMixin {
     @Shadow protected int imageHeight;
     @Shadow @Final protected AbstractContainerMenu menu;
 
-    @Inject(method = "renderBg", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderBg", at = @At("HEAD"), cancellable = true, require = 1)
     private void nebula$inventoryGlass(GuiGraphics graphics, float partialTick,
                                        int mouseX, int mouseY, CallbackInfo ci) {
         NebulaConfig config = NebulaConfig.get();
+        if (!nebula$inventoryHookReported) {
+            nebula$inventoryHookReported = true;
+            NebulaClient.LOGGER.info("[Nebula] InventoryScreenMixin renderBg hook active; inventorySkinEnabled={}, style={}",
+                    config != null && config.inventorySkinEnabled, config == null ? -1 : config.inventorySkinStyle);
+        }
         if (config == null || !config.inventorySkinEnabled) return;
 
         ci.cancel(); // Do not draw the vanilla inventory texture.
