@@ -498,7 +498,7 @@ public final class SpotifyUi {
       int var10 = Themes.accent();
       String var11 = SpotifyWeb.activeView();
       if (SpotifyWeb.busy()) {
-         Gfx.textCentered(var0, "Memuat dari Spotify...", Ui.FB, var1 + var3 / 2.0F, var2 + var4 / 2.0F - 4.0F, 8.2F, Col.alpha(-6515020, var9));
+         Gfx.textCentered(var0, "Memuat dari Spotify...", Ui.FB, var1 + var3 / 2.0F, var2 + var4 / 2.0F - 4.0F, 8.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9));
       } else if ("devices".equals(var11)) {
          List var33 = SpotifyWeb.devices();
          if (var33.isEmpty()) {
@@ -570,9 +570,9 @@ public final class SpotifyUi {
                   );
                }
 
-               Icons.draw(var0, var18.isContext() ? "lyrics" : "play", var1 + 11.0F, var20 + var16 / 2.0F, 8.0F, Col.alpha(var24 ? var10 : -6515020, var9));
+               Icons.draw(var0, var18.isContext() ? "lyrics" : "play", var1 + 11.0F, var20 + var16 / 2.0F, 8.0F, Col.alpha(var24 ? var10 : ThemeRenderer.getTextMuted(), var9));
                float var28 = var23 - var22 - 30.0F;
-               Gfx.text(var0, Gfx.ellipsize(var18.title, Ui.FB, 7.6F, var28), Ui.FB, var1 + 21.0F, var20 + 4.0F, 7.6F, Col.alpha(-856070, var9));
+               Gfx.text(var0, Gfx.ellipsize(var18.title, Ui.FB, 7.6F, var28), Ui.FB, var1 + 21.0F, var20 + 4.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var9));
                Gfx.text(var0, Gfx.ellipsize(var18.subtitle, Ui.F, 6.0F, var28), Ui.F, var1 + 21.0F, var20 + 13.8F, 6.0F, Col.alpha(-6515020, var9));
                String var29 = TitleCleaner.shortGenreLabel(var18.genre);
                int var30 = TitleCleaner.genreAccentColor(var18.genre);
