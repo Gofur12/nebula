@@ -107,6 +107,77 @@ public abstract class AbstractContainerScreenMixin {
         }
     }
 
+
+    /** Adds separate physical work/storage bays around each screen's native slot groups. */
+    private void nebula$drawSlotCluster(GuiGraphics g, int axisCut, boolean vertical,
+                                        boolean first, int accent, int accent2,
+                                        int panelTop, int panelBottom, boolean crystal) {
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        for (Slot slot : menu.slots) {
+            int coordinate = vertical ? slot.y : slot.x;
+            boolean selected = first ? coordinate < axisCut : coordinate >= axisCut;
+            if (!selected) continue;
+            minX = Math.min(minX, slot.x);
+            minY = Math.min(minY, slot.y);
+            maxX = Math.max(maxX, slot.x + 16);
+            maxY = Math.max(maxY, slot.y + 16);
+        }
+        if (minX == Integer.MAX_VALUE) return;
+        int x = leftPos + minX - 5, y = topPos + minY - 5;
+        int w = maxX - minX + 10, h = maxY - minY + 10;
+        nebula$panel(g, x, y, w, h, panelTop, panelBottom, accent, accent2, crystal);
+        Draw.line(g, x + 7, y + 2, x + Math.max(7, w - 7), y + 2,
+                Draw.argb(0xFFFFFF, crystal ? 0.60f : 0.38f));
+        Draw.line(g, x + 3, y + h / 2, x + 3, y + h / 2 + 5,
+                Draw.argb(accent, 0.84f));
+    }
+
+    private void nebula$drawFamilySlotBays(GuiGraphics g, String kind, int accent,
+                                            int accent2, int panelTop, int panelBottom,
+                                            boolean crystal) {
+        int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE;
+        int minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
+        java.util.TreeSet<Integer> rows = new java.util.TreeSet<>();
+        java.util.TreeSet<Integer> columns = new java.util.TreeSet<>();
+        for (Slot slot : menu.slots) {
+            minX = Math.min(minX, slot.x);
+            maxX = Math.max(maxX, slot.x);
+            minY = Math.min(minY, slot.y);
+            maxY = Math.max(maxY, slot.y);
+            rows.add(slot.y);
+            columns.add(slot.x);
+        }
+        if (rows.size() < 2 || columns.size() < 2) return;
+
+        if (kind.contains("Chest") || kind.contains("Shulker")) {
+            int split = minY, largestGap = -1;
+            Integer previous = null;
+            for (int row : rows) {
+                if (previous != null && row - previous > largestGap) {
+                    largestGap = row - previous;
+                    split = row;
+                }
+                previous = row;
+            }
+            nebula$drawSlotCluster(g, split, true, true, accent, accent2,
+                    panelTop, panelBottom, crystal);
+            nebula$drawSlotCluster(g, split, true, false, accent, accent2,
+                    panelTop, panelBottom, crystal);
+        } else if (kind.contains("Furnace") || kind.contains("Smoker")
+                || kind.contains("Blast") || kind.contains("Anvil")
+                || kind.contains("Grindstone") || kind.contains("Smithing")
+                || kind.contains("Enchant") || kind.contains("Brewing")
+                || kind.contains("Stonecutter") || kind.contains("Cartography")
+                || kind.contains("Loom")) {
+            int split = (minX + maxX) / 2;
+            nebula$drawSlotCluster(g, split, false, true, accent, accent2,
+                    panelTop, panelBottom, crystal);
+            nebula$drawSlotCluster(g, split, false, false, accent, accent2,
+                    panelTop, panelBottom, crystal);
+        }
+    }
+
     @Inject(method = "render", at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderBg(Lnet/minecraft/client/gui/GuiGraphics;FII)V",
@@ -160,6 +231,9 @@ public abstract class AbstractContainerScreenMixin {
                     topPos + minY - pad + 1, maxX - minX + pad * 2 - 2,
                     maxY - minY + pad * 2 - 2, config.inventorySkinStyle, 0.20f);
         }
+
+        nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),
+                panelTop, panelBottom, crystal);
 
         // Draw angular glass slot wells underneath the vanilla item stacks.
         for (Slot slot : menu.slots) {
