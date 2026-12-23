@@ -32,16 +32,25 @@ public abstract class AbstractSliderButtonMixin {
         boolean light = ThemeManager.LIGHT_ID.equals(t.id());
         boolean hovered = self.isActive() && (self.isFocused()
                 || mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h);
+        boolean crystal = c.inventorySkinStyle == 1;
         int trackY = y + h - 4;
-        Draw.glassRound(g, x + 1, trackY - 2, Math.max(1, w - 2), 4, 2, Draw.argb(t.bgBottom(), 0.88f));
+        int trackHeight = crystal ? 4 : 3;
+        int trackRadius = crystal ? 2 : 0;
+        Draw.glassRound(g, x + 1, trackY - trackHeight / 2, Math.max(1, w - 2), trackHeight, trackRadius, Draw.argb(t.bgBottom(), 0.88f));
         int fillW = Math.max(0, Math.min(w - 2, (int) Math.round((w - 2) * value)));
-        if (fillW > 0) Draw.roundGradient(g, x + 1, trackY - 2, fillW, 4, 2,
+        if (fillW > 0) Draw.roundGradient(g, x + 1, trackY - trackHeight / 2, fillW, trackHeight, trackRadius,
                 Draw.argb(t.accent(), 0.98f), Draw.argb(t.accent2(), 0.92f));
         int knobX = x + 1 + fillW;
         if (hovered && c.glowEnabled && c.glow > 0)
             Draw.glow(g, knobX - 5, trackY - 5, 10, 10, 5, t.accent(), (light ? 0.10f : 0.22f) * c.glow / 100f);
-        Draw.circle(g, knobX, trackY, 4, Draw.argb(0xFFFFFF, 0.96f));
-        Draw.ring(g, knobX, trackY, 4, Draw.argb(t.accent(), 0.92f));
+        if (crystal) {
+            Draw.circle(g, knobX, trackY, 4, Draw.argb(0xFFFFFF, 0.96f));
+            Draw.ring(g, knobX, trackY, 4, Draw.argb(t.accent(), 0.92f));
+        } else {
+            Draw.roundGradient(g, knobX - 4, trackY - 4, 8, 8, 1,
+                    Draw.argb(0xFFFFFF, 0.98f), Draw.argb(t.accent2(), 0.96f));
+            Draw.outline(g, knobX - 4, trackY - 4, 8, 8, 1, Draw.argb(t.accent(), 0.98f));
+        }
         Component label = self.getMessage();
         var font = Minecraft.getInstance().font;
         String raw = label.getString();
