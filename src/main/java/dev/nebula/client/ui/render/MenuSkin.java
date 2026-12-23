@@ -122,6 +122,8 @@ public final class MenuSkin {
                                     int mouseX, int mouseY) {
         NebulaConfig c = NebulaConfig.get();
         Theme t = ThemeManager.current();
+        int previousDrawQuality = Draw.quality;
+        float previousDrawAlpha = Draw.alpha;
         Draw.quality = c.quality;
         Draw.alpha = 1f;
         boolean light = light(t);
@@ -177,6 +179,8 @@ public final class MenuSkin {
         } finally {
             g.disableScissor();
         }
+        Draw.quality = previousDrawQuality;
+        Draw.alpha = previousDrawAlpha;
     }
 
     public static void drawButton(GuiGraphics g, AbstractWidget w, int mouseX, int mouseY) {
@@ -270,5 +274,7 @@ public final class MenuSkin {
             Draw.line(g, cx - 3, cy - 1, cx, cy + 2, arrow);
             Draw.line(g, cx, cy + 2, cx + 3, cy - 1, arrow);
         }
+        Draw.quality = previousDrawQuality;
+        Draw.alpha = previousDrawAlpha;
     }
 }
