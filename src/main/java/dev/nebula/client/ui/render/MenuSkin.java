@@ -37,6 +37,35 @@ public final class MenuSkin {
         g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 32, 32, tint);
     }
 
+    /** Draw the dedicated generated resource-pack artwork for this container. */
+    public static void drawContainerTexture(GuiGraphics g, int x, int y, int w, int h,
+                                            int style, String screenType, float opacity) {
+        if (w <= 0 || h <= 0 || opacity <= 0f || screenType == null) return;
+        String name = screenType.toLowerCase(java.util.Locale.ROOT);
+        String kind;
+        if (name.contains("shulker")) kind = "shulker";
+        else if (name.contains("blastfurnace")) kind = "blast_furnace";
+        else if (name.contains("smoker")) kind = "smoker";
+        else if (name.contains("furnace")) kind = "furnace";
+        else if (name.contains("grindstone")) kind = "grindstone";
+        else if (name.contains("anvil")) kind = "anvil";
+        else if (name.contains("smithing")) kind = "smithing";
+        else if (name.contains("enchant")) kind = "enchanting";
+        else if (name.contains("brewing")) kind = "brewing";
+        else if (name.contains("hopper")) kind = "hopper";
+        else if (name.contains("dispenser")) kind = "dispenser";
+        else if (name.contains("dropper")) kind = "dropper";
+        else if (name.contains("stonecutter")) kind = "stonecutter";
+        else if (name.contains("loom")) kind = "loom";
+        else if (name.contains("cartography")) kind = "cartography";
+        else kind = "chest";
+        String variant = style == 1 ? "crystal" : "aurora";
+        Identifier texture = Identifier.fromNamespaceAndPath("nebula",
+                "textures/gui/containers/" + kind + "_" + variant + ".png");
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0f, 0f, w, h, 256, 166,
+                Draw.argb(0xFFFFFF, Math.min(1f, opacity)));
+    }
+
     /** Shared internal resource-pack surface used by all vanilla menu families. */
     public static void drawPanelTexture(GuiGraphics g, int x, int y, int w, int h,
                                         int style, float opacity) {

@@ -210,7 +210,9 @@ public abstract class AbstractContainerScreenMixin {
                 imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.24f : 0.32f);
 
         String screenKind = ((Object) this).getClass().getSimpleName();
-        nebula$drawContainerIdentity(graphics, theme.accent(), theme.accent2(), crystal, screenKind);
+        // Per-container identity is supplied by its generated internal resource-pack artwork.
+        dev.nebula.client.ui.render.MenuSkin.drawContainerTexture(graphics, leftPos, topPos,
+                imageWidth, imageHeight, config.inventorySkinStyle, screenKind, 0.96f);
 
         // Frame the full dynamic slot grid: works with single/double chests and
         // other handled screens without hard-coded menu dimensions.
@@ -232,8 +234,7 @@ public abstract class AbstractContainerScreenMixin {
                     maxY - minY + pad * 2 - 2, config.inventorySkinStyle, 0.20f);
         }
 
-        nebula$drawFamilySlotBays(graphics, screenKind, theme.accent(), theme.accent2(),
-                panelTop, panelBottom, crystal);
+        // Slot group framing is now authored in the per-container resource-pack textures.
 
         // Draw angular glass slot wells underneath the vanilla item stacks.
         for (Slot slot : menu.slots) {
