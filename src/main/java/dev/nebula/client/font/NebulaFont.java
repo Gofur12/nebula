@@ -5,15 +5,18 @@ import java.util.List;
 
 /** Fonts offered in the UI. All are SIL OFL 1.1. */
 public enum NebulaFont {
-    DM_SANS("dmsans", "DM Sans", Category.MODERN),
     INTER("inter", "Inter", Category.MODERN),
     ROBOTO("roboto", "Roboto", Category.MODERN),
     POPPINS("poppins", "Poppins", Category.MODERN),
+    MONTSERRAT("montserrat", "Montserrat", Category.MODERN),
     OUTFIT("outfit", "Outfit", Category.MODERN),
     PLUS_JAKARTA("plusjakartasans", "Plus Jakarta Sans", Category.MODERN),
+    MANROPE("manrope", "Manrope", Category.MODERN),
     URBANIST("urbanist", "Urbanist", Category.MODERN),
     SORA("sora", "Sora", Category.MODERN),
 
+    ORBITRON("orbitron", "Orbitron", Category.FUTURISTIC),
+    RAJDHANI("rajdhani", "Rajdhani", Category.FUTURISTIC),
     EXO2("exo2", "Exo 2", Category.FUTURISTIC),
     OXANIUM("oxanium", "Oxanium", Category.FUTURISTIC),
     SPACE_GROTESK("spacegrotesk", "Space Grotesk", Category.FUTURISTIC),

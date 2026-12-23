@@ -20,38 +20,27 @@ LIC_DIR = os.path.join(ROOT, "src/main/resources/assets/nebulaclient/licenses")
 
 # id -> (google/fonts directory, [candidate file names], license tag)
 FONTS = {
-    "bebas": ("bebasneue", ["BebasNeue-Regular.ttf"], "BebasNeue"),
-    "comfortaa": ("comfortaa", ["Comfortaa[wght].ttf"], "Comfortaa"),
-    "courgette": ("courgette", ["Courgette-Regular.ttf"], "Courgette"),
-    "damion": ("damion", ["Damion-Regular.ttf"], "Damion"),
-    "grandhotel": ("grandhotel", ["GrandHotel-Regular.ttf"], "GrandHotel"),
-    "kaushan": ("kaushanscript", ["KaushanScript-Regular.ttf"], "KaushanScript"),
-    "caveatbrush": ("caveatbrush", ["CaveatBrush-Regular.ttf"], "CaveatBrush"),
-    "fredoka": ("fredoka", ["Fredoka[wdth,wght].ttf"], "Fredoka"),
-    "lobster": ("lobster", ["Lobster-Regular.ttf"], "Lobster"),
-    "marck": ("marckscript", ["MarckScript-Regular.ttf"], "MarckScript"),
-    "norican": ("norican", ["Norican-Regular.ttf"], "Norican"),
-    "quicksand": ("quicksand", ["Quicksand[wght].ttf"], "Quicksand"),
-    "syne": ("syne", ["Syne[wght].ttf"], "Syne"),
-    "yellowtail": ("apache/yellowtail", ["Yellowtail-Regular.ttf"], "Yellowtail"),
-    "yesteryear": ("yesteryear", ["Yesteryear-Regular.ttf"], "Yesteryear"),
-    "pacifico": ("pacifico", ["Pacifico-Regular.ttf"], "Pacifico"),
-    "outfit_bold": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
+    # Modern
     "inter": ("inter", ["Inter[opsz,wght].ttf", "Inter[wght].ttf"], "Inter"),
+    "roboto": ("roboto", ["Roboto[wdth,wght].ttf", "Roboto[wght].ttf"], "Roboto"),
+    "poppins": ("poppins", ["Poppins[wght].ttf"], "Poppins"),
+    "montserrat": ("montserrat", ["Montserrat[wght].ttf"], "Montserrat"),
     "outfit": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
     "plusjakartasans": ("plusjakartasans", ["PlusJakartaSans[wght].ttf"], "PlusJakartaSans"),
     "manrope": ("manrope", ["Manrope[wght].ttf"], "Manrope"),
     "urbanist": ("urbanist", ["Urbanist[wght].ttf"], "Urbanist"),
     "sora": ("sora", ["Sora[wght].ttf"], "Sora"),
+    # Futuristic
     "orbitron": ("orbitron", ["Orbitron[wght].ttf"], "Orbitron"),
-    "rajdhani": ("rajdhani", ["Rajdhani-Regular.ttf"], "Rajdhani"),
+    "rajdhani": ("rajdhani", ["Rajdhani[wght].ttf", "Rajdhani-Regular.ttf"], "Rajdhani"),
     "exo2": ("exo2", ["Exo2[wght].ttf"], "Exo2"),
     "oxanium": ("oxanium", ["Oxanium[wght].ttf"], "Oxanium"),
     "spacegrotesk": ("spacegrotesk", ["SpaceGrotesk[wght].ttf"], "SpaceGrotesk"),
     "audiowide": ("audiowide", ["Audiowide-Regular.ttf"], "Audiowide"),
+    # Monospace
     "jetbrainsmono": ("jetbrainsmono", ["JetBrainsMono[wght].ttf"], "JetBrainsMono"),
     "firacode": ("firacode", ["FiraCode[wght].ttf"], "FiraCode"),
-    "ibmplexmono": ("ibmplexmono", ["IBMPlexMono-Regular.ttf"], "IBMPlexMono"),
+    "ibmplexmono": ("ibmplexmono", ["IBMPlexMono[wght].ttf", "IBMPlexMono-Regular.ttf"], "IBMPlexMono"),
     "spacemono": ("spacemono", ["SpaceMono-Regular.ttf"], "SpaceMono"),
 }
 
@@ -104,7 +93,7 @@ def main():
                     "type": "ttf",
                     "file": f"nebulaclient:font/{fid}.ttf",
                     "size": 10.0,
-                    "oversample": 8.0,
+                    "oversample": 4.0,
                     "shift": [0.0, 0.0],
                     "skip": ""
                 },
