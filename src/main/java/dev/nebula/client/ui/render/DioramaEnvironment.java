@@ -72,7 +72,11 @@ public final class DioramaEnvironment {
         g.fill(0, height - 3, width, height, 0x44301B5C);
     }
 
-    private static void fill(GuiGraphics g, int x, int y, int right, int bottom, int color) {\n        g.fill(x, y, right, bottom, Draw.col(color));\n    }\n\n    private static void block(GuiGraphics g, int x, int y, int w, int h, int base, int top) {
+    private static void fill(GuiGraphics g, int x, int y, int right, int bottom, int color) {
+        g.fill(x, y, right, bottom, Draw.col(color));
+    }
+
+    private static void block(GuiGraphics g, int x, int y, int w, int h, int base, int top) {
         if (w <= 0 || h <= 0) return;
         g.fill(x, y, x + w, y + h, base);
         g.fill(x, y, x + w, y + 3, top);
