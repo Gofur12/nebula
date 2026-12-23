@@ -83,6 +83,7 @@ public abstract class InventoryScreenMixin {
         float previousDrawAlpha = Draw.alpha;
         Draw.quality = config.quality;
         Draw.alpha = 1.0f;
+        try {
 
         int outerTop = Draw.argb(light ? 0xF7F5FF : theme.bgTop(), light ? 0.97f : 0.94f);
         int outerBottom = Draw.argb(light ? 0xE5E0F5 : theme.bgBottom(), light ? 0.97f : 0.94f);
@@ -191,7 +192,9 @@ public abstract class InventoryScreenMixin {
                         Draw.argb(0xFFFFFF, light ? 0.66f : 0.42f));
             }
         }
-        Draw.quality = previousDrawQuality;
-        Draw.alpha = previousDrawAlpha;
+        } finally {
+            Draw.quality = previousDrawQuality;
+            Draw.alpha = previousDrawAlpha;
+        }
     }
 }
