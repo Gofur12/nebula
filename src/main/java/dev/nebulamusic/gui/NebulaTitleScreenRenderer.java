@@ -2487,28 +2487,39 @@ public final class NebulaTitleScreenRenderer {
 
       MediaManager var16 = MediaManager.get();
       Track var17 = var16.track();
-      boolean var18 = var17 != null && var17.playing;
+      NativeAudioPlayer.NativeTrack nativeTrack = NativeAudioPlayer.get().isActive() ? NativeAudioPlayer.get().activeTrack() : null;
+      boolean nativePlaying = nativeTrack != null;
+      boolean var18 = var17 != null ? var17.playing : nativePlaying;
       boolean var19 = var16.isBuffering();
       float var20 = 26.0F;
       float var21 = var6 + 8.0F;
       float var22 = var7 + 8.0F;
+      boolean coverDrawn = false;
       if (CoverArt.ready()) {
          CoverArt.draw(var0, var21, var22, var20, var4);
-      } else if (var3 == UiTheme.FOX_GLASS) {
-         FoxCollabArt.drawSleepingFoxCover(var0, var21, var22, var20, ThemeRenderer.radius(6.0F, 2.0F), var4, var18);
-      } else {
-         Gfx.round(
-            var0, var21, var22, var20, var20, ThemeRenderer.radius(6.0F, 2.0F), Col.alpha(var15 && !var14 ? 872415231 : ThemeRenderer.getSurfaceBg(), var4)
-         );
-         Gfx.roundOutline(
-            var0, var21, var22, var20, var20, ThemeRenderer.radius(6.0F, 2.0F), 0.6F, Col.alpha(var15 && !var14 ? 1442840575 : ThemeRenderer.getBorder(), var4)
-         );
-         Icons.draw(var0, "music", var21 + var20 * 0.5F, var22 + var20 * 0.5F, 11.0F, Col.alpha(var15 && !var14 ? -1 : var11, var4));
+         coverDrawn = true;
+      } else if (nativeTrack != null && nativeTrack.coverUrl != null && !nativeTrack.coverUrl.isBlank()) {
+         coverDrawn = HubThumbCache.drawOrRequest(var0, nativeTrack.coverUrl, var21, var22, var20, var4);
+      }
+      if (!coverDrawn) {
+         if (var3 == UiTheme.FOX_GLASS) {
+            FoxCollabArt.drawSleepingFoxCover(var0, var21, var22, var20, ThemeRenderer.radius(6.0F, 2.0F), var4, var18);
+         } else {
+            Gfx.round(
+               var0, var21, var22, var20, var20, ThemeRenderer.radius(6.0F, 2.0F), Col.alpha(var15 && !var14 ? 872415231 : ThemeRenderer.getSurfaceBg(), var4)
+            );
+            Gfx.roundOutline(
+               var0, var21, var22, var20, var20, ThemeRenderer.radius(6.0F, 2.0F), 0.6F, Col.alpha(var15 && !var14 ? 1442840575 : ThemeRenderer.getBorder(), var4)
+            );
+            Icons.draw(var0, "music", var21 + var20 * 0.5F, var22 + var20 * 0.5F, 11.0F, Col.alpha(var15 && !var14 ? -1 : var11, var4));
+         }
       }
 
       float var23 = var21 + var20 + 7.0F;
       float var24 = Math.max(30.0F, L.playBtnX - var23 - 6.0F);
-      String var25 = var17 != null && var17.title != null && !var17.title.isEmpty() ? var17.title : "Tidak ada musik";
+      String var25 = var17 != null && var17.title != null && !var17.title.isEmpty()
+         ? var17.title
+         : (nativeTrack != null && !nativeTrack.title.isEmpty() ? nativeTrack.title : "Tidak ada musik");
       String var26;
       if (var17 != null) {
          if (var19) {
@@ -2517,6 +2528,8 @@ public final class NebulaTitleScreenRenderer {
          } else {
             var26 = var17.artist != null && !var17.artist.isEmpty() ? var17.artist : (var17.sourceApp != null ? var17.sourceApp : "Sedang diputar");
          }
+      } else if (nativeTrack != null) {
+         var26 = !nativeTrack.artist.isEmpty() ? nativeTrack.artist : nativeTrack.platform;
       } else {
          var26 = "Cari lagu atau buka Hub";
       }
