@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Ekstrak ZIP dan timpa src project utama
+      - name: Ekstrak ZIP dan timpa file yang sama di src
         run: |
           set -euo pipefail
           ZIP=nebula-v10-skyboxify.zip
@@ -34,8 +34,7 @@ jobs:
             exit 1
           }
 
-          # Ganti seluruh src lama, bukan sekadar menambahkan file di atasnya.
-          rm -rf src
+          # Overlay: file dengan path/nama sama ditimpa; file lama yang tidak ada di ZIP tetap dipertahankan.
           mkdir -p src
           cp -a "$SOURCE/." src/
 
@@ -63,7 +62,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- src
-          git diff --cached --quiet && { echo "src sudah sama dengan isi ZIP"; exit 0; }
-          git commit -m "Replace project src with nebula-v10-skyboxify ZIP"
+          git diff --cached --quiet && { echo "Tidak ada file src yang berubah"; exit 0; }
+          git commit -m "Overlay nebula-v10-skyboxify ZIP into project src"
           git push origin HEAD:combat-migration-next
-          echo "Folder src project utama berhasil diganti dari ZIP." >> "$GITHUB_STEP_SUMMARY"
+          echo "File src dari ZIP berhasil dioverlay ke project; file lama yang tidak ada di ZIP tetap dipertahankan." >> "$GITHUB_STEP_SUMMARY"
