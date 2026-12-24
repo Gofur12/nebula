@@ -22,30 +22,32 @@ jobs:
           test -f "$ZIP" || { echo "::error::$ZIP tidak ada di root repo"; exit 1; }
           unzip -q "$ZIP" -d "$RUNNER_TEMP/zip"
 
-          # cari folder project (yang berisi NebulaClient.java)
-          MARK=src/main/java/dev/nebula/client/NebulaClient.java
-          FOUND=$(find . -path "*/$MARK" -not -path './.git/*')
-          if [ "$(printf '%s' "$FOUND" | grep -c .)" != "1" ]; then
-            echo "::error::Folder project harus tepat satu. Ketemu: ${FOUND:-tidak ada}"
+          # Target selalu project utama di root repo; abaikan folder arsip/snapshot.
+          test -f "src/main/java/dev/nebula/client/NebulaClient.java" || {
+            echo "::error::NebulaClient.java project utama tidak ditemukan di root repo"
             exit 1
-          fi
-          cp -r "$RUNNER_TEMP/zip/nebula-v10-skyboxify/src/." "${FOUND%/$MARK}/src/"
+          }
+          test -d "$RUNNER_TEMP/zip/nebula-v10-skyboxify/src" || {
+            echo "::error::Struktur ZIP tidak sesuai: nebula-v10-skyboxify/src tidak ditemukan"
+            find "$RUNNER_TEMP/zip" -maxdepth 4 -type d
+            exit 1
+          }
+          cp -r "$RUNNER_TEMP/zip/nebula-v10-skyboxify/src/." "src/"
 
       - name: Daftarkan jar di fabric.mod.json
         run: |
           python3 - <<'PY'
           import json, glob
-          files = [f for f in glob.glob('**/src/main/resources/fabric.mod.json', recursive=True)
-                   if json.load(open(f, encoding='utf-8')).get('id') in ('nebula', 'nebulaclient')]
-          assert len(files) == 1, f"fabric.mod.json Nebula harus tepat satu: {files}"
-          data = json.load(open(files[0], encoding='utf-8'))
+          path = 'src/main/resources/fabric.mod.json'
+          assert __import__('os').path.isfile(path), f'{path} tidak ditemukan di project utama'
+          data = json.load(open(path, encoding='utf-8'))
           jars = data.setdefault('jars', [])
           for name in ('skyboxify-3_6_1_1_21_11-fabric.jar',
                        'yet_another_config_lib_v3-3_8_2_1_21_11-fabric.jar'):
               entry = {'file': 'META-INF/jars/' + name}
               if entry not in jars:
                   jars.append(entry)
-          json.dump(data, open(files[0], 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+          json.dump(data, open(path, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
           PY
 
       - name: Commit ke branch baru
