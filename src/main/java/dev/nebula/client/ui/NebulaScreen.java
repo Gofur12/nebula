@@ -247,10 +247,8 @@ public final class NebulaScreen extends Screen {
         }
         ui.end();
 
-        if (st.page == Page.STREAM) {
-            st.page = Page.HOME;
-            cfg.lastPage = Page.HOME.name();
-            if (cfg.autoSave) NebulaConfig.save();
+        if (st.openStreamAdvanced) {
+            st.openStreamAdvanced = false;
             openStreamScreen();
             return;
         }
