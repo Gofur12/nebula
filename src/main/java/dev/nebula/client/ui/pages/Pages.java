@@ -22,6 +22,7 @@ public final class Pages {
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
+            case HUB -> HubPage.render(ui, st, x, y, w, h);
             case MUSIC -> { /* routed directly to Nebula Lyrics Hub by NebulaScreen */ }
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
@@ -116,6 +117,8 @@ public final class Pages {
         cy = infoRow(ui, px, cy, pw, "Render distance", c.renderDistance + " chunks");
         cy = infoRow(ui, px, cy, pw, "Open / close key", NebulaKeybinds.displayName());
         cy += 5;
+        cy += 28;
+        if (ui.button("home:hub", px, cy, pw, 22, "Open Nebula Hub", true)) st.page = Page.HUB;
         cy += 28;
         if (ui.button("home:performance", px, cy, pw, 22, "Open Performance Center", false)) st.page = Page.PERFORMANCE;
         cy += 28;
