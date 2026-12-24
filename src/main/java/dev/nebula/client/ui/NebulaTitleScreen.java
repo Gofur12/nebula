@@ -272,7 +272,7 @@ public final class NebulaTitleScreen extends Screen {
             NebulaConfig cfg = NebulaConfig.get();
             cfg.lastPage = switch (index) {
                 case 1 -> "CYBERSPACE";
-                case 2 -> "PLAYER";
+                case 2 -> "COSMETIC";
                 case 3 -> "PREMIUM_LICENSE";
                 case 4 -> "SETTINGS";
                 default -> "HOME";

@@ -14,7 +14,7 @@ import dev.nebula.client.ui.render.Logo;
  */
 public final class LandscapeLayout extends Layout {
     public static final int W = 560;
-    public static final int H = 330;
+    public static final int H = 400;
     private static final int SIDE_W = 146;
 
     private final Page[] pages = Page.values();
@@ -57,7 +57,7 @@ public final class LandscapeLayout extends Layout {
         ui.text("N E B U L A", x + 36, y + 16, Ui.TEXT);
 
         int iy = y + 38;
-        // Shrink the row height so every page fits (17 pages would overflow the old fixed 17 px step).
+        // The taller landscape canvas gives the full navigation list room without letting entries escape the sidebar.
         int step = Math.max(12, Math.min(17, (y + h - 4 - iy) / pages.length));
         for (Page p : pages) {
             boolean sel = st.page == p;
