@@ -84,13 +84,13 @@ public final class SaweriaBridge implements StreamBridgeConnector {
          this.running = true;
          this.status = BridgeStatus.CONNECTING;
          this.statusMessage = "Connecting... (membuka port " + this.port + ")";
-         Nebula.LOG.info("[LyricsZymu-Bridge] [Saweria] Starting webhook server on 0.0.0.0:{}", this.port);
+         Nebula.LOG.info("[Nebula-Bridge] [Saweria] Starting webhook server on 0.0.0.0:{}", this.port);
          this.clientPool = Executors.newCachedThreadPool(var0 -> {
-            Thread var1 = new Thread(var0, "LyricsZymu-SaweriaClient");
+            Thread var1 = new Thread(var0, "Nebula-SaweriaClient");
             var1.setDaemon(true);
             return var1;
          });
-         this.acceptThread = new Thread(this::acceptLoop, "LyricsZymu-SaweriaAccept");
+         this.acceptThread = new Thread(this::acceptLoop, "Nebula-SaweriaAccept");
          this.acceptThread.setDaemon(true);
          this.acceptThread.start();
       }
@@ -153,7 +153,7 @@ public final class SaweriaBridge implements StreamBridgeConnector {
          this.serverSocket = var1;
          this.status = BridgeStatus.CONNECTED;
          this.statusMessage = "Connected (http://localhost:" + this.port + "/saweria)";
-         Nebula.LOG.info("[LyricsZymu-Bridge] [Saweria] Webhook active at http://127.0.0.1:{}/saweria", this.port);
+         Nebula.LOG.info("[Nebula-Bridge] [Saweria] Webhook active at http://127.0.0.1:{}/saweria", this.port);
 
          while (this.running && !var1.isClosed()) {
             Socket var2 = var1.accept();
@@ -174,13 +174,13 @@ public final class SaweriaBridge implements StreamBridgeConnector {
          if (this.running) {
             this.status = BridgeStatus.ERROR;
             this.statusMessage = "Port " + this.port + " gagal dibuka: " + var12.getMessage();
-            Nebula.LOG.warn("[LyricsZymu-Bridge] [Saweria] Socket error on port {}", new Object[]{this.port, var12});
+            Nebula.LOG.warn("[Nebula-Bridge] [Saweria] Socket error on port {}", new Object[]{this.port, var12});
          }
       } catch (Throwable var13) {
          if (this.running) {
             this.status = BridgeStatus.ERROR;
             this.statusMessage = "Error listener: " + var13.getMessage();
-            Nebula.LOG.warn("[LyricsZymu-Bridge] [Saweria] Accept loop failure", var13);
+            Nebula.LOG.warn("[Nebula-Bridge] [Saweria] Accept loop failure", var13);
          }
       } finally {
          this.running = false;
@@ -227,7 +227,7 @@ public final class SaweriaBridge implements StreamBridgeConnector {
          }
 
          if ("GET".equals(var6) && ("/health".equals(var9) || "/saweria".equals(var9) || "/".equals(var9))) {
-            String var25 = "{\"ok\":true,\"service\":\"LyricsZymu-SaweriaBridge\",\"port\":" + this.port + "}";
+            String var25 = "{\"ok\":true,\"service\":\"Nebula-SaweriaBridge\",\"port\":" + this.port + "}";
             writeHttpResponse(var3, 200, "OK", "application/json", var25);
             return;
          }
@@ -249,7 +249,7 @@ public final class SaweriaBridge implements StreamBridgeConnector {
          byte[] var14 = readExactBytes(var2, var24);
          String var15 = new String(var14, StandardCharsets.UTF_8);
          boolean var16 = this.processDonationPayload(var15);
-         Nebula.LOG.info("[LyricsZymu-Bridge] [Saweria] POST {} bytes={} parsed={}", new Object[]{var9, var14.length, var16});
+         Nebula.LOG.info("[Nebula-Bridge] [Saweria] POST {} bytes={} parsed={}", new Object[]{var9, var14.length, var16});
          if (var16) {
             writeHttpResponse(var3, 200, "OK", "application/json", "{\"status\":\"received\"}");
          } else {
