@@ -50,7 +50,6 @@ public final class SpatialFx {
     }
 
     private static boolean applies(Screen screen) {
-        if (screen instanceof SpatialScreen) return false; // sudah punya efek sendiri
         return screen instanceof AbstractContainerScreen<?>
                 || screen.getClass().getName().startsWith("dev.nebula");
     }

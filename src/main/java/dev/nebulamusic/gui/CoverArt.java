@@ -7,15 +7,13 @@ import dev.nebulamusicmusic.media.MediaManager;
 import dev.nebulamusicmusic.media.NativeAudioPlayer;
 import dev.nebulamusicmusic.render.Gfx;
 import dev.nebulamusicmusic.util.Col;
-import java.awt.Color;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
-import javax.imageio.ImageIO;
 import net.minecraft.class_1011;
 import net.minecraft.class_1043;
 import net.minecraft.class_1060;
@@ -23,6 +21,9 @@ import net.minecraft.class_10799;
 import net.minecraft.class_2960;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 public final class CoverArt {
    private static final int MAX_CACHED_TEXTURES = 8;
@@ -106,26 +107,10 @@ public final class CoverArt {
          COVER_EXEC.submit(() -> {
             if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
                try {
-                  BufferedImage image = ImageIO.read(new ByteArrayInputStream(nativeBytes));
-                  if (image == null) {
+                  int[] pixels = decode(nativeBytes);
+                  if (pixels == null) {
+                     Nebula.LOG.warn("Cover art tidak bisa didecode ({} byte)", nativeBytes.length);
                      return;
-                  }
-
-                  int side = Math.min(image.getWidth(), image.getHeight());
-                  if (side <= 0) {
-                     return;
-                  }
-
-                  int left = (image.getWidth() - side) / 2;
-                  int top = (image.getHeight() - side) / 2;
-                  int size = Math.min(128, side);
-                  int[] pixels = new int[size * size + 1];
-                  pixels[0] = size;
-                  for (int y = 0; y < size; y++) {
-                     int sourceY = top + y * side / size;
-                     for (int x = 0; x < size; x++) {
-                        pixels[1 + y * size + x] = 0xFF000000 | image.getRGB(left + x * side / size, sourceY) & 0x00FFFFFF;
-                     }
                   }
 
                   if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
@@ -134,6 +119,7 @@ public final class CoverArt {
                      decoded = pixels;
                   }
                } catch (Throwable ignored) {
+                  Nebula.LOG.warn("Cover art gagal dibaca", ignored);
                }
             }
          });
@@ -187,30 +173,17 @@ public final class CoverArt {
                COVER_EXEC.submit(() -> {
                   if (var6 == var0.songSeq()) {
                      try {
-                        BufferedImage var5x = ImageIO.read(new ByteArrayInputStream(var3));
-                        if (var5x == null) {
+                        int[] var10x = decode(var3);
+                        if (var10x == null) {
+                           Nebula.LOG.warn("Cover art tidak bisa didecode ({} byte)", var3.length);
                            return;
-                        }
-
-                        int var6x = Math.min(var5x.getWidth(), var5x.getHeight());
-                        int var7 = (var5x.getWidth() - var6x) / 2;
-                        int var8x = (var5x.getHeight() - var6x) / 2;
-                        int var9x = Math.min(128, var6x);
-                        int[] var10x = new int[var9x * var9x + 1];
-                        var10x[0] = var9x;
-
-                        for (int var11x = 0; var11x < var9x; var11x++) {
-                           int var12 = var8x + var11x * var6x / var9x;
-
-                           for (int var13 = 0; var13 < var9x; var13++) {
-                              var10x[1 + var11x * var9x + var13] = 0xFF000000 | var5x.getRGB(var7 + var13 * var6x / var9x, var12) & 16777215;
-                           }
                         }
 
                         decodedKey = var8;
                         decodedSeq = var6;
                         decoded = var10x;
                      } catch (Throwable var14) {
+                  Nebula.LOG.warn("Cover art gagal dibaca", var14);
                      }
                   }
                });
@@ -224,6 +197,76 @@ public final class CoverArt {
             return false;
          }
       }
+   }
+
+   /** Decode JPG/PNG lewat stb_image; tidak memakai java.awt yang tidak aman di launcher Android. */
+   private static int[] decode(byte[] bytes) {
+      ByteBuffer input = MemoryUtil.memAlloc(bytes.length);
+
+      try (MemoryStack stack = MemoryStack.stackPush()) {
+         input.put(bytes).flip();
+         IntBuffer w = stack.mallocInt(1);
+         IntBuffer h = stack.mallocInt(1);
+         IntBuffer channels = stack.mallocInt(1);
+         ByteBuffer rgba = STBImage.stbi_load_from_memory(input, w, h, channels, 4);
+         if (rgba == null) {
+            return null;
+         }
+
+         try {
+            int width = w.get(0);
+            int side = Math.min(width, h.get(0));
+            int left = (width - side) / 2;
+            int top = (h.get(0) - side) / 2;
+            int size = Math.min(128, side);
+            int[] pixels = new int[size * size + 1];
+            pixels[0] = size;
+
+            for (int y = 0; y < size; y++) {
+               for (int x = 0; x < size; x++) {
+                  int at = ((top + y * side / size) * width + left + x * side / size) * 4;
+                  pixels[1 + y * size + x] = 0xFF000000 | (rgba.get(at) & 255) << 16
+                     | (rgba.get(at + 1) & 255) << 8 | rgba.get(at + 2) & 255;
+               }
+            }
+
+            return pixels;
+         } finally {
+            STBImage.stbi_image_free(rgba);
+         }
+      } finally {
+         MemoryUtil.memFree(input);
+      }
+   }
+
+   private static void rgbToHsb(int r, int g, int b, float[] out) {
+      int max = Math.max(r, Math.max(g, b));
+      int range = max - Math.min(r, Math.min(g, b));
+      float hue = 0.0F;
+      if (range != 0) {
+         hue = max == r ? (g - b) / (float)range : (max == g ? 2.0F + (b - r) / (float)range : 4.0F + (r - g) / (float)range);
+         hue /= 6.0F;
+         if (hue < 0.0F) {
+            hue += 1.0F;
+         }
+      }
+
+      out[0] = hue;
+      out[1] = max == 0 ? 0.0F : range / (float)max;
+      out[2] = max / 255.0F;
+   }
+
+   private static int hsbToRgb(float h, float s, float v) {
+      float sector = (h - (float)Math.floor(h)) * 6.0F;
+      int i = (int)sector;
+      float f = sector - i;
+      float p = v * (1.0F - s);
+      float q = v * (1.0F - s * f);
+      float t = v * (1.0F - s * (1.0F - f));
+      float r = i == 0 || i >= 5 ? v : (i == 1 ? q : (i == 4 ? t : p));
+      float g = i == 1 || i == 2 ? v : (i == 0 ? t : (i == 3 ? q : p));
+      float b = i == 3 || i == 4 ? v : (i == 2 ? t : (i >= 5 ? q : p));
+      return 0xFF000000 | (int)(r * 255.0F + 0.5F) << 16 | (int)(g * 255.0F + 0.5F) << 8 | (int)(b * 255.0F + 0.5F);
    }
 
    private static CoverArt.CachedEntry uploadToCache(String var0, int[] var1) {
@@ -327,7 +370,7 @@ public final class CoverArt {
          int var27 = var26 >> 16 & 0xFF;
          int var28 = var26 >> 8 & 0xFF;
          int var29 = var26 & 0xFF;
-         Color.RGBtoHSB(var27, var28, var29, var23);
+         rgbToHsb(var27, var28, var29, var23);
          float var30 = var23[1];
          float var31 = var23[2];
          var7 += var27;
@@ -371,10 +414,10 @@ public final class CoverArt {
          int var33 = (int)((var4[var42] + 0.3 * (var4[var48] + var4[var51])) / var54);
          int var63 = (int)((var5[var42] + 0.3 * (var5[var48] + var5[var51])) / var54);
          int var35 = (int)((var6[var42] + 0.3 * (var6[var48] + var6[var51])) / var54);
-         Color.RGBtoHSB(Math.max(0, Math.min(255, var33)), Math.max(0, Math.min(255, var63)), Math.max(0, Math.min(255, var35)), var23);
+         rgbToHsb(Math.max(0, Math.min(255, var33)), Math.max(0, Math.min(255, var63)), Math.max(0, Math.min(255, var35)), var23);
          float var36 = Math.max(0.54F, Math.min(0.95F, var23[1] * 1.15F));
          float var37 = Math.max(0.56F, Math.min(0.92F, var23[2] * 1.12F));
-         var45 = 0xFF000000 | Color.HSBtoRGB(var23[0], var36, var37) & 16777215;
+         var45 = 0xFF000000 | hsbToRgb(var23[0], var36, var37) & 16777215;
       } else if (var13 > 0.0) {
          int var47 = (int)(var7 / var13);
          int var50 = (int)(var9 / var13);
@@ -406,14 +449,14 @@ public final class CoverArt {
          int var72 = (int)((var4[var49] + 0.25 * (var4[var61] + var4[var65])) / var69);
          int var38 = (int)((var5[var49] + 0.25 * (var5[var61] + var5[var65])) / var69);
          int var39 = (int)((var6[var49] + 0.25 * (var6[var61] + var6[var65])) / var69);
-         Color.RGBtoHSB(Math.max(0, Math.min(255, var72)), Math.max(0, Math.min(255, var38)), Math.max(0, Math.min(255, var39)), var23);
+         rgbToHsb(Math.max(0, Math.min(255, var72)), Math.max(0, Math.min(255, var38)), Math.max(0, Math.min(255, var39)), var23);
          float var40 = Math.max(0.48F, Math.min(0.92F, var23[1] * 1.1F));
          float var41 = Math.max(0.5F, Math.min(0.88F, var23[2] * 1.08F));
-         var57 = 0xFF000000 | Color.HSBtoRGB(var23[0], var40, var41) & 16777215;
+         var57 = 0xFF000000 | hsbToRgb(var23[0], var40, var41) & 16777215;
       } else {
-         Color.RGBtoHSB(Col.r(var45), Col.g(var45), Col.b(var45), var23);
+         rgbToHsb(Col.r(var45), Col.g(var45), Col.b(var45), var23);
          float var60 = (var23[0] + 0.1F) % 1.0F;
-         var57 = 0xFF000000 | Color.HSBtoRGB(var60, Math.max(0.42F, var23[1] * 0.85F), Math.max(0.46F, var23[2] * 0.82F)) & 16777215;
+         var57 = 0xFF000000 | hsbToRgb(var60, Math.max(0.42F, var23[1] * 0.85F), Math.max(0.46F, var23[2] * 0.82F)) & 16777215;
       }
 
       int var62 = -16315886;
@@ -423,10 +466,10 @@ public final class CoverArt {
 
       int var66 = Col.lerp(var62, var45, 0.2F);
       var66 = Col.lerp(var66, var57, 0.08F);
-      Color.RGBtoHSB(Col.r(var66), Col.g(var66), Col.b(var66), var23);
+      rgbToHsb(Col.r(var66), Col.g(var66), Col.b(var66), var23);
       float var70 = Math.max(0.06F, Math.min(0.14F, var23[2] > 0.01F ? var23[2] : 0.09F));
       float var71 = Math.min(0.75F, Math.max(0.25F, var23[1]));
-      var66 = 0xFF000000 | Color.HSBtoRGB(var23[0], var71, var70) & 16777215;
+      var66 = 0xFF000000 | hsbToRgb(var23[0], var71, var70) & 16777215;
       return new int[]{var45, var57, var66};
    }
 
@@ -443,7 +486,7 @@ public final class CoverArt {
          int var13 = var12 >> 16 & 0xFF;
          int var14 = var12 >> 8 & 0xFF;
          int var15 = var12 & 0xFF;
-         Color.RGBtoHSB(var13, var14, var15, var10);
+         rgbToHsb(var13, var14, var15, var10);
          double var16 = var10[1] * var10[1] * var10[2] * var10[2] + 1.0E-4;
          var1 += var13 * var16;
          var3 += var14 * var16;
@@ -455,8 +498,8 @@ public final class CoverArt {
          return 13938487;
       }
 
-      Color.RGBtoHSB((int)(var1 / var7), (int)(var3 / var7), (int)(var5 / var7), var10);
-      return Color.HSBtoRGB(var10[0], Math.max(0.45F, var10[1]), Math.max(0.85F, var10[2])) & 16777215;
+      rgbToHsb((int)(var1 / var7), (int)(var3 / var7), (int)(var5 / var7), var10);
+      return hsbToRgb(var10[0], Math.max(0.45F, var10[1]), Math.max(0.85F, var10[2])) & 16777215;
    }
 
    public static void clearUnused() {

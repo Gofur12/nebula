@@ -208,22 +208,8 @@ public final class NowPlaying {
          if (ThemeRenderer.isFoxGlass()) {
             FoxCollabArt.drawSleepingFoxCover(var0, var22, var24, var23, 10.0F, var9, var26);
          } else {
-            Gfx.roundGradient(var0, var22, var24, var23, var73, 10.0F, Col.alpha(var17.skyTop(), var9), Col.alpha(var17.skyBottom(), var9));
-            if (!Gfx.isUltraPerf()) {
-               double var74 = Anim.seconds();
-
-               for (int var63 = 0; var63 < 20; var63++) {
-                  float var42 = var22 + 6.0F + Anim.hash01(var63 * 13L) * (var23 - 12.0F);
-                  float var43 = var24 + 5.0F + Anim.hash01(var63 * 29L + 7L) * (var73 * 0.55F);
-                  float var44 = 0.35F + 0.65F * (float)(0.5 + 0.5 * Math.sin(var74 * (1.0F + Anim.hash01(var63) * 2.0F) + var63));
-                  Gfx.circle(var0, var42, var43, 0.5F + Anim.hash01(var63 * 7L) * 0.5F, Col.alpha(-1, var9 * var44 * 0.8F));
-               }
-            }
+            drawVinyl(var0, var22, var24, var23, var73, var9, var17, var26);
          }
-
-         var0.method_44379((int)var22, (int)var24, (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
-         previewLyrics(var0, var22, var24, var23, var73, var9, var17, var20);
-         var0.method_44380();
       }
 
       String var75 = var19 == null ? Ui.tr("nebula.hero.nothing_title") : var19.title;
@@ -610,6 +596,36 @@ public final class NowPlaying {
 
                return;
             }
+         }
+      }
+   }
+
+   /** Tampilan saat lagu tidak punya cover: piringan hitam yang berputar selama lagu diputar. */
+   private static void drawVinyl(class_332 g, float x, float y, float w, float h, float alpha, Themes.Theme theme, boolean playing) {
+      Gfx.roundGradient(g, x, y, w, h, 10.0F, Col.alpha(theme.skyTop(), alpha), Col.alpha(theme.skyBottom(), alpha));
+      float cx = x + w * 0.5F;
+      float cy = y + h * 0.5F;
+      float r = Math.min(w, h) * 0.38F;
+      int accent = ThemeRenderer.getAccent();
+      Gfx.circle(g, cx, cy + 2.5F, r + 1.5F, Col.alpha(-16777216, alpha * 0.28F));
+      Gfx.circle(g, cx, cy, r, Col.alpha(-15395045, alpha));
+
+      for (int i = 0; i < 4; i++) {
+         float groove = r * (0.90F - i * 0.13F);
+         Gfx.circle(g, cx, cy, groove, Col.alpha(-13947856, alpha));
+         Gfx.circle(g, cx, cy, groove - 0.7F, Col.alpha(-15395045, alpha));
+      }
+
+      Gfx.circle(g, cx, cy, r * 0.38F, Col.alpha(accent, alpha));
+      Icons.draw(g, "play", cx + 0.6F, cy, r * 0.22F, Col.alpha(-1, alpha));
+      double spin = playing ? Anim.seconds() * 2.4 : 0.8;
+
+      for (int i = 0; i < 2; i++) {
+         double angle = spin + i * Math.PI;
+
+         for (int k = 0; k < 7; k++) {
+            float ring = r * (0.48F + k * 0.07F);
+            Gfx.circle(g, cx + (float)Math.cos(angle) * ring, cy + (float)Math.sin(angle) * ring, 0.8F, Col.alpha(-1, alpha * 0.22F));
          }
       }
    }

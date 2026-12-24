@@ -92,10 +92,8 @@ public final class SettingsPage {
         }
         cy += 20;
         if (c.spatialGui) {
-            if (ui.button("set:spatialhub", x, cy, w, 22, "Open Spatial Hub", false)) {
-                st.openSpatial = true;
-            }
-            cy += 28;
+            cy = sliderRow(ui, "set:spatialscale", "Spatial Size", x, cy, w, c.spatialScale, 50, 150, "%",
+                    v -> c.spatialScale = v);
         }
         int themeHeader = ui.section("Color Theme", x, cy, w);
         List<Theme> all = new ArrayList<>(ThemeManager.BUILT_IN);

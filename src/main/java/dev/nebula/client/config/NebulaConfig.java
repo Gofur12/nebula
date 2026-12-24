@@ -55,6 +55,7 @@ public final class NebulaConfig {
     public int uiScale = 100;          // 60..140 (%)
     public boolean animations = true;
     public boolean spatialGui = false;
+    public int spatialScale = 100;     // 50..150 (%) ukuran panel spatial
     public int quality = 1;            // 0 low, 1 medium, 2 high (decorative effects)
     public boolean nebulaTitle = true;   // replace Minecraft's title screen
     public boolean menuSkin = true;      // Nebula background + buttons on Minecraft menus
@@ -258,6 +259,7 @@ public final class NebulaConfig {
         roundedSliders = d.roundedSliders;
         uiRoundness = d.uiRoundness;
         uiScale = d.uiScale;
+        spatialScale = d.spatialScale;
         animations = d.animations;
         quality = d.quality;
         nebulaTitle = d.nebulaTitle;
@@ -383,6 +385,7 @@ public final class NebulaConfig {
         roundedSliders = p.roundedSliders;
         uiRoundness = p.uiRoundness;
         uiScale = p.uiScale;
+        spatialScale = p.spatialScale;
         animations = p.animations;
         quality = p.quality;
         menuSkin = p.menuSkin;
@@ -505,6 +508,7 @@ public final class NebulaConfig {
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";
         glow = clamp(glow, 0, 100);
+        spatialScale = clamp(spatialScale, 50, 150);
         cyberspaceAnimationSpeed = clamp(cyberspaceAnimationSpeed, 25, 200);
         cyberspaceGlowIntensity = clamp(cyberspaceGlowIntensity, 0, 100);
         cyberspaceEffectDensity = clamp(cyberspaceEffectDensity, 25, 100);

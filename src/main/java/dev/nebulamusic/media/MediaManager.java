@@ -57,6 +57,9 @@ public final class MediaManager {
    private int stable;
    private volatile byte[] cover;
    private volatile long coverSeq = -1L;
+   private long coverRetrySeq = -1L;
+   private long coverRetryAt;
+   private int coverTries;
    private volatile int repeat;
    private volatile long repeatHold;
    private int lastReportedRepeat = -1;
@@ -119,6 +122,42 @@ public final class MediaManager {
 
    public long songSeq() {
       return this.songSeq;
+   }
+
+   /** Gambar dari media player sering datang belakangan, jadi dicoba ulang beberapa kali. */
+   private void retryCover() {
+      long seq = this.songSeq;
+      if (this.coverRetrySeq != seq) {
+         this.coverRetrySeq = seq;
+         this.coverTries = 0;
+         this.coverRetryAt = 0L;
+      }
+
+      long now = System.currentTimeMillis();
+      if (this.cover != null || this.coverTries >= 6 || now < this.coverRetryAt) {
+         return;
+      }
+
+      int attempt = ++this.coverTries;
+      this.coverRetryAt = now + 2000L;
+      dev.nebulamusicmusic.media.Track song = this.track;
+      this.commands.add(() -> {
+         byte[] bytes = null;
+
+         try {
+            bytes = this.backend().cover();
+         } catch (Throwable ignored) {
+         }
+
+         if ((bytes == null || bytes.length < 64) && attempt == 3 && song != null) {
+            bytes = dev.nebulamusicmusic.media.CoverLookup.find(song.title, song.artist);
+         }
+
+         if (seq == this.songSeq && this.cover == null && bytes != null && bytes.length >= 64) {
+            this.cover = bytes;
+            this.coverSeq = seq;
+         }
+      });
    }
 
    public byte[] cover() {
@@ -566,6 +605,7 @@ public final class MediaManager {
             });
             this.fetchLyrics(var2, var11);
          } else {
+            this.retryCover();
             dev.nebulamusicmusic.media.Track var26 = this.track;
             dev.nebulamusicmusic.media.NativeAudioPlayer var27 = dev.nebulamusicmusic.media.NativeAudioPlayer.get();
             boolean var28 = var27.isActive();

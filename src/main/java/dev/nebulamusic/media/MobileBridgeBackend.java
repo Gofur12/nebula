@@ -49,6 +49,7 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
    private String lastPolledSig = "";
    private final Map<Path, Long> fileMtimes = new HashMap<>();
    private volatile String activeCoverUrl = "";
+   private volatile String coverTitle = "";
    private volatile String cachedCoverUrl = "";
    private volatile byte[] cachedCoverBytes = null;
    private ServerSocket serverSocket;
@@ -441,6 +442,12 @@ public final class MobileBridgeBackend implements dev.nebulamusicmusic.media.Med
 
          String var4;
          this.activeSourceApp = var4 = normalizeSourceApp(var7.sourceRaw, var1);
+         // Lagu baru tanpa gambar tidak boleh memakai cover lagu sebelumnya.
+         if (!String.valueOf(var7.title).equals(this.coverTitle)) {
+            this.coverTitle = String.valueOf(var7.title);
+            this.activeCoverUrl = "";
+         }
+
          if (var7.coverUrl != null && !var7.coverUrl.isBlank()) {
             this.activeCoverUrl = var7.coverUrl;
          }

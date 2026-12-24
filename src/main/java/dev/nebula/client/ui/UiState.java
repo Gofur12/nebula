@@ -20,7 +20,6 @@ public final class UiState {
     // Music workspace state shared by both Nebula layouts.
     public int musicChannel = 0;
     public String musicSearch = "";
-    public boolean openSpatial;
     public boolean openStreamAdvanced = false;
 
     // keybind
