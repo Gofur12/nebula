@@ -2843,7 +2843,7 @@ public class StreamBridgeScreen extends class_437 {
                return true;
             }
          } else {
-            boolean var5 = this.focusedField == 1 && !this.revealZymuKey || this.focusedField == 8 && !this.revealSociaBuzzUrl;
+            boolean var5 = this.focusedField == 8 && !this.revealSociaBuzzUrl;
             if (var5) {
                return true;
             }
