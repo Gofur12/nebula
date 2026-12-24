@@ -1,97 +1,35 @@
 #!/usr/bin/env python3
-"""Download the remaining SIL OFL 1.1 fonts used by Nebula Client.
+"""Validate and prune Nebula Client's two bundled font families.
 
-Poppins, Montserrat and Roboto are already bundled in the repository.
-This script is best effort: any font that cannot be downloaded is skipped and the
-mod falls back to Minecraft's default font for that family (the UI marks it as
-"not bundled"). Run it locally or let GitHub Actions run it before the build.
+The font binaries are copied from the existing Poppins and Oxanium assets:
+  Poppins -> nebula_modern.ttf
+  Oxanium -> nebula_futuristic.ttf
+No network download is required.
 """
 import json
-import os
-import sys
-import urllib.error
-import urllib.parse
-import urllib.request
+from pathlib import Path
 
-BASE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FONT_DIR = os.path.join(ROOT, "src/main/resources/assets/nebulaclient/font")
-LIC_DIR = os.path.join(ROOT, "src/main/resources/assets/nebulaclient/licenses")
-
-# id -> (google/fonts directory, [candidate file names], license tag)
+ROOT = Path(__file__).resolve().parents[1]
+FONT_DIR = ROOT / "src/main/resources/assets/nebulaclient/font"
 FONTS = {
-    # Modern
-    "inter": ("inter", ["Inter[opsz,wght].ttf", "Inter[wght].ttf"], "Inter"),
-    "roboto": ("roboto", ["Roboto[wdth,wght].ttf", "Roboto[wght].ttf"], "Roboto"),
-    "poppins": ("poppins", ["Poppins[wght].ttf"], "Poppins"),
-    "montserrat": ("montserrat", ["Montserrat[wght].ttf"], "Montserrat"),
-    "outfit": ("outfit", ["Outfit[wght].ttf"], "Outfit"),
-    "plusjakartasans": ("plusjakartasans", ["PlusJakartaSans[wght].ttf"], "PlusJakartaSans"),
-    "manrope": ("manrope", ["Manrope[wght].ttf"], "Manrope"),
-    "urbanist": ("urbanist", ["Urbanist[wght].ttf"], "Urbanist"),
-    "sora": ("sora", ["Sora[wght].ttf"], "Sora"),
-    # Futuristic
-    "orbitron": ("orbitron", ["Orbitron[wght].ttf"], "Orbitron"),
-    "rajdhani": ("rajdhani", ["Rajdhani[wght].ttf", "Rajdhani-Regular.ttf"], "Rajdhani"),
-    "exo2": ("exo2", ["Exo2[wght].ttf"], "Exo2"),
-    "oxanium": ("oxanium", ["Oxanium[wght].ttf"], "Oxanium"),
-    "spacegrotesk": ("spacegrotesk", ["SpaceGrotesk[wght].ttf"], "SpaceGrotesk"),
-    "audiowide": ("audiowide", ["Audiowide-Regular.ttf"], "Audiowide"),
-    # Monospace
-    "jetbrainsmono": ("jetbrainsmono", ["JetBrainsMono[wght].ttf"], "JetBrainsMono"),
-    "firacode": ("firacode", ["FiraCode[wght].ttf"], "FiraCode"),
-    "ibmplexmono": ("ibmplexmono", ["IBMPlexMono[wght].ttf", "IBMPlexMono-Regular.ttf"], "IBMPlexMono"),
-    "spacemono": ("spacemono", ["SpaceMono-Regular.ttf"], "SpaceMono"),
+    "nebula_modern": "Poppins",
+    "nebula_futuristic": "Oxanium",
 }
 
-
-def get(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "nebula-client-fontfetch"})
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        return resp.read()
-
-
 def main():
-    os.makedirs(FONT_DIR, exist_ok=True)
-    os.makedirs(LIC_DIR, exist_ok=True)
-    ok, failed = [], []
-    for fid, (folder, files, tag) in FONTS.items():
-        target = os.path.join(FONT_DIR, fid + ".ttf")
-        if os.path.exists(target) and os.path.getsize(target) > 1000:
-            ok.append(fid)
-            continue
-        done = False
-        for name in files:
-            url = BASE + folder + "/" + urllib.parse.quote(name)
-            try:
-                data = get(url)
-                if len(data) < 1000:
-                    continue
-                with open(target, "wb") as fh:
-                    fh.write(data)
-                try:
-                    # Yellowtail is under apache/ and ships LICENSE.txt.
-                    license_name = "LICENSE.txt" if fid == "yellowtail" else "OFL.txt"
-                    license_base = "apache/yellowtail" if fid == "yellowtail" else folder
-                    lic = get(BASE + license_base + "/" + license_name)
-                    with open(os.path.join(LIC_DIR, "OFL-" + tag + ".txt"), "wb") as fh:
-                        fh.write(lic)
-                except Exception as exc:  # license failure is not fatal
-                    print("  license not fetched for", fid, exc)
-                done = True
-                break
-            except (urllib.error.URLError, OSError) as exc:
-                print("  failed", url, exc)
-        (ok if done else failed).append(fid)
-    # Keep generated definitions aligned with the actual bundled TTF path.
-    # Older definitions pointed at nebulaclient:<name>.ttf while the downloader
-    # stores files under nebulaclient:font/<name>.ttf.
-    for fid in FONTS:
-        definition = {
+    FONT_DIR.mkdir(parents=True, exist_ok=True)
+    expected = set()
+    for font_id in FONTS:
+        ttf = FONT_DIR / f"{font_id}.ttf"
+        definition = FONT_DIR / f"{font_id}.json"
+        expected.update((ttf.name, definition.name))
+        if not ttf.is_file() or ttf.stat().st_size < 1000:
+            raise SystemExit(f"Missing/invalid bundled font: {ttf}")
+        payload = {
             "providers": [
                 {
                     "type": "ttf",
-                    "file": f"nebulaclient:font/{fid}.ttf",
+                    "file": f"nebulaclient:font/{ttf.name}",
                     "size": 10.0,
                     "oversample": 4.0,
                     "shift": [0.0, 0.0],
@@ -101,14 +39,12 @@ def main():
                 {"type": "reference", "id": "minecraft:include/unifont"}
             ]
         }
-        with open(os.path.join(FONT_DIR, fid + ".json"), "w", encoding="utf-8") as fh:
-            json.dump(definition, fh, indent=2)
-            fh.write("\n")
+        definition.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
 
-    print("fonts ready :", ", ".join(ok) or "-")
-    print("fonts missing:", ", ".join(failed) or "-")
-    return 0
-
+    for item in FONT_DIR.iterdir():
+        if item.is_file() and item.name not in expected:
+            item.unlink()
+    print("Validated fonts:", ", ".join(FONTS.values()))
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
