@@ -2489,7 +2489,7 @@ public final class NebulaTitleScreenRenderer {
       Track var17 = var16.track();
       NativeAudioPlayer.NativeTrack nativeTrack = NativeAudioPlayer.get().isActive() ? NativeAudioPlayer.get().activeTrack() : null;
       boolean nativePlaying = nativeTrack != null;
-      boolean var18 = var17 != null ? var17.playing : nativePlaying;
+      boolean var18 = nativePlaying || var17 != null && var17.playing;
       boolean var19 = var16.isBuffering();
       float var20 = 26.0F;
       float var21 = var6 + 8.0F;
