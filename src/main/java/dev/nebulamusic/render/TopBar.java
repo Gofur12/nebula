@@ -1710,18 +1710,4 @@ public final class TopBar {
       PAUSED,
       RESUMED;
    }
-
-   private static volatile long streamNoticeUntil;
-
-   public static void pushStreamNotice(String text, boolean error) {
-      class_310 client = class_310.method_1551();
-      if (text != null && !text.isBlank() && client != null && client.field_1705 != null) {
-         streamNoticeUntil = System.currentTimeMillis() + 3800L;
-         client.execute(() -> client.field_1705.method_1758(net.minecraft.class_2561.method_43470((error ? "§c" : "") + text.trim()), false));
-      }
-   }
-
-   public static boolean isShowingStreamNotice() {
-      return System.currentTimeMillis() < streamNoticeUntil;
-   }
 }

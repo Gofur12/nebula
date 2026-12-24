@@ -12,9 +12,7 @@
     "LevelRendererMixin",
     "PackRepositoryMixin",
     "PostChainAccessor",
-    "PostPassAccessor",
-    "StreamClientMixin",
-    "StreamChatScreenMixin"
+    "PostPassAccessor"
   ],
   "injectors": {
     "defaultRequire": 0

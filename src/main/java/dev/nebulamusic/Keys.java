@@ -27,8 +27,6 @@ public final class Keys {
    public static class_304 toggle;
    public static class_304 lyricsEarlier;
    public static class_304 lyricsLater;
-   public static class_304 toggleStreamOverlay;
-   public static class_304 openStream;
    private static boolean movedKeys;
 
    private Keys() {
@@ -43,8 +41,6 @@ public final class Keys {
       previous = KeyBindingHelper.registerKeyBinding(new class_304("key.nebula.previous", class_307.field_1668, 263, CATEGORY));
       lyricsEarlier = KeyBindingHelper.registerKeyBinding(new class_304("key.nebula.earlier", class_307.field_1668, 93, CATEGORY));
       lyricsLater = KeyBindingHelper.registerKeyBinding(new class_304("key.nebula.later", class_307.field_1668, 91, CATEGORY));
-      toggleStreamOverlay = KeyBindingHelper.registerKeyBinding(new class_304("key.nebula.stream_toggle", class_307.field_1668, 89, CATEGORY));
-      openStream = KeyBindingHelper.registerKeyBinding(new class_304("key.nebula.stream_menu", class_307.field_1668, 85, CATEGORY));
    }
 
    private static void moveOldKeys(class_310 var0) {
@@ -86,21 +82,6 @@ public final class Keys {
       while (openPlayer.method_1436()) {
          if (var0.field_1755 == null) {
             var0.method_1507(new PlayerScreen());
-         }
-      }
-
-      while (openStream.method_1436()) {
-         if (var0.field_1755 == null) {
-            var0.method_1507(new dev.nebulamusicmusic.gui.StreamBridgeScreen(null));
-         }
-      }
-
-      while (toggleStreamOverlay.method_1436()) {
-         NebulaConfig stream = ConfigManager.get();
-         stream.streamBridgeEnabled = !stream.streamBridgeEnabled;
-         ConfigManager.save();
-         if (!stream.streamBridgeEnabled) {
-            dev.nebulamusicmusic.render.StreamHudRenderer.clearAll();
          }
       }
 
@@ -154,7 +135,7 @@ public final class Keys {
    }
 
    public static class_304[] all() {
-      return new class_304[]{openMenu, openPlayer, toggle, playPause, next, previous, toggleStreamOverlay, openStream};
+      return new class_304[]{openMenu, openPlayer, toggle, playPause, next, previous};
    }
 
    private static void nudge(class_310 var0, int var1) {

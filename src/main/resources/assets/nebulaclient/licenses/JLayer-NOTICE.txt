@@ -1,0 +1,12 @@
+JLayer 1.0.1
+Copyright (C) 1999-2008 JavaZOOM
+
+Nebula Client uses the JLayer MP3 decoder library as a nested dependency:
+  javazoom:jlayer:1.0.1
+
+JLayer is licensed under the GNU Lesser General Public License, version 2.1
+or (at your option) any later version (LGPL-2.1-or-later).
+
+The complete license text is provided in JLayer-LGPL-2.1.txt.
+Upstream project: https://www.javazoom.net/javalayer/javalayer.html
+Maven Central artifact metadata identifies the GNU Lesser General Public License.
