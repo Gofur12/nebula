@@ -172,14 +172,14 @@ public final class StreamBridgeManager {
          ConfigManager.save();
       }
 
-      Nebula.LOG.info("[LyricsZymu-Bridge] Connecting YouTube Live target='{}'", var2);
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Connecting YouTube Live target='{}'", var2);
       this.youtubeBridge.setTarget(var2);
       this.youtubeBridge.start();
       return true;
    }
 
    public void disconnectYouTube() {
-      Nebula.LOG.info("[LyricsZymu-Bridge] Disconnecting YouTube Live");
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting YouTube Live");
       this.youtubeBridge.stop();
    }
 
@@ -219,7 +219,7 @@ public final class StreamBridgeManager {
          ConfigManager.save();
       }
 
-      Nebula.LOG.info("[LyricsZymu-Bridge] Connecting TikTok Live (localMode={}) target='{}'", var1, var3);
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Connecting TikTok Live (localMode={}) target='{}'", var1, var3);
       if (var4 != null) {
          this.tiktokBridge.setSignConfig(var4.streamTiktokSignKey);
       }
@@ -230,7 +230,7 @@ public final class StreamBridgeManager {
    }
 
    public void disconnectTikTok() {
-      Nebula.LOG.info("[LyricsZymu-Bridge] Disconnecting TikTok Live");
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting TikTok Live");
       this.tiktokBridge.stop();
    }
 
@@ -241,7 +241,7 @@ public final class StreamBridgeManager {
 
    public boolean startSaweria(int var1, String var2) {
       if (!this.ensureLicenseReadyForConnect()) {
-         Nebula.LOG.warn("[LyricsZymu-Bridge] Saweria start blocked: lisensi belum aktif");
+         Nebula.LOG.warn("[Nebula-Stream-Bridge] Saweria start blocked: lisensi belum aktif");
          return false;
       }
 
@@ -257,7 +257,7 @@ public final class StreamBridgeManager {
          ConfigManager.save();
       }
 
-      Nebula.LOG.info("[LyricsZymu-Bridge] Starting Saweria webhook on port {}", var3);
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Starting Saweria webhook on port {}", var3);
       this.saweriaBridge.setPort(var3);
       this.saweriaBridge.setStreamKey(var4);
       this.saweriaBridge.start();
@@ -300,7 +300,7 @@ public final class StreamBridgeManager {
    }
 
    public void stopSaweria() {
-      Nebula.LOG.info("[LyricsZymu-Bridge] Stopping Saweria webhook");
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Stopping Saweria webhook");
       NebulaConfig var1 = ConfigManager.get();
       if (var1 != null) {
          var1.streamSaweriaEnabled = false;
@@ -312,7 +312,7 @@ public final class StreamBridgeManager {
 
    public boolean connectSociaBuzz(String var1) {
       if (!this.ensureLicenseReadyForConnect()) {
-         Nebula.LOG.warn("[LyricsZymu-Bridge] SociaBuzz connect blocked: lisensi belum aktif");
+         Nebula.LOG.warn("[Nebula-Stream-Bridge] SociaBuzz connect blocked: lisensi belum aktif");
          return false;
       }
 
@@ -325,14 +325,14 @@ public final class StreamBridgeManager {
          ConfigManager.save();
       }
 
-      Nebula.LOG.info("[LyricsZymu-Bridge] Connecting SociaBuzz overlay={}", SociaBuzzBridge.maskSecret(var2));
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Connecting SociaBuzz overlay={}", SociaBuzzBridge.maskSecret(var2));
       this.sociaBuzzBridge.setOverlayUrl(var2);
       this.sociaBuzzBridge.start();
       return true;
    }
 
    public void disconnectSociaBuzz() {
-      Nebula.LOG.info("[LyricsZymu-Bridge] Disconnecting SociaBuzz");
+      Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting SociaBuzz");
       this.sociaBuzzBridge.stop();
    }
 
