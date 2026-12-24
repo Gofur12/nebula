@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Ekstrak ZIP dan timpa file yang sama di src
+      - name: Salin folder src dari ZIP ke root repo
         run: |
           set -euo pipefail
           ZIP=nebula-v10-skyboxify.zip
@@ -34,9 +34,10 @@ jobs:
             exit 1
           }
 
-          # Overlay: file dengan path/nama sama ditimpa; file lama yang tidak ada di ZIP tetap dipertahankan.
-          mkdir -p src
-          cp -a "$SOURCE/." src/
+          # Salin ISI folder src dari ZIP ke folder src repo.
+          # File yang namanya sama akan ditimpa; file lain di repo tidak dihapus.
+          mkdir -p "$GITHUB_WORKSPACE/src"
+          cp -a "$SOURCE/." "$GITHUB_WORKSPACE/src/"
 
       - name: Pastikan metadata Fabric dan bundled jars
         run: |
@@ -63,6 +64,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- src
           git diff --cached --quiet && { echo "Tidak ada file src yang berubah"; exit 0; }
-          git commit -m "Overlay nebula-v10-skyboxify ZIP into project src"
+          git commit -m "Copy Skyboxify ZIP src into repository src"
           git push origin HEAD:combat-migration-next
-          echo "File src dari ZIP berhasil dioverlay ke project; file lama yang tidak ada di ZIP tetap dipertahankan." >> "$GITHUB_STEP_SUMMARY"
+          echo "Folder src dari ZIP sudah disalin ke src repo; file yang sama ditimpa dan file lain tetap ada." >> "$GITHUB_STEP_SUMMARY"
