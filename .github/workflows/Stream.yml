@@ -1,53 +1,100 @@
-name: Tambah modul stream
+name: Pindah menu Live Stream
 
 on:
   push:
     branches: [combat-migration-next]
-    paths: ["tambah-stream.zip", ".github/workflows/tambah-stream.yml"]
-  workflow_dispatch:
+    paths: [".github/workflows/pindah-stream.yml"]
 
 permissions:
   contents: write
 
 jobs:
-  tambah:
+  pindah:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Pastikan file yang akan diubah belum berbeda
+      - name: Pindahkan menu
         run: |
-          test -f tambah-stream.zip || { echo "::notice::Zip belum di-upload"; exit 0; }
-          cat > "$RUNNER_TEMP/asli.sha256" <<'EOF'
-          a3d3ebbf3a139434236d18120b8476ba3b24d5f883d7dae5498672d28b1c56ac  src/main/java/dev/nebulamusic/config/NebulaConfig.java
-          ad51e942be1932fa1cc7b3405146712c23974d7346b90724250258614d55c719  src/main/java/dev/nebulamusic/media/NativeAudioPlayer.java
-          0df5c6bc7b880d0e3d35999e15c62dde4ad6b13349834aef00171125b707cf2e  src/main/java/dev/nebulamusic/media/NativeMusicHub.java
-          4e95cc51823afd903a1dc46360a6587b730e72703abbaa7c8b353157f6b36ed8  src/main/java/dev/nebulamusic/render/TopBar.java
-          f7d93d68bb42ea73ff5e9432a8674fb702b91670ef94882c2a8a2ef5e6c1bd62  src/main/java/dev/nebulamusic/render/Hud.java
-          f5d69b1ed53576c84258179143d8c3dcec2e87ae71fa87c019579ff20c30cb67  src/main/java/dev/nebulamusic/Keys.java
-          4b1cd2a50680223fccbcca437552a56a1b182d376157a45ba2ef21afcd1cada3  src/main/java/dev/nebulamusic/NebulaClient.java
-          a3be63d7c2c7059bd64691033499317cae1c0ce1b1a98042f91febef61199581  src/main/resources/assets/nebulamusic/lang/it_it.json
-          7d803c6fe79bbb0fbc337b53ec33b7f1f76c9599a2c32150ca4390048c1f4eeb  src/main/resources/assets/nebulamusic/lang/ar_sa.json
-          f4ee3807c6f68af84bf288e069b2d9868b96d1f3c7d64a594407a02e1e5d807e  src/main/resources/assets/nebulamusic/lang/pt_br.json
-          370766aeb7238a2f3ac5f0e83b90ccd624239c333a1258f8fcfb096653d5adbf  src/main/resources/assets/nebulamusic/lang/tr_tr.json
-          1628eaf0457dd5e187cc0b224854f77ce6975af33b025559e3f3d4dbc0729a8a  src/main/resources/assets/nebulamusic/lang/en_us.json
-          7d0ec3bbb63d588493c1d808382326b394b4b5d2e8c8ca3aa59d9df904ce1878  src/main/resources/assets/nebulamusic/lang/es_es.json
-          6e9af72d28c2dddd04f3389e1c5866f009395c55485ec617b59c327b204ea354  src/main/resources/assets/nebulamusic/lang/pl_pl.json
-          4c70d347f3ff3c7f1578db4fea4a9ca0b46508399a3d9653c0ec5b5b58d27df0  src/main/resources/assets/nebulamusic/lang/ru_ru.json
-          18113f2d7381f36a5e3cc62d294fb3aca2a98aeb3442eccd33976e843efe6871  src/main/resources/assets/nebulamusic/lang/fr_fr.json
-          0d1e22a6a107fe91af1e52e56223bd43cf89149dfaede6b1a4c131913d7505b1  src/main/resources/assets/nebulamusic/lang/id_id.json
-          c7f775eca64192807c7a1bb721354fc26695fc77a8b7843b4bfea5c317a0df6e  src/main/resources/assets/nebulamusic/lang/de_de.json
-          040f91bdf3993e92f0121c17bd4ef11630ca7823a719b7afe2fc0e1647e347ea  src/main/resources/nebulamusic.mixins.json
-          EOF
-          sha256sum -c "$RUNNER_TEMP/asli.sha256"
+          python3 - <<'PY'
+          import pathlib, re
 
-      - name: Pasang (hanya menambah dan memperbarui, tidak menghapus source)
+          def find(tail):
+              hits = [p for p in pathlib.Path(".").rglob(tail.split("/")[-1]) if p.as_posix().endswith(tail)]
+              assert hits, "File tidak ditemukan di repo: " + tail
+              return hits
+
+          pending = {}
+
+          def edit(tail, old, new, marker):
+              for p in find(tail):
+                  s = pending.get(p) or p.read_text(encoding="utf-8")
+                  if marker not in s:
+                      assert old in s, "Pola tidak cocok di %s: %s" % (p, old)
+                      s = s.replace(old, new, 1)
+                  pending[p] = s
+
+          ui = "dev/nebula/client/ui/"
+          edit(ui + "Page.java", "    RENDERER(",
+               '    STREAM("Live Stream", "Live chat, song requests and stream alerts", Icons.GLOBE, true),\n    RENDERER(', "STREAM(")
+
+          edit(ui + "NebulaScreen.java", "        // Music is a direct destination",
+               """        if (st.page == Page.STREAM) {
+                      st.page = Page.HOME;
+                      cfg.lastPage = Page.HOME.name();
+                      if (cfg.autoSave) NebulaConfig.save();
+                      openStreamScreen();
+                      return;
+                  }
+
+                  // Music is a direct destination""", "openStreamScreen();")
+          edit(ui + "NebulaScreen.java", "    /** Opens the bundled Lyrics Hub",
+               """    private void openStreamScreen() {
+                  try {
+                      Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
+                      Screen screen = (Screen) screenClass.getConstructor(Screen.class).newInstance(this);
+                      Minecraft.getInstance().setScreen(screen);
+                  } catch (Throwable error) {
+                      NebulaClient.LOGGER.error("Could not open Live Stream", error);
+                      st.toast("Live Stream is unavailable in this build", true);
+                  }
+              }
+
+              /** Opens the bundled Lyrics Hub""", "private void openStreamScreen()")
+
+          title = ui + "NebulaTitleScreen.java"
+          edit(title, '"Nebula Settings", "Music"', '"Nebula Settings", "Music", "Live Stream"', '"Live Stream"')
+          edit(title, "int y = 64 + i * 28;", "int y = 62 + i * 26;", "int y = 62 + i * 26;")
+          edit(title, "else if (i == 7) openLyricsHub(Minecraft.getInstance());",
+               "else if (i == 7) openLyricsHub(Minecraft.getInstance());\n                else if (i == 8) openLiveStream(Minecraft.getInstance());",
+               "openLiveStream(Minecraft.getInstance())")
+          edit(title, "    private void openLyricsHub(Minecraft mc) {",
+               """    private void openLiveStream(Minecraft mc) {
+                  try {
+                      Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
+                      mc.setScreen((Screen) screenClass.getConstructor(Screen.class).newInstance(this));
+                  } catch (Throwable error) {
+                      NebulaClient.LOGGER.warn("Could not open Live Stream", error);
+                  }
+              }
+
+              private void openLyricsHub(Minecraft mc) {""", "private void openLiveStream(")
+
+          # hapus tombol lama di menu pause (Nebula Music)
+          for p in find("dev/nebulamusic/NebulaClient.java"):
+              s = p.read_text(encoding="utf-8")
+              s = re.sub(r"[ \t]*net\.fabricmc\.fabric\.api\.client\.screen\.v1\.ScreenEvents\.AFTER_INIT\.register\(.*?\n[ \t]*\}\);\n", "", s, count=1, flags=re.S)
+              pending[p] = s
+
+          for p, s in pending.items():
+              p.write_text(s, encoding="utf-8")
+              print("diubah:", p)
+          PY
+
+      - name: Commit dan push
         run: |
-          test -f tambah-stream.zip || exit 0
-          unzip -o -q tambah-stream.zip -d .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git rm -q tambah-stream.zip
-          git add -A src
-          git commit -m "Tambah modul stream"
+          git add -u
+          git commit -m "Pindahkan menu Live Stream ke UI Nebula Client" || exit 0
           git push
