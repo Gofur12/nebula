@@ -2494,12 +2494,14 @@ public final class NebulaTitleScreenRenderer {
       float var20 = 26.0F;
       float var21 = var6 + 8.0F;
       float var22 = var7 + 8.0F;
+      boolean hasNativeCoverUrl = nativeTrack != null && nativeTrack.coverUrl != null && !nativeTrack.coverUrl.isBlank();
       boolean coverDrawn = false;
-      if (CoverArt.ready()) {
+      if (hasNativeCoverUrl) {
+         // Keep artwork identity tied to the active native track; never show the previous track's cached cover.
+         coverDrawn = HubThumbCache.drawOrRequest(var0, nativeTrack.coverUrl, var21, var22, var20, var4);
+      } else if (CoverArt.ready()) {
          CoverArt.draw(var0, var21, var22, var20, var4);
          coverDrawn = true;
-      } else if (nativeTrack != null && nativeTrack.coverUrl != null && !nativeTrack.coverUrl.isBlank()) {
-         coverDrawn = HubThumbCache.drawOrRequest(var0, nativeTrack.coverUrl, var21, var22, var20, var4);
       }
       if (!coverDrawn) {
          if (var3 == UiTheme.FOX_GLASS) {
@@ -2517,19 +2519,19 @@ public final class NebulaTitleScreenRenderer {
 
       float var23 = var21 + var20 + 7.0F;
       float var24 = Math.max(30.0F, L.playBtnX - var23 - 6.0F);
-      String var25 = var17 != null && var17.title != null && !var17.title.isEmpty()
-         ? var17.title
-         : (nativeTrack != null && !nativeTrack.title.isEmpty() ? nativeTrack.title : "Tidak ada musik");
+      String var25 = nativeTrack != null && !nativeTrack.title.isEmpty()
+         ? nativeTrack.title
+         : (var17 != null && var17.title != null && !var17.title.isEmpty() ? var17.title : "Tidak ada musik");
       String var26;
-      if (var17 != null) {
+      if (nativeTrack != null) {
+         var26 = !nativeTrack.artist.isEmpty() ? nativeTrack.artist : nativeTrack.platform;
+      } else if (var17 != null) {
          if (var19) {
             String var27 = var16.connectingSource();
             var26 = var27 != null && !var27.isEmpty() ? "Memuat " + var27 + "..." : "Buffering...";
          } else {
             var26 = var17.artist != null && !var17.artist.isEmpty() ? var17.artist : (var17.sourceApp != null ? var17.sourceApp : "Sedang diputar");
          }
-      } else if (nativeTrack != null) {
-         var26 = !nativeTrack.artist.isEmpty() ? nativeTrack.artist : nativeTrack.platform;
       } else {
          var26 = "Cari lagu atau buka Hub";
       }
