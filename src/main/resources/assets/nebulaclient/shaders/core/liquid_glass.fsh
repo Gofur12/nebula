@@ -40,16 +40,22 @@ float shape(vec2 p) {
 }
 
 vec3 frost(vec2 uv, float radius) {
+    // Fixed two-ring kernel: 16 bilinear taps + center, no per-tap trig/sqrt.
+    // Keeps the same blur footprint while reducing texture reads from 25 to 17.
+    const vec2 dirs[8] = vec2[8](
+        vec2( 1.0000,  0.0000), vec2( 0.7071,  0.7071),
+        vec2( 0.0000,  1.0000), vec2(-0.7071,  0.7071),
+        vec2(-1.0000,  0.0000), vec2(-0.7071, -0.7071),
+        vec2( 0.0000, -1.0000), vec2( 0.7071, -0.7071)
+    );
     vec2 px = radius / vec2(textureSize(Sampler0, 0));
-    vec3 sum = texture(Sampler0, uv).rgb;
-    for (int i = 1; i <= 24; i++) {
-        float a = float(i) * 2.39996;
-        float r = sqrt(float(i) / 24.0);
-        sum += texture(Sampler0, uv + vec2(cos(a), sin(a)) * r * px).rgb;
+    vec3 sum = texture(Sampler0, uv).rgb * 0.20;
+    for (int i = 0; i < 8; ++i) {
+        sum += texture(Sampler0, uv + dirs[i] * px * 0.55).rgb * 0.05;
+        sum += texture(Sampler0, uv + dirs[i] * px).rgb * 0.05;
     }
-    return sum / 25.0;
+    return sum;
 }
-
 void main() {
     vec2 p = gl_FragCoord.xy;
     float d = shape(p);
