@@ -5,7 +5,6 @@ import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.render.StreamHudRenderer;
 import dev.nebulamusicmusic.streambridge.StreamBridgeManager;
-import dev.nebulamusicmusic.streambridge.ZymuKeyValidator;
 import dev.nebulamusicmusic.streambridge.pipeline.ChatMessagePipeline;
 import dev.nebulamusicmusic.streambridge.pipeline.IncomingChatMessage;
 import dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind;
@@ -218,7 +217,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
    /**
     * Stream Bridge is part of Nebula Client and does not require a legacy
-    * third-party Zymu license. Keep this compatibility method so existing
+    * legacy third-party license. Keep this compatibility method so existing
     * connection flow remains unchanged while allowing TikTok targets normally.
     */
    private boolean verifyTiktokLicenseAccess(String var1, String var2) {
