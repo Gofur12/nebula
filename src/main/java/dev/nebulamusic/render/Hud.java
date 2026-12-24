@@ -147,6 +147,10 @@ public final class Hud {
                }
             }
 
+            dev.nebulamusicmusic.render.StreamHudRenderer.renderWorld3D(var0, (class_4597)var1);
+            dev.nebulamusicmusic.render.FloatingChat3dRenderer.renderWorld3D(var0, (class_4597)var1);
+            dev.nebulamusicmusic.render.ChatBubble3dRenderer.renderWorld3D(var0, (class_4597)var1);
+
          }
       }
    }

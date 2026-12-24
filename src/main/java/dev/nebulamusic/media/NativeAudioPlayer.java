@@ -1042,4 +1042,17 @@ public final class NativeAudioPlayer {
          return (this.platform + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
       }
    }
+
+   /** Notifikasi stream: pakai suara UI (file suara custom belum didukung). */
+   public void playNotificationSfx(Path file, float volume) {
+      this.playDefaultNotificationChime(volume);
+   }
+
+   public void playDefaultNotificationChime(float volume) {
+      net.minecraft.class_310 client = net.minecraft.class_310.method_1551();
+      if (client != null) {
+         client.execute(() -> dev.nebulamusicmusic.gui.UiSounds.play(dev.nebulamusicmusic.gui.UiSounds.CLICK, 1.2F));
+      }
+   }
+
 }
