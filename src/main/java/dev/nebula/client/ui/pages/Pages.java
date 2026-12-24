@@ -23,7 +23,7 @@ public final class Pages {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
             case HUB -> HubPage.render(ui, st, x, y, w, h);
-            case MUSIC -> { /* routed directly to Nebula Lyrics Hub by NebulaScreen */ }
+            case MUSIC -> MusicPage.render(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case COSMETIC -> CosmeticEditorPage.render(ui, st, x, y, w, h);
