@@ -204,6 +204,7 @@ public class PlayerScreen extends class_437 {
    }
 
    public void method_25394(class_332 var1, int var2, int var3, float var4) {
+      ThemeRenderer.syncClientPalette();
       Anim.frame();
       this.openT = Anim.approach(this.openT, this.closing ? 0.0F : 1.0F, this.closing ? 16.0F : 9.0F);
       if (this.closing && this.openT < 0.02F) {
