@@ -181,7 +181,9 @@ public final class ThemeRenderer {
    }
 
    public static float radius(float var0, float var1) {
-      return isTerminal() ? var1 : var0;
+      // Match the Nebula Client's global corner-roundness slider across Music and Stream UIs.
+      float scale = Math.max(0.0F, Math.min(1.6F, NebulaThemeBridge.roundness()));
+      return (isTerminal() ? var1 : var0) * scale;
    }
 
    public static String normalizeHex(String var0, String var1) {
