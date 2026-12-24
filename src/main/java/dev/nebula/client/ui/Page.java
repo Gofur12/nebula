@@ -6,7 +6,8 @@ import dev.nebula.client.ui.render.Icons;
 public enum Page {
     MAIN_MENU("Main Menu", "Return to the launch screen", Icons.GLOBE, true),
     HOME("Home", "Overview of your Nebula setup", Icons.HOME, true),
-    MUSIC("Music", "Open Nebula Lyrics Hub and music player", Icons.MUSIC, true),
+    HUB("Nebula Hub", "Unified access to music and live stream tools", Icons.MUSIC, true),
+    MUSIC("Music", "Open Nebula Music", Icons.MUSIC, true),
     STREAM("Live Stream", "Live chat, song requests and stream alerts", Icons.GLOBE, true),
     RENDERER("Renderer", "Renderer and HUD preferences", Icons.EYE, true),
     CUSTOM_SKY("Custom Sky", "Original sky presets, PNG library and time gradients", Icons.EYE, true),
