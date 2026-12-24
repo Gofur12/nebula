@@ -133,7 +133,7 @@ public final class StreamBridgeManager {
          this.lastConnectionError = "";
          return true;
       } else {
-         this.lastConnectionError = "Aktivasi Zymu Key dulu";
+         this.lastConnectionError = "Nebula Stream siap digunakan";
          StreamHudRenderer.pushSystemWarning(this.lastConnectionError);
          return false;
       }
@@ -159,7 +159,7 @@ public final class StreamBridgeManager {
 
    public boolean connectYouTube(String var1) {
       if (!this.ensureLicenseReadyForConnect()) {
-         Nebula.LOG.warn("[LyricsZymu-Bridge] YouTube connect blocked: lisensi belum aktif");
+         Nebula.LOG.warn("[Nebula-Stream] YouTube connect blocked: lisensi belum aktif");
          return false;
       }
 
@@ -202,15 +202,6 @@ public final class StreamBridgeManager {
 
       if (var1) {
          var3 = normalizeLocalBridgeUrl(var3);
-      }
-
-      String var6 = var1 ? (var4 != null ? var4.streamTiktokUsername : "") : ZymuKeyValidator.extractTiktokTargetUsername(var3);
-      if (!ZymuKeyValidator.isValidForTiktok(var6)) {
-         this.lastConnectionError = "Zymu Key tidak cocok untuk akun TikTok ini";
-         this.tiktokBridge.failWithLicenseWarning("Zymu Key tidak cocok untuk akun TikTok ini");
-         StreamHudRenderer.pushSystemWarning("Zymu Key tidak cocok untuk akun TikTok ini");
-         Nebula.LOG.warn("[LyricsZymu-Bridge] TikTok connect blocked: Zymu Key tidak cocok atau belum aktif");
-         return false;
       }
 
       this.lastConnectionError = "";
