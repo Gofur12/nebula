@@ -80,7 +80,7 @@ public final class StreamSoundLibrary {
                   .sorted((var0x, var1) -> var0x.getFileName().toString().compareToIgnoreCase(var1.getFileName().toString()))
                   .forEach(var1 -> var0.putIfAbsent(var1.getFileName().toString(), var1));
             } catch (Throwable var8) {
-               Nebula.LOG.debug("[LyricsZymu-SFX] Gagal scan folder {}: {}", new Object[]{var2, var8.toString()});
+               Nebula.LOG.debug("[Nebula-Stream-SFX] Gagal scan folder {}: {}", new Object[]{var2, var8.toString()});
             }
          }
       }
@@ -185,7 +185,7 @@ public final class StreamSoundLibrary {
       boolean var3 = !var2.isEmpty() && !"Default (Chime)".equalsIgnoreCase(var2);
       Path var4 = var3 ? resolveSoundFile(var2) : null;
       if (var3 && var4 == null) {
-         Nebula.LOG.warn("[LyricsZymu-SFX] File suara custom '{}' tidak ditemukan, fallback ke Default Chime", var2);
+         Nebula.LOG.warn("[Nebula-Stream-SFX] File suara custom '{}' tidak ditemukan, fallback ke Default Chime", var2);
       }
 
       if (var4 != null) {
