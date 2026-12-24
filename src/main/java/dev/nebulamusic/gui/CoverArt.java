@@ -4,6 +4,7 @@ import dev.nebulamusicmusic.Nebula;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.media.MediaManager;
+import dev.nebulamusicmusic.media.NativeAudioPlayer;
 import dev.nebulamusicmusic.render.Gfx;
 import dev.nebulamusicmusic.util.Col;
 import java.awt.Color;
