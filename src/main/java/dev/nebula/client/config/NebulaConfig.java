@@ -54,6 +54,7 @@ public final class NebulaConfig {
     // ---- interface ----
     public int uiScale = 100;          // 60..140 (%)
     public boolean animations = true;
+    public boolean spatialGui = false;
     public int quality = 1;            // 0 low, 1 medium, 2 high (decorative effects)
     public boolean nebulaTitle = true;   // replace Minecraft's title screen
     public boolean menuSkin = true;      // Nebula background + buttons on Minecraft menus

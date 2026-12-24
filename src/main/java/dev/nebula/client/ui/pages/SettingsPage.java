@@ -261,6 +261,13 @@ public final class SettingsPage {
     private static int interfaceSection(Ui ui, int x, int y, int w, NebulaConfig c) {
         int cy = ui.section("Interface", x, y, w);
         cy = sliderRow(ui, "set:scale", "UI Scale", x, cy, w, c.uiScale, 60, 140, "%", v -> c.uiScale = v);
+        ui.text("Spatial GUI", x + 4, cy + 2, Ui.TEXT);
+        boolean spatial = ui.toggle("set:spatial", x + w - 30, cy, c.spatialGui);
+        if (spatial != c.spatialGui) {
+            c.spatialGui = spatial;
+            NebulaConfig.save();
+        }
+        cy += 20;
         ui.text("Animations", x + 4, cy + 2, Ui.TEXT);
         c.animations = ui.toggle("set:anim", x + w - 30, cy, c.animations);
         cy += 20;
