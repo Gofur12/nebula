@@ -29,7 +29,8 @@ def main():
             "providers": [
                 {
                     "type": "ttf",
-                    "file": f"nebulaclient:font/{ttf.name}",
+                    # Minecraft already prefixes "font/" to TTF paths; do not add it here.
+                    "file": f"nebulaclient:{ttf.name}",
                     "size": 10.0,
                     "oversample": 4.0,
                     "shift": [0.0, 0.0],
