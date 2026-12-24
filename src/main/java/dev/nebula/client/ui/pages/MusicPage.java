@@ -141,7 +141,7 @@ public final class MusicPage {
                     ui.text(ui.fit(text(field(track, "artist"), "Unknown artist"), pw - 78), px + 8, cy + 18, Ui.DIM);
                     final Object selectedTrack = track;
                     if (ui.button("music:play:" + i, px + pw - 62, cy + 7, 54, 18, "Play", true)) {
-                        invoke(hub, null, "play", new Class<?>[]{type(HUB + "$NativeTrack"), channelType}, selectedTrack, selectedChannel);
+                        invoke(hub, null, "play", new Class<?>[]{type(PLAYER + "$NativeTrack"), channelType}, selectedTrack, selectedChannel);
                         st.toast("Playing " + text(field(track, "title"), "track"), false);
                     }
                     cy += 36;
