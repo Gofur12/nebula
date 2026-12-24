@@ -72,12 +72,12 @@ public final class ZymuImageTextureCache {
    private static final int[] ROUND_MASK_48 = ChatBubbleThemeArt.buildRoundedSquareAlphaMask(48, 8.0F);
    private static final int[] ROUND_MASK_96 = buildRoundedAlphaMask(96, 14.0F);
    private static final ExecutorService WORKER_POOL = Executors.newFixedThreadPool(4, var0 -> {
-      Thread var1 = new Thread(var0, "LyricsZymu-ImgCache");
+      Thread var1 = new Thread(var0, "Nebula-ImgCache");
       var1.setDaemon(true);
       return var1;
    });
    private static final ExecutorService HTTP_POOL = Executors.newCachedThreadPool(var0 -> {
-      Thread var1 = new Thread(var0, "LyricsZymu-ImgHttp");
+      Thread var1 = new Thread(var0, "Nebula-ImgHttp");
       var1.setDaemon(true);
       return var1;
    });
@@ -217,7 +217,7 @@ public final class ZymuImageTextureCache {
 
             int[] var7 = ChatBubbleThemeArt.buildCardPixels(var2, var1, 256, 96);
             int var8 = TEX_SEQ.incrementAndGet();
-            String var9 = "dynamic/zymu_tcard_" + var2 + "_" + (var1 ? "p" : "s") + "_" + var8;
+            String var9 = "dynamic/nebula_tcard_" + var2 + "_" + (var1 ? "p" : "s") + "_" + var8;
             class_2960 var10 = Nebula.id(var9);
             class_1043 var11 = uploadArgb(var6, var10, 256, 96, var7, var9);
             if (var11 == null) {
@@ -265,7 +265,7 @@ public final class ZymuImageTextureCache {
 
             int[] var8 = ChatBubbleThemeArt.buildAvatarFramePixels(var3, var1, var2, 48);
             int var9 = TEX_SEQ.incrementAndGet();
-            String var10 = "dynamic/zymu_avf_" + var3 + "_" + (var1 ? "p" : "s") + "_" + (var2 ? "sq" : "ci") + "_" + var9;
+            String var10 = "dynamic/nebula_avf_" + var3 + "_" + (var1 ? "p" : "s") + "_" + (var2 ? "sq" : "ci") + "_" + var9;
             class_2960 var11 = Nebula.id(var10);
             class_1043 var12 = uploadArgb(var7, var11, 48, 48, var8, var10);
             if (var12 == null) {
@@ -637,7 +637,7 @@ public final class ZymuImageTextureCache {
          }
 
          int var8 = TEX_SEQ.incrementAndGet();
-         String var9 = (var2 ? "dynamic/zymu_pp_" : "dynamic/zymu_cv_") + var8;
+         String var9 = (var2 ? "dynamic/nebula_pp_" : "dynamic/nebula_cv_") + var8;
          class_2960 var10 = Nebula.id(var9);
          class_1043 var11 = uploadArgb(var6, var10, var3, var3, var1, var9);
          if (var11 == null) {
@@ -688,7 +688,7 @@ public final class ZymuImageTextureCache {
 
             int[] var10 = buildFallbackAvatarPixels(48, var3, var4, var2);
             int var11 = TEX_SEQ.incrementAndGet();
-            String var12 = (var2 ? "dynamic/zymu_fb_sq_pp_" : "dynamic/zymu_fb_pp_") + var11;
+            String var12 = (var2 ? "dynamic/nebula_fb_sq_pp_" : "dynamic/nebula_fb_pp_") + var11;
             class_2960 var13 = Nebula.id(var12);
             class_1043 var14 = uploadArgb(var9, var13, 48, 48, var10, var12);
             if (var14 == null) {
@@ -734,7 +734,7 @@ public final class ZymuImageTextureCache {
 
             int[] var8 = buildFallbackCoverPixels(96, var2);
             int var9 = TEX_SEQ.incrementAndGet();
-            String var10 = "dynamic/zymu_fb_cv_" + var9;
+            String var10 = "dynamic/nebula_fb_cv_" + var9;
             class_2960 var11 = Nebula.id(var10);
             class_1043 var12 = uploadArgb(var7, var11, 96, 96, var8, var10);
             if (var12 == null) {
@@ -755,7 +755,7 @@ public final class ZymuImageTextureCache {
       }
 
       int var5 = TEX_SEQ.incrementAndGet();
-      String var6 = "dynamic/zymu_" + var0 + "_" + var5;
+      String var6 = "dynamic/nebula_" + var0 + "_" + var5;
       class_2960 var7 = Nebula.id(var6);
       class_1043 var8 = uploadArgb(var4, var7, var1, var2, var3, var6);
       return var8 != null ? var7 : null;
@@ -773,7 +773,7 @@ public final class ZymuImageTextureCache {
             }
          }
 
-         class_1043 var11 = new class_1043(() -> "lyricszymu " + var5, var6);
+         class_1043 var11 = new class_1043(() -> "nebula " + var5, var6);
          var0.method_4616(var1, var11);
          return var11;
       } catch (Throwable var10) {
