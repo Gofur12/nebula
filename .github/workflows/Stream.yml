@@ -1,102 +1,66 @@
-name: Pindah menu Live Stream
+name: Extract Nebula Spatial ZIP
 
 on:
-  workflow_dispatch:
   push:
     branches: [combat-migration-next]
     paths:
-      - ".github/workflows/Stream.yml"
+      - nebula-spatial.zip
+      - .github/workflows/extract-zip.yml
 
 permissions:
   contents: write
 
 jobs:
-  pindah:
+  extract:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Pindahkan menu
+      - name: Ekstrak (tambah dan timpa saja, tidak menghapus)
         run: |
-          python3 - <<'PY'
-          import pathlib, re
+          if [ ! -f nebula-spatial.zip ]; then
+            echo "::error::Upload nebula-spatial.zip ke root repo dulu"
+            exit 1
+          fi
+          unzip -o nebula-spatial.zip 'src/*'
+          git status --short
 
-          def find(tail):
-              hits = [p for p in pathlib.Path(".").rglob(tail.split("/")[-1]) if p.as_posix().endswith(tail)]
-              assert hits, "File tidak ditemukan di repo: " + tail
-              return hits
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
 
-          pending = {}
+      - uses: gradle/actions/setup-gradle@v4
 
-          def edit(tail, old, new, marker):
-              for p in find(tail):
-                  s = pending.get(p) or p.read_text(encoding="utf-8")
-                  if marker not in s:
-                      assert old in s, "Pola tidak cocok di %s: %s" % (p, old)
-                      s = s.replace(old, new, 1)
-                  pending[p] = s
+      - name: Build
+        shell: bash
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew build --stacktrace 2>&1 | tee build.log
 
-          ui = "dev/nebula/client/ui/"
-          edit(ui + "Page.java", "    RENDERER(",
-               '    STREAM("Live Stream", "Live chat, song requests and stream alerts", Icons.GLOBE, true),\n    RENDERER(', "STREAM(")
-
-          edit(ui + "NebulaScreen.java", "        // Music is a direct destination",
-               """        if (st.page == Page.STREAM) {
-                      st.page = Page.HOME;
-                      cfg.lastPage = Page.HOME.name();
-                      if (cfg.autoSave) NebulaConfig.save();
-                      openStreamScreen();
-                      return;
-                  }
-
-                  // Music is a direct destination""", "openStreamScreen();")
-          edit(ui + "NebulaScreen.java", "    /** Opens the bundled Lyrics Hub",
-               """    private void openStreamScreen() {
-                  try {
-                      Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
-                      Screen screen = (Screen) screenClass.getConstructor(Screen.class).newInstance(this);
-                      Minecraft.getInstance().setScreen(screen);
-                  } catch (Throwable error) {
-                      NebulaClient.LOGGER.error("Could not open Live Stream", error);
-                      st.toast("Live Stream is unavailable in this build", true);
-                  }
-              }
-
-              /** Opens the bundled Lyrics Hub""", "private void openStreamScreen()")
-
-          title = ui + "NebulaTitleScreen.java"
-          edit(title, '"Nebula Settings", "Music"', '"Nebula Settings", "Music", "Live Stream"', '"Live Stream"')
-          edit(title, "int y = 64 + i * 28;", "int y = 62 + i * 26;", "int y = 62 + i * 26;")
-          edit(title, "else if (i == 7) openLyricsHub(Minecraft.getInstance());",
-               "else if (i == 7) openLyricsHub(Minecraft.getInstance());\n                else if (i == 8) openLiveStream(Minecraft.getInstance());",
-               "openLiveStream(Minecraft.getInstance())")
-          edit(title, "    private void openLyricsHub(Minecraft mc) {",
-               """    private void openLiveStream(Minecraft mc) {
-                  try {
-                      Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
-                      mc.setScreen((Screen) screenClass.getConstructor(Screen.class).newInstance(this));
-                  } catch (Throwable error) {
-                      NebulaClient.LOGGER.warn("Could not open Live Stream", error);
-                  }
-              }
-
-              private void openLyricsHub(Minecraft mc) {""", "private void openLiveStream(")
-
-          # hapus tombol lama di menu pause (Nebula Music)
-          for p in find("dev/nebulamusic/NebulaClient.java"):
-              s = p.read_text(encoding="utf-8")
-              s = re.sub(r"[ \t]*net\.fabricmc\.fabric\.api\.client\.screen\.v1\.ScreenEvents\.AFTER_INIT\.register\(.*?\n[ \t]*\}\);\n", "", s, count=1, flags=re.S)
-              pending[p] = s
-
-          for p, s in pending.items():
-              p.write_text(s, encoding="utf-8")
-              print("diubah:", p)
-          PY
-
-      - name: Commit dan push
+      - name: Commit hasil ekstrak
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -u
-          git commit -m "Pindahkan menu Live Stream ke UI Nebula Client" || exit 0
-          git push
+          git add src
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan"
+          else
+            git commit -m "Add spatial GUI"
+            git push
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: nebula-jar
+          path: build/libs/*.jar
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
