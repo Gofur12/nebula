@@ -43,14 +43,25 @@ public final class StreamSoundLibrary {
 
       try {
          Path var1 = FabricLoader.getInstance().getConfigDir();
-         Path var2 = var1.resolve("LyricsZymu").resolve("sounds");
+         Path var2 = var1.resolve("Nebula").resolve("sounds");
          if (!var2.equals(var0.get(0))) {
             var0.add(var2);
          }
 
-         Path var3 = var1.resolve("LyricsZymu");
+         Path var3 = var1.resolve("Nebula");
          if (!var3.equals(var0.get(1))) {
             var0.add(var3);
+         }
+
+         // Legacy folders remain as a read-only fallback so existing custom SFX are not lost.
+         Path var4 = var1.resolve("LyricsZymu").resolve("sounds");
+         if (!var4.equals(var0.get(0)) && !var0.contains(var4)) {
+            var0.add(var4);
+         }
+
+         Path var5 = var1.resolve("LyricsZymu");
+         if (!var5.equals(var0.get(1)) && !var0.contains(var5)) {
+            var0.add(var5);
          }
       } catch (Throwable var4) {
       }
