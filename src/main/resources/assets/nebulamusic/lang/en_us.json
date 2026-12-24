@@ -2363,7 +2363,7 @@
   "lyricszymu.opt.auto_start_bridge.desc": "Automatically wake Dev.lyricszymu.ytbridge on startup and revive if inactive > 12s",
   "lyricszymu.opt.strict_yt_bridge_lock": "Hard-Lock YT Music Bridge",
   "lyricszymu.opt.strict_yt_bridge_lock.desc": "Lock all non-local YT Music playback exclusively to Dev.lyricszymu.ytbridge (no fallback)",
-  "lyricszymu.bridge.connecting": "Connecting to Zymu Bridge...",
+  "lyricszymu.bridge.connecting": "Connecting to Nebula Stream Bridge...",
   "lyricszymu.bridge.missing_apk": "Install Dev.lyricszymu.ytbridge APK or disable strictYtBridgeLock",
   "lyricszymu.stream.live_req_provider": "Live Request Source",
   "lyricszymu.stream.bridge_ready": "Bridge Siap",
