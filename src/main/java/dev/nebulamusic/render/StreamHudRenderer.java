@@ -1261,9 +1261,9 @@ public final class StreamHudRenderer {
             Gfx.text(var0, var25, Ui.FB, var29 + var27 - 9.0F * var10 - var50, var30 + 7.2F * var10, 8.2F * var10, Col.alpha(var23, var21));
             float var52 = 0.0F;
             if (var2 == UiTheme.FOX_GLASS) {
-               float var54 = FoxCollabArt.measureCollabBadgeW("LyricsZymu × Ozy");
+               float var54 = FoxCollabArt.measureCollabBadgeW("Nebula × Ozy");
                if (var27 - var46 - var50 - 34.0F * var10 > var54 + 32.0F) {
-                  FoxCollabArt.drawCollabBadge(var0, var29 + 11.0F * var10 + var46, var30 + 5.5F * var10, 12.0F, "LyricsZymu × Ozy", var21);
+                  FoxCollabArt.drawCollabBadge(var0, var29 + 11.0F * var10 + var46, var30 + 5.5F * var10, 12.0F, "Nebula × Ozy", var21);
                   var52 = var54 + 4.0F;
                }
             }
