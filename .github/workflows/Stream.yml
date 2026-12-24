@@ -1,9 +1,11 @@
 name: Pindah menu Live Stream
 
 on:
+  workflow_dispatch:
   push:
     branches: [combat-migration-next]
-    paths: [".github/workflows/pindah-stream.yml"]
+    paths:
+      - ".github/workflows/Stream.yml"
 
 permissions:
   contents: write
