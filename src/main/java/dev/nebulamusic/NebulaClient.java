@@ -2,6 +2,10 @@ package dev.nebulamusicmusic;
 
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.media.MediaManager;
+import dev.nebulamusicmusic.media.NativeAudioPlayer;
+import dev.nebulamusicmusic.media.android.Platform;
+import dev.nebulamusicmusic.media.lyscraft.Settings;
+import dev.nebulamusicmusic.media.lyscraft.YtDlp;
 import dev.nebulamusicmusic.render.ExtraHud;
 import dev.nebulamusicmusic.render.Hud;
 import net.fabricmc.api.ClientModInitializer;
@@ -28,8 +32,19 @@ public class NebulaClient implements ClientModInitializer {
          }
       });
       ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
-      ClientLifecycleEvents.CLIENT_STARTED.register((ClientStarted)var0 -> MediaManager.get().start());
-      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)var0 -> MediaManager.get().stop());
+      ClientLifecycleEvents.CLIENT_STARTED.register((ClientStarted)var0 -> {
+         MediaManager.get().start();
+         if (!Platform.useJavaEngine()) {
+            YtDlp.prefetchFfmpegAsync();
+            if (Settings.get().autoUpdateYtDlp) {
+               YtDlp.updateAsync();
+            }
+         }
+      });
+      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)var0 -> {
+         NativeAudioPlayer.get().stop();
+         MediaManager.get().stop();
+      });
       Nebula.LOG.info("Nebula {} ready", "v1.6");
    }
 }

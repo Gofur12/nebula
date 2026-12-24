@@ -1,5 +1,14 @@
 package dev.nebulamusicmusic.media;
 
+import dev.nebulamusicmusic.media.android.Platform;
+import dev.nebulamusicmusic.media.android.YouTube;
+import dev.nebulamusicmusic.media.lyscraft.YtDlp;
+import java.util.regex.Matcher;
+import java.util.List;
+import java.util.ArrayList;
+import java.nio.charset.StandardCharsets;
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
 import dev.nebulamusicmusic.Nebula;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -236,36 +245,15 @@ public final class NebulaDownloader {
             statusMessage = "Menyiapkan unduhan: " + var0.title;
             EXEC.execute(
                () -> {
-                  Path var2 = null;
-
                   try {
                      if (var0.localPath == null || !Files.exists(var0.localPath)) {
-                        NativeMusicHub.resolveFullAudio(var0);
-                        String var3 = var0.streamUrl;
-                        if ((var3 == null || var3.isBlank())
-                           && (var3 = NativeMusicHub.resolveFallbackAudioUrl(var0.artist, var0.title, var0)) != null
-                           && !var3.isBlank()) {
-                           var0.streamUrl = var3;
-                        }
-
-                        if (var3 != null && !var3.isBlank()) {
-                           Path var4 = resolveDownloadDir();
-                           String var5 = baseFileName(var0);
-                           var2 = var4.resolve(var5 + ".part");
-                           String var6 = downloadStreamToFile(var3, var2, var1);
-                           Path var7 = var4.resolve(var5 + "." + var6);
-                           Files.move(var2, var7, StandardCopyOption.REPLACE_EXISTING);
-                           var2 = null;
-                           COMPLETED.put(var1, var7);
-                           DOWNLOADED_CACHE.put(var1, Boolean.TRUE);
-                           PROGRESS.put(var1, 1.0F);
-                           statusMessage = "Tersimpan: " + var7.getFileName().toString();
-                           triggerIndexRefresh(true);
-                           NativeMusicHub.search(NativeMusicHub.Channel.LOCAL, "", null);
-                           return;
-                        }
-
-                        statusMessage = "Gagal unduh: stream tidak ditemukan untuk " + var0.title;
+                        Path var7 = downloadWithYtDlp(var0, var1);
+                        COMPLETED.put(var1, var7);
+                        DOWNLOADED_CACHE.put(var1, Boolean.TRUE);
+                        PROGRESS.put(var1, 1.0F);
+                        statusMessage = "Tersimpan: " + var7.getFileName().toString();
+                        triggerIndexRefresh(true);
+                        NativeMusicHub.search(NativeMusicHub.Channel.LOCAL, "", null);
                         return;
                      }
 
@@ -279,13 +267,6 @@ public final class NebulaDownloader {
                      statusMessage = "Gagal unduh: " + var0.title;
                      return;
                   } finally {
-                     if (var2 != null) {
-                        try {
-                           Files.deleteIfExists(var2);
-                        } catch (Throwable var17) {
-                        }
-                     }
-
                      DOWNLOADING.remove(var1);
                   }
                }
@@ -294,115 +275,47 @@ public final class NebulaDownloader {
       }
    }
 
-   private static String downloadStreamToFile(String var0, Path var1, String var2) throws IOException {
-      String var3 = var0;
-      int var4 = 0;
-
-      while (var4 < 6) {
-         HttpURLConnection var6 = (HttpURLConnection)new URL(var3).openConnection();
-         var6.setInstanceFollowRedirects(false);
-         var6.setConnectTimeout(4000);
-         var6.setReadTimeout(5000);
-         var6.setRequestProperty(
-            "User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-         );
-         var6.setRequestProperty("Accept", "*/*");
-
-         int var7;
-         try {
-            var7 = var6.getResponseCode();
-         } catch (SocketTimeoutException var30) {
-            var6.disconnect();
-            throw new IOException("Timeout", var30);
-         }
-
-         if (var7 >= 300 && var7 < 400) {
-            String var5 = var6.getHeaderField("Location");
-            var6.disconnect();
-            if (var5 != null && !var5.isBlank()) {
-               var3 = new URL(new URL(var3), var5).toString();
-               var4++;
-               continue;
-            }
-
-            throw new IOException("Empty redirect");
-         }
-
-         if (var7 >= 400) {
-            var6.disconnect();
-            throw new IOException("HTTP " + var7);
-         }
-
-         long var8 = var6.getContentLengthLong();
-         String var10 = var6.getContentType();
-         byte[] var11 = new byte[16];
-         int var12 = 0;
-
-         try (
-            BufferedInputStream var13 = new BufferedInputStream(var6.getInputStream(), 16384);
-            BufferedOutputStream var14 = new BufferedOutputStream(Files.newOutputStream(var1), 16384);
-         ) {
-            byte[] var16 = new byte[16384];
-            long var17 = 0L;
-
-            int var15;
-            while ((var15 = var13.read(var16)) >= 0) {
-               if (var15 != 0) {
-                  if (var12 < var11.length) {
-                     int var19 = Math.min(var11.length - var12, var15);
-                     System.arraycopy(var16, 0, var11, var12, var19);
-                     var12 += var19;
-                  }
-
-                  if (var17 + var15 > 67108864L) {
-                     throw new IOException("Download exceeds 64MB limit");
-                  }
-
-                  var14.write(var16, 0, var15);
-                  var17 += var15;
-                  if (var8 > 0L) {
-                     PROGRESS.put(var2, Math.min(0.99F, (float)var17 / (float)var8));
-                  }
-               }
-            }
-
-            var14.flush();
-            if (var17 < 1024L || var12 >= 4 && (var11[0] == 60 || var11[0] == 123 && var11[1] == 34)) {
-               throw new IOException("Non-audio download payload");
-            }
-         } catch (SocketTimeoutException var33) {
-            throw new IOException("Timeout", var33);
-         } finally {
-            var6.disconnect();
-         }
-
-         return detectExt(var3, var10, var11, var12);
+   private static Path downloadWithYtDlp(NativeAudioPlayer.NativeTrack track, String key) throws Exception {
+      Path dir = resolveDownloadDir();
+      String base = baseFileName(track);
+      String target = NativeAudioPlayer.youtubeId(track);
+      if (Platform.useJavaEngine()) {
+         Path file = dir.resolve(base + ".m4a");
+         YouTube.download(target.isEmpty() ? NativeMusicHub.match(track).id() : target, file, () -> false);
+         return file;
       }
 
-      throw new IOException("Too many redirects");
-   }
+      List<String> cmd = new ArrayList<>(List.of(
+         YtDlp.binary(),
+         "https://www.youtube.com/watch?v=" + (target.isEmpty() ? NativeMusicHub.match(track).id() : target),
+         "-x", "--audio-format", "m4a", "--ffmpeg-location", YtDlp.ffmpeg(),
+         "--no-playlist", "--newline", "--ignore-config", "-o", dir.resolve(base.replace("%", "%%") + ".%(ext)s").toString()
+      ));
+      String deno = YtDlp.deno();
+      if (deno != null) {
+         cmd.add("--js-runtimes");
+         cmd.add("deno:" + deno);
+      }
 
-   private static String detectExt(String var0, String var1, byte[] var2, int var3) {
-      if (var3 >= 12 && var2[4] == 102 && var2[5] == 116 && var2[6] == 121 && var2[7] == 112) {
-         return "m4a";
-      } else if (var3 >= 4 && var2[0] == 79 && var2[1] == 103 && var2[2] == 103 && var2[3] == 83) {
-         return "ogg";
-      } else if (var3 >= 12 && var2[0] == 82 && var2[1] == 73 && var2[2] == 70 && var2[3] == 70) {
-         return "wav";
-      } else if (var3 >= 3 && var2[0] == 73 && var2[1] == 68 && var2[2] == 51) {
-         return "mp3";
-      } else if (var3 >= 2 && (var2[0] & 255) == 255 && (var2[1] & 246) == 240) {
-         return "aac";
-      } else {
-         String var4 = (var1 == null ? "" : var1).toLowerCase(Locale.ROOT);
-         String var5 = (var0 == null ? "" : var0).toLowerCase(Locale.ROOT);
-         if (var4.contains("mp4") || var4.contains("m4a") || var5.contains(".m4a") || var5.contains(".mp4")) {
-            return "m4a";
-         } else if (var4.contains("ogg") || var5.contains(".ogg")) {
-            return "ogg";
-         } else {
-            return !var4.contains("wav") && !var5.contains(".wav") ? "mp3" : "wav";
+      Process process = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+      try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+         String line;
+         while ((line = reader.readLine()) != null) {
+            Matcher m = PERCENT.matcher(line);
+            if (m.find()) {
+               PROGRESS.put(key, Math.min(0.99F, Float.parseFloat(m.group(1)) / 100.0F));
+            }
          }
       }
+
+      Path out = dir.resolve(base + ".m4a");
+      if (process.waitFor() != 0 || !Files.exists(out)) {
+         throw new IOException("yt-dlp gagal mengunduh");
+      }
+
+      return out;
    }
+
+   private static final Pattern PERCENT = Pattern.compile("\\[download\\]\\s+([0-9.]+)%");
+
 }
