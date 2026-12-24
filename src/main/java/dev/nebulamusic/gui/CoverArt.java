@@ -65,6 +65,80 @@ public final class CoverArt {
 
    public static boolean ready() {
       MediaManager var0 = MediaManager.get();
+      NativeAudioPlayer nativePlayer = NativeAudioPlayer.get();
+      NativeAudioPlayer.NativeTrack nativeTrack = nativePlayer.isActive() ? nativePlayer.activeTrack() : null;
+      byte[] nativeBytes = nativeTrack != null ? nativePlayer.coverBytes() : null;
+      if (nativeBytes != null && nativeBytes.length > 0) {
+         long nativeSeq = var0.songSeq();
+         String nativeKey = coverKey(var0, nativeBytes) + "|native:" + nativeTrack.id;
+         if (nativeKey.equals(activeCacheKey)) {
+            if (activeEntry != null) {
+               return true;
+            }
+
+            int[] pending = decoded;
+            if (pending != null && decodedSeq == nativeSeq) {
+               CoverArt.CachedEntry uploaded = uploadToCache(nativeKey, pending);
+               decoded = null;
+               if (uploaded != null) {
+                  activeEntry = uploaded;
+                  return true;
+               }
+            }
+
+            return false;
+         }
+
+         CoverArt.CachedEntry cachedNative = CACHE.get(nativeKey);
+         if (cachedNative != null) {
+            loadedSeq = nativeSeq;
+            activeEntry = cachedNative;
+            activeCacheKey = nativeKey;
+            decoded = null;
+            return true;
+         }
+
+         loadedSeq = nativeSeq;
+         activeEntry = null;
+         activeCacheKey = nativeKey;
+         decoded = null;
+         COVER_EXEC.submit(() -> {
+            if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
+               try {
+                  BufferedImage image = ImageIO.read(new ByteArrayInputStream(nativeBytes));
+                  if (image == null) {
+                     return;
+                  }
+
+                  int side = Math.min(image.getWidth(), image.getHeight());
+                  if (side <= 0) {
+                     return;
+                  }
+
+                  int left = (image.getWidth() - side) / 2;
+                  int top = (image.getHeight() - side) / 2;
+                  int size = Math.min(128, side);
+                  int[] pixels = new int[size * size + 1];
+                  pixels[0] = size;
+                  for (int y = 0; y < size; y++) {
+                     int sourceY = top + y * side / size;
+                     for (int x = 0; x < size; x++) {
+                        pixels[1 + y * size + x] = 0xFF000000 | image.getRGB(left + x * side / size, sourceY) & 0x00FFFFFF;
+                     }
+                  }
+
+                  if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
+                     decodedKey = nativeKey;
+                     decodedSeq = nativeSeq;
+                     decoded = pixels;
+                  }
+               } catch (Throwable ignored) {
+               }
+            }
+         });
+         return false;
+      }
+
       long var1 = var0.coverSeq();
       if (var1 != var0.songSeq()) {
          if (activeEntry != null && loadedSeq != var1) {
