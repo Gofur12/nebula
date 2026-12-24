@@ -399,4 +399,45 @@ public final class NativeMusicHub {
 
       return var0;
    }
+
+   /** Request lagu dari live chat: pakai video yang sama untuk audio dan cover. */
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack resolveBestTrackForRequest(String query, String provider) {
+      if (query == null || query.isBlank()) {
+         return null;
+      }
+
+      String videoId = dev.nebulamusicmusic.streambridge.request.StreamRequestRules.extractYoutubeVideoIdFromQuery(query.trim());
+      try {
+         java.util.List<dev.nebulamusicmusic.media.lyscraft.Track> found = find(videoId.isEmpty() ? query.trim() : videoId, videoId.isEmpty() ? 1 : 5);
+         if (!videoId.isEmpty()) {
+            // link YouTube: hanya terima video yang ID-nya persis sama
+            found = found.stream().filter(track -> videoId.equals(track.id())).toList();
+         }
+         if (found.isEmpty()) {
+            return null;
+         }
+
+         dev.nebulamusicmusic.media.lyscraft.Track hit = found.get(0);
+         long durationMs = hit.durationSec() * 1000L;
+         return new dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack(
+            hit.id(), "YOUTUBE", hit.title(), hit.channel(), "", durationMs, "", null, hit.thumbUrl(), "https://www.youtube.com/watch?v=" + hit.id(), "", hit.id(), false, null
+         );
+      } catch (InterruptedException interrupted) {
+         Thread.currentThread().interrupt();
+         return null;
+      } catch (java.io.IOException error) {
+         dev.nebulamusicmusic.Nebula.LOG.warn("Request lagu gagal: {}", error.toString());
+         return null;
+      }
+   }
+
+
+   public static dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack resolveBestTrackForRequest(String query, String provider, String user, String source) {
+      return resolveBestTrackForRequest(query, provider);
+   }
+
+   public static void playRequestTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack track) {
+      dev.nebulamusicmusic.media.NativeAudioPlayer.get().playTrack(track, java.util.List.of(track));
+   }
+
 }

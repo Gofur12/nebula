@@ -962,6 +962,12 @@ public final class NativeAudioPlayer {
    }
 
    public static final class NativeTrack {
+      public volatile boolean streamOnly;
+      public volatile boolean bridgeRecommended;
+      public volatile String activeStreamProvider = "";
+      public volatile String activeStreamVideoId = "";
+      public volatile String activeStreamClient = "";
+      public volatile String requestQuery = "";
       public final String id;
       public final String platform;
       public final String title;
@@ -1042,4 +1048,17 @@ public final class NativeAudioPlayer {
          return (this.platform + "|" + this.artist + "|" + this.title).toLowerCase(Locale.ROOT);
       }
    }
+
+   /** Notifikasi stream: pakai suara UI (file suara custom belum didukung). */
+   public void playNotificationSfx(Path file, float volume) {
+      this.playDefaultNotificationChime(volume);
+   }
+
+   public void playDefaultNotificationChime(float volume) {
+      net.minecraft.class_310 client = net.minecraft.class_310.method_1551();
+      if (client != null) {
+         client.execute(() -> dev.nebulamusicmusic.gui.UiSounds.play(dev.nebulamusicmusic.gui.UiSounds.CLICK, 1.2F));
+      }
+   }
+
 }
