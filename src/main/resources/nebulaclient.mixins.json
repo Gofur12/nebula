@@ -23,6 +23,8 @@
     "EntityGlowMixin",
     "EntityRendererMixin",
     "LivingEntityRendererMixin",
+    "CosmeticRenderMixin",
+    "PackRepositoryMixin",
     "LevelRendererMixin",
     "RenderPipelinesAccessor",
     "ItemStackMixin",

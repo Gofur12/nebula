@@ -58,7 +58,7 @@ public final class LandscapeLayout extends Layout {
 
         int iy = y + 38;
         // Shrink the row height so every page fits (17 pages would overflow the old fixed 17 px step).
-        int step = Math.max(13, Math.min(17, (y + h - 4 - iy) / pages.length));
+        int step = Math.max(12, Math.min(17, (y + h - 4 - iy) / pages.length));
         for (Page p : pages) {
             boolean sel = st.page == p;
             int ih = step - 1;
