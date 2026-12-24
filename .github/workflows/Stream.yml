@@ -1,6 +1,7 @@
 name: Extract Nebula Spatial ZIP
 
 on:
+  workflow_dispatch:
   push:
     branches: [combat-migration-next]
     paths:
