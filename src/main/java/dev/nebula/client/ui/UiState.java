@@ -17,6 +17,10 @@ public final class UiState {
     public int colorSlot = 0;
     public String moduleFilter = "All";
 
+    // Music workspace state shared by both Nebula layouts.
+    public int musicChannel = 0;
+    public String musicSearch = "";
+
     // keybind
     public boolean listeningKey = false;
     public int pendingConflictKey = -1;
