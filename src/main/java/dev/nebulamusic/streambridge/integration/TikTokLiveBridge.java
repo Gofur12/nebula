@@ -91,7 +91,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private static final Pattern P_HTML_CSRF = Pattern.compile("\"?(?:csrfToken|tt_csrf_token)\"?\\s*[:=]\\s*\"?([A-Za-z0-9%._~+/-|=]{6,})\"?");
    private static final Pattern P_HTML_CHAIN_TOKEN = Pattern.compile("\"?tt_chain_token\"?\\s*[:=]\\s*\"?([A-Za-z0-9%._~+/-|=]{8,})\"?");
    private static final ExecutorService SHARED_HTTP_POOL = Executors.newCachedThreadPool(var0 -> {
-      Thread var1 = new Thread(var0, "LyricsZymu-TikTokHttp");
+      Thread var1 = new Thread(var0, "Nebula-TikTokHttp");
       var1.setDaemon(true);
       return var1;
    });
@@ -201,7 +201,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          this.stop();
       }
 
-      String var2 = var1 != null && !var1.isBlank() ? var1 : "Zymu Key tidak cocok untuk akun TikTok ini";
+      String var2 = var1 != null && !var1.isBlank() ? var1 : "Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini";
       this.status = BridgeStatus.ERROR;
       this.statusMessage = var2;
       if (this.pipeline != null) {
@@ -231,8 +231,8 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          return true;
       }
 
-      this.failWithLicenseWarning("Zymu Key tidak cocok untuk akun TikTok ini");
-      Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Connection aborted: Zymu Key tidak cocok untuk akun TikTok ini");
+      this.failWithLicenseWarning("Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini");
+      Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Connection aborted: Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini");
       return false;
    }
 
@@ -252,8 +252,8 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          this.hudChatQueue.clear();
          this.status = BridgeStatus.CONNECTING;
          this.statusMessage = "Connecting...";
-         Nebula.LOG.info("[LyricsZymu-Bridge] [TikTok] Starting worker for target='{}'", var1);
-         this.workerThread = new Thread(this::runLoop, "LyricsZymu-TikTokLive");
+         Nebula.LOG.info("[Nebula-Bridge] [TikTok] Starting worker for target='{}'", var1);
+         this.workerThread = new Thread(this::runLoop, "Nebula-TikTokLive");
          this.workerThread.setDaemon(true);
          this.workerThread.start();
       }
@@ -401,14 +401,14 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                         if (var15.liveStatus == 4) {
                            this.status = BridgeStatus.ERROR;
                            this.statusMessage = "@" + cleanHandle(var14) + " sedang offline";
-                           Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] @{} is offline (liveStatus=4)", var15.handle);
+                           Nebula.LOG.warn("[Nebula-Bridge] [TikTok] @{} is offline (liveStatus=4)", var15.handle);
                            Thread.sleep(9000L);
                         } else if (var15.roomId.isEmpty()) {
                            this.status = var2 ? BridgeStatus.RECONNECTING : BridgeStatus.ERROR;
                            this.statusMessage = var15.errorReason != null && !var15.errorReason.isEmpty()
                               ? var15.errorReason
                               : "roomId tidak ditemukan untuk @" + var15.handle;
-                           Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Missing roomId after Stage 1 for '@{}'", var15.handle);
+                           Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Missing roomId after Stage 1 for '@{}'", var15.handle);
                            Thread.sleep(Math.min(12000, var1));
                            var1 = Math.min(20000, var1 * 2);
                         } else {
@@ -424,7 +424,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                               this.statusMessage = var15.errorReason != null && !var15.errorReason.isEmpty()
                                  ? var15.errorReason
                                  : "Gagal memperoleh push_server untuk @" + var15.handle;
-                              Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Stage 2 failed for @{} ({})", new Object[]{var15.handle, this.statusMessage});
+                              Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Stage 2 failed for @{} ({})", new Object[]{var15.handle, this.statusMessage});
                               Thread.sleep(Math.min(12000, var1));
                               var1 = Math.min(20000, var1 * 2);
                            } else {
@@ -468,7 +468,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                            if (!isConnectException(var10)) {
                               String var8 = var14.replaceFirst("^wss://", "https://").replaceFirst("^ws://", "http://");
                               Nebula.LOG
-                                 .warn("[LyricsZymu-Bridge] [TikTok] WS lokal {} gagal ({}), mencoba HTTP fallback", new Object[]{var14, safeShortError(var10)});
+                                 .warn("[Nebula-Bridge] [TikTok] WS lokal {} gagal ({}), mencoba HTTP fallback", new Object[]{var14, safeShortError(var10)});
                               this.runLocalHttpPoll(var8);
                               var2 = true;
                               var3 = false;
@@ -478,7 +478,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                               if (!var3) {
                                  Nebula.LOG
                                     .warn(
-                                       "[LyricsZymu-Bridge] [TikTok] Relay lokal tidak aktif di port {} ({}). Jalankan bridge lokal atau ganti ke mode @username.",
+                                       "[Nebula-Bridge] [TikTok] Relay lokal tidak aktif di port {} ({}). Jalankan bridge lokal atau ganti ke mode @username.",
                                        new Object[]{var18, var14}
                                     );
                                  var3 = true;
@@ -514,7 +514,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             if (isLocalSocketTarget(this.targetInput) && isConnectException(var12)) {
                int var13 = extractPortOrDefault(this.targetInput, 21213);
                if (!var3) {
-                  Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Relay lokal tidak aktif di port {} ({}).", new Object[]{var13, this.targetInput});
+                  Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Relay lokal tidak aktif di port {} ({}).", new Object[]{var13, this.targetInput});
                   var3 = true;
                }
 
@@ -528,7 +528,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
                this.status = var2 ? BridgeStatus.RECONNECTING : BridgeStatus.ERROR;
                this.statusMessage = (var2 ? "Reconnecting: " : "") + var5;
-               Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Connection error for '{}': {}", new Object[]{this.targetInput, var5});
+               Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Connection error for '{}': {}", new Object[]{this.targetInput, var5});
             }
 
             try {
@@ -568,11 +568,11 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          int var7 = var6.body != null ? var6.body.length() : 0;
          Nebula.LOG
             .info(
-               "[LyricsZymu-Bridge] [TikTok] Stage 1 GET {} -> HTTP {} (len={}, cookies={})",
+               "[Nebula-Bridge] [TikTok] Stage 1 GET {} -> HTTP {} (len={}, cookies={})",
                new Object[]{var5, var6.statusCode, var7, var2.cookieMap.keySet()}
             );
          if (var6.statusCode != 200) {
-            Nebula.LOG.warn("[LyricsZymu-Bridge] HTTP {} on {} body={}", new Object[]{var6.statusCode, var5, truncateBodyForLog(var6.body)});
+            Nebula.LOG.warn("[Nebula-Bridge] HTTP {} on {} body={}", new Object[]{var6.statusCode, var5, truncateBodyForLog(var6.body)});
             if (var6.statusCode >= 400) {
                var2.errorReason = "HTTP " + var6.statusCode + " saat memuat @" + var3;
             }
@@ -665,12 +665,12 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          var2.rebuildCookieHeader();
          Nebula.LOG
             .info(
-               "[LyricsZymu-Bridge] Stage 1 extracted roomId={}, ttwid={}, msToken={}, cookies={}",
+               "[Nebula-Bridge] Stage 1 extracted roomId={}, ttwid={}, msToken={}, cookies={}",
                new Object[]{var2.roomId, var2.hasCookie("ttwid") ? "ok" : "missing", var2.hasCookie("msToken") ? "ok" : "missing", var2.cookieMap.keySet()}
             );
       } catch (Throwable var12) {
          var2.errorReason = safeShortError(var12);
-         Nebula.LOG.warn("[LyricsZymu-Bridge] [TikTok] Stage 1 discovery error for '{}': {}", new Object[]{var1, var2.errorReason});
+         Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Stage 1 discovery error for '{}': {}", new Object[]{var1, var2.errorReason});
       }
 
       return var2;
@@ -714,7 +714,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
       Nebula.LOG
          .info(
-            "[LyricsZymu-Bridge] [TikTok] Stage 2 direct im/fetch tidak menghasilkan paket penuh -> memanggil EulerStream Sign API untuk roomId={}",
+            "[Nebula-Bridge] [TikTok] Stage 2 direct im/fetch tidak menghasilkan paket penuh -> memanggil EulerStream Sign API untuk roomId={}",
             var1.roomId
          );
       byte[] var5 = this.fetchSignedImPacket(var1.roomId, var1.buildCookieHeader());
@@ -752,7 +752,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          int var4 = var1.routeParams != null ? var1.routeParams.size() : 0;
          Nebula.LOG
             .info(
-               "[LyricsZymu-Bridge] [TikTok] Stage 2 Diagnostik: source={}, bytes={}, push_server={}, cursor={}, route_params={}",
+               "[Nebula-Bridge] [TikTok] Stage 2 Diagnostik: source={}, bytes={}, push_server={}, cursor={}, route_params={}",
                new Object[]{var1.stage2Source, var1.stage2Bytes, var2.isEmpty() ? "<none>" : var2, var3, var4}
             );
       }
@@ -790,9 +790,9 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          int var7 = var6 == null ? 0 : var6.length;
          var1.stage2Source = "direct";
          var1.stage2Bytes = var7;
-         Nebula.LOG.info("[LyricsZymu-Bridge] TikTok Stage 2 direct im/fetch HTTP={} bytes={}", var5.statusCode, var7);
+         Nebula.LOG.info("[Nebula-Bridge] TikTok Stage 2 direct im/fetch HTTP={} bytes={}", var5.statusCode, var7);
          if (var5.statusCode != 200) {
-            Nebula.LOG.warn("[LyricsZymu-Bridge] HTTP {} on {} body={}", new Object[]{var5.statusCode, var2, truncateBodyForLog(var6)});
+            Nebula.LOG.warn("[Nebula-Bridge] HTTP {} on {} body={}", new Object[]{var5.statusCode, var2, truncateBodyForLog(var6)});
             return false;
          } else {
             return var7 == 0 ? false : this.parseStage2Payload(var6, var1);
@@ -800,7 +800,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       } catch (Throwable var8) {
          var1.stage2Source = "direct";
          var1.stage2Bytes = 0;
-         Nebula.LOG.warn("[LyricsZymu-Bridge] TikTok Stage 2 direct im/fetch error: {}", safeShortError(var8));
+         Nebula.LOG.warn("[Nebula-Bridge] TikTok Stage 2 direct im/fetch error: {}", safeShortError(var8));
          return false;
       }
    }
@@ -853,17 +853,17 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             }
 
             int var15 = var6 == null ? 0 : var6.length;
-            Nebula.LOG.info("[LyricsZymu-Bridge] TikTok Stage 2 EulerStream GET -> HTTP={} bytes={}", var7, var15);
+            Nebula.LOG.info("[Nebula-Bridge] TikTok Stage 2 EulerStream GET -> HTTP={} bytes={}", var7, var15);
             if (var7 != 200) {
                this.lastFallbackError = "EulerStream HTTP " + var7;
-               Nebula.LOG.warn("[LyricsZymu-Bridge] EulerStream HTTP {} body={}", new Object[]{var7, truncateBodyForLog(var6)});
+               Nebula.LOG.warn("[Nebula-Bridge] EulerStream HTTP {} body={}", new Object[]{var7, truncateBodyForLog(var6)});
                return new byte[0];
             } else {
                return var6 == null ? new byte[0] : var6;
             }
          } catch (Throwable var12) {
             this.lastFallbackError = "EulerStream error: " + safeShortError(var12);
-            Nebula.LOG.warn("[LyricsZymu-Bridge] EulerStream request error: {}", safeShortError(var12));
+            Nebula.LOG.warn("[Nebula-Bridge] EulerStream request error: {}", safeShortError(var12));
             return new byte[0];
          }
       } else {
@@ -885,7 +885,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
    private boolean tryCustomSignServerHandshake(TikTokLiveBridge.RoomDiscovery var1, String var2) {
       try {
          String var3 = buildCustomSignRequestUrl(var2, var1);
-         Nebula.LOG.info("[LyricsZymu-Bridge] TikTok Custom Sign GET -> {}", sanitizeUrlForLog(var3));
+         Nebula.LOG.info("[Nebula-Bridge] TikTok Custom Sign GET -> {}", sanitizeUrlForLog(var3));
          String var4 = buildLiveReferer(var1.handle);
          TikTokLiveBridge.HttpByteResult var5 = this.sendDirectGetBytes(
             var3,
@@ -919,16 +919,16 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          var1.stage2Bytes = var14;
          if (var5.statusCode != 200) {
             String var8 = truncateBodyForLog(var12);
-            Nebula.LOG.warn("[LyricsZymu-Bridge] HTTP {} on custom sign {} body={}", new Object[]{var5.statusCode, sanitizeUrlForLog(var3), var8});
+            Nebula.LOG.warn("[Nebula-Bridge] HTTP {} on custom sign {} body={}", new Object[]{var5.statusCode, sanitizeUrlForLog(var3), var8});
             var1.errorReason = "Sign HTTP " + var5.statusCode;
             return false;
          } else {
-            Nebula.LOG.info("[LyricsZymu-Bridge] TikTok Custom Sign HTTP=200 bytes={} cookies={}", var14, var1.cookieMap.keySet());
+            Nebula.LOG.info("[Nebula-Bridge] TikTok Custom Sign HTTP=200 bytes={} cookies={}", var14, var1.cookieMap.keySet());
             return var14 != 0 ? this.parseStage2Payload(var12, var1) : !var1.roomId.isEmpty() && !var1.pushServer.isEmpty();
          }
       } catch (Throwable var9) {
          var1.errorReason = "Custom sign error: " + safeShortError(var9);
-         Nebula.LOG.warn("[LyricsZymu-Bridge] TikTok Custom Sign failed: {}", safeShortError(var9));
+         Nebula.LOG.warn("[Nebula-Bridge] TikTok Custom Sign failed: {}", safeShortError(var9));
          return false;
       }
    }
@@ -1354,7 +1354,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
       for (int var4 = 0; var4 < var1.size() && this.running; var4++) {
          String var5 = (String)var1.get(var4);
-         Nebula.LOG.info("[LyricsZymu-Bridge] TikTok WS candidate {}/{} -> {}", new Object[]{var4 + 1, var1.size(), var5});
+         Nebula.LOG.info("[Nebula-Bridge] TikTok WS candidate {}/{} -> {}", new Object[]{var4 + 1, var1.size(), var5});
 
          try {
             boolean var6 = this.runWebSocketSession(var5, var2);
@@ -1367,7 +1367,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                return;
             }
 
-            Nebula.LOG.warn("[LyricsZymu-Bridge] TikTok WS candidate {} failed: {}", new Object[]{var5, safeShortError(var7)});
+            Nebula.LOG.warn("[Nebula-Bridge] TikTok WS candidate {} failed: {}", new Object[]{var5, safeShortError(var7)});
          }
       }
 
@@ -1389,7 +1389,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       final CountDownLatch var7 = new CountDownLatch(1);
       final boolean[] var8 = new boolean[]{false};
       final ScheduledExecutorService var9 = Executors.newSingleThreadScheduledExecutor(var0 -> {
-         Thread var1x = new Thread(var0, "LyricsZymu-TikTokHB");
+         Thread var1x = new Thread(var0, "Nebula-TikTokHB");
          var1x.setDaemon(true);
          return var1x;
       });
@@ -1418,12 +1418,12 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                TikTokLiveBridge.this.status = BridgeStatus.CONNECTED;
                if (var2 != null && !var2.handle.isEmpty()) {
                   TikTokLiveBridge.this.statusMessage = "Connected @" + var2.handle + " (Room " + var2.roomId + ")";
-                  Nebula.LOG.info("[LyricsZymu-Bridge] TikTok WS Connected: @{} (roomId={})", var2.handle, var2.roomId);
+                  Nebula.LOG.info("[Nebula-Bridge] TikTok WS Connected: @{} (roomId={})", var2.handle, var2.roomId);
                } else {
                   TikTokLiveBridge.this.statusMessage = TikTokLiveBridge.isLocalSocketTarget(var1)
                      ? "Connected (Local Bridge " + var1 + ")"
                      : "Connected (TikTok Webcast)";
-                  Nebula.LOG.info("[LyricsZymu-Bridge] TikTok WS Connected: {}", var1);
+                  Nebula.LOG.info("[Nebula-Bridge] TikTok WS Connected: {}", var1);
                }
 
                if (var2 != null) {
@@ -1466,7 +1466,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
 
             @Override
             public CompletionStage<?> onClose(WebSocket var1x, int var2x, String var3x) {
-               Nebula.LOG.info("[LyricsZymu-Bridge] [TikTok] WebSocket closed ({}: {})", var2x, var3x);
+               Nebula.LOG.info("[Nebula-Bridge] [TikTok] WebSocket closed ({}: {})", var2x, var3x);
                var7.countDown();
                return null;
             }
@@ -1476,7 +1476,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                if (!TikTokLiveBridge.isLocalSocketTarget(var1) || !TikTokLiveBridge.isConnectException(var2x)) {
                   Nebula.LOG
                      .warn(
-                        "[LyricsZymu-Bridge] [TikTok] WebSocket error on {}: {}",
+                        "[Nebula-Bridge] [TikTok] WebSocket error on {}: {}",
                         new Object[]{TikTokLiveBridge.sanitizeUrlForLog(var1), TikTokLiveBridge.safeShortError(var2x)}
                      );
                }
@@ -1500,7 +1500,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          if (var14 instanceof WebSocketHandshakeException var15 && var15.getResponse() != null) {
             Nebula.LOG
                .warn(
-                  "[LyricsZymu-Bridge] WS Handshake HTTP {} on {} body={}",
+                  "[Nebula-Bridge] WS Handshake HTTP {} on {} body={}",
                   new Object[]{var15.getResponse().statusCode(), var1, truncateBodyForLog(String.valueOf(var15.getResponse().body()))}
                );
          }
@@ -1664,7 +1664,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                this.decodeSingleProtoMessage((TikTokLiveBridge.TikTokProto.Reader)var21.get(var24), false);
             }
          } catch (Throwable var18) {
-            Nebula.LOG.debug("[LyricsZymu-Bridge] TikTok PushFrame decode error: {}", new Object[]{safeShortError(var18)});
+            Nebula.LOG.debug("[Nebula-Bridge] TikTok PushFrame decode error: {}", new Object[]{safeShortError(var18)});
          }
       }
    }
@@ -1764,7 +1764,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                   boolean var81 = StreamRequestCommandParser.parseText(var41) != null;
                   String var85 = var81 ? "SR" : "CHAT";
                   IncomingChatMessage var91 = IncomingChatMessage.chat(var76, StreamPlatform.TIKTOK, var59, var65, var41, PlatformRoleKind.VIEWER, var85, var69);
-                  Nebula.LOG.info("[LyricsZymu-Bridge] TikTok CHAT [{}] {}: {}", new Object[]{var85, var65, var41});
+                  Nebula.LOG.info("[Nebula-Bridge] TikTok CHAT [{}] {}: {}", new Object[]{var85, var65, var41});
                   this.enqueueHudMessage(var91);
                   StreamBridgeManager.get().processChatCommand(var91);
                }
@@ -1827,7 +1827,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                   String var104 = var95 > 0L ? "tt-gift-" + var95 + "-" + var43 : "tt-gift-" + UUID.randomUUID();
                   String var105 = var103 > 0L ? var103 + " Koin" : var43 + "x " + var90;
                   String var106 = "Mengirim " + var43 + "x " + var90 + (var103 > 0L ? " (" + var103 + " koin)" : "");
-                  Nebula.LOG.info("[LyricsZymu-Bridge] TikTok GIFT {}: {} x{} ({} koin)", new Object[]{var100, var90, var43, var103});
+                  Nebula.LOG.info("[Nebula-Bridge] TikTok GIFT {}: {} x{} ({} koin)", new Object[]{var100, var90, var43, var103});
                   this.pipeline
                      .submitAlert(
                         new StreamAlertEvent(
@@ -2021,7 +2021,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             boolean var24 = var22 || !var23 && (!var10 || var11 == 1L || var11 == 0L);
             if (!var24) {
                Nebula.LOG
-                  .debug("[LyricsZymu-Bridge] TikTok SOCIAL skipped (not follow): action={} shareType={} key='{}'", new Object[]{var11, var8, var86});
+                  .debug("[Nebula-Bridge] TikTok SOCIAL skipped (not follow): action={} shareType={} key='{}'", new Object[]{var11, var8, var86});
                return;
             }
 
@@ -2034,7 +2034,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
             String var28 = var7 != null ? var7.bestDisplay("Penonton") : "Penonton";
             String var29 = var7 != null ? var7.avatarUrl : "";
             String var30 = var25 > 0L ? "tt-follow-" + var25 : "tt-follow-" + UUID.randomUUID();
-            Nebula.LOG.info("[LyricsZymu-Bridge] TikTok FOLLOW: {} (@{}) [action={}, key='{}']", new Object[]{var28, var27, var11, var86});
+            Nebula.LOG.info("[Nebula-Bridge] TikTok FOLLOW: {} (@{}) [action={}, key='{}']", new Object[]{var28, var27, var11, var86});
             this.pipeline.submitFollow(new StreamFollowEvent(var30, StreamPlatform.TIKTOK, var27, var28, System.currentTimeMillis(), var29));
          }
       }
@@ -2216,7 +2216,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          this.activeLocalServer = var5;
          this.status = BridgeStatus.CONNECTED;
          this.statusMessage = "Connected (POST http://127.0.0.1:" + var3 + var4 + ")";
-         Nebula.LOG.info("[LyricsZymu-Bridge] [TikTok] Local Bridge POST JSON active at http://127.0.0.1:{}{}", var3, var4);
+         Nebula.LOG.info("[Nebula-Bridge] [TikTok] Local Bridge POST JSON active at http://127.0.0.1:{}{}", var3, var4);
 
          while (this.running && !var5.isClosed()) {
             Socket var6 = var5.accept();
@@ -2341,7 +2341,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                var4 = true;
                this.status = BridgeStatus.CONNECTED;
                this.statusMessage = "Connected (HTTP Bridge " + var2 + ")";
-               Nebula.LOG.info("[LyricsZymu-Bridge] [TikTok] Connected to local HTTP bridge {}", var3);
+               Nebula.LOG.info("[Nebula-Bridge] [TikTok] Connected to local HTTP bridge {}", var3);
             }
 
             if (var6.body() != null && !((String)var6.body()).isEmpty()) {
@@ -2362,7 +2362,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                }
             }
          } else {
-            Nebula.LOG.warn("[LyricsZymu-Bridge] HTTP {} on {} body={}", new Object[]{var6.statusCode(), var3, truncateBodyForLog((String)var6.body())});
+            Nebula.LOG.warn("[Nebula-Bridge] HTTP {} on {} body={}", new Object[]{var6.statusCode(), var3, truncateBodyForLog((String)var6.body())});
             this.status = BridgeStatus.ERROR;
             this.statusMessage = "HTTP " + var6.statusCode() + " dari local bridge";
          }
@@ -2603,7 +2603,7 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
                      String var14 = var43.isEmpty() ? "tt-follow-" + UUID.randomUUID() : "tt-follow-" + var43;
                      if (var43.isEmpty() || this.markNewImKey("follow-json#" + var14)) {
                         String var50 = extractJsonAvatarUrl(var5);
-                        Nebula.LOG.info("[LyricsZymu-Bridge] TikTok FOLLOW (JSON): {} (@{})", var39, var36);
+                        Nebula.LOG.info("[Nebula-Bridge] TikTok FOLLOW (JSON): {} (@{})", var39, var36);
                         this.pipeline.submitFollow(new StreamFollowEvent(var14, StreamPlatform.TIKTOK, var36, var39, System.currentTimeMillis(), var50));
                      }
                   }
@@ -2635,9 +2635,9 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
          TikTokLiveBridge.HttpStringResult var4 = this.sendDirectGetString(
             var3, buildLiveReferer(var1), "https://www.tiktok.com", "*/*", "gzip", Duration.ofSeconds(10L), var2
          );
-         Nebula.LOG.info("[LyricsZymu-Bridge] [TikTok] GET {} -> HTTP {} (cookies={})", new Object[]{var3, var4.statusCode, var2.cookieMap.keySet()});
+         Nebula.LOG.info("[Nebula-Bridge] [TikTok] GET {} -> HTTP {} (cookies={})", new Object[]{var3, var4.statusCode, var2.cookieMap.keySet()});
          if (var4.statusCode != 200) {
-            Nebula.LOG.warn("[LyricsZymu-Bridge] HTTP {} on {} body={}", new Object[]{var4.statusCode, var3, truncateBodyForLog(var4.body)});
+            Nebula.LOG.warn("[Nebula-Bridge] HTTP {} on {} body={}", new Object[]{var4.statusCode, var3, truncateBodyForLog(var4.body)});
             return;
          }
 
