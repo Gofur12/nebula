@@ -87,8 +87,8 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
          this.running = true;
          this.status = BridgeStatus.CONNECTING;
          this.statusMessage = "Connecting...";
-         Nebula.LOG.info("[LyricsZymu-Bridge] [YouTube] Starting worker for target='{}'", var1);
-         this.workerThread = new Thread(this::runLoop, "LyricsZymu-YouTubeLive");
+         Nebula.LOG.info("[Nebula-Bridge] [YouTube] Starting worker for target='{}'", var1);
+         this.workerThread = new Thread(this::runLoop, "Nebula-YouTubeLive");
          this.workerThread.setDaemon(true);
          this.workerThread.start();
       }
@@ -153,7 +153,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
                if (var5.statusCode >= 400 && var6.isEmpty()) {
                   this.status = BridgeStatus.ERROR;
                   this.statusMessage = "HTTP " + var5.statusCode + " saat membuka video " + var4;
-                  Nebula.LOG.warn("[LyricsZymu-Bridge] [YouTube] Watch HTTP {} for {}", new Object[]{var5.statusCode, var4});
+                  Nebula.LOG.warn("[Nebula-Bridge] [YouTube] Watch HTTP {} for {}", new Object[]{var5.statusCode, var4});
                   sleepQuiet(8000L);
                } else {
                   String var7 = extractFirstGroup(P_API_KEY, var6);
@@ -184,7 +184,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
                      var2 = true;
                      this.status = BridgeStatus.CONNECTED;
                      this.statusMessage = "Connected (" + var4 + ")";
-                     Nebula.LOG.info("[LyricsZymu-Bridge] [YouTube] Connected to live chat videoId={}", var4);
+                     Nebula.LOG.info("[Nebula-Bridge] [YouTube] Connected to live chat videoId={}", var4);
                      var1 = 2500;
                      long var21 = 0L;
 
@@ -218,7 +218,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
                      this.statusMessage = "Live chat nonaktif / stream " + var4 + " belum live";
                      Nebula.LOG
                         .warn(
-                           "[LyricsZymu-Bridge] [YouTube] Missing InnerTube credentials for {} (apiKey={}, cont={})",
+                           "[Nebula-Bridge] [YouTube] Missing InnerTube credentials for {} (apiKey={}, cont={})",
                            new Object[]{var4, var7 != null && !var7.isEmpty(), var9 != null && !var9.isEmpty()}
                         );
                      sleepQuiet(Math.min(12000L, var1));
@@ -230,7 +230,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
                this.statusMessage = var3.errorReason != null && !var3.errorReason.isEmpty()
                   ? var3.errorReason
                   : "Channel offline / Video ID YouTube tidak ditemukan";
-               Nebula.LOG.warn("[LyricsZymu-Bridge] [YouTube] Failed to resolve '{}': {}", new Object[]{this.targetInput, this.statusMessage});
+               Nebula.LOG.warn("[Nebula-Bridge] [YouTube] Failed to resolve '{}': {}", new Object[]{this.targetInput, this.statusMessage});
                sleepQuiet(8000L);
             }
          } catch (InterruptedException var19) {
@@ -242,7 +242,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
 
             this.status = var2 ? BridgeStatus.RECONNECTING : BridgeStatus.ERROR;
             this.statusMessage = (var2 ? "Reconnecting: " : "") + safeShortError(var20);
-            Nebula.LOG.warn("[LyricsZymu-Bridge] [YouTube] Poll error for '{}'", new Object[]{this.targetInput, var20});
+            Nebula.LOG.warn("[Nebula-Bridge] [YouTube] Poll error for '{}'", new Object[]{this.targetInput, var20});
 
             try {
                sleepQuiet(var1);
@@ -798,7 +798,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
       HttpResponse var3 = this.http.send(var2, BodyHandlers.ofString(StandardCharsets.UTF_8));
       String var4 = var3.body() == null ? "" : (String)var3.body();
       String var5 = var3.uri() != null ? var3.uri().toString() : var1;
-      Nebula.LOG.info("[LyricsZymu-Bridge] [YouTube] GET {} -> HTTP {} (len={}, final={})", new Object[]{var1, var3.statusCode(), var4.length(), var5});
+      Nebula.LOG.info("[Nebula-Bridge] [YouTube] GET {} -> HTTP {} (len={}, final={})", new Object[]{var1, var3.statusCode(), var4.length(), var5});
       return new YouTubeLiveBridge.HttpResult(var3.statusCode(), var4, var5);
    }
 
@@ -814,7 +814,7 @@ public final class YouTubeLiveBridge implements StreamBridgeConnector {
          .build();
       HttpResponse var4 = this.http.send(var3, BodyHandlers.ofString(StandardCharsets.UTF_8));
       if (var4.statusCode() != 200) {
-         Nebula.LOG.warn("[LyricsZymu-Bridge] [YouTube] POST {} -> HTTP {}", new Object[]{var1, var4.statusCode()});
+         Nebula.LOG.warn("[Nebula-Bridge] [YouTube] POST {} -> HTTP {}", new Object[]{var1, var4.statusCode()});
       }
 
       return var4.statusCode() == 200 ? (String)var4.body() : null;
