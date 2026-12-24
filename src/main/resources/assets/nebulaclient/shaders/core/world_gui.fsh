@@ -2,6 +2,7 @@
 
 uniform sampler2D World;
 uniform sampler2D Gui;
+uniform sampler2D GlassLayer;
 
 layout(std140) uniform Panel {
     vec4 Col0;
@@ -11,6 +12,7 @@ layout(std140) uniform Panel {
     vec4 Back0;
     vec4 Back1;
     vec4 Back2;
+    vec4 Hud; // setengah lebar HUD, tinggi HUD, setengah lebar panel, aktif
 };
 
 out vec4 fragColor;
@@ -19,8 +21,24 @@ bool inside(vec2 uv) {
     return all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0)));
 }
 
+// uv dengan asal kiri atas
+bool isHud(vec2 uv) {
+    return Hud.w > 0.5 && abs(uv.x - 0.5) < Hud.x && uv.y > 1.0 - Hud.y;
+}
+
+// Bagian GUI yang boleh ditempel ke panel.
+bool onPanel(vec2 uv) {
+    return inside(uv) && !isHud(uv) && (Hud.w < 0.5 || abs(uv.x - 0.5) < Hud.z);
+}
+
+// GUI ditumpuk di atas lapisan liquid glass (keduanya premultiplied).
+vec4 layer(vec2 uv) {
+    vec4 top = texture(Gui, vec2(uv.x, 1.0 - uv.y));
+    return top + texture(GlassLayer, vec2(uv.x, 1.0 - uv.y)) * (1.0 - top.a);
+}
+
 float alphaAt(vec2 uv) {
-    return inside(uv) ? texture(Gui, vec2(uv.x, 1.0 - uv.y)).a : 0.0;
+    return onPanel(uv) ? layer(uv).a : 0.0;
 }
 
 // Blur bentuk cakram (spiral) dari dunia di belakang kaca.
@@ -59,10 +77,11 @@ void main() {
     vec3 base = color;
     if (Screen.z > 0.5 && q.z > 0.0) {
         vec2 uv = q.xy / q.z;
-        if (inside(uv)) {
-            vec4 gui = texture(Gui, vec2(uv.x, 1.0 - uv.y));
+        if (onPanel(uv)) {
+            vec4 gui = layer(uv);
+            float liquid = texture(GlassLayer, vec2(uv.x, 1.0 - uv.y)).a;
             vec3 behind = base;
-            if (Screen.w > 0.5 && gui.a > 0.04) {
+            if (Screen.w > 0.5 && gui.a > 0.04 && liquid < 0.01) {
                 // Arah tepi kaca dari perubahan alpha di sekitar piksel.
                 vec2 e = vec2(9.0) / Screen.xy;
                 vec2 n = vec2(alphaAt(uv + vec2(e.x, 0.0)) - alphaAt(uv - vec2(e.x, 0.0)),
@@ -81,6 +100,10 @@ void main() {
             }
             color = gui.rgb + behind * (1.0 - gui.a); // hasil GUI sudah premultiplied
         }
+    }
+    if (isHud(vec2(screenUv.x, 1.0 - screenUv.y))) {
+        vec4 hud = texture(Gui, screenUv);
+        color = hud.rgb + color * (1.0 - hud.a);
     }
     fragColor = vec4(color, 1.0);
 }

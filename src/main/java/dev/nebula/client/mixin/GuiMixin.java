@@ -24,11 +24,17 @@ public abstract class GuiMixin {
     /** HUD disembunyikan selama panel 3D terbuka supaya tidak ikut miring. */
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void nebula$hideHudInSpatial(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
-        if (dev.nebula.client.ui.render.WorldGui.wanted()) ci.cancel();
+        if (dev.nebula.client.ui.render.WorldGui.wanted()
+                && !dev.nebula.client.ui.render.WorldGui.hudVisible()) ci.cancel();
     }
 
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void nebula$customCrosshair(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
+        // Crosshair tidak boleh ikut tertempel di panel.
+        if (dev.nebula.client.ui.render.WorldGui.hudVisible()) {
+            ci.cancel();
+            return;
+        }
         if (!NebulaFeatureRuntime.enabled("custom_crosshair")
                 && !NebulaFeatureRuntime.enabled("dynamic_crosshair")
                 && !NebulaFeatureRuntime.enabled("hit_color_indicator")) return;

@@ -63,7 +63,7 @@ public final class LiquidBackdrop {
     /** Draws glass behind the given GUI rectangle. Returns false so callers can use the flat fallback. */
     public static boolean draw(GuiGraphics g, int x, int y, int w, int h, int radius) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (broken || WorldGui.wanted() || cfg.quality <= 0 || w < 40 || h < 30) return false;
+        if (broken || cfg.quality <= 0 || w < 40 || h < 30) return false;
         try {
             Minecraft mc = Minecraft.getInstance();
             RenderTarget main = mc.getMainRenderTarget();
@@ -95,8 +95,12 @@ public final class LiquidBackdrop {
 
             float time = cfg.animations ? (System.nanoTime() / 1_000_000L % 600_000L) / 1000f : 0f;
             // Liquid droplet that follows the pointer / finger.
-            float mx = (float) (mc.mouseHandler.xpos() * fw / Math.max(1, mc.getWindow().getScreenWidth()));
-            float my = fh - (float) (mc.mouseHandler.ypos() * fh / Math.max(1, mc.getWindow().getScreenHeight()));
+            boolean spatial = WorldGui.wanted();
+            // Di panel 3D, posisi kursor memakai koordinat panel yang sudah dipetakan.
+            float mx = spatial ? (float) mc.mouseHandler.getScaledXPos(mc.getWindow()) * gs
+                    : (float) (mc.mouseHandler.xpos() * fw / Math.max(1, mc.getWindow().getScreenWidth()));
+            float my = fh - (spatial ? (float) mc.mouseHandler.getScaledYPos(mc.getWindow()) * gs
+                    : (float) (mc.mouseHandler.ypos() * fh / Math.max(1, mc.getWindow().getScreenHeight())));
 
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 encoder.writeToBuffer(uniforms.slice(), Std140Builder.onStack(stack, UBO_SIZE)
@@ -105,8 +109,10 @@ public final class LiquidBackdrop {
                         .putVec4(mx, my, cfg.glassDistortion / 100f, cfg.glassChromatic / 100f)
                         .get());
             }
+            // Saat spatial, kaca digambar ke lapisan sendiri supaya ikut miring bersama panel.
+            GpuTextureView target = spatial ? WorldGui.glassTarget(fw, fh) : main.getColorTextureView();
             try (RenderPass pass = encoder.createRenderPass(() -> "nebula liquid glass",
-                    main.getColorTextureView(), OptionalInt.empty())) {
+                    target, OptionalInt.empty())) {
                 pass.setPipeline(pipeline());
                 pass.setUniform("Glass", uniforms);
                 pass.bindTexture("Sampler0", copyView,

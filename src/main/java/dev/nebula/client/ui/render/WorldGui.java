@@ -26,6 +26,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -43,7 +44,7 @@ import java.util.OptionalInt;
 public final class WorldGui {
     private WorldGui() {}
 
-    private static final int UBO_SIZE = 112; // tujuh vec4
+    private static final int UBO_SIZE = 128; // delapan vec4
     private static final float DISTANCE = 2.0f;
 
     private static RenderPipeline pipeline;
@@ -76,6 +77,81 @@ public final class WorldGui {
                 && !s.getClass().getSimpleName().contains("HudEditor");
     }
 
+    private static float shoulder; // 0..1, supaya geseran kamera halus
+
+    /** Posisi kamera over-shoulder untuk third person, atau null kalau tidak perlu digeser. */
+    public static Vec3 shoulderPosition(Camera camera) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean thirdPerson = mc.player != null && !mc.options.getCameraType().isFirstPerson();
+        if (!thirdPerson) {
+            shoulder = 0;
+            return null;
+        }
+        shoulder += ((wanted() ? 1f : 0f) - shoulder) * 0.2f;
+        if (shoulder < 0.01f) return null;
+
+        Window window = mc.getWindow();
+        double aspect = window.getWidth() / (double) Math.max(1, window.getHeight());
+        double tan = Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+        Vec3 body = bodyCenter(mc);
+        Vector3f f = camera.rotation().transform(new Vector3f(0, 0, -1));
+        Vector3f r = camera.rotation().transform(new Vector3f(1, 0, 0));
+        Vector3f u = camera.rotation().transform(new Vector3f(0, 1, 0));
+        // Tinggi player 73% layar, pusat badan di x=23% dan y=56,5% (diukur dari video referensi).
+        double depth = 1.8 / (2 * tan * 0.73);
+        double side = depth * tan * aspect * 0.54;
+        double lift = depth * tan * 0.13;
+        Vec3 target = body.add(
+                -f.x * depth + r.x * side + u.x * lift,
+                -f.y * depth + r.y * side + u.y * lift,
+                -f.z * depth + r.z * side + u.z * lift);
+        // Jangan sampai kamera masuk ke dalam block.
+        HitResult hit = mc.level.clip(new ClipContext(body, target,
+                ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != HitResult.Type.MISS) target = body.lerp(hit.getLocation(), 0.85);
+        return camera.position().lerp(target, shoulder);
+    }
+
+    private static Vec3 bodyCenter(Minecraft mc) {
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        return mc.player.getEyePosition(partial).add(0, -0.72, 0);
+    }
+
+    /** Hotbar dan darah tetap datar di layar, hanya kalau tidak bertabrakan dengan container. */
+    public static boolean hudVisible() {
+        Minecraft mc = Minecraft.getInstance();
+        return wanted() && mc.screen instanceof AbstractContainerScreen<?>
+                && mc.getWindow().getGuiScaledHeight() >= 266;
+    }
+
+    private static GpuTexture glass;
+    private static GpuTextureView glassView;
+    private static boolean glassUsed;
+
+    /** Lapisan liquid glass untuk frame ini; dikosongkan saat pertama dipakai. */
+    static GpuTextureView glassTarget(int w, int h) {
+        ensureGlass(w, h);
+        if (!glassUsed) {
+            RenderSystem.getDevice().createCommandEncoder().clearColorTexture(glass, 0);
+            glassUsed = true;
+        }
+        return glassView;
+    }
+
+    private static void ensureGlass(int w, int h) {
+        if (glass != null && glass.getWidth(0) == w && glass.getHeight(0) == h) return;
+        if (glass != null) {
+            glassView.close();
+            glass.close();
+        }
+        GpuDevice device = RenderSystem.getDevice();
+        glass = device.createTexture("nebula glass layer", GpuTexture.USAGE_COPY_DST
+                | GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT,
+                TextureFormat.RGBA8, w, h, 1, 1);
+        glassView = device.createTextureView(glass);
+        glassUsed = false;
+    }
+
     /** Dipanggil tepat sebelum GUI dirasterisasi. */
     public static void beforeGui() {
         captured = false;
@@ -106,6 +182,9 @@ public final class WorldGui {
             CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
             encoder.copyTextureToTexture(main.getColorTexture(), gui, 0, 0, 0, 0, 0, main.width, main.height);
             boolean visible = updatePlane(mc);
+            ensureGlass(main.width, main.height);
+            if (!glassUsed) encoder.clearColorTexture(glass, 0);
+            glassUsed = false;
             float dim = visible ? 1f : 0f;
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 Matrix3f m = screenToPanel;
@@ -118,6 +197,11 @@ public final class WorldGui {
                         .putVec4(screenToBack.m00(), screenToBack.m01(), screenToBack.m02(), 0f)
                         .putVec4(screenToBack.m10(), screenToBack.m11(), screenToBack.m12(), 0f)
                         .putVec4(screenToBack.m20(), screenToBack.m21(), screenToBack.m22(), 0f)
+                        // HUD: setengah lebar, tinggi, setengah lebar area panel, aktif
+                        .putVec4(120f / mc.getWindow().getGuiScaledWidth(),
+                                50f / mc.getWindow().getGuiScaledHeight(),
+                                170f / mc.getWindow().getGuiScaledWidth(),
+                                hudVisible() ? 1f : 0f)
                         .get());
             }
             try (RenderPass pass = encoder.createRenderPass(() -> "nebula world gui",
@@ -127,6 +211,8 @@ public final class WorldGui {
                 pass.bindTexture("World", worldView,
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
                 pass.bindTexture("Gui", guiView,
+                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                pass.bindTexture("GlassLayer", glassView,
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
                 pass.draw(0, 3);
             }
@@ -166,18 +252,26 @@ public final class WorldGui {
                 float depth = (float) Math.max(0.8, center.subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
                 halfH = window.getGuiScaledHeight() / 200f * 0.62f * depth * tan;
             }
-            if (thirdPerson && mc.player != null) {
-                // Third person: panel di samping kanan player, supaya badannya tetap terlihat.
-                Vec3 head = mc.player.getEyePosition();
-                float depth = (float) Math.max(2.0, head.subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
-                float side = depth * tan * aspect * (container ? 0.42f : 0.36f);
-                center = eye.add(f.x * depth + r.x * side, f.y * depth + r.y * side, f.z * depth + r.z * side);
-                halfH = container
-                        ? window.getGuiScaledHeight() / 200f * 0.55f * depth * tan
-                        : depth * tan * 0.62f;
-            }
             halfW = halfH * aspect;
             openedAt = System.currentTimeMillis();
+        }
+
+        if (thirdPerson && mc.player != null) {
+            // Dihitung tiap frame karena kamera masih bergeser saat menu baru dibuka.
+            right.set(r);
+            up.set(u);
+            Vec3 body = bodyCenter(mc);
+            float depth = (float) Math.max(0.8, body.subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
+            // Pusat panel di x=58,5% dan y=48% layar.
+            float px = depth * tan * aspect * 0.17f;
+            float py = depth * tan * 0.04f;
+            center = eye.add(f.x * depth + r.x * px + u.x * py,
+                    f.y * depth + r.y * px + u.y * py,
+                    f.z * depth + r.z * px + u.z * py);
+            halfH = container
+                    ? window.getGuiScaledHeight() / 166f * 0.43f * depth * tan
+                    : depth * tan * 0.55f;
+            halfW = halfH * aspect;
         }
 
         NebulaConfig cfg = NebulaConfig.get();
@@ -283,6 +377,7 @@ public final class WorldGui {
                     .withFragmentShader(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "core/world_gui"))
                     .withSampler("World")
                     .withSampler("Gui")
+                    .withSampler("GlassLayer")
                     .withUniform("Panel", UniformType.UNIFORM_BUFFER)
                     .withoutBlend()
                     .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
