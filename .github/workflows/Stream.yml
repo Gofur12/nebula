@@ -1,0 +1,53 @@
+name: Tambah modul stream
+
+on:
+  push:
+    branches: [combat-migration-next]
+    paths: ["tambah-stream.zip", ".github/workflows/tambah-stream.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tambah:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pastikan file yang akan diubah belum berbeda
+        run: |
+          test -f tambah-stream.zip || { echo "::notice::Zip belum di-upload"; exit 0; }
+          cat > "$RUNNER_TEMP/asli.sha256" <<'EOF'
+          a3d3ebbf3a139434236d18120b8476ba3b24d5f883d7dae5498672d28b1c56ac  src/main/java/dev/nebulamusic/config/NebulaConfig.java
+          ad51e942be1932fa1cc7b3405146712c23974d7346b90724250258614d55c719  src/main/java/dev/nebulamusic/media/NativeAudioPlayer.java
+          0df5c6bc7b880d0e3d35999e15c62dde4ad6b13349834aef00171125b707cf2e  src/main/java/dev/nebulamusic/media/NativeMusicHub.java
+          4e95cc51823afd903a1dc46360a6587b730e72703abbaa7c8b353157f6b36ed8  src/main/java/dev/nebulamusic/render/TopBar.java
+          f7d93d68bb42ea73ff5e9432a8674fb702b91670ef94882c2a8a2ef5e6c1bd62  src/main/java/dev/nebulamusic/render/Hud.java
+          f5d69b1ed53576c84258179143d8c3dcec2e87ae71fa87c019579ff20c30cb67  src/main/java/dev/nebulamusic/Keys.java
+          4b1cd2a50680223fccbcca437552a56a1b182d376157a45ba2ef21afcd1cada3  src/main/java/dev/nebulamusic/NebulaClient.java
+          a3be63d7c2c7059bd64691033499317cae1c0ce1b1a98042f91febef61199581  src/main/resources/assets/nebulamusic/lang/it_it.json
+          7d803c6fe79bbb0fbc337b53ec33b7f1f76c9599a2c32150ca4390048c1f4eeb  src/main/resources/assets/nebulamusic/lang/ar_sa.json
+          f4ee3807c6f68af84bf288e069b2d9868b96d1f3c7d64a594407a02e1e5d807e  src/main/resources/assets/nebulamusic/lang/pt_br.json
+          370766aeb7238a2f3ac5f0e83b90ccd624239c333a1258f8fcfb096653d5adbf  src/main/resources/assets/nebulamusic/lang/tr_tr.json
+          1628eaf0457dd5e187cc0b224854f77ce6975af33b025559e3f3d4dbc0729a8a  src/main/resources/assets/nebulamusic/lang/en_us.json
+          7d0ec3bbb63d588493c1d808382326b394b4b5d2e8c8ca3aa59d9df904ce1878  src/main/resources/assets/nebulamusic/lang/es_es.json
+          6e9af72d28c2dddd04f3389e1c5866f009395c55485ec617b59c327b204ea354  src/main/resources/assets/nebulamusic/lang/pl_pl.json
+          4c70d347f3ff3c7f1578db4fea4a9ca0b46508399a3d9653c0ec5b5b58d27df0  src/main/resources/assets/nebulamusic/lang/ru_ru.json
+          18113f2d7381f36a5e3cc62d294fb3aca2a98aeb3442eccd33976e843efe6871  src/main/resources/assets/nebulamusic/lang/fr_fr.json
+          0d1e22a6a107fe91af1e52e56223bd43cf89149dfaede6b1a4c131913d7505b1  src/main/resources/assets/nebulamusic/lang/id_id.json
+          c7f775eca64192807c7a1bb721354fc26695fc77a8b7843b4bfea5c317a0df6e  src/main/resources/assets/nebulamusic/lang/de_de.json
+          040f91bdf3993e92f0121c17bd4ef11630ca7823a719b7afe2fc0e1647e347ea  src/main/resources/nebulamusic.mixins.json
+          EOF
+          sha256sum -c "$RUNNER_TEMP/asli.sha256"
+
+      - name: Pasang (hanya menambah dan memperbarui, tidak menghapus source)
+        run: |
+          test -f tambah-stream.zip || exit 0
+          unzip -o -q tambah-stream.zip -d .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q tambah-stream.zip
+          git add -A src
+          git commit -m "Tambah modul stream"
+          git push
