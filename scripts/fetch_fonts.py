@@ -39,7 +39,7 @@ def main():
                 {"type": "reference", "id": "minecraft:include/unifont"}
             ]
         }
-        definition.write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+        definition.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
     for item in FONT_DIR.iterdir():
         if item.is_file() and item.name not in expected:

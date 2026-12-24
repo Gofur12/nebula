@@ -1,23 +1,23 @@
 {
-  "providers": [
-    {
-      "type": "ttf",
-      "file": "nebulaclient:font/nebula_modern.ttf",
-      "size": 10,
-      "oversample": 4,
-      "shift": [
-        0,
-        0
-      ],
-      "skip": ""
-    },
-    {
-      "type": "reference",
-      "id": "minecraft:include/default"
-    },
-    {
-      "type": "reference",
-      "id": "minecraft:include/unifont"
-    }
-  ]
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "nebulaclient:nebula_modern.ttf",
+   "size": 10.0,
+   "oversample": 4.0,
+   "shift": [
+    0.0,
+    0.0
+   ],
+   "skip": ""
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:include/default"
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:include/unifont"
+  }
+ ]
 }
