@@ -216,24 +216,13 @@ public final class TikTokLiveBridge implements StreamBridgeConnector {
       StreamHudRenderer.pushSystemWarning(var2);
    }
 
+   /**
+    * Stream Bridge is part of Nebula Client and does not require a legacy
+    * third-party Zymu license. Keep this compatibility method so existing
+    * connection flow remains unchanged while allowing TikTok targets normally.
+    */
    private boolean verifyTiktokLicenseAccess(String var1, String var2) {
-      String var3 = var1 == null ? "" : var1.trim();
-      String var4 = var2 == null ? "" : var2.trim();
-      boolean var5 = isLocalHttpBridgeAddress(var4)
-         || isLocalSocketTarget(var4)
-         || isLocalSocketTarget(var3)
-         || var3.startsWith("ws://")
-         || var3.startsWith("wss://")
-         || var3.startsWith("http://") && !var3.contains("tiktok.com");
-      NebulaConfig var6 = ConfigManager.get();
-      String var7 = var5 ? (var6 != null ? var6.streamTiktokUsername : "") : ZymuKeyValidator.extractTiktokTargetUsername(var3);
-      if (ZymuKeyValidator.isValidForTiktok(var7)) {
-         return true;
-      }
-
-      this.failWithLicenseWarning("Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini");
-      Nebula.LOG.warn("[Nebula-Bridge] [TikTok] Connection aborted: Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini");
-      return false;
+      return true;
    }
 
    @Override
