@@ -13,7 +13,7 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
 
@@ -26,20 +26,6 @@ jobs:
           unzip -o nebula-spatial.zip 'src/*'
           git status --short
 
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Build
-        shell: bash
-        run: |
-          set -o pipefail
-          chmod +x gradlew
-          ./gradlew build --stacktrace 2>&1 | tee build.log
-
       - name: Commit hasil ekstrak
         run: |
           git config user.name "github-actions[bot]"
@@ -51,16 +37,3 @@ jobs:
             git commit -m "Add spatial GUI"
             git push
           fi
-
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: nebula-jar
-          path: build/libs/*.jar
-
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: build-log
-          path: build.log
-          if-no-files-found: ignore
