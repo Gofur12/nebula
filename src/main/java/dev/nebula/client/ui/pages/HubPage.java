@@ -40,14 +40,6 @@ public final class HubPage {
         }
         cy += 80;
 
-        ui.card(px, cy, pw, 50, 9, false);
-        ui.text("Lyrics and playlists", px + 9, cy + 7, Ui.TEXT);
-        ui.text("Jump directly to synced lyrics or manage your collections.", px + 9, cy + 21, Ui.DIM);
-        int half = (pw - 24) / 2;
-        if (ui.button("hub:lyrics", px + 8, cy + 31, half, 16, "Lyrics Hub", false)) st.page = Page.LYRICS;
-        if (ui.button("hub:playlists", px + 16 + half, cy + 31, half, 16, "Playlists", false)) st.page = Page.PLAYLISTS;
-        cy += 56;
-
         cy = ui.section("Nebula controls", px, cy, pw);
         ui.card(px, cy, pw, 42, 9, false);
         ui.text("Appearance and interaction", px + 9, cy + 8, Ui.TEXT);
