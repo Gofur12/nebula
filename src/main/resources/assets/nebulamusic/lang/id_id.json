@@ -2363,7 +2363,7 @@
   "lyricszymu.opt.auto_start_bridge.desc": "Bangunkan Dev.lyricszymu.ytbridge otomatis saat startup & hidupkan ulang jika terputus > 12 detik",
   "lyricszymu.opt.strict_yt_bridge_lock": "Hard-Lock YT Music Bridge",
   "lyricszymu.opt.strict_yt_bridge_lock.desc": "Kunci eksklusif playback YT Music non-lokal ke APK Dev.lyricszymu.ytbridge tanpa fallback",
-  "lyricszymu.bridge.connecting": "Menghubungkan ke Zymu Bridge...",
+  "lyricszymu.bridge.connecting": "Menghubungkan ke Nebula Stream Bridge...",
   "lyricszymu.bridge.missing_apk": "Pasang APK Dev.lyricszymu.ytbridge atau matikan strictYtBridgeLock",
   "lyricszymu.stream.live_req_provider": "Sumber Musik !sr",
   "lyricszymu.stream.bridge_ready": "Bridge Siap",
