@@ -153,6 +153,9 @@ public final class MusicPage {
             if (hasMore && ui.button("music:more", px, cy, pw, 20, loadingMore ? "Loading..." : "Load more", false))
                 invoke(hub, null, "loadMore", new Class<?>[]{channelType, Runnable.class}, selectedChannel, null);
             cy += 25;
+            if (ui.button("music:open-playlists", px, cy, pw, 20, "Open Playlist Manager", false))
+                st.page = dev.nebula.client.ui.Page.PLAYLISTS;
+            cy += 25;
 
             cy = ui.section("Playback", px, cy, pw);
             ui.card(px, cy, pw, 38, 8, false);
