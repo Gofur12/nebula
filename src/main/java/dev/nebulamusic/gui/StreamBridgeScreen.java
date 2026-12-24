@@ -1224,7 +1224,7 @@ public class StreamBridgeScreen extends class_437 {
          () -> {
             StreamBridgeManager var2x = StreamBridgeManager.get();
             if (!var2x.isActivated()) {
-               this.setFeedback("Aktivasi Zymu Key dulu", true);
+               this.setFeedback("Nebula Stream siap digunakan", true);
             } else {
                if (var9 != null && !var9.streamFollowerToastEnabled) {
                   var9.streamFollowerToastEnabled = true;
@@ -1255,7 +1255,7 @@ public class StreamBridgeScreen extends class_437 {
          () -> {
             StreamBridgeManager var2x = StreamBridgeManager.get();
             if (!var2x.isActivated()) {
-               this.setFeedback("Aktivasi Zymu Key dulu", true);
+               this.setFeedback("Nebula Stream siap digunakan", true);
             } else {
                if (var9 != null && !var9.streamLikeNoticeEnabled) {
                   var9.streamLikeNoticeEnabled = true;
@@ -1541,7 +1541,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawActionPill(
          var1, var20 + var22 + 6.0F, var3 + 23.0F, var22, 18.0F, var16 ? "Pause Timer" : "Start Timer", !var16 && var10, var16, var5, var6, var7, var8, () -> {
             if (!var10) {
-               this.setFeedback("Aktivasi Zymu Key dulu", true);
+               this.setFeedback("Nebula Stream siap digunakan", true);
             } else {
                boolean var3x = var11.toggleRunning();
                this.setFeedback(var3x ? "Live Timer dijalankan" : "Live Timer dijeda", false);
@@ -1565,7 +1565,7 @@ public class StreamBridgeScreen extends class_437 {
       });
       this.drawActionPill(var1, var20 + (var25 + var24) * 3.0F, var26, var25, 17.5F, "Tes Donasi", true, false, var5, var6, var7, var8, () -> {
          if (!var10) {
-            this.setFeedback("Aktivasi Zymu Key dulu", true);
+            this.setFeedback("Nebula Stream siap digunakan", true);
          } else {
             int var3x = var11.simulateTestDonation(2000L, "Rafi_MC");
             this.setFeedback("Tes Rp 2.000 -> +" + LiveTimerManager.formatDurationShort(var3x), false);
@@ -1829,7 +1829,7 @@ public class StreamBridgeScreen extends class_437 {
          : "NEBULA_BRIDGE";
       String var34 = NebulaConfig.normalizeLiveReqProvider(var33);
       String var35 = NebulaConfig.liveReqProviderDisplayName(var34);
-      this.drawActionPill(var1, var28, var3 + 45.0F, var30, 18.0F, "Sumber: " + var35, "ZYMU_BRIDGE".equals(var34), false, var5, var6, var7, var8, () -> {
+      this.drawActionPill(var1, var28, var3 + 45.0F, var30, 18.0F, "Sumber: " + var35, "NEBULA_BRIDGE".equals(var34), false, var5, var6, var7, var8, () -> {
          if (var9 != null) {
             int var1x = 0;
             String var2x = NebulaConfig.normalizeLiveReqProvider(var9.liveReqMusicProvider);
@@ -2875,7 +2875,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... YouTube Live", false);
                } else {
                   String var9 = var1.lastConnectionError();
-                  this.setFeedback(var9.isEmpty() ? "Aktivasi Zymu Key dulu" : var9, true);
+                  this.setFeedback(var9.isEmpty() ? "Nebula Stream siap digunakan" : var9, true);
                }
             }
             break;
@@ -2921,7 +2921,7 @@ public class StreamBridgeScreen extends class_437 {
                this.setFeedback("Saweria aktif di port " + var7, false);
             } else {
                String var4 = var1.lastConnectionError();
-               this.setFeedback(var4.isEmpty() ? "Aktivasi Zymu Key dulu" : var4, true);
+               this.setFeedback(var4.isEmpty() ? "Nebula Stream siap digunakan" : var4, true);
             }
             break;
          case 5:
@@ -2943,7 +2943,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... SociaBuzz", false);
                } else {
                   String var3 = var1.lastConnectionError();
-                  this.setFeedback(var3.isEmpty() ? "Aktivasi Zymu Key dulu" : var3, true);
+                  this.setFeedback(var3.isEmpty() ? "Nebula Stream siap digunakan" : var3, true);
                }
             }
             break;
