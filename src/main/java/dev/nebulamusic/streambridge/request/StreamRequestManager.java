@@ -93,7 +93,7 @@ public final class StreamRequestManager {
       if (this.lookupPool == null || this.lookupPool.isShutdown()) {
          this.active = true;
          this.lookupPool = Executors.newFixedThreadPool(2, var0 -> {
-            Thread var1 = new Thread(var0, "LyricsZymu-StreamRequest");
+            Thread var1 = new Thread(var0, "Nebula-StreamRequest");
             var1.setDaemon(true);
             return var1;
          });
