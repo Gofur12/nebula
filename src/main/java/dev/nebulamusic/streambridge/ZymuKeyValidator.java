@@ -16,7 +16,7 @@ public final class ZymuKeyValidator {
    private static final Pattern KEY_FORMAT = Pattern.compile("^ZYMU-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}-[A-F0-9]{4}$");
    private static final Pattern HANDLE_URL_PATTERN = Pattern.compile("tiktok\\.com/@([A-Za-z0-9_.]+)");
    public static final String FULL_MASK = "••••••••••••";
-   public static final String MISMATCH_WARNING = "Zymu Key tidak cocok untuk akun TikTok ini";
+   public static final String MISMATCH_WARNING = "Kunci Nebula Stream Bridge tidak cocok untuk akun TikTok ini";
 
    private ZymuKeyValidator() {
    }
