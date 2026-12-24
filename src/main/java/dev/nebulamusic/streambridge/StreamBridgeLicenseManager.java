@@ -5,7 +5,7 @@ import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.Nebula;
 
 /**
- * Legacy compatibility shim. Nebula Stream Bridge no longer requires a Zymu key.
+ * Legacy compatibility shim. Nebula Stream Bridge no longer requires a legacy brand key.
  */
 public final class StreamBridgeLicenseManager {
    private StreamBridgeLicenseManager() {
