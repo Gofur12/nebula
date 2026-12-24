@@ -172,10 +172,10 @@ public final class NebulaTitleScreen extends Screen {
 
         String[] menu = {
                 "Game Options", "Quit Game", "Nebula Client", "Visual",
-                "Cosmetics", "Premium", "Nebula Settings", "Music"
+                "Cosmetics", "Premium", "Nebula Settings", "Music", "Live Stream"
         };
         for (int i = 0; i < menu.length; i++) {
-            int y = 64 + i * 28;
+            int y = 62 + i * 26;
             boolean hovered = ui.hover(493, y, 106, 24);
             float hv = ui.anim("right-menu:" + i, hovered ? 1f : 0f, 14f);
             if (ui.glass) {
@@ -195,6 +195,7 @@ public final class NebulaTitleScreen extends Screen {
             if (ui.tap("right-menu:" + i, 493, y, 106, 24)) {
                 if (i <= 1) action(i + 3);
                 else if (i == 7) openLyricsHub(Minecraft.getInstance());
+                else if (i == 8) openLiveStream(Minecraft.getInstance());
                 else quickAction(switch (i) {
                     case 2 -> 0;
                     case 3 -> 1;
@@ -279,6 +280,15 @@ public final class NebulaTitleScreen extends Screen {
             mc.setScreen(new NebulaScreen(UiMode.MOD_MENU, this));
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not open Nebula quick menu", e);
+        }
+    }
+
+    private void openLiveStream(Minecraft mc) {
+        try {
+            Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
+            mc.setScreen((Screen) screenClass.getConstructor(Screen.class).newInstance(this));
+        } catch (Throwable error) {
+            NebulaClient.LOGGER.warn("Could not open Live Stream", error);
         }
     }
 

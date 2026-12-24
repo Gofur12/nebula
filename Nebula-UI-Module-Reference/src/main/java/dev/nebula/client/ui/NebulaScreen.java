@@ -121,6 +121,17 @@ public final class NebulaScreen extends Screen {
         mc.setScreen(parent);
     }
 
+    private void openStreamScreen() {
+        try {
+            Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
+            Screen screen = (Screen) screenClass.getConstructor(Screen.class).newInstance(this);
+            Minecraft.getInstance().setScreen(screen);
+        } catch (Throwable error) {
+            NebulaClient.LOGGER.error("Could not open Live Stream", error);
+            st.toast("Live Stream is unavailable in this build", true);
+        }
+    }
+
     /** Opens the bundled Lyrics Hub while retaining this Nebula screen as its return target. */
     private void openMusicHub() {
         try {
@@ -235,6 +246,14 @@ public final class NebulaScreen extends Screen {
             ui.consumeClick();
         }
         ui.end();
+
+        if (st.page == Page.STREAM) {
+            st.page = Page.HOME;
+            cfg.lastPage = Page.HOME.name();
+            if (cfg.autoSave) NebulaConfig.save();
+            openStreamScreen();
+            return;
+        }
 
         // Music is a direct destination, not a settings page or a toggle.
         if (st.page == Page.MUSIC) {
