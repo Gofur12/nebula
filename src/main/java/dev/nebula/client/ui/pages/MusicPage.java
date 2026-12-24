@@ -161,7 +161,52 @@ public final class MusicPage {
             int nextVolume = ui.slider("music:volume", px + 8, cy + 20, pw - 16, volume, 0, 100);
             if (nextVolume != volume) invoke(playerType, player, "setVolume", new Class<?>[]{float.class}, nextVolume / 100f);
             cy += 44;
-            ui.text("Playback and search use the existing Nebula audio engine.", px + 2, cy, Ui.dim(0.68f));
+
+            boolean muted = Boolean.TRUE.equals(invoke(playerType, player, "muted", new Class<?>[0]));
+            boolean shuffle = Boolean.TRUE.equals(invoke(playerType, player, "shuffle", new Class<?>[0]));
+            int repeat = ((Number) invoke(playerType, player, "repeatMode", new Class<?>[0])).intValue();
+            int controlGap = 4;
+            int controlW = Math.max(1, (pw - controlGap * 2) / 3);
+            if (ui.button("music:mute", px, cy, controlW, 19, muted ? "Unmute" : "Mute", muted))
+                invoke(playerType, player, "toggleMute", new Class<?>[0]);
+            if (ui.button("music:shuffle", px + controlW + controlGap, cy, controlW, 19, shuffle ? "Shuffle On" : "Shuffle", shuffle))
+                invoke(playerType, player, "toggleShuffle", new Class<?>[0]);
+            String repeatLabel = repeat == 1 ? "Repeat One" : repeat == 2 ? "Repeat All" : "Repeat Off";
+            if (ui.button("music:repeat", px + (controlW + controlGap) * 2, cy, controlW, 19, repeatLabel, repeat != 0))
+                invoke(playerType, player, "cycleRepeatMode", new Class<?>[0]);
+            cy += 25;
+
+            cy = ui.section("Queue", px, cy, pw);
+            @SuppressWarnings("unchecked")
+            List<Object> queue = (List<Object>) invoke(playerType, player, "queue", new Class<?>[0]);
+            int queueIndex = ((Number) invoke(playerType, player, "queueIndex", new Class<?>[0])).intValue();
+            if (queue == null || queue.isEmpty()) {
+                ui.card(px, cy, pw, 30, 7, false);
+                ui.text("Queue is empty. Play a track to start.", px + 8, cy + 10, Ui.DIM);
+                cy += 36;
+            } else {
+                int queueShown = Math.min(5, queue.size());
+                for (int i = 0; i < queueShown; i++) {
+                    Object queued = queue.get(i);
+                    boolean current = i == queueIndex;
+                    ui.card(px, cy, pw, 30, 7, current);
+                    ui.text(ui.fit(text(field(queued, "title"), "Unknown track"), pw - 76), px + 8, cy + 5, current ? Ui.TEXT : Ui.DIM);
+                    ui.text(ui.fit(text(field(queued, "artist"), ""), pw - 76), px + 8, cy + 17, Ui.DIM);
+                    final int queueItem = i;
+                    if (ui.button("music:queue:play:" + i, px + pw - 64, cy + 6, 28, 18, "Play", false))
+                        invoke(playerType, player, "playQueueIndex", new Class<?>[]{int.class}, queueItem);
+                    if (ui.button("music:queue:remove:" + i, px + pw - 32, cy + 6, 26, 18, "×", false))
+                        invoke(playerType, player, "removeQueueIndex", new Class<?>[]{int.class}, queueItem);
+                    cy += 34;
+                }
+                if (queue.size() > queueShown)
+                    ui.text("+" + (queue.size() - queueShown) + " more queued tracks", px + 3, cy, Ui.DIM);
+                cy += queue.size() > queueShown ? 14 : 0;
+                if (ui.button("music:queue:clear", px, cy, pw, 19, "Clear Queue", false))
+                    invoke(playerType, player, "clearQueue", new Class<?>[0]);
+                cy += 24;
+            }
+            ui.text("Playback and queue use the existing Nebula audio engine.", px + 2, cy, Ui.dim(0.68f));
             cy += 14;
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 46, 9, false);
