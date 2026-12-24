@@ -115,6 +115,65 @@ public final class NowPlaying {
       return 36.0F + coverH(var0) + 10.0F + 13.0F + 11.0F + 10.0F + 18.0F + 16.0F + 30.0F + 10.0F + 13.0F + 16.0F;
    }
 
+   private static void drawCassette(class_332 g, float x, float y, float w, float h, float alpha, Track track, Themes.Theme theme) {
+      float cassetteW = Math.min(w - 8.0F, h * 1.48F);
+      float cassetteH = cassetteW * 0.64F;
+      float cx = x + (w - cassetteW) * 0.5F;
+      float cy = y + (h - cassetteH) * 0.5F;
+      float radius = 7.0F;
+      int shellTop = Col.alpha(0xFF343044, alpha);
+      int shellBottom = Col.alpha(0xFF11101B, alpha);
+      int edge = Col.alpha(0xFFBBA7F2, alpha * 0.78F);
+      double time = Anim.seconds();
+      Gfx.shadow(g, cx, cy, cassetteW, cassetteH, 8.0F, 5.0F, Col.alpha(0xFF000000, alpha * 0.42F));
+      Gfx.roundGradient(g, cx, cy, cassetteW, cassetteH, radius, shellTop, shellBottom);
+      Gfx.roundOutline(g, cx, cy, cassetteW, cassetteH, radius, 1.1F, edge);
+      Gfx.round(g, cx + 5.0F, cy + 5.0F, cassetteW - 10.0F, 3.0F, 1.5F, Col.alpha(0xFF8C7BAE, alpha * 0.55F));
+
+      float reelY = cy + cassetteH * 0.48F;
+      float reelR = Math.max(6.0F, cassetteH * 0.19F);
+      float leftReelX = cx + cassetteW * 0.23F;
+      float rightReelX = cx + cassetteW * 0.77F;
+      for (int i = 0; i < 2; i++) {
+         float rx = i == 0 ? leftReelX : rightReelX;
+         Gfx.circle(g, rx, reelY, reelR + 2.0F, Col.alpha(0xFF090912, alpha));
+         Gfx.circle(g, rx, reelY, reelR, Col.alpha(0xFF77718B, alpha * 0.88F));
+         Gfx.circle(g, rx, reelY, reelR * 0.72F, Col.alpha(0xFF242130, alpha));
+         float angle = (float)(time * 3.2 + i * Math.PI);
+         for (int spoke = 0; spoke < 3; spoke++) {
+            float a = angle + spoke * 2.0943951F;
+            float x1 = rx + (float)Math.cos(a) * reelR * 0.18F;
+            float y1 = reelY + (float)Math.sin(a) * reelR * 0.18F;
+            float x2 = rx + (float)Math.cos(a) * reelR * 0.64F;
+            float y2 = reelY + (float)Math.sin(a) * reelR * 0.64F;
+            Gfx.line(g, x1, y1, x2, y2, 1.25F, Col.alpha(0xFFD9D2EB, alpha));
+         }
+         Gfx.circle(g, rx, reelY, reelR * 0.15F, Col.alpha(0xFFE6DFF7, alpha));
+      }
+
+      float labelW = cassetteW * 0.34F;
+      float labelH = cassetteH * 0.62F;
+      float labelX = cx + (cassetteW - labelW) * 0.5F;
+      float labelY = cy + cassetteH * 0.18F;
+      Gfx.roundGradient(g, labelX, labelY, labelW, labelH, 3.0F,
+         Col.alpha(theme.skyTop(), alpha), Col.alpha(theme.skyBottom(), alpha));
+      if (CoverArt.ready()) {
+         float art = Math.min(labelW - 3.0F, labelH - 3.0F);
+         CoverArt.draw(g, labelX + (labelW - art) * 0.5F, labelY + (labelH - art) * 0.5F, art, alpha);
+      } else {
+         Gfx.circle(g, labelX + labelW * 0.5F, labelY + labelH * 0.48F, Math.min(labelW, labelH) * 0.18F,
+            Col.alpha(0xFFD9C8FF, alpha * 0.82F));
+      }
+      Gfx.roundOutline(g, labelX, labelY, labelW, labelH, 3.0F, 0.8F, Col.alpha(0xFFFFFFFF, alpha * 0.72F));
+      Gfx.round(g, cx + cassetteW * 0.28F, cy + cassetteH * 0.83F, cassetteW * 0.44F, 2.0F, 1.0F,
+         Col.alpha(0xFFB9A7E8, alpha * 0.8F));
+      Gfx.round(g, cx + cassetteW * 0.44F, cy + cassetteH * 0.91F, cassetteW * 0.12F, 2.0F, 1.0F,
+         Col.alpha(0xFFB9A7E8, alpha * 0.6F));
+      if (track != null && track.playing) {
+         Gfx.circle(g, cx + cassetteW - 7.0F, cy + 7.0F, 1.8F, Col.alpha(0xFFB79BFF, alpha));
+      }
+   }
+
    public static void renderHero(class_332 var0, float var1, float var2, float var3, float var4, double var5, double var7, float var9) {
       String var16 = "";
       Themes.Theme var17 = Themes.current();
@@ -192,39 +251,10 @@ public final class NowPlaying {
 
       var24 += 24.0F;
       float var73 = coverH(var3);
-      boolean var39 = CoverArt.ready();
-      if (var39) {
-         if (!Gfx.isUltraPerf()) {
-            Gfx.shadow(var0, var22, var24, var23, var73, 6.0F, 6.0F, Col.alpha(-16777216, var9 * 0.5F));
-         }
+      drawCassette(var0, var22, var24, var23, var73, var9, var19, var17);
 
-         CoverArt.draw(var0, var22, var24, var23, var9);
-         Gfx.roundOutline(var0, var22, var24, var23, var73, 4.0F, 0.5F, Col.alpha(822083583, var9));
-         Gfx.gradientV(var0, var22, var24 + var73 * 0.55F, var23, var73 * 0.45F, Col.alpha(0, var9), Col.alpha(-1073741824, var9));
-         var0.method_44379((int)var22, (int)(var24 + var73 * 0.5F), (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
-         previewLyrics(var0, var22, var24 + var73 * 0.5F, var23, var73 * 0.5F, var9, var17, var20);
-         var0.method_44380();
-      } else {
-         if (ThemeRenderer.isFoxGlass()) {
-            FoxCollabArt.drawSleepingFoxCover(var0, var22, var24, var23, 10.0F, var9, var26);
-         } else {
-            Gfx.roundGradient(var0, var22, var24, var23, var73, 10.0F, Col.alpha(var17.skyTop(), var9), Col.alpha(var17.skyBottom(), var9));
-            if (!Gfx.isUltraPerf()) {
-               double var74 = Anim.seconds();
-
-               for (int var63 = 0; var63 < 20; var63++) {
-                  float var42 = var22 + 6.0F + Anim.hash01(var63 * 13L) * (var23 - 12.0F);
-                  float var43 = var24 + 5.0F + Anim.hash01(var63 * 29L + 7L) * (var73 * 0.55F);
-                  float var44 = 0.35F + 0.65F * (float)(0.5 + 0.5 * Math.sin(var74 * (1.0F + Anim.hash01(var63) * 2.0F) + var63));
-                  Gfx.circle(var0, var42, var43, 0.5F + Anim.hash01(var63 * 7L) * 0.5F, Col.alpha(-1, var9 * var44 * 0.8F));
-               }
-            }
-         }
-
-         var0.method_44379((int)var22, (int)var24, (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
-         previewLyrics(var0, var22, var24, var23, var73, var9, var17, var20);
-         var0.method_44380();
-      }
+      var0.method_44379((int)var22, (int)var24, (int)Math.ceil(var22 + var23), (int)Math.ceil(var24 + var73));
+      var0.method_44380();
 
       String var75 = var19 == null ? Ui.tr("nebula.hero.nothing_title") : var19.title;
       String var76 = var19 == null ? Ui.tr("nebula.hero.nothing_sub") : var19.artist;
