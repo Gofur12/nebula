@@ -17,7 +17,6 @@ import dev.nebulamusicmusic.streambridge.LiveTimerManager;
 import dev.nebulamusicmusic.streambridge.StreamBridgeLicenseManager;
 import dev.nebulamusicmusic.streambridge.StreamBridgeManager;
 import dev.nebulamusicmusic.streambridge.StreamSoundLibrary;
-import dev.nebulamusicmusic.streambridge.ZymuKeyValidator;
 import dev.nebulamusicmusic.streambridge.filtering.RequestBlacklistManager;
 import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
 import dev.nebulamusicmusic.streambridge.pipeline.StreamFollowEvent;
@@ -91,8 +90,6 @@ public class StreamBridgeScreen extends class_437 {
    private int focusedField = 0;
    private boolean selectAll = false;
    private boolean revealSociaBuzzUrl = false;
-   private boolean revealZymuKey = false;
-   private String licenseInput = "";
    private String youtubeInput = "";
    private String tiktokUserInput = "";
    private String tiktokSignInput = "";
@@ -122,8 +119,6 @@ public class StreamBridgeScreen extends class_437 {
    private void loadInitialBuffers() {
       NebulaConfig var1 = ConfigManager.get();
       if (var1 != null) {
-         String var2 = var1.zymuKey != null ? ZymuKeyValidator.normalizeKeyInput(var1.zymuKey) : "";
-         this.licenseInput = var2;
          this.youtubeInput = var1.streamYoutubeTarget != null ? var1.streamYoutubeTarget : "";
          String var3 = var1.streamTiktokUsername != null ? var1.streamTiktokUsername : "";
          if (var3.isEmpty() && var1.streamTiktokTarget != null && !isLocalBridgeUrl(var1.streamTiktokTarget)) {
@@ -168,7 +163,6 @@ public class StreamBridgeScreen extends class_437 {
          var1.streamDeviceSocOverride = this.deviceSocInput == null ? "" : this.deviceSocInput.trim();
          var1.streamDonationGoalTitle = this.goalTitleInput != null && !this.goalTitleInput.isBlank() ? this.goalTitleInput.trim() : "Target Donasi Stream";
          var1.streamDonationGoalTargetIdr = parseGoalTargetOrDefault(this.goalTargetInput, 100000L);
-         var1.zymuKey = "";
          StreamBridgeLicenseManager.recalculateActivation();
          ConfigManager.save();
       }
@@ -233,7 +227,6 @@ public class StreamBridgeScreen extends class_437 {
       boolean var3 = var2 != null && var2.streamTiktokLocalMode;
 
       return switch (var1) {
-         case 1 -> this.licenseInput;
          case 2 -> this.youtubeInput;
          case 3 -> var3 ? this.tiktokLocalInput : this.tiktokUserInput;
          case 4 -> this.saweriaPortInput;
@@ -258,15 +251,6 @@ public class StreamBridgeScreen extends class_437 {
       NebulaConfig var4 = ConfigManager.get();
       boolean var5 = var4 != null && var4.streamTiktokLocalMode;
       switch (var1) {
-         case 1:
-            String var10 = ZymuKeyValidator.normalizeKeyInput(var3);
-            this.licenseInput = var10;
-            if (var4 != null) {
-               var4.zymuKey = var10;
-            }
-
-            StreamBridgeLicenseManager.recalculateActivation();
-            break;
          case 2:
             this.youtubeInput = var3;
             if (var4 != null) {
@@ -565,81 +549,7 @@ public class StreamBridgeScreen extends class_437 {
       }
    }
 
-   private float renderLicenseCard(
-      class_332 var1, float var2, float var3, float var4, int var5, int var6, float var7, UiTheme var8, StreamBridgeManager var9, boolean var10
-   ) {
-      float var11 = 92.0F;
-      if (!this.isBandVisible(var3, var11)) {
-         return var11;
-      }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var11, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Nebula Stream", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
-      String var12 = var10 ? "Aktif (••••••••••••)" : "Tidak Aktif / Terkunci";
-      int var13 = var10 ? -12985974 : ThemeRenderer.getTextMuted();
-      float var14 = Gfx.textWidth(var12, Ui.F, 6.4F);
-      Gfx.text(var1, var12, Ui.F, var2 + var4 - 10.0F - var14, var3 + 9.0F, 6.4F, Col.alpha(var13, var7));
-      float var15 = var2 + 10.0F;
-      float var16 = var3 + 23.0F;
-      float var17 = var4 - 20.0F;
-      float var18 = 44.0F;
-      float var19 = var17 - var18 - 4.0F;
-      this.drawTextInput(var1, 1, var15, var16, var19, 17.0F, "Nebula Stream", !this.revealZymuKey, var5, var6, var7, var8);
-      this.drawActionPill(
-         var1,
-         var15 + var19 + 4.0F,
-         var16,
-         var18,
-         17.0F,
-         this.revealZymuKey ? "Tutup" : "Lihat",
-         this.revealZymuKey,
-         false,
-         var5,
-         var6,
-         var7,
-         var8,
-         () -> this.revealZymuKey = !this.revealZymuKey
-      );
-      String var20 = ZymuKeyValidator.normalizeTiktokUsername(this.tiktokUserInput);
-      String var21 = var20.isEmpty() ? "Isi @username TikTok di bawah untuk mengikat Zymu Key" : "Akun TikTok: @" + var20;
-      Gfx.text(var1, Gfx.ellipsize(var21, Ui.F, 6.1F, var17), Ui.F, var15, var3 + 43.5F, 6.1F, Col.alpha(ThemeRenderer.getTextMuted(), var7));
-      float var22 = var3 + 58.0F;
-      float var23 = 5.0F;
-      float var24 = 46.0F;
-      float var25 = 44.0F;
-      float var26 = Math.max(64.0F, var17 - var24 - var25 - var23 * 2.0F);
-      this.drawActionPill(var1, var15, var22, var24, 19.0F, "Tempel", false, false, var5, var6, var7, var8, () -> {
-         String var1x = clipboardGet();
-         String var2x = ZymuKeyValidator.normalizeKeyInput(var1x);
-         if (!var2x.isEmpty()) {
-            this.setFieldValue(1, var2x);
-            this.focusedField = 1;
-            this.selectAll = false;
-            ConfigManager.save();
-            this.setFeedback("Nebula Stream", false);
-         }
-      });
-      this.drawActionPill(var1, var15 + var24 + var23, var22, var25, 19.0F, "Hapus", false, var10, var5, var6, var7, var8, () -> {
-         this.licenseInput = "";
-         StreamBridgeLicenseManager.deactivate();
-         var9.disconnectAll();
-         this.selectAll = false;
-         this.setFeedback("Nebula Stream", false);
-      });
-      this.drawActionPill(var1, var15 + var24 + var25 + var23 * 2.0F, var22, var26, 19.0F, "Verifikasi", !var10, false, var5, var6, var7, var8, () -> {
-         this.flushInputsToConfig();
-         StreamBridgeLicenseManager.LicenseResult var2x = var9.activateLicense(this.tiktokUserInput, this.licenseInput);
-         if (var2x.valid) {
-            this.licenseInput = var2x.normalizedKey;
-            this.setFeedback(var2x.message, false);
-            UiSounds.play(UiSounds.TOGGLE_ON, 1.15F);
-         } else {
-            this.setFeedback(var2x.message, true);
-            UiSounds.play(UiSounds.TOGGLE_OFF, 0.9F);
-         }
-      });
-      return var11;
-   }
 
    private float renderYouTubeCard(
       class_332 var1, float var2, float var3, float var4, int var5, int var6, float var7, UiTheme var8, NebulaConfig var9, StreamBridgeManager var10, boolean var11
@@ -935,7 +845,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... SociaBuzz", false);
                } else {
                   String var3x = var10.lastConnectionError();
-                  this.setFeedback(var3x.isEmpty() ? "Aktivasi Zymu Key dulu" : var3x, true);
+                  this.setFeedback(var3x.isEmpty() ? "Nebula Stream siap digunakan" : var3x, true);
                }
             }
          }
@@ -1890,7 +1800,7 @@ public class StreamBridgeScreen extends class_437 {
       Gfx.textCentered(var1, var22, Ui.FB, var25 + var24 * 0.5F, var26 + 3.4F, 5.8F, Col.alpha(var23, var7));
       this.hitBoxes.add(new StreamBridgeScreen.HitBox(var25, var26, var24, 13.0F, true, () -> {
          if (BridgeLauncher.isBridgeActive()) {
-            this.setFeedback("Zymu Bridge aktif & siap melayani !sr", false);
+            this.setFeedback("Nebula Bridge aktif & siap melayani !sr", false);
          } else {
             BridgeLauncher.wakeBridgeSilently();
             this.setFeedback("Mengirim Auto-Wake ke dev.nebulamusicmusic.ytbridge...", false);
@@ -1916,7 +1826,7 @@ public class StreamBridgeScreen extends class_437 {
       });
       String var33 = var9 != null
          ? (var9.liveReqMusicProvider != null && !var9.liveReqMusicProvider.isBlank() ? var9.liveReqMusicProvider : var9.streamRequestSourcePriority)
-         : "ZYMU_BRIDGE";
+         : "NEBULA_BRIDGE";
       String var34 = NebulaConfig.normalizeLiveReqProvider(var33);
       String var35 = NebulaConfig.liveReqProviderDisplayName(var34);
       this.drawActionPill(var1, var28, var3 + 45.0F, var30, 18.0F, "Sumber: " + var35, "ZYMU_BRIDGE".equals(var34), false, var5, var6, var7, var8, () -> {
@@ -2958,15 +2868,6 @@ public class StreamBridgeScreen extends class_437 {
       StreamBridgeManager var1 = StreamBridgeManager.get();
       NebulaConfig var2 = ConfigManager.get();
       switch (this.focusedField) {
-         case 1:
-            this.flushInputsToConfig();
-            StreamBridgeLicenseManager.LicenseResult var10 = var1.activateLicense(this.tiktokUserInput, this.licenseInput);
-            if (var10.valid) {
-               this.licenseInput = var10.normalizedKey;
-            }
-
-            this.setFeedback(var10.message, !var10.valid);
-            break;
          case 2:
             this.flushInputsToConfig();
             if (!this.youtubeInput.trim().isEmpty()) {
@@ -3006,7 +2907,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... TikTok Live", false);
                } else {
                   String var6 = var1.lastConnectionError();
-                  this.setFeedback(var6.isEmpty() ? "Zymu Key tidak cocok untuk akun TikTok ini" : var6, true);
+                  this.setFeedback(var6.isEmpty() ? "Tidak dapat menghubungkan akun TikTok ini" : var6, true);
                }
             } else if (this.focusedField == 7) {
                this.setFeedback("Sign URL / Local Bridge TikTok disimpan", false);
