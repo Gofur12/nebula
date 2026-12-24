@@ -91,6 +91,7 @@ public final class NebulaScreen extends Screen {
     @Override
     public void removed() {
         ThemeManager.discardDraft();
+        dev.nebula.client.ui.pages.CosmeticEditorPage.onClosed();
         NebulaConfig cfg = NebulaConfig.get();
         cfg.lastPage = st.page.name();
         if (cfg.autoSave) NebulaConfig.save();

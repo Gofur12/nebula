@@ -13,6 +13,7 @@ public enum Page {
     COMBAT("Combat HUD", "Combat counters and visual indicators", Icons.CROSSHAIR, true),
     MOVEMENT("Movement", "Movement indicators and options", Icons.WIND, true),
     PLAYER("Player", "Player HUD preferences", Icons.PLAYER, true),
+    COSMETIC("Cosmetic", "Teddy, ears, hats and duckling: preview, XYZ editor and configs", Icons.PLAYER, true),
     PERFORMANCE("Performance", "Performance presets and live monitor", Icons.BOLT, true),
     CYBERSPACE("Cyberspace", "Animated digital ground field", Icons.BOLT, true),
     IRIS_SHADERS("Iris Shaders", "Shader pack status and Iris controls", Icons.EYE, true),

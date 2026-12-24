@@ -61,12 +61,14 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
+        dev.nebula.client.cosmetic.CosmeticManager.initialize();
 
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
             OreScannerRenderer.close();
+            dev.nebula.client.cosmetic.CosmeticManager.close();
         });
 
         boolean[] firstOptionsSync = {false};
@@ -75,6 +77,7 @@ public final class NebulaClient implements ClientModInitializer {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
             }
+            dev.nebula.client.visual.sky.SkyboxifyBridge.sync();
             boolean pressed = false;
             // Drain every queued press so that a press made while a screen was open
             // can never re-open the menu afterwards.

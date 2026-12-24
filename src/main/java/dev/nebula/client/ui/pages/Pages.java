@@ -25,6 +25,7 @@ public final class Pages {
             case MUSIC -> { /* routed directly to Nebula Lyrics Hub by NebulaScreen */ }
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
+            case COSMETIC -> CosmeticEditorPage.render(ui, st, x, y, w, h);
             case CYBERSPACE -> CyberspacePage.render(ui, st, x, y, w, h);
             case IRIS_SHADERS -> IrisShadersPage.render(ui, st, x, y, w, h);
             case CUSTOM_SKY -> ModulePage.render(ui, st, page, x, y, w, h);
@@ -79,6 +80,10 @@ public final class Pages {
         cy = quickToggle(ui, px, cy, pw, "Glossy Sheen", "home:gloss", c.glossyEnabled, v -> c.glossyEnabled = v);
         cy = quickToggle(ui, px, cy, pw, "Animations", "home:anim", c.animations, v -> c.animations = v);
         cy = quickToggle(ui, px, cy, pw, "Adaptive UI", "home:adaptive", c.adaptiveUi, v -> c.adaptiveUi = v);
+        cy = quickToggle(ui, px, cy, pw, "Anime Sky", "home:animesky", c.animeSkyEnabled, v -> {
+            c.animeSkyEnabled = v;
+            net.minecraft.client.Minecraft.getInstance().reloadResourcePacks();
+        });
 
         cy = ui.section("Quick Module Toggles", px, cy + 4, pw);
         List<String> favoriteIds = new ArrayList<>(c.favoriteModules);
@@ -174,6 +179,8 @@ public final class Pages {
         cy += 52;
         cy = ui.section("Credits", px, cy, pw);
         cy = ui.paragraph("Nebula Client · Fabric 1.21.11.", px + 2, cy, pw - 4, Ui.TEXT);
+        cy += 5;
+        cy = ui.paragraph("Sky rendering: Skyboxify by lowercasebtw, FlashyReese, AMereBagatelle. Config library: YetAnotherConfigLib by isXander.", px + 2, cy, pw - 4, Ui.TEXT);
         cy += 5;
         cy = ui.section("Environment", px, cy, pw);
         cy = infoRow(ui, px, cy, pw, "Minecraft", minecraftVersion());

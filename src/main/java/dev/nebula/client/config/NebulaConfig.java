@@ -188,6 +188,10 @@ public final class NebulaConfig {
 
     public String lastPage = "MAIN_MENU";
 
+    /** Master switch for the cosmetic module. Cosmetic data itself lives in config/nebulaclient/cosmetics/. */
+    public boolean cosmeticsEnabled = true;
+    public boolean animeSkyEnabled = false;
+
     public static NebulaConfig get() {
         return instance;
     }

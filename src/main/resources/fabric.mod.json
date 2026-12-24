@@ -29,5 +29,13 @@
     "java": ">=21",
     "fabric-api": "*"
   },
-  "accessWidener": "nebulamusic.accesswidener"
+  "accessWidener": "nebulamusic.accesswidener",
+  "jars": [
+    {
+      "file": "META-INF/jars/skyboxify-3_6_1_1_21_11-fabric.jar"
+    },
+    {
+      "file": "META-INF/jars/yet_another_config_lib_v3-3_8_2_1_21_11-fabric.jar"
+    }
+  ]
 }
