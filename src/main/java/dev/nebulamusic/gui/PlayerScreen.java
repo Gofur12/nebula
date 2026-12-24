@@ -217,11 +217,11 @@ public class PlayerScreen extends class_437 {
          Lyrics var10 = var8.lyrics();
          long var11 = var8.positionRaw();
          if (var6) {
-            Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -267778032, var5));
+            Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -267778032, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()));
          } else if (ThemeRenderer.isFoxGlass()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1376325918, var5), Col.alpha(1678183704, var5));
-            FoxCollabArt.renderSnowParticles(var1, this.field_22789, this.field_22790, var5);
-            FoxCollabArt.drawFoxCornerTail(var1, this.field_22789, this.field_22790, var5);
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1376325918, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()), Col.alpha(1678183704, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()));
+            FoxCollabArt.renderSnowParticles(var1, this.field_22789, this.field_22790, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha());
+            FoxCollabArt.drawFoxCornerTail(var1, this.field_22789, this.field_22790, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha());
          } else if (ThemeRenderer.isGlassTheme()) {
             int var13 = 0xFF000000 | ThemeRenderer.getReGlassTintRgb();
             Gfx.gradientV(
@@ -230,11 +230,11 @@ public class PlayerScreen extends class_437 {
                0.0F,
                this.field_22789,
                this.field_22790,
-               Col.alpha(Col.withAlpha(Col.darken(var13, 0.35F), 130), var5),
-               Col.alpha(Col.withAlpha(Col.darken(var13, 0.55F), 158), var5)
+               Col.alpha(Col.withAlpha(Col.darken(var13, 0.35F), 130), var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()),
+               Col.alpha(Col.withAlpha(Col.darken(var13, 0.55F), 158), var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha())
             );
          } else if (ThemeRenderer.isTerminal()) {
-            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-570292732, var5), Col.alpha(-335278840, var5));
+            Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(-570292732, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()), Col.alpha(-335278840, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()));
          } else {
             Gfx.gradientV(
                var1,

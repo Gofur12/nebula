@@ -36,7 +36,7 @@ public final class NebulaConfig {
     public int glow = 70;              // 0..100
 
     // ---- font ----
-    public String font = "dmsans";
+    public String font = "nebula_modern";
     /** UI language is a client preference and is intentionally not copied from profiles. */
     public String language = "en_us";
 
@@ -495,7 +495,7 @@ public final class NebulaConfig {
         premiumExpiresAt = Math.max(0L, premiumExpiresAt);
         premiumUpdatedAt = Math.max(0L, premiumUpdatedAt);
         if (theme == null) theme = "nebula_aurora";
-        if (font == null || java.util.Arrays.stream(NebulaFont.values()).noneMatch(available -> available.id.equals(font))) font = "roboto";
+        if (font == null || java.util.Arrays.stream(NebulaFont.values()).noneMatch(available -> available.id.equals(font))) font = "nebula_modern";
         if (language == null || !dev.nebula.client.ui.LanguageManager.isSupported(language)) language = "en_us";
         if (openKey == null) openKey = "key.keyboard.f12";
         if (lastPage == null) lastPage = "MAIN_MENU";

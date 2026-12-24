@@ -633,9 +633,20 @@ public final class ThemeRenderer {
       }
    }
 
+   /** Background alpha from the client's Transparency slider (1 when the client is absent). */
+   public static float bgAlpha() {
+      try {
+         Class<?> type = Class.forName("dev.nebula.client.config.NebulaConfig");
+         Object cfg = type.getMethod("get").invoke(null);
+         return 1.0F - type.getField("transparency").getInt(cfg) / 100.0F;
+      } catch (ReflectiveOperationException | RuntimeException e) {
+         return 1.0F;
+      }
+   }
+
    public static int getPanelBg() {
       int nebulaBg = NebulaThemeBridge.bgTop(0);
-      if (nebulaBg != 0) return nebulaBg;
+      if (nebulaBg != 0) return Col.alpha(nebulaBg, bgAlpha());
       if (isGlassTheme()) {
          ensureReGlassCache();
          return cPanelTop;
@@ -1119,6 +1130,10 @@ public final class ThemeRenderer {
 
    public static void drawCard(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, float var7) {
       UiTheme var9 = getTheme();
+      if (var9 == UiTheme.RE_GLASS && var3 >= 200.0F && var4 >= 120.0F) {
+         clientGlass(var0, var1, var2, var3, var4, Math.max(var5, 16.0F), var7);
+         return;
+      }
       int var10 = var6 ? getCardBgHover() : getCardBg();
       int var11 = var6 ? getBorderHover() : getBorder();
       boolean var8 = Gfx.isUltraPerf() || var9.isFlat;
@@ -1280,8 +1295,9 @@ public final class ThemeRenderer {
       } catch (ReflectiveOperationException | RuntimeException e) {
          shader = false; // standalone music mod: plain tinted panel
       }
-      float fill = light ? 0.45F + 0.30F * back : (shader ? 0.35F * back : 0.90F * back);
+      float fill = light ? 0.45F + 0.30F * back : (shader ? 0.25F * back : 0.90F * back);
       Gfx.round(g, x, y, w, h, radius, Col.alpha(light ? 0xFFFFFFFF : 0xFF100C24, fill * alpha));
+      if (shader) return; // the shader draws its own wavy rim, like the client
       Gfx.roundOutline(g, x, y, w, h, radius, 1.0F, Col.alpha(0x73FFFFFF, alpha));
       Gfx.roundGradient(g, x + 2.0F, y + 2.0F, w - 4.0F, h / 4.0F, radius - 2.0F, Col.alpha(0x1AFFFFFF, alpha), 0x00FFFFFF);
    }

@@ -78,8 +78,7 @@ public final class Draw {
                 double dy = r - i - 0.5;
                 int raw = r - (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
                 // Pixel-modern stepped corners; glass layers and alpha remain unchanged.
-                int step = r >= 10 ? 4 : 2;
-                t[i] = Math.min(r, (raw + step - 1) / step * step);
+                t[i] = Math.min(r, Math.round(raw / 2.0f) * 2);
             }
             INSETS[r] = t;
         }

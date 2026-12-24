@@ -4,6 +4,7 @@ import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -54,6 +55,13 @@ public final class NebulaFeatureRuntime {
                 Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "client_hud"),
                 NebulaHud::render
         );
+        // Vanilla hearts/armor/food/air/mount icons give way to the Nebula bars.
+        HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR,
+                vanilla -> (g, delta) -> dev.nebula.client.hud.NebulaHudBars.render(g));
+        for (Identifier id : new Identifier[] {VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR,
+                VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH}) {
+            HudElementRegistry.replaceElement(id, vanilla -> (g, delta) -> {});
+        }
         ClientTickEvents.END_CLIENT_TICK.register(NebulaFeatureRuntime::tick);
         NebulaClient.LOGGER.info("Nebula runtime hooks registered");
     }

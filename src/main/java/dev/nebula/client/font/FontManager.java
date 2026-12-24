@@ -26,7 +26,7 @@ public final class FontManager {
 
     public static NebulaFont current() {
         NebulaFont selected = NebulaFont.byId(NebulaConfig.get().font);
-        return isBundled(selected) ? selected : NebulaFont.ROBOTO;
+        return isBundled(selected) ? selected : NebulaFont.MODERN;
     }
 
     public static Component styled(String text) {

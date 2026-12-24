@@ -14,7 +14,23 @@ public final class HotbarStyle {
    private HotbarStyle() {
    }
 
+   /** Uses the client's glass and theme when Nebula Client is present. */
+   private static boolean clientGlass(class_332 g, float x, float y, float w, float h) {
+      try {
+         for (java.lang.reflect.Method m : Class.forName("dev.nebula.client.hud.NebulaHudBars").getMethods()) {
+            if (m.getName().equals("hotbar")) {
+               m.invoke(null, g, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+               return true;
+            }
+         }
+      } catch (ReflectiveOperationException | RuntimeException e) {
+         return false;
+      }
+      return false;
+   }
+
    private static void drawBar(class_332 var0, float var1, float var2, float var3, float var4, int var5, UiTheme var6) {
+      if (var5 == 0 && clientGlass(var0, var1, var2, var3, var4)) return;
       if (var5 != 0) {
          int var8 = -671088640 | var5 & 16777215;
          Gfx.roundSmooth(var0, var1, var2, var3, var4, 5.5F, var8);
