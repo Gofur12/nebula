@@ -157,6 +157,10 @@ public final class MusicPage {
                 st.page = dev.nebula.client.ui.Page.PLAYLISTS;
             cy += 25;
 
+            if (ui.button("music:open-lyrics", px, cy, pw, 20, "Open Lyrics Hub", true))
+                st.page = dev.nebula.client.ui.Page.LYRICS;
+            cy += 25;
+
             cy = ui.section("Playback", px, cy, pw);
             ui.card(px, cy, pw, 38, 8, false);
             ui.text("Volume", px + 8, cy + 6, Ui.DIM);
