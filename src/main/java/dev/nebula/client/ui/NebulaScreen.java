@@ -255,15 +255,6 @@ public final class NebulaScreen extends Screen {
             return;
         }
 
-        // Music is a direct destination, not a settings page or a toggle.
-        if (st.page == Page.MUSIC) {
-            st.page = Page.HOME;
-            cfg.lastPage = Page.HOME.name();
-            if (cfg.autoSave) NebulaConfig.save();
-            openMusicHub();
-            return;
-        }
-
         // page / carousel change sounds
         if (lastPage != null && lastPage != st.page) ui.springSet("pagein", 0f);
         if (lastPage != null && lastPage != st.page) NebulaSounds.play(NebulaSounds.Kind.SWITCH, ui.theme.id());
