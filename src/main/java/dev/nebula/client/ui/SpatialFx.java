@@ -30,7 +30,8 @@ public final class SpatialFx {
 
             boolean[] active = {false}; // dikunci per frame supaya push/pop selalu berpasangan
             ScreenEvents.beforeRender(screen).register((s, g, mx, my, delta) -> {
-                active[0] = NebulaConfig.get().spatialGui;
+                // Di dalam dunia, WorldGui yang menangani efek; efek datar hanya untuk menu utama.
+                active[0] = NebulaConfig.get().spatialGui && client.level == null;
                 if (!active[0]) return;
                 float t = progress(s);
                 float zoom = 0.93f + 0.07f * t;

@@ -21,6 +21,12 @@ public abstract class GuiMixin {
     private void nebula$renderLyricsOverlay(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
     }
 
+    /** HUD disembunyikan selama panel 3D terbuka supaya tidak ikut miring. */
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void nebula$hideHudInSpatial(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
+        if (dev.nebula.client.ui.render.WorldGui.wanted()) ci.cancel();
+    }
+
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void nebula$customCrosshair(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
         if (!NebulaFeatureRuntime.enabled("custom_crosshair")

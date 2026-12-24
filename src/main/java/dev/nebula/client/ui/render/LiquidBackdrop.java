@@ -63,7 +63,7 @@ public final class LiquidBackdrop {
     /** Draws glass behind the given GUI rectangle. Returns false so callers can use the flat fallback. */
     public static boolean draw(GuiGraphics g, int x, int y, int w, int h, int radius) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (broken || cfg.quality <= 0 || w < 40 || h < 30) return false;
+        if (broken || WorldGui.wanted() || cfg.quality <= 0 || w < 40 || h < 30) return false;
         try {
             Minecraft mc = Minecraft.getInstance();
             RenderTarget main = mc.getMainRenderTarget();

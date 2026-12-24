@@ -16,7 +16,7 @@ public abstract class ScreenMixin {
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void nebula$background(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Screen self = (Screen) (Object) this;
-        if (!MenuSkin.active(self)) return;
+        if (!MenuSkin.active(self) || dev.nebula.client.ui.render.WorldGui.wanted()) return;
         MenuBackdrop.draw(g, self.width, self.height, System.currentTimeMillis(), Minecraft.getInstance().level != null);
         ci.cancel();
     }

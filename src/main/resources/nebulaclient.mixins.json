@@ -6,6 +6,9 @@
   "client": [
     "MinecraftMixin",
     "ScreenMixin",
+    "SpatialBackgroundMixin",
+    "SpatialGameRendererMixin",
+    "SpatialMouseMixin",
     "GuiGraphicsPackMixin",
     "AbstractScrollAreaMixin",
     "AbstractSelectionListMixin",
