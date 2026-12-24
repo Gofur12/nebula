@@ -247,6 +247,12 @@ public final class NebulaScreen extends Screen {
         }
         ui.end();
 
+        if (st.openSpatial) {
+            st.openSpatial = false;
+            Minecraft.getInstance().setScreen(new SpatialScreen(this));
+            return;
+        }
+
         if (st.openStreamAdvanced) {
             st.openStreamAdvanced = false;
             openStreamScreen();

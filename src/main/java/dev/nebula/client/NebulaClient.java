@@ -86,9 +86,7 @@ public final class NebulaClient implements ClientModInitializer {
                 pressed = true;
             }
             if (pressed && client.screen == null && client.player != null) {
-                client.setScreen(NebulaConfig.get().spatialGui
-                        ? new dev.nebula.client.ui.SpatialScreen(null)
-                        : new NebulaScreen(UiMode.IN_GAME, null));
+                client.setScreen(new NebulaScreen(UiMode.IN_GAME, null));
             }
         });
         LOGGER.info("Nebula Client initialised");

@@ -165,7 +165,7 @@ public final class SpatialScreen extends Screen {
                     if (cfg.autoSave) NebulaConfig.save();
                     if (!cfg.spatialGui) {
                         NebulaConfig.save();
-                        minecraft.setScreen(new NebulaScreen(UiMode.IN_GAME, parent));
+                        onClose();
                     }
                     return true;
                 }
