@@ -24,6 +24,7 @@ public final class Pages {
             case HOME -> home(ui, st, x, y, w, h);
             case HUB -> HubPage.render(ui, st, x, y, w, h);
             case MUSIC -> MusicPage.render(ui, st, x, y, w, h);
+            case STREAM -> StreamPage.render(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case COSMETIC -> CosmeticEditorPage.render(ui, st, x, y, w, h);
