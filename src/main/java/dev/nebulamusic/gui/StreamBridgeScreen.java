@@ -114,7 +114,7 @@ public class StreamBridgeScreen extends class_437 {
    private long feedbackUntilMs = 0L;
 
    public StreamBridgeScreen(class_437 var1) {
-      super(class_2561.method_43470("Stream Bridge"));
+      super(class_2561.method_43470("Nebula Stream"));
       this.parent = var1;
       this.loadInitialBuffers();
    }
@@ -168,7 +168,7 @@ public class StreamBridgeScreen extends class_437 {
          var1.streamDeviceSocOverride = this.deviceSocInput == null ? "" : this.deviceSocInput.trim();
          var1.streamDonationGoalTitle = this.goalTitleInput != null && !this.goalTitleInput.isBlank() ? this.goalTitleInput.trim() : "Target Donasi Stream";
          var1.streamDonationGoalTargetIdr = parseGoalTargetOrDefault(this.goalTargetInput, 100000L);
-         var1.zymuKey = ZymuKeyValidator.normalizeKeyInput(this.licenseInput);
+         var1.zymuKey = "";
          StreamBridgeLicenseManager.recalculateActivation();
          ConfigManager.save();
       }
@@ -429,7 +429,7 @@ public class StreamBridgeScreen extends class_437 {
 
          Gfx.circle(var1, var19, var20, 9.5F, Col.alpha(ThemeRenderer.getAccent(), var5 * 0.16F));
          Icons.draw(var1, "stream", var19, var20, 10.5F, Col.alpha(ThemeRenderer.getAccent(), var5));
-         Gfx.text(var1, "STREAM BRIDGE", Ui.FB, var14 + var18 + 24.0F, var15 + 10.0F, 9.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var5));
+         Gfx.text(var1, "NEBULA STREAM", Ui.FB, var14 + var18 + 24.0F, var15 + 10.0F, 9.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var5));
          String var21 = "Live Chat, Donasi & !sr Request";
          float var22 = Math.max(80.0F, var12 - 180.0F);
          Gfx.text(
@@ -443,7 +443,7 @@ public class StreamBridgeScreen extends class_437 {
          ThemeRenderer.drawPill(var1, var25, var26, var23, var24, ThemeRenderer.radius(var24 * 0.5F, 2.5F), false, var27, var5);
          Gfx.textCentered(var1, "Kembali", Ui.FB, var25 + var23 * 0.5F, var26 + 5.6F, 7.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var5));
          this.hitBoxes.add(new StreamBridgeScreen.HitBox(var25, var26, var23, var24, false, this::method_25419));
-         String var28 = var11 ? "ZYMU KEY AKTIF" : "TERKUNCI";
+         String var28 = "NEBULA STREAM AKTIF";
          float var29 = Gfx.textWidth(var28, Ui.FB, 6.2F) + 14.0F;
          float var30 = var25 - var29 - 6.0F;
          float var31 = var26 + 1.0F;
@@ -525,7 +525,6 @@ public class StreamBridgeScreen extends class_437 {
          float var41 = var51 ? this.bodyX + var53 + var52 : this.bodyX;
          float var42 = this.bodyY - this.scroll;
          float var43 = this.bodyY - this.scroll;
-         var42 += this.renderLicenseCard(var1, var40, var42, var53, var2, var3, var5, var8, var10, var11) + 8.0F;
          var42 += this.renderYouTubeCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
          var42 += this.renderTikTokCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
          var42 += this.renderSaweriaCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
@@ -575,7 +574,7 @@ public class StreamBridgeScreen extends class_437 {
       }
 
       ThemeRenderer.drawCard(var1, var2, var3, var4, var11, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Zymu Key", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.text(var1, "Nebula Stream", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
       String var12 = var10 ? "Aktif (••••••••••••)" : "Tidak Aktif / Terkunci";
       int var13 = var10 ? -12985974 : ThemeRenderer.getTextMuted();
       float var14 = Gfx.textWidth(var12, Ui.F, 6.4F);
@@ -585,7 +584,7 @@ public class StreamBridgeScreen extends class_437 {
       float var17 = var4 - 20.0F;
       float var18 = 44.0F;
       float var19 = var17 - var18 - 4.0F;
-      this.drawTextInput(var1, 1, var15, var16, var19, 17.0F, "ZYMU-XXXX-XXXX-XXXX-XXXX", !this.revealZymuKey, var5, var6, var7, var8);
+      this.drawTextInput(var1, 1, var15, var16, var19, 17.0F, "Nebula Stream", !this.revealZymuKey, var5, var6, var7, var8);
       this.drawActionPill(
          var1,
          var15 + var19 + 4.0F,
@@ -617,7 +616,7 @@ public class StreamBridgeScreen extends class_437 {
             this.focusedField = 1;
             this.selectAll = false;
             ConfigManager.save();
-            this.setFeedback("Zymu Key ditempel", false);
+            this.setFeedback("Nebula Stream", false);
          }
       });
       this.drawActionPill(var1, var15 + var24 + var23, var22, var25, 19.0F, "Hapus", false, var10, var5, var6, var7, var8, () -> {
@@ -625,7 +624,7 @@ public class StreamBridgeScreen extends class_437 {
          StreamBridgeLicenseManager.deactivate();
          var9.disconnectAll();
          this.selectAll = false;
-         this.setFeedback("Zymu Key dihapus", false);
+         this.setFeedback("Nebula Stream", false);
       });
       this.drawActionPill(var1, var15 + var24 + var25 + var23 * 2.0F, var22, var26, 19.0F, "Verifikasi", !var10, false, var5, var6, var7, var8, () -> {
          this.flushInputsToConfig();
@@ -687,7 +686,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... YouTube Live", false);
                } else {
                   String var3x = var10.lastConnectionError();
-                  this.setFeedback(var3x.isEmpty() ? "Aktivasi Zymu Key dulu" : var3x, true);
+                  this.setFeedback(var3x.isEmpty() ? "Nebula Stream siap digunakan" : var3x, true);
                }
             }
          }
@@ -799,7 +798,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Connecting... TikTok Live", false);
                } else {
                   String var6x = var10.lastConnectionError();
-                  this.setFeedback(var6x.isEmpty() ? "Zymu Key tidak cocok untuk akun TikTok ini" : var6x, true);
+                  this.setFeedback(var6x.isEmpty() ? "Nebula Stream tidak dapat menghubungkan akun TikTok ini" : var6x, true);
                }
             }
          }
@@ -853,7 +852,7 @@ public class StreamBridgeScreen extends class_437 {
                   this.setFeedback("Saweria aktif di port " + var2x, false);
                } else {
                   String var3x = var10.lastConnectionError();
-                  this.setFeedback(var3x.isEmpty() ? "Aktivasi Zymu Key dulu" : var3x, true);
+                  this.setFeedback(var3x.isEmpty() ? "Aktivasi Nebula Stream siap digunakan" : var3x, true);
                }
             }
          }
