@@ -15,50 +15,55 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Ekstrak dan salin ke project
+      - name: Ekstrak ZIP dan timpa src project utama
         run: |
           set -euo pipefail
           ZIP=nebula-v10-skyboxify.zip
           test -f "$ZIP" || { echo "::error::$ZIP tidak ada di root repo"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/zip"
           unzip -q "$ZIP" -d "$RUNNER_TEMP/zip"
 
-          # Target selalu project utama di root repo; abaikan folder arsip/snapshot.
-          test -f "src/main/java/dev/nebula/client/NebulaClient.java" || {
-            echo "::error::NebulaClient.java project utama tidak ditemukan di root repo"
+          SOURCE="$RUNNER_TEMP/zip/nebula-v10-skyboxify/src"
+          test -d "$SOURCE" || {
+            echo "::error::Folder src tidak ditemukan di dalam ZIP"
+            find "$RUNNER_TEMP/zip" -maxdepth 5 -type d
             exit 1
           }
-          test -d "$RUNNER_TEMP/zip/nebula-v10-skyboxify/src" || {
-            echo "::error::Struktur ZIP tidak sesuai: nebula-v10-skyboxify/src tidak ditemukan"
-            find "$RUNNER_TEMP/zip" -maxdepth 4 -type d
+          test -f "$SOURCE/main/java/dev/nebula/client/NebulaClient.java" || {
+            echo "::error::src dari ZIP bukan source project Nebula yang valid"
             exit 1
           }
-          cp -r "$RUNNER_TEMP/zip/nebula-v10-skyboxify/src/." "src/"
 
-      - name: Daftarkan jar di fabric.mod.json
+          # Ganti seluruh src lama, bukan sekadar menambahkan file di atasnya.
+          rm -rf src
+          mkdir -p src
+          cp -a "$SOURCE/." src/
+
+      - name: Pastikan metadata Fabric dan bundled jars
         run: |
           python3 - <<'PY'
-          import json, glob
+          import json, os
           path = 'src/main/resources/fabric.mod.json'
-          assert __import__('os').path.isfile(path), f'{path} tidak ditemukan di project utama'
-          data = json.load(open(path, encoding='utf-8'))
+          assert os.path.isfile(path), f'{path} tidak ditemukan setelah ekstraksi'
+          with open(path, encoding='utf-8') as f:
+              data = json.load(f)
           jars = data.setdefault('jars', [])
           for name in ('skyboxify-3_6_1_1_21_11-fabric.jar',
                        'yet_another_config_lib_v3-3_8_2_1_21_11-fabric.jar'):
               entry = {'file': 'META-INF/jars/' + name}
               if entry not in jars:
                   jars.append(entry)
-          json.dump(data, open(path, 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
+          with open(path, 'w', encoding='utf-8') as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
           PY
 
-      - name: Commit ke branch baru
+      - name: Commit langsung ke combat-migration-next
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          BRANCH="skyboxify-v10-$GITHUB_RUN_NUMBER"
-          git switch -c "$BRANCH"
-          git add -A
-          git add -f -- "*src/main/resources/META-INF/jars/*.jar"
-          git diff --cached --quiet && { echo "Tidak ada perubahan"; exit 0; }
-          git commit -m "Tambah cosmetic, Anime Sky, dan Skyboxify ke v10"
-          git push origin "$BRANCH"
-          echo "Selesai, cek branch: $BRANCH" >> "$GITHUB_STEP_SUMMARY"
+          git add -A -- src
+          git diff --cached --quiet && { echo "src sudah sama dengan isi ZIP"; exit 0; }
+          git commit -m "Replace project src with nebula-v10-skyboxify ZIP"
+          git push origin HEAD:combat-migration-next
+          echo "Folder src project utama berhasil diganti dari ZIP." >> "$GITHUB_STEP_SUMMARY"
