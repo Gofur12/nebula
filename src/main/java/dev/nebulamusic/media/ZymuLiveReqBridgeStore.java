@@ -142,7 +142,7 @@ public final class ZymuLiveReqBridgeStore {
             }
 
             if (!this.isValidPendingOrRecentRequest(var4)) {
-               Nebula.LOG.warn("[LyricsZymu-LiveReqBridge] Tolak /bridge/live_req_resolved requestId tidak dikenal/kedaluwarsa: '{}'", var4);
+               Nebula.LOG.warn("[Nebula-Stream-LiveReqBridge] Tolak /bridge/live_req_resolved requestId tidak dikenal/kedaluwarsa: '{}'", var4);
                return new ZymuLiveReqBridgeStore.AcceptResult(false, "invalid_request_id", var4, "", "");
             }
 
