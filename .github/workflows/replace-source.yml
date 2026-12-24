@@ -1,0 +1,44 @@
+name: Ganti source dari zip
+
+on:
+  push:
+    paths:
+      - "nebula-stream-v2.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    env:
+      ZIP: nebula-stream-v2.zip
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ekstrak dan cek isi zip
+        run: |
+          set -euo pipefail
+          test -f "$ZIP" || { echo "::error::$ZIP tidak ada di root repo"; exit 1; }
+          unzip -q "$ZIP" -d "$RUNNER_TEMP/new"
+          test -d "$RUNNER_TEMP/new/java" && test -d "$RUNNER_TEMP/new/resources" \
+            || { echo "::error::Zip harus berisi folder java/ dan resources/"; exit 1; }
+
+      - name: Ganti src/main
+        run: |
+          set -euo pipefail
+          rm -rf src/main/java src/main/resources
+          mkdir -p src/main
+          cp -r "$RUNNER_TEMP/new/java" "$RUNNER_TEMP/new/resources" src/main/
+
+      - name: Commit dan push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q --cached --ignore-unmatch "$ZIP"
+          rm -f "$ZIP"
+          git add -A src/main
+          git commit -m "Ganti source dari $ZIP" || { echo "Tidak ada perubahan"; exit 0; }
+          git push
