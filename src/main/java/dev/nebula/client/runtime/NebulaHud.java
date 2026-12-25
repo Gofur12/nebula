@@ -161,6 +161,7 @@ public final class NebulaHud {
             case OFF -> "Voice offline";
             case LISTENING -> "Listening";
             case TRANSCRIBING -> "Transcribing";
+            case THINKING -> "Thinking";
             case SPEAKING -> "Speaking";
             case ERROR -> "Audio error";
         };
