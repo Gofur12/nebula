@@ -58,3 +58,8 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [ ] Uji startup tanpa mod tambahan dan dengan mod kompatibel
 - [ ] Uji crash, konsumsi RAM, FPS dan suhu
 - [ ] Verifikasi seluruh fitur di JAR hasil GitHub Actions
+
+## Batch terbaru
+- [x] Buang hasil STT dari sesi AI yang sudah berubah (source)
+- [x] Validasi sesi sebelum submit perintah di main thread (source)
+- [ ] Verifikasi perubahan ini melalui build dan uji perangkat
