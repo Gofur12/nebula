@@ -5,7 +5,9 @@ export default {
     const json = (data, status = 200) => Response.json(data, {status, headers: {"Cache-Control":"no-store"}});
     if (url.pathname !== "/chat" || request.method !== "POST") return json({error:"Not found"},404);
     if (!env.NVIDIA_API_KEY) return json({error:"AI unavailable"},503);
-    if (!env.CLIENT_TOKEN || request.headers.get("Authorization") !== "Bearer " + env.CLIENT_TOKEN) return json({error:"Unauthorized"},401);
+    if (!env.AI_LIMITER) return json({error:"Rate limiter not configured"},503);
+    const limit = await env.AI_LIMITER.limit({key:request.headers.get("CF-Connecting-IP") || "unknown"});
+    if (!limit.success) return json({error:"Rate limited"},429);
     let data;
     try {
       const raw = await request.text();
