@@ -118,7 +118,8 @@ public final class Draw {
 
     /** Masuk ke koordinat piksel asli supaya lengkungan halus. Selalu pasangkan dengan popMatrix. */
     private static int fine(GuiGraphics g) {
-        int s = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+        // Cukup 2x resolusi GUI: tetap halus, jumlah perintah gambar jauh lebih sedikit.
+        int s = Math.max(1, Math.min(2, (int) Minecraft.getInstance().getWindow().getGuiScale()));
         g.pose().pushMatrix();
         g.pose().scale(1f / s, 1f / s);
         return s;
@@ -233,17 +234,29 @@ public final class Draw {
         int c = col(color);
         int rows = Math.max(r, t);
         int prev = r > 0 ? inset(r, 0) : 0;
-        for (int i = 0; i < rows; i++) {
+        // Baris dengan bentuk yang sama digabung jadi satu perintah gambar.
+        int runStart = 0, runIn = 0, runEnd = -1;
+        for (int i = 0; i <= rows; i++) {
             int in = i < r ? inset(r, i) : 0;
-            if (i < t) {
-                g.fill(x + in, y + i, x + w - in, y + i + 1, c);
-                g.fill(x + in, y + h - i - 1, x + w - in, y + h - i, c);
-            } else {
-                int end = Math.max(prev, in + t);
-                g.fill(x + in, y + i, x + end, y + i + 1, c);
-                g.fill(x + w - end, y + i, x + w - in, y + i + 1, c);
-                g.fill(x + in, y + h - i - 1, x + end, y + h - i, c);
-                g.fill(x + w - end, y + h - i - 1, x + w - in, y + h - i, c);
+            // end == 0 berarti satu garis penuh (tepi atas/bawah).
+            int end = i < t ? 0 : Math.max(prev, in + t);
+            if (i == 0) {
+                runIn = in;
+                runEnd = end;
+            } else if (i == rows || in != runIn || end != runEnd) {
+                int top = y + runStart, topEnd = y + i, bottom = y + h - i, bottomEnd = y + h - runStart;
+                if (runEnd == 0) {
+                    g.fill(x + runIn, top, x + w - runIn, topEnd, c);
+                    g.fill(x + runIn, bottom, x + w - runIn, bottomEnd, c);
+                } else {
+                    g.fill(x + runIn, top, x + runEnd, topEnd, c);
+                    g.fill(x + w - runEnd, top, x + w - runIn, topEnd, c);
+                    g.fill(x + runIn, bottom, x + runEnd, bottomEnd, c);
+                    g.fill(x + w - runEnd, bottom, x + w - runIn, bottomEnd, c);
+                }
+                runStart = i;
+                runIn = in;
+                runEnd = end;
             }
             prev = in;
         }

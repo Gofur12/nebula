@@ -66,11 +66,15 @@ void main() {
         return;
     }
 
-    vec2 n = vec2(shape(p + vec2(1.0, 0.0)) - shape(p - vec2(1.0, 0.0)),
-                  shape(p + vec2(0.0, 1.0)) - shape(p - vec2(0.0, 1.0)));
-    n = n / max(length(n), 0.0001);
-
     float bevel = max(min(Rect.z, Rect.w) * 0.11, 14.0);
+    // Normal hanya dibutuhkan di dekat tepi; bagian tengah dilewati supaya ringan.
+    vec2 n = vec2(0.0);
+    if (d > -max(bevel, 3.0)) {
+        n = vec2(shape(p + vec2(1.0, 0.0)) - shape(p - vec2(1.0, 0.0)),
+                 shape(p + vec2(0.0, 1.0)) - shape(p - vec2(0.0, 1.0)));
+        n = n / max(length(n), 0.0001);
+    }
+
     float edge = pow(1.0 - clamp(-d / bevel, 0.0, 1.0), 2.0);
     vec2 size = vec2(textureSize(Sampler0, 0));
     vec2 bend = -n * edge * bevel * (0.6 + Mouse.z) / size;

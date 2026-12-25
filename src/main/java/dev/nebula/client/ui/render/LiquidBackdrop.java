@@ -113,6 +113,19 @@ public final class LiquidBackdrop {
             GpuTextureView target = spatial ? WorldGui.glassTarget(fw, fh) : main.getColorTextureView();
             try (RenderPass pass = encoder.createRenderPass(() -> "nebula liquid glass",
                     target, OptionalInt.empty())) {
+                // Hanya proses area panel (plus tonjolan dan bayangan), bukan seluruh layar.
+                float margin = Math.max(r, 12f) * 2f + 40f;
+                float x0 = rx - margin, y0 = ry - margin, x1 = rx + rw + margin, y1 = ry + rh + margin;
+                if (mx > x0 - margin && mx < x1 + margin && my > y0 - margin && my < y1 + margin) {
+                    x0 = Math.min(x0, mx - margin);
+                    y0 = Math.min(y0, my - margin);
+                    x1 = Math.max(x1, mx + margin);
+                    y1 = Math.max(y1, my + margin);
+                }
+                int sx = Math.max(0, (int) x0), sy = Math.max(0, (int) y0);
+                int sw = Math.min(fw, (int) Math.ceil(x1)) - sx, sh = Math.min(fh, (int) Math.ceil(y1)) - sy;
+                if (sw <= 0 || sh <= 0) return true;
+                pass.enableScissor(sx, sy, sw, sh);
                 pass.setPipeline(pipeline());
                 pass.setUniform("Glass", uniforms);
                 pass.bindTexture("Sampler0", copyView,

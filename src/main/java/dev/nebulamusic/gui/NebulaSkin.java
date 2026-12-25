@@ -5,18 +5,24 @@ import net.minecraft.class_332;
 
 /** Gaya Nebula Client untuk Stream Bridge: panel liquid glass, kartu, dan warna tema yang sama. */
 final class NebulaSkin {
+   private static final java.util.Map<String, Method> METHODS = new java.util.HashMap<>();
+
    private NebulaSkin() {
    }
 
    private static Object call(String name, Object... args) {
       try {
-         Class<?> skin = Class.forName("dev.nebula.client.ui.StreamSkin");
-         for (Method method : skin.getMethods()) {
-            if (method.getName().equals(name) && method.getParameterCount() == args.length) {
-               return method.invoke(null, args);
+         Method method = METHODS.get(name);
+         if (method == null) {
+            for (Method candidate : Class.forName("dev.nebula.client.ui.StreamSkin").getMethods()) {
+               METHODS.put(candidate.getName(), candidate);
             }
+            method = METHODS.get(name);
          }
-         throw new NoSuchMethodException(name);
+         if (method == null) {
+            throw new NoSuchMethodException(name);
+         }
+         return method.invoke(null, args);
       } catch (ReflectiveOperationException error) {
          throw new IllegalStateException("Nebula UI tidak tersedia: " + name, error);
       }
