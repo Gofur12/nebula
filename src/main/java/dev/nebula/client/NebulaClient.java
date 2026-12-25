@@ -78,6 +78,7 @@ public final class NebulaClient implements ClientModInitializer {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
             }
+            dev.nebula.client.assistant.AssistantMusic.tick();
             dev.nebula.client.visual.sky.SkyboxifyBridge.sync();
             boolean pressed = false;
             // Drain every queued press so that a press made while a screen was open
