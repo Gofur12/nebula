@@ -43,7 +43,10 @@ public final class NebulaAiBridge {
             return;
         }
         long session = NebulaAi.sessionId();
+        NebulaVoice.requestStarted();
+        try {
         NebulaAi.ask(input).whenComplete((answer, error) -> {
+            NebulaVoice.requestFinished();
             if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
             if (error != null) {
                 NebulaClient.LOGGER.warn("Nebula AI request failed", error);
@@ -57,6 +60,10 @@ public final class NebulaAiBridge {
                 NebulaVoice.speak(answer);
             }
         });
+        } catch (RuntimeException e) {
+            NebulaVoice.requestFinished();
+            throw e;
+        }
     }
 
     private static void show(Minecraft client, String message) {
