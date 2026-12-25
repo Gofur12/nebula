@@ -18,6 +18,9 @@ public final class NebulaVoice {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
+    public enum VoiceState { OFF, LISTENING, TRANSCRIBING, SPEAKING, ERROR }
+    private static volatile VoiceState state = VoiceState.OFF;
+    public static VoiceState state() { return state; }
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
     private static String ttsBase="", ttsKey="", language="id";
     private static long wakeUntil;
@@ -54,11 +57,13 @@ public final class NebulaVoice {
     private static void listen() {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                if (!NebulaAi.isEnabled() || speaking) { wakeUntil=0; Thread.sleep(250); continue; }
+                if (!NebulaAi.isEnabled() || speaking) { if (!speaking) state=VoiceState.OFF; wakeUntil=0; Thread.sleep(250); continue; }
                 try {
+                    state=VoiceState.LISTENING;
                     long session = NebulaAi.sessionId();
                     byte[] pcm = captureUtterance();
                     if(pcm.length > 0 && NebulaAi.isEnabled() && session == NebulaAi.sessionId() && !speaking) {
+                        state=VoiceState.TRANSCRIBING;
                         String text=transcribe(pcm);
                         if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId() || speaking) { wakeUntil=0; continue; }
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
@@ -81,7 +86,7 @@ public final class NebulaVoice {
                             }
                         }
                     }
-                } catch(Exception e) { NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
+                } catch(Exception e) { state=VoiceState.ERROR; NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
             }
         } catch(InterruptedException e) { Thread.currentThread().interrupt(); }
     }
@@ -136,6 +141,7 @@ public final class NebulaVoice {
         SPEECH.execute(() -> {
             if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
             speaking=true;
+            state=VoiceState.SPEAKING;
             try {
                 JsonObject o=new JsonObject(); o.addProperty("model",tts); o.addProperty("voice",voice); o.addProperty("input",text); o.addProperty("response_format","wav");
                 String endpoint=ttsBase.isBlank()?base:ttsBase;
@@ -150,7 +156,7 @@ public final class NebulaVoice {
                     clip.stop();
                 }
             } catch(Exception e) { NebulaClient.LOGGER.warn("Voice output unavailable",e); }
-            finally { speaking=false; }
+            finally { speaking=false; state=NebulaAi.isEnabled()?VoiceState.LISTENING:VoiceState.OFF; }
         });
     }
 }
