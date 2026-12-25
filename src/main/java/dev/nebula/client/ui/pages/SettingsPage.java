@@ -60,7 +60,9 @@ public final class SettingsPage {
         }
         cy += 24;
         if (!c.assistantEnabled) return cy;
-        cy = ui.paragraph("Nebula AI: Nemotron cloud uses NVIDIA_API_KEY in the game process. Text chat only; voice is not connected.", x + 2, cy, w - 4, Ui.DIM);
+        cy = ui.paragraph("Nemotron cloud: enter your NVIDIA API key. Key is held in the current UI session; text chat only.", x + 2, cy, w - 4, Ui.DIM);
+        StringBuilder nvidiaKey = ui.secretField("assistant:nvidiaKey", x, cy, w, 22, "NVIDIA API key");
+        cy += 26;
         StringBuilder endpoint = ui.textField("assistant:endpoint", x, cy, w, 22, "http://127.0.0.1:11434/v1/chat/completions");
         cy += 26;
         StringBuilder model = ui.textField("assistant:model", x, cy, w, 22, "Model name");
@@ -76,7 +78,7 @@ public final class SettingsPage {
         }
         cy += 26;
         if (ui.button("assistant:asknvidia", x, cy, Math.min(w, 145), 22, "Ask Nemotron", true)) {
-            dev.nebula.client.assistant.AssistantBrain.askNvidia(prompt.toString());
+            dev.nebula.client.assistant.AssistantBrain.askNvidia(nvidiaKey.toString(), prompt.toString());
         }
         cy += 26;
         String answer = dev.nebula.client.assistant.AssistantBrain.reply();
