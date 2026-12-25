@@ -26,6 +26,8 @@ public final class AssistantCommands {
             .replaceAll("[\\p{Punct}]+", " ").replaceAll("\\s+", " ").trim();
         if (s.startsWith("hey nebula ")) s = s.substring(11).trim();
         else if (s.startsWith("hai nebula ")) s = s.substring(11).trim();
+        if (s.equals("status") || s.equals("status survival") || s.equals("survival status")) return AssistantSurvival.status(false);
+        if (s.equals("lokasi") || s.equals("koordinat saya") || s.equals("my coordinates")) return AssistantSurvival.status(true);
         if (s.startsWith("putar musik ")) return AssistantMusic.search(s.substring(12).trim());
         if (s.startsWith("play music ")) return AssistantMusic.search(s.substring(11).trim());
         if (s.startsWith("putar ")) return AssistantMusic.search(s.substring(6).trim());
