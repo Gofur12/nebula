@@ -18,7 +18,7 @@ public final class NebulaVoice {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
-    private static String ttsBase="", ttsKey="";
+    private static String ttsBase="", ttsKey="", language="id-ID";
     private static long wakeUntil;
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
@@ -32,12 +32,12 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey","");
+                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id-ID");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
-            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey","");
+            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id-ID");
             if (ready()) AUDIO.execute(NebulaVoice::listen);
             else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
         } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
@@ -115,7 +115,7 @@ public final class NebulaVoice {
         try(AudioInputStream in=new AudioInputStream(new ByteArrayInputStream(pcm),FORMAT,pcm.length/2)) { AudioSystem.write(in,AudioFileFormat.Type.WAVE,wav); }
         String boundary="NebulaVoiceBoundary";
         ByteArrayOutputStream body=new ByteArrayOutputStream();
-        body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"+stt+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"+stt+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n"+language+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         wav.writeTo(body); body.write(("\r\n--"+boundary+"--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         HttpResponse<String> r=HTTP.send(request("/audio/transcriptions").header("Content-Type","multipart/form-data; boundary="+boundary).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),HttpResponse.BodyHandlers.ofString());
         if(r.statusCode()/100!=2) throw new IOException("Speech recognition HTTP "+r.statusCode());
