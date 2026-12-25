@@ -26,6 +26,15 @@ public final class AssistantCommands {
             .replaceAll("[\\p{Punct}]+", " ").replaceAll("\\s+", " ").trim();
         if (s.startsWith("hey nebula ")) s = s.substring(11).trim();
         else if (s.startsWith("hai nebula ")) s = s.substring(11).trim();
+        if (s.startsWith("putar musik ")) return AssistantMusic.search(s.substring(12).trim());
+        if (s.startsWith("play music ")) return AssistantMusic.search(s.substring(11).trim());
+        if (s.startsWith("putar ")) return AssistantMusic.search(s.substring(6).trim());
+        if (s.startsWith("play song ")) return AssistantMusic.search(s.substring(10).trim());
+        if (s.equals("pause") || s.equals("jeda musik")) return AssistantMusic.control("pause");
+        if (s.equals("resume") || s.equals("lanjut musik")) return AssistantMusic.control("resume");
+        if (s.equals("next") || s.equals("lagu berikutnya")) return AssistantMusic.control("next");
+        if (s.equals("previous") || s.equals("lagu sebelumnya")) return AssistantMusic.control("previous");
+        if (s.equals("stop music") || s.equals("stop musik")) return AssistantMusic.control("stop");
         if (s.equals("help") || s.equals("bantuan")) return "Commands: enable/disable or aktifkan/nonaktifkan + module name.";
         boolean on;
         String name;
