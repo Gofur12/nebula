@@ -20,13 +20,14 @@ public final class NebulaVoice {
     private static volatile boolean speaking;
     public enum VoiceState { OFF, LISTENING, TRANSCRIBING, SPEAKING, ERROR }
     private static volatile VoiceState state = VoiceState.OFF;
+    private static volatile String lastError = "none";
     public static VoiceState state() { return state; }
     /** Local diagnostics only; never expose credentials. */
     public static String diagnostics() {
         return "state=" + state + " | STT=" + (ready() ? "configured" : "missing")
             + " | TTS=" + (speechReady() ? "configured" : "missing")
             + " | language=" + (language.isBlank() ? "auto" : language)
-            + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF");
+            + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF") + " | error=" + lastError;
     }
 
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
@@ -53,6 +54,7 @@ public final class NebulaVoice {
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
+            lastError="none";
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
             if (language.equalsIgnoreCase("id-ID")) language="id";
@@ -100,7 +102,7 @@ public final class NebulaVoice {
                             }
                         }
                     }
-                } catch(Exception e) { state=VoiceState.ERROR; NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
+                } catch(Exception e) { state=VoiceState.ERROR; lastError="input: " + e.getClass().getSimpleName(); NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
             }
         } catch(InterruptedException e) { Thread.currentThread().interrupt(); }
     }
@@ -177,7 +179,7 @@ public final class NebulaVoice {
                     clip.open(in); clip.start(); while(clip.isRunning() && NebulaAi.isEnabled() && session == NebulaAi.sessionId()) Thread.sleep(100);
                     clip.stop();
                 }
-            } catch(Exception e) { NebulaClient.LOGGER.warn("Voice output unavailable",e); }
+            } catch(Exception e) { lastError="output: " + e.getClass().getSimpleName(); NebulaClient.LOGGER.warn("Voice output unavailable",e); }
             finally { speaking=false; state=NebulaAi.isEnabled()?VoiceState.LISTENING:VoiceState.OFF; }
         });
     }
