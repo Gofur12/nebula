@@ -50,6 +50,7 @@ public final class NebulaClient implements ClientModInitializer {
     public void onInitializeClient() {
         NebulaConfig.load();
         dev.nebula.client.ai.NebulaAi.initialize();
+        dev.nebula.client.ai.NebulaAiBridge.initialize();
         registerInternalGuiPack();
         PremiumLicense.initialize();
 
