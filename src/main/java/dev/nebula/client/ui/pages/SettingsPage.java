@@ -60,7 +60,7 @@ public final class SettingsPage {
         }
         cy += 24;
         if (!c.assistantEnabled) return cy;
-        cy = ui.paragraph("Conversational AI: connect a local OpenAI-compatible model server. Text chat only; voice is not connected.", x + 2, cy, w - 4, Ui.DIM);
+        cy = ui.paragraph("Nebula AI: Nemotron cloud uses NVIDIA_API_KEY in the game process. Text chat only; voice is not connected.", x + 2, cy, w - 4, Ui.DIM);
         StringBuilder endpoint = ui.textField("assistant:endpoint", x, cy, w, 22, "http://127.0.0.1:11434/v1/chat/completions");
         cy += 26;
         StringBuilder model = ui.textField("assistant:model", x, cy, w, 22, "Model name");
@@ -73,6 +73,10 @@ public final class SettingsPage {
         cy += 26;
         if (ui.button("assistant:askcloud", x, cy, Math.min(w, 130), 22, "Ask OpenAI", true)) {
             dev.nebula.client.assistant.AssistantBrain.askCloud(model.toString(), prompt.toString());
+        }
+        cy += 26;
+        if (ui.button("assistant:asknvidia", x, cy, Math.min(w, 145), 22, "Ask Nemotron", true)) {
+            dev.nebula.client.assistant.AssistantBrain.askNvidia(prompt.toString());
         }
         cy += 26;
         String answer = dev.nebula.client.assistant.AssistantBrain.reply();
