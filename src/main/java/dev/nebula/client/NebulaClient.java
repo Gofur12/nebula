@@ -49,6 +49,7 @@ public final class NebulaClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
+        dev.nebula.client.ai.NebulaAi.initialize();
         registerInternalGuiPack();
         PremiumLicense.initialize();
 
