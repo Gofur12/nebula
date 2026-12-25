@@ -33,7 +33,10 @@ public final class NebulaAiBridge {
         NebulaAi.ask(input).whenComplete((answer, error) -> {
             if (error != null) {
                 NebulaClient.LOGGER.warn("Nebula AI request failed", error);
-                show(client, "AI gagal menjawab. Periksa API key atau koneksi.");
+                Throwable cause = error;
+                while (cause.getCause() != null) cause = cause.getCause();
+                String detail = cause instanceof IllegalStateException ? cause.getMessage() : "Koneksi atau respons API gagal; lihat log game.";
+                show(client, detail);
             } else {
                 show(client, answer);
                 NebulaVoice.speak(answer);
