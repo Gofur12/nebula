@@ -60,15 +60,23 @@ public final class SettingsPage {
         }
         cy += 24;
         if (!c.assistantEnabled) return cy;
-        cy = ui.paragraph("Local command test. Voice input and speech output are not connected yet.",
-                x + 2, cy, w - 4, Ui.DIM);
-        StringBuilder command = ui.textField("assistant:command", x, cy, w, 22, "e.g. enable fps");
+        cy = ui.paragraph("Conversational AI: connect a local OpenAI-compatible model server. Text chat only; voice is not connected.", x + 2, cy, w - 4, Ui.DIM);
+        StringBuilder endpoint = ui.textField("assistant:endpoint", x, cy, w, 22, "http://127.0.0.1:11434/v1/chat/completions");
         cy += 26;
-        if (ui.button("assistant:run", x, cy, Math.min(w, 96), 22, "Run command", true)) {
-            assistantResult = dev.nebula.client.assistant.AssistantCommands.execute(command.toString());
+        StringBuilder model = ui.textField("assistant:model", x, cy, w, 22, "Model name");
+        cy += 26;
+        StringBuilder prompt = ui.textField("assistant:prompt", x, cy, w, 22, "Ask Nebula...");
+        cy += 26;
+        if (ui.button("assistant:ask", x, cy, Math.min(w, 96), 22, "Ask AI", true)) {
+            dev.nebula.client.assistant.AssistantBrain.ask(endpoint.toString(), model.toString(), prompt.toString());
         }
         cy += 26;
-        if (!assistantResult.isEmpty()) cy = ui.paragraph(assistantResult, x + 2, cy, w - 4, Ui.DIM);
+        String answer = dev.nebula.client.assistant.AssistantBrain.reply();
+        if (!answer.isEmpty()) cy = ui.paragraph(answer, x + 2, cy, w - 4, Ui.DIM);
+        if (ui.button("assistant:clear", x, cy, Math.min(w, 110), 22, "Clear chat", false)) {
+            dev.nebula.client.assistant.AssistantBrain.clear();
+        }
+        cy += 26;
         return cy;
     }
 
