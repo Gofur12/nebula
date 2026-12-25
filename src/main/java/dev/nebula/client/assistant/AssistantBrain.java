@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.google.gson.*;
 
-/** Conversational model adapter for a user-hosted OpenAI-compatible local server.
+/** Conversational model adapter for local or OpenAI-hosted models.
  * History is held in memory only; requests never block the game thread. */
 public final class AssistantBrain {
     private AssistantBrain() {}
@@ -22,14 +22,26 @@ public final class AssistantBrain {
     private static long generation;
     public static String reply() { return reply; }
     public static synchronized void clear() { generation++; history.clear(); busy = false; reply = ""; }
+    /** Hosted API key is supplied by the process environment, never saved in config. */
+    public static synchronized void askCloud(String model, String prompt) {
+        String key = System.getenv("OPENAI_API_KEY");
+        if (key == null || key.isBlank()) { reply = "OPENAI_API_KEY belum tersedia di proses game."; return; }
+        askInternal("https://api.openai.com/v1/chat/compHttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(90))
+                .header("Content-Type", "application/json");
+            if (key != null) builder.header("Authorization", "Bearer " + key);
+            request = builder.POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();ions", model, prompt, key);
+    }
     public static synchronized void ask(String endpoint, String model, String prompt) {
+        askInternal(endpoint, model, prompt, null);
+    }
+    private static synchronized void askInternal(String endpoint, String model, String prompt, String key) {
         if (busy) { reply = "AI masih memproses."; return; }
         if (prompt == null || prompt.isBlank() || prompt.length() > 2000) { reply = "Pesan tidak valid."; return; }
         URI uri;
         try {
             uri = URI.create(endpoint.trim());
             String host = uri.getHost();
-            if (!"http".equals(uri.getScheme()) || !("127.0.0.1".equals(host) || "localhost".equals(host) || "[::1]".equals(host)))
+            if (key == null && (!"http".equals(uri.getScheme()) || !("127.0.0.1".equals(host) || "localhost".equals(host) || "[::1]".equals(host))))
                 throw new IllegalArgumentException();
         } catch (RuntimeException e) { reply = "Gunakan endpoint HTTP localhost."; return; }
         if (model == null || model.isBlank()) { reply = "Isi nama model AI."; return; }
@@ -42,9 +54,7 @@ public final class AssistantBrain {
         body.addProperty("stream", false);
         HttpRequest request;
         try {
-            request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(90))
-                .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+            let
         } catch (RuntimeException e) { reply = "Endpoint tidak valid."; return; }
         busy = true; reply = "AI sedang berpikir...";
         long ticket = generation;
