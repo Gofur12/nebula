@@ -100,3 +100,19 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [ ] Verifikasi tampilan dan input pada perangkat
 - [ ] Audit seluruh halaman, tombol dan penyimpanan konfigurasi
 - [ ] Audit integrasi voice dengan HUD
+
+## Batch perbaikan setelah screenshot /nebulaaudio
+- [x] Screenshot menunjukkan AI ON, STT missing, TTS missing, state OFF.
+- [x] Tambah /nebulaaudioreload untuk membaca ulang config sebelum listener dimulai (source).
+- [ ] Uji build dan command reload.
+- [ ] STT: tentukan layanan, endpoint, model dan kredensial yang mendukung transkripsi.
+- [ ] TTS: tentukan layanan, endpoint, model, voice dan kredensial yang mendukung sintesis.
+- [ ] Jangan menganggap endpoint chat NVIDIA otomatis mendukung audio.
+- [ ] Uji akses OpenAL Android, transkripsi, playback dan wake word.
+- [ ] Audit dan implementasi status orb, subtitle dan indikator mikrofon.
+- [ ] Audit kontrol musik, aksi client, UI, konfigurasi dan seluruh fitur lain.
+- [ ] Build GitHub Actions dan uji perangkat; belum dilakukan pada batch ini.
+
+Konfigurasi: config/nebula-voice.json. Setelah mengisi endpoint yang kompatibel,
+jalankan /nebulaaudioreload lalu /nebulaaudio. Jika listener sudah berjalan,
+restart game untuk memuat perubahan. Jangan bagikan API key di chat atau log.
