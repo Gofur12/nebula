@@ -1,0 +1,49 @@
+package dev.nebula.client.ai;
+
+import dev.nebula.client.NebulaClient;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
+import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
+import com.mojang.brigadier.arguments.StringArgumentType;
+
+/** Shared entry point for future voice input and a manual chat test. */
+public final class NebulaAiBridge {
+    private NebulaAiBridge() {}
+
+    public static void initialize() {
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+            dispatcher.register(literal("nebulaai")
+                .then(argument("message", StringArgumentType.greedyString())
+                    .executes(ctx -> {
+                        submit(StringArgumentType.getString(ctx, "message"));
+                        return 1;
+                    }))));
+    }
+
+    public static void submit(String input) {
+        if (input == null || input.isBlank()) return;
+        Minecraft client = Minecraft.getInstance();
+        if (!NebulaAi.isEnabled()) {
+            show(client, "AI sedang OFF. Aktifkan AI dulu.");
+            return;
+        }
+        NebulaAi.ask(input).whenComplete((answer, error) -> {
+            if (error != null) {
+                NebulaClient.LOGGER.warn("Nebula AI request failed", error);
+                show(client, "AI gagal menjawab. Periksa API key atau koneksi.");
+            } else {
+                show(client, answer);
+            }
+        });
+    }
+
+    private static void show(Minecraft client, String message) {
+        client.execute(() -> {
+            if (client.player != null) {
+                client.player.sendSystemMessage(Component.literal("[Nebula AI] " + message));
+            }
+        });
+    }
+}
