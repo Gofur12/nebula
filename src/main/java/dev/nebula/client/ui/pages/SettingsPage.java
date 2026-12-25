@@ -71,6 +71,10 @@ public final class SettingsPage {
             dev.nebula.client.assistant.AssistantBrain.ask(endpoint.toString(), model.toString(), prompt.toString());
         }
         cy += 26;
+        if (ui.button("assistant:askcloud", x, cy, Math.min(w, 130), 22, "Ask OpenAI", true)) {
+            dev.nebula.client.assistant.AssistantBrain.askCloud(model.toString(), prompt.toString());
+        }
+        cy += 26;
         String answer = dev.nebula.client.assistant.AssistantBrain.reply();
         if (!answer.isEmpty()) cy = ui.paragraph(answer, x + 2, cy, w - 4, Ui.DIM);
         if (ui.button("assistant:clear", x, cy, Math.min(w, 110), 22, "Clear chat", false)) {
