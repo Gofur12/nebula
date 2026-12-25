@@ -196,7 +196,7 @@ public class StreamBridgeScreen extends class_437 {
          case CONNECTED -> -12985974;
          case CONNECTING, RECONNECTING -> -20448;
          case ERROR -> -41364;
-         default -> ThemeRenderer.getTextMuted();
+         default -> NebulaSkin.getTextMuted();
       };
    }
 
@@ -393,40 +393,41 @@ public class StreamBridgeScreen extends class_437 {
          NebulaConfig var9 = ConfigManager.get();
          StreamBridgeManager var10 = StreamBridgeManager.get();
          boolean var11 = var10.isActivated();
-         NebulaTitleScreenRenderer.drawThemeBackdrop(var1, var6, var7, var5, var8);
+         // Latar tipis saja: kaca cair digambar di bawah lapisan GUI.
+         if (this.field_22787 == null || this.field_22787.field_1687 == null) {
+            var1.method_25294(0, 0, var6, var7, 0x66050310);
+         }
+         NebulaSkin.frame(var1);
          float var12 = Math.min(730.0F, Math.max(290.0F, var6 - 34.0F));
          float var13 = Math.min(456.0F, Math.max(200.0F, var7 - 28.0F));
          float var14 = (var6 - var12) * 0.5F;
          float var15 = (var7 - var13) * 0.5F + (1.0F - var5) * 14.0F;
          float var16 = ThemeRenderer.radius(15.0F, 3.5F);
-         ThemeRenderer.drawPanel(var1, var14, var15, var12, var13, var16, var5);
-         if (var9 != null && DimensionUiFrames.isThemed(var9.streamFrame())) {
-            DimensionUiFrames.drawFrameOverlay(var1, var9.streamFrame(), var14, var15, var12, var13, var16, 1.0F, var5, 0, true, true);
-         }
+         NebulaSkin.drawPanel(var1, var14, var15, var12, var13, var16, var5);
 
          float var17 = var12 < 420.0F ? 52.0F : 44.0F;
          float var18 = 12.0F;
          float var19 = var14 + var18 + 9.0F;
          float var20 = var15 + 18.0F;
          if (!Gfx.isUltraPerf() && !var8.isFlat) {
-            Gfx.blob(var1, var19, var20, 13.0F, Col.alpha(ThemeRenderer.getAccent(), var5 * 0.24F));
+            Gfx.blob(var1, var19, var20, 13.0F, Col.alpha(NebulaSkin.getAccent(), var5 * 0.24F));
          }
 
-         Gfx.circle(var1, var19, var20, 9.5F, Col.alpha(ThemeRenderer.getAccent(), var5 * 0.16F));
-         Icons.draw(var1, "stream", var19, var20, 10.5F, Col.alpha(ThemeRenderer.getAccent(), var5));
-         Gfx.text(var1, "NEBULA STREAM", Ui.FB, var14 + var18 + 24.0F, var15 + 10.0F, 9.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var5));
+         Gfx.circle(var1, var19, var20, 9.5F, Col.alpha(NebulaSkin.getAccent(), var5 * 0.16F));
+         Icons.draw(var1, "stream", var19, var20, 10.5F, Col.alpha(NebulaSkin.getAccent(), var5));
+         Gfx.text(var1, "NEBULA STREAM", Ui.FB, var14 + var18 + 24.0F, var15 + 10.0F, 9.6F, Col.alpha(NebulaSkin.getTextPrimary(), var5));
          String var21 = "Live Chat, Donasi & !sr Request";
          float var22 = Math.max(80.0F, var12 - 180.0F);
          Gfx.text(
-            var1, Gfx.ellipsize(var21, Ui.F, 6.6F, var22), Ui.F, var14 + var18 + 24.0F, var15 + 21.5F, 6.6F, Col.alpha(ThemeRenderer.getTextMuted(), var5)
+            var1, Gfx.ellipsize(var21, Ui.F, 6.6F, var22), Ui.F, var14 + var18 + 24.0F, var15 + 21.5F, 6.6F, Col.alpha(NebulaSkin.getTextMuted(), var5)
          );
          float var23 = 60.0F;
          float var24 = 19.0F;
          float var25 = var14 + var12 - var18 - var23;
          float var26 = var15 + 11.0F;
          boolean var27 = Ui.inside(var2, var3, var25, var26, var23, var24);
-         ThemeRenderer.drawPill(var1, var25, var26, var23, var24, ThemeRenderer.radius(var24 * 0.5F, 2.5F), false, var27, var5);
-         Gfx.textCentered(var1, "Kembali", Ui.FB, var25 + var23 * 0.5F, var26 + 5.6F, 7.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var5));
+         NebulaSkin.drawPill(var1, var25, var26, var23, var24, ThemeRenderer.radius(var24 * 0.5F, 2.5F), false, var27, var5);
+         Gfx.textCentered(var1, "Kembali", Ui.FB, var25 + var23 * 0.5F, var26 + 5.6F, 7.0F, Col.alpha(NebulaSkin.getTextPrimary(), var5));
          this.hitBoxes.add(new StreamBridgeScreen.HitBox(var25, var26, var23, var24, false, this::method_25419));
          String var28 = "NEBULA STREAM AKTIF";
          float var29 = Gfx.textWidth(var28, Ui.FB, 6.2F) + 14.0F;
@@ -461,7 +462,7 @@ public class StreamBridgeScreen extends class_437 {
             var14 + var18,
             var34,
             6.4F,
-            Col.alpha(ThemeRenderer.getAccentSecondary(), var5 * 0.92F)
+            Col.alpha(NebulaSkin.getAccentSecondary(), var5 * 0.92F)
          );
          long var35 = System.currentTimeMillis();
          if (!this.feedbackMsg.isEmpty() && var35 < this.feedbackUntilMs) {
@@ -482,7 +483,7 @@ public class StreamBridgeScreen extends class_437 {
                var15 + var17 + 2.0F,
                var50 * 0.5F,
                0.8F,
-               Col.alpha(ThemeRenderer.getAccent(), var5 * 0.35F),
+               Col.alpha(NebulaSkin.getAccent(), var5 * 0.35F),
                Col.alpha(ThemeRenderer.getDividerColor(), var5 * 0.95F)
             );
             Gfx.gradientH(
@@ -543,8 +544,8 @@ public class StreamBridgeScreen extends class_437 {
                3.0F,
                var46,
                1.5F,
-               Col.alpha(ThemeRenderer.getAccentSecondary(), var5 * 0.9F),
-               Col.alpha(ThemeRenderer.getAccent(), var5 * 0.85F)
+               Col.alpha(NebulaSkin.getAccentSecondary(), var5 * 0.9F),
+               Col.alpha(NebulaSkin.getAccent(), var5 * 0.85F)
             );
          }
       }
@@ -560,7 +561,7 @@ public class StreamBridgeScreen extends class_437 {
          return var12;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      NebulaSkin.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
       Gfx.text(var1, "YouTube Live", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(-46261, var7));
       BridgeStatus var13 = var10.youtube().status();
       this.drawStatusPill(var1, var2 + var4 - 10.0F, var3 + 7.5F, var13, var7);
@@ -615,7 +616,7 @@ public class StreamBridgeScreen extends class_437 {
          return var14;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var14, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      NebulaSkin.drawCard(var1, var2, var3, var4, var14, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
       Gfx.text(var1, "TikTok Live", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(-13963030, var7));
       BridgeStatus var15 = var10.tiktok().status();
       this.drawStatusPill(var1, var2 + var4 - 10.0F, var3 + 7.5F, var15, var7);
@@ -634,7 +635,7 @@ public class StreamBridgeScreen extends class_437 {
       String var21 = var12 ? "Mode: Local Bridge (ws://localhost:21213)" : "Mode: @Username Langsung (Ketuk untuk Local Bridge)";
       float var22 = Math.min(var18, Gfx.textWidth(var21, Ui.FB, 6.0F) + 16.0F);
       boolean var23 = this.isBodyHovered(var5, var6, var16, var20, var22, 15.0F);
-      ThemeRenderer.drawPill(var1, var16, var20, var22, 15.0F, ThemeRenderer.radius(7.5F, 2.0F), var12, var23, var7);
+      NebulaSkin.drawPill(var1, var16, var20, var22, 15.0F, ThemeRenderer.radius(7.5F, 2.0F), var12, var23, var7);
       Gfx.textCentered(
          var1,
          Gfx.ellipsize(var21, Ui.FB, 6.0F, var22 - 8.0F),
@@ -725,7 +726,7 @@ public class StreamBridgeScreen extends class_437 {
          return var12;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      NebulaSkin.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
       Gfx.text(var1, "Saweria Webhook", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(-20949, var7));
       BridgeStatus var13 = var10.saweria().status();
       this.drawStatusPill(var1, var2 + var4 - 10.0F, var3 + 7.5F, var13, var7);
@@ -737,8 +738,8 @@ public class StreamBridgeScreen extends class_437 {
       String var18 = "http://localhost:" + var17 + "/saweria";
       float var19 = var14 + var16 + 6.0F;
       float var20 = var4 - 20.0F - var16 - 6.0F;
-      Gfx.text(var1, "Webhook URL:", Ui.F, var19, var15 + 1.0F, 5.9F, Col.alpha(ThemeRenderer.getTextMuted(), var7));
-      Gfx.text(var1, Gfx.ellipsize(var18, Ui.FB, 6.4F, var20), Ui.FB, var19, var15 + 9.0F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.text(var1, "Webhook URL:", Ui.F, var19, var15 + 1.0F, 5.9F, Col.alpha(NebulaSkin.getTextMuted(), var7));
+      Gfx.text(var1, Gfx.ellipsize(var18, Ui.FB, 6.4F, var20), Ui.FB, var19, var15 + 9.0F, 6.4F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       String var21 = formatCardStatusLine(var13, var10.saweria().statusMessage(), "POST JSON webhook lokal untuk donasi Saweria");
       Gfx.text(var1, Gfx.ellipsize(var21, Ui.F, 6.0F, var4 - 20.0F), Ui.F, var14, var3 + 43.0F, 6.0F, Col.alpha(cardStatusColor(var13, var8), var7));
       float var22 = var3 + 55.0F;
@@ -779,7 +780,7 @@ public class StreamBridgeScreen extends class_437 {
          return var12;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      NebulaSkin.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
       Gfx.text(var1, "SociaBuzz Overlay", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(-8996822, var7));
       BridgeStatus var13 = var10.sociaBuzz().status();
       this.drawStatusPill(var1, var2 + var4 - 10.0F, var3 + 7.5F, var13, var7);
@@ -862,8 +863,8 @@ public class StreamBridgeScreen extends class_437 {
          return var10;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var10, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Tampilan HUD & Chat 2D / 3D", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      NebulaSkin.drawCard(var1, var2, var3, var4, var10, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      Gfx.text(var1, "Tampilan HUD & Chat 2D / 3D", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       float var11 = var2 + 10.0F;
       float var12 = (var4 - 26.0F) * 0.5F;
       boolean var13 = var9 != null && var9.streamBridgeEnabled;
@@ -994,10 +995,10 @@ public class StreamBridgeScreen extends class_437 {
       });
       float var28 = var3 + 178.0F;
       int var29 = var9 != null ? Math.max(4, Math.min(180, var9.streamChatDurationSec <= 0 ? 8 : var9.streamChatDurationSec)) : 8;
-      Gfx.text(var1, "Durasi Chat", Ui.FB, var11, var28 + 2.0F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.text(var1, "Durasi Chat", Ui.FB, var11, var28 + 2.0F, 6.4F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       String var30 = var29 + "d";
       float var31 = Gfx.textWidth(var30, Ui.FB, 6.4F);
-      Gfx.text(var1, var30, Ui.FB, var11 + (var4 - 20.0F) - var31, var28 + 2.0F, 6.4F, Col.alpha(ThemeRenderer.getAccent(), var7));
+      Gfx.text(var1, var30, Ui.FB, var11 + (var4 - 20.0F) - var31, var28 + 2.0F, 6.4F, Col.alpha(NebulaSkin.getAccent(), var7));
       float var32 = var11;
       float var33 = var28 + 13.0F;
       float var34 = var4 - 20.0F;
@@ -1020,23 +1021,23 @@ public class StreamBridgeScreen extends class_437 {
          var37,
          var35,
          ThemeRenderer.radius(2.0F, 1.0F),
-         Col.alpha(ThemeRenderer.getAccent(), var7),
-         Col.alpha(ThemeRenderer.getAccentSecondary(), var7)
+         Col.alpha(NebulaSkin.getAccent(), var7),
+         Col.alpha(NebulaSkin.getAccentSecondary(), var7)
       );
       float var38 = var32 + var34 * var36;
       float var39 = var33 + var35 * 0.5F;
       if (!Gfx.isUltraPerf()) {
-         Gfx.glow(var1, var38 - 4.0F, var39 - 4.0F, 8.0F, 8.0F, 4.0F, 3.0F, Col.alpha(ThemeRenderer.getAccent(), var7 * 0.45F));
+         Gfx.glow(var1, var38 - 4.0F, var39 - 4.0F, 8.0F, 8.0F, 4.0F, 3.0F, Col.alpha(NebulaSkin.getAccent(), var7 * 0.45F));
       }
 
-      Gfx.circle(var1, var38, var39, this.draggingChatDurationSlider ? 4.4F : 3.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.circle(var1, var38, var39, this.draggingChatDurationSlider ? 4.4F : 3.6F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       float var40 = var3 + 202.0F;
       float var41 = StreamSoundLibrary.resolveVolume(var9);
       int var42 = Math.round(var41 * 100.0F);
-      Gfx.text(var1, "Volume Notif", Ui.FB, var11, var40 + 2.0F, 6.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.text(var1, "Volume Notif", Ui.FB, var11, var40 + 2.0F, 6.4F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       String var43 = var42 + "%";
       float var44 = Gfx.textWidth(var43, Ui.FB, 6.4F);
-      Gfx.text(var1, var43, Ui.FB, var11 + (var4 - 20.0F) - var44, var40 + 2.0F, 6.4F, Col.alpha(ThemeRenderer.getAccent(), var7));
+      Gfx.text(var1, var43, Ui.FB, var11 + (var4 - 20.0F) - var44, var40 + 2.0F, 6.4F, Col.alpha(NebulaSkin.getAccent(), var7));
       float var45 = var40 + 13.0F;
       this.notifVolSliderX = var32;
       this.notifVolSliderY = var40 + 7.0F;
@@ -1055,16 +1056,16 @@ public class StreamBridgeScreen extends class_437 {
          var46,
          var35,
          ThemeRenderer.radius(2.0F, 1.0F),
-         Col.alpha(ThemeRenderer.getAccent(), var7),
-         Col.alpha(ThemeRenderer.getAccentSecondary(), var7)
+         Col.alpha(NebulaSkin.getAccent(), var7),
+         Col.alpha(NebulaSkin.getAccentSecondary(), var7)
       );
       float var47 = var32 + var34 * var41;
       float var48 = var45 + var35 * 0.5F;
       if (!Gfx.isUltraPerf()) {
-         Gfx.glow(var1, var47 - 4.0F, var48 - 4.0F, 8.0F, 8.0F, 4.0F, 3.0F, Col.alpha(ThemeRenderer.getAccent(), var7 * 0.45F));
+         Gfx.glow(var1, var47 - 4.0F, var48 - 4.0F, 8.0F, 8.0F, 4.0F, 3.0F, Col.alpha(NebulaSkin.getAccent(), var7 * 0.45F));
       }
 
-      Gfx.circle(var1, var47, var48, this.draggingNotifVolumeSlider ? 4.4F : 3.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      Gfx.circle(var1, var47, var48, this.draggingNotifVolumeSlider ? 4.4F : 3.6F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       float var49 = var3 + 226.0F;
       float var50 = 84.0F;
       float var51 = var4 - 20.0F - var50 - 6.0F;
@@ -1167,7 +1168,7 @@ public class StreamBridgeScreen extends class_437 {
          var11 + 2.0F,
          var3 + 322.0F,
          5.6F,
-         Col.alpha(ThemeRenderer.getTextMuted(), var7 * 0.85F)
+         Col.alpha(NebulaSkin.getTextMuted(), var7 * 0.85F)
       );
       return var10;
    }
@@ -1178,8 +1179,8 @@ public class StreamBridgeScreen extends class_437 {
          return var10;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var10, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "HUD Streamer Mode & Skala", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      NebulaSkin.drawCard(var1, var2, var3, var4, var10, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      Gfx.text(var1, "HUD Streamer Mode & Skala", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       float var11 = var2 + 10.0F;
       float var12 = (var4 - 26.0F) * 0.5F;
       boolean var13 = var9 != null && var9.streamFloatingChat3dEnabled;
@@ -1519,11 +1520,11 @@ public class StreamBridgeScreen extends class_437 {
          return var14;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var14, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Live Subathon Timer", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      NebulaSkin.drawCard(var1, var2, var3, var4, var14, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      Gfx.text(var1, "Live Subathon Timer", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       String var15 = LiveTimerManager.formatHms(var11.remainingMs());
       boolean var16 = var11.isRunning();
-      int var17 = var16 ? -13315175 : ThemeRenderer.getAccent();
+      int var17 = var16 ? -13315175 : NebulaSkin.getAccent();
       float var18 = Gfx.textWidth(var15, Ui.FB, 8.2F) + 12.0F;
       float var19 = var2 + var4 - 10.0F - var18;
       Gfx.round(var1, var19, var3 + 5.5F, var18, 14.0F, ThemeRenderer.radius(7.0F, 2.0F), Col.alpha(var17, var7 * 0.16F));
@@ -1577,7 +1578,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawTextInput(var1, 14, var20, var27, var21 - var28 - 5.0F, 17.5F, "Durasi Awal (menit)", var5, var6, var7, var8);
       this.drawActionPill(var1, var20 + var21 - var28, var27, var28, 17.5F, "Set Awal", false, false, var5, var6, var7, var8, this::applyTimerInitialFromInput);
       float var29 = var3 + 89.0F;
-      Gfx.text(var1, "Aturan Waktu Donasi", Ui.FB, var20, var29 + 1.0F, 6.8F, Col.alpha(ThemeRenderer.getAccentSecondary(), var7));
+      Gfx.text(var1, "Aturan Waktu Donasi", Ui.FB, var20, var29 + 1.0F, 6.8F, Col.alpha(NebulaSkin.getAccentSecondary(), var7));
       boolean var30 = var9 == null || var9.streamTimerAutoMultiple;
       float var31 = var29 + 11.0F;
       this.drawTogglePill(var1, var20, var31, var22, 17.5F, "Kelipatan 1k", var30, var5, var6, var7, var8, () -> {
@@ -1622,7 +1623,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawActionPill(var1, var20 + var38 + var37 + 10.0F, var35, var36, 17.0F, "+ Tier", true, false, var5, var6, var7, var8, this::addTimerTierFromInputs);
       float var39 = var35 + 22.0F;
       if (var12.isEmpty()) {
-         Gfx.text(var1, "Tidak ada tier khusus (pakai kelipatan 1k)", Ui.F, var20, var39 + 2.0F, 5.9F, Col.alpha(ThemeRenderer.getTextMuted(), var7 * 0.85F));
+         Gfx.text(var1, "Tidak ada tier khusus (pakai kelipatan 1k)", Ui.F, var20, var39 + 2.0F, 5.9F, Col.alpha(NebulaSkin.getTextMuted(), var7 * 0.85F));
       } else {
          float var40 = 16.0F;
          float var41 = 24.0F;
@@ -1642,7 +1643,7 @@ public class StreamBridgeScreen extends class_437 {
                   var20 + 6.0F,
                   var39 + 5.2F,
                   6.1F,
-                  Col.alpha(ThemeRenderer.getTextPrimary(), var7 * 0.95F)
+                  Col.alpha(NebulaSkin.getTextPrimary(), var7 * 0.95F)
                );
                int var47 = var42;
                float var48 = var20 + var21 - var40 - 2.0F;
@@ -1651,18 +1652,18 @@ public class StreamBridgeScreen extends class_437 {
                float var51 = var39 + 1.5F;
                float var52 = 14.0F;
                boolean var53 = this.isBodyHovered(var5, var6, var50, var51, var41, var52);
-               ThemeRenderer.drawPill(var1, var50, var51, var41, var52, ThemeRenderer.radius(4.0F, 2.0F), false, var53, var7);
-               Gfx.textCentered(var1, "-30d", Ui.FB, var50 + var41 * 0.5F, var51 + 3.8F, 5.4F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+               NebulaSkin.drawPill(var1, var50, var51, var41, var52, ThemeRenderer.radius(4.0F, 2.0F), false, var53, var7);
+               Gfx.textCentered(var1, "-30d", Ui.FB, var50 + var41 * 0.5F, var51 + 3.8F, 5.4F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
                this.hitBoxes.add(new StreamBridgeScreen.HitBox(var50, var51, var41, var52, true, () -> var11.adjustTierSeconds(var47, -30)));
                boolean var54 = this.isBodyHovered(var5, var6, var49, var51, var41, var52);
-               ThemeRenderer.drawPill(var1, var49, var51, var41, var52, ThemeRenderer.radius(4.0F, 2.0F), false, var54, var7);
-               Gfx.textCentered(var1, "+30d", Ui.FB, var49 + var41 * 0.5F, var51 + 3.8F, 5.4F, Col.alpha(ThemeRenderer.getAccent(), var7));
+               NebulaSkin.drawPill(var1, var49, var51, var41, var52, ThemeRenderer.radius(4.0F, 2.0F), false, var54, var7);
+               Gfx.textCentered(var1, "+30d", Ui.FB, var49 + var41 * 0.5F, var51 + 3.8F, 5.4F, Col.alpha(NebulaSkin.getAccent(), var7));
                this.hitBoxes.add(new StreamBridgeScreen.HitBox(var49, var51, var41, var52, true, () -> var11.adjustTierSeconds(var47, 30)));
                boolean var55 = this.isBodyHovered(var5, var6, var48, var51, var40, var52);
                float var56 = ThemeRenderer.radius(4.0F, 2.0F);
                Gfx.round(var1, var48, var51, var40, var52, var56, Col.alpha(ThemeRenderer.getDangerBg(var55), var7 * 0.85F));
                Gfx.roundOutline(var1, var48, var51, var40, var52, var56, 0.55F, Col.alpha(ThemeRenderer.getDangerBorder(), var7 * 0.75F));
-               Gfx.textCentered(var1, "×", Ui.FB, var48 + var40 * 0.5F, var51 + 3.1F, 7.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+               Gfx.textCentered(var1, "×", Ui.FB, var48 + var40 * 0.5F, var51 + 3.1F, 7.0F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
                this.hitBoxes.add(new StreamBridgeScreen.HitBox(var48, var51, var40, var52, true, () -> {
                   var11.removeTier(var47);
                   this.setFeedback("Tier dihapus", false);
@@ -1779,7 +1780,7 @@ public class StreamBridgeScreen extends class_437 {
          return var20;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var20, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      NebulaSkin.drawCard(var1, var2, var3, var4, var20, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
       boolean var21 = BridgeLauncher.isBridgeActive();
       String var22 = var21 ? "Bridge Siap" : "Auto-Wake";
       int var23 = var21 ? -12985974 : -20448;
@@ -1794,7 +1795,7 @@ public class StreamBridgeScreen extends class_437 {
          var2 + 10.0F,
          var3 + 8.0F,
          8.2F,
-         Col.alpha(ThemeRenderer.getTextPrimary(), var7)
+         Col.alpha(NebulaSkin.getTextPrimary(), var7)
       );
       Gfx.round(var1, var25, var26, var24, 13.0F, ThemeRenderer.radius(6.5F, 2.0F), Col.alpha(var23, var7 * (var27 ? 0.3F : 0.18F)));
       Gfx.roundOutline(var1, var25, var26, var24, 13.0F, ThemeRenderer.radius(6.5F, 2.0F), 0.6F, Col.alpha(var23, var7 * 0.82F));
@@ -2012,7 +2013,7 @@ public class StreamBridgeScreen extends class_437 {
       String var53 = var11.hasActiveRequest()
          ? "Req: " + var11.currentRequesterName() + " (" + var13.size() + "/" + var36 + " antre)"
          : "Antrean: " + var13.size() + "/" + var36 + " lagu menunggu";
-      Gfx.text(var1, Gfx.ellipsize(var53, Ui.F, 6.2F, var29), Ui.F, var28, var3 + 243.0F, 6.2F, Col.alpha(ThemeRenderer.getAccentSecondary(), var7));
+      Gfx.text(var1, Gfx.ellipsize(var53, Ui.F, 6.2F, var29), Ui.F, var28, var3 + 243.0F, 6.2F, Col.alpha(NebulaSkin.getAccentSecondary(), var7));
       float var54 = var3 + 256.0F;
       if (!var12.isEmpty()) {
          Gfx.text(var1, "PERLU PERSETUJUAN (" + var12.size() + ")", Ui.FB, var28, var54 + 2.0F, 6.0F, Col.alpha(-278748, var7));
@@ -2039,7 +2040,7 @@ public class StreamBridgeScreen extends class_437 {
                var60,
                var54 + 3.5F,
                5.8F,
-               Col.alpha(ThemeRenderer.getTextPrimary(), var7)
+               Col.alpha(NebulaSkin.getTextPrimary(), var7)
             );
             ZymuImageTextureCache.drawAvatar2D(var1, var56.requesterAvatarUrl, var56.requesterHandle(), var59, var60, var54 + 13.5F, 9.0F, var7);
             Gfx.text(
@@ -2049,7 +2050,7 @@ public class StreamBridgeScreen extends class_437 {
                var60 + 12.0F,
                var54 + 14.8F,
                5.1F,
-               Col.alpha(ThemeRenderer.getAccentSecondary(), var7)
+               Col.alpha(NebulaSkin.getAccentSecondary(), var7)
             );
             this.drawActionPill(var1, var61, var54 + 6.0F, 38.0F, 14.0F, "Terima", true, false, var5, var6, var7, var8, () -> {
                if (var11.approveRequest(var56.requestId)) {
@@ -2068,7 +2069,7 @@ public class StreamBridgeScreen extends class_437 {
       }
 
       if (var15 == 0) {
-         Gfx.text(var1, "Belum ada request di antrean", Ui.F, var28, var54, 6.0F, Col.alpha(ThemeRenderer.getTextMuted(), var7 * 0.85F));
+         Gfx.text(var1, "Belum ada request di antrean", Ui.F, var28, var54, 6.0F, Col.alpha(NebulaSkin.getTextMuted(), var7 * 0.85F));
          var54 += 16.0F;
       } else {
          for (int var76 = 0; var76 < var15; var76++) {
@@ -2076,7 +2077,7 @@ public class StreamBridgeScreen extends class_437 {
             float var80 = 25.0F;
             String var82 = var78.track != null && var78.track.title != null ? var78.track.title : var78.query;
             boolean var83 = var78.isYtBridgeSource();
-            int var84 = var83 ? -50340 : (var78.platform != null ? var78.platform.accentColor : ThemeRenderer.getAccent());
+            int var84 = var83 ? -50340 : (var78.platform != null ? var78.platform.accentColor : NebulaSkin.getAccent());
             Gfx.round(var1, var28, var54, var29, var80, 4.5F, Col.alpha(ThemeRenderer.getSurfaceAltBg(), var7 * 0.56F));
             float var85 = var28 + 3.0F;
             float var62 = var54 + 2.5F;
@@ -2103,10 +2104,10 @@ public class StreamBridgeScreen extends class_437 {
                var86,
                var54 + 3.0F,
                5.9F,
-               Col.alpha(ThemeRenderer.getTextPrimary(), var7 * 0.95F)
+               Col.alpha(NebulaSkin.getTextPrimary(), var7 * 0.95F)
             );
             float var88 = var54 + 13.0F;
-            int var68 = var78.platform != null ? var78.platform.accentColor : ThemeRenderer.getAccentSecondary();
+            int var68 = var78.platform != null ? var78.platform.accentColor : NebulaSkin.getAccentSecondary();
             ZymuImageTextureCache.drawAvatar2D(var1, var78.requesterAvatarUrl, var78.requesterHandle(), var68, var86, var88, 10.0F, var7);
             String var69 = !var83 && var78.track != null && var78.track.platform != null && !var78.track.platform.isBlank() ? " · " + var78.track.platform : "";
             Gfx.text(
@@ -2116,11 +2117,11 @@ public class StreamBridgeScreen extends class_437 {
                var86 + 13.5F,
                var88 + 1.8F,
                5.2F,
-               Col.alpha(ThemeRenderer.getAccentSecondary(), var7 * 0.9F)
+               Col.alpha(NebulaSkin.getAccentSecondary(), var7 * 0.9F)
             );
             boolean var70 = this.isBodyHovered(var5, var6, var63, var54 + 6.5F, 14.0F, 12.0F);
             Gfx.round(var1, var63, var54 + 6.5F, 14.0F, 12.0F, 3.0F, Col.alpha(ThemeRenderer.getDangerBg(var70), var7 * 0.7F));
-            Gfx.textCentered(var1, "x", Ui.FB, var63 + 7.0F, var54 + 9.0F, 6.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+            Gfx.textCentered(var1, "x", Ui.FB, var63 + 7.0F, var54 + 9.0F, 6.0F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
             String var71 = var78.requestId;
             this.hitBoxes.add(new StreamBridgeScreen.HitBox(var63, var54 + 6.5F, 14.0F, 12.0F, true, () -> var11.removeQueuedRequest(var71)));
             var54 += 27.0F;
@@ -2149,7 +2150,7 @@ public class StreamBridgeScreen extends class_437 {
                var28 + 5.0F,
                var54 + 6.5F,
                5.6F,
-               Col.alpha(ThemeRenderer.getTextPrimary(), var7 * 0.9F)
+               Col.alpha(NebulaSkin.getTextPrimary(), var7 * 0.9F)
             );
             this.drawActionPill(var1, var28 + var29 - 68.0F, var54 + 3.0F, 34.0F, 14.0F, "Putar", true, false, var5, var6, var7, var8, () -> {
                if (var11.replayHistoryRequest(var79.requestId)) {
@@ -2178,8 +2179,8 @@ public class StreamBridgeScreen extends class_437 {
          return var12;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Blacklist Judul Request", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      NebulaSkin.drawCard(var1, var2, var3, var4, var12, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      Gfx.text(var1, "Blacklist Judul Request", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       String var13 = var10.size() + " kata";
       float var14 = Gfx.textWidth(var13, Ui.FB, 6.2F);
       Gfx.text(
@@ -2189,14 +2190,14 @@ public class StreamBridgeScreen extends class_437 {
          var2 + var4 - 10.0F - var14,
          var3 + 9.0F,
          6.2F,
-         Col.alpha(var10.isEmpty() ? ThemeRenderer.getTextMuted() : ThemeRenderer.getAccentSecondary(), var7)
+         Col.alpha(var10.isEmpty() ? NebulaSkin.getTextMuted() : NebulaSkin.getAccentSecondary(), var7)
       );
       float var15 = var2 + 10.0F;
       float var16 = var4 - 20.0F;
       StreamRequestManager var17 = var9.requests();
       boolean var18 = var17 != null && !var17.lastBlacklistStatus().isEmpty() && System.currentTimeMillis() - var17.lastBlacklistStatusMs() < 15000L;
       String var19 = var18 ? var17.lastBlacklistStatus() : "Tolak !sr jika judul, artis, atau kata kunci cocok";
-      int var20 = var18 ? -34171 : ThemeRenderer.getTextMuted();
+      int var20 = var18 ? -34171 : NebulaSkin.getTextMuted();
       Gfx.text(var1, Gfx.ellipsize(var19, Ui.F, 5.9F, var16), Ui.F, var15, var3 + 20.0F, 5.9F, Col.alpha(var20, var7 * 0.92F));
       float var21 = var3 + 32.0F;
       float var22 = 58.0F;
@@ -2204,7 +2205,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawActionPill(var1, var15 + var16 - var22, var21, var22, 19.0F, "+ Tambah", true, false, var5, var6, var7, var8, this::addRequestBlacklistFromInput);
       float var23 = var21 + 24.0F;
       if (var10.isEmpty()) {
-         Gfx.text(var1, "Belum ada judul/kata kunci di blacklist", Ui.F, var15, var23 + 2.0F, 6.0F, Col.alpha(ThemeRenderer.getTextMuted(), var7 * 0.85F));
+         Gfx.text(var1, "Belum ada judul/kata kunci di blacklist", Ui.F, var15, var23 + 2.0F, 6.0F, Col.alpha(NebulaSkin.getTextMuted(), var7 * 0.85F));
       } else {
          float var24 = 17.0F;
          float var25 = 14.0F;
@@ -2223,7 +2224,7 @@ public class StreamBridgeScreen extends class_437 {
                   var15 + 6.0F,
                   var23 + 5.2F,
                   6.3F,
-                  Col.alpha(ThemeRenderer.getTextPrimary(), var7 * 0.95F)
+                  Col.alpha(NebulaSkin.getTextPrimary(), var7 * 0.95F)
                );
                float var30 = var15 + var16 - var24 - 2.0F;
                float var31 = var23 + 1.5F;
@@ -2231,7 +2232,7 @@ public class StreamBridgeScreen extends class_437 {
                float var33 = ThemeRenderer.radius(4.0F, 2.0F);
                Gfx.round(var1, var30, var31, var24, var25, var33, Col.alpha(ThemeRenderer.getDangerBg(var32), var7 * 0.85F));
                Gfx.roundOutline(var1, var30, var31, var24, var25, var33, 0.55F, Col.alpha(ThemeRenderer.getDangerBorder(), var7 * 0.75F));
-               Gfx.textCentered(var1, "×", Ui.FB, var30 + var24 * 0.5F, var31 + 3.1F, 7.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+               Gfx.textCentered(var1, "×", Ui.FB, var30 + var24 * 0.5F, var31 + 3.1F, 7.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
                String var34 = var27;
                this.hitBoxes.add(new StreamBridgeScreen.HitBox(var30, var31, var24, var25, true, () -> {
                   if (var9.requestBlacklist().removeKeyword(var34)) {
@@ -2274,8 +2275,8 @@ public class StreamBridgeScreen extends class_437 {
          return var15;
       }
 
-      ThemeRenderer.drawCard(var1, var2, var3, var4, var15, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
-      Gfx.text(var1, "Filter Moderasi Chat", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var7));
+      NebulaSkin.drawCard(var1, var2, var3, var4, var15, ThemeRenderer.radius(10.0F, 3.0F), false, var7);
+      Gfx.text(var1, "Filter Moderasi Chat", Ui.FB, var2 + 10.0F, var3 + 8.0F, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), var7));
       float var16 = var2 + 10.0F;
       float var17 = var4 - 20.0F;
       boolean var18 = var9 != null && var9.streamFilterBlockWholeMessage;
@@ -2329,7 +2330,7 @@ public class StreamBridgeScreen extends class_437 {
       Consumer<String> var11
    ) {
       if (var5.isEmpty()) {
-         Gfx.text(var1, "Kosong (tidak ada filter aktif)", Ui.F, var2, var3 + 2.0F, 5.9F, Col.alpha(ThemeRenderer.getTextMuted(), var9 * 0.8F));
+         Gfx.text(var1, "Kosong (tidak ada filter aktif)", Ui.F, var2, var3 + 2.0F, 5.9F, Col.alpha(NebulaSkin.getTextMuted(), var9 * 0.8F));
       } else {
          float var12 = var2;
          int var13 = Math.min(var5.size(), 5);
@@ -2343,7 +2344,7 @@ public class StreamBridgeScreen extends class_437 {
             }
 
             boolean var18 = this.isBodyHovered(var7, var8, var12, var3, var17, 14.0F);
-            ThemeRenderer.drawPill(var1, var12, var3, var17, 14.0F, ThemeRenderer.radius(7.0F, 2.0F), false, var18, var9);
+            NebulaSkin.drawPill(var1, var12, var3, var17, 14.0F, ThemeRenderer.radius(7.0F, 2.0F), false, var18, var9);
             Gfx.textCentered(
                var1,
                Gfx.ellipsize(var16, Ui.F, 5.8F, var17 - 6.0F),
@@ -2351,7 +2352,7 @@ public class StreamBridgeScreen extends class_437 {
                var12 + var17 * 0.5F,
                var3 + 3.8F,
                5.8F,
-               Col.alpha(ThemeRenderer.getTextPrimary(), var9)
+               Col.alpha(NebulaSkin.getTextPrimary(), var9)
             );
             String var19 = var15;
             this.hitBoxes.add(new StreamBridgeScreen.HitBox(var12, var3, var17, 14.0F, true, () -> var11.accept(var19)));
@@ -2366,7 +2367,7 @@ public class StreamBridgeScreen extends class_437 {
                Math.min(var2 + var4 - 18.0F, var12 + 2.0F),
                var3 + 3.8F,
                5.9F,
-               Col.alpha(ThemeRenderer.getTextMuted(), var9)
+               Col.alpha(NebulaSkin.getTextMuted(), var9)
             );
          }
       }
@@ -2385,7 +2386,7 @@ public class StreamBridgeScreen extends class_437 {
       boolean var14 = this.isBodyHovered(var9, var10, var3, var4, var5, var6);
       float var15 = ThemeRenderer.radius(5.0F, 2.0F);
       if (var13 && !Gfx.isUltraPerf() && !var12.isFlat) {
-         Gfx.glow(var1, var3, var4, var5, var6, var15, 3.0F, Col.alpha(ThemeRenderer.getAccent(), var11 * 0.24F));
+         Gfx.glow(var1, var3, var4, var5, var6, var15, 3.0F, Col.alpha(NebulaSkin.getAccent(), var11 * 0.24F));
       }
 
       int var16 = ThemeRenderer.getInputBg();
@@ -2398,7 +2399,7 @@ public class StreamBridgeScreen extends class_437 {
                var4 + 0.6F,
                var5 - var15 * 2.0F,
                0.6F,
-               Col.alpha(var13 ? ThemeRenderer.getAccent() : 620756991, var11 * 0.55F),
+               Col.alpha(var13 ? NebulaSkin.getAccent() : 620756991, var11 * 0.55F),
                Col.alpha(150994943, var11)
             );
          }
@@ -2406,7 +2407,7 @@ public class StreamBridgeScreen extends class_437 {
          Gfx.round(var1, var3, var4, var5, var6, var15, Col.alpha(var16, var11));
       }
 
-      int var17 = var13 ? ThemeRenderer.getAccent() : (var14 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getDividerColor());
+      int var17 = var13 ? NebulaSkin.getAccent() : (var14 ? ThemeRenderer.getBorderHover() : ThemeRenderer.getDividerColor());
       Gfx.roundOutline(var1, var3, var4, var5, var6, var15, var13 ? 1.0F : 0.65F, Col.alpha(var17, var11));
       String var18 = this.getFieldValue(var2);
       boolean var19 = var18.isEmpty();
@@ -2414,7 +2415,7 @@ public class StreamBridgeScreen extends class_437 {
       float var21 = Gfx.textWidth(var20, Ui.F, 7.0F);
       float var22 = Math.max(0.0F, var21 - (var5 - 12.0F));
       if (var13 && this.selectAll && !var19) {
-         Gfx.round(var1, var3 + 5.0F, var4 + 3.0F, Math.min(var5 - 10.0F, var21 + 2.0F), var6 - 6.0F, 2.0F, Col.alpha(ThemeRenderer.getAccent(), var11 * 0.45F));
+         Gfx.round(var1, var3 + 5.0F, var4 + 3.0F, Math.min(var5 - 10.0F, var21 + 2.0F), var6 - 6.0F, 2.0F, Col.alpha(NebulaSkin.getAccent(), var11 * 0.45F));
       }
 
       String var23 = Gfx.ellipsize(var20, Ui.F, 7.0F, var5 - 12.0F);
@@ -2435,11 +2436,11 @@ public class StreamBridgeScreen extends class_437 {
          var3 + 6.0F,
          var4 + (var6 - 7.0F) * 0.5F,
          7.0F,
-         Col.alpha(var19 ? ThemeRenderer.getTextMuted() : ThemeRenderer.getTextPrimary(), var11)
+         Col.alpha(var19 ? NebulaSkin.getTextMuted() : NebulaSkin.getTextPrimary(), var11)
       );
       if (var13 && !this.selectAll && System.currentTimeMillis() / 500L % 2L == 0L) {
          float var25 = var19 ? 0.0F : Gfx.textWidth(var23, Ui.F, 7.0F);
-         Gfx.rect(var1, Math.min(var3 + var5 - 5.0F, var3 + 6.0F + var25 + 1.0F), var4 + 4.0F, 0.9F, var6 - 8.0F, Col.alpha(ThemeRenderer.getAccent(), var11));
+         Gfx.rect(var1, Math.min(var3 + var5 - 5.0F, var3 + 6.0F + var25 + 1.0F), var4 + 4.0F, 0.9F, var6 - 8.0F, Col.alpha(NebulaSkin.getAccent(), var11));
       }
 
       this.hitBoxes.add(new StreamBridgeScreen.HitBox(var3, var4, var5, var6, true, () -> {
@@ -2484,10 +2485,10 @@ public class StreamBridgeScreen extends class_437 {
             var2 + var4 * 0.5F,
             var3 + (var5 - 6.6F) * 0.5F - 0.3F,
             6.6F,
-            Col.alpha(ThemeRenderer.getTextPrimary(), var11)
+            Col.alpha(NebulaSkin.getTextPrimary(), var11)
          );
       } else {
-         ThemeRenderer.drawPill(var1, var2, var3, var4, var5, var15, var7, var14, var11);
+         NebulaSkin.drawPill(var1, var2, var3, var4, var5, var15, var7, var14, var11);
          int var17 = var7 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getPillText(false);
          Gfx.textCentered(
             var1, Gfx.ellipsize(var6, Ui.FB, 6.6F, var4 - 8.0F), Ui.FB, var2 + var4 * 0.5F, var3 + (var5 - 6.6F) * 0.5F - 0.3F, 6.6F, Col.alpha(var17, var11)
@@ -2502,9 +2503,9 @@ public class StreamBridgeScreen extends class_437 {
    ) {
       boolean var13 = this.isBodyHovered(var8, var9, var2, var3, var4, var5);
       float var14 = ThemeRenderer.radius(var5 * 0.5F, 2.5F);
-      ThemeRenderer.drawPill(var1, var2, var3, var4, var5, var14, var7, var13, var10);
+      NebulaSkin.drawPill(var1, var2, var3, var4, var5, var14, var7, var13, var10);
       String var15 = var6 + (var7 ? ": ON" : ": OFF");
-      int var16 = var7 ? ThemeRenderer.getOnAccentText() : ThemeRenderer.getTextMuted();
+      int var16 = var7 ? ThemeRenderer.getOnAccentText() : NebulaSkin.getTextMuted();
       Gfx.textCentered(
          var1, Gfx.ellipsize(var15, Ui.FB, 6.4F, var4 - 8.0F), Ui.FB, var2 + var4 * 0.5F, var3 + (var5 - 6.4F) * 0.5F - 0.3F, 6.4F, Col.alpha(var16, var10)
       );
@@ -2526,16 +2527,16 @@ public class StreamBridgeScreen extends class_437 {
       Runnable var12
    ) {
       float var13 = ThemeRenderer.radius(var5 * 0.5F, 2.5F);
-      ThemeRenderer.drawPill(var1, var2, var3, var4, var5, var13, false, false, var9);
+      NebulaSkin.drawPill(var1, var2, var3, var4, var5, var13, false, false, var9);
       float var14 = Math.min(18.0F, var4 * 0.22F);
       boolean var15 = this.isBodyHovered(var7, var8, var2, var3, var14, var5);
       boolean var16 = this.isBodyHovered(var7, var8, var2 + var4 - var14, var3, var14, var5);
       if (var15) {
-         Gfx.round(var1, var2 + 1.0F, var3 + 1.0F, var14 - 1.0F, var5 - 2.0F, var13, Col.alpha(ThemeRenderer.getAccent(), var9 * 0.25F));
+         Gfx.round(var1, var2 + 1.0F, var3 + 1.0F, var14 - 1.0F, var5 - 2.0F, var13, Col.alpha(NebulaSkin.getAccent(), var9 * 0.25F));
       }
 
       if (var16) {
-         Gfx.round(var1, var2 + var4 - var14, var3 + 1.0F, var14 - 1.0F, var5 - 2.0F, var13, Col.alpha(ThemeRenderer.getAccent(), var9 * 0.25F));
+         Gfx.round(var1, var2 + var4 - var14, var3 + 1.0F, var14 - 1.0F, var5 - 2.0F, var13, Col.alpha(NebulaSkin.getAccent(), var9 * 0.25F));
       }
 
       Gfx.rect(var1, var2 + var14, var3 + 3.0F, 0.6F, var5 - 6.0F, Col.alpha(ThemeRenderer.getDividerColor(), var9 * 0.65F));
@@ -2547,7 +2548,7 @@ public class StreamBridgeScreen extends class_437 {
          var2 + var14 * 0.5F,
          var3 + (var5 - 7.0F) * 0.5F - 0.3F,
          7.0F,
-         Col.alpha(var15 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary(), var9)
+         Col.alpha(var15 ? NebulaSkin.getAccent() : NebulaSkin.getTextPrimary(), var9)
       );
       Gfx.textCentered(
          var1,
@@ -2556,7 +2557,7 @@ public class StreamBridgeScreen extends class_437 {
          var2 + var4 - var14 * 0.5F,
          var3 + (var5 - 7.0F) * 0.5F - 0.3F,
          7.0F,
-         Col.alpha(var16 ? ThemeRenderer.getAccent() : ThemeRenderer.getTextPrimary(), var9)
+         Col.alpha(var16 ? NebulaSkin.getAccent() : NebulaSkin.getTextPrimary(), var9)
       );
       Gfx.textCentered(
          var1,
@@ -2565,7 +2566,7 @@ public class StreamBridgeScreen extends class_437 {
          var2 + var4 * 0.5F,
          var3 + (var5 - 6.2F) * 0.5F - 0.3F,
          6.2F,
-         Col.alpha(ThemeRenderer.getTextPrimary(), var9)
+         Col.alpha(NebulaSkin.getTextPrimary(), var9)
       );
       this.hitBoxes.add(new StreamBridgeScreen.HitBox(var2, var3, var14, var5, true, var11));
       this.hitBoxes.add(new StreamBridgeScreen.HitBox(var2 + var4 - var14, var3, var14, var5, true, var12));

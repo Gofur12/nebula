@@ -269,10 +269,13 @@ public final class WorldGui {
         // Panel sedikit mengikuti kursor supaya terasa punya kedalaman.
         float mx = (float) (mc.mouseHandler.xpos() / Math.max(1, window.getScreenWidth())) - 0.5f;
         float my = (float) (mc.mouseHandler.ypos() / Math.max(1, window.getScreenHeight())) - 0.5f;
-        float yaw = thirdPerson
-                ? (float) Math.toRadians(-16 + (cfg.animations ? mx * 4 : 0) - (1 - ease) * 25) : 0f;
-        float pitch = thirdPerson ? (float) Math.toRadians(-2 + (cfg.animations ? my * 2 : 0)) : 0f;
-
+        // Ayunan pelan supaya panel terasa melayang, plus miring tipis mengikuti sentuhan.
+        float time = (System.currentTimeMillis() % 600_000L) / 1000f;
+        float live = cfg.animations ? 1f : 0f;
+        float swayYaw = (float) Math.sin(time * 0.9) * 1.3f * live;
+        float swayPitch = (float) Math.sin(time * 0.7 + 1.6) * 0.9f * live;
+        float yaw = (float) Math.toRadians((thirdPerson ? -16 : 0) + swayYaw + mx * 5 * live - (1 - ease) * 18);
+        float pitch = (float) Math.toRadians((thirdPerson ? -2 : 0) + swayPitch + my * 3.5f * live);
         Vector3f a = new Vector3f(right).rotateAxis(yaw, up.x, up.y, up.z);
         Vector3f b = new Vector3f(up).rotateAxis(pitch, a.x, a.y, a.z);
         float scale = (0.35f + 0.65f * ease) * cfg.spatialScale / 100f;
@@ -287,8 +290,8 @@ public final class WorldGui {
 
         Vector3f normal = new Vector3f(a).cross(b).normalize(); // menjauhi pemain
         if (normal.dot(origin) < 0) normal.negate();
-        Vector3f backOrigin = new Vector3f(origin).add(normal.mul(halfH * 0.11f))
-                .add(new Vector3f(up).mul(-halfH * 0.09f));
+        Vector3f backOrigin = new Vector3f(origin).add(normal.mul(halfH * 0.035f))
+                .add(new Vector3f(up).mul(-halfH * 0.024f));
 
         float kx = 1f / (2 * tan * aspect), ky = 1f / (2 * tan);
         boolean front = project(a, b, origin, r, u, f, kx, ky, screenToPanel);

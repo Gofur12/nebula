@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.render;
 
 import dev.nebula.client.config.NebulaConfig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
@@ -32,7 +33,7 @@ public final class Draw {
         return cullOn && (y + h < cullTop || y > cullBottom);
     }
 
-    private static final int[][] INSETS = new int[64][];
+    private static final int[][] INSETS = new int[256][];
     // Circle scanline geometry is independent of position and colour. Cache the
     // expensive square-root results for the small radii used by UI knobs and glows.
     private static final CircleShape[] CIRCLE_SHAPES = new CircleShape[129];
@@ -77,8 +78,7 @@ public final class Draw {
             for (int i = 0; i < r; i++) {
                 double dy = r - i - 0.5;
                 int raw = r - (int) Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)));
-                // Pixel-modern stepped corners; glass layers and alpha remain unchanged.
-                t[i] = Math.min(r, Math.round(raw / 2.0f) * 2);
+                t[i] = Math.min(r, raw);
             }
             INSETS[r] = t;
         }
@@ -116,10 +116,23 @@ public final class Draw {
         return insets(r)[i];
     }
 
+    /** Masuk ke koordinat piksel asli supaya lengkungan halus. Selalu pasangkan dengan popMatrix. */
+    private static int fine(GuiGraphics g) {
+        int s = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
+        g.pose().pushMatrix();
+        g.pose().scale(1f / s, 1f / s);
+        return s;
+    }
+
     public static void round(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
-        r = Math.min(Math.min(r, 40), Math.min(w, h) / 2);
-        int c = col(color);
+        int s = fine(g);
+        roundFine(g, x * s, y * s, w * s, h * s, Math.min(r, 40) * s, col(color));
+        g.pose().popMatrix();
+    }
+
+    private static void roundFine(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
+        r = Math.min(Math.min(r, 255), Math.min(w, h) / 2);
         if (r <= 0) {
             g.fill(x, y, x + w, y + h, c);
             return;
@@ -164,30 +177,6 @@ public final class Draw {
         float strength = (cfg.glassStrength / 100.0f) * opacity
                 * Math.max(0.35f, Math.min(1.5f, ((tint >>> 24) & 255) / 180.0f));
         LiquidGlassRenderer.overlay(g, x, y, w, h, radius, quality, 0x9C7BFF, strength);
-        dioramaTrim(g, x, y, w, h, radius, strength);
-    }
-
-    /** Sharp stepped chassis details inspired by Nebula's animated container dioramas. */
-    private static void dioramaTrim(GuiGraphics g, int x, int y, int w, int h, int radius, float strength) {
-        if (quality <= 0 || strength <= 0.04f || w < 30 || h < 22) return;
-        int violet = argb(0x9C7BFF, 0.22f * strength);
-        int cyan = argb(0x69DFFF, 0.18f * strength);
-        int shine = argb(0xFFFFFF, 0.20f * strength);
-        // Thin double rails preserve the transparent glass body while giving it a machined frame.
-        rect(g, x + 8, y + 1, Math.max(1, w - 16), 1, shine);
-        rect(g, x + 11, y + 3, Math.max(1, w - 22), 1, violet);
-        rect(g, x + 8, y + h - 2, Math.max(1, w - 16), 1, cyan);
-        rect(g, x + 1, y + 8, 1, Math.max(1, h - 16), violet);
-        rect(g, x + w - 2, y + 8, 1, Math.max(1, h - 16), cyan);
-        // Pixel-stepped corner terminals stay crisp; no text, icon, or slot is blurred.
-        rect(g, x + 3, y + 5, 5, 1, shine);
-        rect(g, x + 3, y + 5, 1, 5, violet);
-        rect(g, x + w - 8, y + 5, 5, 1, shine);
-        rect(g, x + w - 4, y + 5, 1, 5, cyan);
-        rect(g, x + 3, y + h - 6, 5, 1, violet);
-        rect(g, x + 3, y + h - 10, 1, 5, violet);
-        rect(g, x + w - 8, y + h - 6, 5, 1, cyan);
-        rect(g, x + w - 4, y + h - 10, 1, 5, cyan);
     }
 
     /** Fine specular rim, drawn procedurally to avoid missing texture assets. */
@@ -203,7 +192,13 @@ public final class Draw {
     /** Rounded rectangle with a vertical gradient: 1 real gradient fill + a few corner bands. */
     public static void roundGradient(GuiGraphics g, int x, int y, int w, int h, int r, int top, int bottom) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
-        r = Math.min(Math.min(r, 40), Math.min(w, h) / 2);
+        int s = fine(g);
+        gradientFine(g, x * s, y * s, w * s, h * s, Math.min(r, 40) * s, top, bottom);
+        g.pose().popMatrix();
+    }
+
+    private static void gradientFine(GuiGraphics g, int x, int y, int w, int h, int r, int top, int bottom) {
+        r = Math.min(Math.min(r, 255), Math.min(w, h) / 2);
         if (r <= 0) {
             g.fillGradient(x, y, x + w, y + h, col(top), col(bottom));
             return;
@@ -225,32 +220,36 @@ public final class Draw {
         g.fillGradient(x, y + r, x + w, y + h - r, col(midTop), col(midBot));
     }
 
-    /** 1px rounded outline. */
+    /** Garis tepi tipis dan halus. */
     public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 1 || h <= 1 || culled(y, h)) return;
-        r = Math.min(Math.min(r, 40), Math.min(w, h) / 2);
+        int s = fine(g);
+        int t = Math.max(1, s / 2); // ketebalan garis dalam piksel asli
+        x *= s;
+        y *= s;
+        w *= s;
+        h *= s;
+        r = Math.min(Math.min(Math.min(r, 40) * s, 255), Math.min(w, h) / 2);
         int c = col(color);
-        if (r <= 0) {
-            g.fill(x, y, x + w, y + 1, c);
-            g.fill(x, y + h - 1, x + w, y + h, c);
-            g.fill(x, y + 1, x + 1, y + h - 1, c);
-            g.fill(x + w - 1, y + 1, x + w, y + h - 1, c);
-            return;
-        }
-        int prev = inset(r, 0);
-        g.fill(x + prev, y, x + w - prev, y + 1, c);
-        g.fill(x + prev, y + h - 1, x + w - prev, y + h, c);
-        for (int i = 1; i < r; i++) {
-            int in = inset(r, i);
-            int end = Math.max(prev, in + 1);
-            g.fill(x + in, y + i, x + end, y + i + 1, c);
-            g.fill(x + w - end, y + i, x + w - in, y + i + 1, c);
-            g.fill(x + in, y + h - i - 1, x + end, y + h - i, c);
-            g.fill(x + w - end, y + h - i - 1, x + w - in, y + h - i, c);
+        int rows = Math.max(r, t);
+        int prev = r > 0 ? inset(r, 0) : 0;
+        for (int i = 0; i < rows; i++) {
+            int in = i < r ? inset(r, i) : 0;
+            if (i < t) {
+                g.fill(x + in, y + i, x + w - in, y + i + 1, c);
+                g.fill(x + in, y + h - i - 1, x + w - in, y + h - i, c);
+            } else {
+                int end = Math.max(prev, in + t);
+                g.fill(x + in, y + i, x + end, y + i + 1, c);
+                g.fill(x + w - end, y + i, x + w - in, y + i + 1, c);
+                g.fill(x + in, y + h - i - 1, x + end, y + h - i, c);
+                g.fill(x + w - end, y + h - i - 1, x + w - in, y + h - i, c);
+            }
             prev = in;
         }
-        g.fill(x, y + r, x + 1, y + h - r, c);
-        g.fill(x + w - 1, y + r, x + w, y + h - r, c);
+        g.fill(x, y + rows, x + t, y + h - rows, c);
+        g.fill(x + w - t, y + rows, x + w, y + h - rows, c);
+        g.pose().popMatrix();
     }
 
     /** Soft glow around a rounded rect: a few expanding translucent layers. */
@@ -271,23 +270,17 @@ public final class Draw {
             return;
         }
         int c = col(color);
-        if (r < CIRCLE_SHAPES.length) {
-            CircleShape shape = circleShape(r);
-            for (int i = 0; i < shape.dy.length; i++) {
-                int y = cy + shape.dy[i];
-                g.fill(cx - shape.half[i], y, cx + shape.half[i] + 1,
-                        y + shape.height[i], c);
-            }
-            return;
+        int s = fine(g);
+        int big = r * s + s / 2;
+        int x = cx * s + s / 2;
+        int y = cy * s + s / 2;
+        // Lingkaran besar (cahaya dekoratif) digambar lebih kasar supaya tetap ringan.
+        int step = big > 96 ? big / 48 : 1;
+        for (int dy = -big; dy <= big; dy += step) {
+            int half = (int) Math.round(Math.sqrt(Math.max(0, big * big - dy * dy)));
+            g.fill(x - half, y + dy, x + half, y + Math.min(big, dy + step), c);
         }
-        // Uncommon large circles retain the original calculation without growing the cache.
-        int step = r > 12 ? Math.max(2, r / 8) : 1;
-        for (int dy = -r; dy <= r; dy += step) {
-            int mid = Math.min(r, dy + step / 2);
-            int half = (int) Math.round(Math.sqrt(Math.max(0, r * r - mid * mid + r * 0.4)));
-            int hgt = Math.min(step, r - dy + 1);
-            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + hgt, c);
-        }
+        g.pose().popMatrix();
     }
 
     public static void ring(GuiGraphics g, int cx, int cy, int r, int color) {
