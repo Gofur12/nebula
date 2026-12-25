@@ -37,6 +37,7 @@ public final class NebulaHud {
                 && NebulaFeatureRuntime.enabled("damage_tint")) {
             g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x22FF253F);
         }
+        renderVoice(g, mc);
         if (!cfg.hudEnabled) return;
 
         var p = mc.player;
@@ -151,6 +152,37 @@ public final class NebulaHud {
     }
 
     /** Passive target telemetry only: reads the entity already selected by Minecraft's crosshair. */
+    /** Voice indicator is independent of the optional statistics HUD. */
+    private static void renderVoice(GuiGraphics g, Minecraft mc) {
+        if (!dev.nebula.client.ai.NebulaAi.isEnabled()) return;
+        var state = dev.nebula.client.ai.NebulaVoice.state();
+        String sub = dev.nebula.client.ai.NebulaVoice.subtitle();
+        String status = switch (state) {
+            case OFF -> "Voice offline";
+            case LISTENING -> "Listening";
+            case TRANSCRIBING -> "Transcribing";
+            case SPEAKING -> "Speaking";
+            case ERROR -> "Audio error";
+        };
+        int w = Math.min(240, g.guiWidth() - 12);
+        if (w < 80 || g.guiHeight() < 60) return;
+        int h = sub.isEmpty() ? 28 : 42;
+        int x = (g.guiWidth() - w) / 2;
+        int y = Math.max(0, g.guiHeight() - h - 42);
+        Draw.round(g, x, y, w, h, 8, 0xD0141226);
+        Draw.outline(g, x, y, w, h, 8, 0xAA9C7BFF);
+        int pulse = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
+                || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING
+                ? (int)(2 * (1 + Math.sin(System.currentTimeMillis() / 180.0))) : 0;
+        Draw.round(g, x + 5, y + 5, 18, 18, 9, 0x557E48FF);
+        Draw.round(g, x + 9 - pulse / 2, y + 9 - pulse / 2, 10 + pulse, 10 + pulse, 6, 0xFFC084FC);
+        g.drawString(mc.font, "NEBULA  /  " + status, x + 28, y + 9, 0xFFE9DDFF, true);
+        if (!sub.isEmpty()) {
+            String line = fitText(mc, sub.replace('\n', ' '), w - 12);
+            g.drawString(mc.font, line, x + 6, y + 27, 0xFFFFFFFF, false);
+        }
+    }
+
     private static void renderTargetPanel(GuiGraphics g, Minecraft mc) {
         boolean master = NebulaFeatureRuntime.enabled("target_hud");
         boolean showName = master || NebulaFeatureRuntime.enabled("target_name");
