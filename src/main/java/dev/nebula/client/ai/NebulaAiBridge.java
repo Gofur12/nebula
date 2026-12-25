@@ -53,6 +53,7 @@ public final class NebulaAiBridge {
                 show(client, detail);
             } else {
                 show(client, answer);
+                NebulaVoice.showSubtitle(answer);
                 NebulaVoice.speak(answer);
             }
         });
