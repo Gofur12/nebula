@@ -40,6 +40,7 @@ public final class NebulaVoice {
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
             if (language.equalsIgnoreCase("id-ID")) language="id";
+            if (language.equalsIgnoreCase("auto")) language="";
             if (ready()) AUDIO.execute(NebulaVoice::listen);
             else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
         } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
@@ -122,7 +123,8 @@ public final class NebulaVoice {
         try(AudioInputStream in=new AudioInputStream(new ByteArrayInputStream(pcm),FORMAT,pcm.length/2)) { AudioSystem.write(in,AudioFileFormat.Type.WAVE,wav); }
         String boundary="NebulaVoiceBoundary";
         ByteArrayOutputStream body=new ByteArrayOutputStream();
-        body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"+stt+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n"+language+"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String languageField = language.isBlank() ? "" : "--"+boundary+"\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n"+language+"\r\n";
+        body.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n"+stt+"\r\n"+languageField+"--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"speech.wav\"\r\nContent-Type: audio/wav\r\n\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         wav.writeTo(body); body.write(("\r\n--"+boundary+"--\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
         HttpResponse<String> r=HTTP.send(request("/audio/transcriptions").header("Content-Type","multipart/form-data; boundary="+boundary).POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),HttpResponse.BodyHandlers.ofString());
         if(r.statusCode()/100!=2) throw new IOException("Speech recognition HTTP "+r.statusCode());
