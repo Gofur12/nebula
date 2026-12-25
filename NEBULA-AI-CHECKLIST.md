@@ -136,3 +136,10 @@ restart game untuk memuat perubahan. Jangan bagikan API key di chat atau log.
 - [ ] Uji posisi, keterbacaan dan konflik HUD di portrait/landscape.
 - [ ] Animasi ini berbasis status, belum amplitudo mikrofon atau Spatial GUI penuh.
 - [ ] STT/TTS nyata, suara karakter, build dan pengujian perangkat masih pending.
+
+## Batch thinking dan perbaikan kompilasi
+- [x] Hapus field TargetDataLine lama yang tidak memiliki import setelah migrasi OpenAL (source).
+- [x] Tambah state THINKING untuk permintaan AI yang sedang berjalan (source).
+- [x] Lacak permintaan selesai juga ketika gagal (source).
+- [ ] Audit tampilan THINKING di HUD dan uji beberapa permintaan bersamaan.
+- [ ] Build dan uji perangkat belum dilakukan.
