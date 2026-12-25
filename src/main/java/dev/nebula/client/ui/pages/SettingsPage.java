@@ -24,6 +24,12 @@ public final class SettingsPage {
         int cy = top + 2;
         NebulaConfig c = ui.cfg;
 
+        cy = ui.section("Nebula AI", px, cy, pw);
+        ui.text("AI Assistant", px + 4, cy + 2, Ui.TEXT);
+        boolean ai = dev.nebula.client.ai.NebulaAi.isEnabled();
+        boolean nextAi = ui.toggle("set:aiAssistant", px + pw - 30, cy, ai);
+        if (nextAi != ai) dev.nebula.client.ai.NebulaAi.setEnabled(nextAi);
+        cy += 28;
         cy = languageSection(ui, st, px, cy, pw, c);
         cy += 8;
         cy = themeSection(ui, st, px, cy, pw, c);
