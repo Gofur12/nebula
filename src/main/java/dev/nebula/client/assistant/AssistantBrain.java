@@ -33,7 +33,7 @@ public final class AssistantBrain {
         if (key != null) key = key.trim();
         if (key == null || key.isBlank()) { reply = "Masukkan NVIDIA API key di pengaturan."; return; }
         askInternal("https://integrate.api.nvidia.com/v1/chat/completions",
-            "nvidia/nemotron-3-super-120b-a12b", prompt, key);
+            "nvidia/nemotron-3.5-super-vl-120b-a12b", prompt, key);
     }
     /** Shared server-side AI; no player API key required. */
     public static synchronized void askNebula(String workerUrl, String prompt) {
