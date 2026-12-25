@@ -129,3 +129,10 @@ restart game untuk memuat perubahan. Jangan bagikan API key di chat atau log.
 - [ ] Uji konteks OpenAL pada thread playback di Zalith dan PC.
 - [ ] Penyedia STT/TTS masih perlu endpoint, model dan key yang valid; NVIDIA chat tidak otomatis menyediakan keduanya.
 - [ ] Build dan uji end-to-end belum dilakukan.
+
+## Batch voice HUD
+- [x] Indikator orb dan status voice ditampilkan pada HUD saat AI aktif (source).
+- [x] Subtitle respons AI dibatasi waktu dan sesi (source).
+- [ ] Uji posisi, keterbacaan dan konflik HUD di portrait/landscape.
+- [ ] Animasi ini berbasis status, belum amplitudo mikrofon atau Spatial GUI penuh.
+- [ ] STT/TTS nyata, suara karakter, build dan pengujian perangkat masih pending.
