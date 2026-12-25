@@ -69,3 +69,9 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [x] STT auto language: set language to auto in nebula-voice.json (source)
 - [ ] Verifikasi dukungan auto language pada penyedia STT
 - [ ] Uji multibahasa dan playback di Zalith
+
+## Voice Assistant — state API
+- [x] State API OFF / LISTENING / TRANSCRIBING / SPEAKING / ERROR untuk integrasi HUD (source)
+- [ ] Hubungkan state ke orb dan subtitle spatial GUI
+- [ ] Tambahkan status THINKING dan sinkronisasi antar-sesi
+- [ ] Uji state dan audio di Zalith
