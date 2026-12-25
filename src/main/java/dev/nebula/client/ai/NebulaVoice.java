@@ -49,20 +49,14 @@ public final class NebulaVoice {
         try {
             while (!Thread.currentThread().isInterrupted()) {
                 if (!NebulaAi.isEnabled() || speaking) { Thread.sleep(250); continue; }
-                try (TargetDataLine line=AudioSystem.getTargetDataLine(FORMAT)) {
-                    mic=line; line.open(FORMAT); line.start();
-                    ByteArrayOutputStream pcm=new ByteArrayOutputStream();
-                    byte[] buf=new byte[3200]; int quiet=0; boolean started=false;
-                    while (NebulaAi.isEnabled() && !speaking && pcm.size()<320000) {
-                        int n=line.read(buf,0,buf.length); if(n<=0) break;
-                        int peak=0; for(int i=0;i+1<n;i+=2) { int v=(short)((buf[i]&255)|(buf[i+1]<<8)); peak=Math.max(peak,Math.abs(v)); }
-                        if(peak>700) { started=true; quiet=0; } else if(started) quiet++;
-                        if(started) pcm.write(buf,0,n);
-                        if(started && quiet>=8) break;
+                try {
+                    byte[] pcm = captureUtterance();
+                    boolean started = pcm.length > 0;
+                    if(started && quiet>=8) break;
                     }
                     line.stop(); mic=null;
                     if(started && NebulaAi.isEnabled() && !speaking) {
-                        String text=transcribe(pcm.toByteArray());
+                        String text=transcribe(pcm);
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
                         java.util.regex.Matcher wake=java.util.regex.Pattern.compile("\\b(?:hey|hei|hai)\\s+nebula\\b").matcher(lower);
                         int pos=wake.find() ? wake.start() : -1;
@@ -81,9 +75,42 @@ public final class NebulaVoice {
                             }
                         }
                     }
-                } catch(Exception e) { mic=null; NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
+                } catch(Exception e) { NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
             }
         } catch(InterruptedException e) { Thread.currentThread().interrupt(); }
+    }
+    private static byte[] captureUtterance() throws Exception {
+        long device = org.lwjgl.openal.ALC11.alcCaptureOpenDevice(
+            (CharSequence) null, 16000, org.lwjgl.openal.AL10.AL_FORMAT_MONO16, 16000);
+        if (device == 0L) throw new IOException("OpenAL microphone unavailable");
+        java.nio.ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(3200)
+            .order(java.nio.ByteOrder.nativeOrder());
+        ByteArrayOutputStream pcm = new ByteArrayOutputStream();
+        boolean started = false;
+        int quiet = 0;
+        try {
+            org.lwjgl.openal.ALC11.alcCaptureStart(device);
+            while (NebulaAi.isEnabled() && !speaking && pcm.size() < 320000) {
+                int available = org.lwjgl.openal.ALC10.alcGetInteger(device, org.lwjgl.openal.ALC11.ALC_CAPTURE_SAMPLES);
+                if (available < 1600) { Thread.sleep(20); continue; }
+                buf.clear();
+                org.lwjgl.openal.ALC11.alcCaptureSamples(device, buf, 1600);
+                int peak = 0;
+                for (int i = 0; i < 3200; i += 2) peak = Math.max(peak, Math.abs((int)buf.getShort(i)));
+                if (peak > 700) { started = true; quiet = 0; } else if (started) quiet++;
+                if (started) {
+                    for (int i = 0; i < 3200; i += 2) {
+                        short v = buf.getShort(i); pcm.write(v & 255); pcm.write((v >>> 8) & 255);
+                    }
+                }
+                if (started && quiet >= 8) break;
+            }
+        } finally {
+            org.lwjgl.openal.ALC11.alcCaptureStop(device);
+            org.lwjgl.openal.ALC11.alcCaptureCloseDevice(device);
+            org.lwjgl.system.MemoryUtil.memFree(buf);
+        }
+        return pcm.toByteArray();
     }
     private static String transcribe(byte[] pcm) throws Exception {
         ByteArrayOutputStream wav=new ByteArrayOutputStream();
