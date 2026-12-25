@@ -116,3 +116,9 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 Konfigurasi: config/nebula-voice.json. Setelah mengisi endpoint yang kompatibel,
 jalankan /nebulaaudioreload lalu /nebulaaudio. Jika listener sudah berjalan,
 restart game untuk memuat perubahan. Jangan bagikan API key di chat atau log.
+
+## Batch diagnostik lanjutan
+- [x] /nebulaaudio menampilkan jenis exception terakhir input/output tanpa API key (source).
+- [ ] Verifikasi diagnostik dan playback pada Zalith dan PC.
+- [ ] Konfigurasi penyedia STT/TTS yang benar-benar mendukung endpoint audio.
+- [ ] Integrasi visual voice dan pengujian build tetap belum selesai.
