@@ -75,3 +75,11 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [ ] Hubungkan state ke orb dan subtitle spatial GUI
 - [ ] Tambahkan status THINKING dan sinkronisasi antar-sesi
 - [ ] Uji state dan audio di Zalith
+
+## Batch Android microphone
+- [x] Izin mikrofon Zalith terlihat di pengaturan Android (screenshot pengguna)
+- [x] Encoding PCM ke WAV langsung tanpa Java Sound untuk STT (source)
+- [ ] Verifikasi OpenAL capture benar-benar membuka mikrofon di Zalith
+- [ ] Verifikasi data audio tidak kosong dan STT menerima WAV
+- [ ] Verifikasi TTS playback; masih menggunakan Java Sound
+- [ ] Build dan pengujian perangkat untuk batch ini
