@@ -32,12 +32,12 @@ public final class AssistantCommands {
         if (s.startsWith("play music ")) return AssistantMusic.search(s.substring(11).trim());
         if (s.startsWith("putar ")) return AssistantMusic.search(s.substring(6).trim());
         if (s.startsWith("play song ")) return AssistantMusic.search(s.substring(10).trim());
-        if (s.equals("pause") || s.equals("jeda musik")) return AssistantMusic.control("pause");
-        if (s.equals("resume") || s.equals("lanjut musik")) return AssistantMusic.control("resume");
-        if (s.equals("next") || s.equals("lagu berikutnya")) return AssistantMusic.control("next");
-        if (s.equals("previous") || s.equals("lagu sebelumnya")) return AssistantMusic.control("previous");
+        if (s.equals("pause") || s.equals("pause music") || s.equals("jeda musik")) return AssistantMusic.control("pause");
+        if (s.equals("resume") || s.equals("resume music") || s.equals("lanjut musik")) return AssistantMusic.control("resume");
+        if (s.equals("next") || s.equals("next song") || s.equals("lagu berikutnya")) return AssistantMusic.control("next");
+        if (s.equals("previous") || s.equals("previous song") || s.equals("lagu sebelumnya")) return AssistantMusic.control("previous");
         if (s.equals("stop music") || s.equals("stop musik")) return AssistantMusic.control("stop");
-        if (s.equals("help") || s.equals("bantuan")) return "Commands: enable/disable or aktifkan/nonaktifkan + module name.";
+        if (s.equals("help") || s.equals("bantuan")) return "Musik: putar <judul>, pause, lanjut musik, lagu berikutnya, lagu sebelumnya, stop musik. Survival: status, lokasi. Modul: aktifkan/nonaktifkan <nama>.";
         boolean on;
         String name;
         if (s.startsWith("enable ")) { on = true; name = s.substring(7); }
