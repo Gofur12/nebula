@@ -76,8 +76,10 @@ public final class NebulaVoice {
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             lastError="none";
             provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","");
+            provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","");
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
+            if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro"; ttsBase=""; ttsKey=""; }
             if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro"; ttsBase=""; ttsKey=""; }
             if (language.equalsIgnoreCase("id-ID")) language="id";
             if (language.equalsIgnoreCase("auto")) language="";
@@ -87,6 +89,7 @@ public final class NebulaVoice {
         return diagnostics();
     }
     private static String get(JsonObject o,String k,String d) { return o.has(k)?o.get(k).getAsString():d; }
+    private static boolean fish() { return "fish".equalsIgnoreCase(provider); }
     private static boolean fish() { return "fish".equalsIgnoreCase(provider); }
     private static boolean ready() { return base.startsWith("https://") && !key.isBlank() && !stt.isBlank(); }
     private static boolean speechReady() { return !(tts.isBlank()) && (ttsBase.isBlank() ? base.startsWith("https://") : ttsBase.startsWith("https://")) && !(ttsKey.isBlank() && key.isBlank()); }
