@@ -35,6 +35,39 @@ public final class AssistantBrain {
         askInternal("https://integrate.api.nvidia.com/v1/chat/completions",
             "nvidia/nemotron-3-super-120b-a12b", prompt, key);
     }
+    /** Shared server-side AI; no player API key required. */
+    public static synchronized void askNebula(String workerUrl, String prompt) {
+        if (busy) { reply = "AI masih memproses."; return; }
+        if (prompt == null || prompt.isBlank() || prompt.length() > 2000) { reply = "Pesan tidak valid."; return; }
+        try {
+            URI uri = URI.create(workerUrl.trim().replaceAll("/+$", "") + "/chat");
+            if (!"https".equals(uri.getScheme()) || uri.getHost() == null) throw new IllegalArgumentException();
+            JsonObject body = new JsonObject();
+            body.addProperty("prompt", prompt);
+            JsonArray past = new JsonArray();
+            for (JsonObject m : history) past.add(m.deepCopy());
+            body.add("history", past);
+            HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(90))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+            busy = true; reply = "AI sedang berpikir...";
+            long ticket = generation;
+            HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((response, error) -> {
+                synchronized (AssistantBrain.class) {
+                    if (ticket != generation) return;
+                    busy = false;
+                    try {
+                        if (error != null) { reply = "Koneksi AI gagal."; return; }
+                        if (response.statusCode() != 200) { reply = "Server AI gagal (HTTP " + response.statusCode() + ")."; return; }
+                        String answer = JsonParser.parseString(response.body()).getAsJsonObject().get("answer").getAsString();
+                        history.add(message("user", prompt)); history.add(message("assistant", answer));
+                        while (history.size() > 12) { history.remove(0); history.remove(0); }
+                        reply = answer;
+                    } catch (RuntimeException e) { reply = "Respons server AI tidak valid."; }
+                }
+            });
+        } catch (RuntimeException e) { reply = "Alamat server AI tidak valid."; }
+    }
     public static synchronized void ask(String endpoint, String model, String prompt) {
         askInternal(endpoint, model, prompt, null);
     }
