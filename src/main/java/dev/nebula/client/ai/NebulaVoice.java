@@ -27,7 +27,6 @@ public final class NebulaVoice {
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
     private static String base="", key="", stt="", tts="", voice="alloy";
-    private static final AudioFormat FORMAT = new AudioFormat(16000,16,1,true,false);
     private NebulaVoice() {}
     public static synchronized void initialize() {
         if (initialized) return;
@@ -125,7 +124,15 @@ public final class NebulaVoice {
     }
     private static String transcribe(byte[] pcm) throws Exception {
         ByteArrayOutputStream wav=new ByteArrayOutputStream();
-        try(AudioInputStream in=new AudioInputStream(new ByteArrayInputStream(pcm),FORMAT,pcm.length/2)) { AudioSystem.write(in,AudioFileFormat.Type.WAVE,wav); }
+        // Encode PCM as a standard little-endian WAV without Java Sound.
+        // Android runtimes may lack the desktop AudioSystem WAV provider.
+        java.nio.ByteBuffer header=java.nio.ByteBuffer.allocate(44).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        header.put(new byte[]{'R','I','F','F'}).putInt(36+pcm.length);
+        header.put(new byte[]{'W','A','V','E','f','m','t',' '}).putInt(16);
+        header.putShort((short)1).putShort((short)1).putInt(16000).putInt(32000);
+        header.putShort((short)2).putShort((short)16);
+        header.put(new byte[]{'d','a','t','a'}).putInt(pcm.length);
+        wav.write(header.array()); wav.write(pcm);
         String boundary="NebulaVoiceBoundary";
         ByteArrayOutputStream body=new ByteArrayOutputStream();
         String languageField = language.isBlank() ? "" : "--"+boundary+"\r\nContent-Disposition: form-data; name=\"language\"\r\n\r\n"+language+"\r\n";
