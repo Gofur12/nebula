@@ -34,11 +34,17 @@ public final class NebulaVoice {
     private static long wakeUntil;
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
+    private static boolean listenerStarted;
     private static String base="", key="", stt="", tts="", voice="alloy";
     private NebulaVoice() {}
     public static synchronized void initialize() {
         if (initialized) return;
         initialized=true;
+        reload();
+    }
+    /** Reload configuration when no microphone worker is running. */
+    public static synchronized String reload() {
+        if (listenerStarted) return "Listener already running; restart game to reload audio settings.";
         try {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
@@ -51,9 +57,10 @@ public final class NebulaVoice {
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
             if (language.equalsIgnoreCase("id-ID")) language="id";
             if (language.equalsIgnoreCase("auto")) language="";
-            if (ready()) AUDIO.execute(NebulaVoice::listen);
+            if (ready()) { AUDIO.execute(NebulaVoice::listen); listenerStarted=true; }
             else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
-        } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
+        } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); return "Invalid voice configuration; check game log."; }
+        return diagnostics();
     }
     private static String get(JsonObject o,String k,String d) { return o.has(k)?o.get(k).getAsString():d; }
     private static boolean ready() { return base.startsWith("https://") && !key.isBlank() && !stt.isBlank(); }
