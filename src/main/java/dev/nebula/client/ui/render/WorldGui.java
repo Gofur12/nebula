@@ -97,10 +97,10 @@ public final class WorldGui {
         Vector3f f = camera.rotation().transform(new Vector3f(0, 0, -1));
         Vector3f r = camera.rotation().transform(new Vector3f(1, 0, 0));
         Vector3f u = camera.rotation().transform(new Vector3f(0, 1, 0));
-        // Tinggi player 55% layar, pusat badan di x=27% dan y=54%.
-        double depth = 1.8 / (2 * tan * 0.55);
+        // Tinggi player 69% layar, pusat badan di x=27% dan y=57,5% (diukur dari referensi).
+        double depth = 1.8 / (2 * tan * 0.69);
         double side = depth * tan * aspect * 0.46;
-        double lift = depth * tan * 0.08;
+        double lift = depth * tan * 0.15;
         Vec3 target = body.add(
                 -f.x * depth + r.x * side + u.x * lift,
                 -f.y * depth + r.y * side + u.y * lift,
@@ -151,6 +151,10 @@ public final class WorldGui {
         glassView = device.createTextureView(glass);
         glassUsed = false;
     }
+
+    private static float followX, followY;
+    private static Vec3 blockPoint;
+    private static long followAt;
 
     /** Dipanggil tepat sebelum GUI dirasterisasi. */
     public static void beforeGui() {
@@ -240,6 +244,10 @@ public final class WorldGui {
             anchoredThirdPerson = thirdPerson;
             anchoredContainer = container;
             openedAt = System.currentTimeMillis();
+            // Ingat blok yang sedang dibidik, panel first person muncul di atasnya.
+            blockPoint = container && !thirdPerson && !(mc.screen instanceof InventoryScreen)
+                    && mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                    ? Vec3.atCenterOf(hit.getBlockPos()).add(0, 0.85, 0) : null;
         }
         right.set(r);
         up.set(u);
@@ -248,15 +256,26 @@ public final class WorldGui {
         float px = 0, py = 0; // first person: tepat di tengah layar
         if (thirdPerson && mc.player != null) {
             depth = (float) Math.max(0.8, bodyCenter(mc).subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
-            // Player di kiri, pusat panel di x=62% dan y=48% layar.
-            px = depth * tan * aspect * 0.24f;
-            py = depth * tan * 0.04f;
+            // Player di kiri, pusat panel di x=59% dan y=50% layar.
+            px = depth * tan * aspect * 0.18f;
+            py = 0;
+        }
+        if (blockPoint != null) {
+            Vec3 to = blockPoint.subtract(eye);
+            double ahead = to.dot(new Vec3(f.x, f.y, f.z));
+            if (ahead > 0.3) {
+                // Arah ke blok dipakai untuk posisi, ukurannya tetap. Dibatasi supaya tidak keluar layar.
+                float nx = (float) (to.dot(new Vec3(r.x, r.y, r.z)) / (ahead * tan * aspect));
+                float ny = (float) (to.dot(new Vec3(u.x, u.y, u.z)) / (ahead * tan));
+                px = Math.max(-0.3f, Math.min(0.3f, nx)) * depth * tan * aspect;
+                py = Math.max(-0.1f, Math.min(0.2f, ny)) * depth * tan;
+            }
         }
         center = eye.add(f.x * depth + r.x * px + u.x * py,
                 f.y * depth + r.y * px + u.y * py,
                 f.z * depth + r.z * px + u.z * py);
         if (container) {
-            halfH = window.getGuiScaledHeight() / 166f * (thirdPerson ? 0.48f : 0.55f) * depth * tan;
+            halfH = window.getGuiScaledHeight() / 166f * (thirdPerson ? 0.45f : 0.46f) * depth * tan;
         } else {
             halfH = depth * tan * (thirdPerson ? 0.55f : 0.85f);
         }
@@ -266,16 +285,28 @@ public final class WorldGui {
         float t = cfg.animations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 280f) : 1f;
         float ease = 1 - (1 - t) * (1 - t) * (1 - t);
 
-        // Panel sedikit mengikuti kursor supaya terasa punya kedalaman.
-        float mx = (float) (mc.mouseHandler.xpos() / Math.max(1, window.getScreenWidth())) - 0.5f;
-        float my = (float) (mc.mouseHandler.ypos() / Math.max(1, window.getScreenHeight())) - 0.5f;
-        // Ayunan pelan supaya panel terasa melayang, plus miring tipis mengikuti sentuhan.
-        float time = (System.currentTimeMillis() % 600_000L) / 1000f;
+        // Panel mengikuti mouse/sentuhan secara halus: miring dan bergeser ke arah kursor.
+        float targetX = (float) (mc.mouseHandler.xpos() / Math.max(1, window.getScreenWidth())) - 0.5f;
+        float targetY = (float) (mc.mouseHandler.ypos() / Math.max(1, window.getScreenHeight())) - 0.5f;
+        long now = System.nanoTime();
+        float step = 1f - (float) Math.exp(-Math.min(0.1f, (now - followAt) / 1_000_000_000f) * 9f);
+        followAt = now;
+        followX += (Math.max(-0.5f, Math.min(0.5f, targetX)) - followX) * step;
+        followY += (Math.max(-0.5f, Math.min(0.5f, targetY)) - followY) * step;
         float live = cfg.animations ? 1f : 0f;
+        float mx = followX * live;
+        float my = followY * live;
+        float time = (System.currentTimeMillis() % 600_000L) / 1000f;
         float swayYaw = (float) Math.sin(time * 0.9) * 1.3f * live;
         float swayPitch = (float) Math.sin(time * 0.7 + 1.6) * 0.9f * live;
-        float yaw = (float) Math.toRadians((thirdPerson ? -16 : 0) + swayYaw + mx * 5 * live - (1 - ease) * 18);
-        float pitch = (float) Math.toRadians((thirdPerson ? -2 : 0) + swayPitch + my * 3.5f * live);
+        // First person lurus saat kursor di tengah; third person punya sudut dasar.
+        float yaw = (float) Math.toRadians((thirdPerson ? -16 : 0) + swayYaw
+                + mx * (thirdPerson ? 14 : 22) - (1 - ease) * 18);
+        float pitch = (float) Math.toRadians((thirdPerson ? -2 : 0) + swayPitch + my * (thirdPerson ? 10 : 15));
+        float slide = halfH * (thirdPerson ? 0.08f : 0.16f);
+        center = center.add((right.x * mx - up.x * my) * slide,
+                (right.y * mx - up.y * my) * slide,
+                (right.z * mx - up.z * my) * slide);
         Vector3f a = new Vector3f(right).rotateAxis(yaw, up.x, up.y, up.z);
         Vector3f b = new Vector3f(up).rotateAxis(pitch, a.x, a.y, a.z);
         float scale = (0.35f + 0.65f * ease) * cfg.spatialScale / 100f;

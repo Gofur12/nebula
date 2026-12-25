@@ -98,7 +98,7 @@ public final class SettingsPage {
         }
         cy += 20;
         if (c.spatialGui) {
-            cy = sliderRow(ui, "set:spatialscale", "Spatial Size (v9)", x, cy, w, c.spatialScale, 50, 150, "%",
+            cy = sliderRow(ui, "set:spatialscale", "Spatial Size (v12)", x, cy, w, c.spatialScale, 50, 150, "%",
                     v -> c.spatialScale = v);
         }
         int themeHeader = ui.section("Color Theme", x, cy, w);

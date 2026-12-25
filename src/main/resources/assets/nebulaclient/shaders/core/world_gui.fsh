@@ -52,24 +52,17 @@ void main() {
     mat3 toBack = mat3(Back0.xyz, Back1.xyz, Back2.xyz);
     vec3 qb = toBack * vec3(screenUv.x, 1.0 - screenUv.y, 1.0);
     if (Screen.z > 0.5 && q.z > 0.0 && qb.z > 0.0) {
-        // Ambient occlusion: bayangan lembut yang rapat di sekitar panel.
+        // Hanya ambient occlusion: bayangan lembut di sekeliling panel, tanpa sisi tebal.
         float ao = 0.0;
-        for (int i = 0; i < 8; i++) {
-            float angle = float(i) * 0.7854;
-            vec2 offset = vec2(cos(angle) * Screen.y / Screen.x, sin(angle)) * 0.014;
-            vec3 qa = toBack * vec3(screenUv.x + offset.x, 1.0 - screenUv.y + offset.y - 0.008, 1.0);
-            if (qa.z > 0.0) ao += smoothstep(0.3, 0.9, alphaAt(qa.xy / qa.z));
-        }
-        color *= 1.0 - 0.30 * ao / 8.0;
-        // Sisi tipis di belakang muka panel.
-        float side = 0.0;
-        for (int i = 1; i <= 4; i++) {
-            if (alphaAt(mix(q.xy / q.z, qb.xy / qb.z, float(i) / 4.0)) > 0.5) {
-                side = 1.0;
-                break;
+        for (int ring = 1; ring <= 2; ring++) {
+            for (int i = 0; i < 8; i++) {
+                float angle = (float(i) + 0.5 * float(ring)) * 0.7854;
+                vec2 offset = vec2(cos(angle) * Screen.y / Screen.x, sin(angle)) * 0.011 * float(ring);
+                vec3 qa = toBack * vec3(screenUv.x + offset.x, 1.0 - screenUv.y + offset.y - 0.006, 1.0);
+                if (qa.z > 0.0) ao += smoothstep(0.3, 0.9, alphaAt(qa.xy / qa.z));
             }
         }
-        color = mix(color, vec3(0.30, 0.25, 0.46), side * 0.85);
+        color *= 1.0 - 0.34 * ao / 16.0;
     }
 
     vec3 base = color;
@@ -79,10 +72,6 @@ void main() {
             vec4 gui = layer(uv);
             vec3 behind = base;
             color = gui.rgb + behind * (1.0 - gui.a); // hasil GUI sudah premultiplied
-            // Garis cahaya di tepi atas panel.
-            if (gui.a > 0.5 && alphaAt(uv - vec2(0.0, 4.0 / Screen.y)) < 0.5) {
-                color += vec3(0.16, 0.14, 0.22);
-            }
         }
     }
     if (isHud(vec2(screenUv.x, 1.0 - screenUv.y))) {
