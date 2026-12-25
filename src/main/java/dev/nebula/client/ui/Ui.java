@@ -697,6 +697,14 @@ public final class Ui {
 
     /** @return the buffer (focus is tracked in {@link #focusText}). */
     public StringBuilder textField(String id, int x, int y, int w, int h, String hint) {
+        return textField(id, x, y, w, h, hint, false);
+    }
+
+    public StringBuilder secretField(String id, int x, int y, int w, int h, String hint) {
+        return textField(id, x, y, w, h, hint, true);
+    }
+
+    private StringBuilder textField(String id, int x, int y, int w, int h, String hint, boolean secret) {
         StringBuilder sb = texts.computeIfAbsent(id, k -> new StringBuilder());
         if (click(x, y, w, h)) focusText = id;
         boolean focused = id.equals(focusText);
@@ -717,7 +725,7 @@ public final class Ui {
         else Draw.outline(g, x, y, w, h, radius, glassColor(0xFFFFFF, 0.24f));
         Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),
                 glassColor(theme.accent(), 0.22f + 0.58f * f));
-        String shown = sb.toString();
+        String shown = secret ? "*".repeat(sb.length()) : sb.toString();
         int ty = y + (h - th()) / 2;
         if (shown.isEmpty() && !focused) {
             text(fit(hint, w - 12), x + 6, ty, Draw.argb(light ? 0x625D73 : 0xA99BC7, 0.82f));
