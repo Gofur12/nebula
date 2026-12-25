@@ -60,15 +60,13 @@ public final class SettingsPage {
         }
         cy += 24;
         if (!c.assistantEnabled) return cy;
-        cy = ui.paragraph("Nebula Cloud - no player API key required.", x + 2, cy, w - 4, Ui.DIM);
-        StringBuilder worker = ui.textField("assistant:worker", x, cy, w, 22, "https://nebula-ai-assistant.gofurliku.workers.dev");
+        cy = ui.paragraph("NVIDIA Nemotron - direct connection.", x + 2, cy, w - 4, Ui.DIM);
+        StringBuilder key = ui.textField("assistant:nvidiakey", x, cy, w, 22, "NVIDIA API key");
         cy += 26;
         StringBuilder prompt = ui.textField("assistant:prompt", x, cy, w, 22, "Ask Nebula...");
         cy += 26;
-        if (ui.button("assistant:askcloudworker", x, cy, Math.min(w, 145), 22, "Ask Nebula", true)) {
-            String address = worker.toString().trim();
-            if (address.isEmpty()) address = "https://nebula-ai-assistant.gofurliku.workers.dev";
-            dev.nebula.client.assistant.AssistantBrain.askNebula(address, prompt.toString());
+        if (ui.button("assistant:asknvidia", x, cy, Math.min(w, 145), 22, "Ask Nebula", true)) {
+            dev.nebula.client.assistant.AssistantBrain.askNvidia(key.toString(), prompt.toString());
         }
         cy += 26;
         String answer = dev.nebula.client.assistant.AssistantBrain.reply();
