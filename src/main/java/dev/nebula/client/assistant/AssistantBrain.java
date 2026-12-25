@@ -29,9 +29,9 @@ public final class AssistantBrain {
         askInternal("https://api.openai.com/v1/chat/completions", model, prompt, key);
     }
     /** NVIDIA NIM hosted inference. Key must be supplied to the game process. */
-    public static synchronized void askNvidia(String prompt) {
-        String key = System.getenv("NVIDIA_API_KEY");
-        if (key == null || key.isBlank()) { reply = "NVIDIA_API_KEY belum tersedia di proses game."; return; }
+    public static synchronized void askNvidia(String key, String prompt) {
+        if (key != null) key = key.trim();
+        if (key == null || key.isBlank()) { reply = "Masukkan NVIDIA API key di pengaturan."; return; }
         askInternal("https://integrate.api.nvidia.com/v1/chat/completions",
             "nvidia/nemotron-3-super-120b-a12b", prompt, key);
     }
