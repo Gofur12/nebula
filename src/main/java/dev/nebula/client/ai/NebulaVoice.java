@@ -21,6 +21,14 @@ public final class NebulaVoice {
     public enum VoiceState { OFF, LISTENING, TRANSCRIBING, SPEAKING, ERROR }
     private static volatile VoiceState state = VoiceState.OFF;
     public static VoiceState state() { return state; }
+    /** Local diagnostics only; never expose credentials. */
+    public static String diagnostics() {
+        return "state=" + state + " | STT=" + (ready() ? "configured" : "missing")
+            + " | TTS=" + (speechReady() ? "configured" : "missing")
+            + " | language=" + (language.isBlank() ? "auto" : language)
+            + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF");
+    }
+
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
     private static String ttsBase="", ttsKey="", language="id";
     private static long wakeUntil;
