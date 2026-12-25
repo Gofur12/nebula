@@ -70,16 +70,15 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("provider","fish"); o.addProperty("fishVoiceId",""); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id");
+                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a"); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             lastError="none";
-            provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","");
+            provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","3164d8be94bf48c3a815a89d62351d6a");
             provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","");
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
-            if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro"; ttsBase=""; ttsKey=""; }
             if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro"; ttsBase=""; ttsKey=""; }
             if (language.equalsIgnoreCase("id-ID")) language="id";
             if (language.equalsIgnoreCase("auto")) language="";
@@ -89,7 +88,6 @@ public final class NebulaVoice {
         return diagnostics();
     }
     private static String get(JsonObject o,String k,String d) { return o.has(k)?o.get(k).getAsString():d; }
-    private static boolean fish() { return "fish".equalsIgnoreCase(provider); }
     private static boolean fish() { return "fish".equalsIgnoreCase(provider); }
     private static boolean ready() { return base.startsWith("https://") && !key.isBlank() && !stt.isBlank(); }
     private static boolean speechReady() { return !(tts.isBlank()) && (ttsBase.isBlank() ? base.startsWith("https://") : ttsBase.startsWith("https://")) && !(ttsKey.isBlank() && key.isBlank()); }
