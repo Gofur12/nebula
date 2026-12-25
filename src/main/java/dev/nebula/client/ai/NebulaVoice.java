@@ -18,6 +18,7 @@ public final class NebulaVoice {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
+    private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
     private static String ttsBase="", ttsKey="", language="id-ID";
     private static long wakeUntil;
     private static volatile TargetDataLine mic;
@@ -123,7 +124,8 @@ public final class NebulaVoice {
     }
     public static void speak(String text) {
         if(!ready() || tts.isBlank() || !NebulaAi.isEnabled()) return;
-        CompletableFuture.runAsync(() -> {
+        SPEECH.execute(() -> {
+            if (!NebulaAi.isEnabled()) return;
             speaking=true;
             try {
                 JsonObject o=new JsonObject(); o.addProperty("model",tts); o.addProperty("voice",voice); o.addProperty("input",text); o.addProperty("response_format","wav");
