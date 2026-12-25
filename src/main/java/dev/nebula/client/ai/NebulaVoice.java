@@ -18,6 +18,7 @@ public final class NebulaVoice {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
+    private static long wakeUntil;
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
     private static String base="", key="", stt="", tts="", voice="alloy";
@@ -64,9 +65,18 @@ public final class NebulaVoice {
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
                         int pos=lower.indexOf("hey nebula");
                         if(pos<0) pos=lower.indexOf("hei nebula");
-                        if(pos>=0) {
-                            String command=text.substring(pos+10).replaceFirst("^[\\s,.:!?-]+","").trim();
-                            if(!command.isEmpty()) Minecraft.getInstance().execute(() -> NebulaAiBridge.submit(command));
+                        if(pos>=0 || System.currentTimeMillis()<wakeUntil) {
+                            String command=(pos>=0 ? text.substring(pos+10) : text).replaceFirst("^[\\s,.:!?-]+","").trim();
+                            if(command.isEmpty()) {
+                                wakeUntil=System.currentTimeMillis()+12000;
+                                Minecraft.getInstance().execute(() -> {
+                                    Minecraft c=Minecraft.getInstance();
+                                    if(c.player!=null) c.player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Nebula AI] Mendengarkan..."),false);
+                                });
+                            } else {
+                                wakeUntil=0;
+                                Minecraft.getInstance().execute(() -> NebulaAiBridge.submit(command));
+                            }
                         }
                     }
                 } catch(Exception e) { mic=null; NebulaClient.LOGGER.warn("Voice input unavailable",e); Thread.sleep(5000); }
