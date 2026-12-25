@@ -6,6 +6,8 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 /**
  * Nebula-native Music workspace.
@@ -48,6 +50,44 @@ public final class MusicPage {
 
     private static String text(Object value, String fallback) {
         return value == null ? fallback : String.valueOf(value);
+    }
+
+    private static int coverCard(Ui ui, int x, int y, int w) throws ReflectiveOperationException {
+        int size = Math.max(48, Math.min(112, w - 20));
+        ui.card(x, y, w, size + 16, 9, false);
+        Class<?> art = type("dev.nebulamusicmusic.gui.CoverArt");
+        if (Boolean.TRUE.equals(invoke(art, null, "ready", new Class<?>[0]))) {
+            Identifier id = (Identifier) invoke(art, null, "id", new Class<?>[0]);
+            ui.g.blit(RenderPipelines.GUI_TEXTURED, id, x + (w - size) / 2, y + 8,
+                    0f, 0f, size, size, size, size);
+        } else {
+            ui.text(ui.fit("Cover belum tersedia", w - 20), x + 10, y + size / 2 + 4, Ui.DIM);
+        }
+        return y + size + 24;
+    }
+
+    private static int lyricsCard(Ui ui, int x, int y, int w) throws ReflectiveOperationException {
+        ui.card(x, y, w, 62, 9, false);
+        Class<?> media = type("dev.nebulamusicmusic.media.MediaManager");
+        Object manager = invoke(media, null, "get", new Class<?>[0]);
+        Object lyrics = invoke(media, manager, "lyrics", new Class<?>[0]);
+        if (lyrics == null) {
+            ui.text("Lirik belum tersedia", x + 10, y + 26, Ui.DIM);
+            return y + 70;
+        }
+        long position = (Long) invoke(media, manager, "positionRaw", new Class<?>[0]);
+        int index = (Integer) invoke(lyrics.getClass(), lyrics, "indexOfLastStartedBefore",
+                new Class<?>[]{long.class}, position);
+        Field linesField = lyrics.getClass().getDeclaredField("lines");
+        linesField.setAccessible(true);
+        List<?> lines = (List<?>) linesField.get(lyrics);
+        for (int row = 0; row < 3 && lines != null; row++) {
+            int i = index - 1 + row;
+            if (i < 0 || i >= lines.size()) continue;
+            String line = text(field(lines.get(i), "text"), "");
+            ui.text(ui.fit(line, w - 20), x + 10, y + 9 + row * 18, row == 1 ? Ui.TEXT : Ui.DIM);
+        }
+        return y + 70;
     }
 
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
@@ -96,6 +136,13 @@ public final class MusicPage {
             if (ui.button("music:next", px + 12 + third * 2, cy + 34, third, 16, "Next", false))
                 invoke(playerType, player, "next", new Class<?>[0]);
             cy += 62;
+
+            if (ui.button("music:view:cover", px, cy, pw / 2 - 2, 18, "Cover", !st.musicShowLyrics))
+                st.musicShowLyrics = false;
+            if (ui.button("music:view:lyrics", px + pw / 2 + 2, cy, pw / 2 - 2, 18, "Lirik", st.musicShowLyrics))
+                st.musicShowLyrics = true;
+            cy += 22;
+            cy = st.musicShowLyrics ? lyricsCard(ui, px, cy, pw) : coverCard(ui, px, cy, pw);
 
             cy = ui.section("Library", px, cy, pw);
             int tabGap = 4;

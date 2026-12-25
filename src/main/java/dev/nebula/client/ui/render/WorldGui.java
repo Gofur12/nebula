@@ -233,46 +233,34 @@ public final class WorldGui {
         float aspect = window.getWidth() / (float) Math.max(1, window.getHeight());
         float tan = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
 
-        // Buat jangkar baru saat menu dibuka, atau kalau panel sudah jauh / di belakang kamera.
-        boolean lost = center != null && (center.distanceTo(eye) > DISTANCE * 5
-                || center.subtract(eye).dot(new Vec3(f.x, f.y, f.z)) < 0.5);
+        // Panel selalu dihitung dari kamera, jadi ukurannya tetap saat pemain bergerak.
         boolean container = mc.screen instanceof AbstractContainerScreen<?>;
         boolean thirdPerson = !mc.options.getCameraType().isFirstPerson();
-        if (center == null || lost || container != anchoredContainer || thirdPerson != anchoredThirdPerson) {
+        if (center == null || container != anchoredContainer || thirdPerson != anchoredThirdPerson) {
             anchoredThirdPerson = thirdPerson;
             anchoredContainer = container;
-            center = eye.add(f.x * DISTANCE, f.y * DISTANCE, f.z * DISTANCE);
-            right.set(r);
-            up.set(u);
-            halfH = DISTANCE * tan * 0.92f;
-            if (container) {
-                Vec3 block = blockAnchor(mc, eye, f, r, u, tan, aspect);
-                if (block != null) center = block;
-                // Ukuran panel: tinggi GUI 200 px menempati sekitar 62% layar saat dibuka.
-                float depth = (float) Math.max(0.8, center.subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
-                halfH = window.getGuiScaledHeight() / 200f * 0.62f * depth * tan;
-            }
-            halfW = halfH * aspect;
             openedAt = System.currentTimeMillis();
         }
+        right.set(r);
+        up.set(u);
 
+        float depth = DISTANCE;
+        float px = 0, py = 0; // first person: tepat di tengah layar
         if (thirdPerson && mc.player != null) {
-            // Dihitung tiap frame karena kamera masih bergeser saat menu baru dibuka.
-            right.set(r);
-            up.set(u);
-            Vec3 body = bodyCenter(mc);
-            float depth = (float) Math.max(0.8, body.subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
-            // Pusat panel di x=58,5% dan y=48% layar.
-            float px = depth * tan * aspect * 0.17f;
-            float py = depth * tan * 0.04f;
-            center = eye.add(f.x * depth + r.x * px + u.x * py,
-                    f.y * depth + r.y * px + u.y * py,
-                    f.z * depth + r.z * px + u.z * py);
-            halfH = container
-                    ? window.getGuiScaledHeight() / 166f * 0.43f * depth * tan
-                    : depth * tan * 0.55f;
-            halfW = halfH * aspect;
+            depth = (float) Math.max(0.8, bodyCenter(mc).subtract(eye).dot(new Vec3(f.x, f.y, f.z)));
+            // Player di kiri, pusat panel di x=62% dan y=48% layar.
+            px = depth * tan * aspect * 0.24f;
+            py = depth * tan * 0.04f;
         }
+        center = eye.add(f.x * depth + r.x * px + u.x * py,
+                f.y * depth + r.y * px + u.y * py,
+                f.z * depth + r.z * px + u.z * py);
+        if (container) {
+            halfH = window.getGuiScaledHeight() / 166f * (thirdPerson ? 0.43f : 0.55f) * depth * tan;
+        } else {
+            halfH = depth * tan * (thirdPerson ? 0.55f : 0.85f);
+        }
+        halfW = halfH * aspect;
 
         NebulaConfig cfg = NebulaConfig.get();
         float t = cfg.animations ? Math.min(1f, (System.currentTimeMillis() - openedAt) / 280f) : 1f;
@@ -281,8 +269,8 @@ public final class WorldGui {
         // Panel sedikit mengikuti kursor supaya terasa punya kedalaman.
         float mx = (float) (mc.mouseHandler.xpos() / Math.max(1, window.getScreenWidth())) - 0.5f;
         float my = (float) (mc.mouseHandler.ypos() / Math.max(1, window.getScreenHeight())) - 0.5f;
-        float yaw = (float) Math.toRadians(-22 + (cfg.animations ? mx * 14 : 0) - (1 - ease) * 35);
-        float pitch = (float) Math.toRadians(-7 + (cfg.animations ? my * 10 : 0));
+        float yaw = (float) Math.toRadians((thirdPerson ? -18 : -6) + (cfg.animations ? mx * 5 : 0) - (1 - ease) * 25);
+        float pitch = (float) Math.toRadians(-3 + (cfg.animations ? my * 3 : 0));
 
         Vector3f a = new Vector3f(right).rotateAxis(yaw, up.x, up.y, up.z);
         Vector3f b = new Vector3f(up).rotateAxis(pitch, a.x, a.y, a.z);
@@ -318,22 +306,6 @@ public final class WorldGui {
         if (Math.abs(panelToScreen.determinant()) < 1e-6f) return false;
         panelToScreen.invert(out);
         return true;
-    }
-
-    /** Titik sedikit di atas block yang sedang dibuka, hanya kalau titik itu terlihat di layar. */
-    private static Vec3 blockAnchor(Minecraft mc, Vec3 eye, Vector3f f, Vector3f r, Vector3f u,
-                                    float tan, float aspect) {
-        if (mc.screen instanceof InventoryScreen || !(mc.hitResult instanceof BlockHitResult hit)
-                || hit.getType() != HitResult.Type.BLOCK) {
-            return null;
-        }
-        Vec3 above = Vec3.atCenterOf(hit.getBlockPos()).add(0, 1.0, 0);
-        Vector3f d = new Vector3f((float) (above.x - eye.x), (float) (above.y - eye.y), (float) (above.z - eye.z));
-        float z = d.dot(f);
-        if (z < 0.8f || Math.abs(d.dot(r)) > z * tan * aspect * 0.55f || Math.abs(d.dot(u)) > z * tan * 0.45f) {
-            return null;
-        }
-        return above;
     }
 
     /** Posisi kursor di koordinat GUI setelah diproyeksikan ke panel. */
