@@ -122,3 +122,10 @@ restart game untuk memuat perubahan. Jangan bagikan API key di chat atau log.
 - [ ] Verifikasi diagnostik dan playback pada Zalith dan PC.
 - [ ] Konfigurasi penyedia STT/TTS yang benar-benar mendukung endpoint audio.
 - [ ] Integrasi visual voice dan pengujian build tetap belum selesai.
+
+## Batch playback OpenAL
+- [x] Jalur TTS membaca WAV PCM 16-bit mono/stereo dan memutar lewat OpenAL, tanpa Java Sound (source).
+- [x] Sumber dan buffer OpenAL dibersihkan setelah playback atau pembatalan (source).
+- [ ] Uji konteks OpenAL pada thread playback di Zalith dan PC.
+- [ ] Penyedia STT/TTS masih perlu endpoint, model dan key yang valid; NVIDIA chat tidak otomatis menyediakan keduanya.
+- [ ] Build dan uji end-to-end belum dilakukan.
