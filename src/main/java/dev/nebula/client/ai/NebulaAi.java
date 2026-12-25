@@ -39,7 +39,14 @@ public final class NebulaAi {
     public static void setEnabled(boolean value) {
         enabled = value;
         JsonObject o = new JsonObject();
-        o.addProperty("enabled", value); o.addProperty("model", model); o.addProperty("apiKey", key);
+        o.addProperty("enabled", value); o.addProperty("model", model);
+        // Preserve a locally configured key, but never persist an environment override.
+        try {
+            if (Files.exists(CONFIG)) {
+                JsonObject old = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+                if (old.has("apiKey")) o.add("apiKey", old.get("apiKey"));
+            }
+        } catch (Exception e) { NebulaClient.LOGGER.warn("Could not preserve AI key", e); return; }
         try { Files.writeString(CONFIG, JSON.toJson(o)); }
         catch (Exception e) { NebulaClient.LOGGER.warn("Could not save AI config", e); }
         if (!value) WORK.execute(history::clear);
