@@ -48,6 +48,26 @@ void main() {
     mat3 toPanel = mat3(Col0.xyz, Col1.xyz, Col2.xyz);
     vec3 q = toPanel * vec3(screenUv.x, 1.0 - screenUv.y, 1.0);
 
+    // Kedalaman 3D: bayangan, lalu sisi tebal di belakang muka panel. Tanpa blur.
+    mat3 toBack = mat3(Back0.xyz, Back1.xyz, Back2.xyz);
+    vec3 qb = toBack * vec3(screenUv.x, 1.0 - screenUv.y, 1.0);
+    vec3 qs = toBack * vec3(screenUv.x - 0.008, 1.0 - screenUv.y - 0.028, 1.0);
+    if (Screen.z > 0.5 && q.z > 0.0 && qb.z > 0.0 && qs.z > 0.0) {
+        color *= 1.0 - 0.35 * smoothstep(0.3, 0.9, alphaAt(qs.xy / qs.z));
+        float side = 0.0;
+        float layerAt = 0.0;
+        for (int i = 1; i <= 10; i++) {
+            float k = float(i) / 10.0;
+            if (alphaAt(mix(q.xy / q.z, qb.xy / qb.z, k)) > 0.5) {
+                side = 1.0;
+                layerAt = k;
+                break;
+            }
+        }
+        // Makin ke belakang makin gelap, seperti sisi lempengan kaca.
+        color = mix(color, mix(vec3(0.62, 0.48, 0.95), vec3(0.14, 0.08, 0.28), layerAt), side);
+    }
+
     vec3 base = color;
     if (Screen.z > 0.5 && q.z > 0.0) {
         vec2 uv = q.xy / q.z;
@@ -55,6 +75,10 @@ void main() {
             vec4 gui = layer(uv);
             vec3 behind = base;
             color = gui.rgb + behind * (1.0 - gui.a); // hasil GUI sudah premultiplied
+            // Garis cahaya di tepi atas panel.
+            if (gui.a > 0.5 && alphaAt(uv - vec2(0.0, 4.0 / Screen.y)) < 0.5) {
+                color += vec3(0.35, 0.30, 0.45);
+            }
         }
     }
     if (isHud(vec2(screenUv.x, 1.0 - screenUv.y))) {

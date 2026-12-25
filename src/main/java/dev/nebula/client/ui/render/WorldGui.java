@@ -97,10 +97,10 @@ public final class WorldGui {
         Vector3f f = camera.rotation().transform(new Vector3f(0, 0, -1));
         Vector3f r = camera.rotation().transform(new Vector3f(1, 0, 0));
         Vector3f u = camera.rotation().transform(new Vector3f(0, 1, 0));
-        // Tinggi player 73% layar, pusat badan di x=23% dan y=56,5% (diukur dari video referensi).
-        double depth = 1.8 / (2 * tan * 0.73);
-        double side = depth * tan * aspect * 0.54;
-        double lift = depth * tan * 0.13;
+        // Tinggi player 55% layar, pusat badan di x=27% dan y=54%.
+        double depth = 1.8 / (2 * tan * 0.55);
+        double side = depth * tan * aspect * 0.46;
+        double lift = depth * tan * 0.08;
         Vec3 target = body.add(
                 -f.x * depth + r.x * side + u.x * lift,
                 -f.y * depth + r.y * side + u.y * lift,
@@ -256,7 +256,7 @@ public final class WorldGui {
                 f.y * depth + r.y * px + u.y * py,
                 f.z * depth + r.z * px + u.z * py);
         if (container) {
-            halfH = window.getGuiScaledHeight() / 166f * (thirdPerson ? 0.43f : 0.55f) * depth * tan;
+            halfH = window.getGuiScaledHeight() / 166f * (thirdPerson ? 0.48f : 0.55f) * depth * tan;
         } else {
             halfH = depth * tan * (thirdPerson ? 0.55f : 0.85f);
         }
@@ -269,8 +269,9 @@ public final class WorldGui {
         // Panel sedikit mengikuti kursor supaya terasa punya kedalaman.
         float mx = (float) (mc.mouseHandler.xpos() / Math.max(1, window.getScreenWidth())) - 0.5f;
         float my = (float) (mc.mouseHandler.ypos() / Math.max(1, window.getScreenHeight())) - 0.5f;
-        float yaw = (float) Math.toRadians((thirdPerson ? -18 : -6) + (cfg.animations ? mx * 5 : 0) - (1 - ease) * 25);
-        float pitch = (float) Math.toRadians(-3 + (cfg.animations ? my * 3 : 0));
+        float yaw = thirdPerson
+                ? (float) Math.toRadians(-16 + (cfg.animations ? mx * 4 : 0) - (1 - ease) * 25) : 0f;
+        float pitch = thirdPerson ? (float) Math.toRadians(-2 + (cfg.animations ? my * 2 : 0)) : 0f;
 
         Vector3f a = new Vector3f(right).rotateAxis(yaw, up.x, up.y, up.z);
         Vector3f b = new Vector3f(up).rotateAxis(pitch, a.x, a.y, a.z);
@@ -286,7 +287,8 @@ public final class WorldGui {
 
         Vector3f normal = new Vector3f(a).cross(b).normalize(); // menjauhi pemain
         if (normal.dot(origin) < 0) normal.negate();
-        Vector3f backOrigin = new Vector3f(origin).add(normal.mul(halfH * 0.11f));
+        Vector3f backOrigin = new Vector3f(origin).add(normal.mul(halfH * 0.11f))
+                .add(new Vector3f(up).mul(-halfH * 0.09f));
 
         float kx = 1f / (2 * tan * aspect), ky = 1f / (2 * tan);
         boolean front = project(a, b, origin, r, u, f, kx, ky, screenToPanel);
