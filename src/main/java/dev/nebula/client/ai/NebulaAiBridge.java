@@ -13,6 +13,7 @@ public final class NebulaAiBridge {
     private NebulaAiBridge() {}
 
     public static void initialize() {
+        NebulaVoice.initialize();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaai")
                 .then(argument("message", StringArgumentType.greedyString())
@@ -35,6 +36,7 @@ public final class NebulaAiBridge {
                 show(client, "AI gagal menjawab. Periksa API key atau koneksi.");
             } else {
                 show(client, answer);
+                NebulaVoice.speak(answer);
             }
         });
     }
