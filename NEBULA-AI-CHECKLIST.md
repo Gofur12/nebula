@@ -42,3 +42,19 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [ ] Uji JAR di Zalith Android
 - [ ] Uji RAM, FPS, stabilitas dan error log
 - [ ] Verifikasi konfigurasi dan distribusi JAR
+
+## Audit seluruh client (belum diverifikasi)
+- [ ] Menu utama dan akses F12 / Mod Menu
+- [ ] GUI portrait dan landscape
+- [ ] Tema liquid glass, gradien dan font
+- [ ] Kategori Renderer, Combat, Movement, Player, Settings
+- [ ] Konfigurasi save, load dan delete
+- [ ] Custom Sky: default, gradient, sunset, night, space
+- [ ] Import, preview, replace dan delete tekstur sky
+- [ ] Preset performa Low / Medium / High
+- [ ] Premium: aktivasi, validasi perangkat dan masa berlaku
+- [ ] Integrasi musik dan kontrol suara
+- [ ] Audit seluruh mixin, resource dan metadata Fabric
+- [ ] Uji startup tanpa mod tambahan dan dengan mod kompatibel
+- [ ] Uji crash, konsumsi RAM, FPS dan suhu
+- [ ] Verifikasi seluruh fitur di JAR hasil GitHub Actions
