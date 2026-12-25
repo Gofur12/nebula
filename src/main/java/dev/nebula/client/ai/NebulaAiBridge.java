@@ -30,7 +30,9 @@ public final class NebulaAiBridge {
             show(client, "AI sedang OFF. Aktifkan AI dulu.");
             return;
         }
+        long session = NebulaAi.sessionId();
         NebulaAi.ask(input).whenComplete((answer, error) -> {
+            if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
             if (error != null) {
                 NebulaClient.LOGGER.warn("Nebula AI request failed", error);
                 Throwable cause = error;
