@@ -37,6 +37,7 @@ public final class NebulaVoice {
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             if (ready()) AUDIO.execute(NebulaVoice::listen);
+            else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
         } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
     }
     private static String get(JsonObject o,String k,String d) { return o.has(k)?o.get(k).getAsString():d; }
@@ -63,10 +64,11 @@ public final class NebulaVoice {
                     if(started && NebulaAi.isEnabled() && !speaking) {
                         String text=transcribe(pcm.toByteArray());
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
-                        int pos=lower.indexOf("hey nebula");
-                        if(pos<0) pos=lower.indexOf("hei nebula");
+                        java.util.regex.Matcher wake=java.util.regex.Pattern.compile("\\b(?:hey|hei|hai)\\s+nebula\\b").matcher(lower);
+                        int pos=wake.find() ? wake.start() : -1;
+                        int end=pos>=0 ? wake.end() : -1;
                         if(pos>=0 || System.currentTimeMillis()<wakeUntil) {
-                            String command=(pos>=0 ? text.substring(pos+10) : text).replaceFirst("^[\\s,.:!?-]+","").trim();
+                            String command=(pos>=0 ? text.substring(end) : text).replaceFirst("^[\\s,.:!?-]+","").trim();
                             if(command.isEmpty()) {
                                 wakeUntil=System.currentTimeMillis()+12000;
                                 Minecraft.getInstance().execute(() -> {
