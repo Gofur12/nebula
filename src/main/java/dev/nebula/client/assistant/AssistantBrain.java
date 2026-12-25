@@ -50,7 +50,7 @@ public final class AssistantBrain {
         } catch (RuntimeException e) { reply = "Gunakan endpoint HTTP localhost."; return; }
         if (model == null || model.isBlank()) { reply = "Isi nama model AI."; return; }
         JsonArray messages = new JsonArray();
-        messages.add(message("system", "You are Nebula, a helpful Minecraft assistant. Reply naturally in the user's language. Do not claim to have performed actions. Keep answers concise."));
+        messages.add(message("system", "You are Nebula, a friendly conversational AI assistant inside Minecraft. Understand Indonesian, English, Japanese and other languages. Reply in the language the user uses unless asked otherwise. Be natural, helpful and concise. Do not claim to play music or perform actions unless actually executed."));
         for (JsonObject m : history) messages.add(m.deepCopy());
         messages.add(message("user", prompt));
         JsonObject body = new JsonObject();
@@ -70,7 +70,17 @@ public final class AssistantBrain {
                 if (ticket != generation) return;
                 busy = false;
                 try {
-                    if (error != null || response.statusCode() != 200) throw new IllegalStateException();
+                    if (error != null) { reply = "Koneksi AI gagal atau timeout. Coba lagi."; return; }
+                    int status = response.statusCode();
+                    if (status != 200) {
+                        reply = switch (status) {
+                            case 401, 403 -> "API key ditolak atau akses model tidak tersedia.";
+                            case 429 -> "Batas penggunaan API tercapai. Coba lagi nanti.";
+                            case 404 -> "Model AI tidak ditemukan di provider.";
+                            default -> "Provider AI gagal (HTTP " + status + ").";
+                        };
+                        return;
+                    }
                     String answer = JsonParser.parseString(response.body()).getAsJsonObject()
                         .getAsJsonArray("choices").get(0).getAsJsonObject()
                         .getAsJsonObject("message").get("content").getAsString();
