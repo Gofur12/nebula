@@ -19,7 +19,7 @@ public final class NebulaVoice {
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
-    private static String ttsBase="", ttsKey="", language="id-ID";
+    private static String ttsBase="", ttsKey="", language="id";
     private static long wakeUntil;
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
@@ -33,25 +33,27 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id-ID");
+                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
-            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id-ID");
+            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
+            if (language.equalsIgnoreCase("id-ID")) language="id";
             if (ready()) AUDIO.execute(NebulaVoice::listen);
             else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
         } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
     }
     private static String get(JsonObject o,String k,String d) { return o.has(k)?o.get(k).getAsString():d; }
     private static boolean ready() { return base.startsWith("https://") && !key.isBlank() && !stt.isBlank(); }
+    private static boolean speechReady() { return !(tts.isBlank()) && (ttsBase.isBlank() ? base.startsWith("https://") : ttsBase.startsWith("https://")) && !(ttsKey.isBlank() && key.isBlank()); }
     private static HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(URI.create(base+path)).timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+key);
     }
     private static void listen() {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                if (!NebulaAi.isEnabled() || speaking) { Thread.sleep(250); continue; }
+                if (!NebulaAi.isEnabled() || speaking) { wakeUntil=0; Thread.sleep(250); continue; }
                 try {
                     byte[] pcm = captureUtterance();
                     if(pcm.length > 0 && NebulaAi.isEnabled() && !speaking) {
@@ -123,7 +125,7 @@ public final class NebulaVoice {
         return JsonParser.parseString(r.body()).getAsJsonObject().get("text").getAsString();
     }
     public static void speak(String text) {
-        if(!ready() || tts.isBlank() || !NebulaAi.isEnabled()) return;
+        if(!speechReady() || !NebulaAi.isEnabled()) return;
         SPEECH.execute(() -> {
             if (!NebulaAi.isEnabled()) return;
             speaking=true;
