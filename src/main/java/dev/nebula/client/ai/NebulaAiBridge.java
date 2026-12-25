@@ -42,7 +42,7 @@ public final class NebulaAiBridge {
     private static void show(Minecraft client, String message) {
         client.execute(() -> {
             if (client.player != null) {
-                client.player.sendSystemMessage(Component.literal("[Nebula AI] " + message));
+                client.player.displayClientMessage(Component.literal("[Nebula AI] " + message), false);
             }
         });
     }
