@@ -23,6 +23,18 @@ public final class NebulaVoice {
     private static volatile VoiceState state = VoiceState.OFF;
     private static volatile String lastError = "none";
     public static VoiceState state() { return state; }
+    private static volatile String subtitle = "";
+    private static volatile long subtitleUntil, subtitleSession;
+    public static void showSubtitle(String text) {
+        if (!NebulaAi.isEnabled() || text == null) return;
+        subtitle = text;
+        subtitleSession = NebulaAi.sessionId();
+        subtitleUntil = System.currentTimeMillis() + Math.min(20000, Math.max(4000, text.length() * 65L));
+    }
+    public static String subtitle() {
+        return NebulaAi.isEnabled() && subtitleSession == NebulaAi.sessionId()
+            && System.currentTimeMillis() < subtitleUntil ? subtitle : "";
+    }
     /** Local diagnostics only; never expose credentials. */
     public static String diagnostics() {
         return "state=" + state + " | STT=" + (ready() ? "configured" : "missing")
