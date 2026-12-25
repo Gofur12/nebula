@@ -70,7 +70,16 @@ public final class NebulaAi {
                     .timeout(Duration.ofSeconds(90)).header("Authorization", "Bearer " + key)
                     .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
                 HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
-                if (response.statusCode() / 100 != 2) throw new IllegalStateException("NVIDIA API HTTP " + response.statusCode());
+                if (response.statusCode() / 100 != 2) {
+                    int status = response.statusCode();
+                    String reason = switch (status) {
+                        case 401, 403 -> "API key ditolak atau akses model tidak tersedia";
+                        case 404 -> "Model atau endpoint tidak ditemukan";
+                        case 429 -> "Batas permintaan API tercapai";
+                        default -> "Layanan NVIDIA gagal";
+                    };
+                    throw new IllegalStateException("NVIDIA HTTP " + status + ": " + reason);
+                }
                 String answer = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("choices")
                     .get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString();
                 if (!enabled) throw new IllegalStateException("AI is disabled");
