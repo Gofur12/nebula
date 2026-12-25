@@ -1,0 +1,44 @@
+# Nebula AI — checklist integrasi
+Target: Fabric Minecraft 1.21.11, Java 21, Zalith Launcher 2 (Android) dan PC.
+Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
+
+## AI dan percakapan
+- [x] Chat cloud NVIDIA Nemotron
+- [x] Riwayat percakapan dalam sesi (maksimal 10 pasangan)
+- [x] Toggle AI dan penyimpanan status
+- [x] Abaikan hasil permintaan dari sesi yang sudah berakhir
+- [x] Bahasa respons mengikuti pengguna melalui prompt
+- [ ] Uji respons multibahasa di perangkat
+
+## Input suara
+- [x] Wake word Hey/Hei/Hai Nebula
+- [x] Jendela perintah setelah wake word
+- [x] Capture PCM OpenAL dan deteksi jeda
+- [x] Transkripsi melalui endpoint STT kompatibel
+- [x] Normalisasi kode bahasa Indonesia
+- [ ] Penyedia STT nyata dan konfigurasi valid
+- [ ] Izin mikrofon Android dan akses dari Zalith
+- [ ] Uji deteksi suara, noise dan wake word di Poco X3 Pro
+
+## Output suara
+- [x] Endpoint TTS terpisah dari STT
+- [x] Antrean playback serial
+- [x] Respons teks tetap ditampilkan
+- [ ] Penyedia TTS nyata dan suara karakter
+- [ ] Uji Java Sound playback di Android/Zalith
+- [ ] Uji penghentian suara saat AI dimatikan
+- [ ] Uji pencegahan feedback mikrofon
+
+## GUI dan integrasi
+- [ ] Audit orb AI, animasi listening/thinking/speaking
+- [ ] Audit subtitle, indikator koneksi dan mikrofon
+- [ ] Audit HUD draggable dan tema liquid glass
+- [ ] Audit integrasi aksi game dan musik
+- [ ] Uji kompatibilitas mod lain
+
+## Build dan rilis
+- [ ] GitHub Actions build Java 21 berhasil
+- [ ] Uji JAR di PC
+- [ ] Uji JAR di Zalith Android
+- [ ] Uji RAM, FPS, stabilitas dan error log
+- [ ] Verifikasi konfigurasi dan distribusi JAR
