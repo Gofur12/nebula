@@ -28,6 +28,13 @@ public final class AssistantBrain {
         if (key == null || key.isBlank()) { reply = "OPENAI_API_KEY belum tersedia di proses game."; return; }
         askInternal("https://api.openai.com/v1/chat/completions", model, prompt, key);
     }
+    /** NVIDIA NIM hosted inference. Key must be supplied to the game process. */
+    public static synchronized void askNvidia(String prompt) {
+        String key = System.getenv("NVIDIA_API_KEY");
+        if (key == null || key.isBlank()) { reply = "NVIDIA_API_KEY belum tersedia di proses game."; return; }
+        askInternal("https://integrate.api.nvidia.com/v1/chat/completions",
+            "nvidia/nemotron-3-super-120b-a12b", prompt, key);
+    }
     public static synchronized void ask(String endpoint, String model, String prompt) {
         askInternal(endpoint, model, prompt, null);
     }
@@ -70,7 +77,7 @@ public final class AssistantBrain {
                     history.add(message("user", prompt)); history.add(message("assistant", answer));
                     while (history.size() > 12) { history.remove(0); history.remove(0); }
                     reply = answer;
-                } catch (RuntimeException e) { reply = "AI gagal. Periksa server lokal dan nama model."; }
+                } catch (RuntimeException e) { reply = "AI gagal. Periksa koneksi, API key, kuota, dan model."; }
             }
         });
     }
