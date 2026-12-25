@@ -60,25 +60,15 @@ public final class SettingsPage {
         }
         cy += 24;
         if (!c.assistantEnabled) return cy;
-        cy = ui.paragraph("Nemotron cloud: enter your NVIDIA API key. Key is held in the current UI session; text chat only.", x + 2, cy, w - 4, Ui.DIM);
-        StringBuilder nvidiaKey = ui.secretField("assistant:nvidiaKey", x, cy, w, 22, "NVIDIA API key");
-        cy += 26;
-        StringBuilder endpoint = ui.textField("assistant:endpoint", x, cy, w, 22, "http://127.0.0.1:11434/v1/chat/completions");
-        cy += 26;
-        StringBuilder model = ui.textField("assistant:model", x, cy, w, 22, "Model name");
+        cy = ui.paragraph("Nebula Cloud - no player API key required.", x + 2, cy, w - 4, Ui.DIM);
+        StringBuilder worker = ui.textField("assistant:worker", x, cy, w, 22, "https://nebula-ai-assistant.gofurliku.workers.dev");
         cy += 26;
         StringBuilder prompt = ui.textField("assistant:prompt", x, cy, w, 22, "Ask Nebula...");
         cy += 26;
-        if (ui.button("assistant:ask", x, cy, Math.min(w, 96), 22, "Ask AI", true)) {
-            dev.nebula.client.assistant.AssistantBrain.ask(endpoint.toString(), model.toString(), prompt.toString());
-        }
-        cy += 26;
-        if (ui.button("assistant:askcloud", x, cy, Math.min(w, 130), 22, "Ask OpenAI", true)) {
-            dev.nebula.client.assistant.AssistantBrain.askCloud(model.toString(), prompt.toString());
-        }
-        cy += 26;
-        if (ui.button("assistant:asknvidia", x, cy, Math.min(w, 145), 22, "Ask Nemotron", true)) {
-            dev.nebula.client.assistant.AssistantBrain.askNvidia(nvidiaKey.toString(), prompt.toString());
+        if (ui.button("assistant:askcloudworker", x, cy, Math.min(w, 145), 22, "Ask Nebula", true)) {
+            String address = worker.toString().trim();
+            if (address.isEmpty()) address = "https://nebula-ai-assistant.gofurliku.workers.dev";
+            dev.nebula.client.assistant.AssistantBrain.askNebula(address, prompt.toString());
         }
         cy += 26;
         String answer = dev.nebula.client.assistant.AssistantBrain.reply();
