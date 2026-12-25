@@ -63,3 +63,9 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [x] Buang hasil STT dari sesi AI yang sudah berubah (source)
 - [x] Validasi sesi sebelum submit perintah di main thread (source)
 - [ ] Verifikasi perubahan ini melalui build dan uji perangkat
+
+## Voice Assistant — batch multilingual
+- [x] Prompt percakapan Indonesia, Inggris, Jepang dan campuran (source)
+- [x] STT auto language: set language to auto in nebula-voice.json (source)
+- [ ] Verifikasi dukungan auto language pada penyedia STT
+- [ ] Uji multibahasa dan playback di Zalith
