@@ -26,10 +26,7 @@ public final class AssistantBrain {
     public static synchronized void askCloud(String model, String prompt) {
         String key = System.getenv("OPENAI_API_KEY");
         if (key == null || key.isBlank()) { reply = "OPENAI_API_KEY belum tersedia di proses game."; return; }
-        askInternal("https://api.openai.com/v1/chat/compHttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(90))
-                .header("Content-Type", "application/json");
-            if (key != null) builder.header("Authorization", "Bearer " + key);
-            request = builder.POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();ions", model, prompt, key);
+        askInternal("https://api.openai.com/v1/chat/completions", model, prompt, key);
     }
     public static synchronized void ask(String endpoint, String model, String prompt) {
         askInternal(endpoint, model, prompt, null);
@@ -54,7 +51,10 @@ public final class AssistantBrain {
         body.addProperty("stream", false);
         HttpRequest request;
         try {
-            let
+            HttpRequest.Builder builder = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(90))
+                .header("Content-Type", "application/json");
+            if (key != null) builder.header("Authorization", "Bearer " + key);
+            request = builder.POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
         } catch (RuntimeException e) { reply = "Endpoint tidak valid."; return; }
         busy = true; reply = "AI sedang berpikir...";
         long ticket = generation;
