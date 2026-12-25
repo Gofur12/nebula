@@ -51,11 +51,7 @@ public final class NebulaVoice {
                 if (!NebulaAi.isEnabled() || speaking) { Thread.sleep(250); continue; }
                 try {
                     byte[] pcm = captureUtterance();
-                    boolean started = pcm.length > 0;
-                    if(started && quiet>=8) break;
-                    }
-                    line.stop(); mic=null;
-                    if(started && NebulaAi.isEnabled() && !speaking) {
+                    if(pcm.length > 0 && NebulaAi.isEnabled() && !speaking) {
                         String text=transcribe(pcm);
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
                         java.util.regex.Matcher wake=java.util.regex.Pattern.compile("\\b(?:hey|hei|hai)\\s+nebula\\b").matcher(lower);
