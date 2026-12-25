@@ -24,6 +24,7 @@ public final class NebulaAi {
         });
 
     private static volatile boolean enabled;
+    private static final java.util.concurrent.atomic.AtomicLong SESSION = new java.util.concurrent.atomic.AtomicLong();
     private static JsonArray history = new JsonArray();
 
     private static final Path CONFIG = FabricLoader.getInstance()
@@ -77,6 +78,7 @@ public final class NebulaAi {
 
     public static void setEnabled(boolean value) {
         enabled = value;
+        if (!value) SESSION.incrementAndGet();
 
         JsonObject o = new JsonObject();
         o.addProperty("enabled", value);
@@ -113,8 +115,9 @@ public final class NebulaAi {
     }
 
     public static CompletableFuture<String> ask(String text) {
+        long session = SESSION.get();
         return CompletableFuture.supplyAsync(() -> {
-            if (!enabled)
+            if (!enabled || session != SESSION.get())
                 throw new IllegalStateException("AI is disabled");
 
             if (key.isBlank())
@@ -179,8 +182,8 @@ public final class NebulaAi {
                     .getAsJsonObject("message")
                     .get("content").getAsString();
 
-                if (!enabled)
-                    throw new IllegalStateException("AI is disabled");
+                if (!enabled || session != SESSION.get())
+                    throw new IllegalStateException("AI session ended");
 
                 history.add(message("user", text));
                 history.add(message("assistant", answer));
