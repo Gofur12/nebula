@@ -17,7 +17,7 @@ public final class NebulaAi {
         Thread t = new Thread(r, "Nebula-AI"); t.setDaemon(true); return t;
     });
     private static volatile boolean enabled;
-    private static final JsonArray history = new JsonArray();
+    private static JsonArray history = new JsonArray();
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("nebula-ai.json");
     private static String key = "";
     private static String model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
@@ -49,7 +49,7 @@ public final class NebulaAi {
         } catch (Exception e) { NebulaClient.LOGGER.warn("Could not preserve AI key", e); return; }
         try { Files.writeString(CONFIG, JSON.toJson(o)); }
         catch (Exception e) { NebulaClient.LOGGER.warn("Could not save AI config", e); }
-        if (!value) WORK.execute(history::clear);
+        if (!value) WORK.execute(() -> history = new JsonArray());
     }
     private static JsonObject message(String role, String text) {
         JsonObject o = new JsonObject(); o.addProperty("role", role); o.addProperty("content", text); return o;
