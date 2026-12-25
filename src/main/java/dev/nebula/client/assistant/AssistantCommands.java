@@ -1,0 +1,44 @@
+package dev.nebula.client.assistant;
+
+import dev.nebula.client.config.NebulaConfig;
+import java.util.Locale;
+import java.util.Map;
+
+/** Local, deterministic command router. No microphone or network access. */
+public final class AssistantCommands {
+    private AssistantCommands() {}
+    private static final Map<String, String> MODULES = Map.ofEntries(
+        Map.entry("fps", "fps_display"), Map.entry("fps display", "fps_display"),
+        Map.entry("ping", "ping_display"), Map.entry("ping display", "ping_display"),
+        Map.entry("coordinates", "coordinates_hud"), Map.entry("koordinat", "coordinates_hud"),
+        Map.entry("coordinates hud", "coordinates_hud"), Map.entry("direction hud", "direction_hud"),
+        Map.entry("custom crosshair", "custom_crosshair"), Map.entry("dynamic crosshair", "dynamic_crosshair"),
+        Map.entry("damage tint", "damage_tint"), Map.entry("custom sky", "custom_sky"),
+        Map.entry("fullbright", "fullbright")
+    );
+
+    /** Call on the Minecraft client thread. A speech adapter can submit a transcript here. */
+    public static String execute(String transcript) {
+        NebulaConfig cfg = NebulaConfig.get();
+        if (!cfg.assistantEnabled) return "Assistant is off.";
+        if (transcript == null || transcript.length() > 256) return "Invalid command.";
+        String s = transcript.toLowerCase(Locale.ROOT).trim()
+            .replaceAll("[\\p{Punct}]+", " ").replaceAll("\\s+", " ").trim();
+        if (s.startsWith("hey nebula ")) s = s.substring(11).trim();
+        else if (s.startsWith("hai nebula ")) s = s.substring(11).trim();
+        if (s.equals("help") || s.equals("bantuan")) return "Commands: enable/disable or aktifkan/nonaktifkan + module name.";
+        boolean on;
+        String name;
+        if (s.startsWith("enable ")) { on = true; name = s.substring(7); }
+        else if (s.startsWith("disable ")) { on = false; name = s.substring(8); }
+        else if (s.startsWith("aktifkan ")) { on = true; name = s.substring(9); }
+        else if (s.startsWith("nonaktifkan ")) { on = false; name = s.substring(12); }
+        else return "Unknown command. Type help.";
+        String id = MODULES.get(name.trim());
+        if (id == null) return "Unknown or unsupported module.";
+        if (id.equals("custom_sky")) cfg.customSkyEnabled = on;
+        cfg.moduleStates.put(id, on);
+        if (cfg.autoSave) NebulaConfig.save();
+        return name + (on ? " ON" : " OFF");
+    }
+}
