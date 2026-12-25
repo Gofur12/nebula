@@ -10,7 +10,8 @@ import java.net.http.*;
 import java.time.Duration;
 import java.io.*;
 import java.util.concurrent.*;
-import javax.sound.sampled.*;
+import org.lwjgl.openal.AL10;
+import org.lwjgl.system.MemoryUtil;
 
 /** Microphone bridge. Configure compatible speech endpoints in nebula-voice.json. */
 public final class NebulaVoice {
@@ -159,6 +160,46 @@ public final class NebulaVoice {
         if(r.statusCode()/100!=2) throw new IOException("Speech recognition HTTP "+r.statusCode());
         return JsonParser.parseString(r.body()).getAsJsonObject().get("text").getAsString();
     }
+    /** Play PCM WAV through the game's OpenAL context (no desktop Java Sound). */
+    private static void playWave(byte[] wav, long session) throws Exception {
+        java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        if (wav.length<44 || b.getInt(0)!=0x46464952 || b.getInt(8)!=0x45564157)
+            throw new IOException("Expected RIFF WAV");
+        int rate=0, channels=0, bits=0, format=0, offset=-1, length=0;
+        for (int p=12; p<=wav.length-8;) {
+            int tag=b.getInt(p), n=b.getInt(p+4);
+            if (n<0 || n>wav.length-p-8) throw new IOException("Invalid WAV chunk");
+            int start=p+8;
+            if (tag==0x20746d66 && n>=16) {
+                format=Short.toUnsignedInt(b.getShort(start));
+                channels=Short.toUnsignedInt(b.getShort(start+2));
+                rate=b.getInt(start+4); bits=Short.toUnsignedInt(b.getShort(start+14));
+            } else if (tag==0x61746164) { offset=start; length=n; }
+            long next=(long)start+n+(n&1);
+            if (next>wav.length) break;
+            p=(int)next;
+        }
+        if (format!=1 || bits!=16 || (channels!=1 && channels!=2) || rate<8000 || rate>192000 || offset<0 || length<=0 || length%(channels*2)!=0)
+            throw new IOException("Unsupported WAV; expected PCM 16-bit mono/stereo");
+        java.nio.ByteBuffer pcm=MemoryUtil.memAlloc(length);
+        int source=0, buffer=0;
+        try {
+            pcm.put(wav,offset,length).flip();
+            source=AL10.alGenSources(); buffer=AL10.alGenBuffers();
+            if (source==0 || buffer==0) throw new IOException("OpenAL unavailable");
+            AL10.alBufferData(buffer,channels==1?AL10.AL_FORMAT_MONO16:AL10.AL_FORMAT_STEREO16,pcm,rate);
+            AL10.alSourcei(source,AL10.AL_BUFFER,buffer);
+            AL10.alSourcei(source,AL10.AL_SOURCE_RELATIVE,AL10.AL_TRUE);
+            AL10.alSourcePlay(source);
+            if (AL10.alGetError()!=AL10.AL_NO_ERROR) throw new IOException("OpenAL playback failed");
+            while (AL10.alGetSourcei(source,AL10.AL_SOURCE_STATE)==AL10.AL_PLAYING && NebulaAi.isEnabled() && session==NebulaAi.sessionId())
+                Thread.sleep(50);
+        } finally {
+            if (source!=0) { AL10.alSourceStop(source); AL10.alSourcei(source,AL10.AL_BUFFER,0); AL10.alDeleteSources(source); }
+            if (buffer!=0) AL10.alDeleteBuffers(buffer);
+            MemoryUtil.memFree(pcm);
+        }
+    }
     public static void speak(String text) {
         if(!speechReady() || !NebulaAi.isEnabled()) return;
         long session = NebulaAi.sessionId();
@@ -175,10 +216,7 @@ public final class NebulaVoice {
                     .timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+auth)
                     .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
                 if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
-                try(AudioInputStream in=AudioSystem.getAudioInputStream(new ByteArrayInputStream(r.body())); Clip clip=AudioSystem.getClip()) {
-                    clip.open(in); clip.start(); while(clip.isRunning() && NebulaAi.isEnabled() && session == NebulaAi.sessionId()) Thread.sleep(100);
-                    clip.stop();
-                }
+                playWave(r.body(), session);
             } catch(Exception e) { lastError="output: " + e.getClass().getSimpleName(); NebulaClient.LOGGER.warn("Voice output unavailable",e); }
             finally { speaking=false; state=NebulaAi.isEnabled()?VoiceState.LISTENING:VoiceState.OFF; }
         });
