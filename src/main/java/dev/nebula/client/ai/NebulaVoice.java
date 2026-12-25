@@ -46,7 +46,6 @@ public final class NebulaVoice {
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
     private static String ttsBase="", ttsKey="", language="id";
     private static long wakeUntil;
-    private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
     private static boolean listenerStarted;
     private static String base="", key="", stt="", tts="", voice="alloy";
