@@ -24,6 +24,8 @@ public final class SettingsPage {
         int cy = top + 2;
         NebulaConfig c = ui.cfg;
 
+        cy = assistantSection(ui, st, px, cy, pw, c);
+        cy += 8;
         cy = languageSection(ui, st, px, cy, pw, c);
         cy += 8;
         cy = themeSection(ui, st, px, cy, pw, c);
@@ -43,6 +45,31 @@ public final class SettingsPage {
         cy += 8;
         cy = resetSection(ui, st, px, cy, pw, c);
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static String assistantResult = "";
+
+    private static int assistantSection(Ui ui, UiState st, int x, int y, int w, NebulaConfig c) {
+        int cy = ui.section("Nebula Assistant", x, y, w);
+        ui.text("Assistant commands", x + 4, cy + 3, Ui.TEXT);
+        boolean enabled = ui.toggle("assistant:enabled", x + w - 30, cy, c.assistantEnabled);
+        if (enabled != c.assistantEnabled) {
+            c.assistantEnabled = enabled;
+            NebulaConfig.save();
+            assistantResult = "";
+        }
+        cy += 24;
+        if (!c.assistantEnabled) return cy;
+        cy = ui.paragraph("Local command test. Voice input and speech output are not connected yet.",
+                x + 2, cy, w - 4, Ui.DIM);
+        StringBuilder command = ui.textField("assistant:command", x, cy, w, 22, "e.g. enable fps");
+        cy += 26;
+        if (ui.button("assistant:run", x, cy, Math.min(w, 96), 22, "Run command", true)) {
+            assistantResult = dev.nebula.client.assistant.AssistantCommands.execute(command.toString());
+        }
+        cy += 26;
+        if (!assistantResult.isEmpty()) cy = ui.paragraph(assistantResult, x + 2, cy, w - 4, Ui.DIM);
+        return cy;
     }
 
     // ------------------------------------------------------------------ language
