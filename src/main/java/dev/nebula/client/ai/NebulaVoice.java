@@ -77,7 +77,7 @@ public final class NebulaVoice {
             lastError="none";
             provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","3164d8be94bf48c3a815a89d62351d6a");
             provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","");
-            base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
+            base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey","sk-fish-WwQoFi4MOF3gJyOVkE0sGqCdW51APcPVQWNhqjcaKWF40pQrW"); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
             if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro"; ttsBase=""; ttsKey=""; }
             if (language.equalsIgnoreCase("id-ID")) language="id";
