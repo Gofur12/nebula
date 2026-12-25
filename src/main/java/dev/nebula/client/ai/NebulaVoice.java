@@ -19,10 +19,18 @@ public final class NebulaVoice {
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
-    public enum VoiceState { OFF, LISTENING, TRANSCRIBING, SPEAKING, ERROR }
+    public enum VoiceState { OFF, LISTENING, TRANSCRIBING, THINKING, SPEAKING, ERROR }
     private static volatile VoiceState state = VoiceState.OFF;
     private static volatile String lastError = "none";
-    public static VoiceState state() { return state; }
+    private static final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger();
+    public static void requestStarted() { pending.incrementAndGet(); }
+    public static void requestFinished() { pending.updateAndGet(n -> Math.max(0, n - 1)); }
+    public static VoiceState state() {
+        if (!NebulaAi.isEnabled()) return VoiceState.OFF;
+        if (speaking) return VoiceState.SPEAKING;
+        if (pending.get() > 0) return VoiceState.THINKING;
+        return state;
+    }
     private static volatile String subtitle = "";
     private static volatile long subtitleUntil, subtitleSession;
     public static void showSubtitle(String text) {
@@ -37,7 +45,7 @@ public final class NebulaVoice {
     }
     /** Local diagnostics only; never expose credentials. */
     public static String diagnostics() {
-        return "state=" + state + " | STT=" + (ready() ? "configured" : "missing")
+        return "state=" + state() + " | STT=" + (ready() ? "configured" : "missing")
             + " | TTS=" + (speechReady() ? "configured" : "missing")
             + " | language=" + (language.isBlank() ? "auto" : language)
             + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF") + " | error=" + lastError;
