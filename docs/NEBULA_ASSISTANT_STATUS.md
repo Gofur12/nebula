@@ -1,15 +1,20 @@
 # Nebula Assistant prototype
 
-## Implemented
-- Settings > Nebula Assistant: opt-in local command router and text test.
+## Implemented (source; build verification pending)
+- Settings > Nebula Assistant: opt-in local text command test.
 - English/Indonesian enable/disable commands for a small allowlist of visual/HUD modules.
-- Example: `Hey Nebula, enable fps` or `aktifkan koordinat`.
-- Changes use the existing client module state and auto-save preference.
+- Read-only survival status and current coordinates.
+- Music Hub bridge: search YT Music and play the first result; pause, resume, next, previous and stop. Uses existing music engine; availability depends on its services.
+- Commands run on the client thread. Module changes respect auto-save.
 
-## Not implemented
-- Microphone capture, wake-word detection, speech recognition, multilingual speech synthesis.
-- The supplied reference MP3 is not bundled or used as a synthesized voice.
-- Music search/playback commands, survival navigation, conversational model and persistent memory.
-- A voice adapter must call AssistantCommands.execute on the Minecraft client thread.
-- A speech service/model and platform-specific microphone support are needed; do not embed service secrets in the client.
-- This is a command prototype, not a complete AI assistant. Build verification is pending GitHub Actions.
+## Examples
+- `aktifkan fps`, `nonaktifkan koordinat`
+- `status survival`, `koordinat saya`
+- `putar musik [judul]`, `jeda musik`, `lagu berikutnya`
+
+## Still needed
+- Microphone capture, wake-word detection, speech recognition and multilingual speech synthesis.
+- Reference voice integration; supplied audio is not bundled or synthesized.
+- Conversational model, survival guidance, navigation and persistent memory.
+- Voice platform integration for Android/Zalith and PC; never embed service secrets.
+- Validate build and runtime behavior on both platforms.
