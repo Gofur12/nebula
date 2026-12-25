@@ -83,3 +83,20 @@ Status berdasarkan pemeriksaan source, bukan hasil pengujian perangkat.
 - [ ] Verifikasi data audio tidak kosong dan STT menerima WAV
 - [ ] Verifikasi TTS playback; masih menggunakan Java Sound
 - [ ] Build dan pengujian perangkat untuk batch ini
+
+## Batch diagnostik audio
+- [x] Perintah /nebulaaudio untuk status AI, STT, TTS, bahasa dan state (source)
+- [x] Diagnostik tidak menampilkan API key
+- [ ] Uji perintah di Minecraft/Zalith
+- [ ] Uji mikrofon dengan izin Android aktif
+- [ ] Integrasi state suara ke orb dan subtitle
+- [ ] Uji playback TTS dan penghentian sesi
+- [ ] Uji build GitHub Actions
+
+## Audit GUI (pemeriksaan source awal)
+- [x] Pemisahan layout portrait dan landscape
+- [x] Panel in-game draggable sesuai layout
+- [x] Animasi spatial dan pengaturan glow tersedia
+- [ ] Verifikasi tampilan dan input pada perangkat
+- [ ] Audit seluruh halaman, tombol dan penyimpanan konfigurasi
+- [ ] Audit integrasi voice dengan HUD
