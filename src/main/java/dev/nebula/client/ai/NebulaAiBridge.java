@@ -15,6 +15,12 @@ public final class NebulaAiBridge {
     public static void initialize() {
         NebulaVoice.initialize();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
+            dispatcher.register(literal("nebulaaudio").executes(ctx -> {
+                show(Minecraft.getInstance(), NebulaVoice.diagnostics());
+                return 1;
+            })));
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaai")
                 .then(argument("message", StringArgumentType.greedyString())
                     .executes(ctx -> {
