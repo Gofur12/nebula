@@ -27,6 +27,9 @@ public final class NebulaConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static NebulaConfig instance = new NebulaConfig();
 
+    /** Local assistant command router; microphone integration is separate. */
+    public boolean assistantEnabled = false;
+
     // ---- theme ----
     public String theme = "nebula_aurora";
     public int customBg = 0x120A26;
