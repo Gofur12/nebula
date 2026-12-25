@@ -12,12 +12,13 @@ import java.io.*;
 import java.util.concurrent.*;
 import javax.sound.sampled.*;
 
-/** Optional desktop microphone bridge. Speech endpoints must be configured explicitly. */
+/** Microphone bridge. Configure compatible speech endpoints in nebula-voice.json. */
 public final class NebulaVoice {
     private static final Gson JSON = new Gson();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private static final ExecutorService AUDIO = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Voice"); t.setDaemon(true); return t; });
     private static volatile boolean speaking;
+    private static String ttsBase="", ttsKey="";
     private static long wakeUntil;
     private static volatile TargetDataLine mic;
     private static volatile boolean initialized;
@@ -31,11 +32,12 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy");
+                o.addProperty("baseUrl",""); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey","");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=get(o,"apiKey",""); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
+            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey","");
             if (ready()) AUDIO.execute(NebulaVoice::listen);
             else NebulaClient.LOGGER.warn("Nebula voice disabled: configure baseUrl, apiKey and transcriptionModel in nebula-voice.json");
         } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); }
@@ -125,7 +127,12 @@ public final class NebulaVoice {
             speaking=true;
             try {
                 JsonObject o=new JsonObject(); o.addProperty("model",tts); o.addProperty("voice",voice); o.addProperty("input",text); o.addProperty("response_format","wav");
-                HttpResponse<byte[]> r=HTTP.send(request("/audio/speech").header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
+                String endpoint=ttsBase.isBlank()?base:ttsBase;
+                String auth=ttsKey.isBlank()?key:ttsKey;
+                if(!endpoint.startsWith("https://")) throw new IOException("Invalid speech endpoint");
+                HttpResponse<byte[]> r=HTTP.send(HttpRequest.newBuilder(URI.create(endpoint+"/audio/speech"))
+                    .timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+auth)
+                    .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
                 if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
                 try(AudioInputStream in=AudioSystem.getAudioInputStream(new ByteArrayInputStream(r.body())); Clip clip=AudioSystem.getClip()) {
                     clip.open(in); clip.start(); while(clip.isRunning() && NebulaAi.isEnabled()) Thread.sleep(100);
