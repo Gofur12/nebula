@@ -55,9 +55,11 @@ public final class NebulaVoice {
             while (!Thread.currentThread().isInterrupted()) {
                 if (!NebulaAi.isEnabled() || speaking) { wakeUntil=0; Thread.sleep(250); continue; }
                 try {
+                    long session = NebulaAi.sessionId();
                     byte[] pcm = captureUtterance();
-                    if(pcm.length > 0 && NebulaAi.isEnabled() && !speaking) {
+                    if(pcm.length > 0 && NebulaAi.isEnabled() && session == NebulaAi.sessionId() && !speaking) {
                         String text=transcribe(pcm);
+                        if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId() || speaking) { wakeUntil=0; continue; }
                         String lower=text.toLowerCase(java.util.Locale.ROOT);
                         java.util.regex.Matcher wake=java.util.regex.Pattern.compile("\\b(?:hey|hei|hai)\\s+nebula\\b").matcher(lower);
                         int pos=wake.find() ? wake.start() : -1;
@@ -72,7 +74,9 @@ public final class NebulaVoice {
                                 });
                             } else {
                                 wakeUntil=0;
-                                Minecraft.getInstance().execute(() -> NebulaAiBridge.submit(command));
+                                Minecraft.getInstance().execute(() -> {
+                                    if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) NebulaAiBridge.submit(command);
+                                });
                             }
                         }
                     }
