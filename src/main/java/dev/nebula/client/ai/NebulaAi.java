@@ -72,6 +72,8 @@ public final class NebulaAi {
         if (env != null && !env.isBlank()) key = env;
     }
 
+    public static long sessionId() { return SESSION.get(); }
+
     public static boolean isEnabled() {
         return enabled;
     }
