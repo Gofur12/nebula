@@ -1,0 +1,77 @@
+package dev.nebula.client.ai;
+
+import com.google.gson.*;
+import dev.nebula.client.NebulaClient;
+import net.fabricmc.loader.api.FabricLoader;
+import java.net.URI;
+import java.net.http.*;
+import java.nio.file.*;
+import java.time.Duration;
+import java.util.concurrent.*;
+
+/** Cloud conversation backend. Network work never blocks the game thread. */
+public final class NebulaAi {
+    private static final Gson JSON = new Gson();
+    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Nebula-AI"); t.setDaemon(true); return t;
+    });
+    private static volatile boolean enabled;
+    private static final JsonArray history = new JsonArray();
+    private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("nebula-ai.json");
+    private static String key = "";
+    private static String model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    private static final String SYSTEM = "You are Nebula, a playful, cheerful female anime-inspired Minecraft companion. Speak naturally in the user's language, casually and briefly. Understand slang. Avoid robotic customer-service language. Never claim an action succeeded unless it actually did. You can discuss survival, music and game settings. Do not invent game state.";
+    private NebulaAi() {}
+    public static void initialize() {
+        try {
+            if (Files.exists(CONFIG)) {
+                JsonObject o = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+                if (o.has("apiKey")) key = o.get("apiKey").getAsString();
+                if (o.has("model")) model = o.get("model").getAsString();
+                if (o.has("enabled")) enabled = o.get("enabled").getAsBoolean();
+            }
+        } catch (Exception e) { NebulaClient.LOGGER.warn("Could not load AI config", e); }
+        String env = System.getenv("NVIDIA_API_KEY");
+        if (env != null && !env.isBlank()) key = env;
+    }
+    public static boolean isEnabled() { return enabled; }
+    public static void setEnabled(boolean value) {
+        enabled = value;
+        JsonObject o = new JsonObject();
+        o.addProperty("enabled", value); o.addProperty("model", model); o.addProperty("apiKey", key);
+        try { Files.writeString(CONFIG, JSON.toJson(o)); }
+        catch (Exception e) { NebulaClient.LOGGER.warn("Could not save AI config", e); }
+        if (!value) WORK.execute(history::clear);
+    }
+    private static JsonObject message(String role, String text) {
+        JsonObject o = new JsonObject(); o.addProperty("role", role); o.addProperty("content", text); return o;
+    }
+    public static CompletableFuture<String> ask(String text) {
+        return CompletableFuture.supplyAsync(() -> {
+            if (!enabled) throw new IllegalStateException("AI is disabled");
+            if (key.isBlank()) throw new IllegalStateException("Set apiKey in config/nebula-ai.json");
+            try {
+                JsonArray messages = new JsonArray();
+                messages.add(message("system", SYSTEM));
+                for (JsonElement e : history) messages.add(e);
+                messages.add(message("user", text));
+                JsonObject body = new JsonObject();
+                body.addProperty("model", model); body.add("messages", messages);
+                body.addProperty("max_tokens", 4096); body.addProperty("stream", false);
+                HttpRequest request = HttpRequest.newBuilder(URI.create("https://integrate.api.nvidia.com/v1/chat/completions"))
+                    .timeout(Duration.ofSeconds(90)).header("Authorization", "Bearer " + key)
+                    .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+                HttpResponse<String> response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() / 100 != 2) throw new IllegalStateException("NVIDIA API HTTP " + response.statusCode());
+                String answer = JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonArray("choices")
+                    .get(0).getAsJsonObject().getAsJsonObject("message").get("content").getAsString();
+                if (!enabled) throw new IllegalStateException("AI is disabled");
+                history.add(message("user", text)); history.add(message("assistant", answer));
+                while (history.size() > 20) { history.remove(0); history.remove(0); }
+                return answer;
+            } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new CompletionException(e); }
+            catch (Exception e) { throw new CompletionException(e); }
+        }, WORK);
+    }
+}
