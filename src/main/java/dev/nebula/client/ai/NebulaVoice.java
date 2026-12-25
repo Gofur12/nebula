@@ -126,8 +126,9 @@ public final class NebulaVoice {
     }
     public static void speak(String text) {
         if(!speechReady() || !NebulaAi.isEnabled()) return;
+        long session = NebulaAi.sessionId();
         SPEECH.execute(() -> {
-            if (!NebulaAi.isEnabled()) return;
+            if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
             speaking=true;
             try {
                 JsonObject o=new JsonObject(); o.addProperty("model",tts); o.addProperty("voice",voice); o.addProperty("input",text); o.addProperty("response_format","wav");
@@ -139,7 +140,7 @@ public final class NebulaVoice {
                     .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
                 if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
                 try(AudioInputStream in=AudioSystem.getAudioInputStream(new ByteArrayInputStream(r.body())); Clip clip=AudioSystem.getClip()) {
-                    clip.open(in); clip.start(); while(clip.isRunning() && NebulaAi.isEnabled()) Thread.sleep(100);
+                    clip.open(in); clip.start(); while(clip.isRunning() && NebulaAi.isEnabled() && session == NebulaAi.sessionId()) Thread.sleep(100);
                     clip.stop();
                 }
             } catch(Exception e) { NebulaClient.LOGGER.warn("Voice output unavailable",e); }
