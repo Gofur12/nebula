@@ -84,7 +84,10 @@ public final class NebulaVoice {
             || state==VoiceState.TRANSCRIBING;
     }
     public static void startTalk() {
-        if(!NebulaAi.isEnabled() || !listenerStarted || speaking || pending.get()>0 || speechJobs.get()>0) return;
+        if(!NebulaAi.isEnabled() || !listenerStarted || armed.get()) return;
+        // Pressing V during a reply interrupts it. The listener waits for old
+        // audio and requests to drain before opening the microphone.
+        if(speaking || pending.get()>0 || speechJobs.get()>0) NebulaAi.interrupt();
         if(armed.compareAndSet(false,true)) { lastError="none"; state=VoiceState.LISTENING; }
     }
     private static final class SpeechRejected extends IOException {
