@@ -16,6 +16,16 @@ public final class NebulaFace {
         int left=x(ax,w,sw,l), top=y(ay,h,t);
         g.fill(left,top,Math.max(left+1,x(ax,w,sw,r)),Math.max(top+1,y(ay,h,b)),color);
     }
+    private static int mouthShape(long now) {
+        String line = NebulaVoice.subtitle();
+        if (line.isEmpty()) return 0;
+        int index = (int)Math.floorMod(now / 95L, (long)line.length());
+        char c = Character.toLowerCase(line.charAt(index));
+        if (" .,!?:;".indexOf(c) >= 0) return 0;
+        if ("ao".indexOf(c) >= 0) return 2;
+        if ("iue".indexOf(c) >= 0) return 1;
+        return (int)((now / 95L) % 2L);
+    }
     public static void render(GuiGraphics g, int ax, int ay, int w, int h, int sw, int sh,
                               boolean male, NebulaVoice.VoiceState state, boolean animated, long now) {
         if (!animated || sh != 80) return;
@@ -47,7 +57,7 @@ public final class NebulaFace {
         }
         if (state == NebulaVoice.VoiceState.SPEAKING) {
             int mouthY=eyeY+5;
-            int opening=mood == NebulaExpression.Mood.SURPRISED ? 2 : (int)((now/115L)%3L);
+            int opening=mood == NebulaExpression.Mood.SURPRISED ? 2 : mouthShape(now);
             rect(g,ax,ay,w,h,sw,cx-2,mouthY,cx+2,mouthY+1+opening,0xFF49263E);
             if(opening==2) rect(g,ax,ay,w,h,sw,cx-1,mouthY+2,cx+1,mouthY+3,0xFFEF91AF);
         }
