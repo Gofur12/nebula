@@ -131,6 +131,16 @@ public final class NebulaSurvivalFeatures {
                 if (!held.isDamageableItem()) return held.getHoverName().getString() + " tidak memakai durabilitas.";
                 return held.getHoverName().getString() + " tersisa " + (held.getMaxDamage() - held.getDamageValue()) + " dari " + held.getMaxDamage() + ".";
             }
+            if (q.matches(".*(cek lingkungan|kondisi sekitar|info lingkungan|environment status|cuaca sekarang).*")) {
+                var level = mc.level;
+                var player = mc.player;
+                var pos = player.blockPosition();
+                String weather = level.isThundering() ? "badai petir" : level.isRaining() ? "hujan" : "cerah";
+                String time = level.isDay() ? "siang" : "malam";
+                return "Dimensi " + level.dimension().identifier() + ", " + time + ", " + weather
+                    + ", cahaya blok " + level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos)
+                    + ", cahaya langit " + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos) + ".";
+            }
             if (q.matches(".*(posisi gua|posisi aku|koordinat gua|koordinat aku|lokasi sekarang).*")) {
                 return "Posisi kamu: " + coords(mc.player.blockPosition()) + ".";
             }
