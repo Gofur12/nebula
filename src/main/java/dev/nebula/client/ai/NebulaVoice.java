@@ -18,7 +18,7 @@ public final class NebulaVoice {
     // ===== ISI DI SINI (jangan push ke GitHub publik) =====
     private static final String FISH_API_KEY = "sk-fish-6gtxvZWhuTqbz12WvArWn1gnFBnkLJMVeoVYIaBh37U2KUk5t";
     private static final String CF_ACCOUNT_ID = "e902fc92e4ff9d6345d74194c771a125";
-    private static final String CF_API_TOKEN = "cfut_UrJv41bunWZlLzhw6ilmMI6f7uwAlR5S7pFk8J5Becfb7ec9";
+    private static final String CF_API_TOKEN = "cfut_qkDGl2cTaMXGH3Z8jVA94VZsvoOQkAXAVJqHJCzTbf7f0a32";
     private static final String STT_MODEL = "@cf/openai/whisper-large-v3-turbo";
     // =====================================================
     private static final Gson JSON = new Gson();
