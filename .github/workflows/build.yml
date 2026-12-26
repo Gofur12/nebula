@@ -76,6 +76,9 @@ jobs:
             echo "No production JAR found in build/libs"
             exit 1
           fi
+          for avatar in female male; do
+            unzip -t "${jars[0]}" "assets/nebula/textures/gui/ai/${avatar}.png"
+          done
           cp "${jars[0]}" release-files/nebula-client.jar
           ls -lh release-files/nebula-client.jar
       - name: Replace rolling GitHub Release
