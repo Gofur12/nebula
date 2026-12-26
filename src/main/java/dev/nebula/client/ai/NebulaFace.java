@@ -34,6 +34,15 @@ public final class NebulaFace {
         int eyeY = male ? 15 : 16;
         long phase = Math.floorMod(now, 4200L);
         NebulaExpression.Mood mood = NebulaExpression.current();
+        // Subtle state cues while listening or processing; no body overlays.
+        if (state == NebulaVoice.VoiceState.LISTENING) {
+            rect(g,ax,ay,w,h,sw,cx-7,eyeY-2,cx-3,eyeY-1,0xFF65406C);
+            rect(g,ax,ay,w,h,sw,cx+3,eyeY-2,cx+7,eyeY-1,0xFF65406C);
+        } else if (state == NebulaVoice.VoiceState.TRANSCRIBING
+                || state == NebulaVoice.VoiceState.THINKING) {
+            rect(g,ax,ay,w,h,sw,cx-6,eyeY-2,cx-3,eyeY-1,0xFF49314F);
+            rect(g,ax,ay,w,h,sw,cx+3,eyeY-3,cx+6,eyeY-2,0xFF49314F);
+        }
         if (state == NebulaVoice.VoiceState.SPEAKING) {
             switch (mood) {
                 case HAPPY, PLAYFUL -> {
