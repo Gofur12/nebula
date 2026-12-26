@@ -41,13 +41,13 @@ public final class NebulaAiBridge {
             dispatcher.register(literal("nebulaai")
                 .then(argument("message", StringArgumentType.greedyString())
                     .executes(ctx -> {
-                        submit(StringArgumentType.getString(ctx, "message"));
+                        submit(StringArgumentType.getString(ctx, "message"), false);
                         return 1;
                     }))));
     }
 
     public static void submit(String input) {
-        submit(input, false);
+        submit(input, true);
     }
 
     /** Voice replies use the HUD subtitle instead of duplicating chat. */
