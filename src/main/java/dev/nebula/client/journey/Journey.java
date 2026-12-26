@@ -92,12 +92,13 @@ public final class Journey {
             if (worldReady() && time >= TRAVEL_END) {
                 phase = Phase.ASSEMBLE;
                 time = 0f;
+                cameraBefore = mc.options.getCameraType();
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             }
         } else if (phase == Phase.ASSEMBLE && time >= ASSEMBLE_END) {
             phase = Phase.FLYBY;
             time = 0f;
-            cameraBefore = mc.options.getCameraType();
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            // Camera already active during assembly.
         } else if (phase == Phase.FLYBY && time >= FLYBY_END) {
             stop();
         }
@@ -118,6 +119,7 @@ public final class Journey {
 
     /** 0..1 kemajuan kamera cinematic, atau negatif kalau tidak sedang berjalan. */
     public static float flyby() {
-        return phase == Phase.FLYBY ? Math.min(1f, time / FLYBY_END) : -1f;
+        return phase == Phase.ASSEMBLE ? Math.min(0.55f, time / ASSEMBLE_END * 0.55f)
+                : phase == Phase.FLYBY ? 0.55f + 0.45f * Math.min(1f, time / FLYBY_END) : -1f;
     }
 }
