@@ -216,9 +216,8 @@ public final class NebulaHud {
             }
         }
         int ax = ox + (orb - avatarWidth) / 2 + lean, ay = cy - avatarHeight / 2 + bob + nod;
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
-                ax, ay, avatarWidth, avatarHeight, 0.0F, 0.0F,
-                sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+        dev.nebula.client.ai.NebulaPortrait.render(g, portrait, ax, ay, avatarWidth,
+                avatarHeight, sourceWidth, sourceHeight, state, animated, now);
         dev.nebula.client.ai.NebulaFace.render(g, ax, ay, avatarWidth, avatarHeight,
                 sourceWidth, sourceHeight, male, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
