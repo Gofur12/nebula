@@ -13,7 +13,7 @@ import java.util.concurrent.*;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.system.MemoryUtil;
 
-/** Microphone bridge. Configure speech endpoints in nebula-voice.json. */
+/** Microphone bridge. Speech endpoints configured in Java. */
 public final class NebulaVoice {
     private static final Gson JSON = new Gson();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
@@ -54,49 +54,38 @@ public final class NebulaVoice {
             +" | language="+(language.isBlank()?"auto":language)+" | AI="+(NebulaAi.isEnabled()?"ON":"OFF")
             +" | error="+lastError+" | latency STT="+latency(sttMs)+" AI="+latency(aiMs)+" TTS="+latency(ttsMs);
     }
-    private static String ttsBase="", ttsKey="", language="", sttBase="", sttKey="";
-    private static String base="", key="", stt="", tts="", voice="alloy", provider="fish";
-    private static volatile String fishVoice="";
+    // Isi API key di sini sebelum build. Jangan commit key ke repo publik.
+    private static final String GROQ_API_KEY = "ISI_GROQ_API_KEY";
+    private static final String FISH_API_KEY = "ISI_FISH_API_KEY";
+    private static final String base="https://api.fish.audio/v1", key=FISH_API_KEY;
+    private static final String sttBase="https://api.groq.com/openai/v1", sttKey=GROQ_API_KEY;
+    private static final String stt="whisper-large-v3-turbo", tts="s2.1-pro-free";
+    private static final String ttsBase="", ttsKey="", language="", voice="alloy", provider="fish";
+    private static volatile String fishVoice="3164d8be94bf48c3a815a89d62351d6a";
     private NebulaVoice() {}
     public static void setTalking(boolean down) { talking=down; }
     public static synchronized void initialize() { if(initialized) return; initialized=true; reload(); }
     public static final String VOICE_MALE="a003f93264534ec1aeafb1d07dcc5d59";
     public static final String VOICE_FEMALE="bf5634e34ee5489991fe687ad0d202c5";
     public static String selectedVoice() { return fishVoice; }
+    private static Path voicePreference() { return FabricLoader.getInstance().getConfigDir().resolve("nebula-voice-selection.properties"); }
     public static synchronized void selectVoice(String id) {
         if(!VOICE_MALE.equals(id) && !VOICE_FEMALE.equals(id)) return;
-        try {
-            Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
-            JsonObject o=Files.exists(p)?JsonParser.parseString(Files.readString(p)).getAsJsonObject():new JsonObject();
-            o.addProperty("fishVoiceId",id);
-            Files.writeString(p,new GsonBuilder().setPrettyPrinting().create().toJson(o)); fishVoice=id;
-        } catch(Exception e) { NebulaClient.LOGGER.warn("Could not save voice selection",e); }
+        fishVoice=id;
+        try { Files.writeString(voicePreference(),id); }
+        catch(Exception e) { NebulaClient.LOGGER.warn("Could not save voice selection",e); }
     }
     public static synchronized String reload() {
         if(listenerStarted) return "Listener already running; restart game to reload audio settings.";
         try {
-            Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
-            if(!Files.exists(p)) {
-                JsonObject o=new JsonObject();
-                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a");
-                o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey","");
-                o.addProperty("transcriptionModel",""); o.addProperty("speechModel","s2.1-pro-free"); o.addProperty("voice","alloy");
-                o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","auto");
-                o.addProperty("sttBaseUrl","https://api.groq.com/openai/v1"); o.addProperty("sttApiKey",""); o.addProperty("sttModel","whisper-large-v3-turbo");
-                Files.writeString(p,new GsonBuilder().setPrettyPrinting().create().toJson(o));
+            if(Files.exists(voicePreference())) {
+                String id=Files.readString(voicePreference()).trim();
+                if(VOICE_MALE.equals(id) || VOICE_FEMALE.equals(id)) fishVoice=id;
             }
-            JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
-            lastError="none"; provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","3164d8be94bf48c3a815a89d62351d6a");
-            base=get(o,"baseUrl","https://api.fish.audio/v1").replaceAll("/+$",""); key=get(o,"apiKey","");
-            stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
-            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","auto");
-            if(language.equalsIgnoreCase("id") || language.equalsIgnoreCase("id-ID") || language.equalsIgnoreCase("auto")) language="";
-            if(fish()) { base="https://api.fish.audio/v1"; tts=pick(o,"speechModel","s2.1-pro-free"); ttsBase=""; ttsKey=""; }
-            sttBase=pick(o,"sttBaseUrl","https://api.groq.com/openai/v1").replaceAll("/+$","");
-            sttKey=get(o,"sttApiKey",""); stt=pick(o,"sttModel","whisper-large-v3-turbo");
-            if(ready()) { AUDIO.execute(NebulaVoice::listen); listenerStarted=true; }
-            else NebulaClient.LOGGER.warn("Configure sttApiKey in nebula-voice.json");
-        } catch(Exception e) { NebulaClient.LOGGER.warn("Voice configuration unavailable",e); return "Invalid voice configuration; check game log."; }
+        } catch(Exception e) { NebulaClient.LOGGER.warn("Could not load voice selection",e); }
+        lastError="none";
+        if(ready()) { AUDIO.execute(NebulaVoice::listen); listenerStarted=true; }
+        else NebulaClient.LOGGER.warn("Set GROQ_API_KEY in NebulaVoice.java");
         return diagnostics();
     }
     public static void shutdown() { AUDIO.shutdownNow(); SPEECH.shutdownNow(); }
@@ -104,12 +93,10 @@ public final class NebulaVoice {
         final int status;
         SpeechRejected(int status) { super("Speech recognition HTTP "+status); this.status=status; }
     }
-    private static String get(JsonObject o,String k,String d) { return o.has(k) && !o.get(k).isJsonNull()?o.get(k).getAsString():d; }
-    private static String pick(JsonObject o,String k,String d) { String v=get(o,k,"").trim(); return v.isEmpty()?d:v; }
     private static boolean fish() { return "fish".equalsIgnoreCase(provider); }
     private static boolean externalStt() { return !sttBase.isBlank(); }
-    private static boolean ready() { return sttBase.startsWith("https://") && !sttKey.isBlank() && !stt.isBlank(); }
-    private static boolean speechReady() { return !tts.isBlank() && (ttsBase.isBlank()?base:ttsBase).startsWith("https://") && !(ttsKey.isBlank() && key.isBlank()); }
+    private static boolean ready() { return sttBase.startsWith("https://") && !sttKey.isBlank() && !sttKey.startsWith("ISI_") && !stt.isBlank(); }
+    private static boolean speechReady() { return !tts.isBlank() && (ttsBase.isBlank()?base:ttsBase).startsWith("https://") && !(ttsKey.isBlank() && (key.isBlank() || key.startsWith("ISI_"))); }
     private static HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(URI.create(sttBase+path)).timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+sttKey);
     }
