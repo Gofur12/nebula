@@ -26,7 +26,7 @@ public final class NebulaAi {
     private static final Path CONFIG = FabricLoader.getInstance()
         .getConfigDir().resolve("nebula-ai.properties");
 
-    private static String key = "";
+    private static String key = NebulaVoice.groqApiKey();
     private static String model = "llama-3.1-8b-instant";
 
     private static final String SYSTEM =
@@ -80,8 +80,7 @@ public final class NebulaAi {
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not load AI preferences", e);
         }
-        String env = System.getenv("GROQ_API_KEY");
-        if (env != null && !env.isBlank()) key = env;
+        key = NebulaVoice.groqApiKey();
     }
 
     public static void resetConversation() {
