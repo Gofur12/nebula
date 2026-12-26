@@ -197,7 +197,11 @@ public final class NebulaVoice {
             AL10.alBufferData(buffer,channels==1?AL10.AL_FORMAT_MONO16:AL10.AL_FORMAT_STEREO16,pcm,rate);
             AL10.alSourcei(source,AL10.AL_BUFFER,buffer); AL10.alSourcei(source,AL10.AL_SOURCE_RELATIVE,AL10.AL_TRUE); AL10.alSourcePlay(source);
             if(AL10.alGetError()!=AL10.AL_NO_ERROR) throw new IOException("OpenAL playback failed");
-            while(AL10.alGetSourcei(source,AL10.AL_SOURCE_STATE)==AL10.AL_PLAYING && NebulaAi.isEnabled() && session==NebulaAi.sessionId()) Thread.sleep(50);
+            while(AL10.alGetSourcei(source,AL10.AL_SOURCE_STATE)==AL10.AL_PLAYING && NebulaAi.isEnabled() && session==NebulaAi.sessionId()) {
+                if (subtitleSession == session && !subtitle.isEmpty())
+                    subtitleUntil = Math.max(subtitleUntil, System.currentTimeMillis() + 2500L);
+                Thread.sleep(50);
+            }
         } finally {
             if(source!=0) { AL10.alSourceStop(source); AL10.alSourcei(source,AL10.AL_BUFFER,0); AL10.alDeleteSources(source); }
             if(buffer!=0) AL10.alDeleteBuffers(buffer); MemoryUtil.memFree(pcm);
