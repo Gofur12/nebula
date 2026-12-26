@@ -49,12 +49,26 @@ public final class NebulaVoice {
         return NebulaAi.isEnabled() && subtitleSession == NebulaAi.sessionId()
             && System.currentTimeMillis() < subtitleUntil ? subtitle : "";
     }
+    private static volatile long sttMs=-1, aiMs=-1, ttsMs=-1;
+    static long latencyStart() { return System.nanoTime(); }
+    static void recordLatency(String stage, long start) {
+        long ms=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start);
+        switch(stage) {
+            case "STT" -> sttMs=ms;
+            case "AI" -> aiMs=ms;
+            case "TTS" -> ttsMs=ms;
+            default -> { return; }
+        }
+        NebulaClient.LOGGER.info("Nebula latency {}: {} ms",stage,ms);
+    }
+    private static String latency(long ms) { return ms<0?"-":ms+" ms"; }
     /** Local diagnostics only; never expose credentials. */
     public static String diagnostics() {
         return "state=" + state() + " | STT=" + (ready() ? "configured" : "missing")
             + " | TTS=" + (speechReady() ? "configured" : "missing")
             + " | language=" + (language.isBlank() ? "auto" : language)
-            + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF") + " | error=" + lastError;
+            + " | AI=" + (NebulaAi.isEnabled() ? "ON" : "OFF") + " | error=" + lastError
+            + " | latency STT=" + latency(sttMs) + " AI=" + latency(aiMs) + " TTS=" + latency(ttsMs);
     }
 
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
@@ -152,7 +166,9 @@ public final class NebulaVoice {
                     byte[] pcm = captureUtterance();
                     if(pcm.length > 0 && NebulaAi.isEnabled() && session == NebulaAi.sessionId() && !speaking) {
                         state=VoiceState.TRANSCRIBING;
-                        String text=transcribe(pcm);
+                        long sttStart=latencyStart();
+                        String text;
+                        try { text=transcribe(pcm); } finally { recordLatency("STT",sttStart); }
                         if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId() || speaking) continue;
                         String command=text.replaceFirst("(?i)^\\s*(?:hey|hei|hai)\\s+nebula\\b","")
                             .replaceFirst("^[\\s,.:!?-]+","").trim();
@@ -309,9 +325,11 @@ public final class NebulaVoice {
                 if(!endpoint.startsWith("https://")) throw new IOException("Invalid speech endpoint");
                 HttpRequest.Builder speechRequest=HttpRequest.newBuilder(URI.create(endpoint+(fish()?"/tts":"/audio/speech")));
                 if (fish()) speechRequest.header("model",tts);
+                long ttsStart=latencyStart();
                 HttpResponse<byte[]> r=HTTP.send(speechRequest
                     .timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+auth)
                     .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
+                recordLatency("TTS",ttsStart);
                 if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
                 playWave(r.body(), session);
             } catch(Exception e) { lastError="output: " + e.getClass().getSimpleName(); NebulaClient.LOGGER.warn("Voice output unavailable",e); }
