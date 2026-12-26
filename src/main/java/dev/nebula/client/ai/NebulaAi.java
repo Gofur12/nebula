@@ -84,6 +84,11 @@ public final class NebulaAi {
         if (env != null && !env.isBlank()) key = env;
     }
 
+    public static void resetConversation() {
+        SESSION.incrementAndGet();
+        WORK.execute(() -> history = new JsonArray());
+    }
+
     public static long sessionId() { return SESSION.get(); }
     public static boolean isEnabled() { return enabled; }
 
