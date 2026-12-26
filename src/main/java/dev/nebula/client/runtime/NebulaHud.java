@@ -205,6 +205,42 @@ public final class NebulaHud {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
                 ax, ay, avatarWidth, avatarHeight, 0.0F, 0.0F,
                 sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+        // Small expression badge beside the portrait; keep the face unobscured.
+        // All states remain distinguishable when animations are disabled.
+        int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;
+        int badgeColor = switch (state) {
+            case LISTENING -> 0xFF61D9FF;
+            case TRANSCRIBING, THINKING -> 0xFFFFC46B;
+            case SPEAKING -> 0xFFB69AFF;
+            case ERROR -> 0xFFFF687D;
+            default -> 0xFF9292A8;
+        };
+        Draw.round(g, badgeX, badgeY, 10, 10, 4, Draw.argb(base, 0.95f));
+        Draw.outline(g, badgeX, badgeY, 10, 10, 4, badgeColor);
+        switch (state) {
+            case LISTENING -> {
+                g.fill(badgeX + 4, badgeY + 2, badgeX + 6, badgeY + 6, badgeColor);
+                g.fill(badgeX + 3, badgeY + 6, badgeX + 7, badgeY + 7, badgeColor);
+            }
+            case THINKING, TRANSCRIBING -> {
+                int dot = animated ? (int)((now / 250L) % 3L) : 1;
+                for (int i = 0; i < 3; i++)
+                    g.fill(badgeX + 2 + i * 2, badgeY + 4, badgeX + 3 + i * 2,
+                            badgeY + 6, i == dot ? badgeColor : 0xFF796B55);
+            }
+            case SPEAKING -> {
+                for (int i = 0; i < 3; i++) {
+                    int h = animated ? 2 + (int)(3 * (0.5 + 0.5 * Math.sin(now / 120.0 + i))) : 3;
+                    g.fill(badgeX + 2 + i * 2, badgeY + 5 - h / 2,
+                            badgeX + 3 + i * 2, badgeY + 5 + h / 2, badgeColor);
+                }
+            }
+            case ERROR -> {
+                g.fill(badgeX + 4, badgeY + 2, badgeX + 6, badgeY + 5, badgeColor);
+                g.fill(badgeX + 4, badgeY + 6, badgeX + 6, badgeY + 8, badgeColor);
+            }
+            default -> g.fill(badgeX + 3, badgeY + 4, badgeX + 7, badgeY + 6, badgeColor);
+        }
         if (animated && state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING) {
             int bars = 3;
             for (int i = 0; i < bars; i++) {
