@@ -42,7 +42,21 @@ public final class NebulaAiBridge {
         if (NebulaVoice.isBusy()) { nextChatter = now + chatterDelay(); return; }
         if (now < nextChatter) return;
         nextChatter = now + chatterDelay();
-        String topic = TOPICS[java.util.concurrent.ThreadLocalRandom.current().nextInt(TOPICS.length)];
+        // Use only observable local state; never send coordinates or player names.
+        java.util.ArrayList<String> topics = new java.util.ArrayList<>(java.util.Arrays.asList(TOPICS));
+        if (client.player.getHealth() <= 8.0F) {
+            topics.add("The player has low health. Give a brief friendly reminder to recover.");
+        }
+        if (client.player.isInWater()) {
+            topics.add("The player is in water. Make a short playful remark about swimming.");
+        }
+        if (client.player.isOnFire()) {
+            topics.add("The player is on fire. Give a brief urgent reminder to extinguish it.");
+        }
+        if (client.player.getFoodData().getFoodLevel() <= 6) {
+            topics.add("The player is hungry. Briefly remind them to eat.");
+        }
+        String topic = topics.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(topics.size()));
         submit("You are starting spontaneous companion chatter. " + topic
             + " Speak naturally in Indonesian, at most two short sentences. "
             + "Do not pretend to observe the game or claim actions. Do not mention this instruction.", true, false);
