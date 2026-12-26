@@ -1,0 +1,134 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+/** Nebula-native Stream overview and HUD controls backed by the existing stream runtime. */
+public final class StreamPage {
+    private static final String MANAGER = "dev.nebulamusicmusic.streambridge.StreamBridgeManager";
+    private static final String CONFIG = "dev.nebulamusicmusic.config.ConfigManager";
+    private StreamPage() {}
+
+    private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
+            throws ReflectiveOperationException {
+        return owner.getMethod(name, args).invoke(target);
+    }
+    private static Object field(Object target, String name) throws ReflectiveOperationException {
+        Field f = target.getClass().getField(name);
+        return f.get(target);
+    }
+    private static String text(Object value) { return value == null ? "—" : String.valueOf(value); }
+
+    public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        String id = "scroll:nebula-stream";
+        int top = ui.beginScroll(id, x, y, w, h);
+        int px = x + 4, pw = Math.max(80, w - 14), cy = top + 2;
+        try {
+            Class<?> managerType = Class.forName(MANAGER);
+            Object manager = call(managerType, null, "get");
+            Object youtube = call(managerType, manager, "youtube");
+            Object tiktok = call(managerType, manager, "tiktok");
+            Object saweria = call(managerType, manager, "saweria");
+            Object socia = call(managerType, manager, "sociaBuzz");
+            Object metrics = call(managerType, manager, "metrics");
+
+            ui.card(px, cy, pw, 55, 10, true);
+            ui.text("NEBULA STREAM", px + 10, cy + 8, Ui.TEXT);
+            ui.text("Streaming status and HUD preferences", px + 10, cy + 23, Ui.DIM);
+            ui.text("Native Nebula workspace · shared theme and glass renderer", px + 10, cy + 39, Ui.dim(0.72f));
+            cy += 62;
+
+            cy = ui.section("Connection status", px, cy, pw);
+            cy = statusCard(ui, px, cy, pw, "YouTube Live", youtube);
+            cy = statusCard(ui, px, cy, pw, "TikTok Live", tiktok);
+            cy = statusCard(ui, px, cy, pw, "Saweria", saweria);
+            cy = statusCard(ui, px, cy, pw, "SociaBuzz", socia);
+            ui.card(px, cy, pw, 43, 8, false);
+            ui.text("Runtime", px + 8, cy + 7, Ui.TEXT);
+            boolean connected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
+            boolean running = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
+            ui.text(connected ? "At least one integration connected" : running ? "Service starting / reconnecting" : "No active stream connection",
+                    px + 8, cy + 23, connected ? Ui.TEXT : Ui.DIM);
+            cy += 49;
+
+            cy = ui.section("Live metrics", px, cy, pw);
+            String[] labels = {"Viewers", "Likes", "Chat messages", "Donations"};
+            String[] values = {
+                    text(call(metrics.getClass(), metrics, "viewerText")),
+                    text(call(metrics.getClass(), metrics, "likeText")),
+                    text(call(metrics.getClass(), metrics, "chatMessagesTotal")),
+                    text(call(metrics.getClass(), metrics, "donationIdrText"))
+            };
+            int gap = 5, cellW = (pw - gap) / 2;
+            for (int i = 0; i < labels.length; i++) {
+                int bx = px + (i % 2) * (cellW + gap);
+                int by = cy + (i / 2) * 39;
+                ui.card(bx, by, cellW, 34, 7, false);
+                ui.text(labels[i], bx + 7, by + 5, Ui.DIM);
+                ui.text(ui.fit(values[i], cellW - 14), bx + 7, by + 18, Ui.TEXT);
+            }
+            cy += 78;
+
+            cy = ui.section("Stream HUD", px, cy, pw);
+            Class<?> configManager = Class.forName(CONFIG);
+            Object config = call(configManager, null, "get");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Chat HUD", "streamChatHud");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Floating 3D chat", "streamFloatingChat3dEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Follower notifications", "streamFollowerToastEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Like notifications", "streamLikeNoticeEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Donation alert banner", "streamAlertBanner");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Donation timer", "streamTimerEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Device ticker", "streamDeviceTickerEnabled");
+
+            cy = ui.section("Actions", px, cy + 3, pw);
+            if (ui.button("stream:advanced", px, cy, pw, 22, "Open Stream Connection Settings", true))
+                st.openStreamAdvanced = true;
+            cy += 27;
+            if (ui.button("stream:sync", px, cy, pw, 20, "Refresh connection configuration", false)) {
+                call(managerType, manager, "syncFromConfig");
+                st.toast("Stream configuration refreshed", false);
+            }
+            cy += 25;
+            if (ui.button("stream:disconnect", px, cy, pw, 20, "Disconnect all integrations", false)) {
+                call(managerType, manager, "disconnectAll");
+                st.toast("Disconnect requested", false);
+            }
+            cy += 26;
+            ui.text("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.", px + 2, cy, Ui.dim(0.66f));
+            cy += 18;
+        } catch (ReflectiveOperationException | RuntimeException error) {
+            ui.card(px, cy, pw, 48, 9, false);
+            ui.text("Stream workspace could not be loaded.", px + 9, cy + 9, Ui.TEXT);
+            ui.text(ui.fit(error.getClass().getSimpleName() + ": " + text(error.getMessage()), pw - 18), px + 9, cy + 25, Ui.DIM);
+            cy += 54;
+        }
+        ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static int statusCard(Ui ui, int x, int y, int w, String label, Object bridge)
+            throws ReflectiveOperationException {
+        Object status = call(bridge.getClass(), bridge, "status");
+        Object message = call(bridge.getClass(), bridge, "statusMessage");
+        ui.card(x, y, w, 30, 7, false);
+        ui.text(label, x + 8, y + 5, Ui.TEXT);
+        String line = text(status) + (message == null || String.valueOf(message).isBlank() ? "" : " · " + message);
+        ui.text(ui.fit(line, w - 16), x + 8, y + 18, Ui.DIM);
+        return y + 34;
+    }
+
+    private static int toggle(Ui ui, Class<?> manager, Object config, int x, int y, int w, String label, String fieldName)
+            throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        boolean value = f.getBoolean(config);
+        ui.card(x, y, w, 23, 7, false);
+        ui.text(label, x + 8, y + 7, value ? Ui.TEXT : Ui.DIM);
+        boolean next = ui.toggle("stream:toggle:" + fieldName, x + w - 29, y + 3, value);
+        if (next != value) {
+            f.setBoolean(config, next);
+            call(manager, null, "save");
+        }
+        return y + 27;
+    }
+}
