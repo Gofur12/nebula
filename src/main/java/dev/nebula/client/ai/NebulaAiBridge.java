@@ -73,6 +73,7 @@ public final class NebulaAiBridge {
             while (talk.consumeClick()) {
                 if (c.screen == null) { nextChatter = 0; NebulaVoice.startTalk(); }
             }
+            NebulaSurvivalFeatures.tick(c);
             tickChatter(c);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
