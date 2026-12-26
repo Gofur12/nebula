@@ -16,10 +16,29 @@ public final class JourneyView {
 
     public static void draw(GuiGraphics g, int w, int h) {
         Journey.advance();
+        if (Journey.wall() < Journey.INTRO) {
+            float p = Journey.wall() / Journey.INTRO;
+            // Keep the selection room visible before fading through a shared dark frame.
+            float room = 1f - SelectMenu.ease(Math.max(0f, (p - 0.25f) / 0.75f));
+            SelectMenu.transition(g, w, h, room, System.currentTimeMillis());
+            if (room > 0.02f) {
+                int[] box = SelectMenu.playerBox(w, h);
+                SelectMenu.renderPlayer(g, box[0], box[1], box[2], box[3], -20f, -1, System.currentTimeMillis());
+            }
+            g.nextStratum();
+            int alpha = Math.round(255 * SelectMenu.ease(p));
+            g.fill(0, 0, w, h, alpha << 24 | 0x080515);
+            return;
+        }
         float t = Journey.time();
         switch (Journey.phase()) {
             case TRAVEL -> {
                 JourneyShader.draw(t, Journey.wall());
+                if (t < 0.35f) {
+                    g.nextStratum();
+                    int alpha = Math.round(255 * (1f - SelectMenu.ease(t / 0.35f)));
+                    g.fill(0, 0, w, h, alpha << 24 | 0x080515);
+                }
                 if (Journey.wall() < WALK_END) walkIntoPortal(g, w, h, Journey.wall() / WALK_END);
                 if (!Journey.worldReady() && t >= Journey.HOLD) waiting(g, w, h);
             }
