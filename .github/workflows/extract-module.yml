@@ -1,69 +1,41 @@
-name: Ekstrak Zip Skyboxify
+name: Terapkan ZIP
 
 on:
-  workflow_dispatch:
   push:
-    paths:
-      - 'nebula-v10-skyboxify.zip'
+    paths: ['update/*.zip']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency: apply-zip-${{ github.ref }}
+
 jobs:
-  extract:
+  apply:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Salin folder src dari ZIP ke root repo
+      - name: Ekstrak ZIP terbaru (timpa dan tambah, tanpa menghapus)
         run: |
           set -euo pipefail
-          ZIP=nebula-v10-skyboxify.zip
-          test -f "$ZIP" || { echo "::error::$ZIP tidak ada di root repo"; exit 1; }
-          mkdir -p "$RUNNER_TEMP/zip"
-          unzip -q "$ZIP" -d "$RUNNER_TEMP/zip"
+          zip=$(for f in update/*.zip; do
+                  echo "$(git log -1 --format=%ct -- "$f") $f"
+                done | sort -n | tail -1 | cut -d' ' -f2-)
+          echo "Memakai: $zip"
+          unzip -o "$zip" -x '.github/*' '.git/*'
 
-          SOURCE="$RUNNER_TEMP/zip/nebula-v10-skyboxify/src"
-          test -d "$SOURCE" || {
-            echo "::error::Folder src tidak ditemukan di dalam ZIP"
-            find "$RUNNER_TEMP/zip" -maxdepth 5 -type d
-            exit 1
-          }
-          test -f "$SOURCE/main/java/dev/nebula/client/NebulaClient.java" || {
-            echo "::error::src dari ZIP bukan source project Nebula yang valid"
-            exit 1
-          }
-
-          # Salin ISI folder src dari ZIP ke folder src repo.
-          # File yang namanya sama akan ditimpa; file lain di repo tidak dihapus.
-          mkdir -p "$GITHUB_WORKSPACE/src"
-          cp -a "$SOURCE/." "$GITHUB_WORKSPACE/src/"
-
-      - name: Pastikan metadata Fabric dan bundled jars
+      - name: Commit hasil
         run: |
-          python3 - <<'PY'
-          import json, os
-          path = 'src/main/resources/fabric.mod.json'
-          assert os.path.isfile(path), f'{path} tidak ditemukan setelah ekstraksi'
-          with open(path, encoding='utf-8') as f:
-              data = json.load(f)
-          jars = data.setdefault('jars', [])
-          for name in ('skyboxify-3_6_1_1_21_11-fabric.jar',
-                       'yet_another_config_lib_v3-3_8_2_1_21_11-fabric.jar'):
-              entry = {'file': 'META-INF/jars/' + name}
-              if entry not in jars:
-                  jars.append(entry)
-          with open(path, 'w', encoding='utf-8') as f:
-              json.dump(data, f, indent=2, ensure_ascii=False)
-          PY
-
-      - name: Commit langsung ke combat-migration-next
-        run: |
-          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- src
-          git diff --cached --quiet && { echo "Tidak ada file src yang berubah"; exit 0; }
-          git commit -m "Copy Skyboxify ZIP src into repository src"
-          git push origin HEAD:combat-migration-next
-          echo "Folder src dari ZIP sudah disalin ke src repo; file yang sama ditimpa dan file lain tetap ada." >> "$GITHUB_STEP_SUMMARY"
+          git add -A -- . ':!update'
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan."
+          else
+            git commit -m "Terapkan ZIP update"
+            git push
+          fi
+
