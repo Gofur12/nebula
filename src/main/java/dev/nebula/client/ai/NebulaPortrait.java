@@ -12,6 +12,6 @@ public final class NebulaPortrait {
                               int sw, int sh, NebulaVoice.VoiceState state, boolean animated, long now) {
         int head = Math.min(HEAD_HEIGHT, sh);
         // HUD positions the portrait and facial overlays together.
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x,y,w,h,0f,0f,sw,head,sw,sh);
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x,y,w,h,0,0,sw,head,sw,sh);
     }
 }
