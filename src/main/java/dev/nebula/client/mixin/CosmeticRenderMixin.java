@@ -50,6 +50,7 @@ public abstract class CosmeticRenderMixin {
             scale(renderState, poseStack);
             poseStack.translate(0.0F, -1.501F, 0.0F);
             ((EntityModel) this.model).setupAnim(renderState);
+            CosmeticRenderer.submitJourneyGear(renderState, poseStack, collector, playerModel);
             CosmeticRenderer.submit(renderState, poseStack, collector, playerModel);
         } finally {
             poseStack.popPose();
