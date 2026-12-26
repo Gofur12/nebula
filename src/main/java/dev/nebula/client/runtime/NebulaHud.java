@@ -249,6 +249,26 @@ public final class NebulaHud {
                         ox + 12 + i * 5, cy + orb / 2 + 3, Draw.argb(accent, 1f));
             }
         }
+        // State-aware accent beneath the portrait, independent of the status badge.
+        // Keep a static cue when animations are disabled.
+        int cueY = cy + orb / 2 + 5;
+        int cueX = ox + 5;
+        int cueW = orb - 10;
+        int cue = switch (state) {
+            case LISTENING -> 0xFF61D9FF;
+            case TRANSCRIBING, THINKING -> 0xFFFFC46B;
+            case SPEAKING -> 0xFFB69AFF;
+            case ERROR -> 0xFFFF687D;
+            default -> 0xFF9292A8;
+        };
+        if (state != dev.nebula.client.ai.NebulaVoice.VoiceState.OFF && cueY + 3 < height) {
+            g.fill(cueX, cueY, cueX + cueW, cueY + 2, 0x665A506E);
+            int fill = cueW;
+            if (animated && state != dev.nebula.client.ai.NebulaVoice.VoiceState.ERROR) {
+                fill = Math.max(3, (int)(cueW * (0.5 + 0.5 * Math.sin(now / 240.0))));
+            }
+            g.fill(cueX, cueY, cueX + fill, cueY + 2, cue);
+        }
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
