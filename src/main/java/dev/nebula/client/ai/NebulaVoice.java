@@ -152,8 +152,13 @@ public final class NebulaVoice {
             while(NebulaAi.isEnabled() && !speaking && pcm.size()<maxSamples*2) {
                 int available=org.lwjgl.openal.ALC10.alcGetInteger(device,org.lwjgl.openal.ALC11.ALC_CAPTURE_SAMPLES);
                 if(!talking) {
-                    int n=Math.min(available,Math.min(chunk,(maxSamples*2-pcm.size())/2));
-                    if(n>0) readSamples(device,buf,pcm,n);
+                    // Drain all samples already captured, including any queued tail.
+                    int remaining=Math.min(available,(maxSamples*2-pcm.size())/2);
+                    while(remaining>0) {
+                        int n=Math.min(remaining,chunk);
+                        readSamples(device,buf,pcm,n);
+                        remaining-=n;
+                    }
                     break;
                 }
                 if(available<chunk) { Thread.sleep(5); continue; }
