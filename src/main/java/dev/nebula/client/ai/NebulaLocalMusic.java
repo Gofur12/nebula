@@ -74,7 +74,7 @@ public final class NebulaLocalMusic {
             }
             if (q.matches(".*(next|berikutnya|selanjutnya).*")) {
                 if (queue.isEmpty()) return "Antrean kosong.";
-                play(shuffle ? new Random().nextInt(queue.size()) : index + 1); return "Memutar " + name(queue.get(index));
+                play(shuffle && queue.size() > 1 ? Math.floorMod(index + 1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(queue.size() - 1), queue.size()) : index + 1); return "Memutar " + name(queue.get(index));
             }
             if (q.matches(".*(previous|sebelumnya).*")) {
                 if (queue.isEmpty()) return "Antrean kosong.";
