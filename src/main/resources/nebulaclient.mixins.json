@@ -33,6 +33,7 @@
     "EntityRendererMixin",
     "LivingEntityRendererMixin",
     "CosmeticRenderMixin",
+    "JourneyLandingPoseMixin",
     "PackRepositoryMixin",
     "LevelRendererMixin",
     "RenderPipelinesAccessor",
