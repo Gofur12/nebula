@@ -194,10 +194,10 @@ public final class NebulaHud {
                 Draw.argb(accent, 1f), Draw.argb(gradient, 1f));
         boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
         var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
-        // Keep the full portrait visible; animate its position rather than rebuilding textures.
+        // Head-only crop; keep the avatar inside the orb.
         int sourceWidth = male ? 45 : 46, sourceHeight = 80;
-        int avatarHeight = Math.min(58, Math.max(36, height - 12));
-        int avatarWidth = avatarHeight * sourceWidth / sourceHeight;
+        int avatarHeight = Math.max(12, orb - 4);
+        int avatarWidth = Math.min(orb - 2, avatarHeight * sourceWidth / dev.nebula.client.ai.NebulaPortrait.HEAD_HEIGHT);
         boolean animated = NebulaConfig.get().animations;
         long now = System.currentTimeMillis();
         int bob = animated ? (int)Math.round(Math.sin(now / 420.0) * 2.0) : 0;
@@ -219,7 +219,7 @@ public final class NebulaHud {
         dev.nebula.client.ai.NebulaPortrait.render(g, portrait, ax, ay, avatarWidth,
                 avatarHeight, sourceWidth, sourceHeight, state, animated, now);
         dev.nebula.client.ai.NebulaFace.render(g, ax, ay, avatarWidth, avatarHeight,
-                sourceWidth, sourceHeight, male, state, animated, now);
+                sourceWidth, avatarHeight * 80 / dev.nebula.client.ai.NebulaPortrait.HEAD_HEIGHT, male, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
         // All states remain distinguishable when animations are disabled.
         int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;
