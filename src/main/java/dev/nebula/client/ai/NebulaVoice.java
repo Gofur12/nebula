@@ -77,6 +77,10 @@ public final class NebulaVoice {
         return diagnostics();
     }
     public static void shutdown() { armed.set(false); AUDIO.shutdownNow(); SPEECH.shutdownNow(); }
+    public static boolean isBusy() {
+        return armed.get() || speaking || pending.get()>0 || speechJobs.get()>0
+            || state==VoiceState.TRANSCRIBING;
+    }
     public static void startTalk() {
         if(!NebulaAi.isEnabled() || !listenerStarted || speaking || pending.get()>0 || speechJobs.get()>0) return;
         armed.compareAndSet(false,true);
