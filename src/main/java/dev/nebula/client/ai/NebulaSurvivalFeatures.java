@@ -12,6 +12,36 @@ import java.util.Properties;
 /** Local, read-only world context and per-world waypoints for voice commands. */
 public final class NebulaSurvivalFeatures {
     private NebulaSurvivalFeatures() {}
+    private static long nextCheck, lastWarning;
+    private static String lastAlert = "";
+    /** Called on the client thread. Rate-limited; never queries the network. */
+    public static void tick(Minecraft mc) {
+        if (!NebulaAi.isEnabled() || mc.player == null || mc.level == null || mc.screen != null) {
+            lastAlert = ""; return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < nextCheck) return;
+        nextCheck = now + 2000;
+        var p = mc.player;
+        String alert = "";
+        if (p.getHealth() <= 6) alert = "HP kamu rendah, hati-hati.";
+        else if (p.getFoodData().getFoodLevel() <= 6) alert = "Hunger kamu rendah, makan dulu.";
+        else {
+            var held = p.getMainHandItem();
+            if (held.isDamageableItem() && held.getMaxDamage() - held.getDamageValue() <= 10)
+                alert = "Alat yang kamu pegang hampir rusak.";
+            else if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
+                    p.getBoundingBox().inflate(6), e -> e.isAlive()).isEmpty())
+                alert = "Ada monster di dekat kamu.";
+        }
+        if (alert.isEmpty()) { lastAlert = ""; return; }
+        if (!alert.equals(lastAlert) || now - lastWarning >= 60000) {
+            if (now - lastWarning < 15000 || NebulaVoice.isBusy()) return;
+            lastAlert = alert; lastWarning = now;
+            NebulaVoice.showSubtitle(alert);
+            NebulaVoice.speak(alert);
+        }
+    }
     private static Path file() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("nebula-waypoints.properties");
     }
