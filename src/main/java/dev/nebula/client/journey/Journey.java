@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 public final class Journey {
     public enum Phase { IDLE, TRAVEL, ASSEMBLE, FLYBY }
 
+    public static final float INTRO = 0.9f;
     static final float TRAVEL_END = 13.5f, HOLD = 9.45f, ASSEMBLE_END = 3.6f, FLYBY_END = 4.5f;
 
     private static Phase phase = Phase.IDLE;
@@ -57,6 +58,11 @@ public final class Journey {
                 || s instanceof DisconnectedScreen;
     }
 
+    public static void onLoadingScreen(Screen screen) {
+        if (phase == Phase.IDLE && armed && (screen instanceof ConnectScreen || screen instanceof LevelLoadingScreen)
+                && NebulaConfig.get().animations && !JourneyShader.broken()) start();
+    }
+
     private static void start() {
         armed = false;
         phase = Phase.TRAVEL;
@@ -78,7 +84,8 @@ public final class Journey {
         float dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
         wall += dt;
-        time += dt;
+        if (wall < INTRO) return;
+        time += Math.min(dt, wall - INTRO);
         Minecraft mc = Minecraft.getInstance();
         if (phase == Phase.TRAVEL) {
             if (!worldReady() && time > HOLD) time = HOLD;
