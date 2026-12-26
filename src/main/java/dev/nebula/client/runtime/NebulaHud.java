@@ -160,23 +160,33 @@ public final class NebulaHud {
         String sub = dev.nebula.client.ai.NebulaVoice.subtitle();
         if (state == dev.nebula.client.ai.NebulaVoice.VoiceState.OFF && sub.isEmpty()) return;
         String status = switch (state) {
-            case OFF -> "Voice offline";
+            case OFF -> "Offline";
             case LISTENING -> "Listening";
             case TRANSCRIBING -> "Transcribing";
             case THINKING -> "Thinking";
             case SPEAKING -> "Speaking";
             case ERROR -> "Audio error";
         };
-        int w = Math.min(240, g.guiWidth() - 12);
-        if (w < 80 || g.guiHeight() < 60) return;
+        int width = g.guiWidth(), height = g.guiHeight();
+        if (width < 100 || height < 90) return;
+        int orb = 16, margin = 6;
+        int ox = width - margin - orb, cy = height / 2;
+        boolean active = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
+                || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
+        int pulse = active ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
+        Draw.round(g, ox, cy - orb / 2, orb, orb, 8, 0xD0141226);
+        Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, 0xFF9C7BFF);
+        Draw.round(g, ox + 4 - pulse / 2, cy - 4 - pulse / 2, 8 + pulse, 8 + pulse, 5, 0xFFC084FC);
+        int w = Math.min(168, width - orb - margin * 3);
+        if (w < 60) return;
         int h = sub.isEmpty() ? 18 : 32;
-        int x = (g.guiWidth() - w) / 2, y = 8;
+        int x = ox - 4 - w, y = cy - h / 2;
         Draw.round(g, x, y, w, h, 6, 0xD0141226);
         Draw.outline(g, x, y, w, h, 6, 0xAA9C7BFF);
-        g.drawString(mc.font, "NEBULA  /  " + status, x + 6, y + 5, 0xFFE9DDFF, true);
+        g.drawString(mc.font, "NEBULA / " + status, x + 5, y + 4, 0xFFE9DDFF, false);
         if (!sub.isEmpty()) {
-            String line = fitText(mc, sub.replace('\n', ' '), w - 12);
-            g.drawString(mc.font, line, x + 6, y + 19, 0xFFFFFFFF, false);
+            String line = fitText(mc, sub.replace('\n', ' '), w - 10);
+            g.drawString(mc.font, line, x + 5, y + 18, 0xFFFFFFFF, false);
         }
     }
 
