@@ -40,6 +40,7 @@ public final class JourneyView {
                     g.fill(0, 0, w, h, alpha << 24 | 0x080515);
                 }
                 if (t < 3.2f) enterBlackHole(g, w, h, t / 3.2f);
+                else rocketTravel(g, w, h, t - 3.2f);
                 if (!Journey.worldReady() && t >= Journey.HOLD) waiting(g, w, h);
             }
             case ASSEMBLE -> {
@@ -104,7 +105,60 @@ public final class JourneyView {
         try {
             SelectMenu.renderPlayer(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f),
                     bw, bh, -20f + q * 720f, -1, System.currentTimeMillis());
+            if (exit) astronautGear(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f), bw, bh, q);
         } finally { SelectMenu.setWalk(0f); }
+    }
+
+    /** Terbang menembus lorong dimensi; model pemain tetap dirender sebagai skin 3D. */
+    private static void rocketTravel(GuiGraphics g, int w, int h, float t) {
+        float p = SelectMenu.ease(Math.min(1f, t / 5.5f));
+        float pulse = (float) Math.sin(Journey.wall() * 5.0);
+        int cx = Math.round(w * 0.5f + pulse * h * 0.012f);
+        int cy = Math.round(h * (0.53f - 0.035f * p));
+        int bh = Math.round(h * (0.64f - 0.18f * p));
+        int bw = Math.round(bh * 0.65f);
+        // Garis kecepatan dan cincin dimensi bergerak menuju kamera.
+        for (int i = 0; i < 32; i++) {
+            double a = i * 2.39996;
+            float k = (float) ((Journey.wall() * 0.35 + i * 0.137) % 1.0);
+            float radius = (0.15f + k * k * 0.7f) * h;
+            int x = cx + (int) (Math.cos(a) * radius * 1.6);
+            int y = cy + (int) (Math.sin(a) * radius);
+            int dx = (int) (Math.cos(a) * k * 15);
+            int dy = (int) (Math.sin(a) * k * 9);
+            g.fill(Math.min(x, x + dx), Math.min(y, y + dy),
+                    Math.max(x, x + dx) + 1, Math.max(y, y + dy) + 1,
+                    0xAA000000 | NEBULA[i % NEBULA.length]);
+        }
+        g.nextStratum();
+        SelectMenu.renderPlayer(g, cx - bw / 2, cy - bh / 2, bw, bh,
+                -20f + 12f * pulse, -1, System.currentTimeMillis());
+        astronautGear(g, cx - bw / 2, cy - bh / 2, bw, bh, Journey.wall());
+    }
+
+    /** Aksen helm dan exhaust jetpack pada tampilan sinematik. */
+    private static void astronautGear(GuiGraphics g, int x, int y, int w, int h, float t) {
+        if (w < 12 || h < 24) return;
+        int cx = x + w / 2;
+        int head = Math.max(2, Math.round(h * 0.19f));
+        int top = y + Math.round(h * 0.08f);
+        int half = Math.max(2, head / 2);
+        // Bingkai helm dan visor transparan, tidak menutupi seluruh wajah.
+        g.fill(cx - half - 2, top - 2, cx + half + 2, top, 0xFFD6D2F5);
+        g.fill(cx - half - 2, top, cx - half, top + head, 0xFF9E8ACF);
+        g.fill(cx + half, top, cx + half + 2, top + head, 0xFF9E8ACF);
+        g.fill(cx - half - 2, top + head, cx + half + 2, top + head + 2, 0xFFB6A6E8);
+        g.fill(cx - half, top + head / 4, cx + half, top + head / 2, 0x703E8BC9);
+        int jetY = y + Math.round(h * 0.62f);
+        int jetX = Math.max(3, Math.round(w * 0.28f));
+        int flame = Math.max(3, Math.round(h * (0.18f + 0.035f * (float)Math.sin(t * 25f))));
+        for (int side = -1; side <= 1; side += 2) {
+            int j = cx + side * jetX;
+            Draw.radial(g, j, jetY, Math.max(3, flame / 2), 0x9C42FF, 0.55f);
+            g.fill(j - 2, jetY, j + 3, jetY + flame / 2, 0xDD9C42FF);
+            g.fill(j - 1, jetY, j + 2, jetY + flame, 0xAA69DFFF);
+            g.fill(j, jetY, j + 1, jetY + flame / 2, 0xFFE9F9FF);
+        }
     }
 
     private static void waiting(GuiGraphics g, int w, int h) {
@@ -175,9 +229,9 @@ public final class JourneyView {
                         g.fill(x + side, y - side, x + size + side, y, 0xFF000000 | tone);
                         g.fill(x + size, y - side, x + size + side, y + size - side, 0xFF2A1650);
                     }
-                    if (k < 1f) g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, part[4] + col, part[5] + row,
+                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, part[4] + col, part[5] + row,
                             size, size, 1, 1, 64, 64);
-                    if (k < 1f) g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, OUTER[p][0] + col, OUTER[p][1] + row,
+                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, OUTER[p][0] + col, OUTER[p][1] + row,
                             size, size, 1, 1, 64, 64);
                     float reveal = Math.max(0f, Math.min(1f, (t - delay - 1.1f) / 0.45f));
                     if (reveal < 1f) g.fill(x, y, x + size, y + size, (int) (225 * (1f - reveal)) << 24 | tone);
