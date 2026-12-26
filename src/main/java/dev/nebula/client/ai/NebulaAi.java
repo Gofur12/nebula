@@ -156,9 +156,8 @@ public final class NebulaAi {
                     ))
                     .build();
 
-                HttpResponse<String> response = HTTP.send(
-                    request,
-                    HttpResponse.BodyHandlers.ofString()
+                HttpResponse<java.io.InputStream> response = HTTP.send(
+                    request, HttpResponse.BodyHandlers.ofInputStream()
                 );
 
                 if (response.statusCode() / 100 != 2) {
@@ -180,12 +179,13 @@ public final class NebulaAi {
                     );
                 }
 
-                String answer = JsonParser.parseString(response.body())
-                    .getAsJsonObject()
-                    .getAsJsonArray("choices")
-                    .get(0).getAsJsonObject()
-                    .getAsJsonObject("message")
-                    .get("content").getAsString();
+                String answer;
+                try (java.io.InputStream stream = response.body()) {
+                    String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                    answer = JsonParser.parseString(json).getAsJsonObject()
+                        .getAsJsonArray("choices").get(0).getAsJsonObject()
+                        .getAsJsonObject("message").get("content").getAsString();
+                }
 
                 if (!enabled || session != SESSION.get())
                     throw new IllegalStateException("AI session ended");
