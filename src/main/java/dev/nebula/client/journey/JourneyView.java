@@ -105,7 +105,8 @@ public final class JourneyView {
         SelectMenu.setWalk(0.35f);
         try {
             SelectMenu.renderPlayer(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f),
-                    bw, bh, -20f + q * 720f, -1, System.currentTimeMillis());
+                    bw, bh, -20f + 170f * SelectMenu.ease(q), -1, System.currentTimeMillis(),
+                    0.15f + 0.85f * q, 0.55f * q, 0.25f * q);
             astronautGear(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f), bw, bh, Journey.wall());
         } finally { SelectMenu.setWalk(0f); }
     }
@@ -133,7 +134,8 @@ public final class JourneyView {
         }
         g.nextStratum();
         SelectMenu.renderPlayer(g, cx - bw / 2, cy - bh / 2, bw, bh,
-                -20f + 12f * pulse, -1, System.currentTimeMillis());
+                165f + 12f * pulse, -1, System.currentTimeMillis(),
+                0.55f + 0.12f * pulse, 0.8f, 0.22f);
         astronautGear(g, cx - bw / 2, cy - bh / 2, bw, bh, Journey.wall());
     }
 
@@ -201,29 +203,42 @@ public final class JourneyView {
         return (float) (v - Math.floor(v));
     }
 
-    /** Skin tetap memakai model 3D; partikel blok membentuk efek materialisasi. */
+    /** Pendaratan sinematik: rem jet, sentuh tanah, lalu berdiri. */
     private static void assemble(GuiGraphics g, int w, int h, float t) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        float progress = SelectMenu.ease(Math.min(1f, t / 2.7f));
-        int bh = Math.max(1, Math.round(h * (0.46f + 0.18f * progress)));
+        float descend = SelectMenu.ease(Math.min(1f, t / 1.55f));
+        float impact = Math.max(0f, 1f - Math.abs(t - 1.55f) / 0.45f);
+        float recover = SelectMenu.ease(Math.max(0f, Math.min(1f, (t - 1.65f) / 1.1f)));
+        int bh = Math.max(1, Math.round(h * 0.64f));
         int bw = Math.max(1, Math.round(bh * 0.65f));
-        int x = w / 2 - bw / 2, y = h / 2 - bh / 2;
-        SelectMenu.renderPlayer(g, x, y, bw, bh, -20f, -1, System.currentTimeMillis());
-        if (t < 0.8f) astronautGear(g, x, y, bw, bh, Journey.wall());
+        int x = w / 2 - bw / 2;
+        int ground = Math.round(h * 0.84f);
+        int y = ground - bh - Math.round(h * 0.22f * (1f - descend))
+                + Math.round(h * 0.035f * impact);
+        int ring = Math.max(5, Math.round(h * (0.08f + 0.14f * impact)));
+        Draw.radial(g, w / 2, ground, ring, 0x9C42FF, 0.35f * impact);
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12;
+            int bx = w / 2 + (int)(Math.cos(a) * ring);
+            int by = ground + (int)(Math.sin(a) * ring * 0.22);
+            if (impact > 0f) g.fill(bx, by, bx + 2, by + 2,
+                    ((int)(180 * impact) << 24) | NEBULA[i % NEBULA.length]);
+        }
         g.nextStratum();
-        // Kubus energi mengerucut ke tubuh tanpa mengganti skin dengan gambar 2D.
-        for (int i = 0; i < 100; i++) {
-            float delay = rnd(i, 1) * 1.5f;
-            float k = Math.max(0f, Math.min(1f, (t - delay) / 1.5f));
-            if (k <= 0f || k >= 1f) continue;
-            float e = SelectMenu.ease(k);
-            double a = rnd(i, 2) * Math.PI * 2 + (1f - e) * 4;
-            float radius = h * 0.4f * (1f - e);
-            int bx = Math.round(w / 2f + (float)Math.cos(a) * radius + (rnd(i, 3) - 0.5f) * bw);
-            int by = Math.round(y + rnd(i, 4) * bh + (float)Math.sin(a) * radius * 0.6f);
-            int size = Math.max(2, Math.round(h * 0.012f * (1f - e)));
-            g.fill(bx, by, bx + size, by + size, 0xCC000000 | NEBULA[i % NEBULA.length]);
+        SelectMenu.renderPlayer(g, x, y, bw, bh, 165f - 185f * recover,
+                -1, System.currentTimeMillis(), 0.45f * (1f - recover),
+                0.65f * (1f - recover), 0.5f * impact);
+        astronautGear(g, x, y, bw, bh, Journey.wall(), t < 1.5f);
+        g.nextStratum();
+        for (int i = 0; i < 60; i++) {
+            float k = Math.max(0f, 1f - Math.abs(t - 1.55f) / 0.65f);
+            if (k <= 0f) break;
+            double a = i * 2.39996;
+            float radius = h * (1f - k) * (0.1f + rnd(i, 3) * 0.25f);
+            int bx = w / 2 + (int)(Math.cos(a) * radius);
+            int by = ground + (int)(Math.sin(a) * radius * 0.25) - (int)(k * rnd(i, 4) * 12);
+            g.fill(bx, by, bx + 2, by + 2, ((int)(190 * k) << 24) | NEBULA[i % NEBULA.length]);
         }
     }
 
