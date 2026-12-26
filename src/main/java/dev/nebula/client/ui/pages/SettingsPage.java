@@ -30,6 +30,21 @@ public final class SettingsPage {
         boolean nextAi = ui.toggle("set:aiAssistant", px + pw - 30, cy, ai);
         if (nextAi != ai) dev.nebula.client.ai.NebulaAi.setEnabled(nextAi);
         cy += 28;
+        if (ai) {
+            var male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE;
+            var female = dev.nebula.client.ai.NebulaVoice.VOICE_FEMALE;
+            var selected = dev.nebula.client.ai.NebulaVoice.selectedVoice();
+            ui.text("AI Voice", px + 4, cy + 2, Ui.TEXT);
+            cy += 18;
+            int half = (pw - 6) / 2;
+            if (ui.button("set:aiVoice:male", px, cy, half, 22, "Laki-laki", male.equals(selected))) {
+                dev.nebula.client.ai.NebulaVoice.selectVoice(male);
+            }
+            if (ui.button("set:aiVoice:female", px + half + 6, cy, half, 22, "Perempuan", female.equals(selected))) {
+                dev.nebula.client.ai.NebulaVoice.selectVoice(female);
+            }
+            cy += 30;
+        }
         cy = languageSection(ui, st, px, cy, pw, c);
         cy += 8;
         cy = themeSection(ui, st, px, cy, pw, c);
