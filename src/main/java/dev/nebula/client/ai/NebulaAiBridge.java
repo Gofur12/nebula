@@ -100,6 +100,23 @@ public final class NebulaAiBridge {
     private static void submit(String input, boolean voiceInput, boolean remember) {
         if (input == null || input.isBlank()) return;
         Minecraft client = Minecraft.getInstance();
+        if (remember && NebulaAi.isEnabled()) {
+            long session = NebulaAi.sessionId();
+            client.execute(() -> {
+                if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
+                String result = NebulaSurvivalFeatures.handle(input);
+                if (result == null) submitConversation(input, voiceInput, remember);
+                else {
+                    show(client, result);
+                    NebulaVoice.showSubtitle(result);
+                    NebulaVoice.speak(result);
+                }
+            });
+        } else submitConversation(input, voiceInput, remember);
+    }
+    private static void submitConversation(String input, boolean voiceInput, boolean remember) {
+        if (input == null || input.isBlank()) return;
+        Minecraft client = Minecraft.getInstance();
         if (!NebulaAi.isEnabled()) { show(client, "AI sedang OFF. Aktifkan AI dulu."); return; }
         long session = NebulaAi.sessionId();
         NebulaVoice.requestStarted();
