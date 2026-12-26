@@ -169,24 +169,33 @@ public final class NebulaHud {
         };
         int width = g.guiWidth(), height = g.guiHeight();
         if (width < 100 || height < 90) return;
-        int orb = 16, margin = 6;
-        int ox = width - margin - orb, cy = height / 2;
+        var theme = dev.nebula.client.theme.ThemeManager.current();
+        boolean light = dev.nebula.client.theme.ThemeManager.LIGHT_ID.equals(theme.id());
+        int orb = 16, ox = width - 6 - orb, cy = height / 2;
         boolean active = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
                 || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
-        int pulse = active ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
-        Draw.round(g, ox, cy - orb / 2, orb, orb, 8, 0xD0141226);
-        Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, 0xFF9C7BFF);
-        Draw.round(g, ox + 4 - pulse / 2, cy - 4 - pulse / 2, 8 + pulse, 8 + pulse, 5, 0xFFC084FC);
-        int w = Math.min(168, width - orb - margin * 3);
+        int pulse = active && NebulaConfig.get().animations ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
+        int accent = theme.accent(), gradient = theme.gradient();
+        int w = Math.min(168, width - orb - 18);
         if (w < 60) return;
-        int h = sub.isEmpty() ? 18 : 32;
+        int h = sub.isEmpty() ? 30 : 44;
         int x = ox - 4 - w, y = cy - h / 2;
-        Draw.round(g, x, y, w, h, 6, 0xD0141226);
-        Draw.outline(g, x, y, w, h, 6, 0xAA9C7BFF);
-        g.drawString(mc.font, "NEBULA / " + status, x + 5, y + 4, 0xFFE9DDFF, false);
+        boolean glass = dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, 8);
+        float opacity = 1f - NebulaConfig.get().transparency / 100f;
+        int base = light ? 0xFFFFFF : theme.bgTop();
+        float alpha = glass ? (light ? 0.40f + 0.30f * opacity : 0.30f * opacity)
+                            : (light ? 0.88f : 0.80f + 0.15f * opacity);
+        Draw.round(g, x, y, w, h, 8, Draw.argb(base, alpha));
+        Draw.outline(g, x, y, w, h, 8, Draw.argb(accent, 0.75f));
+        Draw.round(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(base, 0.92f));
+        Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(accent, 0.9f));
+        Draw.roundGradient(g, ox + 4 - pulse / 2, cy - 4 - pulse / 2, 8 + pulse, 8 + pulse, 5,
+                Draw.argb(accent, 1f), Draw.argb(gradient, 1f));
+        int text = light ? 0xFF211A35 : 0xFFF1E9FF;
+        g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
-            String line = fitText(mc, sub.replace('\n', ' '), w - 10);
-            g.drawString(mc.font, line, x + 5, y + 18, 0xFFFFFFFF, false);
+            String line = fitText(mc, sub.replace('\\n', ' '), w - 12);
+            g.drawString(mc.font, line, x + 6, y + 24, text, false);
         }
     }
 
