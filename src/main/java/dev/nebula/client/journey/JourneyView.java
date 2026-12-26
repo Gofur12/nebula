@@ -185,66 +185,30 @@ public final class JourneyView {
         return (float) (v - Math.floor(v));
     }
 
-    /** Blok-blok nebula berputar turun dan menyusun skin pemain dari kaki ke kepala. */
+    /** Skin tetap memakai model 3D; partikel blok membentuk efek materialisasi. */
     private static void assemble(GuiGraphics g, int w, int h, float t) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        var skin = mc.player.getSkin();
-        Identifier texture = skin.body().texturePath();
-        boolean slim = skin.model() == net.minecraft.world.entity.player.PlayerModelType.SLIM;
-        int px = Math.max(2, Math.round(h * 0.68f / 32f)), side = Math.max(1, px / 3);
-        int left = w / 2 - px * 8, top = h / 2 - px * 16;
-        int floor = top + px * 32;
-
-        // cincin orbit di lantai supaya karakter punya pijakan
-        float appear = Math.min(1f, t * 2f);
-        Draw.radial(g, w / 2, floor, px * 14, 0x8B4DFF, 0.35f * appear);
-        for (int ring = 0; ring < 2; ring++) {
-            for (int i = 0; i < 72; i++) {
-                double a = i * Math.PI / 36 + Journey.wall() * (ring == 0 ? 0.9 : -0.6);
-                int x = w / 2 + (int) (Math.cos(a) * px * (11 + ring * 5));
-                int y = floor + (int) (Math.sin(a) * px * (2.2 + ring));
-                g.fill(x, y, x + 2, y + 1, (int) (appear * (i % 3 == 0 ? 255 : 110)) << 24 | NEBULA[ring * 2]);
-            }
-        }
-
-        int[][] parts = parts(slim);
-        int index = 0;
-        for (int p = 0; p < parts.length; p++) {
-            int[] part = parts[p];
-            for (int row = 0; row < part[3]; row++) {
-                for (int col = 0; col < part[2]; col++, index++) {
-                    int gx = part[0] + col, gy = part[1] + row;
-                    float delay = (31 - gy) / 31f * 1.4f + rnd(index, 1) * 0.3f;
-                    float k = Math.max(0f, Math.min(1f, (t - delay) / 1.1f));
-                    if (k <= 0f && t < delay - 0.35f) continue;
-                    float e = SelectMenu.ease(k);
-                    double angle = rnd(index, 2) * Math.PI * 2 + (1f - e) * 5.0;
-                    float radius = h * (0.35f + 0.5f * rnd(index, 3)) * (1f - e);
-                    int x = Math.round(left + gx * px + (float) Math.cos(angle) * radius);
-                    int y = Math.round(top + gy * px + (float) Math.sin(angle) * radius * 0.6f);
-                    int size = px + Math.round((1f - e) * px * rnd(index, 4));
-                    int tone = NEBULA[index % NEBULA.length];
-                    if (k < 1f) {
-                        g.fill(x + side, y - side, x + size + side, y, 0xFF000000 | tone);
-                        g.fill(x + size, y - side, x + size + side, y + size - side, 0xFF2A1650);
-                    }
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, part[4] + col, part[5] + row,
-                            size, size, 1, 1, 64, 64);
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, OUTER[p][0] + col, OUTER[p][1] + row,
-                            size, size, 1, 1, 64, 64);
-                    float reveal = Math.max(0f, Math.min(1f, (t - delay - 1.1f) / 0.45f));
-                    if (reveal < 1f) g.fill(x, y, x + size, y + size, (int) (225 * (1f - reveal)) << 24 | tone);
-                }
-            }
-        }
+        float progress = SelectMenu.ease(Math.min(1f, t / 2.7f));
+        int bh = Math.max(1, Math.round(h * (0.46f + 0.18f * progress)));
+        int bw = Math.max(1, Math.round(bh * 0.65f));
+        int x = w / 2 - bw / 2, y = h / 2 - bh / 2;
+        SelectMenu.renderPlayer(g, x, y, bw, bh, -20f, -1, System.currentTimeMillis());
+        if (t < 0.8f) astronautGear(g, x, y, bw, bh, Journey.wall());
         g.nextStratum();
-        if (t > 2.4f) {
-            int alpha = (int) (255 * Math.min(1f, (t - 2.4f) * 3f));
-            g.drawCenteredString(mc.font, mc.player.getName().getString(), w / 2, top - 12, alpha << 24 | 0xFFFFFF);
+        // Kubus energi mengerucut ke tubuh tanpa mengganti skin dengan gambar 2D.
+        for (int i = 0; i < 100; i++) {
+            float delay = rnd(i, 1) * 1.5f;
+            float k = Math.max(0f, Math.min(1f, (t - delay) / 1.5f));
+            if (k <= 0f || k >= 1f) continue;
+            float e = SelectMenu.ease(k);
+            double a = rnd(i, 2) * Math.PI * 2 + (1f - e) * 4;
+            float radius = h * 0.4f * (1f - e);
+            int bx = Math.round(w / 2f + (float)Math.cos(a) * radius + (rnd(i, 3) - 0.5f) * bw);
+            int by = Math.round(y + rnd(i, 4) * bh + (float)Math.sin(a) * radius * 0.6f);
+            int size = Math.max(2, Math.round(h * 0.012f * (1f - e)));
+            g.fill(bx, by, bx + size, by + size, 0xCC000000 | NEBULA[i % NEBULA.length]);
         }
-        float flash = Math.max(0f, (t - (Journey.ASSEMBLE_END - 0.45f)) / 0.45f);
-        if (flash > 0f) g.fill(0, 0, w, h, (int) (55 * Math.min(1f, flash)) << 24 | 0xB78AFF);
     }
 
     private static void letterbox(GuiGraphics g, int w, int h, float t) {
