@@ -24,6 +24,7 @@ public final class JourneyView {
             if (room > 0.02f) {
                 int[] box = SelectMenu.playerBox(w, h);
                 SelectMenu.renderPlayer(g, box[0], box[1], box[2], box[3], -20f, -1, System.currentTimeMillis());
+                astronautGear(g, box[0], box[1], box[2], box[3], Journey.wall());
             }
             g.nextStratum();
             int alpha = Math.round(255 * SelectMenu.ease(p));
@@ -105,7 +106,7 @@ public final class JourneyView {
         try {
             SelectMenu.renderPlayer(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f),
                     bw, bh, -20f + q * 720f, -1, System.currentTimeMillis());
-            if (exit) astronautGear(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f), bw, bh, q);
+            astronautGear(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f), bw, bh, Journey.wall());
         } finally { SelectMenu.setWalk(0f); }
     }
 
