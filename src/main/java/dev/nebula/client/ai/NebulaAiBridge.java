@@ -3,6 +3,11 @@ package dev.nebula.client.ai;
 import dev.nebula.client.NebulaClient;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import org.lwjgl.glfw.GLFW;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
@@ -15,6 +20,10 @@ public final class NebulaAiBridge {
 
     public static void initialize() {
         NebulaVoice.initialize();
+        KeyMapping talk = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.nebula.talk", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, KeyMapping.Category.MISC));
+        ClientTickEvents.END_CLIENT_TICK.register(c ->
+            NebulaVoice.setTalking(talk.isDown() && c.screen == null));
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaaudioreload").executes(ctx -> {

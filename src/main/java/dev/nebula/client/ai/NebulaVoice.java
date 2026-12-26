@@ -60,7 +60,9 @@ public final class NebulaVoice {
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
     private static String ttsBase="", ttsKey="", language="id";
     private static String sttBase="", sttKey="";
-    private static long wakeUntil;
+    private static volatile boolean talking;
+    /** Diisi tiap tick dari keybind push-to-talk. */
+    public static void setTalking(boolean down) { talking=down; }
     private static volatile boolean initialized;
     private static volatile boolean listenerStarted;
     private static String base="", key="", stt="", tts="", voice="alloy", provider="fish", fishVoice="";
@@ -127,7 +129,7 @@ public final class NebulaVoice {
     private static void listen() {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                if (!NebulaAi.isEnabled() || speaking) { if (!speaking) state=VoiceState.OFF; wakeUntil=0; Thread.sleep(250); continue; }
+                if (!NebulaAi.isEnabled() || speaking || !talking) { if (!speaking) state=VoiceState.OFF; Thread.sleep(50); continue; }
                 try {
                     state=VoiceState.LISTENING;
                     long session = NebulaAi.sessionId();
@@ -135,26 +137,12 @@ public final class NebulaVoice {
                     if(pcm.length > 0 && NebulaAi.isEnabled() && session == NebulaAi.sessionId() && !speaking) {
                         state=VoiceState.TRANSCRIBING;
                         String text=transcribe(pcm);
-                        if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId() || speaking) { wakeUntil=0; continue; }
-                        String lower=text.toLowerCase(java.util.Locale.ROOT);
-                        java.util.regex.Matcher wake=java.util.regex.Pattern.compile("\\b(?:hey|hei|hai)\\s+nebula\\b").matcher(lower);
-                        int pos=wake.find() ? wake.start() : -1;
-                        int end=pos>=0 ? wake.end() : -1;
-                        if(pos>=0 || System.currentTimeMillis()<wakeUntil) {
-                            String command=(pos>=0 ? text.substring(end) : text).replaceFirst("^[\\s,.:!?-]+","").trim();
-                            if(command.isEmpty()) {
-                                wakeUntil=System.currentTimeMillis()+12000;
-                                Minecraft.getInstance().execute(() -> {
-                                    Minecraft c=Minecraft.getInstance();
-                                    if(c.player!=null) c.player.displayClientMessage(net.minecraft.network.chat.Component.literal("[Nebula AI] Mendengarkan..."),false);
-                                });
-                            } else {
-                                wakeUntil=0;
-                                Minecraft.getInstance().execute(() -> {
-                                    if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) NebulaAiBridge.submit(command);
-                                });
-                            }
-                        }
+                        if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId() || speaking) continue;
+                        String command=text.replaceFirst("(?i)^\\s*(?:hey|hei|hai)\\s+nebula\\b","")
+                            .replaceFirst("^[\\s,.:!?-]+","").trim();
+                        if(!command.isEmpty()) Minecraft.getInstance().execute(() -> {
+                            if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) NebulaAiBridge.submit(command);
+                        });
                     }
                 } catch(InterruptedException e) { throw e;
                 } catch(SpeechRejected e) {
@@ -174,31 +162,26 @@ public final class NebulaVoice {
         java.nio.ByteBuffer buf = org.lwjgl.system.MemoryUtil.memAlloc(3200)
             .order(java.nio.ByteOrder.nativeOrder());
         ByteArrayOutputStream pcm = new ByteArrayOutputStream();
-        boolean started = false;
-        int quiet = 0;
         try {
             org.lwjgl.openal.ALC11.alcCaptureStart(device);
-            while (NebulaAi.isEnabled() && !speaking && pcm.size() < 320000) {
+            // Rekam selama tombol ditahan, maksimal 10 detik
+            while (talking && NebulaAi.isEnabled() && !speaking && pcm.size() < 320000) {
                 int available = org.lwjgl.openal.ALC10.alcGetInteger(device, org.lwjgl.openal.ALC11.ALC_CAPTURE_SAMPLES);
                 if (available < 1600) { Thread.sleep(20); continue; }
                 buf.clear();
                 org.lwjgl.openal.ALC11.alcCaptureSamples(device, buf, 1600);
-                int peak = 0;
-                for (int i = 0; i < 3200; i += 2) peak = Math.max(peak, Math.abs((int)buf.getShort(i)));
-                if (peak > 700) { started = true; quiet = 0; } else if (started) quiet++;
-                if (started) {
-                    for (int i = 0; i < 3200; i += 2) {
-                        short v = buf.getShort(i); pcm.write(v & 255); pcm.write((v >>> 8) & 255);
-                    }
+                for (int i = 0; i < 3200; i += 2) {
+                    short v = buf.getShort(i); pcm.write(v & 255); pcm.write((v >>> 8) & 255);
                 }
-                if (started && quiet >= 8) break;
             }
+            // Tunggu tombol dilepas supaya tidak langsung merekam ulang
+            while (talking && pcm.size() >= 320000) Thread.sleep(50);
         } finally {
             org.lwjgl.openal.ALC11.alcCaptureStop(device);
             org.lwjgl.openal.ALC11.alcCaptureCloseDevice(device);
             org.lwjgl.system.MemoryUtil.memFree(buf);
         }
-        return pcm.toByteArray();
+        return pcm.size() < 9600 ? new byte[0] : pcm.toByteArray(); // abaikan < 0,3 detik
     }
     private static String transcribe(byte[] pcm) throws Exception {
         ByteArrayOutputStream wav=new ByteArrayOutputStream();
