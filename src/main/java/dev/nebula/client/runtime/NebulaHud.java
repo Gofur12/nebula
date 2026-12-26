@@ -155,52 +155,6 @@ public final class NebulaHud {
     /** Voice indicator is independent of the optional statistics HUD. */
     // Keep voice status and subtitles clear of the hotbar and survival HUD.
 
-    // Small pixel portrait, rendered without loading textures or allocating GPU resources.
-    private static final String[] AVATAR_PIXELS = {
-        "....HHHHHHHH....",
-        "..HHhhhhhhhhHH..",
-        ".HHhhlhhhhlhhhH.",
-        ".HhhhlhhhlhhhhH.",
-        "HHhhhhhhhhhhhhHH",
-        "HhhhhsshhsshhhhH",
-        "Hhhsssss sssshhH".replace(" ", "s"),
-        "HhssessssessshhH",
-        "HhssEssssEssshhH",
-        "HhssssssssssshhH",
-        "HhhsssstssshhhhH",
-        ".HhhssmmssshhhH.",
-        ".HHhjJjjjjJjhHH.",
-        "..HjJjJNNjJjJH..",
-        "..jjJjjjjjjJjj..",
-        "..jjjjjjjjjjjj.."
-    };
-    private static void drawVoiceAvatar(GuiGraphics g, int x, int y, int size, boolean male,
-                                        dev.nebula.client.ai.NebulaVoice.VoiceState state) {
-        int[] palette = {0xFF171126, male ? 0xFF303B77 : 0xFF44205E,
-                male ? 0xFF697CDB : 0xFFAB5BDB, 0xFFF2C7B8,
-                male ? 0xFF718DFF : 0xFFB65CFF, 0xFFE6E5FF, 0xFFAC626F,
-                0xFF27203E, 0xFF7854B7, 0xFFDDACFF};
-        int[] codes = {'H','h','l','s','e','E','m','j','J','N'};
-        boolean blink = NebulaConfig.get().animations && System.currentTimeMillis() % 4800 < 140;
-        boolean talking = state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING
-                && NebulaConfig.get().animations && System.currentTimeMillis() % 360 < 180;
-        for (int row = 0; row < 16; row++) {
-            String line = AVATAR_PIXELS[row];
-            for (int col = 0; col < 16; col++) {
-                char c = line.charAt(col);
-                if (c == '.') continue;
-                if (blink && (c == 'e' || c == 'E')) c = 'h';
-                int color = 0;
-                for (int i = 0; i < codes.length; i++) if (c == codes[i]) { color = palette[i]; break; }
-                if (talking && row == 11 && (col == 7 || col == 8)) color = 0xFF71394F;
-                if (color == 0) continue;
-                int x1 = x + col * size / 16, y1 = y + row * size / 16;
-                int x2 = x + (col + 1) * size / 16, y2 = y + (row + 1) * size / 16;
-                g.fill(x1, y1, x2, y2, color);
-            }
-        }
-    }
-
     private static void renderVoice(GuiGraphics g, Minecraft mc) {
         if (!dev.nebula.client.ai.NebulaAi.isEnabled()) return;
         var state = dev.nebula.client.ai.NebulaVoice.state();
@@ -218,7 +172,7 @@ public final class NebulaHud {
         if (width < 100 || height < 90) return;
         var theme = dev.nebula.client.theme.ThemeManager.current();
         boolean light = dev.nebula.client.theme.ThemeManager.LIGHT_ID.equals(theme.id());
-        int orb = 32, ox = width - 6 - orb, cy = height / 2;
+        int orb = 36, ox = width - 6 - orb, cy = height / 2;
         boolean active = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
                 || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
         int pulse = active && NebulaConfig.get().animations ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
@@ -238,8 +192,13 @@ public final class NebulaHud {
         Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(accent, 0.9f));
         Draw.roundGradient(g, ox + 4 - pulse / 2, cy - 4 - pulse / 2, 8 + pulse, 8 + pulse, 5,
                 Draw.argb(accent, 1f), Draw.argb(gradient, 1f));
-        drawVoiceAvatar(g, ox + 2, cy - orb / 2 + 2, orb - 4,
-                dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice()), state);
+        boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
+        var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
+        int avatarHeight = Math.min(58, Math.max(36, height - 12));
+        int avatarWidth = avatarHeight * 9 / 16;
+        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
+                ox + (orb - avatarWidth) / 2, cy - avatarHeight / 2,
+                0.0F, 0.0F, avatarWidth, avatarHeight, avatarWidth, avatarHeight);
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
