@@ -120,6 +120,10 @@ public final class NebulaAi {
     }
 
     public static CompletableFuture<String> ask(String text) {
+        return ask(text, false);
+    }
+
+    public static CompletableFuture<String> ask(String text, boolean streaming) {
         long session = SESSION.get();
         return CompletableFuture.supplyAsync(() -> {
             if (!enabled || session != SESSION.get())
@@ -141,7 +145,7 @@ public final class NebulaAi {
                 body.addProperty("model", model);
                 body.add("messages", messages);
                 body.addProperty("max_tokens", 256);
-                body.addProperty("stream", false);
+                body.addProperty("stream", streaming);
 
                 HttpRequest request = HttpRequest.newBuilder(
                     URI.create(
@@ -181,10 +185,33 @@ public final class NebulaAi {
 
                 String answer;
                 try (java.io.InputStream stream = response.body()) {
-                    String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-                    answer = JsonParser.parseString(json).getAsJsonObject()
-                        .getAsJsonArray("choices").get(0).getAsJsonObject()
-                        .getAsJsonObject("message").get("content").getAsString();
+                    if (streaming) {
+                        StringBuilder result = new StringBuilder();
+                        java.io.BufferedReader reader = new java.io.BufferedReader(
+                            new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+                        boolean finished = false;
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            if (!enabled || session != SESSION.get()) throw new IllegalStateException("AI session ended");
+                            if (!line.startsWith("data:")) continue;
+                            String data = line.substring(5).trim();
+                            if (data.equals("[DONE]")) { finished = true; break; }
+                            JsonArray choices = JsonParser.parseString(data).getAsJsonObject().getAsJsonArray("choices");
+                            if (choices == null || choices.isEmpty()) continue;
+                            JsonObject choice = choices.get(0).getAsJsonObject();
+                            if (choice.has("finish_reason") && !choice.get("finish_reason").isJsonNull()) finished = true;
+                            JsonObject delta = choice.getAsJsonObject("delta");
+                            if (delta != null && delta.has("content") && !delta.get("content").isJsonNull())
+                                result.append(delta.get("content").getAsString());
+                        }
+                        if (!finished || result.toString().isBlank()) throw new java.io.IOException("Incomplete AI stream");
+                        answer = result.toString();
+                    } else {
+                        String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+                        answer = JsonParser.parseString(json).getAsJsonObject()
+                            .getAsJsonArray("choices").get(0).getAsJsonObject()
+                            .getAsJsonObject("message").get("content").getAsString();
+                    }
                 }
 
                 if (!enabled || session != SESSION.get())
