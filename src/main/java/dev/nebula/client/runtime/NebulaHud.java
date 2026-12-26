@@ -177,7 +177,7 @@ public final class NebulaHud {
                 || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
         int pulse = active && NebulaConfig.get().animations ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
         int accent = theme.accent(), gradient = theme.accent2();
-        int w = Math.min(260, width - orb - 18);
+        int w = Math.min(148, width - orb - 18);
         if (w < 60) return;
         String cleanSubtitle = sub.replace('\n', ' ').replace('\r', ' ').trim();
         List<String> subtitleLines = new ArrayList<>();
@@ -193,8 +193,10 @@ public final class NebulaHud {
             subtitleLines.add(remaining.substring(0, cut));
             remaining = remaining.substring(cut).trim();
         }
-        int lineHeight = 11;
-        int h = subtitleLines.isEmpty() ? 30 : 25 + subtitleLines.size() * lineHeight;
+        // Keep only the latest two lines visible, never cover the crosshair.
+        while (subtitleLines.size() > 2) subtitleLines.remove(0);
+        int lineHeight = 10;
+        int h = subtitleLines.isEmpty() ? 24 : 15 + subtitleLines.size() * lineHeight;
         int x = ox - 4 - w, y = cy - h / 2;
         boolean glass = dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, 8);
         float opacity = 1f - NebulaConfig.get().transparency / 100f;
@@ -326,7 +328,7 @@ public final class NebulaHud {
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         for (int i = 0; i < subtitleLines.size(); i++) {
-            g.drawString(mc.font, subtitleLines.get(i), x + 6, y + 23 + i * lineHeight, text, false);
+            g.drawString(mc.font, subtitleLines.get(i), x + 6, y + 15 + i * lineHeight, text, false);
         }
     }
 
