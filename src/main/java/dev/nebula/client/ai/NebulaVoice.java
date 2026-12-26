@@ -50,7 +50,7 @@ public final class NebulaVoice {
         if(!NebulaAi.isEnabled() || text==null) return;
         NebulaExpression.update(text);
         subtitle=text; subtitleSession=NebulaAi.sessionId();
-        subtitleUntil=System.currentTimeMillis()+Math.min(20000,Math.max(4000,text.length()*65L));
+        subtitleUntil=System.currentTimeMillis()+Math.max(6000L, text.length()*85L);
     }
     public static String subtitle() { return NebulaAi.isEnabled() && subtitleSession==NebulaAi.sessionId() && System.currentTimeMillis()<subtitleUntil ? subtitle : ""; }
     static long latencyStart() { return System.nanoTime(); }
