@@ -87,10 +87,6 @@ public final class NebulaAiBridge {
             })));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaai")
-                .then(literal("wake")
-                    .then(literal("setup").executes(ctx -> { show(Minecraft.getInstance(), NebulaVoice.wakeSetup()); return 1; }))
-                    .then(literal("on").executes(ctx -> { show(Minecraft.getInstance(), NebulaVoice.wakeToggle(true)); return 1; }))
-                    .then(literal("off").executes(ctx -> { show(Minecraft.getInstance(), NebulaVoice.wakeToggle(false)); return 1; })))
                 .then(literal("reset").executes(ctx -> {
                     NebulaAi.resetConversation();
                     show(Minecraft.getInstance(), "Riwayat percakapan AI direset.");
