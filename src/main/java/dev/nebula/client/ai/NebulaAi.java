@@ -89,6 +89,9 @@ public final class NebulaAi {
     }
 
     public static long sessionId() { return SESSION.get(); }
+    // Invalidate queued speech and in-flight replies without clearing conversation history.
+    public static void interrupt() { SESSION.incrementAndGet(); }
+
     public static boolean isEnabled() { return enabled; }
 
     public static void setEnabled(boolean value) {
