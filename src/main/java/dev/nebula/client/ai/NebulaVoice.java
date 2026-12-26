@@ -180,6 +180,14 @@ public final class NebulaVoice {
         if(code/100!=2) throw new IOException("Speech recognition HTTP "+code);
         return JsonParser.parseString(r.body()).getAsJsonObject().get("text").getAsString();
     }
+    private static volatile long playbackStarted;
+    private static volatile String playbackText="";
+    public static char speakingCharacter(long now) {
+        String line=playbackText;
+        if(line.isEmpty() || playbackStarted==0) return 32;
+        int index=(int)Math.min(line.length()-1, Math.max(0L, now-playbackStarted)/110L);
+        return Character.toLowerCase(line.charAt(index));
+    }
     private static void playWave(byte[] wav,long session) throws Exception {
         java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(wav).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         if(wav.length<44 || b.getInt(0)!=0x46464952 || b.getInt(8)!=0x45564157) throw new IOException("Expected RIFF WAV");
@@ -199,6 +207,7 @@ public final class NebulaVoice {
             if(source==0 || buffer==0) throw new IOException("OpenAL unavailable");
             AL10.alBufferData(buffer,channels==1?AL10.AL_FORMAT_MONO16:AL10.AL_FORMAT_STEREO16,pcm,rate);
             AL10.alSourcei(source,AL10.AL_BUFFER,buffer); AL10.alSourcei(source,AL10.AL_SOURCE_RELATIVE,AL10.AL_TRUE); AL10.alSourcePlay(source);
+            playbackStarted=System.currentTimeMillis();
             if(AL10.alGetError()!=AL10.AL_NO_ERROR) throw new IOException("OpenAL playback failed");
             while(AL10.alGetSourcei(source,AL10.AL_SOURCE_STATE)==AL10.AL_PLAYING && NebulaAi.isEnabled() && session==NebulaAi.sessionId()) {
                 if (subtitleSession == session && !subtitle.isEmpty())
@@ -206,6 +215,7 @@ public final class NebulaVoice {
                 Thread.sleep(50);
             }
         } finally {
+            playbackStarted=0;
             if(source!=0) { AL10.alSourceStop(source); AL10.alSourcei(source,AL10.AL_BUFFER,0); AL10.alDeleteSources(source); }
             if(buffer!=0) AL10.alDeleteBuffers(buffer); MemoryUtil.memFree(pcm);
         }
@@ -228,9 +238,10 @@ public final class NebulaVoice {
                 HttpResponse<byte[]> r=HTTP.send(req.timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+auth).header("Content-Type","application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
                 recordLatency("TTS",start); if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
+                playbackText=text;
                 playWave(r.body(),session);
             } catch(Exception e) { lastError="output: "+e.getClass().getSimpleName(); state=VoiceState.ERROR; NebulaClient.LOGGER.warn("Voice output unavailable",e); }
-            finally { speaking=false; if(state!=VoiceState.ERROR) state=VoiceState.OFF; speechJobs.decrementAndGet(); }
+            finally { playbackText=""; playbackStarted=0; speaking=false; if(state!=VoiceState.ERROR) state=VoiceState.OFF; speechJobs.decrementAndGet(); }
         }); } catch(RejectedExecutionException e) { speechJobs.decrementAndGet(); }
     }
 }
