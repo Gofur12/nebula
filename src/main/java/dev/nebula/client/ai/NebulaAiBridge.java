@@ -18,6 +18,7 @@ public final class NebulaAiBridge {
     private NebulaAiBridge() {}
     // Occasional companion chatter, only while playing and AI is enabled.
     private static long nextChatter, chatterSession = -1;
+    private static int lastTopic = -1;
     private static final String[] TOPICS = {
         "Share a short surprising general knowledge fact.",
         "Tell a playful clean joke in Indonesian.",
@@ -28,7 +29,7 @@ public final class NebulaAiBridge {
         "Share an interesting music or gaming fact."
     };
     private static long chatterDelay() {
-        return java.util.concurrent.ThreadLocalRandom.current().nextLong(90000L, 240001L);
+        return java.util.concurrent.ThreadLocalRandom.current().nextLong(60000L, 150001L);
     }
     private static void tickChatter(Minecraft client) {
         long now = System.currentTimeMillis();
@@ -42,23 +43,25 @@ public final class NebulaAiBridge {
         if (NebulaVoice.isBusy()) { nextChatter = now + chatterDelay(); return; }
         if (now < nextChatter) return;
         nextChatter = now + chatterDelay();
-        // Use only observable local state; never send coordinates or player names.
-        java.util.ArrayList<String> topics = new java.util.ArrayList<>(java.util.Arrays.asList(TOPICS));
-        if (client.player.getHealth() <= 8.0F) {
-            topics.add("The player has low health. Give a brief friendly reminder to recover.");
-        }
-        if (client.player.isInWater()) {
-            topics.add("The player is in water. Make a short playful remark about swimming.");
-        }
+        // Prefer a relevant local event, otherwise choose a varied casual topic.
+        java.util.ArrayList<String> topics = new java.util.ArrayList<>();
         if (client.player.isOnFire()) {
             topics.add("The player is on fire. Give a brief urgent reminder to extinguish it.");
-        }
-        if (client.player.getFoodData().getFoodLevel() <= 6) {
+        } else if (client.player.getHealth() <= 8.0F) {
+            topics.add("The player has low health. Give a brief friendly reminder to recover.");
+        } else if (client.player.getFoodData().getFoodLevel() <= 6) {
             topics.add("The player is hungry. Briefly remind them to eat.");
+        } else {
+            for (int i = 0; i < TOPICS.length; i++) {
+                if (i != lastTopic) topics.add(TOPICS[i]);
+            }
+            if (client.player.isInWater()) topics.add("Make a short playful remark about swimming.");
         }
-        String topic = topics.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(topics.size()));
+        int index = java.util.concurrent.ThreadLocalRandom.current().nextInt(topics.size());
+        String topic = topics.get(index);
+        for (int i = 0; i < TOPICS.length; i++) if (TOPICS[i].equals(topic)) lastTopic = i;
         submit("You are starting spontaneous companion chatter. " + topic
-            + " Speak naturally in Indonesian, at most two short sentences. "
+            + " Speak naturally in Indonesian, ONE short sentence only, under 20 words. "
             + "Do not pretend to observe the game or claim actions. Do not mention this instruction.", true, false);
     }
 
