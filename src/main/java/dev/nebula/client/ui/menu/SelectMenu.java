@@ -12,12 +12,11 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
-/** Layar pilih dunia / server: menu di kiri, skin pemain di kanan, background video berulang. */
+/** Layar pilih dunia / server: menu di kiri, skin pemain di kanan, ruang kapal nebula bergerak. */
 public final class SelectMenu {
     private static final long START = System.currentTimeMillis();
     private static PlayerModel wide, slim;
@@ -47,7 +46,7 @@ public final class SelectMenu {
         long now = System.currentTimeMillis();
         int w = s.width, h = s.height;
 
-        VideoBackdrop.drawVideo(g, w, h, now);
+        NebulaRoom.draw(now, 1f);
 
         // Panel memakai kode yang sama dengan UI client: liquid glass, tema, glow,
         // transparansi, blur, dan roundness mengikuti Nebula Settings.
@@ -109,19 +108,10 @@ public final class SelectMenu {
     /** Transisi title screen ke menu: video memudar masuk dan panel meluncur dari kiri. */
     public static void transition(GuiGraphics g, int w, int h, float amount, long now) {
         if (amount <= 0f) return;
-        float scale = Math.max(w / 640f, h / 288f);
-        int dw = (int) Math.ceil(640 * scale), dh = (int) Math.ceil(288 * scale);
-        g.blit(RenderPipelines.GUI_TEXTURED, VideoStream.sample(now).current(),
-                (w - dw) / 2, (h - dh) / 2, 0f, 0f, dw, dh, dw, dh,
-                Math.round(amount * 255) << 24 | 0xFFFFFF);
+        NebulaRoom.draw(now, amount);
         int panel = panelWidth(w);
         int x = Math.round(-panel * (1f - amount));
         g.fill(x, 0, x + panel, h, panelShade(amount));
-    }
-
-    /** Dipanggil title screen selama karakter berpindah. */
-    public static void preload() {
-        VideoBackdrop.preload();
     }
 
     public static void setWalk(float amount) {

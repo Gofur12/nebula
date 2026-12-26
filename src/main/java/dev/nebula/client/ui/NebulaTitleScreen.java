@@ -123,6 +123,15 @@ public final class NebulaTitleScreen extends Screen {
                     now, cfg.animations);
         }
 
+        boolean toMenu = warpAction == 0 || warpAction == 1;
+        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / (toMenu ? MOVE_MS : 380f));
+        float back = returning ? Math.min(1f, (now - openedAt) / MOVE_MS) : 1f;
+        float move = toMenu ? SelectMenu.ease(progress) : 1f - SelectMenu.ease(back);
+        float walking = toMenu ? progress : (returning && back < 1f ? back : 0f);
+        // ruang nebula digambar di atas adegan, lalu UI title disembunyikan saat berpindah
+        SelectMenu.transition(g, width, height, move, now);
+        boolean leaving = move > 0.12f;
+
         lastMouseX = mouseX;
         lastMouseY = mouseY;
         ui.begin(g, lx(mouseX), ly(mouseY), now, dt);
@@ -136,7 +145,7 @@ public final class NebulaTitleScreen extends Screen {
             g.pose().translate(ox + pw / 2f, oy + ph / 2f);
             g.pose().scale(scale * pop, scale * pop);
             g.pose().translate(-W / 2f, -H / 2f);
-            content();
+            if (!leaving) content();
         } finally {
             g.pose().popMatrix();
             Draw.alpha = 1f;
@@ -144,16 +153,8 @@ public final class NebulaTitleScreen extends Screen {
         ui.end();
 
         effects.draw(g, now);
-        SelectMenu.preload();
-
-        boolean toMenu = warpAction == 0 || warpAction == 1;
-        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / (toMenu ? MOVE_MS : 380f));
-        float back = returning ? Math.min(1f, (now - openedAt) / MOVE_MS) : 1f;
-        float move = toMenu ? SelectMenu.ease(progress) : 1f - SelectMenu.ease(back);
-        float walking = toMenu ? progress : (returning && back < 1f ? back : 0f);
 
         g.nextStratum();
-        SelectMenu.transition(g, width, height, move, now);
         if (warpAction == 3) {
             holoZoom(g, SelectMenu.ease(progress));
         } else if (!returning) {

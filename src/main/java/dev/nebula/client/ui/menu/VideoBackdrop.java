@@ -20,7 +20,7 @@ import org.lwjgl.system.MemoryStack;
 
 import java.util.OptionalInt;
 
-/** Menggambar frame video langsung ke framebuffer, supaya liquid glass client bisa membiaskannya. */
+/** Menggambar gambar latar langsung ke framebuffer, supaya liquid glass client bisa membiaskannya. */
 final class VideoBackdrop {
     private static RenderPipeline pipeline;
     private static boolean broken;
@@ -28,17 +28,6 @@ final class VideoBackdrop {
 
     private VideoBackdrop() {}
 
-
-    /** Memulai dekode lebih awal supaya video langsung jalan saat menu dibuka. */
-    static void preload() {
-        VideoStream.sample(System.currentTimeMillis());
-    }
-
-    /** Video 24 fps yang dibaurkan antar frame, jadi mengalir mulus di 60 fps. */
-    static void drawVideo(GuiGraphics g, int w, int h, long now) {
-        VideoStream.Sample frame = VideoStream.sample(now);
-        draw(g, w, h, frame.current(), frame.next(), frame.blend());
-    }
 
     static void draw(GuiGraphics g, int w, int h, Identifier frame) {
         draw(g, w, h, frame, frame, 0f);
