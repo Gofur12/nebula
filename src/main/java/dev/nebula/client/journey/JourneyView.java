@@ -45,7 +45,7 @@ public final class JourneyView {
                 if (!Journey.worldReady() && t >= Journey.HOLD) waiting(g, w, h);
             }
             case ASSEMBLE -> {
-                assemble(g, w, h, t);
+                // World camera handles the landing; do not cover it with a GUI skin.
             }
             case FLYBY -> letterbox(g, w, h, t);
             default -> { }
