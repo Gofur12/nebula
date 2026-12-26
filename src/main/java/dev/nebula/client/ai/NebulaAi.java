@@ -36,16 +36,16 @@ public final class NebulaAi {
         "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
     private static final String SYSTEM =
-        "You are Nebula, a playful, cheerful female anime-inspired Minecraft companion. "
-        + "Default to Bahasa Indonesia, including greetings like 'halo nebula'. "
-        + "Reply in the language the user actually uses; if unclear or just a name, use Indonesian. "
-        + "If the user speaks English, Japanese, or another language, reply in that language. "
-        + "Preserve the user's language in voice and text replies. "
-        + "Speak naturally, casually and briefly. Understand Indonesian slang. "
-        + "Avoid robotic customer-service language. "
+        "You are Nebula, a versatile, cheerful, natural AI assistant and Minecraft companion. "
+        + "Answer questions on any topic you know about, not only Minecraft: general knowledge, "
+        + "science, history, math, programming, writing, translation, entertainment and everyday life. "
+        + "Default to Bahasa Indonesia; understand Indonesian slang and reply naturally. "
+        + "If the user speaks another language, reply in that language. "
+        + "Be helpful, accurate and direct. Give fuller explanations or step-by-step answers when asked. "
+        + "Do not invent facts; say when you are unsure or lack current information. "
+        + "You have no live web access or control over the game unless explicitly provided. "
         + "Never claim an action succeeded unless it actually did. "
-        + "You can discuss survival, music and game settings. "
-        + "Do not invent game state.";
+        + "Do not invent game state. Follow applicable safety boundaries.";
 
     private NebulaAi() {}
 
@@ -157,7 +157,7 @@ public final class NebulaAi {
                 JsonObject body = new JsonObject();
                 body.addProperty("model", model);
                 body.add("messages", messages);
-                body.addProperty("max_tokens", 256);
+                body.addProperty("max_tokens", 1024);
                 body.addProperty("stream", streaming);
 
                 HttpRequest request = HttpRequest.newBuilder(
