@@ -112,7 +112,7 @@ public final class NebulaAiBridge {
                 else {
                     show(client, result);
                     NebulaVoice.showSubtitle(result);
-                    NebulaVoice.speak(result);
+                    NebulaExpression.update(result); NebulaVoice.speak(result);
                 }
             });
         } else submitConversation(input, voiceInput, remember);
@@ -134,7 +134,7 @@ public final class NebulaAiBridge {
                             fullReply.append(sentence);
                             NebulaVoice.showSubtitle(fullReply.toString());
                         }
-                        NebulaVoice.speak(sentence);
+                        NebulaExpression.update(sentence); NebulaVoice.speak(sentence);
                     }
                 }, remember) : NebulaAi.ask(input);
             reply.whenComplete((answer, error) -> {
@@ -149,7 +149,7 @@ public final class NebulaAiBridge {
                 } else if (voiceInput) {
                     if (answer != null && !answer.isBlank()) NebulaVoice.showSubtitle(answer);
                 } else if (!voiceInput) {
-                    show(client, answer); NebulaVoice.showSubtitle(answer); NebulaVoice.speak(answer);
+                    show(client, answer); NebulaVoice.showSubtitle(answer); NebulaExpression.update(answer); NebulaVoice.speak(answer);
                 }
             });
         } catch (RuntimeException e) { NebulaVoice.requestFinished(); throw e; }
