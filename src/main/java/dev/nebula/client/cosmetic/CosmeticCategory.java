@@ -19,7 +19,8 @@ public enum CosmeticCategory {
     // Sun hat: the crown bottom (y_bedrock = 1) sits 6 px above the neck, i.e. 2 px below the head top.
     TOPI("Topi", "Topi", Anchor.HEAD, 0f, -1f, 0f, 0f, -6f, 0f),
     // Duckling stands on the right shoulder.
-    ANAK_BEBEK("Anak Bebek", "Anak Bebek", Anchor.BODY, 0f, 0f, 0f, -6f, 0f, 0f);
+    ANAK_BEBEK("Anak Bebek", "Anak Bebek", Anchor.BODY, 0f, 0f, 0f, -6f, 0f, 0f),
+    KACAMATA("Kacamata", "Kacamata", Anchor.HEAD, 0f, -2f, 0f, 0f, 0f, 0f);
 
     public enum Anchor { HEAD, BODY }
 
