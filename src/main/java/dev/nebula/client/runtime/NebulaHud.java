@@ -179,7 +179,7 @@ public final class NebulaHud {
         int accent = theme.accent(), gradient = theme.accent2();
         int w = Math.min(168, width - orb - 18);
         if (w < 60) return;
-        int h = sub.isEmpty() ? 30 : 44;
+        int h = sub.isEmpty() ? 30 : 55;
         int x = ox - 4 - w, y = cy - h / 2;
         boolean glass = dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, 8);
         float opacity = 1f - NebulaConfig.get().transparency / 100f;
@@ -252,8 +252,14 @@ public final class NebulaHud {
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
-            String line = fitText(mc, sub.replace('\n', ' '), w - 12);
-            g.drawString(mc.font, line, x + 6, y + 24, text, false);
+            // Keep longer subtitles readable without covering the hotbar.
+            String clean = sub.replace('\n', ' ').replace('\r', ' ').trim();
+            String first = mc.font.plainSubstrByWidth(clean, w - 12);
+            if (first.isEmpty()) first = fitText(mc, clean, w - 12);
+            g.drawString(mc.font, first, x + 6, y + 23, text, false);
+            String rest = clean.substring(Math.min(first.length(), clean.length())).trim();
+            if (!rest.isEmpty())
+                g.drawString(mc.font, fitText(mc, rest, w - 12), x + 6, y + 36, text, false);
         }
     }
 
