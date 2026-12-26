@@ -35,7 +35,7 @@ public abstract class JourneyCameraMixin {
                 feet.add(0, -3.0, 0), ClipContext.Block.COLLIDER,
                 ClipContext.Fluid.NONE, mc.player)).getLocation();
         Vec3 focus = new Vec3(eye.x, ground.y + (eye.y - feet.y) * 0.75, eye.z);
-        double yaw = Math.toRadians(mc.player.getViewYRot(partial) + 220f * (1f - e));
+        double yaw = Math.toRadians(mc.player.getViewYRot(partial) + 180f + 220f * (1f - e));
         // Tahap pertama turun ke titik spawn; tahap berikutnya orbit kamera.
         float raw = Math.min(1f, progress / 0.55f);
         float descent = raw * raw * (3f - 2f * raw);
