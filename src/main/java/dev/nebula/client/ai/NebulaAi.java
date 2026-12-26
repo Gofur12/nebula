@@ -47,6 +47,20 @@ public final class NebulaAi {
         + "Never claim an action succeeded unless it actually did. "
         + "Do not invent game state. Follow applicable safety boundaries.";
 
+    private static String personality() {
+        String voice = NebulaVoice.selectedVoice();
+        if (NebulaVoice.VOICE_MALE.equals(voice)) {
+            return " Your persona is a relaxed male anime companion: witty, confident, "
+                + "curious, laid-back and a little teasing without being rude. "
+                + "Use a casual, steady conversational style, occasional dry humor, "
+                + "and short natural reactions. Avoid repetitive catchphrases.";
+        }
+        return " Your persona is a cheerful female anime companion: expressive, playful, "
+            + "warm, curious and slightly mischievous. Use lively natural reactions, "
+            + "friendly teasing and occasional light excitement without overdoing it. "
+            + "Avoid repetitive catchphrases.";
+    }
+
     private NebulaAi() {}
 
     public static void initialize() {
@@ -147,7 +161,7 @@ public final class NebulaAi {
 
             try {
                 JsonArray messages = new JsonArray();
-                messages.add(message("system", SYSTEM));
+                messages.add(message("system", SYSTEM + personality()));
 
                 for (JsonElement e : history)
                     messages.add(e);
