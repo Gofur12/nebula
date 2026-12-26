@@ -35,7 +35,7 @@ public final class NebulaPortrait {
         ".HhssssssssshhH.",
         ".HhsessssesshhH.",
         ".HhsessssesshhH.",
-        ".Hhsssbssssh hH.".replace(" ", "s"),
+        ".HhsssbssssshhH.",
         ".HhhsssmssshhhH.",
         "..HhssssssshhH..",
         "..HHhsssssHHH...",
