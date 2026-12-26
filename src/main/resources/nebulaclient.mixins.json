@@ -6,6 +6,8 @@
   "client": [
     "MinecraftMixin",
     "ScreenMixin",
+    "SelectMenuLayoutMixin",
+    "SelectMenuFadeMixin",
     "SpatialBackgroundMixin",
     "SpatialGameRendererMixin",
     "SpatialCameraMixin",

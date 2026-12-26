@@ -3,6 +3,9 @@ package dev.nebula.client.ui;
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.ui.layout.Layout;
+import dev.nebula.client.ui.menu.SelectMenu;
+import dev.nebula.client.ui.menu.BackgroundPickerScreen;
+import dev.nebula.client.ui.menu.MenuBackgrounds;
 import dev.nebula.client.ui.pages.Pages;
 import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.ui.render.SpaceRenderer;
@@ -13,12 +16,8 @@ import com.nebula.client.visual.AnimatedPanorama;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerSkinWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.resources.DefaultPlayerSkin;
-import net.minecraft.world.entity.player.PlayerSkin;
-import java.util.UUID;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -35,11 +34,9 @@ public final class NebulaTitleScreen extends Screen {
     private float scale = 1f;
     private int ox, oy;
     private float pw, ph;
-    private static UUID previewProfileId;
-    private static volatile PlayerSkin previewSkin;
-    private static volatile boolean previewSkinRequested;
-    private PlayerSkinWidget previewWidget;
-    private boolean previewInteracting;
+    private float previewYaw = -20f;
+    private boolean previewDragging;
+    private long openedAt = System.currentTimeMillis();
     private long warpStart;
     private int warpAction = -1;
     private int lastMouseX, lastMouseY;
@@ -51,6 +48,13 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     @Override public boolean shouldCloseOnEsc() { return false; }
+
+    @Override public void added() {
+        super.added();
+        openedAt = System.currentTimeMillis();
+        warpAction = -1;
+        previewDragging = false;
+    }
 
     @Override public boolean isPauseScreen() { return false; }
 
@@ -95,7 +99,10 @@ public final class NebulaTitleScreen extends Screen {
 
         // Panorama pilihan pengguna tetap diutamakan; selain itu tampil adegan luar angkasa.
         boolean panorama = AnimatedPanorama.render(g);
-        if (!panorama && SpaceScene.scene() == 3) {
+        boolean scene3d = MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE;
+        if (!panorama && !scene3d) {
+            MenuBackgrounds.draw(g, width, height, now);
+        } else if (!panorama && SpaceScene.scene() == 3) {
             MenuBackdrop.draw(g, width, height, now, false, dt);
         } else if (!panorama && !SpaceRenderer.draw(ox + 84f * scale, oy + 264f * scale, scale,
                 mouseX / (float) Math.max(1, width) - 0.5f, mouseY / (float) Math.max(1, height) - 0.5f,
@@ -124,46 +131,63 @@ public final class NebulaTitleScreen extends Screen {
             g.pose().popMatrix();
             Draw.alpha = 1f;
         }
-        if (warpAction < 0) renderProfilePreview(g, mouseX, mouseY, partialTick);
         ui.end();
 
-        if (warpAction >= 0) {
-            float progress = Math.min(1f, (now - warpStart) / 550f);
-            SpaceScene.warp(g, width, height, progress);
-            renderFalling(g, progress, partialTick);
-            if (progress >= 1f) {
-                int next = warpAction;
-                warpAction = -1;
-                action(next);
-            }
+        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / 450f);
+        float ease = progress * progress * (3f - 2f * progress);
+        float fadeIn = Math.max(0f, 1f - (now - openedAt) / 300f);
+        float dark = Math.max(ease, fadeIn);
+        if (dark > 0f) {
+            g.nextStratum();
+            g.fill(0, 0, width, height, Math.round(dark * 255) << 24 | 0x0A0716);
+        }
+        renderPlayer(g, ease, now);
+
+        if (warpAction >= 0 && progress >= 1f) {
+            int next = warpAction;
+            warpAction = -1;
+            action(next);
         }
     }
 
-    // Tiga gambar bawaan mod, disusun vertikal dalam satu tekstur.
-    private static final net.minecraft.resources.Identifier HOLO_ID = net.minecraft.resources.Identifier
-            .fromNamespaceAndPath("nebulaclient", "textures/gui/hologram.png");
-    private boolean holoClock;
+    /** Kotak karakter di title screen: {x, y, lebar, tinggi}. */
+    private int[] titleBox() {
+        return new int[] { Math.round(ox + 26f * scale), Math.round(oy + 69f * scale),
+                Math.max(1, Math.round(116f * scale)), Math.max(1, Math.round(202f * scale)) };
+    }
 
-    /** Layar hologram: tayangan gambar luar angkasa, sentuh untuk jam dan equalizer. */
-    private void hologram() {
-        if (SpaceScene.scene() == 3) return;
-        float t = NebulaConfig.get().animations ? (System.currentTimeMillis() % 600_000L) / 1000f : 0f;
-        int y = 8 + Math.round((float) Math.sin(t * 1.1) * 2);
-        Draw.round(ui.g, 24, y, 120, 44, 6, Draw.argb(0x69DFFF, 0.14f));
-        Draw.outline(ui.g, 24, y, 120, 44, 6, Draw.argb(0x9FEAFF, 0.60f));
-        if (ui.tap("scene:holo", 24, 8, 120, 44)) holoClock = !holoClock;
-        if (!holoClock) {
-            int frame = (int) ((System.currentTimeMillis() / 6000L) % 3);
-            ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, HOLO_ID,
-                    27, y + 3, 0f, frame * 38f, 114, 38, 114, 114);
-            return;
+    /** Saat transisi, karakter meluncur mulus ke posisinya di layar pilih dunia/server. */
+    private void renderPlayer(GuiGraphics g, float move, long now) {
+        int[] a = titleBox(), b = SelectMenu.playerBox(width, height);
+        if (width - SelectMenu.panelWidth(width) < 70) b = a;
+        int[] r = new int[4];
+        for (int i = 0; i < 4; i++) r[i] = Math.round(a[i] + (b[i] - a[i]) * move);
+        float yaw = previewYaw + (-20f - previewYaw) * move;
+        try {
+            SelectMenu.renderPlayer(g, r[0], r[1], r[2], r[3], yaw, warpAction >= 0 ? warpStart : -1L, now);
+        } catch (Throwable failure) {
+            NebulaClient.LOGGER.warn("Title screen player preview unavailable", failure);
         }
+    }
+
+    /** Monitor di adegan: sentuh untuk membuka pengaturan title screen. */
+    private void monitor() {
+        int x = 250, y = 250, w = 120, h = 52;
+        float hv = ui.anim("monitor", ui.hover(x, y, w, h + 14) ? 1f : 0f, 14f);
+        // kaki dan alas
+        Draw.rect(ui.g, x + w / 2 - 5, y + h, 10, 9, 0xFF2A2440);
+        Draw.round(ui.g, x + w / 2 - 22, y + h + 8, 44, 5, 2, 0xFF3A3258);
+        // bingkai dan layar
+        Draw.glow(ui.g, x, y, w, h, 5, ui.theme.accent(), 0.20f + 0.35f * hv);
+        Draw.round(ui.g, x, y, w, h, 5, 0xFF15112A);
+        ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                MenuBackgrounds.current().thumbnail(), x + 4, y + 4, 0f, 0f, w - 8, h - 8, 640, 288, 640, 288);
+        Draw.outline(ui.g, x, y, w, h, 5, Draw.argb(0x9FEAFF, 0.45f + 0.45f * hv));
         ui.textCentered(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                58, y + 16, 0xFFE4FAFF);
-        for (int i = 0; i < 9; i++) {
-            int bar = 4 + (int) (Math.abs(Math.sin(t * (2.1 + i % 3) + i)) * 22);
-            Draw.rect(ui.g, 88 + i * 5, y + 36 - bar, 3, bar, Draw.argb(0xC9A8FF, 0.85f));
-        }
+                x + w / 2, y + 14, 0xFFFFFFFF);
+        ui.textCentered("Pengaturan", x + w / 2, y + 30, Draw.argb(0xE4FAFF, 0.65f + 0.35f * hv));
+        if (ui.tap("monitor:open", x, y, w, h + 14) && warpAction < 0)
+            Minecraft.getInstance().setScreen(new BackgroundPickerScreen(this));
     }
 
     private void content() {
@@ -172,13 +196,11 @@ public final class NebulaTitleScreen extends Screen {
         // Subtle glass frame gives the Bedrock-style player preview its own visual anchor.
         // Keep the model fully visible and leave breathing room around its silhouette.
 
-        hologram();
-        if (ui.button("scene:next", 18, 292, 132, 20, "Scene: " + SpaceScene.NAMES[SpaceScene.scene()], false))
-            SpaceScene.nextScene();
         // Sentuh drone di adegan untuk mengajaknya bermain.
-        if (ui.tap("scene:pet", 0, 62, 210, 225)) {
+        if (MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE && ui.tap("scene:pet", 0, 62, 210, 225)) {
             SpaceScene.tapPet(lastMouseX, lastMouseY);
         }
+        monitor();
 
         // Player preview remains on the left. Center the small logo above the client info.
         Logo.draw(ui.g, 310, 5, 20, true);
@@ -278,71 +300,6 @@ public final class NebulaTitleScreen extends Screen {
         ui.textCentered("NEBULA", 542, 296, Ui.DIM);
     }
 
-    /**
-     * Uses Minecraft's own PlayerSkinWidget, the same vanilla full-body skin preview
-     * used by the game UI. It handles both wide/slim models and native drag rotation.
-     */
-    private void renderProfilePreview(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        try {
-            Minecraft mc = Minecraft.getInstance();
-            var profile = mc.getGameProfile();
-            UUID profileId = profile.id();
-            if (!profileId.equals(previewProfileId)) {
-                previewProfileId = profileId;
-                previewSkin = DefaultPlayerSkin.get(profile);
-                previewSkinRequested = false;
-                previewWidget = null;
-            }
-
-            if (!previewSkinRequested) {
-                previewSkinRequested = true;
-                mc.getSkinManager().get(profile).thenAccept(result ->
-                        mc.execute(() -> result.ifPresent(skin -> previewSkin = skin)));
-            }
-
-            if (previewWidget == null) {
-                previewWidget = new PlayerSkinWidget(1, 1, mc.getEntityModels(), () -> {
-                    PlayerSkin current = previewSkin;
-                    return current != null ? current : DefaultPlayerSkin.get(profile);
-                });
-            }
-
-            int widgetWidth = Math.max(1, Math.round(116f * scale));
-            int widgetHeight = Math.max(1, Math.round(202f * scale));
-            int widgetX = Math.round(ox + 26f * scale);
-            int widgetY = Math.round(oy + 69f * scale);
-            // Gentle idle sway: PlayerSkinWidget already owns the vanilla model and drag
-            // rotation, so feed it a tiny animated virtual pointer while the user is idle.
-            // During an actual drag, keep the real pointer to preserve direct control.
-            float idle = (float) (System.nanoTime() / 1_000_000_000.0);
-            int idleMouseX = previewInteracting ? mouseX
-                    : Math.round(widgetX + widgetWidth * (0.5f + 0.035f * (float) Math.sin(idle * 0.72)));
-            int idleMouseY = previewInteracting ? mouseY
-                    : Math.round(widgetY + widgetHeight * (0.43f + 0.018f * (float) Math.sin(idle * 1.15)));
-            int idleWidgetY = widgetY + Math.round((float) Math.sin(idle * 1.35) * 1.1f);
-            previewWidget.setRectangle(widgetWidth, widgetHeight, widgetX, idleWidgetY);
-            previewWidget.render(graphics, idleMouseX, idleMouseY, partialTick);
-        } catch (Throwable previewFailure) {
-            // Keep the menu functional if a graphics backend cannot render the vanilla skin widget.
-            NebulaClient.LOGGER.warn("Title screen player skin preview unavailable", previewFailure);
-        }
-    }
-
-    /** Pemain meluncur menjauh ke tengah portal. */
-    private void renderFalling(GuiGraphics g, float progress, float partialTick) {
-        if (previewWidget == null) return;
-        float size = (1f - progress * 0.75f) * scale;
-        int w = Math.max(1, Math.round(116 * size)), h = Math.max(1, Math.round(202 * size));
-        float fromX = ox + 84 * scale, fromY = oy + 170 * scale;
-        int x = Math.round(fromX + (width / 2f - fromX) * progress) - w / 2;
-        int y = Math.round(fromY + (height / 2f - fromY) * progress) - h / 2;
-        previewWidget.setRectangle(w, h, x, y);
-        // Kursor semu yang berputar membuat badannya berguling pelan.
-        double turn = progress * Math.PI * 3;
-        previewWidget.render(g, x + w / 2 + (int) (Math.cos(turn) * w * 2),
-                y + h / 2 + (int) (Math.sin(turn) * h), partialTick);
-    }
-
     private static String mcVersion() {
         return FabricLoader.getInstance().getModContainer("minecraft")
                 .map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
@@ -414,26 +371,33 @@ public final class NebulaTitleScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (previewWidget != null && previewWidget.mouseClicked(event, doubleClick)) {
-            previewInteracting = true;
+        if (warpAction >= 0) return true;
+        int[] b = titleBox();
+        if (event.button() == 0 && event.x() >= b[0] && event.x() < b[0] + b[2]
+                && event.y() >= b[1] && event.y() < b[1] + b[3]) {
+            previewDragging = true;
+            if (doubleClick) previewYaw = -20f;
             return true;
         }
-        double x = lx(event.x());
-        double y = ly(event.y());
-        if (event.button() == 0) ui.press(x, y);
+        if (event.button() == 0) {
+            dev.nebula.client.ui.menu.NebulaBackdropRenderer.tap(event.x(), event.y());
+            ui.press(lx(event.x()), ly(event.y()));
+        }
         return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (previewWidget != null && previewWidget.mouseDragged(event, dragX, dragY)) return true;
+        if (previewDragging) {
+            previewYaw += (float) dragX * 2.5f;
+            return true;
+        }
         return super.mouseDragged(event, dragX, dragY);
     }
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (previewWidget != null) previewWidget.mouseReleased(event);
-        previewInteracting = false;
+        previewDragging = false;
         ui.release();
         return true;
     }

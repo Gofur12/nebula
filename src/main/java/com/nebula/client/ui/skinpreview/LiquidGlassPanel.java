@@ -1,10 +1,10 @@
 package com.nebula.client.ui.skinpreview; // TODO: sesuaikan dengan package client kamu
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
 
 /**
- * Latar ala "Liquid Glass" untuk panel preview skin, murni digambar lewat DrawContext
+ * Latar ala "Liquid Glass" untuk panel preview skin, murni digambar lewat GuiGraphics
  * (tanpa shader khusus, jadi aman di Zalith / MobileGlues).
  *
  * Lapisan: glow luar -> badan kaca (gradien translusen) -> kilau atas -> glow aksen bawah
@@ -31,7 +31,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
     public LiquidGlassPanel radius(int px) { this.radius = Math.max(2, px); return this; }
 
     @Override
-    public void draw(DrawContext ctx, int x, int y, int w, int h, double time, float focus) {
+    public void draw(GuiGraphics ctx, int x, int y, int w, int h, double time, float focus) {
         if (w < 8 || h < 8) return;
         int r = Math.min(radius, Math.min(w, h) / 2);
         int[] in = insets(r);
@@ -48,7 +48,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
     //  Lapisan
     // ------------------------------------------------------------------
 
-    private void drawOuterGlow(DrawContext ctx, int x, int y, int w, int h, int r, float focus) {
+    private void drawOuterGlow(GuiGraphics ctx, int x, int y, int w, int h, int r, float focus) {
         if (glow <= 0f) return;
         for (int i = 4; i >= 1; i--) {
             float fall = 1f - (i - 1) / 4f * 0.6f;
@@ -58,7 +58,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
         }
     }
 
-    private void drawBody(DrawContext ctx, int x, int y, int w, int h, int r, int[] in) {
+    private void drawBody(GuiGraphics ctx, int x, int y, int w, int h, int r, int[] in) {
         float fr = r / (float) h;
         // bagian tengah (lurus)
         ctx.fillGradient(x, y + r, x + w, y + h - r, bodyAt(fr), bodyAt(1f - fr));
@@ -71,7 +71,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
         }
     }
 
-    private void drawTopSheen(DrawContext ctx, int x, int y, int w, int h, int r, int[] in) {
+    private void drawTopSheen(GuiGraphics ctx, int x, int y, int w, int h, int r, int[] in) {
         int sh = Math.max(6, Math.round(h * 0.16f));
         for (int i = 0; i < sh; i++) {
             float t = i / (float) sh;
@@ -82,7 +82,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
         }
     }
 
-    private void drawBottomGlow(DrawContext ctx, int x, int y, int w, int h, int r) {
+    private void drawBottomGlow(GuiGraphics ctx, int x, int y, int w, int h, int r) {
         if (glow <= 0f) return;
         int bh = Math.round(h * 0.22f);
         int endA = Math.round(0x2A * glow * opacity);
@@ -91,7 +91,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
     }
 
     /** Pita kilau diagonal yang menyapu pelan dari kiri ke kanan (~7 detik per sapuan). */
-    private void drawLiquidSheen(DrawContext ctx, int x, int y, int w, int h, int r, double time, float focus) {
+    private void drawLiquidSheen(GuiGraphics ctx, int x, int y, int w, int h, int r, double time, float focus) {
         double p = (time % 7.0) / 7.0;
         float bandW = w * 0.22f;
         float travel = w + h * 0.45f + bandW * 2f;
@@ -111,7 +111,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
         ctx.disableScissor();
     }
 
-    private void drawBorder(DrawContext ctx, int x, int y, int w, int h, int r, int[] in, float focus) {
+    private void drawBorder(GuiGraphics ctx, int x, int y, int w, int h, int r, int[] in, float focus) {
         float fr = r / (float) h;
         // sisi atas / bawah
         ctx.fill(x + in[0], y, x + w - in[0], y + 1, borderAt(0f, focus));
@@ -154,22 +154,22 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
     }
 
     private static int argb(int a, int rgb) {
-        return (MathHelper.clamp(a, 0, 255) << 24) | (rgb & 0xFFFFFF);
+        return (Mth.clamp(a, 0, 255) << 24) | (rgb & 0xFFFFFF);
     }
 
     private static int mixRgb(int a, int b, float t) {
-        int r = Math.round(MathHelper.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF));
-        int g = Math.round(MathHelper.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF));
-        int bl = Math.round(MathHelper.lerp(t, a & 0xFF, b & 0xFF));
+        int r = Math.round(Mth.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF));
+        int g = Math.round(Mth.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF));
+        int bl = Math.round(Mth.lerp(t, a & 0xFF, b & 0xFF));
         return (r << 16) | (g << 8) | bl;
     }
 
     private static int lerpArgb(int a, int b, float t) {
-        t = MathHelper.clamp(t, 0f, 1f);
-        int aa = Math.round(MathHelper.lerp(t, (a >>> 24) & 0xFF, (b >>> 24) & 0xFF));
-        int rr = Math.round(MathHelper.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF));
-        int gg = Math.round(MathHelper.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF));
-        int bb = Math.round(MathHelper.lerp(t, a & 0xFF, b & 0xFF));
+        t = Mth.clamp(t, 0f, 1f);
+        int aa = Math.round(Mth.lerp(t, (a >>> 24) & 0xFF, (b >>> 24) & 0xFF));
+        int rr = Math.round(Mth.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF));
+        int gg = Math.round(Mth.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF));
+        int bb = Math.round(Mth.lerp(t, a & 0xFF, b & 0xFF));
         return (aa << 24) | (rr << 16) | (gg << 8) | bb;
     }
 
@@ -188,7 +188,7 @@ public final class LiquidGlassPanel implements SkinPreviewWidget.Backdrop {
     }
 
     /** Rounded rect solid satu warna. */
-    private static void fillRound(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+    private static void fillRound(GuiGraphics ctx, int x, int y, int w, int h, int r, int color) {
         r = Math.min(r, Math.min(w, h) / 2);
         int[] in = insets(r);
         ctx.fill(x, y + r, x + w, y + h - r, color);
