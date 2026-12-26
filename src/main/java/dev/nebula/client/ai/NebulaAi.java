@@ -24,7 +24,7 @@ public final class NebulaAi {
     private static final int MAX_HISTORY_TURNS = 12;
     private static final int MAX_HISTORY_CHARS = 24000;
     private static final Path CONFIG = FabricLoader.getInstance()
-        .getConfigDir().resolve("nebula-ai.json");
+        .getConfigDir().resolve("nebula-ai.properties");
 
     private static String key = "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";
     private static String model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
@@ -71,14 +71,13 @@ public final class NebulaAi {
     public static void initialize() {
         try {
             if (Files.exists(CONFIG)) {
-                JsonObject o = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
-                if (o.has("apiKey") && !o.get("apiKey").getAsString().isBlank())
-                    key = o.get("apiKey").getAsString();
-                if (o.has("model")) model = o.get("model").getAsString();
-                if (o.has("enabled")) enabled = o.get("enabled").getAsBoolean();
+                java.util.Properties p = new java.util.Properties();
+                try (var in = Files.newInputStream(CONFIG)) { p.load(in); }
+                enabled = Boolean.parseBoolean(p.getProperty("enabled", "false"));
+                model = p.getProperty("model", model);
             }
         } catch (Exception e) {
-            NebulaClient.LOGGER.warn("Could not load AI config", e);
+            NebulaClient.LOGGER.warn("Could not load AI preferences", e);
         }
         String env = System.getenv("NVIDIA_API_KEY");
         if (env != null && !env.isBlank()) key = env;
@@ -95,22 +94,13 @@ public final class NebulaAi {
     public static void setEnabled(boolean value) {
         enabled = value;
         if (!value) SESSION.incrementAndGet();
-        JsonObject o = new JsonObject();
-        o.addProperty("enabled", value);
-        o.addProperty("model", model);
-        try {
-            if (Files.exists(CONFIG)) {
-                JsonObject old = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
-                if (old.has("apiKey")) o.add("apiKey", old.get("apiKey"));
-            }
+        java.util.Properties p = new java.util.Properties();
+        p.setProperty("enabled", Boolean.toString(value));
+        p.setProperty("model", model);
+        try (var out = Files.newOutputStream(CONFIG)) {
+            p.store(out, "Nebula AI preferences");
         } catch (Exception e) {
-            NebulaClient.LOGGER.warn("Could not preserve AI key", e);
-            return;
-        }
-        try {
-            Files.writeString(CONFIG, JSON.toJson(o));
-        } catch (Exception e) {
-            NebulaClient.LOGGER.warn("Could not save AI config", e);
+            NebulaClient.LOGGER.warn("Could not save AI preferences", e);
         }
         if (!value) WORK.execute(() -> history = new JsonArray());
     }
