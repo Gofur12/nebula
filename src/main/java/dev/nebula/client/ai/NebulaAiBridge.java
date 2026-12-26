@@ -3,6 +3,7 @@ package dev.nebula.client.ai;
 import dev.nebula.client.NebulaClient;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.network.chat.Component;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.argument;
@@ -14,6 +15,7 @@ public final class NebulaAiBridge {
 
     public static void initialize() {
         NebulaVoice.initialize();
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaaudioreload").executes(ctx -> {
                 show(Minecraft.getInstance(), NebulaVoice.reload());
