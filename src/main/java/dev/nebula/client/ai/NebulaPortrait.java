@@ -53,8 +53,7 @@ public final class NebulaPortrait {
         boolean blink = animated && Math.floorMod(now, 4200L) < 120;
         NebulaExpression.Mood mood = NebulaExpression.current();
         boolean speaking = state == NebulaVoice.VoiceState.SPEAKING;
-        String subtitle = speaking && animated ? NebulaVoice.subtitle() : "";
-        char syllable = subtitle.isEmpty() ? ' ' : Character.toLowerCase(subtitle.charAt((int)Math.floorMod(now / 110L, (long)subtitle.length())));
+        char syllable = speaking && animated ? NebulaVoice.speakingCharacter(now) : 32;
         boolean openMouth = speaking && animated && "aeiou".indexOf(syllable) >= 0;
         boolean happy = animated && speaking && (mood == NebulaExpression.Mood.HAPPY || mood == NebulaExpression.Mood.PLAYFUL);
         for (int row=0; row<16; row++) for (int col=0; col<16; col++) {
