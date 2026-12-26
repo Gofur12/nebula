@@ -119,11 +119,24 @@ public final class NebulaAi {
         return o;
     }
 
+    private static int sentenceEnd(StringBuilder text) {
+        for (int i = 12; i + 1 < text.length(); i++) {
+            char ch = text.charAt(i);
+            if ((ch == '.' || ch == '!' || ch == '?') && Character.isWhitespace(text.charAt(i + 1)))
+                return i + 1;
+        }
+        return 0;
+    }
+
     public static CompletableFuture<String> ask(String text) {
         return ask(text, false);
     }
 
     public static CompletableFuture<String> ask(String text, boolean streaming) {
+        return ask(text, streaming, null);
+    }
+
+    public static CompletableFuture<String> ask(String text, boolean streaming, java.util.function.Consumer<String> onSentence) {
         long session = SESSION.get();
         return CompletableFuture.supplyAsync(() -> {
             if (!enabled || session != SESSION.get())
@@ -187,6 +200,7 @@ public final class NebulaAi {
                 try (java.io.InputStream stream = response.body()) {
                     if (streaming) {
                         StringBuilder result = new StringBuilder();
+                        StringBuilder pending = new StringBuilder();
                         java.io.BufferedReader reader = new java.io.BufferedReader(
                             new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
                         boolean finished = false;
@@ -201,10 +215,22 @@ public final class NebulaAi {
                             JsonObject choice = choices.get(0).getAsJsonObject();
                             if (choice.has("finish_reason") && !choice.get("finish_reason").isJsonNull()) finished = true;
                             JsonObject delta = choice.getAsJsonObject("delta");
-                            if (delta != null && delta.has("content") && !delta.get("content").isJsonNull())
-                                result.append(delta.get("content").getAsString());
+                            if (delta != null && delta.has("content") && !delta.get("content").isJsonNull()) {
+                                String piece = delta.get("content").getAsString();
+                                result.append(piece);
+                                if (onSentence != null) {
+                                    pending.append(piece);
+                                    int cut;
+                                    while ((cut = sentenceEnd(pending)) > 0) {
+                                        String sentence = pending.substring(0, cut).trim();
+                                        pending.delete(0, cut);
+                                        if (!sentence.isEmpty()) onSentence.accept(sentence);
+                                    }
+                                }
+                            }
                         }
                         if (!finished || result.toString().isBlank()) throw new java.io.IOException("Incomplete AI stream");
+                        if (onSentence != null && !pending.toString().isBlank()) onSentence.accept(pending.toString().trim());
                         answer = result.toString();
                     } else {
                         String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
