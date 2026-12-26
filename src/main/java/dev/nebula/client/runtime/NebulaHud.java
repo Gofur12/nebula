@@ -174,7 +174,7 @@ public final class NebulaHud {
         boolean light = dev.nebula.client.theme.ThemeManager.LIGHT_ID.equals(theme.id());
         int orb = Math.min(48, Math.max(32, height / 7)), ox = width - 8 - orb, cy = height / 2;
         int accent = theme.accent();
-        int w = Math.min(Math.max(100, width * 2 / 5), ox - 16);
+        int w = Math.min(sub.isBlank() ? 112 : Math.max(100, width * 2 / 5), ox - 16);
         if (w < 60) return;
         String cleanSubtitle = sub.replace('\n', ' ').replace('\r', ' ').trim();
         List<String> subtitleLines = new ArrayList<>();
@@ -196,7 +196,7 @@ public final class NebulaHud {
             remaining = remaining.substring(cut).trim();
         }
         int h = Math.max(30, 22 + subtitleLines.size() * lineHeight);
-        if (h > maxH) textScale = Math.max(0.05f, (maxH - 22f) / Math.max(1, subtitleLines.size() * lineHeight));
+        if (h > maxH) textScale = Math.max(0.001f, (maxH - 22f) / Math.max(1, subtitleLines.size() * lineHeight));
         h = Math.min(maxH, 22 + (int)Math.ceil(subtitleLines.size() * lineHeight * textScale));
         int x = ox - 5 - w, y = cy - h / 2;
         var cfg = NebulaConfig.get();
