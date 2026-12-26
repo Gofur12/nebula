@@ -80,6 +80,27 @@ public final class NebulaSurvivalFeatures {
                     return "Entity yang kamu lihat: " + hit.getEntity().getName().getString();
                 return "Tidak ada blok atau entity yang sedang kamu lihat.";
             }
+            if (q.matches(".*(isi inventory|daftar inventory|inventory gua|inventory aku|inventory saya).*")) {
+                var inv = mc.player.getInventory();
+                java.util.Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var stack = inv.getItem(i);
+                    if (!stack.isEmpty()) counts.merge(stack.getHoverName().getString(), stack.getCount(), Integer::sum);
+                }
+                if (counts.isEmpty()) return "Inventory kosong.";
+                java.util.StringJoiner out = new java.util.StringJoiner(", ");
+                counts.forEach((name, count) -> out.add(name + " x" + count));
+                return "Isi inventory: " + out + ".";
+            }
+            if (q.matches(".*(alat apa|durabilitas|durability|daya tahan alat).*")) {
+                var held = mc.player.getMainHandItem();
+                if (held.isEmpty()) return "Tangan kamu kosong.";
+                if (!held.isDamageableItem()) return held.getHoverName().getString() + " tidak memakai durabilitas.";
+                return held.getHoverName().getString() + " tersisa " + (held.getMaxDamage() - held.getDamageValue()) + " dari " + held.getMaxDamage() + ".";
+            }
+            if (q.matches(".*(posisi gua|posisi aku|koordinat gua|koordinat aku|lokasi sekarang).*")) {
+                return "Posisi kamu: " + coords(mc.player.blockPosition()) + ".";
+            }
             if (q.matches(".*(status survival|cek hp|cek hunger|cek inventory|kondisi gua|kondisi aku).*")) {
                 var p = mc.player;
                 int food = 0;
