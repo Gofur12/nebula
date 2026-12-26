@@ -36,7 +36,7 @@ public final class NebulaVoice {
     private static final String ttsBase="", ttsKey="", language="", voice="alloy", provider="fish";
     private static volatile String fishVoice="3164d8be94bf48c3a815a89d62351d6a";
     public static final String VOICE_MALE="a003f93264534ec1aeafb1d07dcc5d59";
-    public static final String VOICE_FEMALE="bf5634e34ee5489991fe687ad0d202c5";
+    public static final String VOICE_FEMALE="dee3fe7a33f4425ebe925041045585d5";
     private NebulaVoice() {}
     public static void requestStarted() { pending.incrementAndGet(); }
     public static void requestFinished() { pending.updateAndGet(n -> Math.max(0,n-1)); }
