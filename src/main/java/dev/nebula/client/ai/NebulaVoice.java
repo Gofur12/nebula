@@ -106,7 +106,7 @@ public final class NebulaVoice {
             if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts=pick(o,"speechModel","s3-pro-free"); ttsBase=""; ttsKey=""; }
             // STT terpisah (mis. Groq); TTS tetap ikut "provider"
             sttBase="https://api.groq.com/openai/v1";
-            sttKey="gsk_API_KEY_KAMU";
+            sttKey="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";
             stt="whisper-large-v3-turbo";
             if (language.equalsIgnoreCase("id-ID")) language="id";
             if (language.equalsIgnoreCase("auto")) language="";
