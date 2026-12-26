@@ -37,6 +37,18 @@ public final class NebulaClientCommands {
         boolean on = q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on)\\s+.*");
         boolean off = q.matches("^(matikan|nonaktifkan|disable|turn off|off)\\s+.*");
         NebulaConfig c = NebulaConfig.get();
+        if (q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on|matikan|nonaktifkan|disable|turn off|off)\\s+(spatial gui|avatar gui)$")) {
+            c.spatialGui = on;
+            NebulaConfig.save();
+            return "Spatial GUI " + (on ? "aktif." : "nonaktif.");
+        }
+        if (q.matches(".*(skala spatial|spatial scale|ukuran avatar)\\s+[0-9]{2,3}\\s*%?$")) {
+            var m = java.util.regex.Pattern.compile("([0-9]{2,3})").matcher(q);
+            if (m.find()) {
+                c.spatialScale = Math.max(50, Math.min(150, Integer.parseInt(m.group(1)));
+                NebulaConfig.save(); return "Skala spatial " + c.spatialScale + " persen.";
+            }
+        }
         if (on || off) {
             String name = q.replaceFirst("^(nyalakan|aktifkan|hidupkan|enable|turn on|on|matikan|nonaktifkan|disable|turn off|off)\\s+", "").trim();
             String id = MODULES.get(name);
