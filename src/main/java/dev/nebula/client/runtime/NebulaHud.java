@@ -172,18 +172,20 @@ public final class NebulaHud {
         if (width < 100 || height < 90) return;
         var theme = dev.nebula.client.theme.ThemeManager.current();
         boolean light = dev.nebula.client.theme.ThemeManager.LIGHT_ID.equals(theme.id());
-        int orb = 36, ox = width - 6 - orb, cy = height / 2;
-        boolean active = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
-                || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
-        int pulse = active && NebulaConfig.get().animations ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
-        int accent = theme.accent(), gradient = theme.accent2();
-        int w = Math.min(148, width - orb - 18);
+        int orb = Math.min(48, Math.max(32, height / 7)), ox = width - 8 - orb, cy = height / 2;
+        int accent = theme.accent();
+        int w = Math.min(Math.max(100, width * 2 / 5), ox - 16);
         if (w < 60) return;
-        String cleanSubtitle = sub.replace('\n', ' ').replace('\r', ' ').trim();
+        String cleanSubtitle = sub.replace('\\n', ' ').replace('\\r', ' ').trim();
         List<String> subtitleLines = new ArrayList<>();
         String remaining = cleanSubtitle;
+        int lineHeight = 10;
+        float textScale = 1f;
+        // Wrap the entire reply; shrink the text only when the available height requires it.
+        int maxH = Math.max(40, height * 3 / 4);
+        int wrapWidth = Math.max(1, w - 16);
         while (!remaining.isEmpty()) {
-            String part = mc.font.plainSubstrByWidth(remaining, w - 12);
+            String part = mc.font.plainSubstrByWidth(remaining, wrapWidth);
             if (part.isEmpty()) break;
             int cut = part.length();
             if (cut < remaining.length()) {
@@ -193,48 +195,32 @@ public final class NebulaHud {
             subtitleLines.add(remaining.substring(0, cut));
             remaining = remaining.substring(cut).trim();
         }
-        // Keep only the latest two lines visible, never cover the crosshair.
-        while (subtitleLines.size() > 2) subtitleLines.remove(0);
-        int lineHeight = 10;
-        int h = subtitleLines.isEmpty() ? 24 : 19 + subtitleLines.size() * lineHeight;
-        int x = ox - 4 - w, y = cy - h / 2;
-        boolean glass = dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, 8);
-        float opacity = 1f - NebulaConfig.get().transparency / 100f;
+        int h = Math.max(30, 22 + subtitleLines.size() * lineHeight);
+        if (h > maxH) textScale = Math.max(0.05f, (maxH - 22f) / Math.max(1, subtitleLines.size() * lineHeight));
+        h = Math.min(maxH, 22 + (int)Math.ceil(subtitleLines.size() * lineHeight * textScale));
+        int x = ox - 5 - w, y = cy - h / 2;
+        var cfg = NebulaConfig.get();
         int base = light ? 0xFFFFFF : theme.bgTop();
-        float alpha = glass ? (light ? 0.40f + 0.30f * opacity : 0.30f * opacity)
-                            : (light ? 0.88f : 0.80f + 0.15f * opacity);
-        Draw.round(g, x, y, w, h, 8, Draw.argb(base, alpha));
-        Draw.outline(g, x, y, w, h, 8, Draw.argb(accent, 0.75f));
-        Draw.round(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(base, 0.92f));
-        Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(accent, 0.9f));
+        float opacity = 1f - cfg.transparency / 100f;
+        if (cfg.liquidGlass) {
+            dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, 12);
+            Draw.glassRound(g, x, y, w, h, 12, Draw.argb(base, light ? 0.65f : 0.42f + 0.25f * opacity));
+            Draw.glassOutline(g, x, y, w, h, 12, Draw.argb(0xFFFFFF, 0.42f));
+        } else {
+            Draw.roundGradient(g, x, y, w, h, 12, Draw.argb(base, 0.9f), Draw.argb(theme.accent2(), 0.45f));
+        }
+        Draw.outline(g, x, y, w, h, 12, Draw.argb(accent, 0.75f));
+        Draw.round(g, ox, cy - orb / 2, orb, orb, 10, Draw.argb(base, 0.95f));
+        Draw.outline(g, ox, cy - orb / 2, orb, orb, 10, Draw.argb(accent, 0.9f));
         boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
         var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
-        // Head-only crop; keep the avatar inside the orb.
         int sourceWidth = male ? 45 : 46, sourceHeight = 80;
-        int avatarHeight = Math.max(12, orb - 2);
-        int avatarWidth = Math.min(orb - 2, avatarHeight * sourceWidth / dev.nebula.client.ai.NebulaPortrait.HEAD_HEIGHT);
-        boolean animated = NebulaConfig.get().animations;
+        int avatarHeight = orb - 4, avatarWidth = orb - 4;
+        boolean animated = cfg.animations;
         long now = System.currentTimeMillis();
-        int bob = animated ? (int)Math.round(Math.sin(now / 420.0) * 2.0) : 0;
-        // State-specific portrait motion: lean toward input, pause to think,
-        // and gently bounce while speaking. No extra textures or per-frame allocations.
-        int lean = 0, nod = 0;
-        if (animated) {
-            switch (state) {
-                case LISTENING -> lean = -2;
-                case TRANSCRIBING, THINKING -> {
-                    lean = 1;
-                    nod = (int)Math.round(Math.sin(now / 700.0));
-                }
-                case SPEAKING -> nod = (int)Math.round(Math.sin(now / 160.0) * 2.0);
-                default -> { }
-            }
-        }
-        int ax = ox + (orb - avatarWidth) / 2 + lean, ay = cy - avatarHeight / 2 + bob + nod;
+        int ax = ox + 2, ay = cy - avatarHeight / 2;
         dev.nebula.client.ai.NebulaPortrait.render(g, portrait, ax, ay, avatarWidth,
                 avatarHeight, sourceWidth, sourceHeight, state, animated, now);
-        dev.nebula.client.ai.NebulaFace.render(g, ax, ay, avatarWidth, avatarHeight,
-                sourceWidth, sourceHeight, male, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
         // All states remain distinguishable when animations are disabled.
         int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;
@@ -325,9 +311,13 @@ public final class NebulaHud {
         }
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
+        g.pose().pushMatrix();
+        g.pose().translate(x + 8, y + 19);
+        g.pose().scale(textScale, textScale);
         for (int i = 0; i < subtitleLines.size(); i++) {
-            g.drawString(mc.font, subtitleLines.get(i), x + 6, y + 19 + i * lineHeight, text, false);
+            g.drawString(mc.font, subtitleLines.get(i), 0, i * lineHeight, text, false);
         }
+        g.pose().popMatrix();
     }
 
     private static void renderTargetPanel(GuiGraphics g, Minecraft mc) {
