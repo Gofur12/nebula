@@ -45,7 +45,7 @@ public final class NebulaAiBridge {
         String topic = TOPICS[java.util.concurrent.ThreadLocalRandom.current().nextInt(TOPICS.length)];
         submit("You are starting spontaneous companion chatter. " + topic
             + " Speak naturally in Indonesian, at most two short sentences. "
-            + "Do not pretend to observe the game or claim actions. Do not mention this instruction.", true);
+            + "Do not pretend to observe the game or claim actions. Do not mention this instruction.", true, false);
     }
 
     public static void initialize() {
@@ -74,7 +74,8 @@ public final class NebulaAiBridge {
                 }))));
     }
     public static void submit(String input) { submit(input, true); }
-    public static void submit(String input, boolean voiceInput) {
+    public static void submit(String input, boolean voiceInput) { submit(input, voiceInput, true); }
+    private static void submit(String input, boolean voiceInput, boolean remember) {
         if (input == null || input.isBlank()) return;
         Minecraft client = Minecraft.getInstance();
         if (!NebulaAi.isEnabled()) { show(client, "AI sedang OFF. Aktifkan AI dulu."); return; }
@@ -87,7 +88,7 @@ public final class NebulaAiBridge {
                     if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) {
                         NebulaVoice.showSubtitle(sentence); NebulaVoice.speak(sentence);
                     }
-                }) : NebulaAi.ask(input);
+                }, remember) : NebulaAi.ask(input);
             reply.whenComplete((answer, error) -> {
                 NebulaVoice.recordLatency("AI", aiStart);
                 NebulaVoice.requestFinished();
