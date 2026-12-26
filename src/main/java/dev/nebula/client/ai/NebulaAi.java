@@ -130,10 +130,18 @@ public final class NebulaAi {
     }
 
     private static int sentenceEnd(StringBuilder text) {
-        for (int i = 12; i + 1 < text.length(); i++) {
+        // CJK sentence punctuation does not require a following space.
+        // Leave a short prefix together to avoid excessive TTS requests.
+        for (int i = 0; i < text.length(); i++) {
             char ch = text.charAt(i);
-            if ((ch == '.' || ch == '!' || ch == '?') && Character.isWhitespace(text.charAt(i + 1)))
+            if (ch == '。' || ch == '！' || ch == '？') return i + 1;
+            if (i >= 11 && i + 1 < text.length()
+                    && (ch == '.' || ch == '!' || ch == '?')
+                    && Character.isWhitespace(text.charAt(i + 1))) {
+                // Do not split a decimal number or an ellipsis mid-token.
+                if (ch == '.' && i > 0 && text.charAt(i - 1) == '.') continue;
                 return i + 1;
+            }
         }
         return 0;
     }
