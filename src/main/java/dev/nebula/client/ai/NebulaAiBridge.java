@@ -62,7 +62,15 @@ public final class NebulaAiBridge {
         NebulaVoice.requestStarted();
         try {
         long aiStart=NebulaVoice.latencyStart();
-        NebulaAi.ask(input).whenComplete((answer, error) -> {
+        java.util.concurrent.CompletableFuture<String> reply = voiceInput
+            ? NebulaAi.ask(input, true, sentence -> {
+                if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) {
+                    NebulaVoice.showSubtitle(sentence);
+                    NebulaVoice.speak(sentence);
+                }
+            })
+            : NebulaAi.ask(input);
+        reply.whenComplete((answer, error) -> {
             NebulaVoice.recordLatency("AI",aiStart);
             NebulaVoice.requestFinished();
             if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
@@ -73,9 +81,11 @@ public final class NebulaAiBridge {
                 String detail = cause instanceof IllegalStateException ? cause.getMessage() : "Koneksi atau respons API gagal; lihat log game.";
                 show(client, detail);
             } else {
-                if (!voiceInput) show(client, answer);
-                NebulaVoice.showSubtitle(answer);
-                NebulaVoice.speak(answer);
+                if (!voiceInput) {
+                    show(client, answer);
+                    NebulaVoice.showSubtitle(answer);
+                    NebulaVoice.speak(answer);
+                }
             }
         });
         } catch (RuntimeException e) {
