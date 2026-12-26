@@ -194,11 +194,25 @@ public final class NebulaHud {
                 Draw.argb(accent, 1f), Draw.argb(gradient, 1f));
         boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
         var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
+        // Keep the full portrait visible; animate its position rather than rebuilding textures.
+        int sourceWidth = male ? 45 : 46, sourceHeight = 80;
         int avatarHeight = Math.min(58, Math.max(36, height - 12));
-        int avatarWidth = avatarHeight * 9 / 16;
+        int avatarWidth = avatarHeight * sourceWidth / sourceHeight;
+        boolean animated = NebulaConfig.get().animations;
+        long now = System.currentTimeMillis();
+        int bob = animated ? (int)Math.round(Math.sin(now / 420.0) * 2.0) : 0;
+        int ax = ox + (orb - avatarWidth) / 2, ay = cy - avatarHeight / 2 + bob;
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
-                ox + (orb - avatarWidth) / 2, cy - avatarHeight / 2,
-                0.0F, 0.0F, avatarWidth, avatarHeight, avatarWidth, avatarHeight);
+                ax, ay, avatarWidth, avatarHeight, 0.0F, 0.0F,
+                sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+        if (animated && state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING) {
+            int bars = 3;
+            for (int i = 0; i < bars; i++) {
+                int barHeight = 2 + (int)(3 * (0.5 + 0.5 * Math.sin(now / 110.0 + i * 1.7)));
+                g.fill(ox + 10 + i * 5, cy + orb / 2 + 3 - barHeight,
+                        ox + 12 + i * 5, cy + orb / 2 + 3, Draw.argb(accent, 1f));
+            }
+        }
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
