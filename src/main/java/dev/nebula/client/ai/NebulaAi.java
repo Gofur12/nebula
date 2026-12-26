@@ -140,7 +140,7 @@ public final class NebulaAi {
                 JsonObject body = new JsonObject();
                 body.addProperty("model", model);
                 body.add("messages", messages);
-                body.addProperty("max_tokens", 4096);
+                body.addProperty("max_tokens", 256);
                 body.addProperty("stream", false);
 
                 HttpRequest request = HttpRequest.newBuilder(
