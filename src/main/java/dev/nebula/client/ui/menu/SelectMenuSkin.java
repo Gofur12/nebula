@@ -54,15 +54,8 @@ public final class SelectMenuSkin {
 
     /** Kartu di belakang tiap dunia / server. */
     public static void rows(GuiGraphics g, AbstractSelectionList<?> list) {
-        g.enableScissor(list.getX(), list.getY(), list.getX() + list.getWidth(), list.getY() + list.getHeight());
-        Object selected = list.getSelected();
-        for (var entry : list.children()) {
-            int y = entry.getY(), h = entry.getHeight();
-            if (y + h < list.getY() || y > list.getY() + list.getHeight()) continue;
-            boolean chosen = entry == selected;
-            surface(g, entry.getX(), y + 1, entry.getWidth(), h - 2, chosen ? 1f : 0.15f, chosen);
-        }
-        g.disableScissor();
+        // Selection-list entries are protected in this Minecraft version.
+        // The list background is rendered by AbstractSelectionListMixin.
     }
 
     /** Latar kaca untuk kotak cari (kotaknya dibuat tanpa bingkai vanilla). */
