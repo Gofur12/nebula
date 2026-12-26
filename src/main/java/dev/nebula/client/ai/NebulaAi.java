@@ -26,8 +26,8 @@ public final class NebulaAi {
     private static final Path CONFIG = FabricLoader.getInstance()
         .getConfigDir().resolve("nebula-ai.properties");
 
-    private static String key = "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";
-    private static String model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    private static String key = "";
+    private static String model = "llama-3.1-8b-instant";
 
     private static final String SYSTEM =
         "You are Nebula, a versatile, cheerful, natural AI assistant and Minecraft companion. "
@@ -75,12 +75,12 @@ public final class NebulaAi {
                 java.util.Properties p = new java.util.Properties();
                 try (var in = Files.newInputStream(CONFIG)) { p.load(in); }
                 enabled = Boolean.parseBoolean(p.getProperty("enabled", "false"));
-                model = p.getProperty("model", model);
+                model = "llama-3.1-8b-instant";
             }
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not load AI preferences", e);
         }
-        String env = System.getenv("NVIDIA_API_KEY");
+        String env = System.getenv("GROQ_API_KEY");
         if (env != null && !env.isBlank()) key = env;
     }
 
@@ -154,7 +154,7 @@ public final class NebulaAi {
         return CompletableFuture.supplyAsync(() -> {
             if (!enabled || session != SESSION.get())
                 throw new IllegalStateException("AI is disabled");
-            if (key.isBlank() || key.equals("MASUKKAN_NVIDIA_API_KEY_DI_SINI"))
+            if (key.isBlank() || key.equals("MASUKKAN_GROQ_API_KEY_DI_SINI"))
                 throw new IllegalStateException("API key kosong");
             try {
                 JsonArray messages = new JsonArray();
@@ -164,11 +164,12 @@ public final class NebulaAi {
                 JsonObject body = new JsonObject();
                 body.addProperty("model", model);
                 body.add("messages", messages);
-                body.addProperty("max_tokens", 1024);
+                body.addProperty("max_tokens", 180);
+                body.addProperty("temperature", 0.8);
                 body.addProperty("stream", streaming);
                 HttpRequest request = HttpRequest.newBuilder(URI.create(
-                    "https://integrate.api.nvidia.com/v1/chat/completions"))
-                    .timeout(Duration.ofSeconds(90))
+                    "https://api.groq.com/openai/v1/chat/completions"))
+                    .timeout(Duration.ofSeconds(20))
                     .header("Authorization", "Bearer " + key)
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
@@ -180,9 +181,9 @@ public final class NebulaAi {
                         case 401, 403 -> "API key ditolak atau akses model tidak tersedia";
                         case 404 -> "Model atau endpoint tidak ditemukan";
                         case 429 -> "Batas permintaan API tercapai";
-                        default -> "Layanan NVIDIA gagal";
+                        default -> "Layanan Groq gagal";
                     };
-                    throw new IllegalStateException("NVIDIA HTTP " + status + ": " + reason);
+                    throw new IllegalStateException("Groq HTTP " + status + ": " + reason);
                 }
                 String answer;
                 try (java.io.InputStream stream = response.body()) {
@@ -221,19 +222,19 @@ public final class NebulaAi {
                         if (retried) {
                             body.addProperty("stream", false);
                             HttpRequest retry = HttpRequest.newBuilder(request.uri())
-                                .timeout(Duration.ofSeconds(90))
+                                .timeout(Duration.ofSeconds(20))
                                 .header("Authorization", "Bearer " + key)
                                 .header("Content-Type", "application/json")
                                 .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
                             HttpResponse<String> fallback = HTTP.send(retry, HttpResponse.BodyHandlers.ofString());
                             if (fallback.statusCode() / 100 != 2)
-                                throw new java.io.IOException("NVIDIA retry HTTP " + fallback.statusCode());
+                                throw new java.io.IOException("Groq retry HTTP " + fallback.statusCode());
                             JsonObject choice = JsonParser.parseString(fallback.body()).getAsJsonObject()
                                 .getAsJsonArray("choices").get(0).getAsJsonObject();
                             result.append(choice.getAsJsonObject("message").get("content").getAsString());
-                            if (result.toString().isBlank()) throw new java.io.IOException("Empty NVIDIA response");
+                            if (result.toString().isBlank()) throw new java.io.IOException("Empty Groq response");
                         } else if (!finished) {
-                            NebulaClient.LOGGER.warn("NVIDIA stream ended without completion marker; using received text");
+                            NebulaClient.LOGGER.warn("Groq stream ended without completion marker; using received text");
                         }
                         if (onSentence != null && !pending.toString().isBlank()) onSentence.accept(pending.toString().trim());
                         if (onSentence != null && retried) onSentence.accept(result.toString().trim());
