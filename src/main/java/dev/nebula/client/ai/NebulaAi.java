@@ -21,6 +21,7 @@ public final class NebulaAi {
     private static volatile boolean enabled;
     private static final java.util.concurrent.atomic.AtomicLong SESSION = new java.util.concurrent.atomic.AtomicLong();
     private static JsonArray history = new JsonArray();
+    private static final Path MEMORY = FabricLoader.getInstance().getConfigDir().resolve("nebula-ai-memory.properties");
     private static final int MAX_HISTORY_TURNS = 12;
     private static final int MAX_HISTORY_CHARS = 24000;
     private static final Path CONFIG = FabricLoader.getInstance()
@@ -51,8 +52,42 @@ public final class NebulaAi {
         + "Never mock distress or claim to have real feelings. "
         + "For spoken replies use natural punctuation, short clauses and varied rhythm. "
         + "Avoid stage directions, emotion tags, emojis and excessive exclamation marks in spoken text. "
-        + "Keep the chosen persona consistent while adapting tone.";
+        + "Keep the chosen persona consistent while adapting tone. "
+        + "Use conversational slang when the user does, without forcing it. "
+        + "Occasionally make a light joke or playful tease when appropriate. "
+        + "Use brief natural spoken reactions, not written laughter or stage directions. "
+        + "Vary sentence openings and phrasing; avoid repeating the same joke, greeting or filler. "
+        + "Match the user’s energy while staying clear and useful.";
 
+    private static void loadMemory() {
+        if (!Files.exists(MEMORY)) return;
+        try (var in = Files.newInputStream(MEMORY)) {
+            var p = new java.util.Properties();
+            p.load(in);
+            int count = Math.min(MAX_HISTORY_TURNS, Math.max(0, Integer.parseInt(p.getProperty("turns", "0"))));
+            JsonArray restored = new JsonArray();
+            int chars = 0;
+            for (int i = 0; i < count; i++) {
+                String user = p.getProperty("user." + i), assistant = p.getProperty("assistant." + i);
+                if (user == null || assistant == null) continue;
+                if (chars + user.length() + assistant.length() > MAX_HISTORY_CHARS) break;
+                restored.add(message("user", user)); restored.add(message("assistant", assistant));
+                chars += user.length() + assistant.length();
+            }
+            history = restored;
+        } catch (Exception e) { NebulaClient.LOGGER.warn("Could not load AI conversation memory", e); }
+    }
+    private static void saveMemory() {
+        var p = new java.util.Properties();
+        int turns = history.size() / 2;
+        p.setProperty("turns", Integer.toString(turns));
+        for (int i = 0; i < turns; i++) {
+            p.setProperty("user." + i, history.get(i * 2).getAsJsonObject().get("content").getAsString());
+            p.setProperty("assistant." + i, history.get(i * 2 + 1).getAsJsonObject().get("content").getAsString());
+        }
+        try (var out = Files.newOutputStream(MEMORY)) { p.store(out, "Nebula local conversation memory"); }
+        catch (Exception e) { NebulaClient.LOGGER.warn("Could not save AI conversation memory", e); }
+    }
     private static String personality() {
         String voice = NebulaVoice.selectedVoice();
         if (NebulaVoice.VOICE_MALE.equals(voice)) {
@@ -81,11 +116,12 @@ public final class NebulaAi {
             NebulaClient.LOGGER.warn("Could not load AI preferences", e);
         }
         key = NebulaVoice.groqApiKey();
+        loadMemory();
     }
 
     public static void resetConversation() {
         SESSION.incrementAndGet();
-        WORK.execute(() -> history = new JsonArray());
+        WORK.execute(() -> { history = new JsonArray(); saveMemory(); });
     }
 
     public static long sessionId() { return SESSION.get(); }
@@ -105,7 +141,7 @@ public final class NebulaAi {
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not save AI preferences", e);
         }
-        if (!value) WORK.execute(() -> history = new JsonArray());
+        if (!value) WORK.execute(() -> { history = new JsonArray(); saveMemory(); });
     }
 
     private static JsonObject message(String role, String text) {
@@ -258,6 +294,7 @@ public final class NebulaAi {
                         history.remove(0);
                         history.remove(0);
                     }
+                    saveMemory();
                 }
                 return answer;
             } catch (InterruptedException e) {
