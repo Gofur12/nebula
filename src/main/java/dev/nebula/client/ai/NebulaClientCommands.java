@@ -18,6 +18,21 @@ public final class NebulaClientCommands {
     );
     public static String handle(String input) {
         if (input == null) return null;
+        String[] parts = input.trim().split("(?i)\\s*;\\s*|\\s+dan kemudian\\s+|\\s+lalu\\s+");
+        if (parts.length > 1 && parts.length <= 5) {
+            StringBuilder replies = new StringBuilder();
+            for (String part : parts) {
+                String result = single(part);
+                if (result == null) result = "Perintah tidak dikenal: " + part;
+                if (replies.length() > 0) replies.append(" ");
+                replies.append(result);
+            }
+            return replies.toString();
+        }
+        return single(input);
+    }
+    private static String single(String input) {
+        if (input == null) return null;
         String q = input.toLowerCase(Locale.ROOT).trim();
         boolean on = q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on)\\s+.*");
         boolean off = q.matches("^(matikan|nonaktifkan|disable|turn off|off)\\s+.*");
@@ -38,6 +53,20 @@ public final class NebulaClientCommands {
             }
             NebulaConfig.save();
             return name + (value ? " aktif." : " nonaktif.");
+        }
+        if (q.matches(".*(ukuran ui|ui scale|skala ui)\\s+[0-9]{2,3}\\s*%?$")) {
+            var m = java.util.regex.Pattern.compile("([0-9]{2,3})").matcher(q);
+            if (m.find()) {
+                c.uiScale = Math.max(60, Math.min(140, Integer.parseInt(m.group(1))));
+                NebulaConfig.save(); return "Skala UI " + c.uiScale + " persen.";
+            }
+        }
+        if (q.matches(".*(transparansi|transparency)\\s+[0-9]{1,3}\\s*%?$")) {
+            var m = java.util.regex.Pattern.compile("([0-9]{1,3})").matcher(q);
+            if (m.find()) {
+                c.transparency = Math.max(0, Math.min(100, Integer.parseInt(m.group(1))));
+                NebulaConfig.save(); return "Transparansi " + c.transparency + " persen.";
+            }
         }
         if (q.matches(".*(volume|volum)\\s+[0-9]{1,3}\\s*%?$")) {
             var m = java.util.regex.Pattern.compile("(?:volume|volum)\\s+([0-9]{1,3})").matcher(q);
