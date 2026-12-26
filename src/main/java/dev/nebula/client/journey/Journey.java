@@ -26,6 +26,7 @@ public final class Journey {
     private static long lastNanos;
     private static boolean armed = true;
     private static CameraType cameraBefore;
+    private static boolean impactEmitted;
 
     private Journey() {}
 
@@ -68,6 +69,7 @@ public final class Journey {
         phase = Phase.TRAVEL;
         time = 0f;
         wall = 0f;
+        impactEmitted = false;
         lastNanos = System.nanoTime();
     }
 
@@ -99,13 +101,30 @@ public final class Journey {
             phase = Phase.FLYBY;
             time = 0f;
             // Camera already active during assembly.
-        } else if (phase == Phase.FLYBY && time >= FLYBY_END) {
-            stop();
+        } else if (phase == Phase.FLYBY) {
+            if (!impactEmitted && time >= FLYBY_END * 0.72f && worldReady()) {
+                impactEmitted = true;
+                landingDust(mc);
+            }
+            if (time >= FLYBY_END) stop();
         }
         // tombol lompat / jongkok melewati, begitu juga kalau pemain membuka layar lain
         if (worldReady() && running() && wall > 1.5f
                 && (mc.screen != null || mc.options.keyJump.isDown() || mc.options.keyShift.isDown())) {
             stop();
+        }
+    }
+
+    /** Small, one-shot cosmetic dust ring at the local player's feet. */
+    private static void landingDust(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return;
+        double x = mc.player.getX(), y = mc.player.getY() + 0.08, z = mc.player.getZ();
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2.0 * i / 24.0;
+            double dx = Math.cos(angle), dz = Math.sin(angle);
+            double speed = 0.08 + (i % 4) * 0.025;
+            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.POOF,
+                    x + dx * 0.35, y, z + dz * 0.35, dx * speed, 0.035, dz * speed);
         }
     }
 
