@@ -29,6 +29,7 @@ public final class NebulaVoice {
     }
     public static String wakeToggle(boolean on) {
         if (on && !LocalWakeWord.ready()) return "Jalankan /nebulaai wake setup dulu.";
+        if (!on && LocalWakeWord.enrolling()) { LocalWakeWord.cancelEnrollment(); armed.set(false); }
         wakeEnabled=on; return "Wake word " + (on ? "ON" : "OFF");
     }
     private static final AtomicInteger pending = new AtomicInteger(), speechJobs = new AtomicInteger();
@@ -131,7 +132,7 @@ public final class NebulaVoice {
                             if (count==3) { wakeEnabled=LocalWakeWord.ready(); armed.set(false); }
                             final String msg=count<0 ? "Sampel terlalu pendek, ulangi." : count==3 ? "Wake word siap." : "Sampel "+count+"/3, ulangi Hey Nebula.";
                             Minecraft.getInstance().execute(() -> { var p=Minecraft.getInstance().player; if(p!=null) p.displayClientMessage(net.minecraft.network.chat.Component.literal("[Nebula] "+msg),false); });
-                        } else if (!NebulaAi.isEnabled()) armed.set(false);
+                        } else if (!NebulaAi.isEnabled()) { armed.set(false); LocalWakeWord.cancelEnrollment(); }
                         continue;
                     }
                     armed.set(false);
