@@ -83,7 +83,7 @@ public final class NebulaVoice {
     }
     public static void startTalk() {
         if(!NebulaAi.isEnabled() || !listenerStarted || speaking || pending.get()>0 || speechJobs.get()>0) return;
-        armed.compareAndSet(false,true);
+        if(armed.compareAndSet(false,true)) { lastError="none"; state=VoiceState.LISTENING; }
     }
     private static final class SpeechRejected extends IOException {
         final int status;
@@ -98,7 +98,7 @@ public final class NebulaVoice {
             while(!Thread.currentThread().isInterrupted()) {
                 if(!armed.get() || !NebulaAi.isEnabled() || speaking || pending.get()>0 || speechJobs.get()>0) {
                     if(!NebulaAi.isEnabled()) armed.set(false);
-                    if(!speaking) state=VoiceState.OFF;
+                    if(!speaking && state!=VoiceState.ERROR) state=VoiceState.OFF;
                     Thread.sleep(20); continue;
                 }
                 try {
@@ -220,8 +220,8 @@ public final class NebulaVoice {
                     .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(o))).build(),HttpResponse.BodyHandlers.ofByteArray());
                 recordLatency("TTS",start); if(r.statusCode()/100!=2) throw new IOException("Speech output HTTP "+r.statusCode());
                 playWave(r.body(),session);
-            } catch(Exception e) { lastError="output: "+e.getClass().getSimpleName(); NebulaClient.LOGGER.warn("Voice output unavailable",e); }
-            finally { speaking=false; state=VoiceState.OFF; speechJobs.decrementAndGet(); }
+            } catch(Exception e) { lastError="output: "+e.getClass().getSimpleName(); state=VoiceState.ERROR; NebulaClient.LOGGER.warn("Voice output unavailable",e); }
+            finally { speaking=false; if(state!=VoiceState.ERROR) state=VoiceState.OFF; speechJobs.decrementAndGet(); }
         }); } catch(RejectedExecutionException e) { speechJobs.decrementAndGet(); }
     }
 }
