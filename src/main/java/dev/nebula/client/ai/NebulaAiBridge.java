@@ -69,6 +69,11 @@ public final class NebulaAiBridge {
             })));
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaai")
+                .then(literal("reset").executes(ctx -> {
+                    NebulaAi.resetConversation();
+                    show(Minecraft.getInstance(), "Riwayat percakapan AI direset.");
+                    return 1;
+                }))
                 .then(argument("message", StringArgumentType.greedyString()).executes(ctx -> {
                     submit(StringArgumentType.getString(ctx, "message"), false); return 1;
                 }))));
