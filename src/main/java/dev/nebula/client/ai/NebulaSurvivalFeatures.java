@@ -69,6 +69,22 @@ public final class NebulaSurvivalFeatures {
                 try (var out = Files.newOutputStream(file())) { p.store(out, "Nebula waypoints"); }
                 return "Koordinat base disimpan: " + p.getProperty(key);
             }
+            if (q.matches(".*(jarak|arah|navigasi|distance|direction).*(base|markas|waypoint).*")) {
+                String saved = read().getProperty(key);
+                if (saved == null) return "Base belum disimpan di dunia dan dimensi ini.";
+                String[] xyz = saved.split(", ");
+                if (xyz.length != 3) return "Koordinat base tidak valid.";
+                double dx = Integer.parseInt(xyz[0]) - mc.player.getX();
+                double dy = Integer.parseInt(xyz[1]) - mc.player.getY();
+                double dz = Integer.parseInt(xyz[2]) - mc.player.getZ();
+                String ns = dz < -0.5 ? "utara" : dz > 0.5 ? "selatan" : "";
+                String ew = dx < -0.5 ? "barat" : dx > 0.5 ? "timur" : "";
+                String direction = (ns + " " + ew).trim();
+                if (direction.isEmpty()) direction = "posisi horizontal base";
+                long distance = Math.round(Math.sqrt(dx * dx + dy * dy + dz * dz));
+                return "Base sekitar " + distance + " blok, arah " + direction
+                    + ", selisih ketinggian " + Math.round(dy) + " blok.";
+            }
             if (q.matches(".*(koordinat|coord|lokasi|dimana|di mana).*(base|markas|waypoint).*")) {
                 String pos = read().getProperty(key);
                 return pos == null ? "Base belum disimpan di dunia ini." : "Koordinat base: " + pos;
