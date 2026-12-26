@@ -193,7 +193,7 @@ public final class NebulaAi {
                 history.add(message("user", text));
                 history.add(message("assistant", answer));
 
-                while (history.size() > 20) {
+                while (history.size() > 8) {
                     history.remove(0);
                     history.remove(0);
                 }
