@@ -27,7 +27,14 @@ public abstract class JourneyCameraMixin {
         if (progress < 0f || mc.player == null || mc.level == null) return;
         float e = progress * progress * (3f - 2f * progress);
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        // Gunakan permukaan collision dunia, bukan koordinat layar, sebagai
+        // acuan titik pendaratan. Bentuk collision juga mendukung slab.
         Vec3 eye = mc.player.getEyePosition(partial);
+        Vec3 feet = mc.player.position();
+        Vec3 ground = mc.level.clip(new ClipContext(feet.add(0, 0.5, 0),
+                feet.add(0, -3.0, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, mc.player)).getLocation();
+        Vec3 focus = new Vec3(eye.x, ground.y + (eye.y - feet.y) * 0.75, eye.z);
         double yaw = Math.toRadians(mc.player.getViewYRot(partial) + 220f * (1f - e));
         double radius = 12.0 * (1f - e) + 3.5 * e;
         double height = 7.0 * (1f - e) + 0.4 * e;
@@ -36,7 +43,7 @@ public abstract class JourneyCameraMixin {
         Vec3 pos = mc.level.clip(new ClipContext(eye, wanted, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, mc.player)).getLocation();
         pos = eye.add(pos.subtract(eye).scale(0.92));
-        Vec3 look = eye.subtract(pos);
+        Vec3 look = focus.subtract(pos);
         setPosition(pos);
         setRotation((float) Math.toDegrees(Math.atan2(-look.x, look.z)),
                 (float) -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance())));
