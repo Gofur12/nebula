@@ -47,6 +47,11 @@ public final class NebulaAiBridge {
     }
 
     public static void submit(String input) {
+        submit(input, false);
+    }
+
+    /** Voice replies use the HUD subtitle instead of duplicating chat. */
+    public static void submit(String input, boolean voiceInput) {
         if (input == null || input.isBlank()) return;
         Minecraft client = Minecraft.getInstance();
         if (!NebulaAi.isEnabled()) {
@@ -68,7 +73,7 @@ public final class NebulaAiBridge {
                 String detail = cause instanceof IllegalStateException ? cause.getMessage() : "Koneksi atau respons API gagal; lihat log game.";
                 show(client, detail);
             } else {
-                show(client, answer);
+                if (!voiceInput) show(client, answer);
                 NebulaVoice.showSubtitle(answer);
                 NebulaVoice.speak(answer);
             }
