@@ -263,6 +263,30 @@ public final class NebulaHud {
                         ox + 12 + i * 5, cy + orb / 2 + 3, Draw.argb(accent, 1f));
             }
         }
+        // A compact expression indicator beside the portrait. The portrait itself
+        // remains a static texture until separate facial animation assets are supplied.
+        if (state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING) {
+            var mood = dev.nebula.client.ai.NebulaExpression.current();
+            int ex = ox - 13, ey = cy + 9;
+            int ink = light ? 0xFF352347 : 0xFFF1E9FF;
+            Draw.round(g, ex, ey, 12, 12, 5, Draw.argb(base, 0.95f));
+            Draw.outline(g, ex, ey, 12, 12, 5, Draw.argb(accent, 0.85f));
+            g.fill(ex + 3, ey + 3, ex + 5, ey + 5, ink);
+            g.fill(ex + 7, ey + 3, ex + 9, ey + 5, ink);
+            switch (mood) {
+                case HAPPY, PLAYFUL -> {
+                    g.fill(ex + 4, ey + 7, ex + 8, ey + 9, ink);
+                    g.fill(ex + 3, ey + 6, ex + 4, ey + 8, ink);
+                    g.fill(ex + 8, ey + 6, ex + 9, ey + 8, ink);
+                }
+                case CONCERNED -> {
+                    g.fill(ex + 4, ey + 8, ex + 8, ey + 9, ink);
+                    g.fill(ex + 5, ey + 7, ex + 7, ey + 8, ink);
+                }
+                case SURPRISED -> g.fill(ex + 5, ey + 6, ex + 7, ey + 9, ink);
+                default -> g.fill(ex + 4, ey + 7, ex + 8, ey + 8, ink);
+            }
+        }
         // State-aware accent beneath the portrait, independent of the status badge.
         // Keep a static cue when animations are disabled.
         int cueY = cy + orb / 2 + 5;
