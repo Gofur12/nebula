@@ -12,7 +12,7 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
@@ -29,7 +29,8 @@ public final class SelectMenu {
     private static final Ui ui = new Ui();
     private static long lastNanos;
     private static long openedAt;
-    private static final long FADE_MS = 350;
+    private static final long FADE_MS = 420;
+    private static float walk; // 0..1, langkah kaki saat karakter berpindah
 
     private SelectMenu() {}
 
@@ -46,8 +47,7 @@ public final class SelectMenu {
         long now = System.currentTimeMillis();
         int w = s.width, h = s.height;
 
-        VideoBackdrop.draw(g, w, h,
-                Identifier.fromNamespaceAndPath("nebula", MenuBackgroundClock.path(now)));
+        VideoBackdrop.drawVideo(g, w, h, now);
 
         // Panel memakai kode yang sama dengan UI client: liquid glass, tema, glow,
         // transparansi, blur, dan roundness mengikuti Nebula Settings.
@@ -90,10 +90,42 @@ public final class SelectMenu {
         long now = System.currentTimeMillis();
         if (s != lastScreen || now - openedAt >= FADE_MS) return;
         float t = (now - openedAt) / (float) FADE_MS;
-        float a = (1f - t) * (1f - t);
+        float a = 1f - ease(t);
         g.nextStratum();
-        g.fill(0, 0, s.width, s.height, Math.round(a * 255) << 24 | 0x0A0716);
+        g.fill(0, 0, panelWidth(s.width), s.height, panelShade(a));
         drawSelectPlayer(g, s.width, s.height, now);
+    }
+
+    /** Kurva halus: mulai dan berhenti tanpa hentakan. */
+    public static float ease(float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        return t * t * t * (t * (t * 6f - 15f) + 10f);
+    }
+
+    private static int panelShade(float amount) {
+        return Math.round(amount * 230) << 24 | 0x0E0A20;
+    }
+
+    /** Transisi title screen ke menu: video memudar masuk dan panel meluncur dari kiri. */
+    public static void transition(GuiGraphics g, int w, int h, float amount, long now) {
+        if (amount <= 0f) return;
+        float scale = Math.max(w / 640f, h / 288f);
+        int dw = (int) Math.ceil(640 * scale), dh = (int) Math.ceil(288 * scale);
+        g.blit(RenderPipelines.GUI_TEXTURED, VideoStream.sample(now).current(),
+                (w - dw) / 2, (h - dh) / 2, 0f, 0f, dw, dh, dw, dh,
+                Math.round(amount * 255) << 24 | 0xFFFFFF);
+        int panel = panelWidth(w);
+        int x = Math.round(-panel * (1f - amount));
+        g.fill(x, 0, x + panel, h, panelShade(amount));
+    }
+
+    /** Dipanggil title screen selama karakter berpindah. */
+    public static void preload() {
+        VideoBackdrop.preload();
+    }
+
+    public static void setWalk(float amount) {
+        walk = amount;
     }
 
     /** Posisi karakter di layar pilih dunia/server: {x, y, lebar, tinggi}. */
@@ -107,6 +139,7 @@ public final class SelectMenu {
     private static void drawSelectPlayer(GuiGraphics g, int w, int h, long now) {
         if (w - panelWidth(w) < 70) return; // layar sempit: menu saja
         int[] b = playerBox(w, h);
+        walk = 0f;
         renderPlayer(g, b[0], b[1], b[2], b[3], -20f, cheerAt, now);
     }
 
@@ -140,6 +173,13 @@ public final class SelectMenu {
         model.leftArm.zRot = p.leftArmZ;
         model.rightLeg.xRot = p.rightLegX;
         model.leftLeg.xRot = p.leftLegX;
+        if (walk > 0f) {
+            float step = (float) Math.sin(now / 85.0) * 0.8f * walk;
+            model.rightLeg.xRot += step;
+            model.leftLeg.xRot -= step;
+            model.rightArm.xRot -= step * 0.8f;
+            model.leftArm.xRot += step * 0.8f;
+        }
 
         y -= Math.round(p.bob * boxH / 40f);
         float size = Math.min(0.8f * boxH / 2.125f, 0.9f * boxW / 1.4f);

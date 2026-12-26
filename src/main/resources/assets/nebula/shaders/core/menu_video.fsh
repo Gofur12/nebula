@@ -1,6 +1,11 @@
 #version 330
 
 uniform sampler2D Video;
+uniform sampler2D NextFrame;
+
+layout(std140) uniform Blend {
+    vec4 Factor;
+};
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -13,5 +18,6 @@ void main() {
     if (screen > video) uv.y *= video / screen;
     else uv.x *= screen / video;
     uv += 0.5;
-    fragColor = vec4(texture(Video, vec2(uv.x, 1.0 - uv.y)).rgb, 1.0);
+    vec2 at = vec2(uv.x, 1.0 - uv.y);
+    fragColor = vec4(mix(texture(Video, at).rgb, texture(NextFrame, at).rgb, Factor.x), 1.0);
 }

@@ -4,6 +4,7 @@ import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.ui.layout.Layout;
 import dev.nebula.client.ui.menu.SelectMenu;
+import dev.nebula.client.ui.menu.TitleEffects;
 import dev.nebula.client.ui.menu.BackgroundPickerScreen;
 import dev.nebula.client.ui.menu.MenuBackgrounds;
 import dev.nebula.client.ui.pages.Pages;
@@ -37,6 +38,13 @@ public final class NebulaTitleScreen extends Screen {
     private float previewYaw = -20f;
     private boolean previewDragging;
     private long openedAt = System.currentTimeMillis();
+    private final TitleEffects effects = new TitleEffects();
+    private final long[] crystalTaken = new long[3];
+    private int crystals;
+    private long cheerStart = -1;
+    private double dragDistance;
+    private boolean leftForMenu, returning;
+    private static final float MOVE_MS = 650f;
     private long warpStart;
     private int warpAction = -1;
     private int lastMouseX, lastMouseY;
@@ -54,6 +62,8 @@ public final class NebulaTitleScreen extends Screen {
         openedAt = System.currentTimeMillis();
         warpAction = -1;
         previewDragging = false;
+        returning = leftForMenu;
+        leftForMenu = false;
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -133,21 +143,46 @@ public final class NebulaTitleScreen extends Screen {
         }
         ui.end();
 
-        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / 450f);
-        float ease = progress * progress * (3f - 2f * progress);
-        float fadeIn = Math.max(0f, 1f - (now - openedAt) / 300f);
-        float dark = Math.max(ease, fadeIn);
-        if (dark > 0f) {
-            g.nextStratum();
-            g.fill(0, 0, width, height, Math.round(dark * 255) << 24 | 0x0A0716);
+        effects.draw(g, now);
+        SelectMenu.preload();
+
+        boolean toMenu = warpAction == 0 || warpAction == 1;
+        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / (toMenu ? MOVE_MS : 380f));
+        float back = returning ? Math.min(1f, (now - openedAt) / MOVE_MS) : 1f;
+        float move = toMenu ? SelectMenu.ease(progress) : 1f - SelectMenu.ease(back);
+        float walking = toMenu ? progress : (returning && back < 1f ? back : 0f);
+
+        g.nextStratum();
+        SelectMenu.transition(g, width, height, move, now);
+        if (warpAction == 3) {
+            holoZoom(g, SelectMenu.ease(progress));
+        } else if (!returning) {
+            float fade = 1f - SelectMenu.ease((now - openedAt) / 350f);
+            if (fade > 0f) g.fill(0, 0, width, height, Math.round(fade * 255) << 24 | 0x0A0716);
         }
-        renderPlayer(g, ease, now);
+        if (warpAction != 3) {
+            SelectMenu.setWalk((float) Math.sin(walking * Math.PI));
+            renderPlayer(g, move, now);
+            SelectMenu.setWalk(0f);
+        }
 
         if (warpAction >= 0 && progress >= 1f) {
             int next = warpAction;
             warpAction = -1;
+            leftForMenu = next < 2;
             action(next);
         }
+    }
+
+    /** Hologram membesar sampai menutup layar, lalu pengaturan Minecraft terbuka. */
+    private void holoZoom(GuiGraphics g, float t) {
+        float x0 = (ox + 24 * scale) * (1 - t), y0 = (oy + 8 * scale) * (1 - t);
+        float x1 = (ox + 144 * scale) + (width - ox - 144 * scale) * t;
+        float y1 = (oy + 56 * scale) + (height - oy - 56 * scale) * t;
+        g.fill(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1),
+                Math.round(t * 255) << 24 | 0x0A1230);
+        g.fill(Math.round(x0), Math.round((y0 + y1) / 2f), Math.round(x1), Math.round((y0 + y1) / 2f) + 1,
+                Math.round((1 - t) * 255) << 24 | 0x9FEAFF);
     }
 
     /** Kotak karakter di title screen: {x, y, lebar, tinggi}. */
@@ -162,32 +197,58 @@ public final class NebulaTitleScreen extends Screen {
         if (width - SelectMenu.panelWidth(width) < 70) b = a;
         int[] r = new int[4];
         for (int i = 0; i < 4; i++) r[i] = Math.round(a[i] + (b[i] - a[i]) * move);
-        float yaw = previewYaw + (-20f - previewYaw) * move;
+        float yaw = previewYaw + (-20f - previewYaw) * move
+                + (float) Math.sin(move * Math.PI) * 55f;
         try {
-            SelectMenu.renderPlayer(g, r[0], r[1], r[2], r[3], yaw, warpAction >= 0 ? warpStart : -1L, now);
+            SelectMenu.renderPlayer(g, r[0], r[1], r[2], r[3], yaw, warpAction >= 0 && warpAction < 2 ? warpStart : cheerStart, now);
         } catch (Throwable failure) {
             NebulaClient.LOGGER.warn("Title screen player preview unavailable", failure);
         }
     }
 
-    /** Monitor di adegan: sentuh untuk membuka pengaturan title screen. */
-    private void monitor() {
-        int x = 250, y = 250, w = 120, h = 52;
-        float hv = ui.anim("monitor", ui.hover(x, y, w, h + 14) ? 1f : 0f, 14f);
-        // kaki dan alas
-        Draw.rect(ui.g, x + w / 2 - 5, y + h, 10, 9, 0xFF2A2440);
-        Draw.round(ui.g, x + w / 2 - 22, y + h + 8, 44, 5, 2, 0xFF3A3258);
-        // bingkai dan layar
-        Draw.glow(ui.g, x, y, w, h, 5, ui.theme.accent(), 0.20f + 0.35f * hv);
-        Draw.round(ui.g, x, y, w, h, 5, 0xFF15112A);
-        ui.g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
-                MenuBackgrounds.current().thumbnail(), x + 4, y + 4, 0f, 0f, w - 8, h - 8, 640, 288, 640, 288);
-        Draw.outline(ui.g, x, y, w, h, 5, Draw.argb(0x9FEAFF, 0.45f + 0.45f * hv));
+    /** Layar hologram melayang: sentuh untuk membuka pengaturan Minecraft. */
+    private void hologram() {
+        long now = System.currentTimeMillis();
+        int x = 24, y = 8 + (int) Math.round(Math.sin(now / 700.0) * 2), w = 120, h = 48;
+        float hv = ui.anim("holo", ui.hover(x, 6, w, 54) ? 1f : 0f, 14f);
+        Draw.round(ui.g, x, y, w, h, 6, Draw.argb(0x69DFFF, 0.10f + 0.12f * hv));
+        Draw.outline(ui.g, x, y, w, h, 6, Draw.argb(0x9FEAFF, 0.55f + 0.40f * hv));
+        for (int line = (int) (now / 90 % 6); line < h - 2; line += 6) {
+            Draw.rect(ui.g, x + 3, y + 1 + line, w - 6, 1, Draw.argb(0x9FEAFF, 0.10f));
+        }
+        Draw.rect(ui.g, x + w / 2 - 18, y + h + 3, 36, 1, Draw.argb(0x9FEAFF, 0.45f));
         ui.textCentered(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                x + w / 2, y + 14, 0xFFFFFFFF);
-        ui.textCentered("Pengaturan", x + w / 2, y + 30, Draw.argb(0xE4FAFF, 0.65f + 0.35f * hv));
-        if (ui.tap("monitor:open", x, y, w, h + 14) && warpAction < 0)
+                x + w / 2, y + 11, 0xFFE4FAFF);
+        ui.textCentered("Pengaturan Minecraft", x + w / 2, y + 28, Draw.argb(0xE4FAFF, 0.75f + 0.25f * hv));
+        if (ui.tap("holo:options", x, 6, w, 54) && warpAction < 0) {
+            warpAction = 3;
+            warpStart = now;
+        }
+        if (ui.button("bg:open", 24, 292, 80, 20, "Latar", false) && warpAction < 0) {
             Minecraft.getInstance().setScreen(new BackgroundPickerScreen(this));
+        }
+    }
+
+    /** Kristal melayang yang bisa dikumpulkan; muncul lagi setelah beberapa detik. */
+    private void floatingCrystals() {
+        int[][] at = { { 172, 80 }, { 448, 52 }, { 452, 228 } };
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < at.length; i++) {
+            if (now - crystalTaken[i] < 5000) continue;
+            int cx = at[i][0], cy = at[i][1] + (int) Math.round(Math.sin(now / 520.0 + i * 2) * 4);
+            Draw.glow(ui.g, cx - 6, cy - 8, 12, 16, 6, ui.theme.accent(), 0.35f);
+            for (int row = -9; row <= 9; row++) {
+                int half = (int) Math.round((9 - Math.abs(row)) * 0.65);
+                Draw.rect(ui.g, cx - half, cy + row, half + 1, 1,
+                        Draw.argb(row < 0 ? ui.theme.accent2() : ui.theme.accent(), 0.95f));
+            }
+            if (ui.tap("crystal:" + i, cx - 12, cy - 13, 24, 26)) {
+                crystalTaken[i] = now;
+                crystals++;
+                cheerStart = now;
+            }
+        }
+        if (crystals > 0) ui.text("Kristal: " + crystals, 110, 298, Ui.DIM);
     }
 
     private void content() {
@@ -200,7 +261,8 @@ public final class NebulaTitleScreen extends Screen {
         if (MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE && ui.tap("scene:pet", 0, 62, 210, 225)) {
             SpaceScene.tapPet(lastMouseX, lastMouseY);
         }
-        monitor();
+        hologram();
+        floatingCrystals();
 
         // Player preview remains on the left. Center the small logo above the client info.
         Logo.draw(ui.g, 310, 5, 20, true);
@@ -376,11 +438,13 @@ public final class NebulaTitleScreen extends Screen {
         if (event.button() == 0 && event.x() >= b[0] && event.x() < b[0] + b[2]
                 && event.y() >= b[1] && event.y() < b[1] + b[3]) {
             previewDragging = true;
+            dragDistance = 0;
             if (doubleClick) previewYaw = -20f;
             return true;
         }
         if (event.button() == 0) {
             dev.nebula.client.ui.menu.NebulaBackdropRenderer.tap(event.x(), event.y());
+            effects.add(event.x(), event.y(), 0x9FEAFF);
             ui.press(lx(event.x()), ly(event.y()));
         }
         return true;
@@ -390,6 +454,7 @@ public final class NebulaTitleScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (previewDragging) {
             previewYaw += (float) dragX * 2.5f;
+            dragDistance += Math.abs(dragX) + Math.abs(dragY);
             return true;
         }
         return super.mouseDragged(event, dragX, dragY);
@@ -397,6 +462,10 @@ public final class NebulaTitleScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (previewDragging && dragDistance < 4) {
+            cheerStart = System.currentTimeMillis(); // disentuh: karakter bersorak
+            effects.add(event.x(), event.y(), 0xFFD86B);
+        }
         previewDragging = false;
         ui.release();
         return true;
