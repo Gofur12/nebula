@@ -70,14 +70,19 @@ public final class MenuSkin {
     }
 
     public static boolean active(Screen s) {
+        // layar dunia/server selalu memakai gaya client, apa pun setelan Menu Skin
+        if (dev.nebula.client.ui.menu.SelectMenu.applies(s)) return true;
         NebulaConfig config = NebulaConfig.get();
         return config.menuSkin && config.inventorySkinEnabled
-                && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen);
+                && !(s instanceof NebulaScreen) && !(s instanceof NebulaTitleScreen)
+                && !(s instanceof dev.nebula.client.ui.menu.BackgroundPickerScreen);
     }
 
     /** Plain text buttons and cycle controls use the Nebula glass treatment. */
     public static boolean skinButton(AbstractWidget w) {
-        if (!NebulaConfig.get().menuSkin) return false;
+        Screen current = Minecraft.getInstance().screen;
+        if (!NebulaConfig.get().menuSkin
+                && !(current != null && dev.nebula.client.ui.menu.SelectMenu.applies(current))) return false;
         // These controls have dedicated renderers/mixins; intercepting them here
         // would suppress their native text, caret, slider interaction visuals or tick.
         if (w instanceof net.minecraft.client.gui.components.Checkbox
@@ -184,6 +189,11 @@ public final class MenuSkin {
     }
 
     public static void drawButton(GuiGraphics g, AbstractWidget w, int mouseX, int mouseY) {
+        Screen current = Minecraft.getInstance().screen;
+        if (current != null && dev.nebula.client.ui.menu.SelectMenu.applies(current)) {
+            dev.nebula.client.ui.menu.SelectMenuSkin.button(g, w, mouseX, mouseY);
+            return;
+        }
         NebulaConfig c = NebulaConfig.get();
         Theme t = ThemeManager.current();
         int previousDrawQuality = Draw.quality;

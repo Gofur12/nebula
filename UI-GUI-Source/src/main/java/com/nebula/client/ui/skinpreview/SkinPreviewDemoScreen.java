@@ -1,15 +1,15 @@
 package com.nebula.client.ui.skinpreview; // TODO: sesuaikan dengan package client kamu
 
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /**
- * Contoh integrasi SkinPreviewWidget (MC 1.21.11, Yarn).
+ * Contoh integrasi SkinPreviewWidget (MC 1.21.11, Mojang).
  *
  * Buka untuk testing, misalnya dari tombol / keybind:
- *     MinecraftClient.getInstance().setScreen(new SkinPreviewDemoScreen());
+ *     Minecraft.getInstance().setScreen(new SkinPreviewDemoScreen());
  *
  * Kalau UI Nebula punya sistem panel sendiri (Liquid Glass, portrait/landscape),
  * cukup salin 4 hal ini ke screen/panel kamu:
@@ -24,7 +24,7 @@ public class SkinPreviewDemoScreen extends Screen {
             new SkinPreviewWidget(SkinPreviewWidget.localPlayerSkin());
 
     public SkinPreviewDemoScreen() {
-        super(Text.literal("Skin Preview"));
+        super(Component.literal("Skin Preview"));
     }
 
     @Override
@@ -34,7 +34,7 @@ public class SkinPreviewDemoScreen extends Screen {
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta); // background + widget bawaan
         preview.render(context, mouseX, mouseY);
     }
@@ -42,19 +42,19 @@ public class SkinPreviewDemoScreen extends Screen {
     // --- Input: di 1.21.9+ event mouse dibungkus Click ---
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         if (preview.mouseClicked(click.x(), click.y(), click.button())) return true;
         return super.mouseClicked(click, doubled);
     }
 
     @Override
-    public boolean mouseDragged(Click click, double offsetX, double offsetY) {
+    public boolean mouseDragged(MouseButtonEvent click, double offsetX, double offsetY) {
         if (preview.mouseDragged(click.x(), click.y(), click.button(), offsetX, offsetY)) return true;
         return super.mouseDragged(click, offsetX, offsetY);
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         if (preview.mouseReleased(click.x(), click.y(), click.button())) return true;
         return super.mouseReleased(click);
     }
