@@ -2,7 +2,8 @@ name: Terapkan ZIP
 
 on:
   push:
-    paths: ['update/*.zip']
+    branches: [combat-migration-next]
+    paths: ['nebula_select_menu.zip']
   workflow_dispatch:
 
 permissions:
@@ -18,24 +19,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Ekstrak ZIP terbaru (timpa dan tambah, tanpa menghapus)
+      - name: Ekstrak ZIP menu (timpa dan tambah saja)
         run: |
           set -euo pipefail
-          zip=$(for f in update/*.zip; do
-                  echo "$(git log -1 --format=%ct -- "$f") $f"
-                done | sort -n | tail -1 | cut -d' ' -f2-)
-          echo "Memakai: $zip"
+          zip=nebula_select_menu.zip
+          test -f "$zip" || { echo "::error::$zip tidak ditemukan"; exit 1; }
           unzip -o "$zip" -x '.github/*' '.git/*'
+          git status --short
 
       - name: Commit hasil
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- . ':!update'
+          git add -A -- . ':!nebula_select_menu.zip'
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan."
           else
-            git commit -m "Terapkan ZIP update"
+            git commit -m "Terapkan ZIP menu Nebula"
             git push
           fi
-
