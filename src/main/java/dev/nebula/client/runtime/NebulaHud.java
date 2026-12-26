@@ -201,7 +201,21 @@ public final class NebulaHud {
         boolean animated = NebulaConfig.get().animations;
         long now = System.currentTimeMillis();
         int bob = animated ? (int)Math.round(Math.sin(now / 420.0) * 2.0) : 0;
-        int ax = ox + (orb - avatarWidth) / 2, ay = cy - avatarHeight / 2 + bob;
+        // State-specific portrait motion: lean toward input, pause to think,
+        // and gently bounce while speaking. No extra textures or per-frame allocations.
+        int lean = 0, nod = 0;
+        if (animated) {
+            switch (state) {
+                case LISTENING -> lean = -2;
+                case TRANSCRIBING, THINKING -> {
+                    lean = 1;
+                    nod = (int)Math.round(Math.sin(now / 700.0));
+                }
+                case SPEAKING -> nod = (int)Math.round(Math.sin(now / 160.0) * 2.0);
+                default -> { }
+            }
+        }
+        int ax = ox + (orb - avatarWidth) / 2 + lean, ay = cy - avatarHeight / 2 + bob + nod;
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
                 ax, ay, avatarWidth, avatarHeight, 0.0F, 0.0F,
                 sourceWidth, sourceHeight, sourceWidth, sourceHeight);
