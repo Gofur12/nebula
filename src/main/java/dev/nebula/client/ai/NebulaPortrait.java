@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 /** Render only the head region of the original portrait. */
 public final class NebulaPortrait {
     private NebulaPortrait() {}
-    public static final int HEAD_HEIGHT = 24;
+    public static final int HEAD_HEIGHT = 32;
     public static void render(GuiGraphics g, Identifier texture, int x, int y, int w, int h,
                               int sw, int sh, NebulaVoice.VoiceState state, boolean animated, long now) {
         int head = Math.min(HEAD_HEIGHT, sh);
