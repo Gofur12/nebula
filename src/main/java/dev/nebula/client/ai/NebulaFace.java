@@ -23,13 +23,31 @@ public final class NebulaFace {
         int cx = male ? 23 : 24;
         int eyeY = male ? 15 : 16;
         long phase = Math.floorMod(now, 4200L);
+        NebulaExpression.Mood mood = NebulaExpression.current();
+        if (state == NebulaVoice.VoiceState.SPEAKING) {
+            switch (mood) {
+                case HAPPY, PLAYFUL -> {
+                    rect(g,ax,ay,w,h,sw,cx-7,eyeY-2,cx-3,eyeY-1,0xFF65406C);
+                    rect(g,ax,ay,w,h,sw,cx+3,eyeY-2,cx+7,eyeY-1,0xFF65406C);
+                }
+                case CONCERNED, THINKING -> {
+                    rect(g,ax,ay,w,h,sw,cx-6,eyeY-2,cx-3,eyeY-1,0xFF49314F);
+                    rect(g,ax,ay,w,h,sw,cx+3,eyeY-2,cx+6,eyeY-1,0xFF49314F);
+                }
+                case SURPRISED -> {
+                    rect(g,ax,ay,w,h,sw,cx-6,eyeY-3,cx-2,eyeY-2,0xFF49314F);
+                    rect(g,ax,ay,w,h,sw,cx+2,eyeY-3,cx+6,eyeY-2,0xFF49314F);
+                }
+                default -> { }
+            }
+        }
         if (phase < 130) {
             rect(g,ax,ay,w,h,sw,cx-6,eyeY,cx-2,eyeY+1,0xFF382547);
             rect(g,ax,ay,w,h,sw,cx+2,eyeY,cx+6,eyeY+1,0xFF382547);
         }
         if (state == NebulaVoice.VoiceState.SPEAKING) {
             int mouthY=eyeY+5;
-            int opening=(int)((now/115L)%3L);
+            int opening=mood == NebulaExpression.Mood.SURPRISED ? 2 : (int)((now/115L)%3L);
             rect(g,ax,ay,w,h,sw,cx-2,mouthY,cx+2,mouthY+1+opening,0xFF49263E);
             if(opening==2) rect(g,ax,ay,w,h,sw,cx-1,mouthY+2,cx+1,mouthY+3,0xFFEF91AF);
         }
