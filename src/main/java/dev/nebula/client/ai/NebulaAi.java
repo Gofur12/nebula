@@ -26,6 +26,8 @@ public final class NebulaAi {
     private static volatile boolean enabled;
     private static final java.util.concurrent.atomic.AtomicLong SESSION = new java.util.concurrent.atomic.AtomicLong();
     private static JsonArray history = new JsonArray();
+    private static final int MAX_HISTORY_TURNS = 12;
+    private static final int MAX_HISTORY_CHARS = 24000;
 
     private static final Path CONFIG = FabricLoader.getInstance()
         .getConfigDir().resolve("nebula-ai.json");
@@ -137,6 +139,14 @@ public final class NebulaAi {
         return o;
     }
 
+    private static int historyChars() {
+        int total = 0;
+        for (JsonElement entry : history) {
+            total += entry.getAsJsonObject().get("content").getAsString().length();
+        }
+        return total;
+    }
+
     private static int sentenceEnd(StringBuilder text) {
         for (int i = 12; i + 1 < text.length(); i++) {
             char ch = text.charAt(i);
@@ -155,6 +165,10 @@ public final class NebulaAi {
     }
 
     public static CompletableFuture<String> ask(String text, boolean streaming, java.util.function.Consumer<String> onSentence) {
+        return ask(text, streaming, onSentence, true);
+    }
+
+    public static CompletableFuture<String> ask(String text, boolean streaming, java.util.function.Consumer<String> onSentence, boolean remember) {
         long session = SESSION.get();
         return CompletableFuture.supplyAsync(() -> {
             if (!enabled || session != SESSION.get())
@@ -280,12 +294,14 @@ public final class NebulaAi {
                 if (!enabled || session != SESSION.get())
                     throw new IllegalStateException("AI session ended");
 
-                history.add(message("user", text));
-                history.add(message("assistant", answer));
-
-                while (history.size() > 8) {
-                    history.remove(0);
-                    history.remove(0);
+                if (remember) {
+                    history.add(message("user", text));
+                    history.add(message("assistant", answer));
+                    while (history.size() > MAX_HISTORY_TURNS * 2 || historyChars() > MAX_HISTORY_CHARS) {
+                        if (history.size() < 2) break;
+                        history.remove(0);
+                        history.remove(0);
+                    }
                 }
 
                 return answer;
