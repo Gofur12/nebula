@@ -100,6 +100,10 @@ public final class NebulaVoice {
     private static HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(URI.create(sttBase+path)).timeout(Duration.ofSeconds(45)).header("Authorization","Bearer "+sttKey);
     }
+    // Wake word is checked on the Groq transcript, not by a local keyword engine.
+    private static final java.util.regex.Pattern WAKE=java.util.regex.Pattern.compile("(?i)\\b(?:(?:hey|hei|hai)\\s+)?nebula\\b");
+    private static final long WAKE_WINDOW_MS=8000;
+    private static volatile long wakeUntil, wakeSession;
     private static void listen() {
         try {
             while(!Thread.currentThread().isInterrupted()) {
@@ -111,9 +115,20 @@ public final class NebulaVoice {
                         state=VoiceState.TRANSCRIBING; long start=latencyStart(); String text;
                         try { text=transcribe(pcm); } finally { recordLatency("STT",start); }
                         if(!NebulaAi.isEnabled() || session!=NebulaAi.sessionId() || speaking) continue;
-                        String command=text.replaceFirst("(?i)^\\s*(?:hey|hei|hai)\\s+nebula\\b","").replaceFirst("^[\\s,.:!?-]+","").trim();
-                        if(!command.isEmpty()) Minecraft.getInstance().execute(() -> {
-                            if(NebulaAi.isEnabled() && session==NebulaAi.sessionId()) NebulaAiBridge.submit(command);
+                        String command=text.trim();
+                        java.util.regex.Matcher wake=WAKE.matcher(command);
+                        if(wake.find()) {
+                            wakeSession=session;
+                            wakeUntil=System.currentTimeMillis()+WAKE_WINDOW_MS;
+                            command=command.substring(wake.end()).replaceFirst("^[\\s,.:!?-]+","").trim();
+                            if(command.isEmpty()) continue;
+                        } else if(wakeSession!=session || System.currentTimeMillis()>wakeUntil) {
+                            continue;
+                        }
+                        wakeUntil=0;
+                        final String accepted=command;
+                        if(!accepted.isEmpty()) Minecraft.getInstance().execute(() -> {
+                            if(NebulaAi.isEnabled() && session==NebulaAi.sessionId()) NebulaAiBridge.submit(accepted);
                         });
                     }
                 } catch(InterruptedException e) { throw e;
