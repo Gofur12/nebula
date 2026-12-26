@@ -24,7 +24,7 @@ public final class JourneyView {
             if (room > 0.02f) {
                 int[] box = SelectMenu.playerBox(w, h);
                 SelectMenu.renderPlayer(g, box[0], box[1], box[2], box[3], -20f, -1, System.currentTimeMillis());
-                astronautGear(g, box[0], box[1], box[2], box[3], Journey.wall());
+                astronautGear(g, box[0], box[1], box[2], box[3], Journey.wall(), false);
             }
             g.nextStratum();
             int alpha = Math.round(255 * SelectMenu.ease(p));
@@ -139,6 +139,10 @@ public final class JourneyView {
 
     /** Aksen helm dan exhaust jetpack pada tampilan sinematik. */
     private static void astronautGear(GuiGraphics g, int x, int y, int w, int h, float t) {
+        astronautGear(g, x, y, w, h, t, true);
+    }
+
+    private static void astronautGear(GuiGraphics g, int x, int y, int w, int h, float t, boolean ignition) {
         if (w < 12 || h < 24) return;
         int cx = x + w / 2;
         int head = Math.max(2, Math.round(h * 0.19f));
@@ -152,6 +156,17 @@ public final class JourneyView {
         g.fill(cx - half, top + head / 4, cx + half, top + head / 2, 0x703E8BC9);
         int jetY = y + Math.round(h * 0.62f);
         int jetX = Math.max(3, Math.round(w * 0.28f));
+        // Tali dan panel jetpack terlihat sejak transisi menu, sebelum tersedot.
+        int shoulder = y + Math.round(h * 0.29f);
+        int strapEnd = y + Math.round(h * 0.57f);
+        int strap = Math.max(1, Math.round(w * 0.035f));
+        for (int side = -1; side <= 1; side += 2) {
+            int j = cx + side * jetX;
+            g.fill(j - strap, shoulder, j + strap, strapEnd, 0xFF49336C);
+            g.fill(j - strap, shoulder, j, strapEnd, 0xFFB5A5E4);
+            g.fill(j - strap, jetY - strap, j + strap + 1, jetY + strap, 0xFF65518C);
+        }
+        if (!ignition) return;
         int flame = Math.max(3, Math.round(h * (0.18f + 0.035f * (float)Math.sin(t * 25f))));
         for (int side = -1; side <= 1; side += 2) {
             int j = cx + side * jetX;
