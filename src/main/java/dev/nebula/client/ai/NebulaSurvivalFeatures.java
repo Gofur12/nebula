@@ -73,6 +73,21 @@ public final class NebulaSurvivalFeatures {
                 String pos = read().getProperty(key);
                 return pos == null ? "Base belum disimpan di dunia ini." : "Koordinat base: " + pos;
             }
+            if (q.matches(".*(item di tangan|item yang dipegang|held item|tangan gua|tangan aku).*")) {
+                var held = mc.player.getMainHandItem();
+                if (held.isEmpty()) return "Tangan utama kamu kosong.";
+                String name = held.getHoverName().getString();
+                String result = name + " sebanyak " + held.getCount();
+                if (held.isDamageableItem()) result += ", durabilitas " + (held.getMaxDamage() - held.getDamageValue()) + "/" + held.getMaxDamage();
+                return result + ".";
+            }
+            if (q.matches(".*(info blok|info block|detail blok|detail block).*")) {
+                if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                    var state = mc.level.getBlockState(hit.getBlockPos());
+                    return "Blok " + state.getBlock().getName().getString() + " di " + coords(hit.getBlockPos()) + ".";
+                }
+                return "Tidak ada blok yang sedang kamu lihat.";
+            }
             if (q.matches(".*(lihat|liat|looking at|block apa|blok apa).*")) {
                 if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK)
                     return "Blok yang kamu lihat: " + mc.level.getBlockState(hit.getBlockPos()).getBlock().getName().getString();
