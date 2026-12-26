@@ -175,7 +175,7 @@ public final class NebulaHud {
         boolean active = state == dev.nebula.client.ai.NebulaVoice.VoiceState.LISTENING
                 || state == dev.nebula.client.ai.NebulaVoice.VoiceState.SPEAKING;
         int pulse = active && NebulaConfig.get().animations ? (int)(1 + Math.sin(System.currentTimeMillis() / 180.0)) : 0;
-        int accent = theme.accent(), gradient = theme.gradient();
+        int accent = theme.accent(), gradient = theme.accent2();
         int w = Math.min(168, width - orb - 18);
         if (w < 60) return;
         int h = sub.isEmpty() ? 30 : 44;
@@ -194,7 +194,7 @@ public final class NebulaHud {
         int text = light ? 0xFF211A35 : 0xFFF1E9FF;
         g.drawString(mc.font, fitText(mc, "NEBULA / " + status, w - 12), x + 6, y + 7, text, false);
         if (!sub.isEmpty()) {
-            String line = fitText(mc, sub.replace('\\n', ' '), w - 12);
+            String line = fitText(mc, sub.replace('\n', ' '), w - 12);
             g.drawString(mc.font, line, x + 6, y + 24, text, false);
         }
     }
