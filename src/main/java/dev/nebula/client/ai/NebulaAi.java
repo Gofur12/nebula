@@ -11,31 +11,23 @@ import java.util.concurrent.*;
 
 public final class NebulaAi {
     private static final Gson JSON = new Gson();
-
     private static final HttpClient HTTP = HttpClient.newBuilder()
-        .connectTimeout(Duration.ofSeconds(15))
-        .build();
-
-    private static final ExecutorService WORK =
-        Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "Nebula-AI");
-            t.setDaemon(true);
-            return t;
-        });
-
+        .connectTimeout(Duration.ofSeconds(15)).build();
+    private static final ExecutorService WORK = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "Nebula-AI");
+        t.setDaemon(true);
+        return t;
+    });
     private static volatile boolean enabled;
     private static final java.util.concurrent.atomic.AtomicLong SESSION = new java.util.concurrent.atomic.AtomicLong();
     private static JsonArray history = new JsonArray();
     private static final int MAX_HISTORY_TURNS = 12;
     private static final int MAX_HISTORY_CHARS = 24000;
-
     private static final Path CONFIG = FabricLoader.getInstance()
         .getConfigDir().resolve("nebula-ai.json");
 
-    private static String key = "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";
-
-    private static String model =
-        "nvidia/nemotron-3.5-super-vl-120b-a12b";
+    private static String key = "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";
+    private static String model = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
     private static final String SYSTEM =
         "You are Nebula, a versatile, cheerful, natural AI assistant and Minecraft companion. "
@@ -43,7 +35,7 @@ public final class NebulaAi {
         + "science, history, math, programming, writing, translation, entertainment and everyday life. "
         + "Default to Bahasa Indonesia; understand Indonesian slang and reply naturally. "
         + "Automatically detect the language of each user message, including mixed-language speech. "
-        + "Reply in the user\'s current language; follow explicit requests to switch languages. "
+        + "Reply in the user's current language; follow explicit requests to switch languages. "
         + "For mixed Indonesian and English, mirror the mix naturally. "
         + "If the user asks for a translation, use the requested target language. "
         + "Keep the same persona across languages; use natural phrasing suitable for spoken audio. "
@@ -51,7 +43,14 @@ public final class NebulaAi {
         + "Do not invent facts; say when you are unsure or lack current information. "
         + "You have no live web access or control over the game unless explicitly provided. "
         + "Never claim an action succeeded unless it actually did. "
-        + "Do not invent game state. Follow applicable safety boundaries.";
+        + "Do not invent game state. Follow applicable safety boundaries. "
+        + "Adapt your emotional tone to the conversation. Be supportive and gentle when the user is upset, "
+        + "enthusiastic when they share good news, calm and clear during troubleshooting, "
+        + "and playful when appropriate. Do not assume emotions without evidence. "
+        + "Never mock distress or claim to have real feelings. "
+        + "For spoken replies use natural punctuation, short clauses and varied rhythm. "
+        + "Avoid stage directions, emotion tags, emojis and excessive exclamation marks in spoken text. "
+        + "Keep the chosen persona consistent while adapting tone.";
 
     private static String personality() {
         String voice = NebulaVoice.selectedVoice();
@@ -72,63 +71,42 @@ public final class NebulaAi {
     public static void initialize() {
         try {
             if (Files.exists(CONFIG)) {
-                JsonObject o = JsonParser.parseString(
-                    Files.readString(CONFIG)
-                ).getAsJsonObject();
-
-                if (o.has("apiKey")
-                    && !o.get("apiKey").getAsString().isBlank()) {
+                JsonObject o = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+                if (o.has("apiKey") && !o.get("apiKey").getAsString().isBlank())
                     key = o.get("apiKey").getAsString();
-                }
-
-                if (o.has("model"))
-                    model = o.get("model").getAsString();
-
-                if (o.has("enabled"))
-                    enabled = o.get("enabled").getAsBoolean();
+                if (o.has("model")) model = o.get("model").getAsString();
+                if (o.has("enabled")) enabled = o.get("enabled").getAsBoolean();
             }
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not load AI config", e);
         }
-
         String env = System.getenv("NVIDIA_API_KEY");
         if (env != null && !env.isBlank()) key = env;
     }
 
     public static long sessionId() { return SESSION.get(); }
-
-    public static boolean isEnabled() {
-        return enabled;
-    }
+    public static boolean isEnabled() { return enabled; }
 
     public static void setEnabled(boolean value) {
         enabled = value;
         if (!value) SESSION.incrementAndGet();
-
         JsonObject o = new JsonObject();
         o.addProperty("enabled", value);
         o.addProperty("model", model);
-
         try {
             if (Files.exists(CONFIG)) {
-                JsonObject old = JsonParser.parseString(
-                    Files.readString(CONFIG)
-                ).getAsJsonObject();
-
-                if (old.has("apiKey"))
-                    o.add("apiKey", old.get("apiKey"));
+                JsonObject old = JsonParser.parseString(Files.readString(CONFIG)).getAsJsonObject();
+                if (old.has("apiKey")) o.add("apiKey", old.get("apiKey"));
             }
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not preserve AI key", e);
             return;
         }
-
         try {
             Files.writeString(CONFIG, JSON.toJson(o));
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not save AI config", e);
         }
-
         if (!value) WORK.execute(() -> history = new JsonArray());
     }
 
@@ -141,9 +119,8 @@ public final class NebulaAi {
 
     private static int historyChars() {
         int total = 0;
-        for (JsonElement entry : history) {
+        for (JsonElement entry : history)
             total += entry.getAsJsonObject().get("content").getAsString().length();
-        }
         return total;
     }
 
@@ -173,61 +150,36 @@ public final class NebulaAi {
         return CompletableFuture.supplyAsync(() -> {
             if (!enabled || session != SESSION.get())
                 throw new IllegalStateException("AI is disabled");
-
-            if (key.isBlank())
+            if (key.isBlank() || key.equals("MASUKKAN_NVIDIA_API_KEY_DI_SINI"))
                 throw new IllegalStateException("API key kosong");
-
             try {
                 JsonArray messages = new JsonArray();
                 messages.add(message("system", SYSTEM + personality()));
-
-                for (JsonElement e : history)
-                    messages.add(e);
-
+                for (JsonElement e : history) messages.add(e);
                 messages.add(message("user", text));
-
                 JsonObject body = new JsonObject();
                 body.addProperty("model", model);
                 body.add("messages", messages);
                 body.addProperty("max_tokens", 1024);
                 body.addProperty("stream", streaming);
-
-                HttpRequest request = HttpRequest.newBuilder(
-                    URI.create(
-                        "https://integrate.api.nvidia.com/v1/chat/completions"
-                    )
-                )
+                HttpRequest request = HttpRequest.newBuilder(URI.create(
+                    "https://integrate.api.nvidia.com/v1/chat/completions"))
                     .timeout(Duration.ofSeconds(90))
                     .header("Authorization", "Bearer " + key)
                     .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(
-                        JSON.toJson(body)
-                    ))
-                    .build();
-
-                HttpResponse<java.io.InputStream> response = HTTP.send(
-                    request, HttpResponse.BodyHandlers.ofInputStream()
-                );
-
+                    .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
+                HttpResponse<java.io.InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
                 if (response.statusCode() / 100 != 2) {
                     int status = response.statusCode();
-
+                    response.body().close();
                     String reason = switch (status) {
-                        case 401, 403 ->
-                            "API key ditolak atau akses model tidak tersedia";
-                        case 404 ->
-                            "Model atau endpoint tidak ditemukan";
-                        case 429 ->
-                            "Batas permintaan API tercapai";
-                        default ->
-                            "Layanan NVIDIA gagal";
+                        case 401, 403 -> "API key ditolak atau akses model tidak tersedia";
+                        case 404 -> "Model atau endpoint tidak ditemukan";
+                        case 429 -> "Batas permintaan API tercapai";
+                        default -> "Layanan NVIDIA gagal";
                     };
-
-                    throw new IllegalStateException(
-                        "NVIDIA HTTP " + status + ": " + reason
-                    );
+                    throw new IllegalStateException("NVIDIA HTTP " + status + ": " + reason);
                 }
-
                 String answer;
                 try (java.io.InputStream stream = response.body()) {
                     if (streaming) {
@@ -261,15 +213,14 @@ public final class NebulaAi {
                                 }
                             }
                         }
-                        if (result.toString().isBlank()) {
-                            // Some providers return an empty stream. Retry once without SSE.
+                        boolean retried = result.toString().isBlank();
+                        if (retried) {
                             body.addProperty("stream", false);
                             HttpRequest retry = HttpRequest.newBuilder(request.uri())
                                 .timeout(Duration.ofSeconds(90))
                                 .header("Authorization", "Bearer " + key)
                                 .header("Content-Type", "application/json")
-                                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body)))
-                                .build();
+                                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body))).build();
                             HttpResponse<String> fallback = HTTP.send(retry, HttpResponse.BodyHandlers.ofString());
                             if (fallback.statusCode() / 100 != 2)
                                 throw new java.io.IOException("NVIDIA retry HTTP " + fallback.statusCode());
@@ -277,11 +228,11 @@ public final class NebulaAi {
                                 .getAsJsonArray("choices").get(0).getAsJsonObject();
                             result.append(choice.getAsJsonObject("message").get("content").getAsString());
                             if (result.toString().isBlank()) throw new java.io.IOException("Empty NVIDIA response");
-                            finished = true;
                         } else if (!finished) {
                             NebulaClient.LOGGER.warn("NVIDIA stream ended without completion marker; using received text");
                         }
                         if (onSentence != null && !pending.toString().isBlank()) onSentence.accept(pending.toString().trim());
+                        if (onSentence != null && retried) onSentence.accept(result.toString().trim());
                         answer = result.toString();
                     } else {
                         String json = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
@@ -290,10 +241,7 @@ public final class NebulaAi {
                             .getAsJsonObject("message").get("content").getAsString();
                     }
                 }
-
-                if (!enabled || session != SESSION.get())
-                    throw new IllegalStateException("AI session ended");
-
+                if (!enabled || session != SESSION.get()) throw new IllegalStateException("AI session ended");
                 if (remember) {
                     history.add(message("user", text));
                     history.add(message("assistant", answer));
@@ -303,9 +251,7 @@ public final class NebulaAi {
                         history.remove(0);
                     }
                 }
-
                 return answer;
-
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new CompletionException(e);
