@@ -141,7 +141,7 @@ public final class NebulaAi {
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not save AI preferences", e);
         }
-        if (!value) WORK.execute(() -> { history = new JsonArray(); saveMemory(); });
+        // Disabling the assistant stops requests but keeps local conversation memory.
     }
 
     private static JsonObject message(String role, String text) {
