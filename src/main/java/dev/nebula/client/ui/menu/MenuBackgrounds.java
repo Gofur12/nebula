@@ -1,5 +1,8 @@
 package dev.nebula.client.ui.menu;
 
+import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.ui.render.SpaceRenderer;
+import dev.nebula.client.ui.render.SpaceScene;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
@@ -57,10 +60,14 @@ public final class MenuBackgrounds {
         }
     }
 
-    /** Gambar latar title screen. Pilihan SCENE (adegan 3D) digambar oleh title screen sendiri. */
+    /** Latar untuk layar pemilih: adegan 3D yang sama dengan title screen, gambar kalau shader gagal. */
     public static void draw(GuiGraphics g, int w, int h, long now) {
         Choice c = current();
-        if (c == Choice.SCENE || !NebulaBackdropRenderer.draw(c.ordinal() - 1, now)) {
+        int look = c == Choice.SCENE ? SpaceScene.scene() : 3 + c.ordinal();
+        float scale = Math.min(w / 620f, h / 320f);
+        boolean plain = c == Choice.SCENE && look == 3;
+        if (plain || !SpaceRenderer.draw((w - 620 * scale) / 2f + 84 * scale, (h - 320 * scale) / 2f + 264 * scale,
+                scale, 0f, 0f, now, NebulaConfig.get().animations, look, SpaceScene.sincePet())) {
             VideoBackdrop.draw(g, w, h, c.thumbnail());
         }
     }

@@ -7,7 +7,9 @@ import dev.nebula.client.theme.ThemeManager;
 import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +24,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Vanilla continues to render labels, player preview, stacks, interactions and tooltips.
  */
 @Mixin(InventoryScreen.class)
-public abstract class InventoryScreenMixin {
+public abstract class InventoryScreenMixin extends AbstractContainerScreen<InventoryMenu> {
+    // leftPos, menu, dst. milik AbstractContainerScreen: diwarisi, bukan di-@Shadow
+    private InventoryScreenMixin() {
+        super(null, null, null);
+    }
+
     private static boolean nebula$inventoryHookReported = false;
 
     private static void skinPanel(GuiGraphics g, int x, int y, int w, int h,
@@ -55,12 +62,6 @@ public abstract class InventoryScreenMixin {
             Draw.line(g, x + 2, y + bevel + 2, x + 2, y + h / 2, Draw.argb(accentA, 0.82f));
         }
     }
-
-    @Shadow protected int leftPos;
-    @Shadow protected int topPos;
-    @Shadow protected int imageWidth;
-    @Shadow protected int imageHeight;
-    @Shadow @Final protected AbstractContainerMenu menu;
 
     @Inject(method = "renderBg", at = @At("HEAD"), cancellable = true, require = 1)
     private void nebula$inventoryGlass(GuiGraphics graphics, float partialTick,

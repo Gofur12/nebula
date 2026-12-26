@@ -7,13 +7,12 @@ import dev.nebula.client.theme.ThemeManager;
 import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,13 +22,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * Creative category tabs and vanilla item/slot interaction remain handled by Minecraft.
  */
 @Mixin(CreativeModeInventoryScreen.class)
-public abstract class CreativeModeInventoryScreenMixin {
+public abstract class CreativeModeInventoryScreenMixin
+        extends AbstractContainerScreen<CreativeModeInventoryScreen.ItemPickerMenu> {
+    // leftPos, menu, dst. diwarisi dari AbstractContainerScreen
+    private CreativeModeInventoryScreenMixin() {
+        super(null, null, null);
+    }
     private static boolean nebula$inventoryHookReported = false;
-    @Shadow protected int leftPos;
-    @Shadow protected int topPos;
-    @Shadow protected int imageWidth;
-    @Shadow protected int imageHeight;
-    @Shadow @Final protected AbstractContainerMenu menu;
 
     private static void panel(GuiGraphics g, int x, int y, int w, int h,
                               int top, int bottom, int accent, int accent2, boolean crystal) {

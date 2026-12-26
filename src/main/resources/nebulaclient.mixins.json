@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MinecraftMixin",
+    "JourneyScreenMixin",
+    "JourneyHudMixin",
+    "JourneyCameraMixin",
     "ScreenMixin",
     "SelectMenuLayoutMixin",
     "SelectMenuFadeMixin",
