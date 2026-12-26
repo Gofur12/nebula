@@ -103,7 +103,7 @@ public final class NebulaVoice {
     private static void listen() {
         try {
             while(!Thread.currentThread().isInterrupted()) {
-                if(!NebulaAi.isEnabled() || speaking || !talking) { if(!speaking) state=VoiceState.OFF; Thread.sleep(20); continue; }
+                if(!NebulaAi.isEnabled() || speaking || pending.get()>0) { if(!speaking) state=VoiceState.OFF; Thread.sleep(20); continue; }
                 try {
                     state=VoiceState.LISTENING; long session=NebulaAi.sessionId();
                     byte[] pcm=captureUtterance();
@@ -127,35 +127,50 @@ public final class NebulaVoice {
             }
         } catch(InterruptedException e) { Thread.currentThread().interrupt(); }
     }
+    // Automatic voice activity detection: 20 ms frames, pre-roll and silence hangover.
     private static byte[] captureUtterance() throws Exception {
         long device=org.lwjgl.openal.ALC11.alcCaptureOpenDevice((CharSequence)null,16000,AL10.AL_FORMAT_MONO16,16000);
         if(device==0L) throw new IOException("OpenAL microphone unavailable");
-        // 20 ms chunks; drain remaining samples on release to avoid clipping the tail.
-        final int chunk=320, maxSamples=160000;
+        final int chunk=320, maxBytes=320000, silenceFrames=35, preFrames=10;
         java.nio.ByteBuffer buf=MemoryUtil.memAlloc(chunk*2).order(java.nio.ByteOrder.nativeOrder());
         ByteArrayOutputStream pcm=new ByteArrayOutputStream();
+        java.util.ArrayDeque<byte[]> pre=new java.util.ArrayDeque<>();
+        boolean active=false;
+        int quiet=0, voiced=0, onset=0;
         try {
             org.lwjgl.openal.ALC11.alcCaptureStart(device);
-            while(NebulaAi.isEnabled() && !speaking && pcm.size()<maxSamples*2) {
+            while(NebulaAi.isEnabled() && !speaking && pending.get()==0 && pcm.size()<maxBytes) {
                 int available=org.lwjgl.openal.ALC10.alcGetInteger(device,org.lwjgl.openal.ALC11.ALC_CAPTURE_SAMPLES);
-                if(!talking) {
-                    // Drain all samples already captured, including any queued tail.
-                    int remaining=Math.min(available,(maxSamples*2-pcm.size())/2);
-                    while(remaining>0) {
-                        int n=Math.min(remaining,chunk);
-                        readSamples(device,buf,pcm,n);
-                        remaining-=n;
-                    }
-                    break;
-                }
                 if(available<chunk) { Thread.sleep(5); continue; }
-                readSamples(device,buf,pcm,chunk);
+                ByteArrayOutputStream frame=new ByteArrayOutputStream(chunk*2);
+                readSamples(device,buf,frame,chunk);
+                byte[] bytes=frame.toByteArray();
+                double energy=0;
+                for(int i=0;i<bytes.length;i+=2) {
+                    short v=(short)((bytes[i]&255)|(bytes[i+1]<<8));
+                    energy+=(double)v*v;
+                }
+                double rms=Math.sqrt(energy/chunk);
+                boolean voice=rms>=450;
+                if(!active) {
+                    pre.addLast(bytes);
+                    if(pre.size()>preFrames) pre.removeFirst();
+                    onset=voice?onset+1:0;
+                    if(onset>=3) {
+                        active=true;
+                        for(byte[] f:pre) pcm.write(f);
+                        pre.clear(); voiced=onset;
+                    }
+                } else {
+                    pcm.write(bytes);
+                    if(voice) { voiced++; quiet=0; } else quiet++;
+                    if(quiet>=silenceFrames) break;
+                }
             }
-            while(talking && pcm.size()>=maxSamples*2 && NebulaAi.isEnabled()) Thread.sleep(20);
         } finally {
             org.lwjgl.openal.ALC11.alcCaptureStop(device); org.lwjgl.openal.ALC11.alcCaptureCloseDevice(device); MemoryUtil.memFree(buf);
         }
-        return pcm.size()<9600?new byte[0]:pcm.toByteArray();
+        return active && voiced>=10 && pcm.size()>=9600 && NebulaAi.isEnabled() && !speaking && pending.get()==0 ? pcm.toByteArray():new byte[0];
     }
     private static void readSamples(long device,java.nio.ByteBuffer buf,ByteArrayOutputStream pcm,int n) {
         buf.clear(); org.lwjgl.openal.ALC11.alcCaptureSamples(device,buf,n);
