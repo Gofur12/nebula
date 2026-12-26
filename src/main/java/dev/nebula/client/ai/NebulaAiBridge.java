@@ -76,7 +76,7 @@ public final class NebulaAiBridge {
             NebulaSurvivalFeatures.tick(c);
             tickChatter(c);
         });
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c -> { NebulaLocalMusic.shutdown(); NebulaVoice.shutdown(); });
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
             dispatcher.register(literal("nebulaaudioreload").executes(ctx -> {
                 show(Minecraft.getInstance(), NebulaVoice.reload()); return 1;
@@ -105,7 +105,8 @@ public final class NebulaAiBridge {
             long session = NebulaAi.sessionId();
             client.execute(() -> {
                 if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
-                String result = NebulaClientCommands.handle(input);
+                String result = NebulaLocalMusic.handle(input);
+                if (result == null) result = NebulaClientCommands.handle(input);
                 if (result == null) result = NebulaSurvivalFeatures.handle(input);
                 if (result == null) submitConversation(input, voiceInput, remember);
                 else {
