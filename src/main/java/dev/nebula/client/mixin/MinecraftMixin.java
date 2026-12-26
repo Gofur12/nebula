@@ -22,6 +22,11 @@ public abstract class MinecraftMixin {
         return screen;
     }
 
+    @Inject(method = "setScreen", at = @At("HEAD"))
+    private void nebula$beginJourney(Screen screen, CallbackInfo ci) {
+        dev.nebula.client.journey.Journey.onLoadingScreen(screen);
+    }
+
     @Inject(method = "tick", at = @At("TAIL"))
     private void nebula$journeyTick(CallbackInfo ci) {
         dev.nebula.client.journey.Journey.tick();
