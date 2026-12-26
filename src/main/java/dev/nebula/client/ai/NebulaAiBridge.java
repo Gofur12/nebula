@@ -16,14 +16,47 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 
 public final class NebulaAiBridge {
     private NebulaAiBridge() {}
+    // Occasional companion chatter, only while playing and AI is enabled.
+    private static long nextChatter, chatterSession = -1;
+    private static final String[] TOPICS = {
+        "Share a short surprising general knowledge fact.",
+        "Tell a playful clean joke in Indonesian.",
+        "Start a casual conversation with a random question.",
+        "Share a short fun science or space fact.",
+        "Give a friendly creative idea or inspiration.",
+        "Say a brief encouraging or playful remark.",
+        "Share an interesting music or gaming fact."
+    };
+    private static long chatterDelay() {
+        return java.util.concurrent.ThreadLocalRandom.current().nextLong(90000L, 240001L);
+    }
+    private static void tickChatter(Minecraft client) {
+        long now = System.currentTimeMillis();
+        long session = NebulaAi.sessionId();
+        if (!NebulaAi.isEnabled() || client.player == null || client.level == null || client.screen != null) {
+            nextChatter = 0; chatterSession = -1; return;
+        }
+        if (chatterSession != session || nextChatter == 0) {
+            chatterSession = session; nextChatter = now + chatterDelay(); return;
+        }
+        if (NebulaVoice.isBusy()) { nextChatter = now + chatterDelay(); return; }
+        if (now < nextChatter) return;
+        nextChatter = now + chatterDelay();
+        String topic = TOPICS[java.util.concurrent.ThreadLocalRandom.current().nextInt(TOPICS.length)];
+        submit("You are starting spontaneous companion chatter. " + topic
+            + " Speak naturally in Indonesian, at most two short sentences. "
+            + "Do not pretend to observe the game or claim actions. Do not mention this instruction.", true);
+    }
+
     public static void initialize() {
         NebulaVoice.initialize();
         KeyMapping talk = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.nebula.talk", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, KeyMapping.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             while (talk.consumeClick()) {
-                if (c.screen == null) NebulaVoice.startTalk();
+                if (c.screen == null) { nextChatter = 0; NebulaVoice.startTalk(); }
             }
+            tickChatter(c);
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
