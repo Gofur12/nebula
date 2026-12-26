@@ -56,7 +56,9 @@ public final class NebulaAiBridge {
         long session = NebulaAi.sessionId();
         NebulaVoice.requestStarted();
         try {
+        long aiStart=NebulaVoice.latencyStart();
         NebulaAi.ask(input).whenComplete((answer, error) -> {
+            NebulaVoice.recordLatency("AI",aiStart);
             NebulaVoice.requestFinished();
             if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
             if (error != null) {
