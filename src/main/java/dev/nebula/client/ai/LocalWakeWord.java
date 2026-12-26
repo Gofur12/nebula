@@ -31,6 +31,7 @@ final class LocalWakeWord {
     static synchronized boolean ready() { return templates.size()==3; }
     static synchronized void enroll() { training.clear(); enrolling=true; }
     static boolean enrolling() { return enrolling; }
+    static synchronized void cancelEnrollment() { enrolling=false; training.clear(); }
     static synchronized int sample(byte[] pcm) throws IOException {
         double[][] f=features(pcm);
         if(f.length<10 || f.length>250) return -1;
