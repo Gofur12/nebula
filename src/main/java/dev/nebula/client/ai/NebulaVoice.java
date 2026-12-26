@@ -47,6 +47,7 @@ public final class NebulaVoice {
     }
     public static void showSubtitle(String text) {
         if(!NebulaAi.isEnabled() || text==null) return;
+        NebulaExpression.update(text);
         subtitle=text; subtitleSession=NebulaAi.sessionId();
         subtitleUntil=System.currentTimeMillis()+Math.min(20000,Math.max(4000,text.length()*65L));
     }
