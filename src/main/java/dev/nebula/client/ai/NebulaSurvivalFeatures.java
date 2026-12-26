@@ -24,9 +24,9 @@ public final class NebulaSurvivalFeatures {
         nextCheck = now + 2000;
         var p = mc.player;
         String alert = "";
-        if (p.getHealth() <= 6) alert = "HP kamu rendah, hati-hati.";
-        else if (p.isOnFire()) alert = "Kamu sedang terbakar, cari tempat aman.";
+        if (p.isOnFire()) alert = "Kamu sedang terbakar, cari tempat aman.";
         else if (p.isInWater() && p.getAirSupply() < 60) alert = "Napas hampir habis, naik ke permukaan.";
+        else if (p.getHealth() <= 6) alert = "HP kamu rendah, hati-hati.";
         else if (p.getFoodData().getFoodLevel() <= 6) alert = "Hunger kamu rendah, makan dulu.";
         else {
             var held = p.getMainHandItem();
