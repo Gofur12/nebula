@@ -229,7 +229,26 @@ public final class NebulaAi {
                                 }
                             }
                         }
-                        if (!finished || result.toString().isBlank()) throw new java.io.IOException("Incomplete AI stream");
+                        if (result.toString().isBlank()) {
+                            // Some providers return an empty stream. Retry once without SSE.
+                            body.addProperty("stream", false);
+                            HttpRequest retry = HttpRequest.newBuilder(request.uri())
+                                .timeout(Duration.ofSeconds(90))
+                                .header("Authorization", "Bearer " + key)
+                                .header("Content-Type", "application/json")
+                                .POST(HttpRequest.BodyPublishers.ofString(JSON.toJson(body)))
+                                .build();
+                            HttpResponse<String> fallback = HTTP.send(retry, HttpResponse.BodyHandlers.ofString());
+                            if (fallback.statusCode() / 100 != 2)
+                                throw new java.io.IOException("NVIDIA retry HTTP " + fallback.statusCode());
+                            JsonObject choice = JsonParser.parseString(fallback.body()).getAsJsonObject()
+                                .getAsJsonArray("choices").get(0).getAsJsonObject();
+                            result.append(choice.getAsJsonObject("message").get("content").getAsString());
+                            if (result.toString().isBlank()) throw new java.io.IOException("Empty NVIDIA response");
+                            finished = true;
+                        } else if (!finished) {
+                            NebulaClient.LOGGER.warn("NVIDIA stream ended without completion marker; using received text");
+                        }
                         if (onSentence != null && !pending.toString().isBlank()) onSentence.accept(pending.toString().trim());
                         answer = result.toString();
                     } else {
