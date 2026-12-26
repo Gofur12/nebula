@@ -65,12 +65,26 @@ public final class NebulaVoice {
     public static void setTalking(boolean down) { talking=down; }
     private static volatile boolean initialized;
     private static volatile boolean listenerStarted;
-    private static String base="", key="", stt="", tts="", voice="alloy", provider="fish", fishVoice="";
+    private static String base="", key="", stt="", tts="", voice="alloy", provider="fish";
+    private static volatile String fishVoice="";
     private NebulaVoice() {}
     public static synchronized void initialize() {
         if (initialized) return;
         initialized=true;
         reload();
+    }
+    public static final String VOICE_MALE="a003f93264534ec1aeafb1d07dcc5d59";
+    public static final String VOICE_FEMALE="bf5634e34ee5489991fe687ad0d202c5";
+    public static String selectedVoice() { return fishVoice; }
+    public static synchronized void selectVoice(String id) {
+        if (!VOICE_MALE.equals(id) && !VOICE_FEMALE.equals(id)) return;
+        try {
+            Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
+            JsonObject o=Files.exists(p)?JsonParser.parseString(Files.readString(p)).getAsJsonObject():new JsonObject();
+            o.addProperty("fishVoiceId",id);
+            Files.writeString(p,new GsonBuilder().setPrettyPrinting().create().toJson(o));
+            fishVoice=id;
+        } catch(Exception e) { NebulaClient.LOGGER.warn("Could not save voice selection",e); }
     }
     /** Reload configuration when no microphone worker is running. */
     public static synchronized String reload() {
@@ -79,7 +93,7 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a"); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","auto"); o.addProperty("sttBaseUrl",""); o.addProperty("sttApiKey",""); o.addProperty("sttModel","");
+                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a"); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","auto"); o.addProperty("sttBaseUrl","https://api.groq.com/openai/v1"); o.addProperty("sttApiKey",""); o.addProperty("sttModel","whisper-large-v3-turbo");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
@@ -89,11 +103,11 @@ public final class NebulaVoice {
             ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","auto");
             // Use multilingual auto-detection for the legacy default.
             if (language.equalsIgnoreCase("id") || language.equalsIgnoreCase("id-ID")) language="auto";
-            if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro-free"; ttsBase=""; ttsKey=""; }
+            if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts=pick(o,"speechModel","s3-pro-free"); ttsBase=""; ttsKey=""; }
             // STT terpisah (mis. Groq); TTS tetap ikut "provider"
-            sttBase=pick(o,"sttBaseUrl","https://api.cloudflare.com/client/v4/accounts/"+CF_ACCOUNT_ID+"/ai/run").replaceAll("/+$","");
-            sttKey=pick(o,"sttApiKey",CF_API_TOKEN);
-            if (!sttBase.isBlank()) stt=pick(o,"sttModel",STT_MODEL);
+            sttBase="https://api.groq.com/openai/v1";
+            sttKey=get(o,"sttApiKey","").trim();
+            stt="whisper-large-v3-turbo";
             if (language.equalsIgnoreCase("id-ID")) language="id";
             if (language.equalsIgnoreCase("auto")) language="";
             if (ready()) { AUDIO.execute(NebulaVoice::listen); listenerStarted=true; }
@@ -284,7 +298,9 @@ public final class NebulaVoice {
                 JsonObject o=new JsonObject();
                 if (fish()) {
                     o.addProperty("text",text); o.addProperty("format","wav");
-                    if (!fishVoice.isBlank()) o.addProperty("reference_id",fishVoice);
+                    String selected=fishVoice;
+                    if (selected.isBlank()) throw new IOException("Fish voice ID missing");
+                    o.addProperty("reference_id",selected);
                 } else {
                     o.addProperty("model",tts); o.addProperty("voice",voice); o.addProperty("input",text); o.addProperty("response_format","wav");
                 }
