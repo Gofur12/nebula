@@ -105,7 +105,8 @@ public final class NebulaAiBridge {
             long session = NebulaAi.sessionId();
             client.execute(() -> {
                 if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
-                String result = NebulaSurvivalFeatures.handle(input);
+                String result = NebulaClientCommands.handle(input);
+                if (result == null) result = NebulaSurvivalFeatures.handle(input);
                 if (result == null) submitConversation(input, voiceInput, remember);
                 else {
                     show(client, result);
