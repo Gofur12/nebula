@@ -27,8 +27,8 @@ public final class NebulaVoice {
     private static volatile String lastError="none", subtitle="";
     private static volatile long subtitleUntil, subtitleSession, sttMs=-1, aiMs=-1, ttsMs=-1;
     // Copy your existing API keys here from the old file before building.
-    private static final String GROQ_API_KEY="ISI_GROQ_KEY";
-    private static final String FISH_API_KEY="ISI_FISH_KEY";
+    private static final String GROQ_API_KEY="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";
+    private static final String FISH_API_KEY="sk-fish-6gtxvZWhuTqbz12WvArWn1gnFBnkLJMVeoVYIaBh37U2KUk5t";
     private static final String base="https://api.fish.audio/v1", key=FISH_API_KEY;
     private static final String sttBase="https://api.groq.com/openai/v1", sttKey=GROQ_API_KEY;
     private static final String stt="whisper-large-v3-turbo", tts="s2.1-pro-free";
