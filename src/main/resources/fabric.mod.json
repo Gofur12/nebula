@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "nebula",
-  "version": "1.6",
+  "version": "${version}",
   "name": "Nebula",
   "description": "Nebula Client with integrated Nebula Music Hub.",
   "authors": [
@@ -16,7 +16,7 @@
   "entrypoints": {
     "client": [
       "dev.nebula.client.NebulaClient",
-      "dev.nebulamusicmusic.NebulaClient"
+      "dev.nebulamusic.NebulaClient"
     ]
   },
   "mixins": [
