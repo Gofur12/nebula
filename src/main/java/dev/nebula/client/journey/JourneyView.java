@@ -39,11 +39,10 @@ public final class JourneyView {
                     int alpha = Math.round(255 * (1f - SelectMenu.ease(t / 0.35f)));
                     g.fill(0, 0, w, h, alpha << 24 | 0x080515);
                 }
-                if (Journey.wall() < WALK_END) walkIntoPortal(g, w, h, Journey.wall() / WALK_END);
+                if (t < 3.2f) enterBlackHole(g, w, h, t / 3.2f);
                 if (!Journey.worldReady() && t >= Journey.HOLD) waiting(g, w, h);
             }
             case ASSEMBLE -> {
-                JourneyShader.draw(-1f, Journey.wall());
                 assemble(g, w, h, t);
             }
             case FLYBY -> letterbox(g, w, h, t);
@@ -81,6 +80,31 @@ public final class JourneyView {
                 Math.max(1, Math.round(boxW)), Math.max(1, Math.round(boxH)),
                 -20f + 200f * SelectMenu.ease(progress * 1.5f), -1, System.currentTimeMillis());
         SelectMenu.setWalk(0f);
+    }
+
+    private static void enterBlackHole(GuiGraphics g, int w, int h, float p) {
+        // Full 3D skin spirals into the singularity, then emerges on the other side.
+        float q = Math.max(0f, Math.min(1f, p));
+        boolean exit = q >= 0.62f;
+        float k = exit ? SelectMenu.ease((q - 0.62f) / 0.38f) : SelectMenu.ease(q / 0.62f);
+        float size = exit ? 0.12f + 0.88f * k : 1f - 0.88f * k;
+        float angle = q * 10f;
+        int bh = Math.max(1, Math.round(h * 0.64f * size));
+        int bw = Math.max(1, Math.round(bh * 0.65f));
+        float cx = w * 0.5f + (float)Math.sin(angle) * h * 0.10f * (1f - size);
+        float cy = h * 0.53f + (float)Math.cos(angle) * h * 0.07f * (1f - size);
+        int radius = Math.max(8, Math.round(h * 0.13f));
+        Draw.radial(g, w / 2, Math.round(h * 0.53f), radius * 2, 0x9C42FF, 0.45f);
+        for (int i = 0; i < 5; i++) {
+            Draw.ring(g, w / 2, Math.round(h * 0.53f), radius + i * 3,
+                    0xCC000000 | NEBULA[i % NEBULA.length]);
+        }
+        g.nextStratum();
+        SelectMenu.setWalk(0.35f);
+        try {
+            SelectMenu.renderPlayer(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f),
+                    bw, bh, -20f + q * 720f, -1, System.currentTimeMillis());
+        } finally { SelectMenu.setWalk(0f); }
     }
 
     private static void waiting(GuiGraphics g, int w, int h) {
@@ -151,9 +175,9 @@ public final class JourneyView {
                         g.fill(x + side, y - side, x + size + side, y, 0xFF000000 | tone);
                         g.fill(x + size, y - side, x + size + side, y + size - side, 0xFF2A1650);
                     }
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, part[4] + col, part[5] + row,
+                    if (k < 1f) g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, part[4] + col, part[5] + row,
                             size, size, 1, 1, 64, 64);
-                    g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, OUTER[p][0] + col, OUTER[p][1] + row,
+                    if (k < 1f) g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, OUTER[p][0] + col, OUTER[p][1] + row,
                             size, size, 1, 1, 64, 64);
                     float reveal = Math.max(0f, Math.min(1f, (t - delay - 1.1f) / 0.45f));
                     if (reveal < 1f) g.fill(x, y, x + size, y + size, (int) (225 * (1f - reveal)) << 24 | tone);
@@ -166,7 +190,7 @@ public final class JourneyView {
             g.drawCenteredString(mc.font, mc.player.getName().getString(), w / 2, top - 12, alpha << 24 | 0xFFFFFF);
         }
         float flash = Math.max(0f, (t - (Journey.ASSEMBLE_END - 0.45f)) / 0.45f);
-        if (flash > 0f) g.fill(0, 0, w, h, (int) (255 * Math.min(1f, flash)) << 24 | 0xEDE3FF);
+        if (flash > 0f) g.fill(0, 0, w, h, (int) (55 * Math.min(1f, flash)) << 24 | 0xB78AFF);
     }
 
     private static void letterbox(GuiGraphics g, int w, int h, float t) {
