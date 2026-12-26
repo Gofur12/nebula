@@ -41,6 +41,11 @@ public abstract class JourneyCameraMixin {
         float descent = raw * raw * (3f - 2f * raw);
         double radius = progress < 0.55f ? 8.0 - 4.5 * descent : 3.5;
         double height = progress < 0.55f ? 8.0 - 7.6 * descent : 0.4;
+        // Dampened impact at the same point as the landing dust and body pose.
+        float impact = Math.max(0f, 1f - Math.abs(progress - 0.874f) / 0.07f);
+        impact = impact * impact * (3f - 2f * impact);
+        height -= 0.18 * impact;
+        radius += 0.12 * impact;
         Vec3 wanted = eye.add(Math.sin(yaw) * radius, height, -Math.cos(yaw) * radius);
         // jangan menembus blok
         Vec3 pos = mc.level.clip(new ClipContext(eye, wanted, ClipContext.Block.VISUAL,
