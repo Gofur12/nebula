@@ -137,6 +137,13 @@ public final class SelectMenu {
     /** Skin pemain dengan animasi idle. Dipakai title screen dan layar pilih dunia/server. */
     public static void renderPlayer(GuiGraphics g, int x, int y, int boxW, int boxH,
                                     float yaw, long cheerStart, long now) {
+        renderPlayer(g, x, y, boxW, boxH, yaw, cheerStart, now, 0f, 0f, 0f);
+    }
+
+    /** Pose tambahan untuk sinematik; nilai nol mempertahankan pose menu. */
+    public static void renderPlayer(GuiGraphics g, int x, int y, int boxW, int boxH,
+                                    float yaw, long cheerStart, long now,
+                                    float armSpread, float lean, float legBend) {
         Minecraft mc = Minecraft.getInstance();
         if (wide == null) {
             wide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
@@ -164,6 +171,12 @@ public final class SelectMenu {
         model.leftArm.zRot = p.leftArmZ;
         model.rightLeg.xRot = p.rightLegX;
         model.leftLeg.xRot = p.leftLegX;
+        model.rightArm.zRot -= armSpread;
+        model.leftArm.zRot += armSpread;
+        model.rightArm.xRot -= lean;
+        model.leftArm.xRot -= lean;
+        model.rightLeg.xRot += legBend;
+        model.leftLeg.xRot += legBend;
         if (walk > 0f) {
             float step = (float) Math.sin(now / 85.0) * 0.8f * walk;
             model.rightLeg.xRot += step;
