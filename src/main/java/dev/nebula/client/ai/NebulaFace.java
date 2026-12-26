@@ -9,7 +9,7 @@ public final class NebulaFace {
         return origin + Math.round((float)p * width / sourceWidth);
     }
     private static int y(int origin, int height, int p) {
-        return origin + Math.round((float)p * height / 80);
+        return origin + Math.round((float)p * height / NebulaPortrait.HEAD_HEIGHT);
     }
     private static void rect(GuiGraphics g, int ax, int ay, int w, int h, int sw,
                              int l, int t, int r, int b, int color) {
@@ -28,7 +28,7 @@ public final class NebulaFace {
     }
     public static void render(GuiGraphics g, int ax, int ay, int w, int h, int sw, int sh,
                               boolean male, NebulaVoice.VoiceState state, boolean animated, long now) {
-        if (!animated || sh != 80) return;
+        if (!animated || sh != 80 || w <= 0 || h <= 0) return;
         // The portrait is pixel art; keep overlays small at HUD scale.
         int cx = male ? 23 : 24;
         int eyeY = male ? 15 : 16;
