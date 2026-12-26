@@ -92,6 +92,17 @@ public final class CosmeticRenderer {
             float x = side * 3.2f;
             box(stack, collector, x-1.3f,1.5f,4.5f, x+1.3f,10.5f,7f, 0xFFD6D1EF, state.lightCoords);
             box(stack, collector, x-1f,10.5f,4.8f, x+1f,12f,6.7f, 0xFF665292, state.lightCoords);
+            // Short stepped exhaust plumes, attached to each nozzle during descent.
+            if (phase == dev.nebula.client.journey.Journey.Phase.FLYBY) {
+                float progress = dev.nebula.client.journey.Journey.flyby();
+                float fade = Math.max(0f, Math.min(1f, (0.96f - progress) * 5f));
+                float pulse = 0.85f + 0.15f * (float)Math.sin(progress * 90f + side);
+                float length = 4.5f * fade * pulse;
+                if (length > 0.1f) {
+                    box(stack, collector, x-0.8f,12f,5f, x+0.8f,12f+length,6.5f, 0xFF7D61FF, 0x00F000F0);
+                    box(stack, collector, x-0.45f,12f,5.2f, x+0.45f,12f+length*0.72f,6.3f, 0xFF8DEBFF, 0x00F000F0);
+                }
+            }
         }
         stack.popPose();
     }
