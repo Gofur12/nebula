@@ -219,7 +219,7 @@ public final class NebulaHud {
         dev.nebula.client.ai.NebulaPortrait.render(g, portrait, ax, ay, avatarWidth,
                 avatarHeight, sourceWidth, sourceHeight, state, animated, now);
         dev.nebula.client.ai.NebulaFace.render(g, ax, ay, avatarWidth, avatarHeight,
-                sourceWidth, avatarHeight * 80 / dev.nebula.client.ai.NebulaPortrait.HEAD_HEIGHT, male, state, animated, now);
+                sourceWidth, sourceHeight, male, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
         // All states remain distinguishable when animations are disabled.
         int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;
