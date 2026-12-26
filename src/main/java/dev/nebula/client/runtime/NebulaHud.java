@@ -176,7 +176,7 @@ public final class NebulaHud {
         int accent = theme.accent();
         int w = Math.min(Math.max(100, width * 2 / 5), ox - 16);
         if (w < 60) return;
-        String cleanSubtitle = sub.replace('\\n', ' ').replace('\\r', ' ').trim();
+        String cleanSubtitle = sub.replace('\n', ' ').replace('\r', ' ').trim();
         List<String> subtitleLines = new ArrayList<>();
         String remaining = cleanSubtitle;
         int lineHeight = 10;
