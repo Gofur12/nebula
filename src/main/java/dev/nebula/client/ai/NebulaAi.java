@@ -27,7 +27,7 @@ public final class NebulaAi {
         .getConfigDir().resolve("nebula-ai.properties");
 
     private static String key = NebulaVoice.groqApiKey();
-    private static String model = "llama-3.1-8b-instant";
+    private static String model = "openai/gpt-oss-20b";
 
     private static final String SYSTEM =
         "You are Nebula, a versatile, cheerful, natural AI assistant and Minecraft companion. "
@@ -75,7 +75,7 @@ public final class NebulaAi {
                 java.util.Properties p = new java.util.Properties();
                 try (var in = Files.newInputStream(CONFIG)) { p.load(in); }
                 enabled = Boolean.parseBoolean(p.getProperty("enabled", "false"));
-                model = "llama-3.1-8b-instant";
+                model = "openai/gpt-oss-20b";
             }
         } catch (Exception e) {
             NebulaClient.LOGGER.warn("Could not load AI preferences", e);
@@ -165,6 +165,7 @@ public final class NebulaAi {
                 body.add("messages", messages);
                 body.addProperty("max_tokens", 512);
                 body.addProperty("temperature", 0.8);
+                body.addProperty("reasoning_effort", "low");
                 body.addProperty("stream", streaming);
                 HttpRequest request = HttpRequest.newBuilder(URI.create(
                     "https://api.groq.com/openai/v1/chat/completions"))
