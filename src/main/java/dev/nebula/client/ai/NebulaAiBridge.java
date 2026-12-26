@@ -105,10 +105,16 @@ public final class NebulaAiBridge {
         NebulaVoice.requestStarted();
         try {
             long aiStart = NebulaVoice.latencyStart();
+            StringBuilder fullReply = new StringBuilder();
             java.util.concurrent.CompletableFuture<String> reply = voiceInput
                 ? NebulaAi.ask(input, true, sentence -> {
                     if (NebulaAi.isEnabled() && session == NebulaAi.sessionId()) {
-                        NebulaVoice.showSubtitle(sentence); NebulaVoice.speak(sentence);
+                        synchronized (fullReply) {
+                            if (fullReply.length() > 0) fullReply.append(" ");
+                            fullReply.append(sentence);
+                            NebulaVoice.showSubtitle(fullReply.toString());
+                        }
+                        NebulaVoice.speak(sentence);
                     }
                 }, remember) : NebulaAi.ask(input);
             reply.whenComplete((answer, error) -> {
@@ -120,6 +126,8 @@ public final class NebulaAiBridge {
                     Throwable cause = error;
                     while (cause.getCause() != null) cause = cause.getCause();
                     show(client, cause instanceof IllegalStateException ? cause.getMessage() : "Koneksi atau respons API gagal; lihat log game.");
+                } else if (voiceInput) {
+                    if (answer != null && !answer.isBlank()) NebulaVoice.showSubtitle(answer);
                 } else if (!voiceInput) {
                     show(client, answer); NebulaVoice.showSubtitle(answer); NebulaVoice.speak(answer);
                 }
