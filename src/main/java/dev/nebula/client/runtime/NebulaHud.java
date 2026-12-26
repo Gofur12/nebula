@@ -219,6 +219,8 @@ public final class NebulaHud {
         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, portrait,
                 ax, ay, avatarWidth, avatarHeight, 0.0F, 0.0F,
                 sourceWidth, sourceHeight, sourceWidth, sourceHeight);
+        dev.nebula.client.ai.NebulaFace.render(g, ax, ay, avatarWidth, avatarHeight,
+                sourceWidth, sourceHeight, male, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
         // All states remain distinguishable when animations are disabled.
         int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;
