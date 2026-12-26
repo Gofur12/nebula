@@ -29,5 +29,13 @@ public abstract class SelectMenuLayoutMixin extends Screen {
     @Inject(method = "repositionElements", at = @At("RETURN"))
     private void nebula$restore(CallbackInfo ci) {
         this.width = this.nebula$fullWidth;
+        // kotak cari tanpa bingkai vanilla; posisinya digeser ke tengah latar kaca
+        for (var child : this.children()) {
+            if (child instanceof net.minecraft.client.gui.components.EditBox box) {
+                box.setBordered(false);
+                box.setX(box.getX() + 5);
+                box.setY(box.getY() + 6);
+            }
+        }
     }
 }

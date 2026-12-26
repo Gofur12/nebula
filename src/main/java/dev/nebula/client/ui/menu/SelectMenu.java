@@ -64,6 +64,7 @@ public final class SelectMenu {
         Draw.alpha = oldAlpha;
         Draw.quality = oldQuality;
 
+        SelectMenuSkin.searchBoxes(s, g);
         watchSelection(s, now);
         if (now - openedAt >= FADE_MS) drawSelectPlayer(g, w, h, now); // saat memudar digambar di atas
     }

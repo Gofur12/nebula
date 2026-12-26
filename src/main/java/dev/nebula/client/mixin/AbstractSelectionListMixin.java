@@ -20,6 +20,11 @@ public abstract class AbstractSelectionListMixin {
     private void nebula$renderListBackground(GuiGraphics graphics, CallbackInfo ci) {
         NebulaConfig config = NebulaConfig.get();
         var screen = Minecraft.getInstance().screen;
+        if (screen != null && dev.nebula.client.ui.menu.SelectMenu.applies(screen)) {
+            ci.cancel(); // panel kaca sudah ada di belakang, cukup gambar kartunya
+            dev.nebula.client.ui.menu.SelectMenuSkin.rows(graphics, (AbstractSelectionList<?>) (Object) this);
+            return;
+        }
         if (config == null || !config.menuSkin || screen == null || !MenuSkin.active(screen)) return;
 
         ci.cancel();
@@ -74,5 +79,12 @@ public abstract class AbstractSelectionListMixin {
             Draw.quality = oldQuality;
             Draw.alpha = oldAlpha;
         }
+    }
+
+    /** Sembunyikan garis pemisah dan kotak seleksi vanilla di layar dunia/server. */
+    @Inject(method = {"renderListSeparators", "renderSelection"}, at = @At("HEAD"), cancellable = true, require = 0)
+    private void nebula$hideVanillaDecor(CallbackInfo ci) {
+        var screen = Minecraft.getInstance().screen;
+        if (screen != null && dev.nebula.client.ui.menu.SelectMenu.applies(screen)) ci.cancel();
     }
 }
