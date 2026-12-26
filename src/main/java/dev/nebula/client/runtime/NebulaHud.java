@@ -260,9 +260,9 @@ public final class NebulaHud {
             }
             case SPEAKING -> {
                 for (int i = 0; i < 3; i++) {
-                    int h = animated ? 2 + (int)(3 * (0.5 + 0.5 * Math.sin(now / 120.0 + i))) : 3;
-                    g.fill(badgeX + 2 + i * 2, badgeY + 5 - h / 2,
-                            badgeX + 3 + i * 2, badgeY + 5 + h / 2, badgeColor);
+                    int waveHeight = animated ? 2 + (int)(3 * (0.5 + 0.5 * Math.sin(now / 120.0 + i))) : 3;
+                    g.fill(badgeX + 2 + i * 2, badgeY + 5 - waveHeight / 2,
+                            badgeX + 3 + i * 2, badgeY + 5 + waveHeight / 2, badgeColor);
                 }
             }
             case ERROR -> {
