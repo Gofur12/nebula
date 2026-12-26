@@ -207,13 +207,11 @@ public final class NebulaHud {
         Draw.outline(g, x, y, w, h, 8, Draw.argb(accent, 0.75f));
         Draw.round(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(base, 0.92f));
         Draw.outline(g, ox, cy - orb / 2, orb, orb, 8, Draw.argb(accent, 0.9f));
-        Draw.roundGradient(g, ox + 4 - pulse / 2, cy - 4 - pulse / 2, 8 + pulse, 8 + pulse, 5,
-                Draw.argb(accent, 1f), Draw.argb(gradient, 1f));
         boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
         var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
         // Head-only crop; keep the avatar inside the orb.
         int sourceWidth = male ? 45 : 46, sourceHeight = 80;
-        int avatarHeight = Math.max(12, orb - 4);
+        int avatarHeight = Math.max(12, orb - 2);
         int avatarWidth = Math.min(orb - 2, avatarHeight * sourceWidth / dev.nebula.client.ai.NebulaPortrait.HEAD_HEIGHT);
         boolean animated = NebulaConfig.get().animations;
         long now = System.currentTimeMillis();
