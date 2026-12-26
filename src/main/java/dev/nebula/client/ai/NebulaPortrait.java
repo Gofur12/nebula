@@ -11,15 +11,7 @@ public final class NebulaPortrait {
     public static void render(GuiGraphics g, Identifier texture, int x, int y, int w, int h,
                               int sw, int sh, NebulaVoice.VoiceState state, boolean animated, long now) {
         int head = Math.min(HEAD_HEIGHT, sh);
-        int dx=0, dy=0;
-        if (animated) {
-            switch (state) {
-                case LISTENING -> dx=-1;
-                case THINKING, TRANSCRIBING -> dx=1;
-                case SPEAKING -> dy=(int)Math.round(Math.sin(now/180.0));
-                default -> { }
-            }
-        }
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x+dx,y+dy,w,h,0f,0f,sw,head,sw,sh);
+        // HUD positions the portrait and facial overlays together.
+        g.blit(RenderPipelines.GUI_TEXTURED, texture, x,y,w,h,0f,0f,sw,head,sw,sh);
     }
 }
