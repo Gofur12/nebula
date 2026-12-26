@@ -58,7 +58,7 @@ public final class NebulaVoice {
     }
 
     private static final ExecutorService SPEECH = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"Nebula-Speech"); t.setDaemon(true); return t; });
-    private static String ttsBase="", ttsKey="", language="id";
+    private static String ttsBase="", ttsKey="", language="";
     private static String sttBase="", sttKey="";
     private static volatile boolean talking;
     /** Diisi tiap tick dari keybind push-to-talk. */
@@ -79,14 +79,16 @@ public final class NebulaVoice {
             Path p=FabricLoader.getInstance().getConfigDir().resolve("nebula-voice.json");
             if (!Files.exists(p)) {
                 JsonObject o=new JsonObject();
-                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a"); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","id"); o.addProperty("sttBaseUrl",""); o.addProperty("sttApiKey",""); o.addProperty("sttModel","");
+                o.addProperty("provider","fish"); o.addProperty("fishVoiceId","3164d8be94bf48c3a815a89d62351d6a"); o.addProperty("baseUrl","https://api.fish.audio/v1"); o.addProperty("apiKey",""); o.addProperty("transcriptionModel",""); o.addProperty("speechModel",""); o.addProperty("voice","alloy"); o.addProperty("ttsBaseUrl",""); o.addProperty("ttsApiKey",""); o.addProperty("language","auto"); o.addProperty("sttBaseUrl",""); o.addProperty("sttApiKey",""); o.addProperty("sttModel","");
                 Files.writeString(p, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
             JsonObject o=JsonParser.parseString(Files.readString(p)).getAsJsonObject();
             lastError="none";
             provider=get(o,"provider","fish"); fishVoice=get(o,"fishVoiceId","3164d8be94bf48c3a815a89d62351d6a");
             base=get(o,"baseUrl","").replaceAll("/+$",""); key=pick(o,"apiKey",FISH_API_KEY); stt=get(o,"transcriptionModel",""); tts=get(o,"speechModel",""); voice=get(o,"voice","alloy");
-            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","id");
+            ttsBase=get(o,"ttsBaseUrl","").replaceAll("/+$",""); ttsKey=get(o,"ttsApiKey",""); language=get(o,"language","auto");
+            // Use multilingual auto-detection for the legacy default.
+            if (language.equalsIgnoreCase("id") || language.equalsIgnoreCase("id-ID")) language="auto";
             if (fish()) { base="https://api.fish.audio/v1"; stt="transcribe-2-pro"; tts="s3-pro-free"; ttsBase=""; ttsKey=""; }
             // STT terpisah (mis. Groq); TTS tetap ikut "provider"
             sttBase=pick(o,"sttBaseUrl","https://api.cloudflare.com/client/v4/accounts/"+CF_ACCOUNT_ID+"/ai/run").replaceAll("/+$","");
