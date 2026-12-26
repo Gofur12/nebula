@@ -136,7 +136,7 @@ public final class NebulaSurvivalFeatures {
                 var player = mc.player;
                 var pos = player.blockPosition();
                 String weather = level.isThundering() ? "badai petir" : level.isRaining() ? "hujan" : "cerah";
-                String time = level.isDay() ? "siang" : "malam";
+                String time = Math.floorMod(level.getDayTime(), 24000L) < 12000L ? "siang" : "malam";
                 return "Dimensi " + level.dimension().identifier() + ", " + time + ", " + weather
                     + ", cahaya blok " + level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos)
                     + ", cahaya langit " + level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos) + ".";
