@@ -175,7 +175,7 @@ public final class NebulaHud {
         Draw.outline(g, x, y, w, h, 6, 0xAA9C7BFF);
         g.drawString(mc.font, "NEBULA  /  " + status, x + 6, y + 5, 0xFFE9DDFF, true);
         if (!sub.isEmpty()) {
-            String line = fitText(mc, sub.replace('\\n', ' '), w - 12);
+            String line = fitText(mc, sub.replace('\n', ' '), w - 12);
             g.drawString(mc.font, line, x + 6, y + 19, 0xFFFFFFFF, false);
         }
     }
