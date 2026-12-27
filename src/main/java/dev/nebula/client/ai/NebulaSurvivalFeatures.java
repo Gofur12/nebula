@@ -79,6 +79,22 @@ public final class NebulaSurvivalFeatures {
         String q = input.toLowerCase(Locale.ROOT).trim();
         String key = world(mc) + "|" + mc.level.dimension().identifier() + "|base";
         try {
+            // Explicit request only: never speak about food stock automatically.
+            if (q.matches(".*(cek makanan|stok makanan|makanan apa|makanan di inventory|food inventory|check food).*")) {
+                var inv = mc.player.getInventory();
+                var foods = new java.util.TreeMap<String, Integer>();
+                int total = 0;
+                for (int i = 0; i < inv.getContainerSize(); i++) {
+                    var stack = inv.getItem(i);
+                    if (stack.isEmpty() || !stack.has(net.minecraft.core.component.DataComponents.FOOD)) continue;
+                    foods.merge(stack.getHoverName().getString(), stack.getCount(), Integer::sum);
+                    total += stack.getCount();
+                }
+                if (total == 0) return "Tidak ada makanan di inventory.";
+                var details = new java.util.StringJoiner(", ");
+                foods.forEach((name, count) -> details.add(name + " x" + count));
+                return "Stok makanan " + total + " item: " + details + ".";
+            }
             // Named waypoints are scoped to the current world and dimension.
             String prefix = world(mc) + "|" + mc.level.dimension().identifier() + "|waypoint:";
             var named = java.util.regex.Pattern.compile("^(?:simpan|save|ingat|hapus|delete|jarak|arah|navigasi|lokasi|koordinat)\\s+(?:waypoint|titik)\\s+([a-z0-9 _-]{1,40})$").matcher(q);
