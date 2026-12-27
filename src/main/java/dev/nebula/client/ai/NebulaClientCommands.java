@@ -67,6 +67,32 @@ public final class NebulaClientCommands {
             MUSIC_REQUEST.incrementAndGet();
             media.previous(); return "Meminta lagu sebelumnya.";
         }
+        if (player.isActive() && q.matches("^(?:shuffle|acak)(?: musik| music)?(?: (?:on|off|aktif|nonaktif))?$")) {
+            boolean enable = q.endsWith(" on") || q.endsWith(" aktif") ? true
+                : q.endsWith(" off") || q.endsWith(" nonaktif") ? false : !player.shuffle();
+            if (player.shuffle() != enable) player.toggleShuffle();
+            return "Shuffle " + (enable ? "aktif." : "nonaktif.");
+        }
+        if (player.isActive() && q.matches("^(?:repeat|ulang)(?: musik| music| lagu)?(?: (?:one|all|off|satu|semua|on))?$")) {
+            int mode;
+            if (q.endsWith(" off")) mode = 0;
+            else if (q.endsWith(" one") || q.endsWith(" satu")) mode = 1;
+            else if (q.endsWith(" all") || q.endsWith(" semua") || q.endsWith(" on")) mode = 2;
+            else mode = player.repeatMode() == 0 ? 2 : player.repeatMode() == 2 ? 1 : 0;
+            player.setRepeatMode(mode);
+            return mode == 0 ? "Repeat nonaktif." : mode == 1 ? "Ulangi satu lagu." : "Ulangi semua lagu.";
+        }
+        if (player.isActive() && q.matches("^(?:cek|lihat|daftar|list) (?:antrean|antrian|queue)(?: musik| music| lagu)?$")) {
+            var queue = player.queue();
+            if (queue.isEmpty()) return "Antrean kosong.";
+            StringBuilder list = new StringBuilder("Antrean: ");
+            for (int i = 0; i < Math.min(queue.size(), 8); i++) {
+                if (i > 0) list.append(", ");
+                list.append(queue.get(i).title);
+            }
+            if (queue.size() > 8) list.append(" dan ").append(queue.size() - 8).append(" lainnya");
+            return list.toString();
+        }
         if (q.matches("^(lagu apa yang diputar|lagu apa sekarang|what song is playing|now playing)$")) {
             var track = player.activeTrack();
             return track == null ? "Tidak ada lagu aktif." : "Lagu: " + track.title + " — " + track.artist + ".";
