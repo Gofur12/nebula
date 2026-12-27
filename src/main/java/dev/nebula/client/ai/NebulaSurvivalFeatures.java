@@ -14,20 +14,22 @@ public final class NebulaSurvivalFeatures {
     private NebulaSurvivalFeatures() {}
     private static long nextCheck, lastWarning;
     private static String lastAlert = "";
+    private static boolean hungerWarned;
     /** Called on the client thread. Rate-limited; never queries the network. */
     public static void tick(Minecraft mc) {
         if (!NebulaAi.isEnabled() || mc.player == null || mc.level == null || mc.screen != null) {
-            lastAlert = ""; return;
+            lastAlert = ""; hungerWarned = false; return;
         }
         long now = System.currentTimeMillis();
         if (now < nextCheck) return;
         nextCheck = now + 2000;
         var p = mc.player;
+        if (p.getFoodData().getFoodLevel() > 6) hungerWarned = false;
         String alert = "";
         if (p.isOnFire()) alert = "Kamu sedang terbakar, cari tempat aman.";
         else if (p.isInWater() && p.getAirSupply() < 60) alert = "Napas hampir habis, naik ke permukaan.";
         else if (p.getHealth() <= 6) alert = "HP kamu rendah, hati-hati.";
-        else if (p.getFoodData().getFoodLevel() <= 6) alert = "Hunger kamu rendah, makan dulu.";
+        else if (p.getFoodData().getFoodLevel() <= 6 && !hungerWarned) alert = "Hunger kamu rendah, makan dulu.";
         else {
             var held = p.getMainHandItem();
             if (held.isDamageableItem() && held.getMaxDamage() - held.getDamageValue() <= 10)
@@ -41,6 +43,7 @@ public final class NebulaSurvivalFeatures {
         if (!alert.equals(lastAlert) || now - lastWarning >= 60000) {
             if (now - lastWarning < 15000 || NebulaVoice.isBusy()) return;
             lastAlert = alert; lastWarning = now;
+            if (alert.equals("Hunger kamu rendah, makan dulu.")) hungerWarned = true;
             NebulaVoice.showSubtitle(alert);
             NebulaVoice.speak(alert);
         }
