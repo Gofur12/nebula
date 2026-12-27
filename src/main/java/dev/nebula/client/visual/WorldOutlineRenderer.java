@@ -34,7 +34,8 @@ public final class WorldOutlineRenderer {
                 visible.clear(); center = null; world = null; return;
             }
             BlockPos pos = mc.player.blockPosition();
-            if (world == mc.level && pos.equals(center) && (++ticks % 10) != 0) return;
+            // Refresh at most twice per second, even while moving rapidly.
+            if (world == mc.level && center != null && (++ticks % 10) != 0) return;
             world = mc.level;
             center = pos;
             visible.clear();
