@@ -31,7 +31,7 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) {
     float v = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+    for (int i = 0; i < 3; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
     return v;
 }
 float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -140,21 +140,11 @@ vec2 sdPack(vec3 p, float jet) {
 // helm, ruang kepala (pusat kepala = 0)
 vec2 sdHelmet(vec3 p, float helmet) {
     vec3 q = p - vec3(0, (1.0 - helmet) * 15.0, 0);
-    float shell = abs(sdBox(q, vec3(5.5, 5.4, 5.5), 2.6)) - 0.32;
-    float open_ = sdBox(q - vec3(0, -0.2, 5.0), vec3(4.3, 3.7, 3.4), 1.8);
-    vec2 res = vec2(max(shell, -open_), abs(abs(q.x) - 1.6) < 0.45 && q.y > 3.0 ? 2.0 : 1.0);
-    float rim = max(abs(open_) - 0.42, abs(sdBox(q, vec3(5.5, 5.4, 5.5), 2.6)) - 0.5);
-    if (rim < res.x) res = vec2(rim, 2.0);
-    vec3 s = vec3(abs(q.x), q.y, q.z);
-    float ear = sdCyl((s - vec3(5.8, -0.6, -0.4)).yxz, 2.0, 0.55) - 0.15;
-    if (ear < res.x) res = vec2(ear, length(s.yz - vec2(-0.6, -0.4)) < 1.0 ? 3.0 : 4.0);
-    float ant = sdCyl(q - vec3(4.0, 6.6, -2.0), 0.18, 1.8);
-    if (ant < res.x) res = vec2(ant, 4.0);
-    float tip = length(q - vec3(4.0, 8.6, -2.0)) - 0.55;
-    if (tip < res.x) res = vec2(tip, 5.0);
-    float ring = length(vec2(length(p.xz) - 4.7, p.y + 4.9 + (1.0 - helmet) * 2.0)) - 0.75; // kerah
-    if (ring < res.x && helmet > 0.55) res = vec2(ring, fract(atan(p.z, p.x) * 2.5) < 0.18 ? 3.0 : 2.0);
-    return res;
+    float shell = sdBox(q, vec3(5.5, 5.4, 5.5), 0.0);
+    // Blocky visor and side panels, matching the voxel character.
+    float visor = q.z > 4.8 && abs(q.x) < 4.5 && abs(q.y + 0.2) < 3.3;
+    float stripe = abs(q.x) < 0.7 && q.y > 4.5;
+    return vec2(shell, visor ? 4.0 : stripe ? 2.0 : 1.0);
 }
 void material(float m, inout Hit h) {
     h.glow = 0.0; h.spec = 0.7;
@@ -167,10 +157,20 @@ void material(float m, inout Hit h) {
 void gear(inout Hit hit, vec3 ro, vec3 rd, mat3 m, vec3 c, float amount, float radius, bool helmet) {
     if (amount <= 0.0) return;
     vec3 o = (ro - c) * m, d = rd * m;
+    if (helmet) {
+        o -= vec3(0, (1.0 - amount) * 15.0, 0);
+        vec3 n;
+        float t = slab(o, d, vec3(5.5, 5.4, 5.5), n);
+        if (t > 0.0 && t < hit.t) {
+            vec2 mat = sdHelmet(o + d * t + vec3(0, (1.0 - amount) * 15.0, 0), amount);
+            hit.t = t; hit.n = m * n; material(mat.y, hit);
+        }
+        return;
+    }
     float b = dot(o, d), disc = b * b - dot(o, o) + radius * radius;
     if (disc < 0.0) return;
     float t = max(-b - sqrt(disc), 0.0), end = min(-b + sqrt(disc), hit.t);
-    for (int i = 0; i < 56 && t < end; i++) {
+    for (int i = 0; i < 28 && t < end; i++) {
         vec3 p = o + d * t;
         vec2 s = helmet ? sdHelmet(p, amount) : sdPack(p, amount);
         if (s.x < 0.03) {
@@ -237,8 +237,8 @@ vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) 
         c = mix(c, hit.col * 1.25, hit.glow);
         out_ = vec4(c, 1.0);
     }
-    // kaca visor
-    if (P.helmet > 0.0) {
+    // kaca visor is a flat voxel panel; no second ray march.
+    if (false && P.helmet > 0.0) {
         vec3 vo = (o - hc) * hm - vec3(0, (1.0 - P.helmet) * 15.0, 0), vd = d * hm;
         float t = 0.0, vb = dot(vo, vd), vdisc = vb * vb - dot(vo, vo) + 100.0;
         if (vdisc > 0.0) {
@@ -631,17 +631,8 @@ vec3 arrive(vec2 frag) {
     vec2 q = p - centre;
     float r = length(q) / R;
     col += vec3(0.30, 0.65, 1.0) * exp(-max(r - 1.0, 0.0) * 9.0) * step(1.0, r) * 0.9;
-    if (r < 1.0) { // bola planet sungguhan dengan benua dan awan
-        vec3 n = vec3(q / R, sqrt(1.0 - r * r));
-        vec3 s = ry(t * 0.12 + 1.0) * rx(0.5) * n;
-        vec2 map = vec2(atan(s.x, s.z), asin(clamp(s.y, -1.0, 1.0))) * mix(2.2, 5.0, ss(1.6, 2.8, t));
-        float land = fbm(map * 1.3 + 4.0) + 0.12 * fbm(map * 7.0);
-        vec3 g = land > 0.58 ? mix(vec3(0.16, 0.38, 0.14), vec3(0.45, 0.56, 0.24), fbm(map * 4.0)) : vec3(0.04, 0.20, 0.52);
-        if (land > 0.55 && land <= 0.58) g = vec3(0.78, 0.70, 0.45);
-        g = mix(g, vec3(0.93), ss(0.55, 0.78, fbm(map * 2.2 + vec2(t * 0.15, 9.0))) * 0.85);
-        float light = max(dot(n, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
-        col = g * (0.10 + 1.05 * light) + vec3(0.25, 0.55, 1.0) * pow(1.0 - n.z, 2.2) * 0.9;
-    }
+    // Earth is a rotating voxel cube, consistent with the other planets.
+    cube(col, p, centre, R * 0.70, 8, t * 0.12 + 1.0);
     Pose P = idlePose(wt);
     float turn = ss(1.3, 2.7, t);
     vec3 head = normalize(mix(vec3(0.74, 0.27, -0.62), vec3(0.05, 1.0, -0.12), turn));
