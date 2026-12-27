@@ -78,7 +78,8 @@ public final class Pages {
         cy += 48;
 
         cy = ui.section("Quick settings", px, cy, pw);
-        cy = quickToggle(ui, px, cy, pw, "Glowing Outline", "home:glowing_outline", c.moduleStates.getOrDefault("glowing_outline", false), v -> c.moduleStates.put("glowing_outline", v));
+        cy = quickToggle(ui, px, cy, pw, "Character & Entity Glow", "home:glowing_outline", c.moduleStates.getOrDefault("glowing_outline", false), v -> c.moduleStates.put("glowing_outline", v));
+        cy = quickToggle(ui, px, cy, pw, "World Glow", "home:world_glow", c.moduleStates.getOrDefault("world_glow", false), v -> c.moduleStates.put("world_glow", v));
         cy = quickToggle(ui, px, cy, pw, "Liquid Glass", "home:glass", c.liquidGlass, v -> c.liquidGlass = v);
         cy = quickToggle(ui, px, cy, pw, "Glossy Sheen", "home:gloss", c.glossyEnabled, v -> c.glossyEnabled = v);
         cy = quickToggle(ui, px, cy, pw, "Animations", "home:anim", c.animations, v -> c.animations = v);
