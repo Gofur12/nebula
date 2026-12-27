@@ -22,9 +22,6 @@ public abstract class BlockModelRendererMixin {
     private VertexConsumer nebula$applyCyberspaceMaterial(VertexConsumer original) {
         NebulaConfig cfg = NebulaConfig.get();
         VertexConsumer result = original;
-        if (cfg.cyberspaceEnabled && cfg.cyberspaceGroundEnabled) {
-            result = CyberspaceTerrainConsumer.wrap(result);
-        }
         if (cfg.moduleStates.getOrDefault("world_glow", false)) {
             result = WorldLightConsumer.wrap(result);
         }
