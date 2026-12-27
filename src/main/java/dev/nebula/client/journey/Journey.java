@@ -1,67 +1,89 @@
 package dev.nebula.client.journey;
 
 import dev.nebula.client.config.NebulaConfig;
-import dev.nebula.client.ui.NebulaTitleScreen;
 import dev.nebula.client.ui.menu.SelectMenu;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.DisconnectedScreen;
+import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.client.gui.screens.ProgressScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Urutan masuk dunia/server: TRAVEL (perjalanan antar planet, menahan di depan Bumi selama
- * dunia belum siap), ASSEMBLE (blok nebula merakit skin), FLYBY (kamera cinematic), selesai.
+ * Urutan masuk dunia/server: TRAVEL (kaca pecah, tersedot lubang hitam, terbang antar galaksi
+ * selama dunia belum siap), ARRIVE (menukik ke planet), LAND (mendarat di dunia asli).
  */
 public final class Journey {
-    public enum Phase { IDLE, TRAVEL, ASSEMBLE, FLYBY }
+    public enum Phase { IDLE, TRAVEL, ARRIVE, LAND }
 
-    public static final float INTRO = 0.9f;
-    static final float TRAVEL_END = 13.5f, HOLD = 9.45f, ASSEMBLE_END = 3.6f, FLYBY_END = 4.5f;
+    static final float TRAVEL_END = 10.6f, ARRIVE_END = 2.9f, LAND_END = 5.0f;
 
     private static Phase phase = Phase.IDLE;
     private static float time, wall;
     private static long lastNanos;
     private static boolean armed = true;
-    private static CameraType cameraBefore;
     private static boolean impactEmitted;
+    private static int cue; // suara yang sudah diputar pada fase TRAVEL
+    private static CameraType cameraBefore;
+    private static float[] startRect;
+    private static float[] landCamera;
 
     private Journey() {}
 
     public static Phase phase() { return phase; }
     public static boolean running() { return phase != Phase.IDLE; }
+    public static boolean landing() { return phase == Phase.LAND; }
     static float time() { return time; }
     static float wall() { return wall; }
+    static float[] startRect() { return startRect; }
+    static float[] landCamera() { return landCamera; }
+
+    private static boolean enabled() {
+        return NebulaConfig.get().animations && !JourneyShader.broken();
+    }
+
+    private static boolean isLoading(Screen s) {
+        return s instanceof ConnectScreen || s instanceof LevelLoadingScreen
+                || s instanceof GenericMessageScreen || s instanceof ProgressScreen;
+    }
+
+    /** Dipanggil di awal setScreen, saat layar lama masih ada di framebuffer. */
+    public static void onLoadingScreen(Screen next) {
+        Minecraft mc = Minecraft.getInstance();
+        if (phase != Phase.IDLE || !armed || mc.level != null || !enabled()) return;
+        Screen previous = mc.screen;
+        boolean fromSelect = previous != null && SelectMenu.applies(previous) && isLoading(next);
+        if (!fromSelect && !(next instanceof ConnectScreen) && !(next instanceof LevelLoadingScreen)) return;
+        JourneyShader.dropShot();
+        startRect = null;
+        if (fromSelect) {
+            int w = previous.width, h = previous.height;
+            int[] box = SelectMenu.playerBox(w, h);
+            startRect = JourneyShader.rect(box[0], box[1], box[2], box[3]);
+            // karakter diam dihapus dari tangkapan supaya tidak tampak dobel di keping kaca
+            SelectMenu.eraseCharacter(w);
+            JourneyShader.capture();
+        }
+        start();
+    }
 
     /** Dipanggil setiap tick client. */
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         Screen screen = mc.screen;
         if (mc.level == null && phase == Phase.IDLE) {
-            if (screen == null || isMenu(screen)) armed = true;
+            if (screen == null || !isLoading(screen)) armed = true;
         }
-        if (phase == Phase.IDLE) {
-            boolean loading = screen instanceof ConnectScreen || screen instanceof LevelLoadingScreen;
-            if (armed && loading && NebulaConfig.get().animations && !JourneyShader.broken()) start();
-            return;
-        }
-        // gagal masuk atau keluar di tengah jalan
-        if (screen instanceof DisconnectedScreen || (mc.level == null && screen != null && isMenu(screen))
+        if (phase == Phase.IDLE) return;
+        // gagal masuk, dibatalkan, atau keluar di tengah jalan
+        if (screen instanceof DisconnectedScreen || (mc.level == null && screen != null && !isLoading(screen))
                 || (phase != Phase.TRAVEL && mc.level == null) || JourneyShader.broken()) {
             stop();
         }
-    }
-
-    private static boolean isMenu(Screen s) {
-        return s instanceof TitleScreen || s instanceof NebulaTitleScreen || SelectMenu.applies(s)
-                || s instanceof DisconnectedScreen;
-    }
-
-    public static void onLoadingScreen(Screen screen) {
-        if (phase == Phase.IDLE && armed && (screen instanceof ConnectScreen || screen instanceof LevelLoadingScreen)
-                && NebulaConfig.get().animations && !JourneyShader.broken()) start();
     }
 
     private static void start() {
@@ -70,6 +92,7 @@ public final class Journey {
         time = 0f;
         wall = 0f;
         impactEmitted = false;
+        cue = 0;
         lastNanos = System.nanoTime();
     }
 
@@ -86,27 +109,33 @@ public final class Journey {
         float dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
         lastNanos = now;
         wall += dt;
-        if (wall < INTRO) return;
-        time += Math.min(dt, wall - INTRO);
+        time += dt;
         Minecraft mc = Minecraft.getInstance();
         if (phase == Phase.TRAVEL) {
-            if (!worldReady() && time > HOLD) time = HOLD;
+            if (cue == 0 && time >= 0.08f) { cue = 1; JourneyAudio.play("shatter"); }
+            if (cue == 1 && time >= 0.55f) { cue = 2; JourneyAudio.play("suck"); }
+            if (cue == 2 && time >= 5.2f) { cue = 3; JourneyAudio.play("warp"); }
+            if (time >= 7.4f) JourneyAudio.flight();
             if (worldReady() && time >= TRAVEL_END) {
-                phase = Phase.ASSEMBLE;
+                phase = Phase.ARRIVE;
                 time = 0f;
-                cameraBefore = mc.options.getCameraType();
-                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                JourneyAudio.stopAll();
+                JourneyAudio.play("arrive");
             }
-        } else if (phase == Phase.ASSEMBLE && time >= ASSEMBLE_END) {
-            phase = Phase.FLYBY;
+        } else if (phase == Phase.ARRIVE && time >= ARRIVE_END) {
+            phase = Phase.LAND;
             time = 0f;
-            // Camera already active during assembly.
-        } else if (phase == Phase.FLYBY) {
-            if (!impactEmitted && time >= FLYBY_END * 0.72f && worldReady()) {
+            JourneyAudio.play("land");
+            landCamera = null;
+            // orang pertama supaya model asli tidak ikut tergambar; kameranya diatur mixin
+            cameraBefore = mc.options.getCameraType();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        } else if (phase == Phase.LAND) {
+            if (!impactEmitted && time >= 2.1f && worldReady()) {
                 impactEmitted = true;
                 landingDust(mc);
             }
-            if (time >= FLYBY_END) stop();
+            if (time >= LAND_END) stop();
         }
         // tombol lompat / jongkok melewati, begitu juga kalau pemain membuka layar lain
         if (worldReady() && running() && wall > 1.5f
@@ -115,7 +144,49 @@ public final class Journey {
         }
     }
 
-    /** Small, one-shot cosmetic dust ring at the local player's feet. */
+    /**
+     * Kamera pendaratan {x, y, z, yaw, pitch}; sekaligus menyimpan data kamera untuk shader.
+     * Di akhir adegan kamera menyatu mulus dengan mata pemain.
+     */
+    public static double[] landingCamera(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        if (phase != Phase.LAND || mc.player == null || mc.level == null) return null;
+        float t = time;
+        Vec3 feet = mc.player.getPosition(partial);
+        Vec3 eye = mc.player.getEyePosition(partial);
+        float yaw = mc.player.getViewYRot(partial), pitch = mc.player.getViewXRot(partial);
+        double height = 190 * 0.05625 * Math.pow(1.0 - Math.min(1f, t / 2.1f), 2.3);
+        double angle = Math.toRadians(yaw + 30 + 30 * SelectMenu.ease(t / 4f));
+        double dist = 5.4 - 1.2 * SelectMenu.ease(t / 2.6f);
+        Vec3 wanted = feet.add(-Math.sin(angle) * dist, 1.25 + height * 0.2, Math.cos(angle) * dist);
+        Vec3 from = feet.add(0, 1.2, 0);
+        Vec3 pos = mc.level.clip(new ClipContext(from, wanted, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, mc.player)).getLocation();
+        pos = from.add(pos.subtract(from).scale(0.92));
+        Vec3 look = feet.add(0, 0.95 + height * 0.75, 0).subtract(pos);
+        double camYaw = Math.toDegrees(Math.atan2(-look.x, look.z));
+        double camPitch = -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
+        double k = SelectMenu.ease((t - 4.25f) / 0.75f);
+        pos = pos.lerp(eye, k);
+        camYaw += ((yaw - camYaw) % 360 + 540) % 360 * k - 180 * k;
+        camPitch += (pitch - camPitch) * k;
+        // tanda kamera untuk shader
+        double a = Math.toRadians(camYaw), b = Math.toRadians(camPitch);
+        double fx = -Math.sin(a) * Math.cos(b), fy = -Math.sin(b), fz = Math.cos(a) * Math.cos(b);
+        double rx = -Math.cos(a), rz = -Math.sin(a);
+        double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+        float ty = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
+        float tx = ty * mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
+        landCamera = new float[] {
+                (float) rx, 0f, (float) rz, tx,
+                (float) ux, (float) uy, (float) uz, ty,
+                (float) fx, (float) fy, (float) fz, 0f,
+                (float) (feet.x - pos.x), (float) (feet.y - pos.y), (float) (feet.z - pos.z),
+                (float) -Math.toRadians(yaw) };
+        return new double[] { pos.x, pos.y, pos.z, camYaw, camPitch };
+    }
+
+    /** Kepulan debu kecil di kaki pemain saat menyentuh tanah. */
     private static void landingDust(Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
         double x = mc.player.getX(), y = mc.player.getY() + 0.08, z = mc.player.getZ();
@@ -134,11 +205,7 @@ public final class Journey {
             cameraBefore = null;
         }
         phase = Phase.IDLE;
-    }
-
-    /** 0..1 kemajuan kamera cinematic, atau negatif kalau tidak sedang berjalan. */
-    public static float flyby() {
-        return phase == Phase.ASSEMBLE ? Math.min(0.55f, time / ASSEMBLE_END * 0.55f)
-                : phase == Phase.FLYBY ? 0.55f + 0.45f * Math.min(1f, time / FLYBY_END) : -1f;
+        JourneyAudio.stopAll();
+        JourneyShader.dropShot();
     }
 }

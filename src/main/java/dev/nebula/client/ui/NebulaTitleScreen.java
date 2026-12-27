@@ -2,12 +2,15 @@ package dev.nebula.client.ui;
 
 import dev.nebula.client.NebulaClient;
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.journey.JourneyShader;
 import dev.nebula.client.ui.layout.Layout;
 import dev.nebula.client.ui.menu.SelectMenu;
 import dev.nebula.client.ui.menu.TitleEffects;
 import dev.nebula.client.ui.menu.BackgroundPickerScreen;
 import dev.nebula.client.ui.menu.MenuBackgrounds;
 import dev.nebula.client.ui.menu.MiniOptions;
+import dev.nebula.client.ui.menu.HoloShader;
+import dev.nebula.client.ui.menu.TitleAudio;
 import dev.nebula.client.ui.pages.Pages;
 import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.ui.render.SpaceRenderer;
@@ -47,10 +50,11 @@ public final class NebulaTitleScreen extends Screen {
     private boolean leftForMenu, returning, leftForOptions;
     private long unzoomAt;
     private static final float ZOOM_MS = 620f;
-    private static final float MOVE_MS = 650f;
+    private static final float MOVE_MS = 950f;
     private long warpStart;
     private int warpAction = -1;
     private int lastMouseX, lastMouseY;
+    private boolean shaderBackground; // latar digambar shader, jadi astronot boleh di bawah GUI
     private boolean lastPanoramaEnabled;
     private int lastPanoramaFps = -1, lastPanoramaPan = -1, lastPanoramaZoom = -1;
 
@@ -67,8 +71,10 @@ public final class NebulaTitleScreen extends Screen {
         previewDragging = false;
         returning = leftForMenu;
         leftForMenu = false;
+        if (returning) JourneyShader.suit(false); // lepas helm dan jetpack sambil kembali
         // kembali dari Options: layar mengecil lagi ke monitor
         unzoomAt = leftForOptions ? openedAt : 0L;
+        if (leftForOptions) TitleAudio.play("holo_close", 1f);
         leftForOptions = false;
     }
 
@@ -116,6 +122,7 @@ public final class NebulaTitleScreen extends Screen {
         // Panorama pilihan pengguna tetap diutamakan; selain itu tampil adegan luar angkasa.
         boolean panorama = AnimatedPanorama.render(g);
         boolean scene3d = MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE;
+        shaderBackground = false;
         if (!panorama && scene3d && SpaceScene.scene() == 3) {
             MenuBackdrop.draw(g, width, height, now, false, dt);
         } else if (!panorama) {
@@ -123,8 +130,9 @@ public final class NebulaTitleScreen extends Screen {
             int look = scene3d ? SpaceScene.scene() : 3 + MenuBackgrounds.current().ordinal();
             float mx = mouseX / (float) Math.max(1, width) - 0.5f;
             float my = mouseY / (float) Math.max(1, height) - 0.5f;
-            if (!SpaceRenderer.draw(ox + 84f * scale, oy + 264f * scale, scale, mx, my,
-                    now, cfg.animations, look, SpaceScene.sincePet())) {
+            shaderBackground = SpaceRenderer.draw(ox + 84f * scale, oy + 264f * scale, scale, mx, my,
+                    now, cfg.animations, look, SpaceScene.sincePet());
+            if (!shaderBackground) {
                 // Cadangan kalau shader tidak didukung.
                 if (scene3d) SpaceScene.draw(g, width, height, Math.round(ox + 84f * scale),
                         Math.round(oy + 264f * scale), scale, mx, my, now, cfg.animations);
@@ -194,9 +202,21 @@ public final class NebulaTitleScreen extends Screen {
         float x = (ox + m[0] * scale) * (1 - t), y = (oy + m[1] * scale) * (1 - t);
         float w = m[2] * scale + (width - m[2] * scale) * t;
         float h = m[3] * scale + (height - m[3] * scale) * t;
-        g.fill(Math.round(x) - 2, Math.round(y) - 2, Math.round(x + w) + 2, Math.round(y + h) + 2,
-                Math.round((1 - t) * 255) << 24 | 0x9FEAFF);
-        MiniOptions.draw(g, x, y, w, h, width, height);
+        HoloShader.draw(x, y, w, h, 1f, t);
+        // hologram memadat menjadi layar asli sambil membesar
+        float holo = 1f - SelectMenu.ease((t - 0.25f) / 0.6f);
+        MiniOptions.draw(g, x, y, w, h, width, height, holo);
+        if (holo > 0.02f) {
+            long now = System.currentTimeMillis();
+            for (int i = 0; i < 5; i++) { // irisan glitch dan garis pindai
+                int sy = Math.round(y + (float) ((now / 90.0 + i * 0.237) % 1.0) * h);
+                int shift = (int) (Math.sin(now / 37.0 + i * 2.1) * 9 * holo);
+                g.fill(Math.round(x) + shift, sy, Math.round(x + w) + shift, sy + 1 + i % 2,
+                        Math.round(holo * 120) << 24 | (i % 2 == 0 ? 0x69DFFF : 0xC79BFF));
+            }
+        }
+        float flash = 1f - Math.min(1f, Math.abs(t - 0.82f) / 0.18f);
+        if (flash > 0f) g.fill(0, 0, width, height, Math.round(flash * 90) << 24 | 0xBFF3FF);
     }
 
     /** Monitor hologram dalam koordinat desain: {x, y, lebar, tinggi}, serasio dengan layar. */
@@ -222,6 +242,12 @@ public final class NebulaTitleScreen extends Screen {
         float yaw = previewYaw + (-20f - previewYaw) * move
                 + (float) Math.sin(move * Math.PI) * 55f;
         try {
+            if (shaderBackground && NebulaConfig.get().animations && !JourneyShader.broken()) {
+                boolean warping = warpAction == 0 || warpAction == 1;
+                float suit = warping || (returning && now - openedAt < 800L) ? JourneyShader.suitTime() : 0f;
+                JourneyShader.menuCharacter(r[0], r[1], r[2], r[3], yaw, suit, warping ? -1L : cheerStart);
+                return;
+            }
             SelectMenu.renderPlayer(g, r[0], r[1], r[2], r[3], yaw, warpAction >= 0 && warpAction < 2 ? warpStart : cheerStart, now);
         } catch (Throwable failure) {
             NebulaClient.LOGGER.warn("Title screen player preview unavailable", failure);
@@ -234,17 +260,21 @@ public final class NebulaTitleScreen extends Screen {
         int[] m = monitor();
         int x = m[0], y = m[1], w = m[2], h = m[3];
         float hv = ui.anim("holo", ui.hover(x, y, w, h) ? 1f : 0f, 14f);
-        Draw.glow(ui.g, x, y, w, h, 3, 0x69DFFF, 0.20f + 0.25f * hv);
-        Draw.rect(ui.g, x - 2, y - 2, w + 4, h + 4, Draw.argb(0x9FEAFF, 0.55f + 0.45f * hv));
-        MiniOptions.draw(ui.g, x, y, w, h, width, height);
-        for (int line = (int) (now / 90 % 6); line < h; line += 6) {
-            Draw.rect(ui.g, x, y + line, w, 1, Draw.argb(0x9FEAFF, 0.08f));
+        HoloShader.draw(ox + x * scale, oy + y * scale, w * scale, h * scale, hv, 0f);
+        MiniOptions.draw(ui.g, x, y, w, h, width, height, 1f);
+        for (int line = (int) (now / 90 % 4); line < h; line += 4) {
+            Draw.rect(ui.g, x, y + line, w, 1, Draw.argb(0x9FEAFF, 0.07f));
         }
-        Draw.rect(ui.g, x + w / 2 - 18, y + h + 4, 36, 1, Draw.argb(0x9FEAFF, 0.45f));
+        if (now % 3200L < 140L) { // gangguan sinyal sesekali
+            int gy = y + (int) (now / 17 % (h - 4));
+            Draw.rect(ui.g, x + 3, gy, w, 2, Draw.argb(0xC79BFF, 0.55f));
+            Draw.rect(ui.g, x - 3, gy + 3, w, 1, Draw.argb(0x69DFFF, 0.55f));
+        }
         if (ui.tap("holo:options", x, y, w, h) && warpAction < 0) {
             if (NebulaConfig.get().animations) {
                 warpAction = 3;
                 warpStart = now;
+                TitleAudio.play("holo_open", 1f);
             } else {
                 action(3);
             }
@@ -271,6 +301,7 @@ public final class NebulaTitleScreen extends Screen {
                 crystalTaken[i] = now;
                 crystals++;
                 cheerStart = now;
+                JourneyShader.hello();
             }
         }
         if (crystals > 0) ui.text("Kristal: " + crystals, 110, 298, Ui.DIM);
@@ -284,7 +315,7 @@ public final class NebulaTitleScreen extends Screen {
 
         // Sentuh drone di adegan untuk mengajaknya bermain.
         if (ui.tap("scene:pet", 0, 62, 210, 225)) {
-            SpaceScene.tapPet(lastMouseX, lastMouseY);
+            if (SpaceScene.tapPet(lastMouseX, lastMouseY)) TitleAudio.play("drone", 1f);
         }
         hologram();
         floatingCrystals();
@@ -335,6 +366,7 @@ public final class NebulaTitleScreen extends Screen {
                 if (i < 2 && NebulaConfig.get().animations) {
                     warpAction = i;
                     warpStart = System.currentTimeMillis();
+                    JourneyShader.suit(true);
                 } else {
                     action(i);
                 }
@@ -456,6 +488,23 @@ public final class NebulaTitleScreen extends Screen {
         }
     }
 
+    /** 0..3 adegan 3D (observatorium, aurora, asteroid, polos), 4 badai, 5 cyber, 6 galaksi. */
+    private int backgroundStyle() {
+        if (NebulaConfig.get().moduleStates.getOrDefault("animated_panorama", false)) return 3;
+        return MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE
+                ? SpaceScene.scene() : 3 + MenuBackgrounds.current().ordinal();
+    }
+
+    /** Sentuhan di luar tombol, panel, monitor, dan drone. */
+    private boolean onBackground(double sx, double sy) {
+        double x = lx(sx), y = ly(sy);
+        int[] m = monitor();
+        boolean panel = (x >= 212 && x < 408 && y >= 116 && y < 242) || (x >= 484 && x < 608 && y >= 18 && y < 302);
+        boolean holo = x >= m[0] && x < m[0] + m[2] && y >= m[1] && y < m[1] + m[3];
+        boolean picker = x >= 24 && x < 104 && y >= 292 && y < 312;
+        return !panel && !holo && !picker && !SpaceScene.nearPet(sx, sy);
+    }
+
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (warpAction >= 0) return true;
@@ -469,7 +518,11 @@ public final class NebulaTitleScreen extends Screen {
         }
         if (event.button() == 0) {
             dev.nebula.client.ui.menu.NebulaBackdropRenderer.tap(event.x(), event.y());
-            effects.add(event.x(), event.y(), 0x9FEAFF);
+            if (onBackground(event.x(), event.y())) {
+                int style = backgroundStyle();
+                effects.add(event.x(), event.y(), 0x9FEAFF, style);
+                TitleAudio.background(style, (float) (event.y() / Math.max(1, height)));
+            }
             ui.press(lx(event.x()), ly(event.y()));
         }
         return true;
@@ -489,6 +542,7 @@ public final class NebulaTitleScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (previewDragging && dragDistance < 4) {
             cheerStart = System.currentTimeMillis(); // disentuh: karakter bersorak
+            JourneyShader.hello();
             effects.add(event.x(), event.y(), 0xFFD86B);
         }
         previewDragging = false;

@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.menu;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.journey.JourneyShader;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
@@ -13,6 +14,7 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
 
@@ -73,6 +75,7 @@ public final class SelectMenu {
         if (s != lastScreen) {
             lastScreen = s;
             openedAt = now;
+            JourneyShader.ensureSuit();
             lastSelected = null;
             cheerAt = -1;
         }
@@ -131,7 +134,34 @@ public final class SelectMenu {
         if (w - panelWidth(w) < 70) return; // layar sempit: menu saja
         int[] b = playerBox(w, h);
         walk = 0f;
-        renderPlayer(g, b[0], b[1], b[2], b[3], -20f, cheerAt, now);
+        if (NebulaConfig.get().animations && !JourneyShader.broken()) {
+            JourneyShader.menuCharacter(b[0], b[1], b[2], b[3], -20f, JourneyShader.suitTime(), cheerAt);
+        } else {
+            renderPlayer(g, b[0], b[1], b[2], b[3], -20f, cheerAt, now);
+        }
+    }
+
+    /** Timpa karakter di framebuffer dengan latar ruang (dipakai sebelum menyalin layar). */
+    public static void eraseCharacter(int screenWidth) {
+        NebulaRoom.drawRight(System.currentTimeMillis(), panelWidth(screenWidth) / (float) Math.max(1, screenWidth));
+    }
+
+    private static PlayerSkin currentSkin() {
+        Minecraft mc = Minecraft.getInstance();
+        var profile = mc.getGameProfile();
+        if (!skinRequested) {
+            skinRequested = true;
+            mc.getSkinManager().get(profile).thenAccept(r -> mc.execute(() -> r.ifPresent(v -> skin = v)));
+        }
+        return skin != null ? skin : DefaultPlayerSkin.get(profile);
+    }
+
+    public static Identifier skinTexture() {
+        return currentSkin().body().texturePath();
+    }
+
+    public static boolean slimSkin() {
+        return currentSkin().model() == PlayerModelType.SLIM;
     }
 
     /** Skin pemain dengan animasi idle. Dipakai title screen dan layar pilih dunia/server. */
@@ -156,12 +186,7 @@ public final class SelectMenu {
             wide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
             slim = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
         }
-        var profile = mc.getGameProfile();
-        if (!skinRequested) {
-            skinRequested = true;
-            mc.getSkinManager().get(profile).thenAccept(r -> mc.execute(() -> r.ifPresent(v -> skin = v)));
-        }
-        PlayerSkin current = skin != null ? skin : DefaultPlayerSkin.get(profile);
+        PlayerSkin current = currentSkin();
         PlayerModel model = current.model() == PlayerModelType.SLIM ? slim : wide;
 
         IdlePose p = IdlePose.at((now - START) / 1000f, cheerStart < 0 ? -1f : (now - cheerStart) / 1000f);

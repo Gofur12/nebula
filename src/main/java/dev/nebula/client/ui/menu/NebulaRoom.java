@@ -30,6 +30,15 @@ final class NebulaRoom {
     private NebulaRoom() {}
 
     static void draw(long now, float alpha) {
+        draw(now, alpha, 0f);
+    }
+
+    /** Hanya bagian layar mulai dari pecahan lebar {@code from} ke kanan. */
+    static void drawRight(long now, float from) {
+        draw(now, 1f, from);
+    }
+
+    private static void draw(long now, float alpha, float from) {
         if (broken || alpha <= 0f) return;
         try {
             if (pipeline == null) {
@@ -61,6 +70,10 @@ final class NebulaRoom {
                     main.getColorTextureView(), OptionalInt.empty())) {
                 pass.setPipeline(pipeline);
                 pass.setUniform("Room", uniforms);
+                if (from > 0f) {
+                    int x = Math.min(main.width - 1, Math.round(main.width * from));
+                    pass.enableScissor(x, 0, main.width - x, main.height);
+                }
                 pass.draw(0, 3);
             }
         } catch (Exception e) {

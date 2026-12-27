@@ -16,8 +16,9 @@ public abstract class ScreenMixin {
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void nebula$background(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         Screen self = (Screen) (Object) this;
-        if (dev.nebula.client.journey.Journey.running()
-                && self instanceof net.minecraft.client.gui.screens.ConnectScreen) {
+        if ((self instanceof net.minecraft.client.gui.screens.ConnectScreen
+                || self instanceof net.minecraft.client.gui.screens.ProgressScreen)
+                && dev.nebula.client.journey.JourneyView.replacesLoading()) {
             dev.nebula.client.journey.JourneyView.draw(g, self.width, self.height);
             ci.cancel();
             return;

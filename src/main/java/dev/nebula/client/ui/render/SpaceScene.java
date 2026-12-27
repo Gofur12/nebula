@@ -55,6 +55,10 @@ public final class SpaceScene {
     }
 
     /** Sentuh drone untuk mengajaknya bermain. */
+    public static boolean nearPet(double x, double y) {
+        return scene() != 3 && Math.hypot(x - droneX, y - droneY) <= droneR * 2.2;
+    }
+
     public static boolean tapPet(double x, double y) {
         if (scene() == 3 || Math.hypot(x - droneX, y - droneY) > droneR * 2.2) return false;
         petAt = System.currentTimeMillis();

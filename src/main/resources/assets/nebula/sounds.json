@@ -110,5 +110,165 @@
         "stream": false
       }
     ]
+  },
+  "journey.suit": {
+    "sounds": [
+      {
+        "name": "nebula:journey/suit",
+        "stream": false
+      }
+    ]
+  },
+  "journey.shatter": {
+    "sounds": [
+      {
+        "name": "nebula:journey/shatter",
+        "stream": false
+      }
+    ]
+  },
+  "journey.suck": {
+    "sounds": [
+      {
+        "name": "nebula:journey/suck",
+        "stream": false
+      }
+    ]
+  },
+  "journey.warp": {
+    "sounds": [
+      {
+        "name": "nebula:journey/warp",
+        "stream": false
+      }
+    ]
+  },
+  "journey.flight": {
+    "sounds": [
+      {
+        "name": "nebula:journey/flight",
+        "stream": false
+      }
+    ]
+  },
+  "journey.arrive": {
+    "sounds": [
+      {
+        "name": "nebula:journey/arrive",
+        "stream": false
+      }
+    ]
+  },
+  "journey.land": {
+    "sounds": [
+      {
+        "name": "nebula:journey/land",
+        "stream": false
+      }
+    ]
+  },
+  "journey.rift": {
+    "sounds": [
+      {
+        "name": "nebula:journey/rift",
+        "stream": false
+      }
+    ]
+  },
+  "journey.unsuit": {
+    "sounds": [
+      {
+        "name": "nebula:journey/unsuit",
+        "stream": false
+      }
+    ]
+  },
+  "journey.hello": {
+    "sounds": [
+      {
+        "name": "nebula:journey/hello",
+        "stream": false
+      }
+    ]
+  },
+  "title.observatory": {
+    "sounds": [
+      {
+        "name": "nebula:title/observatory",
+        "stream": false
+      }
+    ]
+  },
+  "title.aurora": {
+    "sounds": [
+      {
+        "name": "nebula:title/aurora",
+        "stream": false
+      }
+    ]
+  },
+  "title.asteroid": {
+    "sounds": [
+      {
+        "name": "nebula:title/asteroid",
+        "stream": false
+      }
+    ]
+  },
+  "title.plain": {
+    "sounds": [
+      {
+        "name": "nebula:title/plain",
+        "stream": false
+      }
+    ]
+  },
+  "title.storm": {
+    "sounds": [
+      {
+        "name": "nebula:title/storm",
+        "stream": false
+      }
+    ]
+  },
+  "title.cyber": {
+    "sounds": [
+      {
+        "name": "nebula:title/cyber",
+        "stream": false
+      }
+    ]
+  },
+  "title.galaxy": {
+    "sounds": [
+      {
+        "name": "nebula:title/galaxy",
+        "stream": false
+      }
+    ]
+  },
+  "title.drone": {
+    "sounds": [
+      {
+        "name": "nebula:title/drone",
+        "stream": false
+      }
+    ]
+  },
+  "title.holo_open": {
+    "sounds": [
+      {
+        "name": "nebula:title/holo_open",
+        "stream": false
+      }
+    ]
+  },
+  "title.holo_close": {
+    "sounds": [
+      {
+        "name": "nebula:title/holo_close",
+        "stream": false
+      }
+    ]
   }
 }
