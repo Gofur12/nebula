@@ -32,8 +32,7 @@ public final class NebulaSurvivalFeatures {
             var held = p.getMainHandItem();
             if (held.isDamageableItem() && held.getMaxDamage() - held.getDamageValue() <= 10)
                 alert = "Alat yang kamu pegang hampir rusak.";
-            else if (foodCount(p) == 0) alert = "Makanan di inventory habis.";
-            else if (foodCount(p) <= 4) alert = "Stok makanan hampir habis.";
+            // Food stock is informational, not an emergency: report it only on request.
             else if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
                     p.getBoundingBox().inflate(6), e -> e.isAlive()).isEmpty())
                 alert = "Ada monster di dekat kamu.";
