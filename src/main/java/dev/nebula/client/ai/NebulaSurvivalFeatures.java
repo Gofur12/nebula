@@ -77,6 +77,46 @@ public final class NebulaSurvivalFeatures {
         String q = input.toLowerCase(Locale.ROOT).trim();
         String key = world(mc) + "|" + mc.level.dimension().identifier() + "|base";
         try {
+            // Named waypoints are scoped to the current world and dimension.
+            String prefix = world(mc) + "|" + mc.level.dimension().identifier() + "|waypoint:";
+            var named = java.util.regex.Pattern.compile("^(?:simpan|save|ingat|hapus|delete|jarak|arah|navigasi|lokasi|koordinat)\\s+(?:waypoint|titik)\\s+([a-z0-9 _-]{1,40})$").matcher(q);
+            if (named.matches()) {
+                String name = named.group(1).trim();
+                String action = q.substring(0, q.indexOf(' '));
+                Properties points = read();
+                String k = prefix + name;
+                if (action.equals("simpan") || action.equals("save") || action.equals("ingat")) {
+                    points.setProperty(k, coords(mc.player.blockPosition()));
+                    try (var out = Files.newOutputStream(file())) { points.store(out, "Nebula waypoints"); }
+                    return "Waypoint " + name + " disimpan: " + points.getProperty(k);
+                }
+                String pos = points.getProperty(k);
+                if (pos == null) return "Waypoint " + name + " belum ada di dimensi ini.";
+                if (action.equals("hapus") || action.equals("delete")) {
+                    points.remove(k);
+                    try (var out = Files.newOutputStream(file())) { points.store(out, "Nebula waypoints"); }
+                    return "Waypoint " + name + " dihapus.";
+                }
+                if (action.equals("arah") || action.equals("jarak") || action.equals("navigasi")) {
+                    String[] xyz = pos.split(", ");
+                    if (xyz.length != 3) return "Koordinat waypoint tidak valid.";
+                    double dx = Integer.parseInt(xyz[0]) - mc.player.getX();
+                    double dy = Integer.parseInt(xyz[1]) - mc.player.getY();
+                    double dz = Integer.parseInt(xyz[2]) - mc.player.getZ();
+                    String dir = ((dz < -0.5 ? "utara " : dz > 0.5 ? "selatan " : "") +
+                        (dx < -0.5 ? "barat" : dx > 0.5 ? "timur" : "")).trim();
+                    return "Waypoint " + name + " sekitar " + Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz))
+                        + " blok, arah " + (dir.isEmpty() ? "posisi horizontal sama" : dir)
+                        + ", selisih tinggi " + Math.round(dy) + ".";
+                }
+                return "Waypoint " + name + ": " + pos;
+            }
+            if (q.matches("^(daftar|list|lihat) (waypoint|titik)$")) {
+                var names = new java.util.TreeSet<String>();
+                for (String k : read().stringPropertyNames())
+                    if (k.startsWith(prefix)) names.add(k.substring(prefix.length()));
+                return names.isEmpty() ? "Belum ada waypoint di dimensi ini." : "Waypoint: " + String.join(", ", names);
+            }
             if (q.matches(".*(simpan|ingat|save).*(base|markas|waypoint).*")) {
                 Properties p = read();
                 p.setProperty(key, coords(mc.player.blockPosition()));
