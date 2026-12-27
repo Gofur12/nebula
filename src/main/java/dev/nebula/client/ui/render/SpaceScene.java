@@ -76,7 +76,8 @@ public final class SpaceScene {
         int fx = Math.round(-mx * 6), fy = Math.round(-my * 4);
         Draw.radial(g, w / 4 + fx, h / 3 + fy, h * 2 / 3, 0x7A2BD6, 0.22f);
         Draw.radial(g, w * 3 / 4 + fx, h * 2 / 3 + fy, h / 2, 0xD6409F, 0.14f);
-        for (int i = 0; i < 70; i++) {
+        int stars = Draw.quality == 0 ? 16 : Draw.quality == 1 ? 40 : 70;
+        for (int i = 0; i < stars; i++) {
             int sx = Math.floorMod(i * 7919 + 131, w + 1) + fx;
             int sy = Math.floorMod(i * 3571 + 57, h + 1) + fy;
             int alpha = 70 + (int) (90 * (0.5 + 0.5 * Math.sin(t * 1.6 + i)));
@@ -89,7 +90,7 @@ public final class SpaceScene {
         Draw.circle(g, px - pr / 4, py - pr / 4, pr * 2 / 3, 0x709A74E8);
         g.fill(px - pr * 8 / 5, py + 1, px + pr * 8 / 5, py + 3, Draw.col(0x88C9A8FF));
 
-        if (look == 1) {
+        if (look == 1 && Draw.quality > 0) {
             // Pita aurora bergelombang.
             for (int band = 0; band < 3; band++) {
                 for (int x = 0; x < w; x += 6) {
@@ -98,7 +99,7 @@ public final class SpaceScene {
                     g.fillGradient(x, top, x + 6, top + h / 7, Draw.col(0x3A000000 | tone), tone);
                 }
             }
-        } else if (look == 2) {
+        } else if (look == 2 && Draw.quality > 0) {
             // Batu asteroid melayang pelan.
             for (int i = 0; i < 14; i++) {
                 int size = 3 + i % 5 * 2;
@@ -111,7 +112,7 @@ public final class SpaceScene {
 
         // Meteor yang lewat sesekali.
         float meteor = (t % 7f) / 0.9f;
-        if (animate && meteor < 1f) {
+        if (Draw.quality > 0 && animate && meteor < 1f) {
             int hx = (int) (w * (0.15f + 0.45f * meteor)), hy = (int) (h * (0.05f + 0.25f * meteor));
             for (int i = 0; i < 10; i++) {
                 g.fill(hx - i * 5, hy - i * 2, hx - i * 5 + 5, hy - i * 2 + 1,
@@ -144,7 +145,7 @@ public final class SpaceScene {
         crystal(g, kx, ky, Math.round(11 * scale), Math.round(38 * scale), 0xFFD59BFF);
         crystal(g, kx - Math.round(12 * scale), ky + 2, Math.round(7 * scale), Math.round(22 * scale), 0xFF9C6BFF);
         crystal(g, kx + Math.round(11 * scale), ky + 3, Math.round(7 * scale), Math.round(17 * scale), 0xFFF07AD8);
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < (Draw.quality == 0 ? 2 : 8); i++) {
             float life = (t * 0.45f + i * 0.125f) % 1f;
             int ex = kx + (int) (Math.sin(i * 2.4 + t) * 14 * scale);
             int ey = ky - (int) ((10 + life * 62) * scale);
@@ -197,10 +198,10 @@ public final class SpaceScene {
     public static void warp(GuiGraphics g, int w, int h, float progress) {
         int cx = w / 2, cy = h / 2;
         g.fill(0, 0, w, h, Draw.col((int) (235 * progress) << 24 | 0x0A0420));
-        for (int i = 0; i < 60; i++) {
+        for (int i = 0; i < (Draw.quality == 0 ? 16 : 60); i++) {
             double angle = i * 2.39996;
             float reach = (progress * 1.6f + (i % 7) / 7f * 0.35f) * Math.max(w, h) * 0.55f;
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < (Draw.quality == 0 ? 1 : 4); k++) {
                 float at = reach - k * progress * 9f;
                 if (at < 8) continue;
                 int x = cx + (int) (Math.cos(angle) * at), y = cy + (int) (Math.sin(angle) * at);
