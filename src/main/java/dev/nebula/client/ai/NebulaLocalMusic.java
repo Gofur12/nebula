@@ -43,7 +43,10 @@ public final class NebulaLocalMusic {
                 synchronized (NebulaLocalMusic.class) {
                     if (clip != next || token != generation || paused || next.getFramePosition() < next.getFrameLength()) return;
                     if (repeat) { next.setFramePosition(0); next.start(); }
-                    else if (index + 1 < queue.size()) {
+                    else if (shuffle && queue.size() > 1) {
+                        try { play(Math.floorMod(index + 1 + java.util.concurrent.ThreadLocalRandom.current().nextInt(queue.size() - 1), queue.size())); }
+                        catch (Exception ignored) { close(); }
+                    } else if (index + 1 < queue.size()) {
                         try { play(index + 1); } catch (Exception ignored) { close(); }
                     } else close();
                 }
@@ -115,6 +118,10 @@ public final class NebulaLocalMusic {
             String playlistResult = playlistCommand(q);
             if (playlistResult != null) return playlistResult;
             if (q.matches(".*(antrean|antrian|queue).*")) {
+                if (q.matches(".*(hapus|kosongkan|clear).*")) {
+                    close(); queue.clear(); history.clear(); index = -1;
+                    return "Antrean dikosongkan.";
+                }
                 if (q.matches(".*(lihat|daftar|list|cek).*")) {
                     if (queue.isEmpty()) return "Antrean kosong.";
                     return "Antrean: " + String.join(", ", queue.stream().map(NebulaLocalMusic::name).toList());
@@ -134,6 +141,11 @@ public final class NebulaLocalMusic {
                 List<Path> files = library();
                 return files.isEmpty() ? "Belum ada WAV di config/nebula-music." :
                     "Musik lokal: " + String.join(", ", files.stream().map(NebulaLocalMusic::name).toList());
+            }
+            if (q.matches(".*(status|sedang diputar|now playing|judul sekarang).*")) {
+                if (clip == null || index < 0 || index >= queue.size()) return "Tidak ada musik diputar.";
+                return (paused ? "Dijeda: " : "Sedang diputar: ") + name(queue.get(index))
+                    + " | " + (clip.getMicrosecondPosition() / 1000000) + "/" + (clip.getMicrosecondLength() / 1000000) + " detik.";
             }
             if (q.matches(".*(shuffle|acak).*")) { shuffle = !shuffle; return "Shuffle " + (shuffle ? "aktif." : "nonaktif."); }
             if (q.matches(".*(repeat|ulang).*")) { repeat = !repeat; return "Repeat " + (repeat ? "aktif." : "nonaktif."); }
