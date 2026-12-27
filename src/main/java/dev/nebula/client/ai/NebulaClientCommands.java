@@ -93,6 +93,14 @@ public final class NebulaClientCommands {
             if (queue.size() > 8) list.append(" dan ").append(queue.size() - 8).append(" lainnya");
             return list.toString();
         }
+        if (q.matches("^(?:status musik|status music|music status|cek musik|cek music)$")) {
+            if (!player.isActive()) return "Tidak ada musik aktif.";
+            var track = player.activeTrack();
+            String title = track == null ? "Tidak diketahui" : track.title;
+            String repeat = player.repeatMode() == 1 ? "satu" : player.repeatMode() == 2 ? "semua" : "off";
+            return title + " | " + (media.isPlaying() ? "diputar" : "dijeda")
+                + " | shuffle " + (player.shuffle() ? "on" : "off") + " | repeat " + repeat;
+        }
         if (q.matches("^(lagu apa yang diputar|lagu apa sekarang|what song is playing|now playing)$")) {
             var track = player.activeTrack();
             return track == null ? "Tidak ada lagu aktif." : "Lagu: " + track.title + " — " + track.artist + ".";
