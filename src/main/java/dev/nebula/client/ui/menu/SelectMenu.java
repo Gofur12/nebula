@@ -134,8 +134,11 @@ public final class SelectMenu {
         if (w - panelWidth(w) < 70) return; // layar sempit: menu saja
         int[] b = playerBox(w, h);
         walk = 0f;
-        // Render the actual player skin through Minecraft's GUI renderer on all backends.
-        renderPlayer(g, b[0], b[1], b[2], b[3], -20f, cheerAt, now);
+        if (NebulaConfig.get().animations && !JourneyShader.broken()) {
+            JourneyShader.menuCharacter(b[0], b[1], b[2], b[3], -20f, JourneyShader.suitTime(), cheerAt);
+        } else {
+            renderPlayer(g, b[0], b[1], b[2], b[3], -20f, cheerAt, now);
+        }
     }
 
     /** Timpa karakter di framebuffer dengan latar ruang (dipakai sebelum menyalin layar). */
