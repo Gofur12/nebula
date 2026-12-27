@@ -76,6 +76,19 @@ public final class NebulaLocalMusic {
         if (q.matches(".*(daftar|list|lihat|cek).*playlist\\s*$")) {
             return props.isEmpty() ? "Belum ada playlist." : "Playlist: " + String.join(", ", new TreeSet<>(props.stringPropertyNames()));
         }
+        if (q.matches(".*(isi|detail|info).*playlist.*")) {
+            String key = q.replaceFirst("^.*?playlist\\s*", "").trim();
+            String encoded = props.getProperty(key);
+            if (encoded == null) return "Playlist tidak ditemukan.";
+            Properties tracks = new Properties();
+            tracks.load(new java.io.ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
+            List<String> names = new ArrayList<>();
+            for (int i = 0; i < tracks.size(); i++) {
+                String track = tracks.getProperty(Integer.toString(i));
+                if (track != null) names.add(track);
+            }
+            return "Isi playlist " + key + ": " + String.join(", ", names);
+        }
         if (q.matches(".*(simpan|buat|save|hapus|delete|putar|play).*playlist.*")) {
             String key = q.replaceFirst("^.*?playlist\\s*", "").trim();
             if (key.isEmpty()) return "Sebutkan nama playlist.";
