@@ -3,6 +3,10 @@ package dev.nebula.client.ai;
 import dev.nebula.client.config.NebulaConfig;
 import java.util.Locale;
 import java.util.Map;
+import dev.nebulamusicmusic.media.MediaManager;
+import dev.nebulamusicmusic.media.NativeAudioPlayer;
+import dev.nebulamusicmusic.media.NativeMusicHub;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** Local voice commands for existing client settings. No model or voice configuration changes. */
 public final class NebulaClientCommands {
@@ -32,9 +36,67 @@ public final class NebulaClientCommands {
         }
         return single(input);
     }
+    private static final AtomicLong MUSIC_REQUEST = new AtomicLong();
+
+    // Local commands are handled before sending a request to the language model.
+    private static String music(String q) {
+        NativeAudioPlayer player = NativeAudioPlayer.get();
+        MediaManager media = MediaManager.get();
+        if (q.matches("^(pause|jeda|pause musik|jeda musik|pause music)$")) {
+            if (!media.isPlaying()) return "Musik tidak sedang diputar.";
+            MUSIC_REQUEST.incrementAndGet();
+            media.playPause(); return "Musik dijeda.";
+        }
+        if (q.matches("^(resume|lanjutkan musik|lanjut musik|resume music|play music|putar musik)$")) {
+            if (player.isActive() && !media.isPlaying()) {
+                MUSIC_REQUEST.incrementAndGet();
+                media.playPause(); return "Musik dilanjutkan.";
+            }
+            return "Pilih lagu dulu, ya.";
+        }
+        if (q.matches("^(stop musik|hentikan musik|berhenti musik|stop music)$")) {
+            MUSIC_REQUEST.incrementAndGet();
+            if (!player.isActive()) return "Tidak ada musik yang aktif.";
+            player.stop(); media.resync(); return "Musik dihentikan.";
+        }
+        if (q.matches("^(next|next song|next music|lagu berikutnya|lagu selanjutnya|skip lagu|skip musik)$")) {
+            MUSIC_REQUEST.incrementAndGet();
+            media.next(); return "Meminta lagu berikutnya.";
+        }
+        if (q.matches("^(previous|previous song|lagu sebelumnya|lagu sebelumnya lagi|prev lagu)$")) {
+            MUSIC_REQUEST.incrementAndGet();
+            media.previous(); return "Meminta lagu sebelumnya.";
+        }
+        if (q.matches("^(lagu apa yang diputar|lagu apa sekarang|what song is playing|now playing)$")) {
+            var track = player.activeTrack();
+            return track == null ? "Tidak ada lagu aktif." : "Lagu: " + track.title + " — " + track.artist + ".";
+        }
+        var volume = java.util.regex.Pattern.compile("^(?:volume musik|music volume|volum musik)\\s+(\\d{1,3})\\s*%?$").matcher(q);
+        if (volume.matches()) {
+            int v = Math.min(100, Integer.parseInt(volume.group(1)));
+            player.setVolume(v / 100f);
+            return "Volume musik " + v + " persen.";
+        }
+        var search = java.util.regex.Pattern.compile("^(?:putar lagu|mainkan lagu|play song|play music)\\s+(.+)$").matcher(q);
+        if (search.matches()) {
+            String query = search.group(1).trim();
+            long request = MUSIC_REQUEST.incrementAndGet();
+            var channel = NativeMusicHub.Channel.YTMUSIC;
+            NativeMusicHub.search(channel, query, () -> {
+                if (request != MUSIC_REQUEST.get() || !query.equals(NativeMusicHub.lastQuery(channel))) return;
+                var tracks = NativeMusicHub.tracks(channel);
+                if (!tracks.isEmpty()) NativeMusicHub.play(tracks.get(0), channel);
+            });
+            return "Mencari lagu " + query + " di YT Music.";
+        }
+        return null;
+    }
+
     private static String single(String input) {
         if (input == null) return null;
         String q = input.toLowerCase(Locale.ROOT).trim();
+        String musicReply = music(q);
+        if (musicReply != null) return musicReply;
         boolean on = q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on)\\s+.*");
         boolean off = q.matches("^(matikan|nonaktifkan|disable|turn off|off)\\s+.*");
         NebulaConfig c = NebulaConfig.get();
