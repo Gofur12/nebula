@@ -60,6 +60,7 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
         CustomSkyAssets.initialize();
+        dev.nebula.client.visual.WorldOutlineRenderer.initialize();
         CyberspaceRenderer.initialize();
         CyberspaceSkyRenderer.initialize();
         CyberspaceAtmosphereRenderer.initialize();
