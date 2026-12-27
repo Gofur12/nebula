@@ -19,6 +19,13 @@ public abstract class EntityGlowMixin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options == null) return;
         Entity self = (Entity) (Object) this;
+        // Reuse the vanilla entity outline pass; no additional render pass or world changes.
+        // The local player is included in third person, where the vanilla renderer draws it.
+        if (NebulaFeatureRuntime.enabled("glowing_outline")
+                && self instanceof Player && self.level() == mc.level && self.isAlive()) {
+            cir.setReturnValue(true);
+            return;
+        }
         if (self instanceof Player other && other != mc.player
                 && other.level() == mc.level && other.isAlive() && !other.isSpectator()
                 && NebulaFeatureRuntime.enabled("esp_player")) {
