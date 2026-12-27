@@ -14,6 +14,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Adds a local outline to the entity/item currently selected by the vanilla crosshair. */
 @Mixin(Entity.class)
 public abstract class EntityGlowMixin {
+    /** Keep Nebula's player outline white instead of inheriting team colors. */
+    @Inject(method = "getTeamColor", at = @At("RETURN"), cancellable = true)
+    private void nebula$whiteOutline(CallbackInfoReturnable<Integer> cir) {
+        Entity self = (Entity) (Object) this;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && self.level() == mc.level && self instanceof Player
+                && NebulaFeatureRuntime.enabled("glowing_outline")) {
+            cir.setReturnValue(0xFFFFFF);
+        }
+    }
+
     @Inject(method = "isCurrentlyGlowing", at = @At("RETURN"), cancellable = true)
     private void nebula$highlightCrosshairTarget(CallbackInfoReturnable<Boolean> cir) {
         Minecraft mc = Minecraft.getInstance();
