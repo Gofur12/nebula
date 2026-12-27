@@ -18,7 +18,8 @@ import java.util.List;
 /** Local, depth-tested white outlines on exposed faces of full terrain blocks. */
 public final class WorldOutlineRenderer {
     private static final int RADIUS = 4;
-    private static final List<BlockPos> visible = new ArrayList<>();
+    private record VisibleBlock(BlockPos pos, int faces) {}
+    private static final List<VisibleBlock> visible = new ArrayList<>();
     private static BlockPos center;
     private static Object world;
     private static int ticks;
@@ -47,12 +48,13 @@ public final class WorldOutlineRenderer {
                         if (!mc.level.isLoaded(cursor)) continue;
                         var state = mc.level.getBlockState(cursor);
                         if (!state.isCollisionShapeFullBlock(mc.level, cursor)) continue;
+                        int faces = 0;
                         for (Direction d : Direction.values()) {
                             BlockPos next = cursor.relative(d);
-                            if (!mc.level.getBlockState(next).isCollisionShapeFullBlock(mc.level, next)) {
-                                visible.add(cursor.immutable()); break;
-                            }
+                            if (!mc.level.getBlockState(next).isCollisionShapeFullBlock(mc.level, next))
+                                faces |= 1 << d.ordinal();
                         }
+                        if (faces != 0) visible.add(new VisibleBlock(cursor.immutable(), faces));
                     }
         });
         WorldRenderEvents.AFTER_ENTITIES.register(WorldOutlineRenderer::render);
@@ -69,10 +71,10 @@ public final class WorldOutlineRenderer {
         try {
             PoseStack.Pose pose = stack.last();
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
-            for (BlockPos p : visible) {
+            for (VisibleBlock block : visible) {
+                BlockPos p = block.pos();
                 for (Direction d : Direction.values()) {
-                    BlockPos n = p.relative(d);
-                    if (mc.level.getBlockState(n).isCollisionShapeFullBlock(mc.level, n)) continue;
+                    if ((block.faces() & (1 << d.ordinal())) == 0) continue;
                     double x = p.getX(), y = p.getY(), z = p.getZ();
                     double e = 0.002;
                     switch (d) {
