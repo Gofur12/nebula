@@ -31,11 +31,13 @@ public abstract class JourneyCameraMixin {
         // acuan titik pendaratan. Bentuk collision juga mendukung slab.
         Vec3 eye = mc.player.getEyePosition(partial);
         Vec3 feet = mc.player.position();
-        Vec3 ground = mc.level.clip(new ClipContext(feet.add(0, 0.5, 0),
+        var groundHit = mc.level.clip(new ClipContext(feet.add(0, 0.5, 0),
                 feet.add(0, -3.0, 0), ClipContext.Block.COLLIDER,
-                ClipContext.Fluid.NONE, mc.player)).getLocation();
+                ClipContext.Fluid.NONE, mc.player));
+        Vec3 ground = groundHit.getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                ? feet : groundHit.getLocation();
         Vec3 focus = new Vec3(eye.x, ground.y + (eye.y - feet.y) * 0.75, eye.z);
-        double yaw = Math.toRadians(mc.player.getViewYRot(partial) + 180f + 220f * (1f - e));
+        double yaw = Math.toRadians(mc.player.getViewYRot(partial) + 360f + 220f * (1f - e));
         // Tahap pertama turun ke titik spawn; tahap berikutnya orbit kamera.
         float raw = Math.min(1f, progress / 0.55f);
         float descent = raw * raw * (3f - 2f * raw);
