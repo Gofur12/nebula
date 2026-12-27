@@ -108,6 +108,7 @@ public final class NebulaAiBridge {
                 String result = NebulaLocalMusic.handle(input);
                 if (result == null) result = NebulaClientCommands.handle(input);
                 if (result == null) result = NebulaVision.handle(input);
+                if (result == null) result = NebulaEquipmentAssistant.handle(input);
                 if (result == null) result = NebulaSurvivalFeatures.handle(input);
                 if (result == null) result = NebulaInventoryAssistant.handle(input);
                 if (result == null) result = NebulaCraftingAssistant.handle(input);
