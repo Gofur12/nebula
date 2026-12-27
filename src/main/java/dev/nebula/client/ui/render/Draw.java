@@ -127,6 +127,11 @@ public final class Draw {
 
     public static void round(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
+        if (quality == 0) {
+            // Low preset: avoid supersampling and reduce corner bands on mobile.
+            roundFine(g, x, y, w, h, Math.min(r, 6), col(color));
+            return;
+        }
         int s = fine(g);
         roundFine(g, x * s, y * s, w * s, h * s, Math.min(r, 40) * s, col(color));
         g.pose().popMatrix();
@@ -193,6 +198,10 @@ public final class Draw {
     /** Rounded rectangle with a vertical gradient: 1 real gradient fill + a few corner bands. */
     public static void roundGradient(GuiGraphics g, int x, int y, int w, int h, int r, int top, int bottom) {
         if (w <= 0 || h <= 0 || culled(y, h)) return;
+        if (quality == 0) {
+            gradientFine(g, x, y, w, h, Math.min(r, 6), top, bottom);
+            return;
+        }
         int s = fine(g);
         gradientFine(g, x * s, y * s, w * s, h * s, Math.min(r, 40) * s, top, bottom);
         g.pose().popMatrix();
@@ -224,6 +233,14 @@ public final class Draw {
     /** Garis tepi tipis dan halus. */
     public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         if (w <= 1 || h <= 1 || culled(y, h)) return;
+        if (quality == 0) {
+            int c = col(color);
+            g.fill(x, y, x + w, y + 1, c);
+            g.fill(x, y + h - 1, x + w, y + h, c);
+            g.fill(x, y + 1, x + 1, y + h - 1, c);
+            g.fill(x + w - 1, y + 1, x + w, y + h - 1, c);
+            return;
+        }
         int s = fine(g);
         int t = Math.max(1, s / 2); // ketebalan garis dalam piksel asli
         x *= s;
