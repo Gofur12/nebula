@@ -17,7 +17,7 @@ public final class DioramaEnvironment {
         int rail = Math.max(22, Math.min(width / 7, 76));
         int top = Math.max(10, height / 16);
         int bottom = height - Math.max(12, height / 14);
-        int count = quality >= 2 ? 12 : 7;
+        int count = quality >= 2 ? 12 : 5;
 
         // Quiet indigo side atmosphere, leaving the centre completely clear.
         r(g, 0, 0, rail, height, 0x1820183F);
