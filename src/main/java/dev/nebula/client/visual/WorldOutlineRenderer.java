@@ -99,6 +99,11 @@ public final class WorldOutlineRenderer {
     private static void edge(VertexConsumer out, PoseStack.Pose pose,
                              double x, double y, double z, double a, double b, double c) {
         float dx = (float)(a-x), dy = (float)(b-y), dz = (float)(c-z);
+        // A soft, wider stroke approximates a halo without a framebuffer or shader.
+        out.addVertex(pose,(float)x,(float)y,(float)z).setColor(255,255,255,38)
+                .setNormal(pose,dx,dy,dz).setLineWidth(3.0f);
+        out.addVertex(pose,(float)a,(float)b,(float)c).setColor(255,255,255,38)
+                .setNormal(pose,dx,dy,dz).setLineWidth(3.0f);
         out.addVertex(pose,(float)x,(float)y,(float)z).setColor(255,255,255,210)
                 .setNormal(pose,dx,dy,dz).setLineWidth(1.5f);
         out.addVertex(pose,(float)a,(float)b,(float)c).setColor(255,255,255,210)
