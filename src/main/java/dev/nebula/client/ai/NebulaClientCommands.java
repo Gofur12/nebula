@@ -8,6 +8,7 @@ import java.util.Map;
 public final class NebulaClientCommands {
     private NebulaClientCommands() {}
     private static final Map<String,String> MODULES = Map.ofEntries(
+        Map.entry("cyberspace", "cyberspace"), Map.entry("anime sky", "anime_sky"),
         Map.entry("hud", "hud"), Map.entry("custom sky", "sky"),
         Map.entry("sky", "sky"), Map.entry("liquid glass", "glass"),
         Map.entry("animasi", "animations"), Map.entry("animation", "animations"),
@@ -37,6 +38,20 @@ public final class NebulaClientCommands {
         boolean on = q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on)\\s+.*");
         boolean off = q.matches("^(matikan|nonaktifkan|disable|turn off|off)\\s+.*");
         NebulaConfig c = NebulaConfig.get();
+        // Only visual settings: never toggle gameplay, audio or AI here.
+        if ((on || off) && q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on|matikan|nonaktifkan|disable|turn off|off)\\s+(semua|all)\\s+(modul|module|fitur)\\s+(visual|visuals|renderer)$")) {
+            c.customSkyEnabled = on;
+            c.cyberspaceEnabled = on;
+            c.animeSkyEnabled = on;
+            c.hudEnabled = on;
+            c.inventorySkinEnabled = on;
+            c.menuSkin = on;
+            c.liquidGlass = on;
+            c.animations = on;
+            c.glossyEnabled = on;
+            NebulaConfig.save();
+            return "Efek visual utama " + (on ? "aktif." : "nonaktif.");
+        }
         if (q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on|matikan|nonaktifkan|disable|turn off|off)\\s+(spatial gui|avatar gui)$")) {
             c.spatialGui = on;
             NebulaConfig.save();
@@ -56,6 +71,8 @@ public final class NebulaClientCommands {
             boolean value = on;
             switch (id) {
                 case "hud" -> c.hudEnabled = value;
+                case "cyberspace" -> c.cyberspaceEnabled = value;
+                case "anime_sky" -> c.animeSkyEnabled = value;
                 case "sky" -> c.customSkyEnabled = value;
                 case "glass" -> c.liquidGlass = value;
                 case "animations" -> c.animations = value;
