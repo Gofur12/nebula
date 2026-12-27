@@ -47,6 +47,7 @@ public final class NebulaFeatureRuntime {
     private static final Deque<Long> LEFT_CLICKS = new ArrayDeque<>();
     private static final Deque<Long> RIGHT_CLICKS = new ArrayDeque<>();
     private static UUID currentPlayer;
+    private static boolean worldGlowWasEnabled;
 
     private NebulaFeatureRuntime() {}
 
@@ -122,6 +123,13 @@ public final class NebulaFeatureRuntime {
             RIGHT_CLICKS.clear();
         }
         sessionTicks++;
+
+        // Terrain meshes are cached: rebuild once when the independent toggle changes.
+        boolean worldGlow = enabled("world_glow");
+        if (worldGlow != worldGlowWasEnabled && mc.levelRenderer != null) {
+            worldGlowWasEnabled = worldGlow;
+            mc.levelRenderer.allChanged();
+        }
 
         applyClientOptions(mc);
         updateAutomaticPerformance(mc, cfg);
