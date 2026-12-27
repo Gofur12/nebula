@@ -456,7 +456,9 @@ public final class Ui {
 
     /** Maps authored component radii to the global square-to-rounded shape preference. */
     public int shapeRadius(int base) {
-        return Math.max(0, Math.round(base * (cfg.uiRoundness / 100f)));
+        // dipakai juga oleh skin tombol yang tidak pernah memanggil begin()
+        NebulaConfig c = cfg != null ? cfg : NebulaConfig.get();
+        return Math.max(0, Math.round(base * (c.uiRoundness / 100f)));
     }
 
     /** Alpha multiplier shared by decorative glass layers; the base glass fill is scaled in Draw. */

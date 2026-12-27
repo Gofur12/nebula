@@ -1,0 +1,16 @@
+package dev.nebula.client.mixin;
+
+import dev.nebula.client.runtime.NebulaPacketRuntime;
+import net.minecraft.client.resources.server.DownloadedPackSource;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(DownloadedPackSource.class)
+public abstract class DownloadedPackSourceMixin {
+    @Inject(method = "onReloadSuccess", at = @At("TAIL"))
+    private void nebulaclient$clearSilentResourcePackState(CallbackInfo ci) {
+        NebulaPacketRuntime.onPackReloadSuccess();
+    }
+}

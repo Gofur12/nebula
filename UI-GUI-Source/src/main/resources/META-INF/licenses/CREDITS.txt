@@ -1,0 +1,9 @@
+Nebula Client includes these mods, unmodified, as nested jars. They belong to their authors, not to Nebula.
+
+Skyboxify 3.6.1 by lowercasebtw, FlashyReese, AMereBagatelle
+License: GPL-3.0 with linking exception (GPL-3.0 text in this folder)
+https://modrinth.com/mod/skyboxify
+
+YetAnotherConfigLib 3.8.2 by isXander
+License: LGPL-3.0-or-later (LGPL-3.0 and GPL-3.0 texts in this folder)
+https://github.com/isXander/YetAnotherConfigLib

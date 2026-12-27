@@ -7,6 +7,7 @@ import dev.nebula.client.ui.menu.SelectMenu;
 import dev.nebula.client.ui.menu.TitleEffects;
 import dev.nebula.client.ui.menu.BackgroundPickerScreen;
 import dev.nebula.client.ui.menu.MenuBackgrounds;
+import dev.nebula.client.ui.menu.MiniOptions;
 import dev.nebula.client.ui.pages.Pages;
 import dev.nebula.client.ui.render.Draw;
 import dev.nebula.client.ui.render.SpaceRenderer;
@@ -43,7 +44,9 @@ public final class NebulaTitleScreen extends Screen {
     private int crystals;
     private long cheerStart = -1;
     private double dragDistance;
-    private boolean leftForMenu, returning;
+    private boolean leftForMenu, returning, leftForOptions;
+    private long unzoomAt;
+    private static final float ZOOM_MS = 620f;
     private static final float MOVE_MS = 650f;
     private long warpStart;
     private int warpAction = -1;
@@ -64,6 +67,9 @@ public final class NebulaTitleScreen extends Screen {
         previewDragging = false;
         returning = leftForMenu;
         leftForMenu = false;
+        // kembali dari Options: layar mengecil lagi ke monitor
+        unzoomAt = leftForOptions ? openedAt : 0L;
+        leftForOptions = false;
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -110,21 +116,24 @@ public final class NebulaTitleScreen extends Screen {
         // Panorama pilihan pengguna tetap diutamakan; selain itu tampil adegan luar angkasa.
         boolean panorama = AnimatedPanorama.render(g);
         boolean scene3d = MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE;
-        if (!panorama && !scene3d) {
-            MenuBackgrounds.draw(g, width, height, now);
-        } else if (!panorama && SpaceScene.scene() == 3) {
+        if (!panorama && scene3d && SpaceScene.scene() == 3) {
             MenuBackdrop.draw(g, width, height, now, false, dt);
-        } else if (!panorama && !SpaceRenderer.draw(ox + 84f * scale, oy + 264f * scale, scale,
-                mouseX / (float) Math.max(1, width) - 0.5f, mouseY / (float) Math.max(1, height) - 0.5f,
-                now, cfg.animations, SpaceScene.scene(), SpaceScene.sincePet())) {
-            // Cadangan 2D kalau shader tidak didukung.
-            SpaceScene.draw(g, width, height, Math.round(ox + 84f * scale), Math.round(oy + 264f * scale), scale,
-                    mouseX / (float) Math.max(1, width) - 0.5f, mouseY / (float) Math.max(1, height) - 0.5f,
-                    now, cfg.animations);
+        } else if (!panorama) {
+            // tiap pilihan latar punya adegan 3D sendiri (4 badai, 5 cyber, 6 galaksi)
+            int look = scene3d ? SpaceScene.scene() : 3 + MenuBackgrounds.current().ordinal();
+            float mx = mouseX / (float) Math.max(1, width) - 0.5f;
+            float my = mouseY / (float) Math.max(1, height) - 0.5f;
+            if (!SpaceRenderer.draw(ox + 84f * scale, oy + 264f * scale, scale, mx, my,
+                    now, cfg.animations, look, SpaceScene.sincePet())) {
+                // Cadangan kalau shader tidak didukung.
+                if (scene3d) SpaceScene.draw(g, width, height, Math.round(ox + 84f * scale),
+                        Math.round(oy + 264f * scale), scale, mx, my, now, cfg.animations);
+                else MenuBackgrounds.draw(g, width, height, now);
+            }
         }
 
         boolean toMenu = warpAction == 0 || warpAction == 1;
-        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / (toMenu ? MOVE_MS : 380f));
+        float progress = warpAction < 0 ? 0f : Math.min(1f, (now - warpStart) / (toMenu ? MOVE_MS : warpAction == 3 ? ZOOM_MS : 380f));
         float back = returning ? Math.min(1f, (now - openedAt) / MOVE_MS) : 1f;
         float move = toMenu ? SelectMenu.ease(progress) : 1f - SelectMenu.ease(back);
         float walking = toMenu ? progress : (returning && back < 1f ? back : 0f);
@@ -155,13 +164,16 @@ public final class NebulaTitleScreen extends Screen {
         effects.draw(g, now);
 
         g.nextStratum();
+        float unzoom = unzoomAt == 0L ? 1f : (now - unzoomAt) / ZOOM_MS;
         if (warpAction == 3) {
             holoZoom(g, SelectMenu.ease(progress));
+        } else if (unzoom < 1f) {
+            holoZoom(g, 1f - SelectMenu.ease(unzoom));
         } else if (!returning) {
             float fade = 1f - SelectMenu.ease((now - openedAt) / 350f);
             if (fade > 0f) g.fill(0, 0, width, height, Math.round(fade * 255) << 24 | 0x0A0716);
         }
-        if (warpAction != 3) {
+        if (warpAction != 3 && unzoom >= 1f) {
             SelectMenu.setWalk((float) Math.sin(walking * Math.PI));
             renderPlayer(g, move, now);
             SelectMenu.setWalk(0f);
@@ -171,19 +183,28 @@ public final class NebulaTitleScreen extends Screen {
             int next = warpAction;
             warpAction = -1;
             leftForMenu = next < 2;
+            leftForOptions = next == 3 && NebulaConfig.get().animations;
             action(next);
         }
     }
 
-    /** Hologram membesar sampai menutup layar, lalu pengaturan Minecraft terbuka. */
+    /** Monitor membesar dari tempatnya sampai menutup layar, lalu Options Minecraft terbuka. */
     private void holoZoom(GuiGraphics g, float t) {
-        float x0 = (ox + 24 * scale) * (1 - t), y0 = (oy + 8 * scale) * (1 - t);
-        float x1 = (ox + 144 * scale) + (width - ox - 144 * scale) * t;
-        float y1 = (oy + 56 * scale) + (height - oy - 56 * scale) * t;
-        g.fill(Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1),
-                Math.round(t * 255) << 24 | 0x0A1230);
-        g.fill(Math.round(x0), Math.round((y0 + y1) / 2f), Math.round(x1), Math.round((y0 + y1) / 2f) + 1,
+        int[] m = monitor();
+        float x = (ox + m[0] * scale) * (1 - t), y = (oy + m[1] * scale) * (1 - t);
+        float w = m[2] * scale + (width - m[2] * scale) * t;
+        float h = m[3] * scale + (height - m[3] * scale) * t;
+        g.fill(Math.round(x) - 2, Math.round(y) - 2, Math.round(x + w) + 2, Math.round(y + h) + 2,
                 Math.round((1 - t) * 255) << 24 | 0x9FEAFF);
+        MiniOptions.draw(g, x, y, w, h, width, height);
+    }
+
+    /** Monitor hologram dalam koordinat desain: {x, y, lebar, tinggi}, serasio dengan layar. */
+    private int[] monitor() {
+        int h = 58;
+        int w = Math.max(80, Math.min(136, Math.round(h * width / (float) Math.max(1, height))));
+        int y = 5 + (int) Math.round(Math.sin(System.currentTimeMillis() / 700.0) * 2);
+        return new int[] { 24, y, w, h };
     }
 
     /** Kotak karakter di title screen: {x, y, lebar, tinggi}. */
@@ -207,23 +228,26 @@ public final class NebulaTitleScreen extends Screen {
         }
     }
 
-    /** Layar hologram melayang: sentuh untuk membuka pengaturan Minecraft. */
+    /** Monitor kecil berisi tampilan Options asli: sentuh untuk zoom masuk. */
     private void hologram() {
         long now = System.currentTimeMillis();
-        int x = 24, y = 8 + (int) Math.round(Math.sin(now / 700.0) * 2), w = 120, h = 48;
-        float hv = ui.anim("holo", ui.hover(x, 6, w, 54) ? 1f : 0f, 14f);
-        Draw.round(ui.g, x, y, w, h, 6, Draw.argb(0x69DFFF, 0.10f + 0.12f * hv));
-        Draw.outline(ui.g, x, y, w, h, 6, Draw.argb(0x9FEAFF, 0.55f + 0.40f * hv));
-        for (int line = (int) (now / 90 % 6); line < h - 2; line += 6) {
-            Draw.rect(ui.g, x + 3, y + 1 + line, w - 6, 1, Draw.argb(0x9FEAFF, 0.10f));
+        int[] m = monitor();
+        int x = m[0], y = m[1], w = m[2], h = m[3];
+        float hv = ui.anim("holo", ui.hover(x, y, w, h) ? 1f : 0f, 14f);
+        Draw.glow(ui.g, x, y, w, h, 3, 0x69DFFF, 0.20f + 0.25f * hv);
+        Draw.rect(ui.g, x - 2, y - 2, w + 4, h + 4, Draw.argb(0x9FEAFF, 0.55f + 0.45f * hv));
+        MiniOptions.draw(ui.g, x, y, w, h, width, height);
+        for (int line = (int) (now / 90 % 6); line < h; line += 6) {
+            Draw.rect(ui.g, x, y + line, w, 1, Draw.argb(0x9FEAFF, 0.08f));
         }
-        Draw.rect(ui.g, x + w / 2 - 18, y + h + 3, 36, 1, Draw.argb(0x9FEAFF, 0.45f));
-        ui.textCentered(java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),
-                x + w / 2, y + 11, 0xFFE4FAFF);
-        ui.textCentered("Pengaturan Minecraft", x + w / 2, y + 28, Draw.argb(0xE4FAFF, 0.75f + 0.25f * hv));
-        if (ui.tap("holo:options", x, 6, w, 54) && warpAction < 0) {
-            warpAction = 3;
-            warpStart = now;
+        Draw.rect(ui.g, x + w / 2 - 18, y + h + 4, 36, 1, Draw.argb(0x9FEAFF, 0.45f));
+        if (ui.tap("holo:options", x, y, w, h) && warpAction < 0) {
+            if (NebulaConfig.get().animations) {
+                warpAction = 3;
+                warpStart = now;
+            } else {
+                action(3);
+            }
         }
         if (ui.button("bg:open", 24, 292, 80, 20, "Latar", false) && warpAction < 0) {
             Minecraft.getInstance().setScreen(new BackgroundPickerScreen(this));
@@ -259,7 +283,7 @@ public final class NebulaTitleScreen extends Screen {
         // Keep the model fully visible and leave breathing room around its silhouette.
 
         // Sentuh drone di adegan untuk mengajaknya bermain.
-        if (MenuBackgrounds.current() == MenuBackgrounds.Choice.SCENE && ui.tap("scene:pet", 0, 62, 210, 225)) {
+        if (ui.tap("scene:pet", 0, 62, 210, 225)) {
             SpaceScene.tapPet(lastMouseX, lastMouseY);
         }
         hologram();

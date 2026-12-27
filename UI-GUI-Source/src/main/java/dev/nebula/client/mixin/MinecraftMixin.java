@@ -7,6 +7,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(Minecraft.class)
@@ -18,5 +20,15 @@ public abstract class MinecraftMixin {
             return new NebulaTitleScreen();
         }
         return screen;
+    }
+
+    @Inject(method = "setScreen", at = @At("HEAD"))
+    private void nebula$beginJourney(Screen screen, CallbackInfo ci) {
+        dev.nebula.client.journey.Journey.onLoadingScreen(screen);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void nebula$journeyTick(CallbackInfo ci) {
+        dev.nebula.client.journey.Journey.tick();
     }
 }

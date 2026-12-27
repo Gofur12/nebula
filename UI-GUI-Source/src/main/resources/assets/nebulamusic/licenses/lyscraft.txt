@@ -1,0 +1,1 @@
+Music engine (media/lyscraft, NativeAudioPlayer) adapted from Lyscraft 3.2.1 by Dittefly, MIT License.
