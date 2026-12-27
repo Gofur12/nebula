@@ -144,6 +144,13 @@ public final class SelectMenu {
     public static void renderPlayer(GuiGraphics g, int x, int y, int boxW, int boxH,
                                     float yaw, long cheerStart, long now,
                                     float armSpread, float lean, float legBend) {
+        renderPlayer(g, x, y, boxW, boxH, yaw, cheerStart, now, armSpread, lean, legBend, 0f, 0f);
+    }
+
+    /** Additional head pitch and roll for the portal exit reaction. */
+    public static void renderPlayer(GuiGraphics g, int x, int y, int boxW, int boxH,
+                                    float yaw, long cheerStart, long now,
+                                    float armSpread, float lean, float legBend, float headPitch, float headRoll) {
         Minecraft mc = Minecraft.getInstance();
         if (wide == null) {
             wide = new PlayerModel(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
@@ -163,8 +170,9 @@ public final class SelectMenu {
         model.leftArm.resetPose();
         model.rightLeg.resetPose();
         model.leftLeg.resetPose();
-        model.head.xRot = p.headX;
+        model.head.xRot = p.headX + headPitch;
         model.head.yRot = p.headY;
+        model.head.zRot += headRoll;
         model.rightArm.xRot = p.rightArmX;
         model.rightArm.zRot = p.rightArmZ;
         model.leftArm.xRot = p.leftArmX;
