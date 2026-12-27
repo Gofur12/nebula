@@ -51,12 +51,69 @@ public final class NebulaLocalMusic {
         });
         next.start();
     }
+    private static Path playlistsFile() { return folder().resolve("playlists.properties"); }
+    private static Properties playlists() throws Exception {
+        Files.createDirectories(folder());
+        Properties props = new Properties();
+        if (Files.exists(playlistsFile())) {
+            try (var in = Files.newInputStream(playlistsFile())) { props.load(in); }
+        }
+        return props;
+    }
+    private static void savePlaylists(Properties props) throws Exception {
+        Path tmp = Files.createTempFile(folder(), "playlists-", ".tmp");
+        try {
+            try (var out = Files.newOutputStream(tmp)) { props.store(out, "Nebula local playlists"); }
+            Files.move(tmp, playlistsFile(), StandardCopyOption.REPLACE_EXISTING);
+        } finally { Files.deleteIfExists(tmp); }
+    }
+    private static String playlistCommand(String q) throws Exception {
+        if (!q.contains("playlist")) return null;
+        Properties props = playlists();
+        if (q.matches(".*(daftar|list|lihat|cek).*playlist\\s*$")) {
+            return props.isEmpty() ? "Belum ada playlist." : "Playlist: " + String.join(", ", new TreeSet<>(props.stringPropertyNames()));
+        }
+        if (q.matches(".*(simpan|buat|save|hapus|delete|putar|play).*playlist.*")) {
+            String key = q.replaceFirst("^.*?playlist\\s*", "").trim();
+            if (key.isEmpty()) return "Sebutkan nama playlist.";
+            if (q.matches(".*(hapus|delete).*")) {
+                if (props.remove(key) == null) return "Playlist tidak ditemukan.";
+                savePlaylists(props); return "Playlist dihapus: " + key;
+            }
+            if (q.matches(".*(simpan|buat|save).*")) {
+                if (queue.isEmpty()) return "Antrean kosong; tambahkan lagu dulu.";
+                Properties tracks = new Properties();
+                for (int i = 0; i < queue.size(); i++) tracks.setProperty(Integer.toString(i), name(queue.get(i)));
+                var bytes = new java.io.ByteArrayOutputStream();
+                tracks.store(bytes, null);
+                props.setProperty(key, Base64.getEncoder().encodeToString(bytes.toByteArray()));
+                savePlaylists(props); return "Playlist disimpan: " + key;
+            }
+            String encoded = props.getProperty(key);
+            if (encoded == null) return "Playlist tidak ditemukan.";
+            Properties tracks = new Properties();
+            tracks.load(new java.io.ByteArrayInputStream(Base64.getDecoder().decode(encoded)));
+            List<Path> available = library();
+            List<Path> loaded = new ArrayList<>();
+            for (int i = 0; i < tracks.size(); i++) {
+                String filename = tracks.getProperty(Integer.toString(i));
+                available.stream().filter(p -> name(p).equals(filename)).findFirst().ifPresent(loaded::add);
+            }
+            if (loaded.isEmpty()) return "Lagu playlist tidak tersedia.";
+            history.clear(); queue.clear(); queue.addAll(loaded);
+            if (shuffle) Collections.shuffle(queue);
+            play(0); return "Memutar playlist " + key + " (" + loaded.size() + " lagu).";
+        }
+        return null;
+    }
     public static synchronized String handle(String input) {
         if (input == null) return null;
         String q = input.toLowerCase(Locale.ROOT).trim();
-        boolean music = q.contains("musik") || q.contains("music") || q.contains("lagu");
+        boolean music = q.contains("playlist") || q.contains("musik") || q.contains("music") || q.contains("lagu");
         if (!music && !(clip != null && q.matches("^(pause|jeda|resume|lanjutkan|next|previous|stop|berhenti|shuffle|repeat)$"))) return null;
         try {
+            String playlistResult = playlistCommand(q);
+            if (playlistResult != null) return playlistResult;
             if (q.matches(".*(antrean|antrian|queue).*")) {
                 if (q.matches(".*(lihat|daftar|list|cek).*")) {
                     if (queue.isEmpty()) return "Antrean kosong.";
