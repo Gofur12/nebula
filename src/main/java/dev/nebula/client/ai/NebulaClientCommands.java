@@ -45,7 +45,7 @@ public final class NebulaClientCommands {
         if (q.matches(".*(skala spatial|spatial scale|ukuran avatar)\\s+[0-9]{2,3}\\s*%?$")) {
             var m = java.util.regex.Pattern.compile("([0-9]{2,3})").matcher(q);
             if (m.find()) {
-                c.spatialScale = Math.max(50, Math.min(150, Integer.parseInt(m.group(1))));
+                c.spatialScale = Math.max(50, Math.min(150, Integer.parseInt(m.group(1)));
                 NebulaConfig.save(); return "Skala spatial " + c.spatialScale + " persen.";
             }
         }
@@ -65,6 +65,27 @@ public final class NebulaClientCommands {
             }
             NebulaConfig.save();
             return name + (value ? " aktif." : " nonaktif.");
+        }
+        if (q.matches(".*(font|huruf)\\s+(modern|poppins|futuristik|futuristic|oxanium)\\s*$")) {
+            String v = q.substring(q.lastIndexOf(' ') + 1);
+            c.font = (v.equals("modern") || v.equals("poppins")) ? "nebula_modern" : "nebula_futuristic";
+            NebulaConfig.save(); return "Font diganti.";
+        }
+        if (q.matches(".*(langit|sky)\\s+(jadi\\s+)?(sunset|senja|night|malam|space|galaksi|default|gradient|gradasi)\\s*$")) {
+            String v = q.substring(q.lastIndexOf(' ') + 1);
+            if (v.equals("default")) {
+                c.customSkyEnabled = false;
+            } else {
+                c.customSkyEnabled = true;
+                c.customSkyPreset = switch (v) {
+                    case "sunset", "senja" -> "cosmic_sunset";
+                    case "night", "malam", "space", "galaksi" -> "milky_way";
+                    default -> "cosmic_sunset";
+                };
+                c.customSkyGradientEnabled = true;
+                c.customSkyPngEnabled = false;
+            }
+            NebulaConfig.save(); return "Custom Sky: " + v + ".";
         }
         if (q.matches(".*(ukuran ui|ui scale|skala ui)\\s+[0-9]{2,3}\\s*%?$")) {
             var m = java.util.regex.Pattern.compile("([0-9]{2,3})").matcher(q);
