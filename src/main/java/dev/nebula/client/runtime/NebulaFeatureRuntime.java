@@ -51,7 +51,6 @@ public final class NebulaFeatureRuntime {
     private NebulaFeatureRuntime() {}
 
     public static void initialize() {
-        dev.nebula.client.visual.WhiteBlockOutline.initialize();
         HudElementRegistry.addLast(
                 Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "client_hud"),
                 NebulaHud::render
