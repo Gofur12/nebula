@@ -21,8 +21,50 @@ public abstract class BlockModelRendererMixin {
     )
     private VertexConsumer nebula$applyCyberspaceMaterial(VertexConsumer original) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (!cfg.cyberspaceEnabled || !cfg.cyberspaceGroundEnabled) return original;
-        return CyberspaceTerrainConsumer.wrap(original);
+        VertexConsumer result = original;
+        if (cfg.cyberspaceEnabled && cfg.cyberspaceGroundEnabled) {
+            result = CyberspaceTerrainConsumer.wrap(result);
+        }
+        if (cfg.moduleStates.getOrDefault("world_glow", false)) {
+            result = WorldLightConsumer.wrap(result);
+        }
+        return result;
+    }
+
+    /** Terrain emissive lighting; preserves geometry, texture and tint. */
+    private static final class WorldLightConsumer implements VertexConsumer {
+        private static final ThreadLocal<WorldLightConsumer> LOCAL =
+                ThreadLocal.withInitial(WorldLightConsumer::new);
+        private VertexConsumer delegate;
+        static VertexConsumer wrap(VertexConsumer delegate) {
+            WorldLightConsumer wrapper = LOCAL.get();
+            wrapper.delegate = delegate;
+            return wrapper;
+        }
+        @Override public VertexConsumer addVertex(float x, float y, float z) {
+            delegate.addVertex(x, y, z); return this;
+        }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) {
+            delegate.setColor(r, g, b, a); return this;
+        }
+        @Override public VertexConsumer setColor(int color) {
+            delegate.setColor(color); return this;
+        }
+        @Override public VertexConsumer setUv(float u, float v) {
+            delegate.setUv(u, v); return this;
+        }
+        @Override public VertexConsumer setUv1(int u, int v) {
+            delegate.setUv1(u, v); return this;
+        }
+        @Override public VertexConsumer setUv2(int u, int v) {
+            delegate.setUv2(240, 240); return this;
+        }
+        @Override public VertexConsumer setNormal(float x, float y, float z) {
+            delegate.setNormal(x, y, z); return this;
+        }
+        @Override public VertexConsumer setLineWidth(float width) {
+            delegate.setLineWidth(width); return this;
+        }
     }
 
     private static final class CyberspaceTerrainConsumer implements VertexConsumer {
