@@ -242,12 +242,6 @@ public final class NebulaTitleScreen extends Screen {
         float yaw = previewYaw + (-20f - previewYaw) * move
                 + (float) Math.sin(move * Math.PI) * 55f;
         try {
-            if (shaderBackground && NebulaConfig.get().animations && !JourneyShader.broken()) {
-                boolean warping = warpAction == 0 || warpAction == 1;
-                float suit = warping || (returning && now - openedAt < 800L) ? JourneyShader.suitTime() : 0f;
-                JourneyShader.menuCharacter(r[0], r[1], r[2], r[3], yaw, suit, warping ? -1L : cheerStart);
-                return;
-            }
             SelectMenu.renderPlayer(g, r[0], r[1], r[2], r[3], yaw, warpAction >= 0 && warpAction < 2 ? warpStart : cheerStart, now);
         } catch (Throwable failure) {
             NebulaClient.LOGGER.warn("Title screen player preview unavailable", failure);
