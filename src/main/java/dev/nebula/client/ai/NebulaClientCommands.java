@@ -45,7 +45,7 @@ public final class NebulaClientCommands {
         if (q.matches(".*(skala spatial|spatial scale|ukuran avatar)\\s+[0-9]{2,3}\\s*%?$")) {
             var m = java.util.regex.Pattern.compile("([0-9]{2,3})").matcher(q);
             if (m.find()) {
-                c.spatialScale = Math.max(50, Math.min(150, Integer.parseInt(m.group(1)));
+                c.spatialScale = Math.max(50, Math.min(150, Integer.parseInt(m.group(1))));
                 NebulaConfig.save(); return "Skala spatial " + c.spatialScale + " persen.";
             }
         }
