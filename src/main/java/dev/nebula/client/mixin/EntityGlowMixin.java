@@ -14,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Adds a local outline to the entity/item currently selected by the vanilla crosshair. */
 @Mixin(Entity.class)
 public abstract class EntityGlowMixin {
-    /** Keep Nebula's player outline white instead of inheriting team colors. */
+    /** Keep Nebula's outline white instead of inheriting team colors. */
     @Inject(method = "getTeamColor", at = @At("RETURN"), cancellable = true)
     private void nebula$whiteOutline(CallbackInfoReturnable<Integer> cir) {
         Entity self = (Entity) (Object) this;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level != null && self.level() == mc.level && self instanceof Player
+        if (mc.level != null && self.level() == mc.level
                 && NebulaFeatureRuntime.enabled("glowing_outline")) {
             cir.setReturnValue(0xFFFFFF);
         }
@@ -36,6 +36,17 @@ public abstract class EntityGlowMixin {
                 && self instanceof Player && self.level() == mc.level && self.isAlive()) {
             cir.setReturnValue(true);
             return;
+        }
+        // Outline tracked world entities, not every terrain block.
+        if (NebulaFeatureRuntime.enabled("glowing_outline")
+                && self.level() == mc.level && self.isAlive()
+                && !(self instanceof Player)) {
+            int chunks = Math.max(2, Math.min(32, mc.options.renderDistance().get()));
+            double distance = chunks * 16.0;
+            if (mc.player.distanceToSqr(self) <= distance * distance) {
+                cir.setReturnValue(true);
+                return;
+            }
         }
         if (self instanceof Player other && other != mc.player
                 && other.level() == mc.level && other.isAlive() && !other.isSpectator()
