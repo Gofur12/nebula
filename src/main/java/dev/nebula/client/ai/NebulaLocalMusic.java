@@ -57,6 +57,22 @@ public final class NebulaLocalMusic {
         boolean music = q.contains("musik") || q.contains("music") || q.contains("lagu");
         if (!music && !(clip != null && q.matches("^(pause|jeda|resume|lanjutkan|next|previous|stop|berhenti|shuffle|repeat)$"))) return null;
         try {
+            if (q.matches(".*(antrean|antrian|queue).*")) {
+                if (q.matches(".*(lihat|daftar|list|cek).*")) {
+                    if (queue.isEmpty()) return "Antrean kosong.";
+                    return "Antrean: " + String.join(", ", queue.stream().map(NebulaLocalMusic::name).toList());
+                }
+                if (q.matches(".*(tambah|add|masukkan).*")) {
+                    String term = q.replaceFirst("^.*?(tambah|add|masukkan)\\s*", "")
+                        .replaceFirst("^(ke\\s+)?(antrean|antrian|queue)\\s*", "")
+                        .replaceFirst("^(musik|music|lagu)\\s*", "").trim();
+                    if (term.isEmpty()) return "Sebutkan nama lagu lokal.";
+                    List<Path> found = library().stream().filter(p -> name(p).toLowerCase(Locale.ROOT).contains(term)).toList();
+                    if (found.isEmpty()) return "Lagu lokal tidak ditemukan.";
+                    queue.addAll(found);
+                    return "Ditambahkan ke antrean: " + String.join(", ", found.stream().map(NebulaLocalMusic::name).toList());
+                }
+            }
             if (q.matches(".*(daftar|list|lihat).*(musik|music|lagu).*")) {
                 List<Path> files = library();
                 return files.isEmpty() ? "Belum ada WAV di config/nebula-music." :
