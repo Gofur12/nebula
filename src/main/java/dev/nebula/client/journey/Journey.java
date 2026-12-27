@@ -175,20 +175,25 @@ public final class Journey {
         pos = pos.lerp(eye, k);
         camYaw += ((yaw - camYaw) % 360 + 540) % 360 * k - 180 * k;
         camPitch += (pitch - camPitch) * k;
-        // tanda kamera untuk shader
+        landCamera = cameraData(pos, camYaw, camPitch, feet, yaw);
+        return new double[] { pos.x, pos.y, pos.z, camYaw, camPitch };
+    }
+
+    /** Data kamera untuk shader: kanan, atas, depan, dan kaki pemain relatif kamera. */
+    static float[] cameraData(Vec3 pos, double camYaw, double camPitch, Vec3 feet, float playerYaw) {
+        Minecraft mc = Minecraft.getInstance();
         double a = Math.toRadians(camYaw), b = Math.toRadians(camPitch);
         double fx = -Math.sin(a) * Math.cos(b), fy = -Math.sin(b), fz = Math.cos(a) * Math.cos(b);
         double rx = -Math.cos(a), rz = -Math.sin(a);
         double ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
         float ty = (float) Math.tan(Math.toRadians(mc.options.fov().get()) / 2.0);
         float tx = ty * mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
-        landCamera = new float[] {
+        return new float[] {
                 (float) rx, 0f, (float) rz, tx,
                 (float) ux, (float) uy, (float) uz, ty,
                 (float) fx, (float) fy, (float) fz, 0f,
                 (float) (feet.x - pos.x), (float) (feet.y - pos.y), (float) (feet.z - pos.z),
-                (float) -Math.toRadians(yaw) };
-        return new double[] { pos.x, pos.y, pos.z, camYaw, camPitch };
+                (float) -Math.toRadians(playerYaw) };
     }
 
     /** Tinggi jatuh dalam piksel model; harus sama dengan landHeight di core/astro.fsh. */

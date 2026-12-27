@@ -160,7 +160,8 @@ public final class JourneyShader {
                     main.height * 0.64f, -0.35f };
             float[] c = camera != null ? camera : new float[16];
             // Shader penuh layar berat di GPU HP: digambar lebih kecil lalu diperbesar.
-            float scale = mode == SUIT || mode == LAND ? 0.7f : 0.5f;
+            // sebelum close-up (detik 3.6) sobekan menyatu dengan dunia, jadi dibuat lebih tajam
+            float scale = mode == SUIT || mode == LAND || (mode == RIFT && time < 3.6f) ? 0.7f : 0.5f;
             if (NebulaConfig.get().quality <= 1) scale *= 0.8f;
             int width = Math.max(1, Math.round(main.width * scale));
             int height = Math.max(1, Math.round(main.height * scale));

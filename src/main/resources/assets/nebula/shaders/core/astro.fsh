@@ -773,75 +773,180 @@ vec4 landing(vec2 frag) {
     return res;
 }
 
-// ---------- mode 4: robekan dimensi saat keluar dunia ----------
-vec3 rift(vec2 frag) {
+// ---------- mode 4: keluar dunia, sobekan kosmik di langit ----------
+#define CLOSE_AT 3.6
+// sejauh mana karakter sudah terangkat; harus sama dengan LeaveScreen.body
+float liftAmount(float t) { return 0.8 * pow(clamp((t - 1.6) / 2.0, 0.0, 1.0), 2.2); }
+
+vec4 skyRift(vec2 frag) {
     float t = Screen.z, wt = Screen.w;
+    const float PX = 0.05625;
+    vec2 ndc = frag / Screen.xy * 2.0 - 1.0;
+    vec3 rd = normalize(CamF.xyz + CamR.xyz * ndc.x * CamR.w + CamU.xyz * ndc.y * CamU.w);
+    vec3 feet = Feet.xyz / PX;
+    vec3 fwd = vec3(sin(Feet.w), 0.0, cos(Feet.w));
+    vec3 R = feet + (fwd * 14.0 + vec3(0, 12.0, 0)) / PX;
+    float slash = ss(0.15, 0.65, t), widen = ss(0.6, 1.9, t);
+
+    vec4 res = vec4(0);
+    // langit menggelap keunguan
+    blend(res, vec3(0.10, 0.02, 0.20), widen * (0.28 + 0.22 * dot(ndc, ndc) * 0.5));
+
+    // bidang sobekan menghadap ke tempat pemain berdiri, tetap di dunia
+    vec3 N = normalize(feet - R);
+    vec3 X = normalize(cross(vec3(0, 1, 0), N)), Y = cross(N, X);
+    float facing = dot(rd, N);
+    float along = dot(R, N) / min(facing, -1e-3);
+    if (facing < -0.02 && along > 0.0) {
+        vec3 w3 = (rd * along - R) * PX; // blok
+        vec2 q = vec2(dot(w3, X), dot(w3, Y));
+        vec2 dir = normalize(vec2(0.62, 0.78));
+        float u = dot(q, dir), v = dot(q, vec2(dir.y, -dir.x));
+        v += (noise(vec2(u * 0.9, 3.0)) - 0.5) * 1.4 + (noise(vec2(u * 3.0, 8.0)) - 0.5) * 0.45;
+        float len = 11.0 * slash;
+        float profile = max(1.0 - pow(abs(u) / max(len, 1e-3), 2.0), 0.0);
+        float w = (0.12 * slash + 3.6 * widen) * profile * (1.0 + 0.07 * sin(wt * 20.0 + u * 2.0));
+        float sd = abs(v) - w;
+        float r = length(q), ang = atan(q.y, q.x);
+        // pusaran energi yang tersedot ke dalam
+        float swirl = ss(0.62, 0.9, noise(vec2(ang * 5.0 + r * 0.55, r * 0.9 + wt * 3.5)));
+        blend(res, mix(vec3(0.55, 0.25, 1.0), vec3(0.35, 0.85, 1.0), noise(vec2(ang * 3.0, r))),
+                swirl * widen * exp(-max(r - 4.0, 0.0) * 0.16) * 0.75);
+        blend(res, vec3(0.70, 0.22, 1.0), exp(-max(sd, 0.0) * 0.9) * profile * slash * 0.85);
+        blend(res, vec3(0.25, 0.85, 1.0), exp(-abs(sd - 0.7) * 2.4) * profile * widen * 0.6);
+        if (sd < 0.0 && profile > 0.0) {
+            vec3 inner = nebula(rot(wt * 0.5) * q * 0.14 + 9.0) * 1.8 + speedLines(q / 9.0, vec2(0), wt * 0.9, 0.8);
+            blend(res, inner, 1.0);
+        }
+        blend(res, vec3(1.0, 0.93, 1.0), exp(-abs(sd) * 4.0) * step(0.001, profile) * slash);
+        for (int i = 0; i < 7; i++) { // petir retakan di langit
+            float fi = float(i);
+            vec2 rq = rot(-fi * 0.9 - 0.3) * q;
+            float zig = (noise(vec2(rq.x * 1.3, fi)) - 0.5) * 1.1;
+            float reach = (5.0 + 8.0 * hash(vec2(fi, 4.0))) * widen;
+            blend(res, vec3(0.80, 0.62, 1.0), exp(-abs(rq.y + zig) * 7.0) * step(0.0, rq.x) * step(rq.x, reach)
+                    * (1.0 - rq.x / max(reach, 1e-3)));
+        }
+    }
+    // blok dan rumput beterbangan ke sobekan
+    for (int i = 0; i < 22; i++) {
+        float fi = float(i), a = fi * 2.39996, k = fract(t * 0.45 + hash(vec2(fi, 7.0)));
+        float grab = ss(0.9, 1.8, t - hash(vec2(fi, 8.0)) * 0.8);
+        if (grab <= 0.0) continue;
+        vec3 from = feet + vec3(cos(a), 0.05, sin(a)) * (25.0 + 120.0 * hash(vec2(fi, 9.0)));
+        vec3 c = mix(from, R, k * k) + vec3(sin(a + k * 7.0), 0.0, cos(a + k * 7.0)) * 14.0 * k * (1.0 - k);
+        vec3 tone = i % 3 == 0 ? vec3(0.35, 0.62, 0.25) : i % 3 == 1 ? vec3(0.52, 0.36, 0.24) : vec3(0.55, 0.55, 0.60);
+        block(res, rd, c, 2.0 + 3.5 * hash(vec2(fi, 3.0)), tone, grab * ss(0.0, 0.1, k) * (1.0 - ss(0.8, 1.0, k)), wt * 3.0 + fi);
+    }
+
+    // karakter asli (skin pemain, tanpa perlengkapan) di posisi berdirinya
+    float lift = liftAmount(t), air = ss(1.55, 2.1, t);
+    float notice = ss(0.45, 0.8, t), brace = ss(1.0, 1.35, t) * (1.0 - air);
+    Pose P = idlePose(wt);
+    P.helmet = 0.0; P.jet = 0.0; P.thrust = 0.0;
+    P.panic = ss(0.7, 1.0, t);
+    P.head = mix(P.head, vec2(-0.65, 0.0), notice * (1.0 - air));
+    P.armR = mix(P.armR, vec4(1.7, 0.35, 1.5, 0), notice * (1.0 - ss(1.0, 1.3, t))); // silau, menutup muka
+    // menahan diri: kuda-kuda, badan condong menjauh
+    P.armL = mix(P.armL, vec4(-0.7, 0.9, 0.5, 0), brace);
+    P.armR = mix(P.armR, vec4(-0.7, 0.9, 0.5, 0), brace);
+    P.legL = mix(P.legL, vec3(0.85, 0.15, 0.55), brace);
+    P.legR = mix(P.legR, vec3(-0.65, 0.15, 0.35), brace);
+    // terangkat: tangan menggapai tanah, kaki menendang
+    float f1 = sin(t * 12.0), f2 = cos(t * 10.0);
+    P.armL = mix(P.armL, vec4(2.4 + 0.5 * f1, 0.7, 0.4 + 0.3 * f2, 0), air);
+    P.armR = mix(P.armR, vec4(0.9 - 0.8 * f1, 1.6 + 0.4 * f2, 0.6, 0), air);
+    P.legL = mix(P.legL, vec3(0.7 * f2, 0.25, 0.7 + 0.4 * f1), air);
+    P.legR = mix(P.legR, vec3(-0.7 * f2, 0.25, 0.7 - 0.4 * f1), air);
+    P.head = mix(P.head, vec2(0.35 + 0.2 * f1, 0.5 * sin(t * 6.0)), air);
+    vec3 target = R - vec3(0, 1.0 / PX, 0);
+    vec3 base = mix(feet, target, lift) + vec3(0, ss(1.3, 1.8, t) * 1.2 / PX, 0);
+    mat3 face = ry(Feet.w);
+    float tumble = max(t - 1.7, 0.0);
+    P.basis = face * rz(0.35 * sin(tumble * 3.0) * air + tumble * tumble * 0.5) * rx(-0.45 * brace + 1.1 * air) * ry(tumble * 1.3);
+    P.pos = base + vec3(0, 12.0, 0) + P.basis * vec3(0, 6.0, 0);
+    // meregang ke arah sobekan
+    vec3 pull = normalize(R - P.pos);
+    float stretch = 1.0 + 0.45 * ss(2.7, 3.6, t);
+    vec3 toChar = rd * max(dot(P.pos, rd), 0.0) - P.pos;
+    vec3 warped = normalize(P.pos + toChar - pull * dot(toChar, pull) * (1.0 - 1.0 / stretch));
+    vec4 ch = astronaut(vec3(0), warped, P, normalize(vec3(-0.4, 0.85, 0.35)), vec3(0.92, 0.82, 1.05), vec3(0.75, 0.40, 1.0));
+    // bayangan di tanah memudar saat terangkat
+    if (rd.y < -0.001) {
+        float g = (feet.y + 0.15) / rd.y;
+        if (g > 0.0) blend(res, vec3(0), exp(-pow(length((rd * g - feet).xz) / 8.0, 2.0)) * 0.5 * (1.0 - air));
+    }
+    blend(res, ch.rgb, ch.a * ss(0.45, 0.75, t)); // muncul setelah kamera keluar dari mata
+    blend(res, vec3(0.92, 0.88, 1.0), exp(-pow((t - 0.45) * 12.0, 2.0)) * 0.5);
+    blend(res, vec3(1.0), ss(3.4, CLOSE_AT, t));
+    return res;
+}
+
+// close-up ekspresif setelah dekat dengan sobekan
+vec3 closeUp(vec2 frag) {
+    float s = Screen.z - CLOSE_AT, wt = Screen.w;
     float asp = Screen.x / Screen.y;
     vec2 p = (frag - 0.5 * Screen.xy) / Screen.y;
-    vec2 centre = vec2(0.0, 0.03);
-    float slash = ss(0.15, 0.55, t), widen = ss(0.55, 2.0, t), eat = pow(ss(2.0, 3.0, t), 2.0);
-    vec2 dir = normalize(vec2(0.42, 0.91));
-    vec2 q = p - centre;
-    float u = dot(q, dir), v = dot(q, vec2(dir.y, -dir.x));
-    float jag = (noise(vec2(u * 17.0, 3.0)) - 0.5) * 0.07 + (noise(vec2(u * 55.0, 8.0)) - 0.5) * 0.025;
-    v += jag;
-    float len = 0.62 * slash + eat;
-    float profile = max(1.0 - pow(abs(u) / max(len, 1e-3), 2.0), 0.0);
-    float w = (0.006 * slash + 0.20 * widen + 1.7 * eat) * profile * (1.0 + 0.08 * sin(wt * 22.0 + u * 30.0));
-    float sd = abs(v) - w;
-    // layar dunia ditarik dan dipuntir ke arah robekan
-    float pull = widen * 0.28 + eat * 0.9;
-    float fall = exp(-max(sd, 0.0) * 4.5);
-    vec2 nrm = vec2(dir.y, -dir.x) * sign(v);
-    vec2 bent = p + nrm * pull * fall * 0.45 + rot(1.6) * q * pull * fall * 0.35;
-    vec2 uv = bent * vec2(1.0 / asp, 1.0) + 0.5;
-    vec2 ca = nrm * 0.012 * fall * (widen + eat);
-    vec3 world = Mode.z > 0.5
-            ? vec3(texture(Shot, clamp(uv + ca, 0.0, 1.0)).r, texture(Shot, clamp(uv, 0.0, 1.0)).g, texture(Shot, clamp(uv - ca, 0.0, 1.0)).b)
-            : nebula(bent * 2.0);
-    world *= 1.0 - 0.6 * widen * fall;
-    // isi robekan: ruang kosmik yang bergerak
-    vec3 inner = nebula(rot(wt * 0.4) * q * (1.6 + 2.0 * fall) + 9.0) * 1.7 + speedLines(p, centre, wt * 0.9, 0.8);
-    vec3 col = mix(inner, world, ss(-0.004, 0.006, sd));
-    float edge = exp(-abs(sd) * 90.0) * step(0.001, profile) * slash;
-    col += vec3(1.0, 0.92, 1.0) * edge * 1.2;
-    col += vec3(0.70, 0.20, 1.0) * exp(-abs(sd) * 16.0) * profile * slash * 0.9;
-    col += vec3(0.20, 0.80, 1.0) * exp(-abs(sd - 0.035) * 40.0) * profile * widen * 0.5;
-    // petir retakan menjalar
-    for (int i = 0; i < 6; i++) {
-        float fi = float(i);
-        float a = fi * 1.05 + 0.3;
-        vec2 rq = rot(-a) * q;
-        float zig = (noise(vec2(rq.x * 28.0, fi)) - 0.5) * 0.06;
-        float reach = (0.20 + 0.45 * hash(vec2(fi, 4.0))) * widen + eat;
-        col += vec3(0.75, 0.55, 1.0) * exp(-abs(rq.y + zig) * 260.0) * step(0.0, rq.x) * step(rq.x, reach) * (1.0 - rq.x / max(reach, 1e-3));
+    float beat = s < 0.85 ? 0.0 : s < 1.7 ? 1.0 : 2.0;
+    float shake = beat == 0.0 ? 0.012 : 0.007;
+    p += vec2(sin(wt * 53.0), cos(wt * 47.0)) * shake;
+
+    // isi sobekan yang berputar dan tepi robeknya
+    float r = length(p) + 1e-4, a = atan(p.y, p.x);
+    vec3 col = nebula(rot(wt * 0.8 + 0.3 / r) * p * 1.7 + 9.0) * 1.5;
+    col += speedLines(p, vec2(0), wt * (beat == 0.0 ? 1.8 : 1.2), 1.0);
+    float rim = r - (0.62 + 0.14 * noise(vec2(a * 9.0, wt * 3.0))) * (beat == 2.0 ? 1.0 - ss(1.7, 2.5, s) * 0.7 : 1.15);
+    col = mix(col, vec3(0.04, 0.0, 0.09), ss(0.0, 0.01, rim) * 0.75);
+    col += vec3(0.90, 0.70, 1.0) * exp(-abs(rim) * 45.0);
+
+    Pose P = idlePose(wt);
+    P.panic = 1.0; P.helmet = 0.0; P.jet = 0.0; P.thrust = 0.0;
+    float f1 = sin(wt * 17.0), f2 = cos(wt * 14.0);
+    vec2 c; float h;
+    if (beat == 0.0) { // wajah: kaget, mata membelalak
+        h = mix(1.6, 1.95, ss(0.0, 0.85, s));
+        P.head = vec2(0.04 * f1, 0.07 * f2);
+        P.armL = vec4(1.9, 0.55, 2.1, 0); P.armR = vec4(1.9, 0.55, 2.1, 0);
+        c = vec2(0.0, -0.02 - h * 0.31);
+        P.basis = ry(0.12 * sin(wt * 3.0));
+    } else if (beat == 1.0) { // meraih ke arah penonton, helm dan jetpack terpasang
+        float k = s - 0.85;
+        h = mix(1.0, 0.82, ss(0.0, 0.85, k));
+        P.armR = vec4(1.15 + 0.1 * f1, 0.45, 0.05, 0);
+        P.armL = vec4(2.6 + 0.4 * f1, 0.8, 0.5, 0);
+        P.legL = vec3(0.6 * f2, 0.2, 0.9); P.legR = vec3(-0.6 * f2, 0.2, 0.7);
+        P.head = vec2(-0.1, 0.1 * f1);
+        P.helmet = ss(0.28, 0.45, k); P.jet = ss(0.45, 0.65, k);
+        P.panic = 1.0 - 0.3 * ss(0.5, 0.8, k);
+        P.basis = rz(0.32 + 0.08 * sin(wt * 5.0)) * rx(0.25) * ry(-0.35);
+        c = vec2(-0.05, -0.12);
+    } else { // tertelan: berputar mengecil ke pusat
+        float k = ss(0.0, 0.8, s - 1.7);
+        h = mix(0.8, 0.02, k * k);
+        P.helmet = 1.0; P.jet = 1.0; P.thrust = 1.0;
+        P.panic = 0.7;
+        P.armL = vec4(2.8 + 0.2 * f1, 0.3, 0.2, 0); P.armR = vec4(2.8 + 0.2 * f2, 0.3, 0.2, 0);
+        P.legL = vec3(0.3 * f1, 0.1, 0.4); P.legR = vec3(-0.3 * f1, 0.1, 0.4);
+        P.basis = rz(k * k * 9.0) * rx(-1.1 * k) * ry(3.14159 * ss(0.0, 0.5, k));
+        c = mix(vec2(0.0, -0.1), vec2(0.0), k);
     }
-    // karakter berdiri di depan robekan, lalu terseret masuk
-    float appear = ss(0.0, 0.3, t), taken = ss(1.35, 2.55, t);
-    if (appear > 0.0 && taken < 0.99) {
-        vec2 c = mix(vec2(-0.30 * asp, -0.12), centre, pow(taken, 1.8));
-        float h = 0.66 * (1.0 - 0.93 * pow(taken, 1.5));
-        vec2 to = normalize(centre - c + 1e-5);
-        float st = 1.0 + 0.8 * sin(taken * PI);
-        vec2 rl = p - c;
-        vec2 wp = c + to * (dot(rl, to) / st) + vec2(-to.y, to.x) * dot(rl, vec2(-to.y, to.x)) * mix(1.0, st, 0.6);
-        Pose P = idlePose(wt);
-        float grab = ss(0.7, 1.2, t);
-        P.panic = grab;
-        P.head.y = mix(P.head.y, 0.8, ss(0.35, 0.7, t));
-        P.armL = mix(P.armL, vec4(1.6 + 0.5 * sin(t * 12.0), 0.8, 0.7, 0), grab);
-        P.armR = mix(P.armR, vec4(1.6 - 0.5 * sin(t * 12.0), 0.8, 0.7, 0), grab);
-        P.legL = mix(P.legL, vec3(0.5 * cos(t * 10.0), 0.2, 0.8), grab);
-        P.legR = mix(P.legR, vec3(-0.5 * cos(t * 10.0), 0.2, 0.6), grab);
-        P.thrust = grab * 0.9;
-        P.basis = rz(-taken * 2.2) * ry(0.5 - 0.9 * grab);
-        P.pos = screenPos(c * Screen.y + 0.5 * Screen.xy, h * Screen.y);
-        vec4 ch = astronaut(vec3(0), screenRay(wp * Screen.y + 0.5 * Screen.xy), P,
-                normalize(vec3(to, 0.5)), vec3(0.95, 0.75, 1.0), vec3(0.65, 0.30, 1.0));
-        over(col, vec4(ch.rgb, ch.a * appear * (1.0 - ss(0.85, 0.99, taken))));
+    P.pos = screenPos(c * Screen.y + 0.5 * Screen.xy, h * Screen.y);
+    over(col, astronaut(vec3(0), screenRay(p * Screen.y + 0.5 * Screen.xy), P, normalize(vec3(-0.3, 0.4, 0.85)),
+            vec3(0.72, 0.64, 0.80), vec3(0.65, 0.35, 1.0)));
+
+    if (beat == 0.0) { // tanda seru kotak
+        vec2 e = rot(-0.2) * (p - vec2(0.44, 0.22));
+        float pop = ss(0.1, 0.25, s);
+        float mark = max(step(abs(e.x), 0.028 * pop) * step(abs(e.y - 0.04), 0.09 * pop),
+                         step(abs(e.x), 0.028 * pop) * step(abs(e.y + 0.11), 0.028 * pop));
+        float edge = max(step(abs(e.x), 0.042 * pop) * step(abs(e.y - 0.04), 0.104 * pop),
+                         step(abs(e.x), 0.042 * pop) * step(abs(e.y + 0.11), 0.042 * pop));
+        col = mix(col, vec3(0.20, 0.02, 0.35), edge);
+        col = mix(col, vec3(1.0, 0.85, 0.25), mark);
     }
-    col += vec3(0.9, 0.85, 1.0) * exp(-pow((t - 0.55) * 11.0, 2.0)) * 0.55;
-    return col * (1.0 - ss(2.95, 3.3, t));
+    // kilatan di tiap pergantian bidikan dan di akhir
+    float flash = exp(-s * 9.0) + exp(-pow((s - 0.85) * 16.0, 2.0)) + exp(-pow((s - 1.7) * 16.0, 2.0)) + ss(2.25, 2.5, s);
+    return mix(col, vec3(0.95, 0.90, 1.0), clamp(flash, 0.0, 1.0));
 }
 
 void main() {
@@ -851,6 +956,6 @@ void main() {
     else if (mode == 1) fragColor = vec4(enter(frag), 1.0);
     else if (mode == 2) fragColor = vec4(arrive(frag), 1.0);
     else if (mode == 3) fragColor = landing(frag);
-    else fragColor = vec4(rift(frag), 1.0);
+    else fragColor = Screen.z < CLOSE_AT ? skyRift(frag) : vec4(closeUp(frag), 1.0);
     fragColor.rgb = clamp(fragColor.rgb, 0.0, 1.0);
 }

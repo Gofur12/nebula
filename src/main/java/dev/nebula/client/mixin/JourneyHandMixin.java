@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class JourneyHandMixin {
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true, require = 0)
     private void nebula$hideHand(CallbackInfo ci) {
-        if (Journey.landing()) ci.cancel();
+        if (Journey.landing() || dev.nebula.client.journey.LeaveScreen.active()) ci.cancel();
     }
 }
