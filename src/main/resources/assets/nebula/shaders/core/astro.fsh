@@ -110,11 +110,11 @@ vec2 sdPack(vec3 p, float jet) {
     vec3 s = vec3(abs(q.x), q.y, q.z);
     float d = sdBox(q - vec3(0, 0.3, -3.4), vec3(2.3, 4.4, 1.3), 0.7);                 // inti
     if (d < res.x) res = vec2(d, 1.0);
-    d = sdCyl(s - vec3(3.1, 0.2, -3.9), 1.55, 4.3) - 0.25;                             // tangki
+    d = sdBox(s - vec3(3.1, 0.2, -3.9), vec3(1.55, 4.3, 1.55), 0.0);                             // tangki
     if (d < res.x) res = vec2(d, abs(abs(q.y - 0.2) - 2.9) < 0.45 ? 2.0 : 1.0);
-    d = length(s - vec3(3.1, 4.6, -3.9)) - 1.6;                                        // tutup tangki
+    d = sdBox(s - vec3(3.1, 4.6, -3.9), vec3(1.3, 0.45, 1.3), 0.0);                                        // tutup tangki
     if (d < res.x) res = vec2(d, 2.0);
-    float cone = sdCyl(s - vec3(3.1, -5.4, -3.9), 1.05 + clamp(-(q.y + 4.6) * 0.45, 0.0, 0.8), 1.0);
+    float cone = sdBox(s - vec3(3.1, -5.4, -3.9), vec3(1.15 + clamp(-(q.y + 4.6) * 0.45, 0.0, 0.8), 1.0, 1.15 + clamp(-(q.y + 4.6) * 0.45, 0.0, 0.8)), 0.0);
     if (cone < res.x) res = vec2(cone, 4.0);                                           // nozzle
     vec3 f = s - vec3(5.4, -2.2, -4.2); f.xy = rot(-0.45) * f.xy;
     d = sdBox(f, vec3(1.5, 0.25, 1.1), 0.2);                                           // sirip
@@ -179,6 +179,15 @@ void gear(inout Hit hit, vec3 ro, vec3 rd, mat3 m, vec3 c, float amount, float r
             vec3 n = normalize(e.xyy * SD(p + e.xyy) + e.yyx * SD(p + e.yyx) + e.yxy * SD(p + e.yxy) + e.xxx * SD(p + e.xxx));
             hit.t = t; hit.n = m * n;
             material(s.y, hit);
+            if (!helmet) {
+                vec3 cell = floor(p * 1.5);
+                float grain = hash(cell.xy + cell.z * 13.0);
+                hit.col *= 0.88 + 0.18 * grain;
+                if (s.y < 1.5 && abs(n.z) > 0.5) {
+                    float seam = step(0.82, fract(p.y * 0.5));
+                    hit.col *= 1.0 - 0.18 * seam;
+                }
+            }
             return;
         }
         t += s.x * 0.9;
@@ -284,8 +293,12 @@ vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) 
             float core = exp(-dist * dist / (r * r * 0.18)) * (1.0 - k);
             float halo = exp(-dist / (r * 2.4)) * (1.0 - k) * 0.35;
             vec3 fc = mix(vec3(0.45, 0.90, 1.0), vec3(0.62, 0.22, 1.0), ss(0.1, 0.75, k));
-            vec3 add = fc * (glow * 1.25 + halo) + vec3(1.0) * core;
-            float a2 = clamp(glow + core + halo, 0.0, 1.0);
+            float sparkCell = floor(sc * 1.8 - Screen.w * 18.0);
+            float spark = step(0.88, hash(vec2(sparkCell, float(side) * 7.0)));
+            float sparkBand = exp(-pow((dist - r * 1.65) / max(r * 0.28, 0.1), 2.0));
+            float sparkLight = spark * sparkBand * (1.0 - k) * 0.8;
+            vec3 add = fc * (glow * 1.45 + halo + sparkLight) + vec3(1.0) * core * 1.15;
+            float a2 = clamp(glow + core + halo + sparkLight, 0.0, 1.0);
             out_.rgb = out_.rgb * out_.a + add;
             out_.a = max(out_.a, a2);
             out_.rgb /= max(out_.a, 1e-3);
