@@ -32,6 +32,8 @@ public final class NebulaSurvivalFeatures {
             var held = p.getMainHandItem();
             if (held.isDamageableItem() && held.getMaxDamage() - held.getDamageValue() <= 10)
                 alert = "Alat yang kamu pegang hampir rusak.";
+            else if (foodCount(p) == 0) alert = "Makanan di inventory habis.";
+            else if (foodCount(p) <= 4) alert = "Stok makanan hampir habis.";
             else if (!mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
                     p.getBoundingBox().inflate(6), e -> e.isAlive()).isEmpty())
                 alert = "Ada monster di dekat kamu.";
@@ -43,6 +45,16 @@ public final class NebulaSurvivalFeatures {
             NebulaVoice.showSubtitle(alert);
             NebulaVoice.speak(alert);
         }
+    }
+    private static int foodCount(net.minecraft.world.entity.player.Player p) {
+        int count = 0;
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            var stack = inv.getItem(i);
+            if (!stack.isEmpty() && stack.has(net.minecraft.core.component.DataComponents.FOOD))
+                count += stack.getCount();
+        }
+        return count;
     }
     private static Path file() {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("nebula-waypoints.properties");
@@ -71,7 +83,7 @@ public final class NebulaSurvivalFeatures {
                 try (var out = Files.newOutputStream(file())) { p.store(out, "Nebula waypoints"); }
                 return "Koordinat base disimpan: " + p.getProperty(key);
             }
-            if (q.matches(".*(jarak|arah|navigasi|distance|direction).*(base|markas|waypoint).*")) {
+            if (q.matches(".*(jarak|arah|navigasi|navigate|distance|direction|balik ke|pulang ke).*(base|markas|waypoint).*")) {
                 String saved = read().getProperty(key);
                 if (saved == null) return "Base belum disimpan di dunia dan dimensi ini.";
                 String[] xyz = saved.split(", ");
