@@ -104,9 +104,14 @@ public final class JourneyView {
         g.nextStratum();
         SelectMenu.setWalk(0.35f);
         try {
+            // Recoil on emergence, then stabilize before dimensional flight.
+            float recoil = exit ? (float)Math.sin(Math.PI * k) : 0f;
+            float roll = exit ? 0.32f * recoil : -0.12f * k;
+            float pitch = exit ? -0.28f * recoil : 0.18f * k;
             SelectMenu.renderPlayer(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f),
                     bw, bh, -20f + 170f * SelectMenu.ease(q), -1, System.currentTimeMillis(),
-                    0.15f + 0.85f * q, 0.55f * q, 0.25f * q);
+                    0.15f + 0.85f * q + 0.35f * recoil, 0.55f * q - 0.2f * recoil,
+                    0.25f * q + 0.15f * recoil, pitch, roll);
             astronautGear(g, Math.round(cx - bw / 2f), Math.round(cy - bh / 2f), bw, bh, Journey.wall());
         } finally { SelectMenu.setWalk(0f); }
     }
