@@ -48,7 +48,6 @@
     "DownloadedPackSourceMixin",
     "Vec3Accessor",
     "BlockRenderDispatcherMixin",
-    "BlockModelRendererMixin",
     "SkyRendererMixin",
     "GlobalFontManagerMixin",
     "FontSmoothingMixin"
