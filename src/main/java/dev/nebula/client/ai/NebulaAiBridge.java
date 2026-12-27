@@ -108,6 +108,7 @@ public final class NebulaAiBridge {
                 String result = NebulaLocalMusic.handle(input);
                 if (result == null) result = NebulaClientCommands.handle(input);
                 if (result == null) result = NebulaSurvivalFeatures.handle(input);
+                if (result == null) result = NebulaCraftingAssistant.handle(input);
                 if (result == null) submitConversation(input, voiceInput, remember);
                 else {
                     show(client, result);
