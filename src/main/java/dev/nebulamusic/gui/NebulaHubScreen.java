@@ -171,12 +171,14 @@ public class NebulaHubScreen extends class_437 {
    }
 
    public void method_25420(class_332 var1, int var2, int var3, float var4) {
-      if (this.parent != null || this.field_22787 == null || this.field_22787.field_1687 == null) {
+      boolean noWorld = this.field_22787 == null || this.field_22787.field_1687 == null;
+      if (noWorld || (this.parent != null && !ThemeRenderer.usesClientSkin())) {
          super.method_25420(var1, var2, var3, var4);
       }
    }
 
    private void renderBackdrop(class_332 var1, float var2, boolean var3) {
+      if (ThemeRenderer.drawClientBackdrop(var1, this.field_22789, this.field_22790)) return;
       boolean var4 = NebulaTitleScreenRenderer.isAmbientMusicActive();
       boolean var5 = this.field_22787 != null && this.field_22787.field_1687 != null;
       if (var4) {
@@ -342,7 +344,9 @@ public class NebulaHubScreen extends class_437 {
          }
 
          float var34 = Math.min(1.0F, 0.72F + 0.28F * var6);
-         if (var15 != UiTheme.RE_GLASS && var15 != UiTheme.FOX_GLASS && !NebulaTitleScreenRenderer.isAmbientMusicActive()) {
+         if (ThemeRenderer.usesClientSkin()) {
+            ThemeRenderer.drawClientWindow(var1, var17, var18, var19, var20, var21, var34);
+         } else if (var15 != UiTheme.RE_GLASS && var15 != UiTheme.FOX_GLASS && !NebulaTitleScreenRenderer.isAmbientMusicActive()) {
             ThemeRenderer.drawPanel(var1, var17, var18, var19, var20, var21, var34);
          } else {
             ThemeRenderer.drawReGlassPanel(var1, var17, var18, var19, var20, var21, var34);
@@ -410,11 +414,13 @@ public class NebulaHubScreen extends class_437 {
       boolean var17 = var11 == UiTheme.FROSTED_CYAN;
       float var18 = var14 ? 4.0F : (var17 ? 11.0F : 14.0F);
       if (!var9) {
-         if (!var10 && !var15 && !var11.isFlat) {
+         if (!var10 && !var15 && !var11.isFlat && !ThemeRenderer.usesClientSkin()) {
             Gfx.shadow(var1, this.px, this.py, this.pw, this.ph, var18, 10.0F, Col.alpha(2013265920, var6));
          }
 
-         if (NebulaTitleScreenRenderer.isAmbientMusicActive()) {
+         if (ThemeRenderer.usesClientSkin()) {
+            ThemeRenderer.drawClientWindow(var1, this.px, this.py, this.pw, this.ph, Math.max(var18, 16.0F), var6);
+         } else if (NebulaTitleScreenRenderer.isAmbientMusicActive()) {
             ThemeRenderer.drawReGlassPanel(var1, this.px, this.py, this.pw, this.ph, Math.max(var18, 16.0F), var6);
          } else {
             ThemeRenderer.drawPanel(var1, this.px, this.py, this.pw, this.ph, var18, var6);

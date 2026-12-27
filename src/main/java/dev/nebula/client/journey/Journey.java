@@ -155,17 +155,22 @@ public final class Journey {
         Vec3 feet = mc.player.getPosition(partial);
         Vec3 eye = mc.player.getEyePosition(partial);
         float yaw = mc.player.getViewYRot(partial), pitch = mc.player.getViewXRot(partial);
-        double height = 190 * 0.05625 * Math.pow(1.0 - Math.min(1f, t / 2.1f), 2.3);
-        double angle = Math.toRadians(yaw + 30 + 30 * SelectMenu.ease(t / 4f));
-        double dist = 5.4 - 1.2 * SelectMenu.ease(t / 2.6f);
-        Vec3 wanted = feet.add(-Math.sin(angle) * dist, 1.25 + height * 0.2, Math.cos(angle) * dist);
+        double height = landHeight(t) * 0.05625;
+        double angle = Math.toRadians(yaw + 22 + 42 * SelectMenu.ease((t - 1.6f) / 2.6f));
+        double dist = 4.6 - 1.7 * SelectMenu.ease((t - 0.6f) / 1.5f) + 0.9 * SelectMenu.ease((t - 2.7f) / 1.2f);
+        // kamera rendah supaya jatuhnya terasa tinggi dan hantamannya terasa berat
+        Vec3 wanted = feet.add(-Math.sin(angle) * dist, 0.7 + height * 0.3, Math.cos(angle) * dist);
         Vec3 from = feet.add(0, 1.2, 0);
         Vec3 pos = mc.level.clip(new ClipContext(from, wanted, ClipContext.Block.VISUAL,
                 ClipContext.Fluid.NONE, mc.player)).getLocation();
         pos = from.add(pos.subtract(from).scale(0.92));
-        Vec3 look = feet.add(0, 0.95 + height * 0.75, 0).subtract(pos);
+        Vec3 look = feet.add(0, 0.85 + height * 0.92, 0).subtract(pos);
         double camYaw = Math.toDegrees(Math.atan2(-look.x, look.z));
         double camPitch = -Math.toDegrees(Math.atan2(look.y, look.horizontalDistance()));
+        // getaran: kecil saat mesin mengerem, keras saat menghantam tanah
+        double shake = t < 2.1f ? 0.7 * SelectMenu.ease((t - 1.1f) / 0.5f) : 4.5 * Math.exp(-(t - 2.1f) * 5.5);
+        camYaw += Math.sin(t * 71.0) * shake * 0.6;
+        camPitch += Math.cos(t * 57.0) * shake;
         double k = SelectMenu.ease((t - 4.25f) / 0.75f);
         pos = pos.lerp(eye, k);
         camYaw += ((yaw - camYaw) % 360 + 540) % 360 * k - 180 * k;
@@ -184,6 +189,12 @@ public final class Journey {
                 (float) (feet.x - pos.x), (float) (feet.y - pos.y), (float) (feet.z - pos.z),
                 (float) -Math.toRadians(yaw) };
         return new double[] { pos.x, pos.y, pos.z, camYaw, camPitch };
+    }
+
+    /** Tinggi jatuh dalam piksel model; harus sama dengan landHeight di core/astro.fsh. */
+    private static double landHeight(float t) {
+        if (t < 1.3f) return 260 - 205 * Math.pow(t / 1.3, 1.6);
+        return 55 * Math.pow(Math.max(0, 1 - (t - 1.3) / 0.8), 1.8);
     }
 
     /** Kepulan debu kecil di kaki pemain saat menyentuh tanah. */

@@ -1020,6 +1020,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawReGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+      if (client(var0, 1, var1, var2, var3, var4, var5, false, false, var6)) return;
       ensureReGlassCache();
       float var7 = Math.max(var5, 13.0F);
       if (Gfx.isUltraPerf()) {
@@ -1054,12 +1055,71 @@ public final class ThemeRenderer {
          drawDioramaTrim(var0, var1, var2, var3, var4, var6, false);
    }
 
+   private static java.lang.reflect.Method clientSurface;
+   private static java.lang.reflect.Method clientBackdrop;
+   private static boolean clientMissing;
+
+   private static void findClient() {
+      if (clientSurface != null || clientMissing) return;
+      try {
+         for (java.lang.reflect.Method m : Class.forName("dev.nebula.client.ui.StreamSkin").getMethods()) {
+            if (m.getName().equals("surface")) clientSurface = m;
+            if (m.getName().equals("backdrop")) clientBackdrop = m;
+         }
+      } catch (ClassNotFoundException e) {
+         clientMissing = true; // mod musik berdiri sendiri: pakai gaya bawaan
+      }
+      clientMissing = clientSurface == null || clientBackdrop == null;
+   }
+
+   /** Menggambar lewat UI client. false = client tidak ada, pemanggil menggambar sendiri. */
+   private static boolean client(class_332 g, int kind, float x, float y, float w, float h, float r,
+                                 boolean active, boolean hovered, float alpha) {
+      findClient();
+      if (clientMissing) return false;
+      if (w < 1.0F || h < 1.0F || alpha <= 0.01F) return true;
+      try {
+         clientSurface.invoke(null, g, kind, Math.round(x), Math.round(y), Math.round(w), Math.round(h),
+               Math.round(r), active, hovered, alpha);
+         return true;
+      } catch (ReflectiveOperationException e) {
+         clientMissing = true;
+         return false;
+      }
+   }
+
+   public static boolean usesClientSkin() {
+      findClient();
+      return !clientMissing;
+   }
+
+   /** Latar menu client di belakang layar musik. */
+   public static boolean drawClientBackdrop(class_332 g, int width, int height) {
+      findClient();
+      if (clientMissing) return false;
+      try {
+         clientBackdrop.invoke(null, g, width, height);
+         return true;
+      } catch (ReflectiveOperationException e) {
+         clientMissing = true;
+         return false;
+      }
+   }
+
+   /** Jendela utama layar musik: liquid glass client. Hanya boleh dipakai satu kali per layar. */
+   public static void drawClientWindow(class_332 g, float x, float y, float w, float h, float radius, float alpha) {
+      if (!client(g, 0, x, y, w, h, radius, false, false, alpha)) {
+         drawPanel(g, x, y, w, h, radius, alpha);
+      }
+   }
+
    @Deprecated
    public static void drawLiquidGlassPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
       drawReGlassPanel(var0, var1, var2, var3, var4, var5, var6);
    }
 
    public static void drawPanel(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+      if (client(var0, 1, var1, var2, var3, var4, var5, false, false, var6)) return;
       UiTheme var7 = getTheme();
       boolean var8 = Gfx.isUltraPerf();
       if (var8 && var7 != UiTheme.TERMINAL && var7 != UiTheme.RE_GLASS && var7 != UiTheme.FOX_GLASS) {
@@ -1131,6 +1191,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawCard(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, float var7) {
+      if (client(var0, 2, var1, var2, var3, var4, var5, var6, false, var7)) return;
       UiTheme var9 = getTheme();
       if (var9 == UiTheme.RE_GLASS && var3 >= 200.0F && var4 >= 120.0F) {
          clientGlass(var0, var1, var2, var3, var4, Math.max(var5, 16.0F), var7);
@@ -1201,6 +1262,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+      if (client(var0, 3, var1, var2, var3, var4, var5, var6, var7, var8)) return;
       UiTheme var10 = getTheme();
       boolean var9 = Gfx.isUltraPerf() || var10.isFlat;
       if (var10 == UiTheme.TERMINAL) {
@@ -1276,6 +1338,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawReGlassPill(class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, float var8) {
+      if (client(var0, 3, var1, var2, var3, var4, var5, var6, var7, var8)) return;
       drawPixelGlassPill(var0, var1, var2, var3, var4, var6, var7, var8);
       if (isGlassTheme()) drawDioramaTrim(var0, var1, var2, var3, var4, var8, var6);
    }
@@ -1305,6 +1368,7 @@ public final class ThemeRenderer {
    }
 
    public static void drawGlassContainer(class_332 var0, float var1, float var2, float var3, float var4, float var5, float var6) {
+      if (client(var0, 2, var1, var2, var3, var4, var5, false, false, var6)) return;
       UiTheme var7 = getTheme();
       if (var7 == UiTheme.TERMINAL) {
          float var10 = Math.min(var5, 3.0F);
@@ -1325,6 +1389,7 @@ public final class ThemeRenderer {
    public static void drawGlassRowCard(
       class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, int var8, float var9
    ) {
+      if (client(var0, 3, var1, var2, var3, var4, var5, var6, var7, var9)) return;
       UiTheme var10 = getTheme();
       if (var10 == UiTheme.TERMINAL) {
          float var17 = Math.min(var5, 2.0F);
@@ -1416,6 +1481,7 @@ public final class ThemeRenderer {
    public static void drawGlassActionPill(
       class_332 var0, float var1, float var2, float var3, float var4, float var5, boolean var6, boolean var7, boolean var8, int var9, float var10
    ) {
+      if (client(var0, 3, var1, var2, var3, var4, var5, var6 && !var8, var7 && !var8, var10)) return;
       UiTheme var11 = getTheme();
       if (var11 == UiTheme.TERMINAL) {
          float var23 = Math.min(var5, 2.0F);

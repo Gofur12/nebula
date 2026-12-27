@@ -35,12 +35,12 @@ public final class CoverArt {
    });
    private static final AtomicInteger SLOT_GEN = new AtomicInteger();
    private static final Map<String, CoverArt.CachedEntry> CACHE = new LinkedHashMap<>(12, 0.75F, true);
-   private static long loadedSeq = -2L;
    private static String activeCacheKey = "";
    private static volatile CoverArt.CachedEntry activeEntry = null;
-   private static volatile int[] decoded = null;
-   private static volatile long decodedSeq = -3L;
-   private static volatile String decodedKey = "";
+   private static volatile Decoded decoded = null;
+   private static volatile boolean decoding = false;
+   private static int tries = 0;
+   private static long retryAt = 0L;
    public static final int FALLBACK_PRIMARY = -14796150;
    public static final int FALLBACK_SECONDARY = -13418155;
    public static final int FALLBACK_BASE = -16315886;
@@ -65,138 +65,69 @@ public final class CoverArt {
       return var2 + "|" + var1.length + "|" + var3;
    }
 
+   /**
+    * Dipanggil tiap frame. Status hanya ditentukan oleh isi gambar (key), bukan nomor urut lagu,
+    * jadi cover yang datang belakangan atau decode yang sempat gagal tetap diproses ulang.
+    */
    public static boolean ready() {
-      MediaManager var0 = MediaManager.get();
-      NativeAudioPlayer nativePlayer = NativeAudioPlayer.get();
-      NativeAudioPlayer.NativeTrack nativeTrack = nativePlayer.isActive() ? nativePlayer.activeTrack() : null;
-      byte[] nativeBytes = nativeTrack != null ? nativePlayer.coverBytes() : null;
-      if (nativeBytes != null && nativeBytes.length > 0) {
-         long nativeSeq = var0.songSeq();
-         String nativeKey = coverKey(var0, nativeBytes) + "|native:" + nativeTrack.id;
-         if (nativeKey.equals(activeCacheKey)) {
-            if (activeEntry != null) {
-               return true;
-            }
+      MediaManager media = MediaManager.get();
+      NativeAudioPlayer player = NativeAudioPlayer.get();
+      byte[] bytes = player.isActive() && player.activeTrack() != null ? player.coverBytes() : null;
+      if ((bytes == null || bytes.length == 0) && media.coverSeq() == media.songSeq()) {
+         bytes = media.cover();
+      }
 
-            int[] pending = decoded;
-            if (pending != null && decodedSeq == nativeSeq) {
-               CoverArt.CachedEntry uploaded = uploadToCache(nativeKey, pending);
-               decoded = null;
-               if (uploaded != null) {
-                  activeEntry = uploaded;
-                  return true;
-               }
-            }
-
-            return false;
-         }
-
-         CoverArt.CachedEntry cachedNative = CACHE.get(nativeKey);
-         if (cachedNative != null) {
-            loadedSeq = nativeSeq;
-            activeEntry = cachedNative;
-            activeCacheKey = nativeKey;
-            decoded = null;
-            return true;
-         }
-
-         loadedSeq = nativeSeq;
+      if (bytes == null || bytes.length == 0) {
          activeEntry = null;
-         activeCacheKey = nativeKey;
-         decoded = null;
-         COVER_EXEC.submit(() -> {
-            if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
-               try {
-                  int[] pixels = decode(nativeBytes);
-                  if (pixels == null) {
-                     Nebula.LOG.warn("Cover art tidak bisa didecode ({} byte)", nativeBytes.length);
-                     return;
-                  }
+         activeCacheKey = "";
+         return false;
+      }
 
-                  if (nativeSeq == var0.songSeq() && NativeAudioPlayer.get().activeTrack() == nativeTrack) {
-                     decodedKey = nativeKey;
-                     decodedSeq = nativeSeq;
-                     decoded = pixels;
-                  }
-               } catch (Throwable ignored) {
-                  Nebula.LOG.warn("Cover art gagal dibaca", ignored);
+      String key = coverKey(media, bytes);
+      if (!key.equals(activeCacheKey)) {
+         activeCacheKey = key;
+         activeEntry = CACHE.get(key);
+         tries = 0;
+         retryAt = 0L;
+      }
+
+      if (activeEntry != null) {
+         return true;
+      }
+
+      Decoded result = decoded;
+      if (result != null && result.key.equals(key)) {
+         decoded = null;
+         activeEntry = uploadToCache(key, result.pixels);
+         return activeEntry != null;
+      }
+
+      long now = System.currentTimeMillis();
+      if (!decoding && tries < 3 && now >= retryAt) {
+         decoding = true;
+         tries++;
+         retryAt = now + 1500L;
+         byte[] data = bytes;
+         COVER_EXEC.submit(() -> {
+            try {
+               int[] pixels = decode(data);
+               if (pixels != null) {
+                  decoded = new Decoded(key, pixels);
+               } else {
+                  Nebula.LOG.warn("Cover art tidak bisa didecode ({} byte)", data.length);
                }
+            } catch (Throwable error) {
+               Nebula.LOG.warn("Cover art gagal dibaca", error);
+            } finally {
+               decoding = false;
             }
          });
-         return false;
       }
 
-      long var1 = var0.coverSeq();
-      if (var1 != var0.songSeq()) {
-         if (activeEntry != null && loadedSeq != var1) {
-            activeEntry = null;
-            activeCacheKey = "";
-         }
+      return false;
+   }
 
-         return false;
-      } else if (var1 == loadedSeq) {
-         CoverArt.CachedEntry var9 = activeEntry;
-         if (var9 != null) {
-            return true;
-         }
-
-         int[] var10 = decoded;
-         if (var10 != null && decodedSeq == var1) {
-            CoverArt.CachedEntry var11 = uploadToCache(decodedKey, var10);
-            decoded = null;
-            if (var11 != null) {
-               activeEntry = var11;
-               activeCacheKey = decodedKey;
-               return true;
-            }
-         }
-
-         return false;
-      } else {
-         byte[] var3 = var0.cover();
-         if (var3 != null && var3.length != 0) {
-            String var4 = coverKey(var0, var3);
-            CoverArt.CachedEntry var5 = CACHE.get(var4);
-            if (var5 != null) {
-               loadedSeq = var1;
-               activeEntry = var5;
-               activeCacheKey = var4;
-               decoded = null;
-               return true;
-            } else {
-               loadedSeq = var1;
-               activeEntry = null;
-               activeCacheKey = var4;
-               decoded = null;
-               long var6 = var1;
-               String var8 = var4;
-               COVER_EXEC.submit(() -> {
-                  if (var6 == var0.songSeq()) {
-                     try {
-                        int[] var10x = decode(var3);
-                        if (var10x == null) {
-                           Nebula.LOG.warn("Cover art tidak bisa didecode ({} byte)", var3.length);
-                           return;
-                        }
-
-                        decodedKey = var8;
-                        decodedSeq = var6;
-                        decoded = var10x;
-                     } catch (Throwable var14) {
-                  Nebula.LOG.warn("Cover art gagal dibaca", var14);
-                     }
-                  }
-               });
-               return false;
-            }
-         } else {
-            loadedSeq = var1;
-            activeEntry = null;
-            activeCacheKey = "";
-            decoded = null;
-            return false;
-         }
-      }
+   private record Decoded(String key, int[] pixels) {
    }
 
    /** Decode JPG/PNG lewat stb_image; tidak memakai java.awt yang tidak aman di launcher Android. */
@@ -508,7 +439,7 @@ public final class CoverArt {
          activeEntry = null;
          activeCacheKey = "";
          decoded = null;
-         loadedSeq = -2L;
+         tries = 0;
       }
    }
 

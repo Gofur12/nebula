@@ -12,7 +12,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Layar loading bawaan (termasuk "Saving world") diganti adegan astronot. */
-@Mixin({LevelLoadingScreen.class, GenericMessageScreen.class, ConnectScreen.class})
+@Mixin({LevelLoadingScreen.class, GenericMessageScreen.class, ConnectScreen.class,
+        net.minecraft.client.gui.screens.ProgressScreen.class})
 public abstract class JourneyScreenMixin {
     // ConnectScreen tidak punya renderBackground sendiri; latarnya ditangani ScreenMixin
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true, require = 0)

@@ -95,93 +95,75 @@ void limb(inout Hit hit, vec3 ro, vec3 rd, vec3 joint, mat3 upper, float bend, f
     part(hit, ro, rd, lower, knee + lower * vec3(0, -3.0, 0), half_ * 0.995, -3.0, uv0, uv1, full);
 }
 
-float sdBox(vec3 p, vec3 b, float r) {
-    vec3 q = abs(p) - b + r;
-    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r;
+// helm dan jetpack disusun dari kotak, sama seperti model Minecraft
+vec3 matColor(float m) {
+    if (m < 1.5) return vec3(0.86, 0.85, 0.93);
+    if (m < 2.5) return vec3(0.44, 0.24, 0.78);
+    if (m < 3.5) return vec3(0.35, 0.95, 1.0);
+    if (m < 4.5) return vec3(0.17, 0.14, 0.26);
+    return vec3(1.0, 0.38, 0.75);
 }
-float sdCyl(vec3 p, float r, float h) {
-    vec2 d = vec2(length(p.xz) - r, abs(p.y) - h);
-    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0));
+void vox(inout Hit hit, vec3 o, vec3 d, vec3 c, vec3 h, float m) {
+    vec3 n;
+    float t = slab(o - c, d, h, n);
+    if (t <= 0.0 || t >= hit.t) return;
+    vec3 q = o + d * t - n * 0.05;
+    hit.t = t; hit.n = n;
+    hit.glow = (m > 2.5 && m < 3.5) || m > 4.5 ? 1.0 : 0.0;
+    hit.spec = m > 3.5 ? 0.15 : 0.35;
+    // butiran piksel 1x1 seperti tekstur blok
+    hit.col = matColor(m) * (hit.glow > 0.0 ? 1.0 : 0.88 + 0.16 * hash(floor(q.xy) + floor(q.z) * 7.13));
 }
-// jetpack dan tali, ruang torso. x = jarak, y = bahan
-vec2 sdPack(vec3 p, float jet) {
-    vec2 res = vec2(1e5, 0.0);
-    vec3 q = p - vec3(0, 0, -(1.0 - jet) * 22.0);
-    vec3 s = vec3(abs(q.x), q.y, q.z);
-    float d = sdBox(q - vec3(0, 0.3, -3.4), vec3(2.3, 4.4, 1.3), 0.7);                 // inti
-    if (d < res.x) res = vec2(d, 1.0);
-    d = sdCyl(s - vec3(3.1, 0.2, -3.9), 1.55, 4.3) - 0.25;                             // tangki
-    if (d < res.x) res = vec2(d, abs(abs(q.y - 0.2) - 2.9) < 0.45 ? 2.0 : 1.0);
-    d = length(s - vec3(3.1, 4.6, -3.9)) - 1.6;                                        // tutup tangki
-    if (d < res.x) res = vec2(d, 2.0);
-    float cone = sdCyl(s - vec3(3.1, -5.4, -3.9), 1.05 + clamp(-(q.y + 4.6) * 0.45, 0.0, 0.8), 1.0);
-    if (cone < res.x) res = vec2(cone, 4.0);                                           // nozzle
-    vec3 f = s - vec3(5.4, -2.2, -4.2); f.xy = rot(-0.45) * f.xy;
-    d = sdBox(f, vec3(1.5, 0.25, 1.1), 0.2);                                           // sirip
-    if (d < res.x) res = vec2(d, 2.0);
-    d = sdBox(q - vec3(0, 1.2, -4.85), vec3(0.55, 2.2, 0.25), 0.2);                    // inti energi
-    if (d < res.x) res = vec2(d, 3.0);
-    // tali, sabuk, panel dada (ikut muncul saat jetpack terkunci)
-    if (jet > 0.92) {
-        vec3 a = vec3(abs(p.x), p.y, p.z);
-        d = sdBox(a - vec3(2.5, 1.6, 2.25), vec3(0.6, 4.6, 0.3), 0.2);
-        d = min(d, sdBox(a - vec3(2.5, 6.25, 0.0), vec3(0.6, 0.3, 2.4), 0.2));
-        d = min(d, sdBox(p - vec3(0, -3.6, 0), vec3(4.45, 0.8, 2.55), 0.3));
-        if (d < res.x) res = vec2(d, 4.0);
-        d = sdBox(p - vec3(0, 1.6, 2.6), vec3(1.6, 1.2, 0.45), 0.3);
-        if (d < res.x) res = vec2(d, 1.0);
-        d = sdBox(vec3(abs(p.x) - 0.7, p.y - 1.9, p.z - 3.1), vec3(0.32, 0.25, 0.15), 0.08);
-        if (d < res.x) res = vec2(d, p.x > 0.0 ? 3.0 : 5.0);
-        d = sdBox(p - vec3(0, 1.0, 3.1), vec3(1.0, 0.22, 0.15), 0.08);
-        if (d < res.x) res = vec2(d, 3.0);
+bool near_(vec3 o, vec3 d, float radius) {
+    float b = dot(o, d);
+    return b * b - dot(o, o) + radius * radius >= 0.0;
+}
+void packGear(inout Hit hit, vec3 o, vec3 d, float jet) {
+    if (jet <= 0.0 || !near_(o, d, 26.0)) return;
+    vec3 q = o + vec3(0, 0, (1.0 - jet) * 22.0);
+    vox(hit, q, d, vec3(0, 0.3, -3.4), vec3(2.2, 4.4, 1.3), 1.0);
+    vox(hit, q, d, vec3(0, 1.2, -4.8), vec3(0.5, 2.0, 0.2), 3.0);
+    for (float x = -1.0; x <= 1.0; x += 2.0) {
+        vox(hit, q, d, vec3(3.4 * x, 0.2, -3.9), vec3(1.5, 4.4, 1.5), 1.0);
+        vox(hit, q, d, vec3(3.4 * x, 3.0, -3.9), vec3(1.65, 0.5, 1.65), 2.0);
+        vox(hit, q, d, vec3(3.4 * x, -2.6, -3.9), vec3(1.65, 0.5, 1.65), 2.0);
+        vox(hit, q, d, vec3(3.4 * x, 5.1, -3.9), vec3(1.0, 0.5, 1.0), 2.0);
+        vox(hit, q, d, vec3(3.4 * x, -4.8, -3.9), vec3(1.0, 0.6, 1.0), 4.0);
+        vox(hit, q, d, vec3(3.4 * x, -5.9, -3.9), vec3(1.45, 0.5, 1.45), 4.0);
+        vox(hit, q, d, vec3(5.4 * x, -1.6, -4.2), vec3(0.5, 1.7, 0.9), 2.0);
+        vox(hit, q, d, vec3(6.3 * x, -2.6, -4.2), vec3(0.45, 1.1, 0.7), 2.0);
     }
-    return res;
+    if (jet <= 0.92) return;
+    for (float x = -1.0; x <= 1.0; x += 2.0) {
+        vox(hit, o, d, vec3(2.5 * x, 1.6, 2.45), vec3(0.6, 4.6, 0.2), 4.0);
+        vox(hit, o, d, vec3(2.5 * x, 6.35, 0.0), vec3(0.6, 0.25, 2.5), 4.0);
+    }
+    vox(hit, o, d, vec3(0, -3.6, 0), vec3(4.45, 0.8, 2.55), 4.0);
+    vox(hit, o, d, vec3(0, 1.6, 2.65), vec3(1.6, 1.2, 0.4), 1.0);
+    vox(hit, o, d, vec3(-0.7, 1.9, 3.1), vec3(0.3, 0.25, 0.1), 5.0);
+    vox(hit, o, d, vec3(0.7, 1.9, 3.1), vec3(0.3, 0.25, 0.1), 3.0);
+    vox(hit, o, d, vec3(0, 1.0, 3.1), vec3(1.0, 0.25, 0.1), 3.0);
 }
-// helm, ruang kepala (pusat kepala = 0)
-vec2 sdHelmet(vec3 p, float helmet) {
-    vec3 q = p - vec3(0, (1.0 - helmet) * 15.0, 0);
-    float shell = abs(sdBox(q, vec3(5.5, 5.4, 5.5), 2.6)) - 0.32;
-    float open_ = sdBox(q - vec3(0, -0.2, 5.0), vec3(4.3, 3.7, 3.4), 1.8);
-    vec2 res = vec2(max(shell, -open_), abs(abs(q.x) - 1.6) < 0.45 && q.y > 3.0 ? 2.0 : 1.0);
-    float rim = max(abs(open_) - 0.42, abs(sdBox(q, vec3(5.5, 5.4, 5.5), 2.6)) - 0.5);
-    if (rim < res.x) res = vec2(rim, 2.0);
-    vec3 s = vec3(abs(q.x), q.y, q.z);
-    float ear = sdCyl((s - vec3(5.8, -0.6, -0.4)).yxz, 2.0, 0.55) - 0.15;
-    if (ear < res.x) res = vec2(ear, length(s.yz - vec2(-0.6, -0.4)) < 1.0 ? 3.0 : 4.0);
-    float ant = sdCyl(q - vec3(4.0, 6.6, -2.0), 0.18, 1.8);
-    if (ant < res.x) res = vec2(ant, 4.0);
-    float tip = length(q - vec3(4.0, 8.6, -2.0)) - 0.55;
-    if (tip < res.x) res = vec2(tip, 5.0);
-    float ring = length(vec2(length(p.xz) - 4.7, p.y + 4.9 + (1.0 - helmet) * 2.0)) - 0.75; // kerah
-    if (ring < res.x && helmet > 0.55) res = vec2(ring, fract(atan(p.z, p.x) * 2.5) < 0.18 ? 3.0 : 2.0);
-    return res;
-}
-void material(float m, inout Hit h) {
-    h.glow = 0.0; h.spec = 0.7;
-    if (m < 1.5) h.col = vec3(0.86, 0.85, 0.93);
-    else if (m < 2.5) h.col = vec3(0.44, 0.24, 0.78);
-    else if (m < 3.5) { h.col = vec3(0.35, 0.95, 1.0); h.glow = 1.0; }
-    else if (m < 4.5) { h.col = vec3(0.17, 0.14, 0.26); h.spec = 0.45; }
-    else { h.col = vec3(1.0, 0.38, 0.75); h.glow = 1.0; }
-}
-void gear(inout Hit hit, vec3 ro, vec3 rd, mat3 m, vec3 c, float amount, float radius, bool helmet) {
-    if (amount <= 0.0) return;
-    vec3 o = (ro - c) * m, d = rd * m;
-    float b = dot(o, d), disc = b * b - dot(o, o) + radius * radius;
-    if (disc < 0.0) return;
-    float t = max(-b - sqrt(disc), 0.0), end = min(-b + sqrt(disc), hit.t);
-    for (int i = 0; i < 56 && t < end; i++) {
-        vec3 p = o + d * t;
-        vec2 s = helmet ? sdHelmet(p, amount) : sdPack(p, amount);
-        if (s.x < 0.03) {
-            vec2 e = vec2(0.06, -0.06);
-#define SD(v) (helmet ? sdHelmet(v, amount).x : sdPack(v, amount).x)
-            vec3 n = normalize(e.xyy * SD(p + e.xyy) + e.yyx * SD(p + e.yyx) + e.yxy * SD(p + e.yxy) + e.xxx * SD(p + e.xxx));
-            hit.t = t; hit.n = m * n;
-            material(s.y, hit);
-            return;
-        }
-        t += s.x * 0.9;
+void helmetGear(inout Hit hit, vec3 o, vec3 d, float helmet) {
+    if (helmet <= 0.0) return;
+    o.y -= (1.0 - helmet) * 15.0;
+    if (!near_(o, d, 12.0)) return;
+    vox(hit, o, d, vec3(0, 5.0, 0), vec3(5.6, 0.6, 5.6), 1.0);   // atap
+    vox(hit, o, d, vec3(0, 0.0, -5.0), vec3(5.6, 4.4, 0.6), 1.0); // belakang
+    vox(hit, o, d, vec3(0, 3.9, 5.0), vec3(4.4, 0.5, 0.6), 2.0);  // bingkai kaca
+    vox(hit, o, d, vec3(0, -3.7, 5.0), vec3(4.4, 0.7, 0.6), 2.0);
+    for (float x = -1.0; x <= 1.0; x += 2.0) {
+        vox(hit, o, d, vec3(5.0 * x, 0.0, 0.0), vec3(0.6, 4.4, 4.4), 1.0);
+        vox(hit, o, d, vec3(5.0 * x, 0.0, 5.0), vec3(0.6, 4.4, 0.6), 2.0);
+        vox(hit, o, d, vec3(1.6 * x, 5.75, 0.0), vec3(0.5, 0.15, 5.7), 2.0);
+        vox(hit, o, d, vec3(6.2 * x, -0.5, -0.4), vec3(0.6, 1.8, 1.8), 4.0);
+        vox(hit, o, d, vec3(6.9 * x, -0.5, -0.4), vec3(0.12, 0.8, 0.8), 3.0);
+    }
+    vox(hit, o, d, vec3(4.0, 7.2, -2.0), vec3(0.3, 1.6, 0.3), 4.0);
+    vox(hit, o, d, vec3(4.0, 9.2, -2.0), vec3(0.65), 5.0);
+    if (helmet > 0.55) {
+        vox(hit, o, d, vec3(0, -4.9, 0), vec3(5.8, 0.55, 5.8), 2.0); // kerah
+        for (float x = -1.0; x <= 1.0; x += 1.0) vox(hit, o, d, vec3(2.8 * x, -4.9, 5.85), vec3(0.6, 0.3, 0.1), 3.0);
     }
 }
 
@@ -205,7 +187,8 @@ void panicFace(inout vec3 col, vec3 q, float amount) {
 vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) {
     mat3 B = P.basis;
     vec3 o = (ro - P.pos) * B, d = rd * B; // ruang badan, torso di pusat
-    float b = dot(o, d), disc = b * b - dot(o, o) + 32.0 * 32.0;
+    float reach_ = P.thrust > 1.2 ? 56.0 : 32.0;
+    float b = dot(o, d), disc = b * b - dot(o, o) + reach_ * reach_;
     vec4 out_ = vec4(0.0);
     if (disc < 0.0) return out_;
     Hit hit = Hit(1e5, vec3(0), vec3(0), 0.0, 0.0);
@@ -225,8 +208,10 @@ vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) 
     mat3 lL = rz(P.legL.y) * rx(-P.legL.x), lR = rz(-P.legR.y) * rx(-P.legR.x);
     limb(hit, o, d, vec3(2.0, -6.0, 0), lL, P.legL.z, 4.0, vec2(16, 48), vec2(0, 48));
     limb(hit, o, d, vec3(-2.0, -6.0, 0), lR, P.legR.z, 4.0, vec2(0, 16), vec2(0, 32));
-    gear(hit, o, d, mat3(1.0), vec3(0), P.jet, 26.0, false);
-    gear(hit, o, d, hm, hc, P.helmet, 17.0, true);
+    packGear(hit, o, d, P.jet);
+    float beforeHelmet = hit.t;
+    helmetGear(hit, (o - hc) * hm, d * hm, P.helmet);
+    if (hit.t < beforeHelmet) hit.n = hm * hit.n;
 
     if (hit.t < 1e4) {
         vec3 n = normalize(B * hit.n);
@@ -237,39 +222,26 @@ vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) 
         c = mix(c, hit.col * 1.25, hit.glow);
         out_ = vec4(c, 1.0);
     }
-    // kaca visor
+    // kaca visor: satu bidang datar di dalam bingkai
     if (P.helmet > 0.0) {
         vec3 vo = (o - hc) * hm - vec3(0, (1.0 - P.helmet) * 15.0, 0), vd = d * hm;
-        float t = 0.0, vb = dot(vo, vd), vdisc = vb * vb - dot(vo, vo) + 100.0;
-        if (vdisc > 0.0) {
-            t = max(-vb - sqrt(vdisc), 0.0);
-            for (int i = 0; i < 40; i++) {
-                vec3 p = vo + vd * t;
-                float s = sdBox(p, vec3(5.5, 5.4, 5.5), 2.6);
-                if (s < 0.03) {
-                    if (t < hit.t && sdBox(p - vec3(0, -0.2, 5.0), vec3(4.3, 3.7, 3.4), 1.8) < 0.0) {
-                        vec2 e = vec2(0.06, -0.06);
-                        vec3 n = normalize(e.xyy * sdBox(p + e.xyy, vec3(5.5, 5.4, 5.5), 2.6) + e.yyx * sdBox(p + e.yyx, vec3(5.5, 5.4, 5.5), 2.6)
-                                + e.yxy * sdBox(p + e.yxy, vec3(5.5, 5.4, 5.5), 2.6) + e.xxx * sdBox(p + e.xxx, vec3(5.5, 5.4, 5.5), 2.6));
-                        float fres = pow(1.0 - max(dot(n, -vd), 0.0), 2.0);
-                        vec3 r = reflect(vd, n);
-                        vec3 env = mix(vec3(0.30, 0.10, 0.55), vec3(0.25, 0.85, 1.0), ss(-0.3, 0.7, r.y));
-                        float streak = ss(0.16, 0.0, abs(p.x + p.y * 0.75 - 2.4)) * 0.5 + ss(0.07, 0.0, abs(p.x + p.y * 0.75 - 1.6)) * 0.35;
-                        float a = clamp(0.10 + fres * 0.55 + streak, 0.0, 0.85);
-                        vec3 glass = env * (0.55 + fres) + vec3(streak);
-                        out_.rgb = mix(out_.a > 0.0 ? out_.rgb : glass, glass, out_.a > 0.0 ? a : 1.0);
-                        out_.a = out_.a + a * (1.0 - out_.a);
-                    }
-                    break;
-                }
-                t += s;
+        if (vd.z < -0.02) {
+            float t = (5.2 - vo.z) / vd.z;
+            vec3 p = vo + vd * t;
+            if (t > 0.0 && t < hit.t && abs(p.x) < 4.4 && p.y > -3.0 && p.y < 3.4) {
+                vec2 px = floor(p.xy * 1.5) / 1.5;
+                float streak = step(abs(px.x + px.y - 2.6), 0.4) * 0.4 + step(abs(px.x + px.y - 1.0), 0.2) * 0.25;
+                float a = 0.13 + streak;
+                vec3 glass = mix(vec3(0.45, 0.20, 0.85), vec3(0.45, 0.90, 1.0), ss(-3.0, 3.4, p.y)) + vec3(streak);
+                out_.rgb = out_.a > 0.0 ? mix(out_.rgb, glass, a) : glass;
+                out_.a = out_.a + a * (1.0 - out_.a);
             }
         }
     }
     // semburan jetpack
-    if (P.thrust > 0.0 && P.jet > 0.9) {
+    if (P.thrust > 0.15 && P.jet > 0.9) {
         for (int side = -1; side <= 1; side += 2) {
-            vec3 a = vec3(float(side) * 3.1, -6.4, -3.9), axis = vec3(0, -1, 0);
+            vec3 a = vec3(float(side) * 3.4, -6.4, -3.9), axis = vec3(0, -1, 0);
             float len = 17.0 * P.thrust * (0.85 + 0.3 * noise(vec2(Screen.w * 23.0, float(side))));
             vec3 w0 = o - a;
             float da = dot(d, axis), e0 = dot(d, w0), f0 = dot(axis, w0);
@@ -278,12 +250,13 @@ vec4 astronaut(vec3 ro, vec3 rd, Pose P, vec3 keyDir, vec3 keyCol, vec3 rimCol) 
             if (tc > hit.t) continue;
             float dist = length(o + d * tc - a - axis * sc);
             float k = sc / max(len, 1e-3);
+            float step_ = floor(k * 7.0) / 7.0; // warna bertingkat ala piksel
             float r = mix(1.25, 2.3, sin(k * PI)) * (1.0 - k * 0.55);
             float flick = 0.7 + 0.6 * noise(vec2(sc * 0.8 - Screen.w * 30.0, float(side) * 3.0));
             float glow = exp(-dist * dist / (r * r)) * (1.0 - k) * flick;
             float core = exp(-dist * dist / (r * r * 0.18)) * (1.0 - k);
-            float halo = exp(-dist / (r * 2.4)) * (1.0 - k) * 0.35;
-            vec3 fc = mix(vec3(0.45, 0.90, 1.0), vec3(0.62, 0.22, 1.0), ss(0.1, 0.75, k));
+            float halo = exp(-dist / (r * 2.4)) * (1.0 - k) * 0.35 * clamp(P.thrust, 0.0, 1.0) * ss(11.0, 5.0, dist);
+            vec3 fc = mix(vec3(0.45, 0.90, 1.0), vec3(0.62, 0.22, 1.0), ss(0.1, 0.75, step_));
             vec3 add = fc * (glow * 1.25 + halo) + vec3(1.0) * core;
             float a2 = clamp(glow + core + halo, 0.0, 1.0);
             out_.rgb = out_.rgb * out_.a + add;
@@ -667,73 +640,136 @@ vec3 arrive(vec2 frag) {
 }
 
 // ---------- mode 3: mendarat di dunia asli (latar transparan) ----------
+// tinggi jatuh (piksel model): melesat turun lalu direm jetpack; harus sama dengan Journey.landHeight
+float landHeight(float t) {
+    if (t < 1.3) return mix(260.0, 55.0, pow(t / 1.3, 1.6));
+    return 55.0 * pow(max(1.0 - (t - 1.3) / 0.8, 0.0), 1.8);
+}
+// tumpuk warna beralpha lurus
+void blend(inout vec4 res, vec3 c, float a) {
+    float total = a + res.a * (1.0 - a);
+    if (total > 1e-4) res = vec4((c * a + res.rgb * res.a * (1.0 - a)) / total, total);
+}
+// kubus kecil di ruang dunia (puing dan debu)
+void block(inout vec4 res, vec3 rd, vec3 c, float size, vec3 tone, float alpha, float spin) {
+    mat3 m = ry(spin) * rx(spin * 0.7);
+    vec3 n;
+    float t = slab(-c * m, rd * m, vec3(size), n);
+    if (t < 0.0 || alpha <= 0.0) return;
+    float light = 0.55 + 0.55 * max(dot(m * n, normalize(vec3(-0.4, 0.85, 0.35))), 0.0);
+    blend(res, tone * light, alpha);
+}
 vec4 landing(vec2 frag) {
     float t = Screen.z, wt = Screen.w;
     const float PX = 0.05625; // blok per piksel model
     vec2 ndc = frag / Screen.xy * 2.0 - 1.0;
     vec3 rd = normalize(CamF.xyz + CamR.xyz * ndc.x * CamR.w + CamU.xyz * ndc.y * CamU.w);
     vec3 feet = Feet.xyz / PX;
-    float fall = 1.0 - clamp(t / 2.1, 0.0, 1.0);
-    float height = 190.0 * pow(fall, 2.3);
-    float hit = ss(2.05, 2.18, t) * (1.0 - ss(2.9, 3.6, t)); // jongkok mendarat
-    float air = 1.0 - ss(1.7, 2.1, t);
+    float height = landHeight(t);
+    float brake = ss(1.05, 1.35, t) * (1.0 - ss(2.08, 2.16, t));      // mesin penuh
+    float air = 1.0 - ss(1.0, 1.35, t);                               // terjun
+    float hit = ss(2.07, 2.14, t) * (1.0 - ss(2.95, 3.5, t));         // benturan
+    float after_ = t - 2.1;
+
     Pose P = idlePose(wt);
+    // terjun: badan condong ke depan, tangan ke belakang
     P.head = mix(P.head, vec2(0.35, 0), air);
-    P.armL = mix(P.armL, vec4(0.35 + 0.1 * sin(wt * 8.0), 0.85, 0.5, 0), air);
-    P.armR = mix(P.armR, vec4(0.35 - 0.1 * sin(wt * 8.0), 0.85, 0.5, 0), air);
-    P.legL = mix(P.legL, vec3(0.45, 0.08, 0.75), air);
-    P.legR = mix(P.legR, vec3(0.05, 0.08, 0.35), air);
-    // satu lutut ke tanah, tangan kanan menahan
-    P.legL = mix(P.legL, vec3(1.35, 0.16, 1.55), hit);
-    P.legR = mix(P.legR, vec3(-0.15, 0.10, 1.65), hit);
-    P.armR = mix(P.armR, vec4(0.85, 0.18, 0.15, 0), hit);
-    P.armL = mix(P.armL, vec4(-0.55, 0.75, 0.45, 0), hit);
-    P.head = mix(P.head, vec2(0.30, 0), hit * (1.0 - ss(2.5, 2.9, t)));
-    float wave = ss(2.9, 3.15, t) * (1.0 - ss(3.6, 3.85, t));
+    P.armL = mix(P.armL, vec4(-0.65, 0.35, 0.15, 0), air);
+    P.armR = mix(P.armR, vec4(-0.65, 0.35, 0.15, 0), air);
+    P.legL = mix(P.legL, vec3(-0.20, 0.08, 0.30), air);
+    P.legR = mix(P.legR, vec3(-0.35, 0.08, 0.55), air);
+    // mengerem: tegak, kaki menekuk di depan, tangan menahan keseimbangan
+    float sway = sin(wt * 19.0) * 0.07;
+    P.armL = mix(P.armL, vec4(0.25 + sway, 1.15, 0.45, 0), brake);
+    P.armR = mix(P.armR, vec4(0.25 - sway, 1.15, 0.45, 0), brake);
+    P.legL = mix(P.legL, vec3(0.75 + sway, 0.16, 1.15), brake);
+    P.legR = mix(P.legR, vec3(0.20 - sway, 0.16, 0.80), brake);
+    P.head = mix(P.head, vec2(0.45, 0), brake);
+    // satu lutut menghantam tanah, tangan kanan menumpu
+    P.legL = mix(P.legL, vec3(1.45, 0.18, 1.70), hit);
+    P.legR = mix(P.legR, vec3(-0.20, 0.12, 1.80), hit);
+    P.armR = mix(P.armR, vec4(0.95, 0.15, 0.05, 0), hit);
+    P.armL = mix(P.armL, vec4(-0.85, 0.95, 0.45, 0), hit);
+    P.head = mix(P.head, vec2(0.45 - 0.85 * ss(2.45, 2.75, t), 0), hit); // lalu mendongak
+    float wave = ss(3.35, 3.55, t) * (1.0 - ss(3.8, 4.0, t));
     P.armR = mix(P.armR, vec4(0.2, 2.45, 0.5 + 0.35 * sin(t * 18.0), 0), wave);
-    P.helmet = 1.0 - ss(3.8, 4.3, t); P.jet = 1.0 - ss(3.95, 4.45, t);
-    P.thrust = (1.0 - ss(2.15, 2.35, t)) * (0.65 + 0.8 * ss(1.0, 2.0, t));
-    float lean = 0.42 * hit + 0.14 * air;
+    P.helmet = 1.0 - ss(3.9, 4.35, t); P.jet = 1.0 - ss(4.0, 4.45, t);
+    P.thrust = max(air * 0.45, brake * (2.0 + 0.5 * sin(wt * 43.0)));
+    float lean = 0.50 * air - 0.10 * brake + 0.55 * hit;
     mat3 face = ry(Feet.w);
-    P.basis = face * rx(lean);
-    float hips = 12.0 - 5.6 * hit;
-    P.pos = feet + vec3(0, height + hips, 0) + P.basis * vec3(0, 6.0, 0);
+    P.basis = face * rz(sway * 0.6 * brake) * rx(lean);
+    float squash = exp(-max(after_, 0.0) * 9.0) * step(0.0, after_);
+    float hips = 12.0 - 6.2 * hit - 1.6 * squash;
+    vec3 wobble = vec3(sin(wt * 27.0), 0.0, cos(wt * 23.0)) * 0.7 * brake;
+    P.pos = feet + wobble + vec3(0, height + hips, 0) + P.basis * vec3(0, 6.0, 0);
+
     vec4 res = vec4(0);
-    // bayangan dan pantulan api di tanah
+    float heat = brake * (1.0 - ss(5.0, 60.0, height));
+    // tanah: bayangan, cahaya api, retakan energi, gelombang kejut kotak
     if (rd.y < -0.001) {
         float g = (feet.y + 0.15) / rd.y;
         if (g > 0.0) {
             vec2 q = (rd * g - feet).xz;
             float d = length(q);
-            float shade = exp(-pow(d / (7.0 + height * 0.08), 2.0)) * 0.5 * (1.0 - ss(4.6, 5.0, t));
+            float shade = exp(-pow(d / (7.0 + height * 0.08), 2.0)) * 0.55 * (1.0 - ss(4.6, 5.0, t));
             res = vec4(0, 0, 0, shade);
-            float burn = exp(-d / (9.0 + height * 0.12)) * P.thrust * (1.0 - ss(20.0, 190.0, height));
-            res = vec4(mix(res.rgb, vec3(0.55, 0.45, 1.0), burn), max(res.a, burn * 0.75));
-            float k = clamp((t - 2.08) / 1.1, 0.0, 1.0);
-            float ring = exp(-pow((d - 46.0 * sqrt(k)) / (2.0 + 6.0 * k), 2.0)) * (1.0 - k) * step(2.08, t);
-            res = vec4(mix(res.rgb, vec3(0.80, 0.65, 1.0), ring), max(res.a, ring * 0.9));
+            float burn = exp(-d / (10.0 + height * 0.15)) * P.thrust * 0.6 * (1.0 - ss(20.0, 230.0, height));
+            burn = clamp(burn, 0.0, 0.9);
+            res = vec4(mix(res.rgb, vec3(0.60, 0.50, 1.0), burn), max(res.a, burn));
+            if (after_ > 0.0) {
+                vec2 cell = floor(q / 2.0) * 2.0 + 1.0;
+                float cd = max(abs(cell.x), abs(cell.y));
+                for (int i = 0; i < 2; i++) {
+                    float k = clamp((after_ - 0.16 * float(i)) / 0.9, 0.0, 1.0);
+                    float ring = step(abs(cd - 62.0 * sqrt(k)), 2.0 + 2.0 * float(1 - i)) * (1.0 - k) * step(0.001, k);
+                    res = vec4(mix(res.rgb, i == 0 ? vec3(0.95, 0.90, 1.0) : vec3(0.55, 0.85, 1.0), ring), max(res.a, ring));
+                }
+                float ang = atan(cell.y, cell.x);
+                float crack = step(0.86, noise(vec2(ang * 7.0, cd * 0.11))) * step(cd, 6.0 + 30.0 * ss(0.0, 0.25, after_))
+                        * (1.0 - ss(0.7, 2.0, after_));
+                res = vec4(mix(res.rgb, vec3(0.70, 0.45, 1.0), crack), max(res.a, crack * 0.9));
+            }
         }
     }
     vec4 ch = astronaut(vec3(0), rd, P, normalize(vec3(-0.4, 0.85, 0.35)), vec3(1.05, 1.0, 0.95), vec3(0.45, 0.65, 1.0));
     ch.a *= 1.0 - ss(4.45, 4.75, t);
-    res = vec4(mix(res.rgb, ch.rgb, ch.a), res.a + ch.a * (1.0 - res.a));
-    // kepulan debu
-    float k = clamp((t - 1.95) / 1.5, 0.0, 1.0);
-    if (k > 0.0 && k < 1.0) {
-        for (int i = 0; i < 18; i++) {
-            float fi = float(i), a = fi * 2.39996;
-            vec3 c = feet + vec3(cos(a), 0, sin(a)) * (6.0 + 36.0 * sqrt(k) * (0.55 + 0.6 * hash(vec2(fi, 1.0))))
-                    + vec3(0, 1.5 + 11.0 * k * hash(vec2(fi, 2.0)), 0);
-            float along = dot(c, rd);
-            if (along <= 0.0) continue;
-            float size = 2.5 + 6.0 * k * (0.5 + hash(vec2(fi, 3.0)));
-            float dist = length(c - rd * along) / size;
-            float a2 = exp(-dist * dist * 1.6) * (1.0 - k) * 0.6 * (0.6 + 0.8 * noise(ndc * 40.0 + fi));
-            res.rgb = mix(res.rgb, vec3(0.80, 0.75, 0.86), a2);
-            res.a = res.a + a2 * (1.0 - res.a);
+    blend(res, ch.rgb, ch.a);
+    // debu kubus tersapu semburan sebelum menyentuh tanah
+    if (heat > 0.01) {
+        for (int i = 0; i < 16; i++) {
+            float fi = float(i), a = fi * 2.39996, k = fract(wt * 1.7 + hash(vec2(fi, 5.0)));
+            vec3 c = feet + vec3(cos(a), 0, sin(a)) * (4.0 + 34.0 * k) + vec3(0, 1.0 + 7.0 * k * k, 0);
+            block(res, rd, c, 0.8 + 1.6 * k, vec3(0.82, 0.78, 0.90), (1.0 - k) * heat, a + k * 3.0);
         }
     }
-    res = mix(res, vec4(0.90, 0.95, 1.0, 1.0), 1.0 - ss(0.0, 0.55, t));
+    // puing terlontar dan kepulan debu saat benturan
+    if (after_ > 0.0 && after_ < 1.3) {
+        for (int i = 0; i < 16; i++) {
+            float fi = float(i), a = fi * 2.39996 + 0.7;
+            float v = 30.0 + 34.0 * hash(vec2(fi, 1.0)), up = 40.0 + 45.0 * hash(vec2(fi, 2.0));
+            float y = max(up * after_ - 75.0 * after_ * after_, 0.8);
+            vec3 c = feet + vec3(cos(a) * v * after_, y, sin(a) * v * after_);
+            vec3 tone = i % 3 == 0 ? vec3(0.35, 0.62, 0.25) : vec3(0.52, 0.36, 0.24);
+            block(res, rd, c, 0.9 + 1.3 * hash(vec2(fi, 3.0)), tone, 1.0 - ss(0.8, 1.3, after_), after_ * 9.0 + fi);
+        }
+        for (int i = 0; i < 14; i++) {
+            float fi = float(i), a = fi * 0.4488, k = clamp(after_ / 1.1, 0.0, 1.0);
+            vec3 c = feet + vec3(cos(a), 0, sin(a)) * (6.0 + 34.0 * sqrt(k)) + vec3(0, 2.0 + 8.0 * k * hash(vec2(fi, 4.0)), 0);
+            block(res, rd, c, 1.6 + 2.0 * k, vec3(0.86, 0.82, 0.92), (1.0 - k) * 0.95, a);
+        }
+    }
+    // garis angin saat terjun
+    float fast = 1.0 - ss(0.9, 1.5, t);
+    if (fast > 0.0) {
+        float column = floor(ndc.x * 70.0);
+        float line = step(0.82, hash(vec2(column, 3.0))) * step(0.35, abs(ndc.x))
+                * ss(0.6, 1.0, fract(ndc.y * 0.7 - wt * (3.0 + 3.0 * hash(vec2(column, 4.0))) + hash(vec2(column, 5.0))));
+        float a = line * fast * 0.55;
+        blend(res, vec3(0.90, 0.94, 1.0), a);
+    }
+    float flash = step(0.0, after_) * exp(-max(after_, 0.0) * 14.0) * 0.55;
+    blend(res, vec3(0.93, 0.90, 1.0), flash);
+    res = mix(res, vec4(0.90, 0.95, 1.0, 1.0), 1.0 - ss(0.0, 0.4, t));
     return res;
 }
 

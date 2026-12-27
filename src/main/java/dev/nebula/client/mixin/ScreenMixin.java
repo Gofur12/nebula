@@ -12,6 +12,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
+    /**
+     * GenericMessageScreen ("Preparing resources", "Saving world") tidak punya render sendiri,
+     * jadi teksnya hanya bisa dicegah di sini.
+     */
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void nebula$hideLoadingText(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
+        Object self = this;
+        if ((self instanceof net.minecraft.client.gui.screens.GenericMessageScreen
+                || self instanceof net.minecraft.client.gui.screens.ProgressScreen)
+                && dev.nebula.client.journey.JourneyView.hidesContent()) {
+            ci.cancel();
+        }
+    }
+
     /** Replaces the dirt / panorama / blur background of Minecraft menus with the Nebula backdrop. */
     @Inject(method = "renderBackground", at = @At("HEAD"), cancellable = true)
     private void nebula$background(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {

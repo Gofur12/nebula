@@ -3,7 +3,6 @@ package dev.nebulamusicmusic.gui;
 import dev.nebulamusicmusic.Nebula;
 import dev.nebulamusicmusic.render.Gfx;
 import dev.nebulamusicmusic.util.Col;
-import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -16,6 +15,8 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpClient.Version;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.Iterator;
@@ -29,7 +30,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
-import javax.imageio.ImageIO;
 import net.minecraft.class_1011;
 import net.minecraft.class_1043;
 import net.minecraft.class_1060;
@@ -37,6 +37,9 @@ import net.minecraft.class_10799;
 import net.minecraft.class_2960;
 import net.minecraft.class_310;
 import net.minecraft.class_332;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
 
 public final class HubThumbCache {
    public static final int MAX_TEXTURES = 18;
@@ -213,13 +216,8 @@ public final class HubThumbCache {
             return;
          }
 
-         BufferedImage var7 = ImageIO.read(new ByteArrayInputStream(var6));
-         if (var7 == null) {
-            FAILED.put(var0, System.currentTimeMillis());
-            return;
-         }
-
-         int[] var8 = downsampleSquareRounded(var7, 48);
+         // stb_image, bukan java.awt: ImageIO tidak bisa diandalkan di launcher Android.
+         int[] var8 = decodeThumb(var6);
          if (var8 == null || var3 != EPOCH.get()) {
             return;
          }
@@ -258,35 +256,39 @@ public final class HubThumbCache {
       }
    }
 
-   public static int[] downsampleSquareRounded(BufferedImage var0, int var1) {
-      if (var0 != null && var1 > 0) {
-         int var2 = var0.getWidth();
-         int var3 = var0.getHeight();
-         if (var2 > 0 && var3 > 0) {
-            int var4 = Math.min(var2, var3);
-            int var5 = (var2 - var4) / 2;
-            int var6 = (var3 - var4) / 2;
-            int[] var7 = var0.getRGB(var5, var6, var4, var4, null, 0, var4);
-            int[] var8 = new int[var1 * var1];
-            int[] var9 = var1 == 48 ? ROUND_ALPHA_MASK_48 : buildAlphaMask(var1);
+   private static int[] decodeThumb(byte[] bytes) {
+      ByteBuffer input = MemoryUtil.memAlloc(bytes.length);
 
-            for (int var10 = 0; var10 < var1; var10++) {
-               int var11 = var10 * var4 / var1 * var4;
-               int var12 = var10 * var1;
+      try (MemoryStack stack = MemoryStack.stackPush()) {
+         input.put(bytes).flip();
+         IntBuffer w = stack.mallocInt(1);
+         IntBuffer h = stack.mallocInt(1);
+         ByteBuffer rgba = STBImage.stbi_load_from_memory(input, w, h, stack.mallocInt(1), 4);
+         if (rgba == null) {
+            return null;
+         }
 
-               for (int var13 = 0; var13 < var1; var13++) {
-                  int var14 = var13 * var4 / var1;
-                  int var15 = var12 + var13;
-                  var8[var15] = var9[var15] | var7[var11 + var14] & 16777215;
+         try {
+            int width = w.get(0);
+            int side = Math.min(width, h.get(0));
+            int left = (width - side) / 2;
+            int top = (h.get(0) - side) / 2;
+            int[] pixels = new int[THUMB_PX * THUMB_PX];
+
+            for (int y = 0; y < THUMB_PX; y++) {
+               for (int x = 0; x < THUMB_PX; x++) {
+                  int at = ((top + y * side / THUMB_PX) * width + left + x * side / THUMB_PX) * 4;
+                  int rgb = (rgba.get(at) & 255) << 16 | (rgba.get(at + 1) & 255) << 8 | rgba.get(at + 2) & 255;
+                  pixels[y * THUMB_PX + x] = ROUND_ALPHA_MASK_48[y * THUMB_PX + x] | rgb;
                }
             }
 
-            return var8;
-         } else {
-            return null;
+            return pixels;
+         } finally {
+            STBImage.stbi_image_free(rgba);
          }
-      } else {
-         return null;
+      } finally {
+         MemoryUtil.memFree(input);
       }
    }
 

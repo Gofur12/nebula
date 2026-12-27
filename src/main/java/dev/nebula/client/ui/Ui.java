@@ -565,6 +565,27 @@ public final class Ui {
 
     // ------------------------------------------------------------------ widgets
 
+    /** Bentuk tombol client tanpa label, untuk layar yang menggambar isinya sendiri. */
+    public void pill(int x, int y, int w, int h, boolean active, boolean hovered) {
+        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
+        int r = shapeRadius(Math.min(14, h / 2));
+        if (!active) {
+            card(x, y, w, h, r, false);
+            if (hovered) Draw.round(g, x, y, w, h, r, glassTint(accentA(0.22f)));
+            return;
+        }
+        if (cfg.glowEnabled && cfg.glow > 0)
+            Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.34f) * cfg.glow / 100f);
+        int fill = Draw.lerp(accent(), light ? 0xFF000000 : 0xFFFFFFFF,
+                light ? 0.04f + (hovered ? 0.08f : 0f) : 0.20f + (hovered ? 0.12f : 0f));
+        if (glass && Draw.quality > 0) Draw.glassRound(g, x, y, w, h, r, fill);
+        else Draw.round(g, x, y, w, h, r, fill);
+        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, h / 2), Math.max(1, r - 1),
+                glassColor(0xFFFFFF, 0.28f), glassColor(0xFFFFFF, 0f));
+        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
+        else Draw.outline(g, x, y, w, h, r, glassColor(0xFFFFFF, 0.48f));
+    }
+
     public boolean button(String id, int x, int y, int w, int h, String label, boolean primary) {
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
         boolean hov = hover(x, y, w, h);

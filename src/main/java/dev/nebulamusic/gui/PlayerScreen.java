@@ -186,7 +186,11 @@ public class PlayerScreen extends class_437 {
    }
 
    public void method_25420(class_332 var1, int var2, int var3, float var4) {
-      if (this.blur && !Gfx.isUltraPerf()) {
+      if (ThemeRenderer.usesClientSkin()) {
+         if (this.field_22787 == null || this.field_22787.field_1687 == null) {
+            super.method_25420(var1, var2, var3, var4);
+         }
+      } else if (this.blur && !Gfx.isUltraPerf()) {
          this.method_57734(var1);
       }
    }
@@ -217,7 +221,9 @@ public class PlayerScreen extends class_437 {
          Track var9 = var8.track();
          Lyrics var10 = var8.lyrics();
          long var11 = var8.positionRaw();
-         if (var6) {
+         if (ThemeRenderer.drawClientBackdrop(var1, this.field_22789, this.field_22790)) {
+            // latar client sudah digambar
+         } else if (var6) {
             Gfx.rect(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(ThemeRenderer.isTerminal() ? -587069948 : -267778032, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()));
          } else if (ThemeRenderer.isFoxGlass()) {
             Gfx.gradientV(var1, 0.0F, 0.0F, this.field_22789, this.field_22790, Col.alpha(1376325918, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()), Col.alpha(1678183704, var5 * dev.nebulamusicmusic.gui.theme.ThemeRenderer.bgAlpha()));
@@ -252,7 +258,7 @@ public class PlayerScreen extends class_437 {
          this.ph = Math.min(380, this.field_22790 - 30);
          this.px = (this.field_22789 - this.pw) / 2.0F;
          this.py = (this.field_22790 - this.ph) / 2.0F + (1.0F - var5) * 12.0F;
-         ThemeRenderer.drawPanel(var1, this.px, this.py, this.pw, this.ph, ThemeRenderer.radius(16.0F, 3.5F), var5);
+         ThemeRenderer.drawClientWindow(var1, this.px, this.py, this.pw, this.ph, ThemeRenderer.radius(16.0F, 3.5F), var5);
          if (ThemeRenderer.isFoxGlass()) {
             FoxCollabArt.drawFoxPanelEars(var1, this.px, this.py, this.pw, var5);
          }

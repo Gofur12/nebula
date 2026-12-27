@@ -18,6 +18,7 @@ import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.nebula.client.NebulaClient;
+import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.ui.menu.SelectMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -36,6 +37,9 @@ public final class JourneyShader {
     private static GpuTexture shot;
     private static GpuTextureView shotView;
     private static boolean shotValid, broken;
+    private static RenderPipeline blit;
+    private static GpuTexture low;
+    private static GpuTextureView lowView;
 
     private static long suitStart;
     private static boolean suitOn = true;
@@ -137,7 +141,6 @@ public final class JourneyShader {
                         .withUniform("Astro", UniformType.UNIFORM_BUFFER)
                         .withSampler("Skin")
                         .withSampler("Shot")
-                        .withBlend(BlendFunction.TRANSLUCENT)
                         .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
                         .withDepthWrite(false)
                         .withCull(false)
@@ -156,11 +159,40 @@ public final class JourneyShader {
             float[] r = rect != null ? rect : new float[] { main.width * 0.78f, main.height * 0.14f,
                     main.height * 0.64f, -0.35f };
             float[] c = camera != null ? camera : new float[16];
+            // Shader penuh layar berat di GPU HP: digambar lebih kecil lalu diperbesar.
+            float scale = mode == SUIT || mode == LAND ? 0.7f : 0.5f;
+            if (NebulaConfig.get().quality <= 1) scale *= 0.8f;
+            int width = Math.max(1, Math.round(main.width * scale));
+            int height = Math.max(1, Math.round(main.height * scale));
+            float sx = width / (float) main.width, sy = height / (float) main.height;
+            if (low == null || low.getWidth(0) != width || low.getHeight(0) != height) {
+                if (low != null) {
+                    lowView.close();
+                    low.close();
+                }
+                low = device.createTexture("nebula astro low",
+                        GpuTexture.USAGE_RENDER_ATTACHMENT | GpuTexture.USAGE_TEXTURE_BINDING,
+                        TextureFormat.RGBA8, width, height, 1, 1);
+                lowView = device.createTextureView(low);
+            }
+            if (blit == null) {
+                blit = RenderPipelines.register(RenderPipeline.builder()
+                        .withLocation(Identifier.fromNamespaceAndPath("nebula", "pipeline/astro_blit"))
+                        .withVertexShader("core/screenquad")
+                        .withFragmentShader(Identifier.fromNamespaceAndPath("nebula", "core/astro_blit"))
+                        .withSampler("Source")
+                        .withBlend(BlendFunction.TRANSLUCENT)
+                        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                        .withDepthWrite(false)
+                        .withCull(false)
+                        .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+                        .build());
+            }
             try (MemoryStack stack = MemoryStack.stackPush()) {
                 encoder.writeToBuffer(uniforms.slice(), Std140Builder.onStack(stack, UBO_SIZE)
-                        .putVec4(main.width, main.height, time, wall)
+                        .putVec4(width, height, time, wall)
                         .putVec4(mode, SelectMenu.slimSkin() ? 1f : 0f, shotValid ? 1f : 0f, cheer)
-                        .putVec4(r[0], r[1], r[2], r[3])
+                        .putVec4(r[0] * sx, r[1] * sy, r[2] * sy, r[3])
                         .putVec4(c[0], c[1], c[2], c[3])
                         .putVec4(c[4], c[5], c[6], c[7])
                         .putVec4(c[8], c[9], c[10], c[11])
@@ -168,12 +200,18 @@ public final class JourneyShader {
                         .get());
             }
             try (RenderPass pass = encoder.createRenderPass(() -> "nebula astro",
-                    main.getColorTextureView(), OptionalInt.empty())) {
+                    lowView, OptionalInt.of(0))) {
                 pass.setPipeline(pipeline);
                 pass.setUniform("Astro", uniforms);
                 pass.bindTexture("Skin", skin, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
                 pass.bindTexture("Shot", shotValid ? shotView : skin,
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+                pass.draw(0, 3);
+            }
+            try (RenderPass pass = encoder.createRenderPass(() -> "nebula astro blit",
+                    main.getColorTextureView(), OptionalInt.empty())) {
+                pass.setPipeline(blit);
+                pass.bindTexture("Source", lowView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
                 pass.draw(0, 3);
             }
         } catch (Exception e) {

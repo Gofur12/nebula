@@ -473,7 +473,7 @@ public final class NativeAudioPlayer {
             }
 
             if (cover == null && !track.coverUrl.isEmpty()) {
-               cover = downloadBytes(track.coverUrl, 524288);
+               cover = downloadCover(track.coverUrl, () -> this.activeTrack == track);
             }
 
             if (this.activeTrack == track) {
@@ -665,8 +665,8 @@ public final class NativeAudioPlayer {
             dev.nebulamusicmusic.media.lyscraft.Track match = NativeMusicHub.match(this.track);
             this.resolvedId = match.id();
             // show the artwork of what is really playing
-            byte[] cover = downloadBytes(match.thumbUrl(), 524288);
-            if (NativeAudioPlayer.this.activeTrack == this.track) {
+            byte[] cover = downloadCover(match.thumbUrl(), () -> NativeAudioPlayer.this.activeTrack == this.track);
+            if (cover != null && NativeAudioPlayer.this.activeTrack == this.track) {
                NativeAudioPlayer.this.activeCover = cover;
             }
          }
@@ -888,6 +888,25 @@ public final class NativeAudioPlayer {
    }
 
    // ---------------------------------------------------------------- covers
+
+   /** Jaringan HP sering putus sesaat, jadi cover dicoba beberapa kali sebelum menyerah. */
+   private static byte[] downloadCover(String url, java.util.function.BooleanSupplier stillWanted) {
+      for (int attempt = 0; attempt < 3 && stillWanted.getAsBoolean(); attempt++) {
+         try {
+            return downloadBytes(url, 2_097_152);
+         } catch (IOException | IllegalArgumentException ignored) {
+         }
+
+         try {
+            Thread.sleep(700L * (attempt + 1));
+         } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return null;
+         }
+      }
+
+      return null;
+   }
 
    public static byte[] downloadBytes(String url, int maxBytes) throws IOException {
       HttpURLConnection c = (HttpURLConnection)URI.create(url).toURL().openConnection();
