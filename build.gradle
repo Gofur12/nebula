@@ -49,8 +49,13 @@ dependencies {
 
     // Compile AI music controls against the Music Hub classes. They are merged
     // into the final remapped JAR below, so do not package a second copy.
-    compileOnly files(project(":musicHub").sourceSets.main.output.classesDirs)
+    compileOnly files("${project(\":musicHub\").layout.buildDirectory.get().asFile}/classes/java/main")
 
+}
+
+// Compile the intermediary Music Hub before compiling the main client.
+tasks.named("compileJava") {
+    dependsOn(":musicHub:compileJava")
 }
 
 processResources {
