@@ -49,7 +49,7 @@ dependencies {
 
     // Compile AI music controls against the Music Hub classes. They are merged
     // into the final remapped JAR below, so do not package a second copy.
-    compileOnly files("${project(\":musicHub\").layout.buildDirectory.get().asFile}/classes/java/main")
+    compileOnly files(project(":musicHub").layout.buildDirectory.dir("classes/java/main"))
 
 }
 
