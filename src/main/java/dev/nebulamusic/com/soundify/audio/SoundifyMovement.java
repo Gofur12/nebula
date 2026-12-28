@@ -6,7 +6,8 @@ import net.minecraft.class_310;
 /** Local player state edges, not a per-tick loop of sounds. */
 public final class SoundifyMovement {
     private static boolean initialized, sprinting, sneaking;
-    private static Object player;
+    private static Object player, vehicle;
+    private static boolean sleeping;
     private SoundifyMovement() {}
 
     public static void tick(class_310 client) {
@@ -14,6 +15,7 @@ public final class SoundifyMovement {
         if (!ConfigManager.get().soundifyEnabled || client.field_1687 == null || p == null) {
             initialized = false;
             player = null;
+            vehicle = null;
             return;
         }
         boolean run = p.method_5624();
@@ -21,7 +23,19 @@ public final class SoundifyMovement {
         if (!initialized || player != p) {
             player = p;
             initialized = true;
+            vehicle = p.method_5854();
+            sleeping = p.method_6113();
         } else {
+            boolean bed = p.method_6113();
+            if (bed && !sleeping) play("bed_sleep");
+            sleeping = bed;
+            var current = p.method_5854();
+            if (current != vehicle && current != null) {
+                if (current instanceof net.minecraft.class_10255) play("boat_ride");
+                else if (current instanceof net.minecraft.class_1688) play("minecart_ride");
+                else if (current instanceof net.minecraft.class_1309) play("mob_ride");
+            }
+            vehicle = current;
             if (run && !sprinting) play("run");
             if (sneak != sneaking) play(sneak ? "sneak" : "stand");
         }
