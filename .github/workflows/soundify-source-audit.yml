@@ -1,6 +1,9 @@
 name: Soundify source audit
 on:
   workflow_dispatch:
+  push:
+    branches: [combat-migration-next]
+    paths: ['.github/workflows/soundify-source-audit.yml']
 permissions:
   contents: read
 jobs:
