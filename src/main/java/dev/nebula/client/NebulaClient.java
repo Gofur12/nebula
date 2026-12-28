@@ -80,12 +80,29 @@ public final class NebulaClient implements ClientModInitializer {
         Object[] lastSoundifyPlayer = {null};
         boolean[] firstOptionsSync = {false};
         net.minecraft.world.item.ItemStack[][] lastArmor = {null};
+        int[] lastInventoryCount = {-1};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
                 lastSoundifyPlayer[0] = null;
                 lastArmor[0] = null;
+                lastInventoryCount[0] = -1;
             } else {
+                if (!NebulaConfig.get().soundifyInventoryGainFeedback) {
+                    lastInventoryCount[0] = -1;
+                } else {
+                    int count = 0;
+                    var inventory = client.player.getInventory();
+                    for (int i = 0; i < inventory.getContainerSize(); i++) {
+                        count += inventory.getItem(i).getCount();
+                    }
+                    if (lastInventoryCount[0] >= 0 && lastSoundifyPlayer[0] == client.player
+                            && count > lastInventoryCount[0] && client.screen == null) {
+                        dev.nebula.client.sound.NebulaSounds.play(
+                                dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                    }
+                    lastInventoryCount[0] = count;
+                }
                 net.minecraft.world.entity.EquipmentSlot[] armorSlots = {
                         net.minecraft.world.entity.EquipmentSlot.HEAD,
                         net.minecraft.world.entity.EquipmentSlot.CHEST,
