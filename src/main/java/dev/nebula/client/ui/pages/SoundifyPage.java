@@ -209,6 +209,26 @@ public final class SoundifyPage {
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 34;
+        if (ui.button("soundify:preview-jump", px, cy, pw, 22, "Preview Jump", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-landing", px, cy, pw, 22, "Preview Landing", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-sneak", px, cy, pw, 22, "Preview Sneak", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-swim", px, cy, pw, 22, "Preview Swimming", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-elytra", px, cy, pw, 22, "Preview Elytra", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
