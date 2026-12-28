@@ -1,0 +1,22 @@
+Manifest-Version: 1.0
+License: All Rights Reserved. No decompiling or AI analysis, ever. See L
+ ICENSE.
+Specification-Title: Punchy
+Specification-Vendor: Punchy
+Specification-Version: 
+Implementation-Title: fabric
+Implementation-Version: 
+Implementation-Vendor: Punchy
+Built-On-Minecraft: 1.21.11
+Fabric-Jar-Type: classes
+Fabric-Loom-Mixin-Remap-Type: static
+Fabric-Gradle-Version: 8.14.3
+Fabric-Loom-Version: 1.13.6
+Fabric-Mixin-Compile-Extensions-Version: 0.6.0
+Fabric-Minecraft-Version: 1.21.11
+Fabric-Tiny-Remapper-Version: 0.12.0
+Fabric-Loader-Version: 0.19.3
+Fabric-Mixin-Version: 0.17.3+mixin.0.8.7
+Fabric-Mixin-Group: net.fabricmc
+Fabric-Mapping-Namespace: intermediary
+

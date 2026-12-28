@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "id": "punchy_moves",
+  "version": "1.1",
+  "name": "Punchy Moves",
+  "description": "Third-person character animation, shoulder camera, expressions and emotes.",
+  "authors": [
+    "Punchy"
+  ],
+  "license": "ARR",
+  "environment": "client",
+  "entrypoints": {
+    "main": [
+      "punchymoves.fabric.PunchyMovesFabric"
+    ]
+  },
+  "mixins": [
+    "punchy_moves.mixins.json"
+  ],
+  "depends": {
+    "mixinextras": "\u003e\u003d0.5.5",
+    "fabricloader": "\u003e\u003d0.18.0 ",
+    "minecraft": "1.21.11",
+    "java": "\u003e\u003d21",
+    "fabric-api": "*",
+    "punchy_expressions": "\u003e\u003d1.0.3"
+  },
+  "jars": [
+    {
+      "file": "META-INF/jars/mixinextras-fabric-0.5.5.jar"
+    },
+    {
+      "file": "META-INF/jars/punchy-expressions-1.21.11-fabric-1.0.9.jar"
+    }
+  ]
+}

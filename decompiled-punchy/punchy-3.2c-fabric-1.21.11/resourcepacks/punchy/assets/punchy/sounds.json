@@ -1,0 +1,57 @@
+{
+  "animationssounds/firstspinv2": {
+    "sounds": [
+      "punchy:animationssounds/firstspinv2"
+    ]
+  },
+  "animationssounds/lastspinv2": {
+    "sounds": [
+      "punchy:animationssounds/lastspinv2"
+    ]
+  },
+  "animationssounds/move3": {
+    "sounds": [
+      "punchy:animationssounds/move3"
+    ]
+  },
+  "animationssounds/spin2": {
+    "sounds": [
+      "punchy:animationssounds/spin2"
+    ]
+  },
+  "animationssounds/sword-attack2": {
+    "sounds": [
+      "punchy:animationssounds/sword-attack2"
+    ]
+  },
+  "animationssounds/diamond": {
+    "sounds": [
+      "punchy:animationssounds/diamond"
+    ]
+  },
+  "animationssounds/hitrockv2": {
+    "sounds": [
+      "punchy:animationssounds/hitrockv2"
+    ]
+  },
+  "animationssounds/move1": {
+    "sounds": [
+      "punchy:animationssounds/move1"
+    ]
+  },
+  "animationssounds/move2": {
+    "sounds": [
+      "punchy:animationssounds/move2"
+    ]
+  },
+  "animationssounds/move32": {
+    "sounds": [
+      "punchy:animationssounds/move3"
+    ]
+  },
+  "animationssounds/move4": {
+    "sounds": [
+      "punchy:animationssounds/move4"
+    ]
+  }
+}
