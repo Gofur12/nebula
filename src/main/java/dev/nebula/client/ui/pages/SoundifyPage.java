@@ -52,6 +52,21 @@ public final class SoundifyPage {
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
+        cy = ui.section("UI audio presets", px, cy, pw);
+        if (ui.button("soundify:preset-soft", px, cy, pw, 22, "Soft UI", false)) {
+            cfg.soundifyUiEnabled = true;
+            cfg.soundifyUiVolume = 45;
+            cfg.soundifyUiPitch = 90;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 28;
+        if (ui.button("soundify:preset-crisp", px, cy, pw, 22, "Crisp UI", false)) {
+            cfg.soundifyUiEnabled = true;
+            cfg.soundifyUiVolume = 85;
+            cfg.soundifyUiPitch = 115;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 28;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "UI volume and pitch", "Combat sounds",
