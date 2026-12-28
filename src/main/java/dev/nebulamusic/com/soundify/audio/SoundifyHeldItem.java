@@ -9,6 +9,7 @@ import java.util.Locale;
 public final class SoundifyHeldItem {
     private static Object player;
     private static int selectedSlot = -1;
+    private static boolean swapDown;
     private SoundifyHeldItem() {}
 
     public static void tick(class_310 client) {
@@ -16,11 +17,18 @@ public final class SoundifyHeldItem {
         if (!ConfigManager.get().soundifyEnabled || client.field_1687 == null || p == null) {
             player = null;
             selectedSlot = -1;
+            swapDown = false;
             return;
         }
         var stack = p.method_6047();
         var current = stack.method_7960() ? null : stack.method_7909();
         int slot = p.method_31548().field_7545;
+        boolean down = client.field_1690.field_1831.method_1434();
+        if (player == p && down && !swapDown && client.field_1755 == null
+                && (!stack.method_7960() || !p.method_6079().method_7960())) {
+            SoundifyAudio.play("swap_hand", 1.0F, ConfigManager.get().soundifyVolume);
+        }
+        swapDown = down;
         if (player == p && selectedSlot >= 0 && slot != selectedSlot) {
             String id = current == null ? "" : class_7923.field_41178.method_10221(current).method_12832();
             SoundifyAudio.play(select(id), 1.0F, ConfigManager.get().soundifyVolume);
