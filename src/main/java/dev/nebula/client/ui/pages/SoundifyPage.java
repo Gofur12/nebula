@@ -167,6 +167,32 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
         }
         cy += 28;
+        cy = ui.section("Additional movement feedback", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Jump rise", px + 8, cy + 9, Ui.TEXT);
+        boolean jumpFeedback = ui.toggle("soundify:jump-feedback", px + pw - 29, cy + 6, cfg.soundifyJumpFeedback);
+        if (jumpFeedback != cfg.soundifyJumpFeedback) {
+            cfg.soundifyJumpFeedback = jumpFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Landing after rise", px + 8, cy + 9, Ui.TEXT);
+        boolean landingFeedback = ui.toggle("soundify:landing-feedback", px + pw - 29, cy + 6, cfg.soundifyLandingFeedback);
+        if (landingFeedback != cfg.soundifyLandingFeedback) {
+            cfg.soundifyLandingFeedback = landingFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Sneak transition", px + 8, cy + 9, Ui.TEXT);
+        boolean sneakFeedback = ui.toggle("soundify:sneak-feedback", px + pw - 29, cy + 6, cfg.soundifySneakFeedback);
+        if (sneakFeedback != cfg.soundifySneakFeedback) {
+            cfg.soundifySneakFeedback = sneakFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Experimental movement transitions. Jump and landing use ground and vertical motion; not every rise is a jump.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -176,6 +202,9 @@ public final class SoundifyPage {
             cfg.soundifyArmorFeedback = false;
             cfg.soundifyInventoryGainFeedback = false;
             cfg.soundifySprintFeedback = false;
+            cfg.soundifyJumpFeedback = false;
+            cfg.soundifyLandingFeedback = false;
+            cfg.soundifySneakFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
