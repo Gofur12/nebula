@@ -54,6 +54,10 @@ dependencies {
 }
 
 // Compile the intermediary Music Hub before compiling the main client.
+tasks.named("remapSourcesJar") {
+    dependsOn(":musicHub:compileJava")
+}
+
 tasks.named("compileJava") {
     dependsOn(":musicHub:compileJava")
 }
