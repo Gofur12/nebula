@@ -34,6 +34,7 @@ public class NebulaClient implements ClientModInitializer {
       });
       ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
       ClientTickEvents.END_CLIENT_TICK.register(dev.nebulamusicmusic.com.soundify.audio.SoundifyEvents::tick);
+      ClientTickEvents.END_CLIENT_TICK.register(dev.nebulamusicmusic.com.soundify.audio.SoundifyMovement::tick);
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          dev.nebulamusicmusic.render.ChatBubble3dInteraction.tick(client);
          dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().requests().tickPlaybackSync();
