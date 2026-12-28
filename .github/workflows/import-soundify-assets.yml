@@ -37,6 +37,8 @@ jobs:
               for item in z.infolist():
                   name = item.filename
                   if item.is_dir(): continue
+                  if name.startswith('soundify-original-ui/assets/'):
+                      name = 'src/main/resources/' + name.removeprefix('soundify-original-ui/')
                   if not name.startswith(('src/main/resources/assets/', 'src/main/resources/data/')): continue
                   p = pathlib.PurePosixPath(name)
                   if '..' in p.parts or p.is_absolute(): raise ValueError(name)
