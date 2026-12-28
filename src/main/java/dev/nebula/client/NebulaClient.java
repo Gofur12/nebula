@@ -83,6 +83,10 @@ public final class NebulaClient implements ClientModInitializer {
         int[] lastInventoryCount = {-1};
         boolean[] wasSprinting = {false};
         boolean[] sprintBaseline = {false};
+        boolean[] movementBaseline = {false};
+        boolean[] wasGrounded = {false};
+        boolean[] wasSneaking = {false};
+        boolean[] airborneRise = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
@@ -90,7 +94,30 @@ public final class NebulaClient implements ClientModInitializer {
                 lastArmor[0] = null;
                 lastInventoryCount[0] = -1;
                 sprintBaseline[0] = false;
+                movementBaseline[0] = false;
+                airborneRise[0] = false;
             } else {
+                boolean grounded = client.player.onGround();
+                boolean sneaking = client.player.isShiftKeyDown();
+                if (!movementBaseline[0] || lastSoundifyPlayer[0] != client.player) {
+                    airborneRise[0] = false;
+                } else {
+                    if (wasGrounded[0] && !grounded && client.player.getDeltaMovement().y > 0.0) {
+                        airborneRise[0] = true;
+                        if (NebulaConfig.get().soundifyJumpFeedback && client.screen == null)
+                            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                    }
+                    if (!wasGrounded[0] && grounded) {
+                        if (airborneRise[0] && NebulaConfig.get().soundifyLandingFeedback && client.screen == null)
+                            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                        airborneRise[0] = false;
+                    }
+                    if (sneaking != wasSneaking[0] && NebulaConfig.get().soundifySneakFeedback && client.screen == null)
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                }
+                wasGrounded[0] = grounded;
+                wasSneaking[0] = sneaking;
+                movementBaseline[0] = true;
                 boolean sprinting = client.player.isSprinting();
                 if (!NebulaConfig.get().soundifySprintFeedback || lastSoundifyPlayer[0] != client.player) {
                     sprintBaseline[0] = false;
