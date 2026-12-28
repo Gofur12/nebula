@@ -81,6 +81,16 @@ public final class SoundifyPage {
         }
         cy += 34;
         cy = ui.paragraph("Adds a Nebula UI click on attack attempts. Does not replace vanilla sounds or use Soundify assets.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.section("Inventory audio preview", px, cy, pw);
+        if (ui.button("soundify:preview-inventory-click", px, cy, pw, 22, "Preview slot click", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-inventory-switch", px, cy, pw, 22, "Preview slot switch", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
+        cy = ui.paragraph("Preview uses Nebula UI sounds only. Automatic inventory playback and Soundify assets are not connected.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "UI volume and pitch", "Combat sounds",
