@@ -22,9 +22,14 @@ jobs:
           with zipfile.ZipFile(src) as z:
               names = z.namelist()
               metas = [n for n in names if n.endswith('/fabric.mod.json') or n == 'fabric.mod.json']
-              if len(metas) != 1: raise ValueError('Expected one Fabric metadata file: ' + repr(metas))
-              prefix = metas[0][:-len('fabric.mod.json')]
-              meta = json.loads(z.read(metas[0]))
+              if metas:
+                  prefix = metas[0][:-len('fabric.mod.json')]
+                  meta = json.loads(z.read(metas[0]))
+              else:
+                  prefix = 'soundify-1.4-fabric-1.21.11/'
+                  configs = [n for n in names if n.startswith(prefix) and n.endswith('.mixins.json')]
+                  for n in configs: print(n, z.read(n).decode('utf-8'))
+                  raise ValueError('Original archive lacks fabric.mod.json; cannot safely reconstruct mod metadata')
               print('Bundling', meta.get('id'), meta.get('version'))
               if meta.get('id') != 'soundify-reborn': raise ValueError('Unexpected mod id')
               with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as out:
