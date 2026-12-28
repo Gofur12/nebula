@@ -46,6 +46,11 @@ dependencies {
 
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Compile AI music controls against the Music Hub classes. They are merged
+    // into the final remapped JAR below, so do not package a second copy.
+    compileOnly files(project(":musicHub").sourceSets.main.output.classesDirs)
+
 }
 
 processResources {
