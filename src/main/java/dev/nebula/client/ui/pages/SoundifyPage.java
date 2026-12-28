@@ -229,6 +229,30 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
         }
         cy += 28;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Item use start", px + 8, cy + 9, Ui.TEXT);
+        boolean itemuseFeedback = ui.toggle("soundify:itemuse-feedback", px + pw - 29, cy + 6, cfg.soundifyItemUseFeedback);
+        if (itemuseFeedback != cfg.soundifyItemUseFeedback) {
+            cfg.soundifyItemUseFeedback = itemuseFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        if (ui.button("soundify:preview-itemuse", px, cy, pw, 22, "Preview Item use start", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+        }
+        cy += 28;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Water exit", px + 8, cy + 9, Ui.TEXT);
+        boolean waterexitFeedback = ui.toggle("soundify:waterexit-feedback", px + pw - 29, cy + 6, cfg.soundifyWaterExitFeedback);
+        if (waterexitFeedback != cfg.soundifyWaterExitFeedback) {
+            cfg.soundifyWaterExitFeedback = waterexitFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        if (ui.button("soundify:preview-waterexit", px, cy, pw, 22, "Preview Water exit", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -243,6 +267,8 @@ public final class SoundifyPage {
             cfg.soundifySneakFeedback = false;
             cfg.soundifySwimFeedback = false;
             cfg.soundifyElytraFeedback = false;
+            cfg.soundifyItemUseFeedback = false;
+            cfg.soundifyWaterExitFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
