@@ -1,0 +1,3805 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "group": "stone",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:stone",
+        "minecraft:stone_bricks",
+        "minecraft:cracked_stone_bricks",
+        "minecraft:chiseled_stone_bricks",
+        "minecraft:mossy_stone_bricks",
+        "minecraft:infested_stone",
+        "minecraft:infested_stone_bricks",
+        "minecraft:infested_cobblestone",
+        "minecraft:infested_cracked_stone_bricks",
+        "minecraft:infested_mossy_stone_bricks",
+        "minecraft:stone_slab",
+        "minecraft:stone_brick_slab",
+        "minecraft:stone_brick_stairs",
+        "minecraft:stone_brick_wall",
+        "minecraft:stone_stairs",
+        "minecraft:stone_button",
+        "minecraft:stone_pressure_plate",
+        "minecraft:cobblestone",
+        "minecraft:cobblestone_slab",
+        "minecraft:cobblestone_stairs",
+        "minecraft:cobblestone_wall",
+        "minecraft:mossy_cobblestone",
+        "minecraft:mossy_cobblestone_slab",
+        "minecraft:mossy_cobblestone_stairs",
+        "minecraft:mossy_cobblestone_wall",
+        "minecraft:mossy_stone_brick_slab",
+        "minecraft:mossy_stone_brick_stairs",
+        "minecraft:mossy_stone_brick_wall",
+        "minecraft:smooth_stone",
+        "minecraft:smooth_stone_slab",
+        "minecraft:stonecutter",
+        "minecraft:furnace",
+        "minecraft:blast_furnace",
+        "minecraft:smoker",
+        "minecraft:grindstone",
+        "minecraft:barrier",
+        "minecraft:bedrock",
+        "minecraft:chain_command_block",
+        "minecraft:command_block",
+        "minecraft:infested_chiseled_stone_bricks",
+        "minecraft:jigsaw",
+        "minecraft:light",
+        "minecraft:petrified_oak_slab",
+        "minecraft:repeating_command_block",
+        "minecraft:structure_block",
+        "minecraft:structure_void",
+        "minecraft:test_block",
+        "minecraft:test_instance_block"
+      ]
+    },
+    {
+      "group": "stonecutter_item",
+      "actions": [
+        {
+          "sound": "minecraft:ui.stonecutter.cut",
+          "volume": 0.6,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:stonecutter"
+      ]
+    },
+    {
+      "group": "grindstone_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.grindstone.use",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:grindstone"
+      ]
+    },
+    {
+      "group": "brewing_stand_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.brewing_stand.brew",
+          "volume": 0.6,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:brewing_stand"
+      ]
+    },
+    {
+      "group": "dispenser_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.dispenser.dispense",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:dispenser",
+        "minecraft:dropper"
+      ]
+    },
+    {
+      "group": "piston_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.piston.extend",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:piston",
+        "minecraft:sticky_piston"
+      ]
+    },
+    {
+      "group": "observer_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.7,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:observer"
+      ]
+    },
+    {
+      "group": "crafter_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.crafter.craft",
+          "volume": 0.7,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:crafter"
+      ]
+    },
+    {
+      "group": "fletching_table_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.8,
+          "pitch": 0.9
+        },
+        {
+          "sound": "minecraft:entity.arrow.hit",
+          "volume": 0.4,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:fletching_table"
+      ]
+    },
+    {
+      "group": "stone_ores",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:iron_ore",
+        "minecraft:gold_ore",
+        "minecraft:copper_ore",
+        "minecraft:diamond_ore",
+        "minecraft:emerald_ore",
+        "minecraft:lapis_ore",
+        "minecraft:redstone_ore",
+        "minecraft:coal_ore",
+        "minecraft:nether_gold_ore",
+        "minecraft:nether_quartz_ore"
+      ]
+    },
+    {
+      "group": "deepslate_ores",
+      "actions": [
+        {
+          "sound": "minecraft:block.deepslate.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:deepslate_iron_ore",
+        "minecraft:deepslate_gold_ore",
+        "minecraft:deepslate_copper_ore",
+        "minecraft:deepslate_diamond_ore",
+        "minecraft:deepslate_emerald_ore",
+        "minecraft:deepslate_lapis_ore",
+        "minecraft:deepslate_redstone_ore",
+        "minecraft:deepslate_coal_ore"
+      ]
+    },
+    {
+      "group": "deepslate",
+      "actions": [
+        {
+          "sound": "minecraft:block.deepslate.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:deepslate",
+        "minecraft:cobbled_deepslate",
+        "minecraft:cobbled_deepslate_slab",
+        "minecraft:cobbled_deepslate_stairs",
+        "minecraft:cobbled_deepslate_wall",
+        "minecraft:polished_deepslate",
+        "minecraft:polished_deepslate_slab",
+        "minecraft:polished_deepslate_stairs",
+        "minecraft:polished_deepslate_wall",
+        "minecraft:deepslate_bricks",
+        "minecraft:deepslate_brick_slab",
+        "minecraft:deepslate_brick_stairs",
+        "minecraft:deepslate_brick_wall",
+        "minecraft:deepslate_tiles",
+        "minecraft:deepslate_tile_slab",
+        "minecraft:deepslate_tile_stairs",
+        "minecraft:deepslate_tile_wall",
+        "minecraft:cracked_deepslate_bricks",
+        "minecraft:cracked_deepslate_tiles",
+        "minecraft:chiseled_deepslate",
+        "minecraft:infested_deepslate",
+        "minecraft:reinforced_deepslate"
+      ]
+    },
+    {
+      "group": "tuff",
+      "actions": [
+        {
+          "sound": "minecraft:block.tuff.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:tuff",
+        "minecraft:tuff_slab",
+        "minecraft:tuff_stairs",
+        "minecraft:tuff_wall",
+        "minecraft:polished_tuff",
+        "minecraft:polished_tuff_slab",
+        "minecraft:polished_tuff_stairs",
+        "minecraft:polished_tuff_wall",
+        "minecraft:tuff_bricks",
+        "minecraft:tuff_brick_slab",
+        "minecraft:tuff_brick_stairs",
+        "minecraft:tuff_brick_wall",
+        "minecraft:chiseled_tuff",
+        "minecraft:chiseled_tuff_bricks"
+      ]
+    },
+    {
+      "group": "calcite",
+      "actions": [
+        {
+          "sound": "minecraft:block.calcite.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:calcite"
+      ]
+    },
+    {
+      "group": "dripstone",
+      "actions": [
+        {
+          "sound": "minecraft:block.dripstone_block.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:dripstone_block",
+        "minecraft:pointed_dripstone"
+      ]
+    },
+    {
+      "group": "basalt",
+      "actions": [
+        {
+          "sound": "minecraft:block.basalt.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:basalt",
+        "minecraft:polished_basalt",
+        "minecraft:smooth_basalt"
+      ]
+    },
+    {
+      "group": "nether_bricks",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:nether_bricks",
+        "minecraft:nether_brick_slab",
+        "minecraft:nether_brick_stairs",
+        "minecraft:nether_brick_wall",
+        "minecraft:nether_brick_fence",
+        "minecraft:red_nether_bricks",
+        "minecraft:red_nether_brick_slab",
+        "minecraft:red_nether_brick_stairs",
+        "minecraft:red_nether_brick_wall",
+        "minecraft:cracked_nether_bricks",
+        "minecraft:chiseled_nether_bricks",
+        "minecraft:blackstone",
+        "minecraft:blackstone_slab",
+        "minecraft:blackstone_stairs",
+        "minecraft:blackstone_wall",
+        "minecraft:polished_blackstone",
+        "minecraft:polished_blackstone_slab",
+        "minecraft:polished_blackstone_stairs",
+        "minecraft:polished_blackstone_wall",
+        "minecraft:polished_blackstone_bricks",
+        "minecraft:polished_blackstone_brick_slab",
+        "minecraft:polished_blackstone_brick_stairs",
+        "minecraft:polished_blackstone_brick_wall",
+        "minecraft:chiseled_polished_blackstone",
+        "minecraft:cracked_polished_blackstone_bricks",
+        "minecraft:polished_blackstone_button",
+        "minecraft:polished_blackstone_pressure_plate",
+        "minecraft:gilded_blackstone",
+        "minecraft:netherrack",
+        "minecraft:nether_wart_block",
+        "minecraft:warped_wart_block",
+        "minecraft:magma_block",
+        "minecraft:shroomlight"
+      ]
+    },
+    {
+      "group": "sandstone",
+      "actions": [
+        {
+          "sound": "minecraft:block.sand.place",
+          "volume": 1.0,
+          "pitch": 0.7
+        }
+      ],
+      "items": [
+        "minecraft:sandstone",
+        "minecraft:sandstone_slab",
+        "minecraft:sandstone_stairs",
+        "minecraft:sandstone_wall",
+        "minecraft:cut_sandstone",
+        "minecraft:cut_sandstone_slab",
+        "minecraft:chiseled_sandstone",
+        "minecraft:smooth_sandstone",
+        "minecraft:smooth_sandstone_slab",
+        "minecraft:smooth_sandstone_stairs",
+        "minecraft:red_sandstone",
+        "minecraft:red_sandstone_slab",
+        "minecraft:red_sandstone_stairs",
+        "minecraft:red_sandstone_wall",
+        "minecraft:cut_red_sandstone",
+        "minecraft:cut_red_sandstone_slab",
+        "minecraft:chiseled_red_sandstone",
+        "minecraft:smooth_red_sandstone",
+        "minecraft:smooth_red_sandstone_slab",
+        "minecraft:smooth_red_sandstone_stairs"
+      ]
+    },
+    {
+      "group": "quartz",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 0.8,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:quartz_block",
+        "minecraft:quartz_bricks",
+        "minecraft:quartz_pillar",
+        "minecraft:chiseled_quartz_block",
+        "minecraft:quartz_slab",
+        "minecraft:quartz_stairs",
+        "minecraft:smooth_quartz",
+        "minecraft:smooth_quartz_slab",
+        "minecraft:smooth_quartz_stairs",
+        "minecraft:quartz"
+      ]
+    },
+    {
+      "group": "purpur",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 1.0,
+          "pitch": 0.85
+        }
+      ],
+      "items": [
+        "minecraft:purpur_block",
+        "minecraft:purpur_pillar",
+        "minecraft:purpur_slab",
+        "minecraft:purpur_stairs"
+      ]
+    },
+    {
+      "group": "end_stone",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:end_stone",
+        "minecraft:end_stone_bricks",
+        "minecraft:end_stone_brick_slab",
+        "minecraft:end_stone_brick_stairs",
+        "minecraft:end_stone_brick_wall",
+        "minecraft:end_rod",
+        "minecraft:dragon_egg",
+        "minecraft:end_portal_frame"
+      ]
+    },
+    {
+      "group": "prismarine",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:prismarine",
+        "minecraft:prismarine_slab",
+        "minecraft:prismarine_stairs",
+        "minecraft:prismarine_wall",
+        "minecraft:prismarine_bricks",
+        "minecraft:prismarine_brick_slab",
+        "minecraft:prismarine_brick_stairs",
+        "minecraft:dark_prismarine",
+        "minecraft:dark_prismarine_slab",
+        "minecraft:dark_prismarine_stairs",
+        "minecraft:sea_lantern"
+      ]
+    },
+    {
+      "group": "terracotta",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.7,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:terracotta",
+        "minecraft:black_terracotta",
+        "minecraft:blue_terracotta",
+        "minecraft:brown_terracotta",
+        "minecraft:cyan_terracotta",
+        "minecraft:gray_terracotta",
+        "minecraft:green_terracotta",
+        "minecraft:light_blue_terracotta",
+        "minecraft:light_gray_terracotta",
+        "minecraft:lime_terracotta",
+        "minecraft:magenta_terracotta",
+        "minecraft:orange_terracotta",
+        "minecraft:pink_terracotta",
+        "minecraft:purple_terracotta",
+        "minecraft:red_terracotta",
+        "minecraft:white_terracotta",
+        "minecraft:yellow_terracotta",
+        "minecraft:black_glazed_terracotta",
+        "minecraft:blue_glazed_terracotta",
+        "minecraft:brown_glazed_terracotta",
+        "minecraft:cyan_glazed_terracotta",
+        "minecraft:gray_glazed_terracotta",
+        "minecraft:green_glazed_terracotta",
+        "minecraft:light_blue_glazed_terracotta",
+        "minecraft:light_gray_glazed_terracotta",
+        "minecraft:lime_glazed_terracotta",
+        "minecraft:magenta_glazed_terracotta",
+        "minecraft:orange_glazed_terracotta",
+        "minecraft:pink_glazed_terracotta",
+        "minecraft:purple_glazed_terracotta",
+        "minecraft:red_glazed_terracotta",
+        "minecraft:white_glazed_terracotta",
+        "minecraft:yellow_glazed_terracotta"
+      ]
+    },
+    {
+      "group": "mud_bricks",
+      "actions": [
+        {
+          "sound": "minecraft:block.mud_bricks.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:mud",
+        "minecraft:mud_bricks",
+        "minecraft:mud_brick_slab",
+        "minecraft:mud_brick_stairs",
+        "minecraft:mud_brick_wall",
+        "minecraft:packed_mud",
+        "minecraft:decorated_pot"
+      ]
+    },
+    {
+      "group": "obsidian",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 0.5
+        }
+      ],
+      "items": [
+        "minecraft:obsidian",
+        "minecraft:crying_obsidian",
+        "minecraft:respawn_anchor",
+        "minecraft:ancient_debris",
+        "minecraft:netherite_block"
+      ]
+    },
+    {
+      "group": "shulker_box",
+      "actions": [
+        {
+          "sound": "minecraft:block.shulker_box.open",
+          "volume": 0.3,
+          "pitch": 1.0
+        },
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.7,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:shulker_box",
+        "minecraft:black_shulker_box",
+        "minecraft:blue_shulker_box",
+        "minecraft:brown_shulker_box",
+        "minecraft:cyan_shulker_box",
+        "minecraft:gray_shulker_box",
+        "minecraft:green_shulker_box",
+        "minecraft:light_blue_shulker_box",
+        "minecraft:light_gray_shulker_box",
+        "minecraft:lime_shulker_box",
+        "minecraft:magenta_shulker_box",
+        "minecraft:orange_shulker_box",
+        "minecraft:pink_shulker_box",
+        "minecraft:purple_shulker_box",
+        "minecraft:red_shulker_box",
+        "minecraft:white_shulker_box",
+        "minecraft:yellow_shulker_box"
+      ]
+    },
+    {
+      "group": "andesite",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:andesite",
+        "minecraft:andesite_slab",
+        "minecraft:andesite_stairs",
+        "minecraft:andesite_wall",
+        "minecraft:polished_andesite",
+        "minecraft:polished_andesite_slab",
+        "minecraft:polished_andesite_stairs"
+      ]
+    },
+    {
+      "group": "diorite",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:diorite",
+        "minecraft:diorite_slab",
+        "minecraft:diorite_stairs",
+        "minecraft:diorite_wall",
+        "minecraft:polished_diorite",
+        "minecraft:polished_diorite_slab",
+        "minecraft:polished_diorite_stairs"
+      ]
+    },
+    {
+      "group": "granite",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 1.0,
+          "pitch": 0.85
+        }
+      ],
+      "items": [
+        "minecraft:granite",
+        "minecraft:granite_slab",
+        "minecraft:granite_stairs",
+        "minecraft:granite_wall",
+        "minecraft:polished_granite",
+        "minecraft:polished_granite_slab",
+        "minecraft:polished_granite_stairs"
+      ]
+    },
+    {
+      "group": "wood_oak",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:oak_planks",
+        "minecraft:oak_log",
+        "minecraft:oak_wood",
+        "minecraft:oak_slab",
+        "minecraft:oak_stairs",
+        "minecraft:oak_fence",
+        "minecraft:oak_fence_gate",
+        "minecraft:oak_door",
+        "minecraft:oak_trapdoor",
+        "minecraft:oak_button",
+        "minecraft:oak_pressure_plate",
+        "minecraft:oak_sign",
+        "minecraft:oak_hanging_sign",
+        "minecraft:oak_boat",
+        "minecraft:oak_chest_boat",
+        "minecraft:oak_shelf",
+        "minecraft:stripped_oak_log",
+        "minecraft:stripped_oak_wood"
+      ]
+    },
+    {
+      "group": "wood_birch",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:birch_planks",
+        "minecraft:birch_log",
+        "minecraft:birch_wood",
+        "minecraft:birch_slab",
+        "minecraft:birch_stairs",
+        "minecraft:birch_fence",
+        "minecraft:birch_fence_gate",
+        "minecraft:birch_door",
+        "minecraft:birch_trapdoor",
+        "minecraft:birch_button",
+        "minecraft:birch_pressure_plate",
+        "minecraft:birch_sign",
+        "minecraft:birch_hanging_sign",
+        "minecraft:birch_boat",
+        "minecraft:birch_chest_boat",
+        "minecraft:birch_shelf",
+        "minecraft:stripped_birch_log",
+        "minecraft:stripped_birch_wood"
+      ]
+    },
+    {
+      "group": "wood_spruce",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:spruce_planks",
+        "minecraft:spruce_log",
+        "minecraft:spruce_wood",
+        "minecraft:spruce_slab",
+        "minecraft:spruce_stairs",
+        "minecraft:spruce_fence",
+        "minecraft:spruce_fence_gate",
+        "minecraft:spruce_door",
+        "minecraft:spruce_trapdoor",
+        "minecraft:spruce_button",
+        "minecraft:spruce_pressure_plate",
+        "minecraft:spruce_sign",
+        "minecraft:spruce_hanging_sign",
+        "minecraft:spruce_boat",
+        "minecraft:spruce_chest_boat",
+        "minecraft:spruce_shelf",
+        "minecraft:stripped_spruce_log",
+        "minecraft:stripped_spruce_wood"
+      ]
+    },
+    {
+      "group": "wood_jungle",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 0.95
+        }
+      ],
+      "items": [
+        "minecraft:jungle_planks",
+        "minecraft:jungle_log",
+        "minecraft:jungle_wood",
+        "minecraft:jungle_slab",
+        "minecraft:jungle_stairs",
+        "minecraft:jungle_fence",
+        "minecraft:jungle_fence_gate",
+        "minecraft:jungle_door",
+        "minecraft:jungle_trapdoor",
+        "minecraft:jungle_button",
+        "minecraft:jungle_pressure_plate",
+        "minecraft:jungle_sign",
+        "minecraft:jungle_hanging_sign",
+        "minecraft:jungle_boat",
+        "minecraft:jungle_chest_boat",
+        "minecraft:jungle_shelf",
+        "minecraft:stripped_jungle_log",
+        "minecraft:stripped_jungle_wood"
+      ]
+    },
+    {
+      "group": "wood_acacia",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 1.05
+        }
+      ],
+      "items": [
+        "minecraft:acacia_planks",
+        "minecraft:acacia_log",
+        "minecraft:acacia_wood",
+        "minecraft:acacia_slab",
+        "minecraft:acacia_stairs",
+        "minecraft:acacia_fence",
+        "minecraft:acacia_fence_gate",
+        "minecraft:acacia_door",
+        "minecraft:acacia_trapdoor",
+        "minecraft:acacia_button",
+        "minecraft:acacia_pressure_plate",
+        "minecraft:acacia_sign",
+        "minecraft:acacia_hanging_sign",
+        "minecraft:acacia_boat",
+        "minecraft:acacia_chest_boat",
+        "minecraft:acacia_shelf",
+        "minecraft:stripped_acacia_log",
+        "minecraft:stripped_acacia_wood"
+      ]
+    },
+    {
+      "group": "wood_dark_oak",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 0.85
+        }
+      ],
+      "items": [
+        "minecraft:dark_oak_planks",
+        "minecraft:dark_oak_log",
+        "minecraft:dark_oak_wood",
+        "minecraft:dark_oak_slab",
+        "minecraft:dark_oak_stairs",
+        "minecraft:dark_oak_fence",
+        "minecraft:dark_oak_fence_gate",
+        "minecraft:dark_oak_door",
+        "minecraft:dark_oak_trapdoor",
+        "minecraft:dark_oak_button",
+        "minecraft:dark_oak_pressure_plate",
+        "minecraft:dark_oak_sign",
+        "minecraft:dark_oak_hanging_sign",
+        "minecraft:dark_oak_boat",
+        "minecraft:dark_oak_chest_boat",
+        "minecraft:dark_oak_shelf",
+        "minecraft:stripped_dark_oak_log",
+        "minecraft:stripped_dark_oak_wood"
+      ]
+    },
+    {
+      "group": "wood_mangrove",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:mangrove_planks",
+        "minecraft:mangrove_log",
+        "minecraft:mangrove_wood",
+        "minecraft:mangrove_slab",
+        "minecraft:mangrove_stairs",
+        "minecraft:mangrove_fence",
+        "minecraft:mangrove_fence_gate",
+        "minecraft:mangrove_door",
+        "minecraft:mangrove_trapdoor",
+        "minecraft:mangrove_button",
+        "minecraft:mangrove_pressure_plate",
+        "minecraft:mangrove_sign",
+        "minecraft:mangrove_hanging_sign",
+        "minecraft:mangrove_boat",
+        "minecraft:mangrove_chest_boat",
+        "minecraft:mangrove_shelf",
+        "minecraft:stripped_mangrove_log",
+        "minecraft:stripped_mangrove_wood"
+      ]
+    },
+    {
+      "group": "wood_cherry",
+      "actions": [
+        {
+          "sound": "minecraft:block.cherry_leaves.place",
+          "volume": 0.5,
+          "pitch": 1.2
+        },
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:cherry_planks",
+        "minecraft:cherry_log",
+        "minecraft:cherry_wood",
+        "minecraft:cherry_slab",
+        "minecraft:cherry_stairs",
+        "minecraft:cherry_fence",
+        "minecraft:cherry_fence_gate",
+        "minecraft:cherry_door",
+        "minecraft:cherry_trapdoor",
+        "minecraft:cherry_button",
+        "minecraft:cherry_pressure_plate",
+        "minecraft:cherry_sign",
+        "minecraft:cherry_hanging_sign",
+        "minecraft:cherry_boat",
+        "minecraft:cherry_chest_boat",
+        "minecraft:cherry_shelf",
+        "minecraft:stripped_cherry_log",
+        "minecraft:stripped_cherry_wood"
+      ]
+    },
+    {
+      "group": "wood_pale_oak",
+      "actions": [
+        {
+          "sound": "minecraft:block.pale_oak_leaves.place",
+          "volume": 0.4,
+          "pitch": 1.1
+        },
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.8,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:pale_oak_planks",
+        "minecraft:pale_oak_log",
+        "minecraft:pale_oak_wood",
+        "minecraft:pale_oak_slab",
+        "minecraft:pale_oak_stairs",
+        "minecraft:pale_oak_fence",
+        "minecraft:pale_oak_fence_gate",
+        "minecraft:pale_oak_door",
+        "minecraft:pale_oak_trapdoor",
+        "minecraft:pale_oak_button",
+        "minecraft:pale_oak_pressure_plate",
+        "minecraft:pale_oak_sign",
+        "minecraft:pale_oak_hanging_sign",
+        "minecraft:pale_oak_boat",
+        "minecraft:pale_oak_chest_boat",
+        "minecraft:pale_oak_shelf",
+        "minecraft:stripped_pale_oak_log",
+        "minecraft:stripped_pale_oak_wood"
+      ]
+    },
+    {
+      "group": "bamboo_wood",
+      "actions": [
+        {
+          "sound": "minecraft:block.bamboo.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:bamboo_planks",
+        "minecraft:bamboo_block",
+        "minecraft:bamboo_mosaic",
+        "minecraft:bamboo_slab",
+        "minecraft:bamboo_stairs",
+        "minecraft:bamboo_mosaic_slab",
+        "minecraft:bamboo_mosaic_stairs",
+        "minecraft:bamboo_fence",
+        "minecraft:bamboo_fence_gate",
+        "minecraft:bamboo_door",
+        "minecraft:bamboo_trapdoor",
+        "minecraft:bamboo_button",
+        "minecraft:bamboo_pressure_plate",
+        "minecraft:bamboo_sign",
+        "minecraft:bamboo_hanging_sign",
+        "minecraft:bamboo_raft",
+        "minecraft:bamboo_chest_raft",
+        "minecraft:bamboo_shelf",
+        "minecraft:stripped_bamboo_block",
+        "minecraft:scaffolding",
+        "minecraft:bamboo"
+      ]
+    },
+    {
+      "group": "crimson_wood",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 0.3,
+          "pitch": 0.9
+        },
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.7,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:crimson_planks",
+        "minecraft:crimson_stem",
+        "minecraft:crimson_hyphae",
+        "minecraft:crimson_slab",
+        "minecraft:crimson_stairs",
+        "minecraft:crimson_fence",
+        "minecraft:crimson_fence_gate",
+        "minecraft:crimson_door",
+        "minecraft:crimson_trapdoor",
+        "minecraft:crimson_button",
+        "minecraft:crimson_pressure_plate",
+        "minecraft:crimson_sign",
+        "minecraft:crimson_hanging_sign",
+        "minecraft:crimson_shelf",
+        "minecraft:stripped_crimson_stem",
+        "minecraft:stripped_crimson_hyphae"
+      ]
+    },
+    {
+      "group": "warped_wood",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 0.3,
+          "pitch": 0.9
+        },
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.7,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:warped_planks",
+        "minecraft:warped_stem",
+        "minecraft:warped_hyphae",
+        "minecraft:warped_slab",
+        "minecraft:warped_stairs",
+        "minecraft:warped_fence",
+        "minecraft:warped_fence_gate",
+        "minecraft:warped_door",
+        "minecraft:warped_trapdoor",
+        "minecraft:warped_button",
+        "minecraft:warped_pressure_plate",
+        "minecraft:warped_sign",
+        "minecraft:warped_hanging_sign",
+        "minecraft:warped_shelf",
+        "minecraft:stripped_warped_stem",
+        "minecraft:stripped_warped_hyphae"
+      ]
+    },
+    {
+      "group": "wood_items",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:stick",
+        "minecraft:wooden_axe",
+        "minecraft:wooden_hoe",
+        "minecraft:wooden_pickaxe",
+        "minecraft:wooden_shovel",
+        "minecraft:wooden_sword",
+        "minecraft:wooden_spear",
+        "minecraft:bow",
+        "minecraft:crossbow",
+        "minecraft:fishing_rod",
+        "minecraft:carrot_on_a_stick",
+        "minecraft:warped_fungus_on_a_stick",
+        "minecraft:crafting_table",
+        "minecraft:cartography_table",
+        "minecraft:smithing_table",
+        "minecraft:loom",
+        "minecraft:chest",
+        "minecraft:trapped_chest",
+        "minecraft:barrel",
+        "minecraft:bookshelf",
+        "minecraft:chiseled_bookshelf",
+        "minecraft:lectern",
+        "minecraft:composter",
+        "minecraft:beehive",
+        "minecraft:bee_nest",
+        "minecraft:jukebox",
+        "minecraft:note_block",
+        "minecraft:daylight_detector",
+        "minecraft:ladder",
+        "minecraft:tripwire_hook",
+        "minecraft:item_frame",
+        "minecraft:armor_stand",
+        "minecraft:bowl",
+        "minecraft:arrow",
+        "minecraft:spectral_arrow",
+        "minecraft:painting",
+        "minecraft:flower_pot",
+        "minecraft:debug_stick"
+      ]
+    },
+    {
+      "group": "iron_block",
+      "actions": [
+        {
+          "sound": "minecraft:block.metal.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:iron_block",
+        "minecraft:gold_block",
+        "minecraft:diamond_block",
+        "minecraft:emerald_block",
+        "minecraft:lapis_block",
+        "minecraft:coal_block",
+        "minecraft:redstone_block",
+        "minecraft:netherite_block",
+        "minecraft:raw_iron_block",
+        "minecraft:raw_gold_block",
+        "minecraft:raw_copper_block",
+        "minecraft:iron_bars",
+        "minecraft:iron_chain",
+        "minecraft:heavy_weighted_pressure_plate",
+        "minecraft:light_weighted_pressure_plate",
+        "minecraft:iron_door",
+        "minecraft:iron_trapdoor",
+        "minecraft:cauldron",
+        "minecraft:lantern",
+        "minecraft:soul_lantern",
+        "minecraft:bell",
+        "minecraft:hopper",
+        "minecraft:minecart",
+        "minecraft:chest_minecart",
+        "minecraft:hopper_minecart",
+        "minecraft:tnt_minecart",
+        "minecraft:command_block_minecart",
+        "minecraft:activator_rail",
+        "minecraft:detector_rail",
+        "minecraft:powered_rail",
+        "minecraft:rail",
+        "minecraft:bucket",
+        "minecraft:water_bucket",
+        "minecraft:lava_bucket",
+        "minecraft:milk_bucket",
+        "minecraft:axolotl_bucket",
+        "minecraft:cod_bucket",
+        "minecraft:salmon_bucket",
+        "minecraft:tropical_fish_bucket",
+        "minecraft:pufferfish_bucket",
+        "minecraft:tadpole_bucket",
+        "minecraft:powder_snow_bucket",
+        "minecraft:clock",
+        "minecraft:compass",
+        "minecraft:recovery_compass",
+        "minecraft:spyglass",
+        "minecraft:lightning_rod",
+        "minecraft:furnace_minecart"
+      ]
+    },
+    {
+      "group": "iron_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.use",
+          "volume": 0.3,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:iron_sword",
+        "minecraft:iron_axe",
+        "minecraft:iron_pickaxe",
+        "minecraft:iron_shovel",
+        "minecraft:iron_hoe",
+        "minecraft:iron_spear",
+        "minecraft:iron_helmet",
+        "minecraft:iron_chestplate",
+        "minecraft:iron_leggings",
+        "minecraft:iron_boots",
+        "minecraft:iron_horse_armor",
+        "minecraft:iron_nautilus_armor",
+        "minecraft:chainmail_helmet",
+        "minecraft:chainmail_chestplate",
+        "minecraft:chainmail_leggings",
+        "minecraft:chainmail_boots",
+        "minecraft:shears",
+        "minecraft:flint_and_steel",
+        "minecraft:brush",
+        "minecraft:mace",
+        "minecraft:shield"
+      ]
+    },
+    {
+      "group": "gold_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.use",
+          "volume": 0.3,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:golden_sword",
+        "minecraft:golden_axe",
+        "minecraft:golden_pickaxe",
+        "minecraft:golden_shovel",
+        "minecraft:golden_hoe",
+        "minecraft:golden_spear",
+        "minecraft:golden_helmet",
+        "minecraft:golden_chestplate",
+        "minecraft:golden_leggings",
+        "minecraft:golden_boots",
+        "minecraft:golden_horse_armor",
+        "minecraft:golden_nautilus_armor"
+      ]
+    },
+    {
+      "group": "diamond_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.use",
+          "volume": 0.3,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:diamond_sword",
+        "minecraft:diamond_axe",
+        "minecraft:diamond_pickaxe",
+        "minecraft:diamond_shovel",
+        "minecraft:diamond_hoe",
+        "minecraft:diamond_spear",
+        "minecraft:diamond_helmet",
+        "minecraft:diamond_chestplate",
+        "minecraft:diamond_leggings",
+        "minecraft:diamond_boots",
+        "minecraft:diamond_horse_armor",
+        "minecraft:diamond_nautilus_armor",
+        "minecraft:turtle_helmet"
+      ]
+    },
+    {
+      "group": "netherite_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.use",
+          "volume": 0.3,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:netherite_sword",
+        "minecraft:netherite_axe",
+        "minecraft:netherite_pickaxe",
+        "minecraft:netherite_shovel",
+        "minecraft:netherite_hoe",
+        "minecraft:netherite_spear",
+        "minecraft:netherite_helmet",
+        "minecraft:netherite_chestplate",
+        "minecraft:netherite_leggings",
+        "minecraft:netherite_boots",
+        "minecraft:netherite_horse_armor",
+        "minecraft:netherite_nautilus_armor"
+      ]
+    },
+    {
+      "group": "stone_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.use",
+          "volume": 0.3,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:stone_sword",
+        "minecraft:stone_axe",
+        "minecraft:stone_pickaxe",
+        "minecraft:stone_shovel",
+        "minecraft:stone_hoe",
+        "minecraft:stone_spear"
+      ]
+    },
+    {
+      "group": "anvil",
+      "actions": [
+        {
+          "sound": "minecraft:block.anvil.place",
+          "volume": 0.8,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:anvil",
+        "minecraft:chipped_anvil",
+        "minecraft:damaged_anvil"
+      ]
+    },
+    {
+      "group": "ingots",
+      "actions": [
+        {
+          "sound": "minecraft:block.metal.place",
+          "volume": 0.4,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:iron_ingot",
+        "minecraft:gold_ingot",
+        "minecraft:copper_ingot",
+        "minecraft:netherite_ingot",
+        "minecraft:netherite_scrap"
+      ]
+    },
+    {
+      "group": "nuggets",
+      "actions": [
+        {
+          "sound": "minecraft:block.metal.place",
+          "volume": 0.3,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:iron_nugget",
+        "minecraft:gold_nugget",
+        "minecraft:copper_nugget"
+      ]
+    },
+    {
+      "group": "copper_blocks",
+      "actions": [
+        {
+          "sound": "minecraft:block.copper.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:copper_block",
+        "minecraft:cut_copper",
+        "minecraft:cut_copper_slab",
+        "minecraft:cut_copper_stairs",
+        "minecraft:chiseled_copper",
+        "minecraft:copper_grate",
+        "minecraft:copper_bulb",
+        "minecraft:copper_door",
+        "minecraft:copper_trapdoor",
+        "minecraft:copper_chest",
+        "minecraft:copper_torch",
+        "minecraft:exposed_copper",
+        "minecraft:exposed_cut_copper",
+        "minecraft:exposed_cut_copper_slab",
+        "minecraft:exposed_cut_copper_stairs",
+        "minecraft:exposed_chiseled_copper",
+        "minecraft:exposed_copper_grate",
+        "minecraft:exposed_copper_bulb",
+        "minecraft:exposed_copper_door",
+        "minecraft:exposed_copper_trapdoor",
+        "minecraft:exposed_copper_chest",
+        "minecraft:weathered_copper",
+        "minecraft:weathered_cut_copper",
+        "minecraft:weathered_cut_copper_slab",
+        "minecraft:weathered_cut_copper_stairs",
+        "minecraft:weathered_chiseled_copper",
+        "minecraft:weathered_copper_grate",
+        "minecraft:weathered_copper_bulb",
+        "minecraft:weathered_copper_door",
+        "minecraft:weathered_copper_trapdoor",
+        "minecraft:weathered_copper_chest",
+        "minecraft:oxidized_copper",
+        "minecraft:oxidized_cut_copper",
+        "minecraft:oxidized_cut_copper_slab",
+        "minecraft:oxidized_cut_copper_stairs",
+        "minecraft:oxidized_chiseled_copper",
+        "minecraft:oxidized_copper_grate",
+        "minecraft:oxidized_copper_bulb",
+        "minecraft:oxidized_copper_door",
+        "minecraft:oxidized_copper_trapdoor",
+        "minecraft:oxidized_copper_chest",
+        "minecraft:exposed_lightning_rod",
+        "minecraft:weathered_lightning_rod",
+        "minecraft:oxidized_lightning_rod",
+        "minecraft:copper_bars",
+        "minecraft:exposed_copper_bars",
+        "minecraft:oxidized_copper_bars",
+        "minecraft:weathered_copper_bars"
+      ]
+    },
+    {
+      "group": "copper_waxed",
+      "actions": [
+        {
+          "sound": "minecraft:item.honeycomb.wax_on",
+          "volume": 1.0,
+          "pitch": 1.0
+        },
+        {
+          "sound": "minecraft:block.copper.place",
+          "volume": 0.5,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:waxed_copper_block",
+        "minecraft:waxed_cut_copper",
+        "minecraft:waxed_cut_copper_slab",
+        "minecraft:waxed_cut_copper_stairs",
+        "minecraft:waxed_chiseled_copper",
+        "minecraft:waxed_copper_grate",
+        "minecraft:waxed_copper_bulb",
+        "minecraft:waxed_copper_door",
+        "minecraft:waxed_copper_trapdoor",
+        "minecraft:waxed_copper_chest",
+        "minecraft:waxed_lightning_rod",
+        "minecraft:waxed_exposed_copper",
+        "minecraft:waxed_exposed_cut_copper",
+        "minecraft:waxed_exposed_cut_copper_slab",
+        "minecraft:waxed_exposed_cut_copper_stairs",
+        "minecraft:waxed_exposed_chiseled_copper",
+        "minecraft:waxed_exposed_copper_grate",
+        "minecraft:waxed_exposed_copper_bulb",
+        "minecraft:waxed_exposed_copper_door",
+        "minecraft:waxed_exposed_copper_trapdoor",
+        "minecraft:waxed_exposed_copper_chest",
+        "minecraft:waxed_exposed_lightning_rod",
+        "minecraft:waxed_weathered_copper",
+        "minecraft:waxed_weathered_cut_copper",
+        "minecraft:waxed_weathered_cut_copper_slab",
+        "minecraft:waxed_weathered_cut_copper_stairs",
+        "minecraft:waxed_weathered_chiseled_copper",
+        "minecraft:waxed_weathered_copper_grate",
+        "minecraft:waxed_weathered_copper_bulb",
+        "minecraft:waxed_weathered_copper_door",
+        "minecraft:waxed_weathered_copper_trapdoor",
+        "minecraft:waxed_weathered_copper_chest",
+        "minecraft:waxed_weathered_lightning_rod",
+        "minecraft:waxed_oxidized_copper",
+        "minecraft:waxed_oxidized_cut_copper",
+        "minecraft:waxed_oxidized_cut_copper_slab",
+        "minecraft:waxed_oxidized_cut_copper_stairs",
+        "minecraft:waxed_oxidized_chiseled_copper",
+        "minecraft:waxed_oxidized_copper_grate",
+        "minecraft:waxed_oxidized_copper_bulb",
+        "minecraft:waxed_oxidized_copper_door",
+        "minecraft:waxed_oxidized_copper_trapdoor",
+        "minecraft:waxed_oxidized_copper_chest",
+        "minecraft:waxed_oxidized_lightning_rod",
+        "minecraft:honeycomb_block",
+        "minecraft:waxed_copper_bars",
+        "minecraft:waxed_copper_chain",
+        "minecraft:waxed_copper_golem_statue",
+        "minecraft:waxed_copper_lantern",
+        "minecraft:waxed_exposed_copper_bars",
+        "minecraft:waxed_exposed_copper_chain",
+        "minecraft:waxed_exposed_copper_golem_statue",
+        "minecraft:waxed_exposed_copper_lantern",
+        "minecraft:waxed_oxidized_copper_bars",
+        "minecraft:waxed_oxidized_copper_chain",
+        "minecraft:waxed_oxidized_copper_golem_statue",
+        "minecraft:waxed_oxidized_copper_lantern",
+        "minecraft:waxed_weathered_copper_bars",
+        "minecraft:waxed_weathered_copper_chain",
+        "minecraft:waxed_weathered_copper_golem_statue",
+        "minecraft:waxed_weathered_copper_lantern"
+      ]
+    },
+    {
+      "group": "copper_tools",
+      "actions": [
+        {
+          "sound": "minecraft:block.copper.place",
+          "volume": 0.5,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:copper_sword",
+        "minecraft:copper_axe",
+        "minecraft:copper_pickaxe",
+        "minecraft:copper_shovel",
+        "minecraft:copper_hoe",
+        "minecraft:copper_spear",
+        "minecraft:copper_helmet",
+        "minecraft:copper_chestplate",
+        "minecraft:copper_leggings",
+        "minecraft:copper_boots",
+        "minecraft:copper_horse_armor",
+        "minecraft:copper_nautilus_armor"
+      ]
+    },
+    {
+      "group": "glass",
+      "actions": [
+        {
+          "sound": "minecraft:block.glass.place",
+          "volume": 0.8,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:glass",
+        "minecraft:glass_pane",
+        "minecraft:tinted_glass",
+        "minecraft:black_stained_glass",
+        "minecraft:blue_stained_glass",
+        "minecraft:brown_stained_glass",
+        "minecraft:cyan_stained_glass",
+        "minecraft:gray_stained_glass",
+        "minecraft:green_stained_glass",
+        "minecraft:light_blue_stained_glass",
+        "minecraft:light_gray_stained_glass",
+        "minecraft:lime_stained_glass",
+        "minecraft:magenta_stained_glass",
+        "minecraft:orange_stained_glass",
+        "minecraft:pink_stained_glass",
+        "minecraft:purple_stained_glass",
+        "minecraft:red_stained_glass",
+        "minecraft:white_stained_glass",
+        "minecraft:yellow_stained_glass",
+        "minecraft:black_stained_glass_pane",
+        "minecraft:blue_stained_glass_pane",
+        "minecraft:brown_stained_glass_pane",
+        "minecraft:cyan_stained_glass_pane",
+        "minecraft:gray_stained_glass_pane",
+        "minecraft:green_stained_glass_pane",
+        "minecraft:light_blue_stained_glass_pane",
+        "minecraft:light_gray_stained_glass_pane",
+        "minecraft:lime_stained_glass_pane",
+        "minecraft:magenta_stained_glass_pane",
+        "minecraft:orange_stained_glass_pane",
+        "minecraft:pink_stained_glass_pane",
+        "minecraft:purple_stained_glass_pane",
+        "minecraft:red_stained_glass_pane",
+        "minecraft:white_stained_glass_pane",
+        "minecraft:yellow_stained_glass_pane",
+        "minecraft:glowstone",
+        "minecraft:sea_lantern",
+        "minecraft:glass_bottle"
+      ]
+    },
+    {
+      "group": "amethyst",
+      "actions": [
+        {
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:amethyst_block",
+        "minecraft:amethyst_shard",
+        "minecraft:echo_shard",
+        "minecraft:prismarine_crystals",
+        "minecraft:budding_amethyst"
+      ]
+    },
+    {
+      "group": "wool",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:white_wool",
+        "minecraft:orange_wool",
+        "minecraft:magenta_wool",
+        "minecraft:light_blue_wool",
+        "minecraft:yellow_wool",
+        "minecraft:lime_wool",
+        "minecraft:pink_wool",
+        "minecraft:gray_wool",
+        "minecraft:light_gray_wool",
+        "minecraft:cyan_wool",
+        "minecraft:purple_wool",
+        "minecraft:blue_wool",
+        "minecraft:brown_wool",
+        "minecraft:green_wool",
+        "minecraft:red_wool",
+        "minecraft:black_wool",
+        "minecraft:black_wool_slab",
+        "minecraft:black_wool_stairs",
+        "minecraft:blue_wool_slab",
+        "minecraft:blue_wool_stairs",
+        "minecraft:brown_wool_slab",
+        "minecraft:brown_wool_stairs",
+        "minecraft:cyan_wool_slab",
+        "minecraft:cyan_wool_stairs",
+        "minecraft:gray_wool_slab",
+        "minecraft:gray_wool_stairs",
+        "minecraft:green_wool_slab",
+        "minecraft:green_wool_stairs",
+        "minecraft:light_blue_wool_slab",
+        "minecraft:light_blue_wool_stairs",
+        "minecraft:light_gray_wool_slab",
+        "minecraft:light_gray_wool_stairs",
+        "minecraft:lime_wool_slab",
+        "minecraft:lime_wool_stairs",
+        "minecraft:magenta_wool_slab",
+        "minecraft:magenta_wool_stairs",
+        "minecraft:orange_wool_slab",
+        "minecraft:orange_wool_stairs",
+        "minecraft:pink_wool_slab",
+        "minecraft:pink_wool_stairs",
+        "minecraft:purple_wool_slab",
+        "minecraft:purple_wool_stairs",
+        "minecraft:red_wool_slab",
+        "minecraft:red_wool_stairs",
+        "minecraft:white_wool_slab",
+        "minecraft:white_wool_stairs",
+        "minecraft:yellow_wool_slab",
+        "minecraft:yellow_wool_stairs"
+      ]
+    },
+    {
+      "group": "carpet",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.8,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:white_carpet",
+        "minecraft:orange_carpet",
+        "minecraft:magenta_carpet",
+        "minecraft:light_blue_carpet",
+        "minecraft:yellow_carpet",
+        "minecraft:lime_carpet",
+        "minecraft:pink_carpet",
+        "minecraft:gray_carpet",
+        "minecraft:light_gray_carpet",
+        "minecraft:cyan_carpet",
+        "minecraft:purple_carpet",
+        "minecraft:blue_carpet",
+        "minecraft:brown_carpet",
+        "minecraft:green_carpet",
+        "minecraft:red_carpet",
+        "minecraft:black_carpet",
+        "minecraft:moss_carpet",
+        "minecraft:pale_moss_carpet"
+      ]
+    },
+    {
+      "group": "bed",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.5,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:white_bed",
+        "minecraft:orange_bed",
+        "minecraft:magenta_bed",
+        "minecraft:light_blue_bed",
+        "minecraft:yellow_bed",
+        "minecraft:lime_bed",
+        "minecraft:pink_bed",
+        "minecraft:gray_bed",
+        "minecraft:light_gray_bed",
+        "minecraft:cyan_bed",
+        "minecraft:purple_bed",
+        "minecraft:blue_bed",
+        "minecraft:brown_bed",
+        "minecraft:green_bed",
+        "minecraft:red_bed",
+        "minecraft:black_bed"
+      ]
+    },
+    {
+      "group": "banner",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.3,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:white_banner",
+        "minecraft:orange_banner",
+        "minecraft:magenta_banner",
+        "minecraft:light_blue_banner",
+        "minecraft:yellow_banner",
+        "minecraft:lime_banner",
+        "minecraft:pink_banner",
+        "minecraft:gray_banner",
+        "minecraft:light_gray_banner",
+        "minecraft:cyan_banner",
+        "minecraft:purple_banner",
+        "minecraft:blue_banner",
+        "minecraft:brown_banner",
+        "minecraft:green_banner",
+        "minecraft:red_banner",
+        "minecraft:black_banner"
+      ]
+    },
+    {
+      "group": "bundle",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.5,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:bundle",
+        "minecraft:white_bundle",
+        "minecraft:orange_bundle",
+        "minecraft:magenta_bundle",
+        "minecraft:light_blue_bundle",
+        "minecraft:yellow_bundle",
+        "minecraft:lime_bundle",
+        "minecraft:pink_bundle",
+        "minecraft:gray_bundle",
+        "minecraft:light_gray_bundle",
+        "minecraft:cyan_bundle",
+        "minecraft:purple_bundle",
+        "minecraft:blue_bundle",
+        "minecraft:brown_bundle",
+        "minecraft:green_bundle",
+        "minecraft:red_bundle",
+        "minecraft:black_bundle"
+      ]
+    },
+    {
+      "group": "harness",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.4,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:black_harness",
+        "minecraft:blue_harness",
+        "minecraft:brown_harness",
+        "minecraft:cyan_harness",
+        "minecraft:gray_harness",
+        "minecraft:green_harness",
+        "minecraft:light_blue_harness",
+        "minecraft:light_gray_harness",
+        "minecraft:lime_harness",
+        "minecraft:magenta_harness",
+        "minecraft:orange_harness",
+        "minecraft:pink_harness",
+        "minecraft:purple_harness",
+        "minecraft:red_harness",
+        "minecraft:white_harness",
+        "minecraft:yellow_harness"
+      ]
+    },
+    {
+      "group": "leather_items",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.4,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:leather_helmet",
+        "minecraft:leather_chestplate",
+        "minecraft:leather_leggings",
+        "minecraft:leather_boots",
+        "minecraft:leather_horse_armor",
+        "minecraft:wolf_armor",
+        "minecraft:saddle",
+        "minecraft:lead"
+      ]
+    },
+    {
+      "group": "elytra",
+      "actions": [
+        {
+          "sound": "minecraft:block.wool.place",
+          "volume": 0.5,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:elytra"
+      ]
+    },
+    {
+      "group": "dirt_blocks",
+      "actions": [
+        {
+          "sound": "minecraft:block.gravel.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:dirt",
+        "minecraft:coarse_dirt",
+        "minecraft:rooted_dirt",
+        "minecraft:mycelium",
+        "minecraft:podzol",
+        "minecraft:grass_block",
+        "minecraft:farmland",
+        "minecraft:dirt_path"
+      ]
+    },
+    {
+      "group": "mud_blocks",
+      "actions": [
+        {
+          "sound": "minecraft:block.mud.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:mud",
+        "minecraft:muddy_mangrove_roots"
+      ]
+    },
+    {
+      "group": "clay",
+      "actions": [
+        {
+          "sound": "minecraft:block.gravel.place",
+          "volume": 0.8,
+          "pitch": 0.7
+        }
+      ],
+      "items": [
+        "minecraft:clay",
+        "minecraft:clay_ball",
+        "minecraft:brick",
+        "minecraft:bricks",
+        "minecraft:brick_slab",
+        "minecraft:brick_stairs",
+        "minecraft:brick_wall",
+        "minecraft:nether_brick",
+        "minecraft:flower_pot"
+      ]
+    },
+    {
+      "group": "bone_blocks",
+      "actions": [
+        {
+          "sound": "minecraft:block.bone_block.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:bone_block",
+        "minecraft:bone",
+        "minecraft:bone_meal"
+      ]
+    },
+    {
+      "group": "hay_dried",
+      "actions": [
+        {
+          "sound": "minecraft:block.crop.break",
+          "volume": 0.8,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:hay_block",
+        "minecraft:dried_kelp_block",
+        "minecraft:target"
+      ]
+    },
+    {
+      "group": "moss",
+      "actions": [
+        {
+          "sound": "minecraft:block.moss.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:moss_block",
+        "minecraft:pale_moss_block",
+        "minecraft:pale_moss_carpet",
+        "minecraft:pale_hanging_moss"
+      ]
+    },
+    {
+      "group": "azalea",
+      "actions": [
+        {
+          "sound": "minecraft:block.azalea.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:azalea",
+        "minecraft:flowering_azalea"
+      ]
+    },
+    {
+      "group": "sculk",
+      "actions": [
+        {
+          "sound": "minecraft:block.sculk.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:sculk",
+        "minecraft:sculk_catalyst",
+        "minecraft:sculk_sensor",
+        "minecraft:calibrated_sculk_sensor",
+        "minecraft:sculk_shrieker",
+        "minecraft:sculk_vein"
+      ]
+    },
+    {
+      "group": "honey",
+      "actions": [
+        {
+          "sound": "minecraft:block.honey_block.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:honey_block",
+        "minecraft:honey_bottle",
+        "minecraft:honeycomb"
+      ]
+    },
+    {
+      "group": "slime",
+      "actions": [
+        {
+          "sound": "minecraft:block.slime_block.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:slime_block",
+        "minecraft:slime_ball"
+      ]
+    },
+    {
+      "group": "mushroom",
+      "actions": [
+        {
+          "sound": "minecraft:block.stem.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:brown_mushroom_block",
+        "minecraft:red_mushroom_block",
+        "minecraft:mushroom_stem",
+        "minecraft:brown_mushroom",
+        "minecraft:red_mushroom"
+      ]
+    },
+    {
+      "group": "resin",
+      "actions": [
+        {
+          "sound": "minecraft:block.resin.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:resin_block",
+        "minecraft:resin_bricks",
+        "minecraft:resin_brick_slab",
+        "minecraft:resin_brick_stairs",
+        "minecraft:resin_brick_wall",
+        "minecraft:chiseled_resin_bricks",
+        "minecraft:resin_brick",
+        "minecraft:resin_clump"
+      ]
+    },
+    {
+      "group": "froglight",
+      "actions": [
+        {
+          "sound": "minecraft:block.froglight.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:ochre_froglight",
+        "minecraft:pearlescent_froglight",
+        "minecraft:verdant_froglight"
+      ]
+    },
+    {
+      "group": "sand",
+      "actions": [
+        {
+          "sound": "minecraft:block.sand.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:sand",
+        "minecraft:red_sand",
+        "minecraft:suspicious_sand",
+        "minecraft:suspicious_gravel",
+        "minecraft:black_concrete_powder",
+        "minecraft:blue_concrete_powder",
+        "minecraft:brown_concrete_powder",
+        "minecraft:cyan_concrete_powder",
+        "minecraft:gray_concrete_powder",
+        "minecraft:green_concrete_powder",
+        "minecraft:light_blue_concrete_powder",
+        "minecraft:light_gray_concrete_powder",
+        "minecraft:lime_concrete_powder",
+        "minecraft:magenta_concrete_powder",
+        "minecraft:orange_concrete_powder",
+        "minecraft:pink_concrete_powder",
+        "minecraft:purple_concrete_powder",
+        "minecraft:red_concrete_powder",
+        "minecraft:white_concrete_powder",
+        "minecraft:yellow_concrete_powder"
+      ]
+    },
+    {
+      "group": "gravel",
+      "actions": [
+        {
+          "sound": "minecraft:block.gravel.place",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:gravel",
+        "minecraft:flint"
+      ]
+    },
+    {
+      "group": "soul_sand",
+      "actions": [
+        {
+          "sound": "minecraft:block.soul_sand.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:soul_sand",
+        "minecraft:soul_soil"
+      ]
+    },
+    {
+      "group": "concrete",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.8,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:black_concrete",
+        "minecraft:blue_concrete",
+        "minecraft:brown_concrete",
+        "minecraft:cyan_concrete",
+        "minecraft:gray_concrete",
+        "minecraft:green_concrete",
+        "minecraft:light_blue_concrete",
+        "minecraft:light_gray_concrete",
+        "minecraft:lime_concrete",
+        "minecraft:magenta_concrete",
+        "minecraft:orange_concrete",
+        "minecraft:pink_concrete",
+        "minecraft:purple_concrete",
+        "minecraft:red_concrete",
+        "minecraft:white_concrete",
+        "minecraft:yellow_concrete",
+        "minecraft:black_concrete_slab",
+        "minecraft:black_concrete_stairs",
+        "minecraft:blue_concrete_slab",
+        "minecraft:blue_concrete_stairs",
+        "minecraft:brown_concrete_slab",
+        "minecraft:brown_concrete_stairs",
+        "minecraft:cyan_concrete_slab",
+        "minecraft:cyan_concrete_stairs",
+        "minecraft:gray_concrete_slab",
+        "minecraft:gray_concrete_stairs",
+        "minecraft:green_concrete_slab",
+        "minecraft:green_concrete_stairs",
+        "minecraft:light_blue_concrete_slab",
+        "minecraft:light_blue_concrete_stairs",
+        "minecraft:light_gray_concrete_slab",
+        "minecraft:light_gray_concrete_stairs",
+        "minecraft:lime_concrete_slab",
+        "minecraft:lime_concrete_stairs",
+        "minecraft:magenta_concrete_slab",
+        "minecraft:magenta_concrete_stairs",
+        "minecraft:orange_concrete_slab",
+        "minecraft:orange_concrete_stairs",
+        "minecraft:pink_concrete_slab",
+        "minecraft:pink_concrete_stairs",
+        "minecraft:purple_concrete_slab",
+        "minecraft:purple_concrete_stairs",
+        "minecraft:red_concrete_slab",
+        "minecraft:red_concrete_stairs",
+        "minecraft:white_concrete_slab",
+        "minecraft:white_concrete_stairs",
+        "minecraft:yellow_concrete_slab",
+        "minecraft:yellow_concrete_stairs"
+      ]
+    },
+    {
+      "group": "snow",
+      "actions": [
+        {
+          "sound": "minecraft:block.snow.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:snow",
+        "minecraft:snow_block",
+        "minecraft:powder_snow_bucket",
+        "minecraft:snowball"
+      ]
+    },
+    {
+      "group": "ice",
+      "actions": [
+        {
+          "sound": "minecraft:block.glass.place",
+          "volume": 0.5,
+          "pitch": 0.7
+        }
+      ],
+      "items": [
+        "minecraft:ice",
+        "minecraft:packed_ice",
+        "minecraft:blue_ice"
+      ]
+    },
+    {
+      "group": "beacon_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.beacon.power_select",
+          "volume": 0.8,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:beacon",
+        "minecraft:end_crystal",
+        "minecraft:ender_eye",
+        "minecraft:enchanting_table",
+        "minecraft:ender_chest"
+      ]
+    },
+    {
+      "group": "conduit_item",
+      "actions": [
+        {
+          "sound": "minecraft:block.conduit.activate",
+          "volume": 1.0,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:conduit"
+      ]
+    },
+    {
+      "group": "gem_items",
+      "actions": [
+        {
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 0.4,
+          "pitch": 1.4
+        }
+      ],
+      "items": [
+        "minecraft:diamond",
+        "minecraft:emerald",
+        "minecraft:lapis_lazuli",
+        "minecraft:nether_star",
+        "minecraft:heart_of_the_sea"
+      ]
+    },
+    {
+      "group": "lodestone",
+      "actions": [
+        {
+          "sound": "minecraft:block.lodestone.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:lodestone"
+      ]
+    },
+    {
+      "group": "food_golden",
+      "actions": [
+        {
+          "sound": "minecraft:entity.player.levelup",
+          "volume": 0.3,
+          "pitch": 1.8
+        }
+      ],
+      "items": [
+        "minecraft:golden_apple",
+        "minecraft:enchanted_golden_apple",
+        "minecraft:golden_carrot",
+        "minecraft:glistering_melon_slice"
+      ]
+    },
+    {
+      "group": "food_baked",
+      "actions": [
+        {
+          "sound": "minecraft:entity.generic.eat",
+          "volume": 0.4,
+          "pitch": 1.4
+        }
+      ],
+      "items": [
+        "minecraft:bread",
+        "minecraft:cookie",
+        "minecraft:pumpkin_pie",
+        "minecraft:baked_potato",
+        "minecraft:cake",
+        "minecraft:mushroom_stew",
+        "minecraft:rabbit_stew",
+        "minecraft:beetroot_soup",
+        "minecraft:suspicious_stew",
+        "minecraft:dried_kelp",
+        "minecraft:cooked_beef",
+        "minecraft:cooked_chicken",
+        "minecraft:cooked_cod",
+        "minecraft:cooked_mutton",
+        "minecraft:cooked_porkchop",
+        "minecraft:cooked_rabbit",
+        "minecraft:cooked_salmon"
+      ]
+    },
+    {
+      "group": "food_craft",
+      "actions": [
+        {
+          "sound": "minecraft:entity.generic.eat",
+          "volume": 0.4,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:fermented_spider_eye",
+        "minecraft:apple",
+        "minecraft:beef",
+        "minecraft:beetroot",
+        "minecraft:carrot",
+        "minecraft:chicken",
+        "minecraft:chorus_fruit",
+        "minecraft:cod",
+        "minecraft:melon_slice",
+        "minecraft:mutton",
+        "minecraft:poisonous_potato",
+        "minecraft:porkchop",
+        "minecraft:potato",
+        "minecraft:pufferfish",
+        "minecraft:rabbit",
+        "minecraft:rotten_flesh",
+        "minecraft:salmon",
+        "minecraft:spider_eye",
+        "minecraft:sweet_berries",
+        "minecraft:tropical_fish"
+      ]
+    },
+    {
+      "group": "potions",
+      "actions": [
+        {
+          "sound": "minecraft:block.glass.place",
+          "volume": 0.5,
+          "pitch": 1.5
+        },
+        {
+          "sound": "minecraft:block.brewing_stand.brew",
+          "volume": 0.3,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:potion",
+        "minecraft:splash_potion",
+        "minecraft:lingering_potion",
+        "minecraft:experience_bottle",
+        "minecraft:ominous_bottle",
+        "minecraft:dragon_breath"
+      ]
+    },
+    {
+      "group": "books",
+      "actions": [
+        {
+          "sound": "minecraft:item.book.page_turn",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:book",
+        "minecraft:writable_book",
+        "minecraft:written_book",
+        "minecraft:enchanted_book",
+        "minecraft:knowledge_book"
+      ]
+    },
+    {
+      "group": "maps",
+      "actions": [
+        {
+          "sound": "minecraft:item.book.page_turn",
+          "volume": 0.7,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:map",
+        "minecraft:filled_map",
+        "minecraft:paper",
+        "minecraft:painting",
+        "minecraft:abandoned_camp_map",
+        "minecraft:buried_ancient_city_map",
+        "minecraft:buried_mineshaft_map",
+        "minecraft:buried_treasure_map",
+        "minecraft:buried_trial_chambers_map",
+        "minecraft:desert_pyramid_map",
+        "minecraft:desert_village_map",
+        "minecraft:jungle_pyramid_map",
+        "minecraft:ocean_monument_map",
+        "minecraft:plains_village_map",
+        "minecraft:savanna_village_map",
+        "minecraft:snowy_village_map",
+        "minecraft:swamp_hut_map",
+        "minecraft:taiga_village_map",
+        "minecraft:warm_ocean_ruins_map",
+        "minecraft:woodland_mansion_map"
+      ]
+    },
+    {
+      "group": "arrows",
+      "actions": [
+        {
+          "sound": "minecraft:entity.arrow.shoot",
+          "volume": 0.2,
+          "pitch": 1.8
+        }
+      ],
+      "items": [
+        "minecraft:arrow",
+        "minecraft:tipped_arrow",
+        "minecraft:spectral_arrow",
+        "minecraft:trident"
+      ]
+    },
+    {
+      "group": "fireworks",
+      "actions": [
+        {
+          "sound": "minecraft:entity.firework_rocket.launch",
+          "volume": 0.3,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:firework_rocket",
+        "minecraft:firework_star",
+        "minecraft:wind_charge"
+      ]
+    },
+    {
+      "group": "redstone_items",
+      "actions": [
+        {
+          "sound": "minecraft:entity.item.pickup",
+          "volume": 0.6,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:redstone",
+        "minecraft:redstone_torch",
+        "minecraft:redstone_lamp",
+        "minecraft:comparator",
+        "minecraft:repeater",
+        "minecraft:lever",
+        "minecraft:target",
+        "minecraft:tripwire_hook"
+      ]
+    },
+    {
+      "group": "small_items",
+      "actions": [
+        {
+          "sound": "minecraft:entity.item.pickup",
+          "volume": 0.6,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:string",
+        "minecraft:feather",
+        "minecraft:leather",
+        "minecraft:rabbit_hide",
+        "minecraft:phantom_membrane",
+        "minecraft:turtle_scute",
+        "minecraft:armadillo_scute",
+        "minecraft:blaze_rod",
+        "minecraft:blaze_powder",
+        "minecraft:gunpowder",
+        "minecraft:magma_cream",
+        "minecraft:fire_charge",
+        "minecraft:ender_pearl",
+        "minecraft:shulker_shell",
+        "minecraft:nautilus_shell",
+        "minecraft:goat_horn",
+        "minecraft:coal",
+        "minecraft:charcoal",
+        "minecraft:raw_copper",
+        "minecraft:raw_gold",
+        "minecraft:raw_iron",
+        "minecraft:prismarine_shard",
+        "minecraft:glowstone_dust",
+        "minecraft:disc_fragment_5",
+        "minecraft:breeze_rod",
+        "minecraft:popped_chorus_fruit",
+        "minecraft:ink_sac",
+        "minecraft:glow_ink_sac",
+        "minecraft:name_tag",
+        "minecraft:saddle",
+        "minecraft:flint",
+        "minecraft:quartz",
+        "minecraft:cocoa_beans",
+        "minecraft:ghast_tear",
+        "minecraft:rabbit_foot",
+        "minecraft:sugar"
+      ]
+    },
+    {
+      "group": "flint_steel",
+      "actions": [
+        {
+          "sound": "minecraft:item.flintandsteel.use",
+          "volume": 0.5,
+          "pitch": 1.3
+        }
+      ],
+      "items": [
+        "minecraft:flint_and_steel"
+      ]
+    },
+    {
+      "group": "torch_soul",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.6,
+          "pitch": 1.5
+        }
+      ],
+      "items": [
+        "minecraft:torch",
+        "minecraft:soul_torch",
+        "minecraft:redstone_torch",
+        "minecraft:copper_torch"
+      ]
+    },
+    {
+      "group": "candle",
+      "actions": [
+        {
+          "sound": "minecraft:block.candle.place",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:candle",
+        "minecraft:white_candle",
+        "minecraft:orange_candle",
+        "minecraft:magenta_candle",
+        "minecraft:light_blue_candle",
+        "minecraft:yellow_candle",
+        "minecraft:lime_candle",
+        "minecraft:pink_candle",
+        "minecraft:gray_candle",
+        "minecraft:light_gray_candle",
+        "minecraft:cyan_candle",
+        "minecraft:purple_candle",
+        "minecraft:blue_candle",
+        "minecraft:brown_candle",
+        "minecraft:green_candle",
+        "minecraft:red_candle",
+        "minecraft:black_candle"
+      ]
+    },
+    {
+      "group": "campfire",
+      "actions": [
+        {
+          "sound": "minecraft:block.campfire.crackle",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:campfire",
+        "minecraft:soul_campfire"
+      ]
+    },
+    {
+      "group": "end_rod",
+      "actions": [
+        {
+          "sound": "minecraft:block.metal.place",
+          "volume": 0.4,
+          "pitch": 1.8
+        }
+      ],
+      "items": [
+        "minecraft:end_rod"
+      ]
+    },
+    {
+      "group": "nether_items",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_bricks.place",
+          "volume": 0.5,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:nether_brick",
+        "minecraft:nether_brick_fence",
+        "minecraft:nether_wart",
+        "minecraft:warped_fungus_on_a_stick"
+      ]
+    },
+    {
+      "group": "concrete_block",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.8,
+          "pitch": 1.05
+        }
+      ],
+      "items": [
+        "minecraft:black_concrete",
+        "minecraft:blue_concrete",
+        "minecraft:brown_concrete",
+        "minecraft:cyan_concrete",
+        "minecraft:gray_concrete",
+        "minecraft:green_concrete",
+        "minecraft:light_blue_concrete",
+        "minecraft:light_gray_concrete",
+        "minecraft:lime_concrete",
+        "minecraft:magenta_concrete",
+        "minecraft:orange_concrete",
+        "minecraft:pink_concrete",
+        "minecraft:purple_concrete",
+        "minecraft:red_concrete",
+        "minecraft:white_concrete",
+        "minecraft:yellow_concrete"
+      ]
+    },
+    {
+      "group": "cushions",
+      "actions": [
+        {
+          "sound": "minecraft:entity.cushion.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:black_cushion",
+        "minecraft:blue_cushion",
+        "minecraft:brown_cushion",
+        "minecraft:cyan_cushion",
+        "minecraft:gray_cushion",
+        "minecraft:green_cushion",
+        "minecraft:light_blue_cushion",
+        "minecraft:light_gray_cushion",
+        "minecraft:lime_cushion",
+        "minecraft:magenta_cushion",
+        "minecraft:orange_cushion",
+        "minecraft:pink_cushion",
+        "minecraft:purple_cushion",
+        "minecraft:red_cushion",
+        "minecraft:white_cushion",
+        "minecraft:yellow_cushion"
+      ]
+    },
+    {
+      "group": "poplar_leaves",
+      "actions": [
+        {
+          "sound": "minecraft:block.poplar_leaves.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:orange_poplar_leaves",
+        "minecraft:red_poplar_leaves",
+        "minecraft:yellow_poplar_leaves"
+      ]
+    },
+    {
+      "group": "saplings",
+      "actions": [
+        {
+          "sound": "minecraft:block.grass.place",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:acacia_sapling",
+        "minecraft:birch_sapling",
+        "minecraft:cherry_sapling",
+        "minecraft:dark_oak_sapling",
+        "minecraft:jungle_sapling",
+        "minecraft:mangrove_propagule",
+        "minecraft:oak_sapling",
+        "minecraft:pale_oak_sapling",
+        "minecraft:poplar_sapling",
+        "minecraft:spruce_sapling"
+      ]
+    },
+    {
+      "group": "poplar_shelf",
+      "actions": [
+        {
+          "sound": "minecraft:block.shelf.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:poplar_shelf"
+      ]
+    },
+    {
+      "group": "wood_poplar",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:poplar_boat",
+        "minecraft:poplar_button",
+        "minecraft:poplar_chest_boat",
+        "minecraft:poplar_door",
+        "minecraft:poplar_fence",
+        "minecraft:poplar_fence_gate",
+        "minecraft:poplar_hanging_sign",
+        "minecraft:poplar_log",
+        "minecraft:poplar_planks",
+        "minecraft:poplar_pressure_plate",
+        "minecraft:poplar_sign",
+        "minecraft:poplar_slab",
+        "minecraft:poplar_stairs",
+        "minecraft:poplar_trapdoor",
+        "minecraft:poplar_wood",
+        "minecraft:stripped_poplar_log",
+        "minecraft:stripped_poplar_wood"
+      ]
+    },
+    {
+      "group": "cinnabar",
+      "actions": [
+        {
+          "sound": "minecraft:block.cinnabar.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:chiseled_cinnabar",
+        "minecraft:cinnabar",
+        "minecraft:cinnabar_brick_slab",
+        "minecraft:cinnabar_brick_stairs",
+        "minecraft:cinnabar_brick_wall",
+        "minecraft:cinnabar_bricks",
+        "minecraft:cinnabar_slab",
+        "minecraft:cinnabar_stairs",
+        "minecraft:cinnabar_wall",
+        "minecraft:polished_cinnabar",
+        "minecraft:polished_cinnabar_slab",
+        "minecraft:polished_cinnabar_stairs",
+        "minecraft:polished_cinnabar_wall"
+      ]
+    },
+    {
+      "group": "straw_bed",
+      "actions": [
+        {
+          "sound": "minecraft:block.straw_bed.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:straw_bed"
+      ]
+    },
+    {
+      "group": "potent_sulfur",
+      "actions": [
+        {
+          "sound": "minecraft:block.potent_sulfur.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:potent_sulfur"
+      ]
+    },
+    {
+      "group": "sulfur_spike",
+      "actions": [
+        {
+          "sound": "minecraft:block.sulfur_spike.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:sulfur_spike"
+      ]
+    },
+    {
+      "group": "shelf_mushroom",
+      "actions": [
+        {
+          "sound": "minecraft:block.shelf_mushroom.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:shelf_mushroom"
+      ]
+    },
+    {
+      "group": "red_shrub",
+      "actions": [
+        {
+          "sound": "minecraft:block.red_shrub.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:red_shrub"
+      ]
+    },
+    {
+      "group": "creaking_heart",
+      "actions": [
+        {
+          "sound": "minecraft:block.creaking_heart.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:creaking_heart"
+      ]
+    },
+    {
+      "group": "dried_ghast",
+      "actions": [
+        {
+          "sound": "minecraft:block.dried_ghast.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:dried_ghast"
+      ]
+    },
+    {
+      "group": "heavy_core",
+      "actions": [
+        {
+          "sound": "minecraft:block.heavy_core.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:heavy_core"
+      ]
+    },
+    {
+      "group": "sponge",
+      "actions": [
+        {
+          "sound": "minecraft:block.sponge.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:sponge"
+      ]
+    },
+    {
+      "group": "wet_sponge",
+      "actions": [
+        {
+          "sound": "minecraft:block.wet_sponge.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:wet_sponge"
+      ]
+    },
+    {
+      "group": "leaf_litter",
+      "actions": [
+        {
+          "sound": "minecraft:block.leaf_litter.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:leaf_litter"
+      ]
+    },
+    {
+      "group": "cactus_flower",
+      "actions": [
+        {
+          "sound": "minecraft:block.cactus_flower.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:cactus_flower"
+      ]
+    },
+    {
+      "group": "hanging_roots",
+      "actions": [
+        {
+          "sound": "minecraft:block.hanging_roots.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:hanging_roots"
+      ]
+    },
+    {
+      "group": "mangrove_roots",
+      "actions": [
+        {
+          "sound": "minecraft:block.mangrove_roots.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:mangrove_roots"
+      ]
+    },
+    {
+      "group": "amethyst_cluster",
+      "actions": [
+        {
+          "sound": "minecraft:block.amethyst_cluster.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:amethyst_cluster"
+      ]
+    },
+    {
+      "group": "large_amethyst_bud",
+      "actions": [
+        {
+          "sound": "minecraft:block.large_amethyst_bud.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:large_amethyst_bud"
+      ]
+    },
+    {
+      "group": "medium_amethyst_bud",
+      "actions": [
+        {
+          "sound": "minecraft:block.medium_amethyst_bud.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:medium_amethyst_bud"
+      ]
+    },
+    {
+      "group": "small_amethyst_bud",
+      "actions": [
+        {
+          "sound": "minecraft:block.small_amethyst_bud.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:small_amethyst_bud"
+      ]
+    },
+    {
+      "group": "frogspawn",
+      "actions": [
+        {
+          "sound": "minecraft:block.frogspawn.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:frogspawn"
+      ]
+    },
+    {
+      "group": "spore_blossom",
+      "actions": [
+        {
+          "sound": "minecraft:block.spore_blossom.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:spore_blossom"
+      ]
+    },
+    {
+      "group": "lily_pad",
+      "actions": [
+        {
+          "sound": "minecraft:block.lily_pad.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:lily_pad"
+      ]
+    },
+    {
+      "group": "big_dripleaf",
+      "actions": [
+        {
+          "sound": "minecraft:block.big_dripleaf.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:big_dripleaf"
+      ]
+    },
+    {
+      "group": "small_dripleaf",
+      "actions": [
+        {
+          "sound": "minecraft:block.small_dripleaf.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:small_dripleaf"
+      ]
+    },
+    {
+      "group": "spawner",
+      "actions": [
+        {
+          "sound": "minecraft:block.spawner.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:spawner"
+      ]
+    },
+    {
+      "group": "trial_spawner",
+      "actions": [
+        {
+          "sound": "minecraft:block.trial_spawner.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:trial_spawner"
+      ]
+    },
+    {
+      "group": "vault",
+      "actions": [
+        {
+          "sound": "minecraft:block.vault.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:vault"
+      ]
+    },
+    {
+      "group": "cobweb",
+      "actions": [
+        {
+          "sound": "minecraft:block.cobweb.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:cobweb"
+      ]
+    },
+    {
+      "group": "sulfur_cube_bucket",
+      "actions": [
+        {
+          "sound": "minecraft:item.bucket.fill_sulfur_cube",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:sulfur_cube_bucket"
+      ]
+    },
+    {
+      "group": "sulfur",
+      "actions": [
+        {
+          "sound": "minecraft:block.sulfur.place",
+          "volume": 1.0,
+          "pitch": 0.9
+        }
+      ],
+      "items": [
+        "minecraft:chiseled_sulfur",
+        "minecraft:polished_sulfur",
+        "minecraft:polished_sulfur_slab",
+        "minecraft:polished_sulfur_stairs",
+        "minecraft:polished_sulfur_wall",
+        "minecraft:sulfur",
+        "minecraft:sulfur_brick_slab",
+        "minecraft:sulfur_brick_stairs",
+        "minecraft:sulfur_brick_wall",
+        "minecraft:sulfur_bricks",
+        "minecraft:sulfur_slab",
+        "minecraft:sulfur_stairs",
+        "minecraft:sulfur_wall"
+      ]
+    },
+    {
+      "group": "copper_statues",
+      "actions": [
+        {
+          "sound": "minecraft:block.copper_golem_statue.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:copper_golem_statue",
+        "minecraft:exposed_copper_golem_statue",
+        "minecraft:oxidized_copper_golem_statue",
+        "minecraft:weathered_copper_golem_statue"
+      ]
+    },
+    {
+      "group": "copper_chains",
+      "actions": [
+        {
+          "sound": "minecraft:block.chain.place",
+          "volume": 0.7,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:copper_chain",
+        "minecraft:exposed_copper_chain",
+        "minecraft:oxidized_copper_chain",
+        "minecraft:weathered_copper_chain"
+      ]
+    },
+    {
+      "group": "copper_lanterns",
+      "actions": [
+        {
+          "sound": "minecraft:block.lantern.place",
+          "volume": 0.7,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:copper_lantern",
+        "minecraft:exposed_copper_lantern",
+        "minecraft:oxidized_copper_lantern",
+        "minecraft:weathered_copper_lantern"
+      ]
+    },
+    {
+      "group": "pottery_sherds",
+      "actions": [
+        {
+          "sound": "minecraft:block.decorated_pot.place",
+          "volume": 0.6,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:angler_pottery_sherd",
+        "minecraft:archer_pottery_sherd",
+        "minecraft:arms_up_pottery_sherd",
+        "minecraft:blade_pottery_sherd",
+        "minecraft:brewer_pottery_sherd",
+        "minecraft:burn_pottery_sherd",
+        "minecraft:danger_pottery_sherd",
+        "minecraft:explorer_pottery_sherd",
+        "minecraft:flow_pottery_sherd",
+        "minecraft:friend_pottery_sherd",
+        "minecraft:guster_pottery_sherd",
+        "minecraft:heart_pottery_sherd",
+        "minecraft:heartbreak_pottery_sherd",
+        "minecraft:howl_pottery_sherd",
+        "minecraft:miner_pottery_sherd",
+        "minecraft:mourner_pottery_sherd",
+        "minecraft:plenty_pottery_sherd",
+        "minecraft:prize_pottery_sherd",
+        "minecraft:scrape_pottery_sherd",
+        "minecraft:sheaf_pottery_sherd",
+        "minecraft:shelter_pottery_sherd",
+        "minecraft:skull_pottery_sherd",
+        "minecraft:snort_pottery_sherd"
+      ]
+    },
+    {
+      "group": "smithing_templates",
+      "actions": [
+        {
+          "sound": "minecraft:block.smithing_table.use",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:bolt_armor_trim_smithing_template",
+        "minecraft:coast_armor_trim_smithing_template",
+        "minecraft:dune_armor_trim_smithing_template",
+        "minecraft:eye_armor_trim_smithing_template",
+        "minecraft:flow_armor_trim_smithing_template",
+        "minecraft:host_armor_trim_smithing_template",
+        "minecraft:netherite_upgrade_smithing_template",
+        "minecraft:raiser_armor_trim_smithing_template",
+        "minecraft:rib_armor_trim_smithing_template",
+        "minecraft:sentry_armor_trim_smithing_template",
+        "minecraft:shaper_armor_trim_smithing_template",
+        "minecraft:silence_armor_trim_smithing_template",
+        "minecraft:snout_armor_trim_smithing_template",
+        "minecraft:spire_armor_trim_smithing_template",
+        "minecraft:tide_armor_trim_smithing_template",
+        "minecraft:vex_armor_trim_smithing_template",
+        "minecraft:ward_armor_trim_smithing_template",
+        "minecraft:wayfinder_armor_trim_smithing_template",
+        "minecraft:wild_armor_trim_smithing_template"
+      ]
+    },
+    {
+      "group": "banner_patterns",
+      "actions": [
+        {
+          "sound": "minecraft:ui.loom.take_result",
+          "volume": 0.6,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:bordure_indented_banner_pattern",
+        "minecraft:creeper_banner_pattern",
+        "minecraft:field_masoned_banner_pattern",
+        "minecraft:flow_banner_pattern",
+        "minecraft:flower_banner_pattern",
+        "minecraft:globe_banner_pattern",
+        "minecraft:guster_banner_pattern",
+        "minecraft:mojang_banner_pattern",
+        "minecraft:piglin_banner_pattern",
+        "minecraft:skull_banner_pattern"
+      ]
+    },
+    {
+      "group": "spawn_eggs",
+      "actions": [
+        {
+          "sound": "minecraft:entity.chicken.egg",
+          "volume": 0.4,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:allay_spawn_egg",
+        "minecraft:armadillo_spawn_egg",
+        "minecraft:axolotl_spawn_egg",
+        "minecraft:bat_spawn_egg",
+        "minecraft:bee_spawn_egg",
+        "minecraft:blaze_spawn_egg",
+        "minecraft:bogged_spawn_egg",
+        "minecraft:breeze_spawn_egg",
+        "minecraft:camel_husk_spawn_egg",
+        "minecraft:camel_spawn_egg",
+        "minecraft:cat_spawn_egg",
+        "minecraft:cave_spider_spawn_egg",
+        "minecraft:chicken_spawn_egg",
+        "minecraft:cod_spawn_egg",
+        "minecraft:copper_golem_spawn_egg",
+        "minecraft:cow_spawn_egg",
+        "minecraft:creaking_spawn_egg",
+        "minecraft:creeper_spawn_egg",
+        "minecraft:dolphin_spawn_egg",
+        "minecraft:donkey_spawn_egg",
+        "minecraft:drowned_spawn_egg",
+        "minecraft:elder_guardian_spawn_egg",
+        "minecraft:ender_dragon_spawn_egg",
+        "minecraft:enderman_spawn_egg",
+        "minecraft:endermite_spawn_egg",
+        "minecraft:evoker_spawn_egg",
+        "minecraft:fox_spawn_egg",
+        "minecraft:frog_spawn_egg",
+        "minecraft:ghast_spawn_egg",
+        "minecraft:glow_squid_spawn_egg",
+        "minecraft:goat_spawn_egg",
+        "minecraft:guardian_spawn_egg",
+        "minecraft:happy_ghast_spawn_egg",
+        "minecraft:hoglin_spawn_egg",
+        "minecraft:horse_spawn_egg",
+        "minecraft:husk_spawn_egg",
+        "minecraft:iron_golem_spawn_egg",
+        "minecraft:llama_spawn_egg",
+        "minecraft:magma_cube_spawn_egg",
+        "minecraft:mooshroom_spawn_egg",
+        "minecraft:mule_spawn_egg",
+        "minecraft:nautilus_spawn_egg",
+        "minecraft:ocelot_spawn_egg",
+        "minecraft:panda_spawn_egg",
+        "minecraft:parched_spawn_egg",
+        "minecraft:parrot_spawn_egg",
+        "minecraft:phantom_spawn_egg",
+        "minecraft:pig_spawn_egg",
+        "minecraft:piglin_brute_spawn_egg",
+        "minecraft:piglin_spawn_egg",
+        "minecraft:pillager_spawn_egg",
+        "minecraft:polar_bear_spawn_egg",
+        "minecraft:pufferfish_spawn_egg",
+        "minecraft:rabbit_spawn_egg",
+        "minecraft:ravager_spawn_egg",
+        "minecraft:salmon_spawn_egg",
+        "minecraft:sheep_spawn_egg",
+        "minecraft:shulker_spawn_egg",
+        "minecraft:silverfish_spawn_egg",
+        "minecraft:skeleton_horse_spawn_egg",
+        "minecraft:skeleton_spawn_egg",
+        "minecraft:slime_spawn_egg",
+        "minecraft:sniffer_spawn_egg",
+        "minecraft:snow_golem_spawn_egg",
+        "minecraft:spider_spawn_egg",
+        "minecraft:squid_spawn_egg",
+        "minecraft:stray_spawn_egg",
+        "minecraft:strider_spawn_egg",
+        "minecraft:sulfur_cube_spawn_egg",
+        "minecraft:tadpole_spawn_egg",
+        "minecraft:trader_llama_spawn_egg",
+        "minecraft:tropical_fish_spawn_egg",
+        "minecraft:turtle_spawn_egg",
+        "minecraft:vex_spawn_egg",
+        "minecraft:villager_spawn_egg",
+        "minecraft:vindicator_spawn_egg",
+        "minecraft:wandering_trader_spawn_egg",
+        "minecraft:warden_spawn_egg",
+        "minecraft:witch_spawn_egg",
+        "minecraft:wither_skeleton_spawn_egg",
+        "minecraft:wither_spawn_egg",
+        "minecraft:wolf_spawn_egg",
+        "minecraft:zoglin_spawn_egg",
+        "minecraft:zombie_horse_spawn_egg",
+        "minecraft:zombie_nautilus_spawn_egg",
+        "minecraft:zombie_spawn_egg",
+        "minecraft:zombie_villager_spawn_egg",
+        "minecraft:zombified_piglin_spawn_egg"
+      ]
+    },
+    {
+      "group": "music_discs",
+      "actions": [
+        {
+          "sound": "minecraft:block.note_block.hat",
+          "volume": 0.5,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:music_disc_11",
+        "minecraft:music_disc_13",
+        "minecraft:music_disc_5",
+        "minecraft:music_disc_blocks",
+        "minecraft:music_disc_bounce",
+        "minecraft:music_disc_cat",
+        "minecraft:music_disc_chirp",
+        "minecraft:music_disc_creator",
+        "minecraft:music_disc_creator_music_box",
+        "minecraft:music_disc_far",
+        "minecraft:music_disc_lava_chicken",
+        "minecraft:music_disc_mall",
+        "minecraft:music_disc_mellohi",
+        "minecraft:music_disc_otherside",
+        "minecraft:music_disc_pigstep",
+        "minecraft:music_disc_precipice",
+        "minecraft:music_disc_relic",
+        "minecraft:music_disc_stal",
+        "minecraft:music_disc_strad",
+        "minecraft:music_disc_tears",
+        "minecraft:music_disc_wait",
+        "minecraft:music_disc_ward"
+      ]
+    },
+    {
+      "group": "dyes",
+      "actions": [
+        {
+          "sound": "minecraft:item.dye.use",
+          "volume": 0.5,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:black_dye",
+        "minecraft:blue_dye",
+        "minecraft:brown_dye",
+        "minecraft:cyan_dye",
+        "minecraft:gray_dye",
+        "minecraft:green_dye",
+        "minecraft:light_blue_dye",
+        "minecraft:light_gray_dye",
+        "minecraft:lime_dye",
+        "minecraft:magenta_dye",
+        "minecraft:orange_dye",
+        "minecraft:pink_dye",
+        "minecraft:purple_dye",
+        "minecraft:red_dye",
+        "minecraft:white_dye",
+        "minecraft:yellow_dye"
+      ]
+    },
+    {
+      "group": "dead_coral",
+      "actions": [
+        {
+          "sound": "minecraft:block.stone.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:dead_brain_coral",
+        "minecraft:dead_brain_coral_block",
+        "minecraft:dead_brain_coral_fan",
+        "minecraft:dead_bubble_coral",
+        "minecraft:dead_bubble_coral_block",
+        "minecraft:dead_bubble_coral_fan",
+        "minecraft:dead_fire_coral",
+        "minecraft:dead_fire_coral_block",
+        "minecraft:dead_fire_coral_fan",
+        "minecraft:dead_horn_coral",
+        "minecraft:dead_horn_coral_block",
+        "minecraft:dead_horn_coral_fan",
+        "minecraft:dead_tube_coral",
+        "minecraft:dead_tube_coral_block",
+        "minecraft:dead_tube_coral_fan"
+      ]
+    },
+    {
+      "group": "coral",
+      "actions": [
+        {
+          "sound": "minecraft:block.coral_block.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:brain_coral",
+        "minecraft:brain_coral_block",
+        "minecraft:brain_coral_fan",
+        "minecraft:bubble_coral",
+        "minecraft:bubble_coral_block",
+        "minecraft:bubble_coral_fan",
+        "minecraft:fire_coral",
+        "minecraft:fire_coral_block",
+        "minecraft:fire_coral_fan",
+        "minecraft:horn_coral",
+        "minecraft:horn_coral_block",
+        "minecraft:horn_coral_fan",
+        "minecraft:tube_coral",
+        "minecraft:tube_coral_block",
+        "minecraft:tube_coral_fan"
+      ]
+    },
+    {
+      "group": "azalea_leaves",
+      "actions": [
+        {
+          "sound": "minecraft:block.azalea_leaves.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:azalea_leaves",
+        "minecraft:flowering_azalea_leaves"
+      ]
+    },
+    {
+      "group": "cherry_leaves",
+      "actions": [
+        {
+          "sound": "minecraft:block.cherry_leaves.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:cherry_leaves"
+      ]
+    },
+    {
+      "group": "pale_oak_leaves",
+      "actions": [
+        {
+          "sound": "minecraft:block.grass.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:pale_oak_leaves"
+      ]
+    },
+    {
+      "group": "leaves",
+      "actions": [
+        {
+          "sound": "minecraft:block.grass.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:acacia_leaves",
+        "minecraft:birch_leaves",
+        "minecraft:dark_oak_leaves",
+        "minecraft:jungle_leaves",
+        "minecraft:mangrove_leaves",
+        "minecraft:oak_leaves",
+        "minecraft:spruce_leaves"
+      ]
+    },
+    {
+      "group": "nylium",
+      "actions": [
+        {
+          "sound": "minecraft:block.nylium.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:crimson_nylium",
+        "minecraft:warped_nylium"
+      ]
+    },
+    {
+      "group": "roots",
+      "actions": [
+        {
+          "sound": "minecraft:block.roots.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:crimson_roots",
+        "minecraft:warped_roots"
+      ]
+    },
+    {
+      "group": "nether_sprouts",
+      "actions": [
+        {
+          "sound": "minecraft:block.nether_sprouts.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:nether_sprouts"
+      ]
+    },
+    {
+      "group": "fungi",
+      "actions": [
+        {
+          "sound": "minecraft:block.fungus.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:crimson_fungus",
+        "minecraft:warped_fungus"
+      ]
+    },
+    {
+      "group": "vines",
+      "actions": [
+        {
+          "sound": "minecraft:block.vine.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:vine"
+      ]
+    },
+    {
+      "group": "nether_vines",
+      "actions": [
+        {
+          "sound": "minecraft:block.weeping_vines.place",
+          "volume": 0.8,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:twisting_vines",
+        "minecraft:weeping_vines"
+      ]
+    },
+    {
+      "group": "pink_petals",
+      "actions": [
+        {
+          "sound": "minecraft:block.pink_petals.place",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:pink_petals",
+        "minecraft:wildflowers"
+      ]
+    },
+    {
+      "group": "aquatic_plants",
+      "actions": [
+        {
+          "sound": "minecraft:block.wet_grass.place",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:kelp",
+        "minecraft:sea_pickle",
+        "minecraft:seagrass"
+      ]
+    },
+    {
+      "group": "cave_vines",
+      "actions": [
+        {
+          "sound": "minecraft:block.cave_vines.place",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:glow_berries"
+      ]
+    },
+    {
+      "group": "eggs",
+      "actions": [
+        {
+          "sound": "minecraft:entity.chicken.egg",
+          "volume": 0.4,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:blue_egg",
+        "minecraft:brown_egg",
+        "minecraft:egg",
+        "minecraft:sniffer_egg",
+        "minecraft:turtle_egg"
+      ]
+    },
+    {
+      "group": "heads",
+      "actions": [
+        {
+          "sound": "minecraft:block.bone_block.place",
+          "volume": 0.6,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:creeper_head",
+        "minecraft:dragon_head",
+        "minecraft:piglin_head",
+        "minecraft:player_head",
+        "minecraft:skeleton_skull",
+        "minecraft:wither_skeleton_skull",
+        "minecraft:zombie_head"
+      ]
+    },
+    {
+      "group": "glow_item_frame",
+      "actions": [
+        {
+          "sound": "minecraft:entity.glow_item_frame.place",
+          "volume": 0.7,
+          "pitch": 1.0
+        }
+      ],
+      "items": [
+        "minecraft:glow_item_frame"
+      ]
+    },
+    {
+      "group": "trial_keys",
+      "actions": [
+        {
+          "sound": "minecraft:block.vault.insert_item",
+          "volume": 0.5,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:ominous_trial_key",
+        "minecraft:trial_key"
+      ]
+    },
+    {
+      "group": "totem",
+      "actions": [
+        {
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 0.4,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:totem_of_undying"
+      ]
+    },
+    {
+      "group": "tnt",
+      "actions": [
+        {
+          "sound": "minecraft:block.grass.place",
+          "volume": 0.7,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:tnt"
+      ]
+    },
+    {
+      "group": "pumpkins",
+      "actions": [
+        {
+          "sound": "minecraft:block.wood.place",
+          "volume": 0.8,
+          "pitch": 0.8
+        }
+      ],
+      "items": [
+        "minecraft:carved_pumpkin",
+        "minecraft:jack_o_lantern",
+        "minecraft:melon",
+        "minecraft:pumpkin"
+      ]
+    },
+    {
+      "group": "seeds",
+      "actions": [
+        {
+          "sound": "minecraft:block.crop.break",
+          "volume": 0.5,
+          "pitch": 1.2
+        }
+      ],
+      "items": [
+        "minecraft:beetroot_seeds",
+        "minecraft:melon_seeds",
+        "minecraft:pitcher_pod",
+        "minecraft:pumpkin_seeds",
+        "minecraft:torchflower_seeds",
+        "minecraft:wheat_seeds"
+      ]
+    },
+    {
+      "group": "plants",
+      "actions": [
+        {
+          "sound": "minecraft:block.grass.place",
+          "volume": 0.6,
+          "pitch": 1.1
+        }
+      ],
+      "items": [
+        "minecraft:allium",
+        "minecraft:azure_bluet",
+        "minecraft:blue_orchid",
+        "minecraft:bush",
+        "minecraft:cactus",
+        "minecraft:chorus_flower",
+        "minecraft:chorus_plant",
+        "minecraft:closed_eyeblossom",
+        "minecraft:cornflower",
+        "minecraft:dandelion",
+        "minecraft:dead_bush",
+        "minecraft:fern",
+        "minecraft:firefly_bush",
+        "minecraft:glow_lichen",
+        "minecraft:golden_dandelion",
+        "minecraft:large_fern",
+        "minecraft:lilac",
+        "minecraft:lily_of_the_valley",
+        "minecraft:open_eyeblossom",
+        "minecraft:orange_tulip",
+        "minecraft:oxeye_daisy",
+        "minecraft:peony",
+        "minecraft:pink_tulip",
+        "minecraft:pitcher_plant",
+        "minecraft:poppy",
+        "minecraft:red_tulip",
+        "minecraft:rose_bush",
+        "minecraft:short_dry_grass",
+        "minecraft:short_grass",
+        "minecraft:sugar_cane",
+        "minecraft:sunflower",
+        "minecraft:tall_dry_grass",
+        "minecraft:tall_grass",
+        "minecraft:torchflower",
+        "minecraft:wheat",
+        "minecraft:white_tulip",
+        "minecraft:wither_rose"
+      ]
+    }
+  ]
+}
