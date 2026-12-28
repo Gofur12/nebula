@@ -79,11 +79,33 @@ public final class NebulaClient implements ClientModInitializer {
         int[] lastSoundifySlot = {-1};
         Object[] lastSoundifyPlayer = {null};
         boolean[] firstOptionsSync = {false};
+        net.minecraft.world.item.ItemStack[][] lastArmor = {null};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
                 lastSoundifyPlayer[0] = null;
+                lastArmor[0] = null;
             } else {
+                net.minecraft.world.entity.EquipmentSlot[] armorSlots = {
+                        net.minecraft.world.entity.EquipmentSlot.HEAD,
+                        net.minecraft.world.entity.EquipmentSlot.CHEST,
+                        net.minecraft.world.entity.EquipmentSlot.LEGS,
+                        net.minecraft.world.entity.EquipmentSlot.FEET
+                };
+                if (!NebulaConfig.get().soundifyArmorFeedback) {
+                    lastArmor[0] = null;
+                } else {
+                    net.minecraft.world.item.ItemStack[] current = new net.minecraft.world.item.ItemStack[4];
+                    boolean changed = false;
+                    for (int i = 0; i < 4; i++) {
+                        current[i] = client.player.getItemBySlot(armorSlots[i]).copy();
+                        if (lastArmor[0] != null && !net.minecraft.world.item.ItemStack.isSameItemSameComponents(current[i], lastArmor[0][i])) changed = true;
+                    }
+                    if (changed && lastSoundifyPlayer[0] == client.player) {
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                    }
+                    lastArmor[0] = current;
+                }
                 int slot = client.player.getInventory().getSelectedSlot();
                 if (lastSoundifyPlayer[0] != client.player) {
                     lastSoundifyPlayer[0] = client.player;
