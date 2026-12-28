@@ -111,11 +111,22 @@ public final class SoundifyPage {
         }
         cy += 34;
         cy = ui.paragraph("Adds a local sound when the selected hotbar slot changes in-game. Vanilla audio remains unchanged.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.section("Inventory drop feedback (experimental)", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Inventory throw sound", px + 8, cy + 9, Ui.TEXT);
+        boolean dropFeedback = ui.toggle("soundify:drop-feedback", px + pw - 29, cy + 6, cfg.soundifyDropFeedback);
+        if (dropFeedback != cfg.soundifyDropFeedback) {
+            cfg.soundifyDropFeedback = dropFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Adds a tick for inventory throw actions. Keyboard drops and world pickups are not covered.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
             cfg.soundifyInventoryFeedback = false;
             cfg.soundifyHotbarFeedback = false;
+            cfg.soundifyDropFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
