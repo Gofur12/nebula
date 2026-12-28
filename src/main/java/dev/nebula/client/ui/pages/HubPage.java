@@ -40,6 +40,15 @@ public final class HubPage {
         }
         cy += 80;
 
+        cy = ui.section("Audio", px, cy, pw);
+        ui.card(px, cy, pw, 72, 10, true);
+        ui.text("Soundify", px + 10, cy + 9, Ui.TEXT);
+        ui.text("Sound effects integration workspace", px + 10, cy + 24, Ui.DIM);
+        if (ui.button("hub:soundify", px + 10, cy + 49, pw - 20, 17, "Open Soundify Hub", true)) {
+            st.page = Page.SOUNDIFY;
+        }
+        cy += 80;
+
         cy = ui.section("Nebula controls", px, cy, pw);
         ui.card(px, cy, pw, 42, 9, false);
         ui.text("Appearance and interaction", px + 9, cy + 8, Ui.TEXT);
