@@ -16,7 +16,7 @@ public final class SoundifyPage {
         ui.card(px, cy, pw, 52, 10, true);
         ui.text("SOUNDIFY HUB", px + 10, cy + 9, Ui.TEXT);
         ui.text("Nebula audio integration", px + 10, cy + 25, Ui.DIM);
-        ui.text("Runtime integration pending", px + 10, cy + 39, Ui.DIM);
+        ui.text("UI audio tuning active", px + 10, cy + 39, Ui.DIM);
         cy += 60;
         cy = ui.section("Nebula UI audio", px, cy, pw);
         NebulaConfig cfg = ui.cfg;
@@ -54,7 +54,7 @@ public final class SoundifyPage {
         cy += 28;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
-            "Audio replacement", "Volume and pitch", "Combat sounds",
+            "Audio replacement", "UI volume and pitch", "Combat sounds",
             "Movement sounds", "Item sounds", "Inventory sounds",
             "GUI sounds", "World sounds", "Network sounds",
             "Effects", "Bedwars and chat", "Profiles"
@@ -62,7 +62,7 @@ public final class SoundifyPage {
         for (int i = 0; i < groups.length; i++) {
             ui.card(px, cy, pw, 25, 7, false);
             ui.text(ui.fit(groups[i], pw - 85), px + 8, cy + 8, Ui.TEXT);
-            ui.textRight("Pending", px + pw - 8, cy + 8, Ui.DIM);
+            ui.textRight(i == 1 ? "Active" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
             cy += 29;
         }
         if (ui.button("soundify:hub", px, cy, pw, 22, "Back to Nebula Hub", false)) {
