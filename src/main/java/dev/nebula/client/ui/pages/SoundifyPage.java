@@ -101,6 +101,18 @@ public final class SoundifyPage {
         }
         cy += 28;
         cy = ui.paragraph("Preview uses Nebula UI sounds. Inventory feedback is experimental; original Soundify assets are not connected.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.section("Feedback controls", px, cy, pw);
+        if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
+            cfg.soundifyAttackFeedback = false;
+            cfg.soundifyInventoryFeedback = false;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 28;
+        if (ui.button("soundify:preview-attack", px, cy, pw, 22, "Preview attack feedback", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
+        }
+        cy += 28;
+        cy = ui.paragraph("Feedback is local and additive. Disabling it leaves vanilla audio unchanged.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "UI volume and pitch", "Combat sounds",
