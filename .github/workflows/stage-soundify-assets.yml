@@ -1,0 +1,43 @@
+name: Stage original Soundify assets
+on:
+  push:
+    branches: [combat-migration-next]
+    paths: ['.github/workflows/stage-soundify-assets.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: combat-migration-next
+      - name: Extract original assets only
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          root = pathlib.Path("soundify-port/resources")
+          for archive in ["soundify-1.4-fabric-1.21.11.zip", "nebula-soundify-original-assets.zip"]:
+              with zipfile.ZipFile(archive) as z:
+                  for item in z.infolist():
+                      parts = pathlib.PurePosixPath(item.filename).parts
+                      if "assets" not in parts or item.is_dir():
+                          continue
+                      parts = parts[parts.index("assets"):]
+                      if ".." in parts or len(parts) < 3:
+                          continue
+                      dest = root.joinpath(*parts)
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      dest.write_bytes(z.read(item))
+          print("Staged assets:", sum(p.is_file() for p in (root / "assets").rglob("*")))
+          PY
+      - name: Commit staged assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add soundify-port/resources/assets
+          if ! git diff --cached --quiet; then
+            git commit -m "Stage original Soundify assets for port"
+            git push origin HEAD:combat-migration-next
+          fi
