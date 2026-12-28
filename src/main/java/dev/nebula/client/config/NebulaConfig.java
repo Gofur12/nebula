@@ -73,30 +73,6 @@ public final class NebulaConfig {
     public boolean moduleNotifications = true;
     public boolean moduleSounds = true;
 
-    // ---- Soundify integration: Nebula UI sounds (neutral by default) ----
-    public boolean soundifyUiEnabled = true;
-    public int soundifyUiVolume = 100; // percent of existing UI gain
-    public int soundifyUiPitch = 100;  // percent of existing theme pitch
-
-    /** Optional local attack feedback; does not replace vanilla combat audio. */
-    public boolean soundifyAttackFeedback = false;
-    public boolean soundifyInventoryFeedback = false;
-    public boolean soundifyHotbarFeedback = false;
-    public boolean soundifyDropFeedback = false;
-    public boolean soundifyArmorFeedback = false;
-    public boolean soundifyInventoryGainFeedback = false;
-    public boolean soundifySprintFeedback = false;
-    public boolean soundifyJumpFeedback = false;
-    public boolean soundifyLandingFeedback = false;
-    public boolean soundifySneakFeedback = false;
-    public boolean soundifySwimFeedback = false;
-    public boolean soundifyElytraFeedback = false;
-    public boolean soundifyItemUseFeedback = false;
-    public boolean soundifyWaterExitFeedback = false;
-    public boolean soundifyFootstepFeedback = false;
-    public boolean soundifyItemFinishFeedback = false;
-    public boolean soundifyItemCancelFeedback = false;
-
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
     public Set<String> favoriteModules = new LinkedHashSet<>();
