@@ -261,6 +261,22 @@ public final class SoundifyPage {
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 34;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Item use finished", px + 8, cy + 9, Ui.TEXT);
+        boolean finish = ui.toggle("soundify:item-finish", px + pw - 29, cy + 6, cfg.soundifyItemFinishFeedback);
+        if (finish != cfg.soundifyItemFinishFeedback) {
+            cfg.soundifyItemFinishFeedback = finish;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Item use interrupted", px + 8, cy + 9, Ui.TEXT);
+        boolean cancel = ui.toggle("soundify:item-cancel", px + pw - 29, cy + 6, cfg.soundifyItemCancelFeedback);
+        if (cancel != cfg.soundifyItemCancelFeedback) {
+            cfg.soundifyItemCancelFeedback = cancel;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -278,6 +294,8 @@ public final class SoundifyPage {
             cfg.soundifyItemUseFeedback = false;
             cfg.soundifyWaterExitFeedback = false;
             cfg.soundifyFootstepFeedback = false;
+            cfg.soundifyItemFinishFeedback = false;
+            cfg.soundifyItemCancelFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
