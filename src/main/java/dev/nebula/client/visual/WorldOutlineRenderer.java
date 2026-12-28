@@ -2,6 +2,7 @@ package dev.nebula.client.visual;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -10,16 +11,23 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Local, depth-tested white outlines on exposed faces of full terrain blocks. */
+/**
+ * BSL-like world outline: only the edges of the terrain shape (hill silhouettes, building corners,
+ * tree crowns) get a line. Flat floors and walls stay clean, there is no per-block grid.
+ */
 public final class WorldOutlineRenderer {
-    private static final int RADIUS = 4;
-    private record VisibleBlock(BlockPos pos, int faces) {}
-    private static final List<VisibleBlock> visible = new ArrayList<>();
+    private static final int RADIUS = 16;
+    private static final int MAX_RUN = 4;          // short runs keep the distance fade smooth
+    private static final double LIFT = 0.004;      // pushes lines out of the block surface
+    private static final int N = RADIUS * 2 + 2;   // cells per axis, one spare on each side
+
+    private record Segment(double x1, double y1, double z1, double x2, double y2, double z2) {}
+
+    private static final List<Segment> segments = new ArrayList<>();
     private static BlockPos center;
     private static Object world;
     private static int ticks;
@@ -32,84 +40,107 @@ public final class WorldOutlineRenderer {
         registered = true;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!NebulaFeatureRuntime.enabled("world_glow") || mc.level == null || mc.player == null) {
-                visible.clear(); center = null; world = null; return;
+                segments.clear(); center = null; world = null; return;
             }
-            BlockPos pos = mc.player.blockPosition();
-            // Refresh at most twice per second, even while moving rapidly.
+            // Refresh at most twice per second, even while moving.
             if (world == mc.level && center != null && (++ticks % 10) != 0) return;
             world = mc.level;
-            center = pos;
-            visible.clear();
-            BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
-            for (int x = -RADIUS; x <= RADIUS; x++)
-                for (int y = -RADIUS; y <= RADIUS; y++)
-                    for (int z = -RADIUS; z <= RADIUS; z++) {
-                        cursor.set(pos.getX() + x, pos.getY() + y, pos.getZ() + z);
-                        if (!mc.level.isLoaded(cursor)) continue;
-                        var state = mc.level.getBlockState(cursor);
-                        if (!state.isCollisionShapeFullBlock(mc.level, cursor)) continue;
-                        int faces = 0;
-                        for (Direction d : Direction.values()) {
-                            BlockPos next = cursor.relative(d);
-                            if (!mc.level.getBlockState(next).isCollisionShapeFullBlock(mc.level, next))
-                                faces |= 1 << d.ordinal();
-                        }
-                        if (faces != 0) visible.add(new VisibleBlock(cursor.immutable(), faces));
-                    }
+            center = mc.player.blockPosition();
+            rebuild(mc);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(WorldOutlineRenderer::render);
+    }
+
+    private static void rebuild(Minecraft mc) {
+        segments.clear();
+        int ox = center.getX() - RADIUS - 1, oy = center.getY() - RADIUS - 1, oz = center.getZ() - RADIUS - 1;
+        boolean[][][] solid = new boolean[N][N][N];
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < N; x++)
+            for (int y = 0; y < N; y++)
+                for (int z = 0; z < N; z++) {
+                    cursor.set(ox + x, oy + y, oz + z);
+                    // Unloaded chunks count as solid so the loading border does not get lines.
+                    solid[x][y][z] = !mc.level.isLoaded(cursor)
+                            || mc.level.getBlockState(cursor).isCollisionShapeFullBlock(mc.level, cursor);
+                }
+
+        int[] origin = {ox, oy, oz};
+        int[] c = new int[3];
+        for (int axis = 0; axis < 3; axis++) {
+            int u = (axis + 1) % 3, v = (axis + 2) % 3;
+            for (int i = 1; i < N; i++) {
+                for (int j = 1; j < N; j++) {
+                    int start = 0, shape = 0;
+                    for (int k = 1; k <= N; k++) {
+                        int next = 0;
+                        if (k < N) {
+                            c[axis] = k; c[u] = i - 1; c[v] = j - 1;
+                            next = solid[c[0]][c[1]][c[2]] ? 1 : 0;
+                            c[u] = i; if (solid[c[0]][c[1]][c[2]]) next |= 2;
+                            c[v] = j; if (solid[c[0]][c[1]][c[2]]) next |= 8;
+                            c[u] = i - 1; if (solid[c[0]][c[1]][c[2]]) next |= 4;
+                            if (!isEdge(next)) next = 0;
+                        }
+                        if (shape != 0 && (next != shape || k - start >= MAX_RUN)) {
+                            add(origin, axis, start, k, i, j, shape);
+                            shape = 0;
+                        }
+                        if (shape == 0 && next != 0) { shape = next; start = k; }
+                    }
+                }
+            }
+        }
+    }
+
+    /** One solid neighbour = outer corner; two diagonal neighbours = touching corners. */
+    private static boolean isEdge(int mask) {
+        return Integer.bitCount(mask) == 1 || mask == 0b1001 || mask == 0b0110;
+    }
+
+    private static void add(int[] origin, int axis, int from, int to, int i, int j, int mask) {
+        int u = (axis + 1) % 3, v = (axis + 2) % 3;
+        double[] a = new double[3], b = new double[3];
+        a[axis] = origin[axis] + from;
+        b[axis] = origin[axis] + to;
+        double du = 0, dv = 0;
+        if (Integer.bitCount(mask) == 1) {   // lift away from the single solid block
+            du = (mask == 1 || mask == 4) ? LIFT : -LIFT;
+            dv = (mask == 1 || mask == 2) ? LIFT : -LIFT;
+        }
+        a[u] = b[u] = origin[u] + i + du;
+        a[v] = b[v] = origin[v] + j + dv;
+        segments.add(new Segment(a[0], a[1], a[2], b[0], b[1], b[2]));
     }
 
     private static void render(WorldRenderContext ctx) {
         Minecraft mc = Minecraft.getInstance();
         if (!NebulaFeatureRuntime.enabled("world_glow") || mc.level == null || world != mc.level
-                || ctx.consumers() == null || visible.isEmpty()) return;
+                || ctx.consumers() == null || segments.isEmpty()) return;
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
+        int color = NebulaConfig.get().blockOutlineColor;
+        int r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
         PoseStack stack = ctx.matrices();
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
         try {
             PoseStack.Pose pose = stack.last();
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
-            for (VisibleBlock block : visible) {
-                BlockPos p = block.pos();
-                for (Direction d : Direction.values()) {
-                    if ((block.faces() & (1 << d.ordinal())) == 0) continue;
-                    double x = p.getX(), y = p.getY(), z = p.getZ();
-                    double e = 0.002;
-                    switch (d) {
-                        case UP, DOWN -> {
-                            double h = y + (d == Direction.UP ? 1 + e : -e);
-                            edge(out,pose,x,h,z,x+1,h,z); edge(out,pose,x+1,h,z,x+1,h,z+1);
-                            edge(out,pose,x+1,h,z+1,x,h,z+1); edge(out,pose,x,h,z+1,x,h,z);
-                        }
-                        case NORTH, SOUTH -> {
-                            double a = z + (d == Direction.SOUTH ? 1 + e : -e);
-                            edge(out,pose,x,y,a,x+1,y,a); edge(out,pose,x+1,y,a,x+1,y+1,a);
-                            edge(out,pose,x+1,y+1,a,x,y+1,a); edge(out,pose,x,y+1,a,x,y,a);
-                        }
-                        case EAST, WEST -> {
-                            double a = x + (d == Direction.EAST ? 1 + e : -e);
-                            edge(out,pose,a,y,z,a,y+1,z); edge(out,pose,a,y+1,z,a,y+1,z+1);
-                            edge(out,pose,a,y+1,z+1,a,y,z+1); edge(out,pose,a,y,z+1,a,y,z);
-                        }
-                    }
-                }
+            for (Segment s : segments) {
+                double mx = (s.x1() + s.x2()) / 2 - camera.x, my = (s.y1() + s.y2()) / 2 - camera.y,
+                        mz = (s.z1() + s.z2()) / 2 - camera.z;
+                double dist = Math.sqrt(mx * mx + my * my + mz * mz);
+                // full strength up to 8 blocks, fully faded at the scan radius
+                int alpha = (int) (220 * Math.max(0, Math.min(1, (RADIUS - dist) / (RADIUS - 8.0))));
+                if (alpha < 8) continue;
+                float dx = (float) (s.x2() - s.x1()), dy = (float) (s.y2() - s.y1()), dz = (float) (s.z2() - s.z1());
+                float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+                dx /= len; dy /= len; dz /= len;
+                out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(r, g, b, alpha)
+                        .setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
+                out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(r, g, b, alpha)
+                        .setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
             }
         } finally { stack.popPose(); }
-    }
-
-    private static void edge(VertexConsumer out, PoseStack.Pose pose,
-                             double x, double y, double z, double a, double b, double c) {
-        float dx = (float)(a-x), dy = (float)(b-y), dz = (float)(c-z);
-        // A soft, wider stroke approximates a halo without a framebuffer or shader.
-        out.addVertex(pose,(float)x,(float)y,(float)z).setColor(255,255,255,38)
-                .setNormal(pose,dx,dy,dz).setLineWidth(3.0f);
-        out.addVertex(pose,(float)a,(float)b,(float)c).setColor(255,255,255,38)
-                .setNormal(pose,dx,dy,dz).setLineWidth(3.0f);
-        out.addVertex(pose,(float)x,(float)y,(float)z).setColor(255,255,255,210)
-                .setNormal(pose,dx,dy,dz).setLineWidth(1.5f);
-        out.addVertex(pose,(float)a,(float)b,(float)c).setColor(255,255,255,210)
-                .setNormal(pose,dx,dy,dz).setLineWidth(1.5f);
     }
 }
