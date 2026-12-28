@@ -40,6 +40,11 @@ public final class NebulaClientCommands {
 
     // Local commands are handled before sending a request to the language model.
     private static String music(String q) {
+        if (q.matches("^(?:bantuan musik|help music|music help|perintah musik|daftar perintah musik)$")) {
+            return "Perintah musik: putar lagu diikuti judul, jeda musik, lanjutkan musik, stop musik, "
+                + "lagu berikutnya, lagu sebelumnya, cek musik, volume musik diikuti angka, "
+                + "shuffle on atau off, repeat one, repeat all, repeat off, dan cek antrean.";
+        }
         NativeAudioPlayer player = NativeAudioPlayer.get();
         MediaManager media = MediaManager.get();
         if (q.matches("^(pause|jeda|pause musik|jeda musik|pause music)$")) {
