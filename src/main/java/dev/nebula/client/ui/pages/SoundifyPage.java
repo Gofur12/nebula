@@ -121,6 +121,10 @@ public final class SoundifyPage {
         }
         cy += 34;
         cy = ui.paragraph("Adds a tick for inventory throw actions. Keyboard drops and world pickups are not covered.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        if (ui.button("soundify:preview-drop", px, cy, pw, 22, "Preview inventory throw", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -145,7 +149,7 @@ public final class SoundifyPage {
         for (int i = 0; i < groups.length; i++) {
             ui.card(px, cy, pw, 25, 7, false);
             ui.text(ui.fit(groups[i], pw - 85), px + 8, cy + 8, Ui.TEXT);
-            ui.textRight(i == 1 ? "Active" : (i == 2 || i == 5) ? "Experimental" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
+            ui.textRight(i == 1 ? "Active" : (i == 2 || i == 4 || i == 5) ? "Experimental" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
             cy += 29;
         }
         if (ui.button("soundify:hub", px, cy, pw, 22, "Back to Nebula Hub", false)) {
