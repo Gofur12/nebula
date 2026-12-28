@@ -67,6 +67,16 @@ public final class SoundifyPage {
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
+        cy = ui.section("Gameplay feedback (experimental)", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Local attack feedback", px + 8, cy + 9, Ui.TEXT);
+        boolean attackFeedback = ui.toggle("soundify:attack-feedback", px + pw - 29, cy + 6, cfg.soundifyAttackFeedback);
+        if (attackFeedback != cfg.soundifyAttackFeedback) {
+            cfg.soundifyAttackFeedback = attackFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Adds a Nebula UI click on attack attempts. Does not replace vanilla sounds or use Soundify assets.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "UI volume and pitch", "Combat sounds",
