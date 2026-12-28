@@ -651,22 +651,6 @@ final class Pages {
    }
 
    private static void extra(List<Ui.Widget> var0, NebulaHubScreen var1) {
-      var0.add(new Ui.Section("Soundify Reborn"));
-      Ui.Card soundify = new Ui.Card()
-         .add(new Ui.Toggle("Soundify enabled", null, () -> c().soundifyEnabled, value -> {
-            c().soundifyEnabled = value;
-            ConfigManager.save();
-         }))
-         .add(new Ui.Slider("Soundify volume", 0.0, 1.0, 0.05,
-            () -> c().soundifyVolume, value -> {
-               c().soundifyVolume = (float)value;
-               ConfigManager.save();
-            }, Pages::pct));
-      for (String category : new String[]{"player", "block", "item", "gui", "bedwars", "kill", "effects", "explosion"}) {
-         soundify.add(new Ui.Button("Soundify: " + category, null, () -> "Preview", "music", false,
-            () -> dev.nebulamusicmusic.com.soundify.audio.SoundifyBrowser.previewNext(category)));
-      }
-      var0.add(soundify);
       var0.add(new Ui.Section("nebula.section.extra_hud"));
       var0.add(
          new Ui.Card()
