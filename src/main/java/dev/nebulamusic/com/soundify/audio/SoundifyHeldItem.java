@@ -7,7 +7,7 @@ import java.util.Locale;
 
 /** Local held-item changes; does not modify inventory or send packets. */
 public final class SoundifyHeldItem {
-    private static Object player;
+    private static Object player, item;
     private static int selectedSlot = -1;
     private static boolean swapDown;
     private SoundifyHeldItem() {}
@@ -17,12 +17,13 @@ public final class SoundifyHeldItem {
         if (!ConfigManager.get().soundifyEnabled || client.field_1687 == null || p == null) {
             player = null;
             selectedSlot = -1;
+            item = null;
             swapDown = false;
             return;
         }
         var stack = p.method_6047();
         var current = stack.method_7960() ? null : stack.method_7909();
-        int slot = p.method_31548().field_7545;
+        int slot = current == item ? 0 : 1;
         boolean down = client.field_1690.field_1831.method_1434();
         if (player == p && down && !swapDown && client.field_1755 == null
                 && (!stack.method_7960() || !p.method_6079().method_7960())) {
@@ -35,6 +36,7 @@ public final class SoundifyHeldItem {
         }
         player = p;
         selectedSlot = slot;
+        item = current;
     }
 
     private static String select(String id) {
