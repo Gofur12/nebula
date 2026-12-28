@@ -253,6 +253,14 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
         }
         cy += 28;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Footstep feedback", px + 8, cy + 9, Ui.TEXT);
+        boolean footsteps = ui.toggle("soundify:footsteps", px + pw - 29, cy + 6, cfg.soundifyFootstepFeedback);
+        if (footsteps != cfg.soundifyFootstepFeedback) {
+            cfg.soundifyFootstepFeedback = footsteps;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -269,6 +277,7 @@ public final class SoundifyPage {
             cfg.soundifyElytraFeedback = false;
             cfg.soundifyItemUseFeedback = false;
             cfg.soundifyWaterExitFeedback = false;
+            cfg.soundifyFootstepFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
