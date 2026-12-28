@@ -16,7 +16,7 @@ public final class SoundifyPage {
         ui.card(px, cy, pw, 52, 10, true);
         ui.text("SOUNDIFY HUB", px + 10, cy + 9, Ui.TEXT);
         ui.text("Nebula audio integration", px + 10, cy + 25, Ui.DIM);
-        ui.text("UI audio tuning active", px + 10, cy + 39, Ui.DIM);
+        ui.text("UI + local feedback controls", px + 10, cy + 39, Ui.DIM);
         cy += 60;
         cy = ui.section("Nebula UI audio", px, cy, pw);
         NebulaConfig cfg = ui.cfg;
@@ -48,7 +48,7 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
         }
         cy += 28;
-        cy = ui.paragraph("These controls affect Nebula interface sounds only. Gameplay audio is not connected yet.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.paragraph("These sliders affect Nebula interface sounds. Experimental gameplay feedback is configured separately.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         if (ui.button("soundify:reset-ui", px, cy, pw, 22, "Reset UI audio", false)) {
             cfg.soundifyUiEnabled = true;
             cfg.soundifyUiVolume = 100;
@@ -100,7 +100,7 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
         }
         cy += 28;
-        cy = ui.paragraph("Preview uses Nebula UI sounds only. Automatic inventory playback and Soundify assets are not connected.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.paragraph("Preview uses Nebula UI sounds. Inventory feedback is experimental; original Soundify assets are not connected.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "UI volume and pitch", "Combat sounds",
@@ -111,7 +111,7 @@ public final class SoundifyPage {
         for (int i = 0; i < groups.length; i++) {
             ui.card(px, cy, pw, 25, 7, false);
             ui.text(ui.fit(groups[i], pw - 85), px + 8, cy + 8, Ui.TEXT);
-            ui.textRight(i == 1 ? "Active" : i == 2 ? "Experimental" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
+            ui.textRight(i == 1 ? "Active" : (i == 2 || i == 5) ? "Experimental" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
             cy += 29;
         }
         if (ui.button("soundify:hub", px, cy, pw, 22, "Back to Nebula Hub", false)) {
