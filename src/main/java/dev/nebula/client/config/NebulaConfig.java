@@ -94,6 +94,8 @@ public final class NebulaConfig {
     public boolean soundifyItemUseFeedback = false;
     public boolean soundifyWaterExitFeedback = false;
     public boolean soundifyFootstepFeedback = false;
+    public boolean soundifyItemFinishFeedback = false;
+    public boolean soundifyItemCancelFeedback = false;
 
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
