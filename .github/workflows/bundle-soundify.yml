@@ -1,0 +1,45 @@
+name: Bundle original Soundify mod
+on:
+  push:
+    branches: [combat-migration-next]
+    paths: [soundify-1.4-fabric-1.21.11.zip, .github/workflows/bundle-soundify.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: bundle-soundify-${{ github.ref }}
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Repack original Fabric mod
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json
+          src = 'soundify-1.4-fabric-1.21.11.zip'
+          dst = pathlib.Path('src/main/resources/META-INF/jars/soundify-reborn-1.4.jar')
+          dst.parent.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(src) as z:
+              names = z.namelist()
+              metas = [n for n in names if n.endswith('/fabric.mod.json') or n == 'fabric.mod.json']
+              if len(metas) != 1: raise ValueError('Expected one Fabric metadata file: ' + repr(metas))
+              prefix = metas[0][:-len('fabric.mod.json')]
+              meta = json.loads(z.read(metas[0]))
+              print('Bundling', meta.get('id'), meta.get('version'))
+              if meta.get('id') != 'soundify-reborn': raise ValueError('Unexpected mod id')
+              with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as out:
+                  for item in z.infolist():
+                      if item.is_dir() or not item.filename.startswith(prefix): continue
+                      name = item.filename[len(prefix):]
+                      if not name or '..' in pathlib.PurePosixPath(name).parts: raise ValueError(name)
+                      out.writestr(name, z.read(item))
+          PY
+      - name: Commit bundled mod
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/resources/META-INF/jars/soundify-reborn-1.4.jar
+          if ! git diff --cached --quiet; then
+            git commit -m "Bundle original Soundify Fabric mod"
+            git push
+          fi
