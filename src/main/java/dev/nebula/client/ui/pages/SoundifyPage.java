@@ -5,7 +5,7 @@ import dev.nebula.client.ui.Page;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 
-/** Soundify integration landing page. Runtime hooks are not installed yet. */
+/** Soundify integration controls. Gameplay replacement remains pending. */
 public final class SoundifyPage {
     private SoundifyPage() {}
 
@@ -44,6 +44,10 @@ public final class SoundifyPage {
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 50;
+        if (ui.button("soundify:preview-ui", px, cy, pw, 22, "Preview UI click", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.paragraph("These controls affect Nebula interface sounds only. Gameplay audio is not connected yet.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         if (ui.button("soundify:reset-ui", px, cy, pw, 22, "Reset UI audio", false)) {
             cfg.soundifyUiEnabled = true;
@@ -87,7 +91,7 @@ public final class SoundifyPage {
         for (int i = 0; i < groups.length; i++) {
             ui.card(px, cy, pw, 25, 7, false);
             ui.text(ui.fit(groups[i], pw - 85), px + 8, cy + 8, Ui.TEXT);
-            ui.textRight(i == 1 ? "Active" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
+            ui.textRight(i == 1 ? "Active" : i == 2 ? "Experimental" : "Pending", px + pw - 8, cy + 8, i == 1 ? Ui.TEXT : Ui.DIM);
             cy += 29;
         }
         if (ui.button("soundify:hub", px, cy, pw, 22, "Back to Nebula Hub", false)) {
