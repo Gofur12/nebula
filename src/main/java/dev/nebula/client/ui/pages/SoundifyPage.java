@@ -1,5 +1,6 @@
 package dev.nebula.client.ui.pages;
 
+import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.ui.Page;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
@@ -17,6 +18,33 @@ public final class SoundifyPage {
         ui.text("Nebula audio integration", px + 10, cy + 25, Ui.DIM);
         ui.text("Runtime integration pending", px + 10, cy + 39, Ui.DIM);
         cy += 60;
+        cy = ui.section("Nebula UI audio", px, cy, pw);
+        NebulaConfig cfg = ui.cfg;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Enable UI audio tuning", px + 8, cy + 9, Ui.TEXT);
+        boolean enabled = ui.toggle("soundify:ui-enabled", px + pw - 29, cy + 6, cfg.soundifyUiEnabled);
+        if (enabled != cfg.soundifyUiEnabled) {
+            cfg.soundifyUiEnabled = enabled;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        ui.card(px, cy, pw, 44, 7, false);
+        ui.text("UI volume: " + cfg.soundifyUiVolume + "%", px + 8, cy + 6, Ui.TEXT);
+        int volume = ui.slider("soundify:ui-volume", px + 8, cy + 20, pw - 16, cfg.soundifyUiVolume, 0, 100);
+        if (volume != cfg.soundifyUiVolume) {
+            cfg.soundifyUiVolume = volume;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 50;
+        ui.card(px, cy, pw, 44, 7, false);
+        ui.text("UI pitch: " + cfg.soundifyUiPitch + "%", px + 8, cy + 6, Ui.TEXT);
+        int pitch = ui.slider("soundify:ui-pitch", px + 8, cy + 20, pw - 16, cfg.soundifyUiPitch, 50, 200);
+        if (pitch != cfg.soundifyUiPitch) {
+            cfg.soundifyUiPitch = pitch;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 50;
+        cy = ui.paragraph("These controls affect Nebula interface sounds only. Gameplay audio is not connected yet.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "Volume and pitch", "Combat sounds",

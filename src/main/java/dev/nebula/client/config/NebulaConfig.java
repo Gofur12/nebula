@@ -73,6 +73,11 @@ public final class NebulaConfig {
     public boolean moduleNotifications = true;
     public boolean moduleSounds = true;
 
+    // ---- Soundify integration: Nebula UI sounds (neutral by default) ----
+    public boolean soundifyUiEnabled = true;
+    public int soundifyUiVolume = 100; // percent of existing UI gain
+    public int soundifyUiPitch = 100;  // percent of existing theme pitch
+
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
     public Set<String> favoriteModules = new LinkedHashSet<>();
