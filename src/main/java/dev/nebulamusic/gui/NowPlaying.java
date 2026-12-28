@@ -213,7 +213,9 @@ public final class NowPlaying {
       }
 
       String var75 = var19 == null ? Ui.tr("nebula.hero.nothing_title") : var19.title;
-      String var76 = var19 == null ? Ui.tr("nebula.hero.nothing_sub") : var19.artist;
+      String var76 = var19 != null ? var19.artist
+         : dev.nebulamusicmusic.media.NativeMusicHub.lastFailure().isEmpty() ? Ui.tr("nebula.hero.nothing_sub")
+         : dev.nebulamusicmusic.media.NativeMusicHub.lastFailure();
       float var67;
       Gfx.text(
          var0, Gfx.ellipsize(var75, Ui.FB, 10.5F, var23), Ui.FB, var22, var67 = var24 + (var73 + 10.0F), 10.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9)

@@ -46,6 +46,198 @@ public final class YouTube {
    private YouTube() {
    }
 
+   // ---------------------------------------------------------------- YouTube Music
+
+   private static final Client MUSIC = new Client("WEB_REMIX", 67, "1.20250310.01.00", WEB.userAgent(), Map.of());
+   private static final String MUSIC_API = "https://music.youtube.com/youtubei/v1/";
+
+   /** A song from the YouTube Music catalogue, with its square album art. */
+   public record Song(String id, String title, String artist, String album, int seconds, String art) {
+   }
+
+   /** Songs only (no videos or hour-long compilations). */
+   public static List<Song> searchMusic(String query, int count) throws IOException {
+      JsonObject body = new JsonObject();
+      body.addProperty("query", query);
+      body.addProperty("params", "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D"); // songs
+      List<Song> out = new ArrayList<>();
+      JsonObject json = post(MUSIC_API + "search?prettyPrint=false", "visitor", MUSIC, body);
+
+      for (int page = 0; page < 6; page++) {
+         collectSongs(json, out, count);
+         if (out.size() >= count) {
+            break;
+         }
+
+         JsonElement next = find(json, "nextContinuationData");
+         String token = next != null && next.isJsonObject() ? string(next.getAsJsonObject(), "continuation") : "";
+         if (token.isEmpty()) {
+            break;
+         }
+
+         String encoded = java.net.URLEncoder.encode(token, StandardCharsets.UTF_8);
+         json = post(MUSIC_API + "search?prettyPrint=false&ctoken=" + encoded + "&continuation=" + encoded + "&type=next",
+            "visitor", MUSIC, new JsonObject());
+      }
+
+      return out;
+   }
+
+   /** A playlist found by name. */
+   public record Found(String id, String title, String by, String art) {
+   }
+
+   public static List<Found> searchPlaylists(String query) throws IOException {
+      JsonObject body = new JsonObject();
+      body.addProperty("query", query);
+      body.addProperty("params", "EgeKAQQoAEABagoQAxAEEAoQCRAF"); // community playlists
+      List<Found> out = new ArrayList<>();
+      collectPlaylists(post(MUSIC_API + "search?prettyPrint=false", "visitor", MUSIC, body), out);
+      return out;
+   }
+
+   private static void collectPlaylists(JsonElement node, List<Found> out) {
+      if (node.isJsonArray()) {
+         node.getAsJsonArray().forEach(e -> collectPlaylists(e, out));
+      } else if (node.isJsonObject()) {
+         for (Map.Entry<String, JsonElement> entry : node.getAsJsonObject().entrySet()) {
+            if (!entry.getKey().equals("musicResponsiveListItemRenderer") || !entry.getValue().isJsonObject()) {
+               collectPlaylists(entry.getValue(), out);
+               continue;
+            }
+
+            JsonObject item = entry.getValue().getAsJsonObject();
+            JsonElement endpoint = item.get("navigationEndpoint");
+            JsonElement id = endpoint == null ? null : find(endpoint, "browseId");
+            JsonElement columns = item.get("flexColumns");
+            if (id == null || !id.getAsString().startsWith("VL") || columns == null || columns.getAsJsonArray().size() < 2) {
+               continue;
+            }
+
+            JsonElement thumbs = find(item, "thumbnails");
+            String art = "";
+            if (thumbs != null && !thumbs.getAsJsonArray().isEmpty()) {
+               art = string(thumbs.getAsJsonArray().get(thumbs.getAsJsonArray().size() - 1).getAsJsonObject(), "url")
+                  .replaceAll("=w\\d+-h\\d+", "=w300-h300");
+            }
+
+            String title = text(find(columns.getAsJsonArray().get(0), "text"));
+            if (!title.isEmpty()) {
+               out.add(new Found(id.getAsString().substring(2), title, text(find(columns.getAsJsonArray().get(1), "text")), art));
+            }
+         }
+      }
+   }
+
+   /** Songs of a public or unlisted playlist (anyone's), without signing in. */
+   public static List<Song> playlist(String listId, int count) throws IOException {
+      JsonObject body = new JsonObject();
+      body.addProperty("browseId", listId.startsWith("VL") ? listId : "VL" + listId);
+      List<Song> out = new ArrayList<>();
+      JsonObject json = post(MUSIC_API + "browse?prettyPrint=false", "visitor", MUSIC, body);
+
+      for (int page = 0; page < 6; page++) {
+         collectSongs(json, out, count);
+         if (out.size() >= count) {
+            break;
+         }
+
+         // long playlists continue either through a token in the body or the older URL parameters
+         JsonElement command = find(json, "continuationCommand");
+         JsonElement old = find(json, "nextContinuationData");
+         if (command != null && command.isJsonObject()) {
+            JsonObject next = new JsonObject();
+            next.addProperty("continuation", string(command.getAsJsonObject(), "token"));
+            json = post(MUSIC_API + "browse?prettyPrint=false", "visitor", MUSIC, next);
+         } else if (old != null && old.isJsonObject()) {
+            String encoded = java.net.URLEncoder.encode(string(old.getAsJsonObject(), "continuation"), StandardCharsets.UTF_8);
+            json = post(MUSIC_API + "browse?prettyPrint=false&ctoken=" + encoded + "&continuation=" + encoded + "&type=next",
+               "visitor", MUSIC, new JsonObject());
+         } else {
+            break;
+         }
+      }
+
+      return out;
+   }
+
+   private static JsonElement find(JsonElement node, String key) {
+      if (node.isJsonArray()) {
+         for (JsonElement e : node.getAsJsonArray()) {
+            JsonElement found = find(e, key);
+            if (found != null) {
+               return found;
+            }
+         }
+      } else if (node.isJsonObject()) {
+         JsonObject o = node.getAsJsonObject();
+         if (o.has(key)) {
+            return o.get(key);
+         }
+
+         for (Map.Entry<String, JsonElement> entry : o.entrySet()) {
+            JsonElement found = find(entry.getValue(), key);
+            if (found != null) {
+               return found;
+            }
+         }
+      }
+
+      return null;
+   }
+
+   private static void collectSongs(JsonElement node, List<Song> out, int max) {
+      if (out.size() >= max) {
+         return;
+      }
+
+      if (node.isJsonArray()) {
+         node.getAsJsonArray().forEach(e -> collectSongs(e, out, max));
+      } else if (node.isJsonObject()) {
+         for (Map.Entry<String, JsonElement> entry : node.getAsJsonObject().entrySet()) {
+            if (entry.getKey().equals("musicResponsiveListItemRenderer") && entry.getValue().isJsonObject()) {
+               Song song = song(entry.getValue().getAsJsonObject());
+               if (song != null && out.size() < max && out.stream().noneMatch(s -> s.id().equals(song.id()))) {
+                  out.add(song);
+               }
+            } else {
+               collectSongs(entry.getValue(), out, max);
+            }
+         }
+      }
+   }
+
+   private static Song song(JsonObject item) {
+      JsonElement data = find(item, "playlistItemData");
+      JsonElement columns = item.get("flexColumns");
+      String id = data != null && data.isJsonObject() ? string(data.getAsJsonObject(), "videoId") : "";
+      if (id.isEmpty() || columns == null || !columns.isJsonArray() || columns.getAsJsonArray().size() < 2) {
+         return null;
+      }
+
+      String title = text(find(columns.getAsJsonArray().get(0), "text"));
+      // search: "Artist • Album • 3:21"; playlists keep the duration (and album) in their own columns
+      String[] parts = text(find(columns.getAsJsonArray().get(1), "text")).split(" \u2022 ");
+      JsonElement fixed = item.get("fixedColumns");
+      int seconds;
+      String album;
+      if (fixed != null && fixed.isJsonArray() && !fixed.getAsJsonArray().isEmpty()) {
+         seconds = seconds(text(find(fixed.getAsJsonArray().get(0), "text")).trim());
+         album = columns.getAsJsonArray().size() > 2 ? text(find(columns.getAsJsonArray().get(2), "text")) : "";
+      } else {
+         seconds = seconds(parts[parts.length - 1].trim());
+         album = parts.length > 2 ? parts[parts.length - 2].trim() : "";
+      }
+      String art = "";
+      JsonElement thumbs = find(item, "thumbnails");
+      if (thumbs != null && thumbs.isJsonArray() && !thumbs.getAsJsonArray().isEmpty()) {
+         JsonArray list = thumbs.getAsJsonArray();
+         art = string(list.get(list.size() - 1).getAsJsonObject(), "url").replaceAll("=w\\d+-h\\d+", "=w300-h300");
+      }
+
+      return title.isEmpty() || seconds <= 0 ? null : new Song(id, title, parts[0].trim(), album, seconds, art);
+   }
+
    // ---------------------------------------------------------------- search
 
    public static List<Track> search(String query, int count) throws IOException {
@@ -295,6 +487,10 @@ public final class YouTube {
    }
 
    private static JsonObject post(String endpoint, Client client, JsonObject body) throws IOException {
+      return post(API + endpoint + "?prettyPrint=false", endpoint, client, body);
+   }
+
+   private static JsonObject post(String url, String endpoint, Client client, JsonObject body) throws IOException {
       JsonObject info = new JsonObject();
       info.addProperty("clientName", client.name());
       info.addProperty("clientVersion", client.version());
@@ -311,11 +507,11 @@ public final class YouTube {
       context.add("client", info);
       body.add("context", context);
 
-      HttpURLConnection c = open(API + endpoint + "?prettyPrint=false", client);
+      HttpURLConnection c = open(url, client);
       try {
          c.setDoOutput(true);
          c.setRequestProperty("Content-Type", "application/json");
-         c.setRequestProperty("Origin", "https://www.youtube.com");
+         c.setRequestProperty("Origin", url.startsWith(MUSIC_API) ? "https://music.youtube.com" : "https://www.youtube.com");
          c.setRequestProperty("X-YouTube-Client-Name", String.valueOf(client.id()));
          c.setRequestProperty("X-YouTube-Client-Version", client.version());
          if (!visitor.isEmpty()) {

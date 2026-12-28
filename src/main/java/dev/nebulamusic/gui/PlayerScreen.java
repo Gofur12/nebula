@@ -40,8 +40,7 @@ public class PlayerScreen extends class_437 {
    private static final int PAGE_SIZE = 5;
    private static final float LYRICS_SYNC_BAR_H = 20.0F;
    private static final String[] YTM_SUB_LABELS = new String[]{"Top Hits YT Music", "Buka App YT Music"};
-   private static final String[] SP_SUB_CONN = new String[]{"Populer / Katalog", "Akun Premium", "Buka App Spotify"};
-   private static final String[] SP_SUB_ANON = new String[]{"Top Chart / Populer", "Buka App Spotify"};
+   private static final String[] PL_SUB_LABELS = new String[]{"Cari Playlist", "Simpan Playlist"};
    private static final String[] SP_ACC_KEYS = new String[]{"back", "liked", "playlists", "recent", "devices"};
    private static final String[] SP_ACC_LABELS = new String[]{"< Katalog", "Liked", "Playlists", "Recent", "Devices"};
    private final class_437 parent;
@@ -49,7 +48,7 @@ public class PlayerScreen extends class_437 {
    private final float[] btnHover = new float[5];
    private final float[] btnPress = new float[5];
    private final float[][] transportCoords = new float[][]{{0.0F, 12.0F}, {0.0F, 17.0F}, {0.0F, 12.0F}};
-   private final String[] rightTabLabels = new String[]{"Lirik", "Spotify", "YT Music", "Musik HP", "Q (0)"};
+   private final String[] rightTabLabels = new String[]{"Lirik", "Playlist YT", "YT Music", "Musik HP", "Q (0)"};
    private final int[] rightTabColors = new int[5];
    private float openT;
    private boolean closing;
@@ -156,7 +155,7 @@ public class PlayerScreen extends class_437 {
       this.blur = var2;
       this.panelTab = Math.max(0, Math.min(4, var3));
       if (this.panelTab == 1) {
-         NativeMusicHub.ensureInitial(NativeMusicHub.Channel.SPOTIFY, null);
+         NativeMusicHub.ensureInitial(NativeMusicHub.Channel.PLAYLIST, null);
          NebulaDownloader.warmIndexAsync();
       } else if (this.panelTab == 2) {
          NativeMusicHub.ensureInitial(NativeMusicHub.Channel.YTMUSIC, null);
@@ -482,7 +481,8 @@ public class PlayerScreen extends class_437 {
 
       float var79 = var28 + var26 + 7.0F;
       String var81 = var4 == null ? (this.cachedNothingTitle != null ? this.cachedNothingTitle : "Tidak ada musik") : var4.title;
-      String var75 = var4 == null ? (this.cachedNothingSub != null ? this.cachedNothingSub : "") : var4.artist;
+      String var75 = var4 != null ? var4.artist
+         : !NativeMusicHub.lastFailure().isEmpty() ? NativeMusicHub.lastFailure() : this.cachedNothingSub != null ? this.cachedNothingSub : "";
       Gfx.textCentered(var1, Gfx.ellipsize(var81, Ui.FB, 11.2F, var2 - 18.0F), Ui.FB, var29, var79, 11.2F, Col.alpha(ThemeRenderer.getTextPrimary(), var11));
       Gfx.textCentered(var1, Gfx.ellipsize(var75, Ui.F, 7.6F, var2 - 18.0F), Ui.F, var29, var79 + 13.5F, 7.6F, Col.alpha(ThemeRenderer.getTextMuted(), var11));
       this.barW = var2 - 34.0F;
@@ -1119,7 +1119,7 @@ public class PlayerScreen extends class_437 {
       return switch (this.panelTab) {
          case 2 -> NativeMusicHub.Channel.YTMUSIC;
          case 3 -> NativeMusicHub.Channel.LOCAL;
-         default -> NativeMusicHub.Channel.SPOTIFY;
+         default -> NativeMusicHub.Channel.PLAYLIST;
       };
    }
 
@@ -1414,7 +1414,7 @@ public class PlayerScreen extends class_437 {
 
    private void drawNativeHubPanel(class_332 var1, float var2, float var3, double var4, double var6, float var8, NativeMusicHub.Channel var9) {
       boolean var12 = ThemeRenderer.isGlassTheme();
-      int var13 = var9 == NativeMusicHub.Channel.SPOTIFY ? -14829228 : (var9 == NativeMusicHub.Channel.YTMUSIC ? -1754827 : ThemeRenderer.getAccent());
+      int var13 = var9 != NativeMusicHub.Channel.LOCAL ? -1754827 : ThemeRenderer.getAccent();
       float var14 = this.lx + 10.0F;
       float var15 = this.lw - 20.0F;
       float var16 = var2 + 4.0F;
@@ -1462,8 +1462,8 @@ public class PlayerScreen extends class_437 {
 
       String var21 = this.searchText.isEmpty()
          ? (
-            var9 == NativeMusicHub.Channel.SPOTIFY
-               ? "Cari lagu atau artis di Spotify..."
+            var9 == NativeMusicHub.Channel.PLAYLIST
+               ? "Cari playlist..."
                : (var9 == NativeMusicHub.Channel.YTMUSIC ? "Cari lagu di YouTube Music..." : "Filter lagu HP (.mp3/.m4a/.ogg)...")
          )
          : this.searchText + (this.searchFocused && System.currentTimeMillis() / 450L % 2L == 0L ? "|" : "");
@@ -1494,28 +1494,7 @@ public class PlayerScreen extends class_437 {
       Gfx.textCentered(var1, "Tempel", Ui.FB, var24 + var18 / 2.0F, var16 + 5.8F, 6.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var8));
       var16 += var20 + 5.0F;
       float var26 = 15.0F;
-      if (var9 == NativeMusicHub.Channel.SPOTIFY) {
-         boolean var27 = SpotifyWeb.connected();
-         String[] var28 = var27 ? SP_SUB_CONN : SP_SUB_ANON;
-         int var29 = var28.length;
-         float var30 = (var15 - (var29 - 1) * 4.0F) / var29;
-
-         for (int var31 = 0; var31 < var29; var31++) {
-            float var11 = var14 + var31 * (var30 + 4.0F);
-            boolean var32 = var31 == 0 && !this.spotifyAccountSubmode;
-            boolean var10 = Ui.inside(var4, var6, var11, var16, var30, var26);
-            ThemeRenderer.drawGlassActionPill(var1, var11, var16, var30, var26, 7.0F, var32, var10, false, var13, var8);
-            Gfx.textCentered(
-               var1,
-               var28[var31],
-               Ui.FB,
-               var11 + var30 / 2.0F,
-               var16 + 4.2F,
-               6.0F,
-               Col.alpha(var32 ? -1 : (var10 ? ThemeRenderer.getTextPrimary() : ThemeRenderer.getTextMuted()), var8)
-            );
-         }
-      } else if (var9 == NativeMusicHub.Channel.YTMUSIC) {
+      if (var9 != NativeMusicHub.Channel.LOCAL) {
          float var94 = (var15 - 4.0F) / 2.0F;
 
          for (int var97 = 0; var97 < 2; var97++) {
@@ -1524,7 +1503,7 @@ public class PlayerScreen extends class_437 {
             ThemeRenderer.drawGlassActionPill(var1, var99, var16, var94, var26, 7.0F, var97 == 0, var101, false, var13, var8);
             Gfx.textCentered(
                var1,
-               YTM_SUB_LABELS[var97],
+               (var9 == NativeMusicHub.Channel.PLAYLIST ? PL_SUB_LABELS : YTM_SUB_LABELS)[var97],
                Ui.FB,
                var99 + var94 / 2.0F,
                var16 + 4.2F,
@@ -1616,7 +1595,7 @@ public class PlayerScreen extends class_437 {
          boolean var38 = var36.isActive();
          String var39 = var38 && var37 != null ? var37.key() : null;
          int var40 = ThemeRenderer.getAccent();
-         String var41 = var9 == NativeMusicHub.Channel.SPOTIFY ? "SP" : (var9 == NativeMusicHub.Channel.YTMUSIC ? "YT" : "HP");
+         String var41 = var9 == NativeMusicHub.Channel.PLAYLIST ? "PL" : (var9 == NativeMusicHub.Channel.YTMUSIC ? "YT" : "HP");
          boolean var42 = var9 != NativeMusicHub.Channel.LOCAL;
          float var43 = var35 > 1.0F ? 5.0F : 0.0F;
          float var44 = var15 - var43;
@@ -1890,7 +1869,7 @@ public class PlayerScreen extends class_437 {
       if (var20.isEmpty()) {
          Gfx.textCentered(
             var1,
-            "Antrean kosong. Ketuk +Q di Spotify, YT Music, Musik HP, atau Playlist.",
+            "Antrean kosong. Ketuk +Q di YT Music, Musik HP, atau Playlist.",
             Ui.F,
             var11 + var12 / 2.0F,
             var41 + var19 / 2.0F - 4.0F,
@@ -2471,8 +2450,8 @@ public class PlayerScreen extends class_437 {
             this.spotifyAccountSubmode = false;
             UiSounds.play(UiSounds.TAB, 1.05F + var24 * 0.03F);
             if (var24 == 1) {
-               this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.SPOTIFY);
-               NativeMusicHub.ensureInitial(NativeMusicHub.Channel.SPOTIFY, null);
+               this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.PLAYLIST);
+               NativeMusicHub.ensureInitial(NativeMusicHub.Channel.PLAYLIST, null);
                NebulaDownloader.warmIndexAsync();
             } else if (var24 == 2) {
                this.searchText = NativeMusicHub.lastQuery(NativeMusicHub.Channel.YTMUSIC);
@@ -2933,29 +2912,19 @@ public class PlayerScreen extends class_437 {
       } else {
          float var14 = var8 + var13 + 5.0F;
          float var15 = 15.0F;
-         if (var5 == NativeMusicHub.Channel.SPOTIFY) {
-            int var16 = SpotifyWeb.connected() ? 3 : 2;
-            float var6 = (var9 - (var16 - 1) * 4.0F) / var16;
+         if (var5 == NativeMusicHub.Channel.PLAYLIST) {
+            float var6 = (var9 - 4.0F) / 2.0F;
+            if (Ui.inside(var1, var3, var7, var14, var6, var15)) {
+               UiSounds.play(UiSounds.TAB, 1.05F);
+               this.hubScroll = 0.0F;
+               NativeMusicHub.search(NativeMusicHub.Channel.PLAYLIST, this.hubPlaylistQuery(), null);
+               return true;
+            }
 
-            for (int var17 = 0; var17 < var16; var17++) {
-               float var18 = var7 + var17 * (var6 + 4.0F);
-               if (Ui.inside(var1, var3, var18, var14, var6, var15)) {
-                  UiSounds.play(UiSounds.TAB, 1.05F);
-                  if (var17 == 0) {
-                     this.searchText = "";
-                     this.hubDiscoveryQuery = "";
-                     this.hubScroll = 0.0F;
-                     NativeMusicHub.search(NativeMusicHub.Channel.SPOTIFY, "", null);
-                  } else if (SpotifyWeb.connected() && var17 == 1) {
-                     this.spotifyAccountSubmode = true;
-                     this.spotifySubScroll = 0.0F;
-                     SpotifyWeb.loadLiked(null);
-                  } else {
-                     SpotifyWeb.wakeSpotifyApp();
-                  }
-
-                  return true;
-               }
+            if (Ui.inside(var1, var3, var7 + var6 + 4.0F, var14, var6, var15)) {
+               UiSounds.play(UiSounds.CLICK, 1.05F);
+               NativeMusicHub.saveOpenPlaylist();
+               return true;
             }
          } else if (var5 == NativeMusicHub.Channel.YTMUSIC) {
             float var24 = (var9 - 4.0F) / 2.0F;
@@ -3055,6 +3024,13 @@ public class PlayerScreen extends class_437 {
             float var22 = var9 + var21 * var17 - this.hubScroll;
             if (!(var3 < var22) && !(var3 > var22 + var16)) {
                NativeAudioPlayer.NativeTrack var23 = (NativeAudioPlayer.NativeTrack)var11.get(var21);
+               if (NativeMusicHub.isPlaylist(var23)) {
+                  UiSounds.play(UiSounds.TAB, 1.1F);
+                  this.hubScroll = 0.0F;
+                  NativeMusicHub.openPlaylist(var23, var5);
+                  return true;
+               }
+
                boolean var24 = var5 != NativeMusicHub.Channel.LOCAL;
                float var25 = 22.0F;
                float var26 = var24 ? 20.0F : 0.0F;
@@ -3378,7 +3354,7 @@ public class PlayerScreen extends class_437 {
          return this.getQueueMaxScroll(Math.max(24.0F, var2 - this.queueListTop()));
       }
 
-      NativeMusicHub.Channel var3 = var1 == 1 ? NativeMusicHub.Channel.SPOTIFY : (var1 == 2 ? NativeMusicHub.Channel.YTMUSIC : NativeMusicHub.Channel.LOCAL);
+      NativeMusicHub.Channel var3 = var1 == 1 ? NativeMusicHub.Channel.PLAYLIST : (var1 == 2 ? NativeMusicHub.Channel.YTMUSIC : NativeMusicHub.Channel.LOCAL);
       return this.getHubMaxScroll(var3, Math.max(24.0F, var2 - this.hubListTop()));
    }
 
@@ -3644,5 +3620,11 @@ public class PlayerScreen extends class_437 {
 
    public boolean method_25422() {
       return false;
+   }
+
+   /** What was typed, unless the box still holds the link of an opened playlist. */
+   private String hubPlaylistQuery() {
+      String text = this.searchText == null ? "" : this.searchText.trim();
+      return text.contains("list=") ? "" : text;
    }
 }

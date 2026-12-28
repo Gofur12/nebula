@@ -31,7 +31,7 @@ float noise(vec2 p) {
 }
 float fbm(vec2 p) {
     float v = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; }
+    for (int i = 0; i < 3; i++) { v += a * noise(p); p = p * 2.03 + 17.1; a *= 0.55; }
     return v;
 }
 float ss(float a, float b, float x) { float t = clamp((x - a) / (b - a), 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
@@ -386,7 +386,7 @@ void cube(inout vec3 col, vec2 p, vec2 c, float s, int id, float yaw) {
 vec3 flightSpace(vec2 p, float t, float power) {
     vec2 v = vec2(0.42, 0.14);
     vec3 col = nebula((p - v) * (1.0 - 0.12 * fract(t * 0.25)) + vec2(t * 0.03, 1.7)) * 0.75;
-    for (int i = 0; i < 5; i++) col += galaxy(p, v, t * 0.17 + float(i) * 0.2, float(i) * 7.3 + floor(t * 0.17 + float(i) * 0.2) * 3.1, t);
+    for (int i = 0; i < 3; i++) col += galaxy(p, v, t * 0.17 + float(i) * 0.333, float(i) * 7.3 + floor(t * 0.17 + float(i) * 0.333) * 3.1, t);
     col += speedLines(p, v, t, power);
     for (int i = 0; i < 3; i++) {
         float ph = fract(t * 0.13 + float(i) * 0.37 + 0.2);
@@ -442,9 +442,10 @@ vec4 suitUp(vec2 frag) {
 vec4 glass(vec2 p, vec2 hole, float t) {
     float k = max(t - 0.45, 0.0);
     vec4 res = vec4(0);
-    for (int layer = 0; layer < 5; layer++) {
-        float fl = float(layer) * 0.2;                   // tiap kelompok lepas bergantian
+    for (int layer = 0; layer < 3; layer++) {
+        float fl = float(layer) * 0.33;                  // tiap kelompok lepas bergantian
         float m = max(k - fl * 0.9, 0.0);
+        if (m >= 1.55) continue;                         // kelompok ini sudah habis tersedot
         float pull = ss(0.0, 1.55, m);
         float sc = max(1.0 - pull, 1e-3);
         vec2 q = hole + rot(-pull * pull * (2.0 + fl * 2.0)) * (p - hole) / sc; // posisi asal keping
@@ -457,7 +458,7 @@ vec4 glass(vec2 p, vec2 hole, float t) {
             float d = length(g - pt);
             if (d < d1) { d2 = d1; d1 = d; id = o; } else if (d < d2) d2 = d;
         }
-        if (int(floor(hash(id + 3.0) * 5.0)) != layer) continue;
+        if (int(floor(hash(id + 3.0) * 3.0)) != layer) continue;
         float edge = d2 - d1;
         float tilt = hash(id + 9.0) - 0.5;
         vec2 uv = q * vec2(Screen.y / Screen.x, 1.0) + 0.5 + tilt * 0.035 * pull;
@@ -950,7 +951,13 @@ vec3 closeUp(vec2 frag) {
 }
 
 void main() {
+    // Java membuat satu pipeline per adegan dengan MODE tetap, jadi adegan lain dibuang oleh
+    // compiler dan tiap program jauh lebih cepat dibuat di HP.
+#ifdef MODE
+    int mode = MODE;
+#else
     int mode = int(Mode.x + 0.5);
+#endif
     vec2 frag = gl_FragCoord.xy;
     if (mode == 0) fragColor = suitUp(frag);
     else if (mode == 1) fragColor = vec4(enter(frag), 1.0);

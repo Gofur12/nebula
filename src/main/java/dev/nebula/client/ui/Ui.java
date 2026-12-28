@@ -492,7 +492,7 @@ public final class Ui {
             float fill = light ? 0.50f + 0.48f * back : 0.92f * back;
             Draw.roundGradient(g, x, y, w, h, r, Draw.argb(panelTop, fill), Draw.argb(panelBottom, fill));
             // Frosted inner veil: progressively smaller translucent layers.
-            int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
+            int layers = Draw.quality >= 2 ? 2 : 1;
             float frost = (light ? 0.030f : 0.018f) + 0.035f * (cfg.blur / 100f);
             frost *= (0.65f + gs * 0.7f) * glassOpacity;
             for (int i = layers - 1; i >= 0; i--) {
@@ -514,7 +514,7 @@ public final class Ui {
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), glassColor(theme.accent(), 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
                     glassColor(0xFFFFFF, 0.55f), glassColor(theme.accent2(), 0.10f));
-            if (cfg.glossyEnabled && cfg.quality > 0 && h > 28) {
+            if (cfg.glossyEnabled && Draw.quality >= 2 && h > 28) {
                 float phase = cfg.animations ? (float) ((Math.sin(now / 2400.0) + 1.0) * 0.5) : 0.5f;
                 int sheenW = Math.max(18, w / 4);
                 int sheenX = x + 4 + Math.round((w - sheenW - 8) * phase);

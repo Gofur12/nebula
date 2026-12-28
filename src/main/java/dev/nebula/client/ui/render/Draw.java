@@ -119,7 +119,8 @@ public final class Draw {
     /** Masuk ke koordinat piksel asli supaya lengkungan halus. Selalu pasangkan dengan popMatrix. */
     private static int fine(GuiGraphics g) {
         // Cukup 2x resolusi GUI: tetap halus, jumlah perintah gambar jauh lebih sedikit.
-        int s = Math.max(1, Math.min(2, (int) Minecraft.getInstance().getWindow().getGuiScale()));
+        // Supersampling 2x hanya di High; di Medium jumlah perintah gambarnya kira-kira separuh.
+        int s = quality < 2 ? 1 : Math.max(1, Math.min(2, (int) Minecraft.getInstance().getWindow().getGuiScale()));
         g.pose().pushMatrix();
         g.pose().scale(1f / s, 1f / s);
         return s;
@@ -173,8 +174,8 @@ public final class Draw {
         // Frost control softens the surface with a restrained milky veil. True backdrop
         // Gaussian blur/refraction needs a framebuffer shader pass and is kept as a separate task.
         float frost = cfg.blur / 100.0f;
-        if (frost > 0.001f && opacity > 0.001f && quality > 0) {
-            int frostAlpha = Math.round((quality == 1 ? 0.035f : 0.055f) * frost * opacity * 255f);
+        if (frost > 0.001f && opacity > 0.001f && quality >= 2 && w * h > 6000) {
+            int frostAlpha = Math.round(0.055f * frost * opacity * 255f);
             roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(1, h - 2), Math.max(0, radius - 1),
                     argb(0xFFFFFF, frostAlpha / 255.0f), argb(0xDCCEFF, frostAlpha / 510.0f));
         }
@@ -191,6 +192,7 @@ public final class Draw {
         float opacity = 1.0f;
         int tintAlpha = Math.round(((tint >>> 24) & 255) * opacity);
         outline(g, x, y, w, h, radius, (tintAlpha << 24) | (tint & 0xFFFFFF));
+        if (quality < 2) return;
         outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, radius - 1),
                 argb(0xFFFFFF, Math.min(0.24f, ((tint >>> 24) & 255) / 255.0f * 0.45f * opacity)));
     }
@@ -285,10 +287,10 @@ public final class Draw {
     /** Soft glow around a rounded rect: a few expanding translucent layers. */
     public static void glow(GuiGraphics g, int x, int y, int w, int h, int r, int rgb, float intensity) {
         if (intensity <= 0.01f || quality == 0 || culled(y, h)) return;
-        int layers = quality == 1 ? 2 : 4;
+        int layers = quality == 1 ? 1 : 2;
         for (int k = layers; k >= 1; k--) {
-            int d = quality == 1 ? k * 2 : k;
-            float a = intensity * (quality == 1 ? 0.12f : 0.075f) * (layers + 1 - k) / layers;
+            int d = k * 2;
+            float a = intensity * (quality == 1 ? 0.12f : 0.11f) * (layers + 1 - k) / layers;
             round(g, x - d, y - d, w + 2 * d, h + 2 * d, r + d, argb(rgb, a));
         }
     }

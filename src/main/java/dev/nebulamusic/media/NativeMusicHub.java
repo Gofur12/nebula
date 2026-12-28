@@ -37,7 +37,7 @@ public final class NativeMusicHub {
    });
 
    public enum Channel {
-      SPOTIFY("Spotify"),
+      PLAYLIST("Playlist YT"),
       YTMUSIC("YT Music"),
       LOCAL("Musik HP");
 
@@ -53,6 +53,7 @@ public final class NativeMusicHub {
       final CopyOnWriteArrayList<NativeAudioPlayer.NativeTrack> list = new CopyOnWriteArrayList<>();
       final AtomicLong generation = new AtomicLong();
       volatile String query = "";
+      volatile String opened = ""; // name of the playlist whose songs are listed
       volatile boolean loading;
       volatile boolean loadingMore;
       volatile boolean hasMore;
@@ -89,9 +90,17 @@ public final class NativeMusicHub {
       return System.currentTimeMillis() < lastErrorUntilMs ? lastErrorMessage : "";
    }
 
+   private static volatile String lastFailure = "";
+
+   /** Why the last song stopped; stays on the now-playing card until another one is started. */
+   public static String lastFailure() {
+      return lastFailure;
+   }
+
    public static void reportPlaybackError(String message) {
       String m = message == null || message.isBlank() ? "Stream tidak tersedia" : message.trim();
       lastErrorMessage = m.startsWith("Gagal") ? m : "Gagal stream (" + m + ")";
+      lastFailure = lastErrorMessage;
       lastErrorUntilMs = System.currentTimeMillis() + 8500L;
       status = lastErrorMessage;
    }
@@ -135,9 +144,10 @@ public final class NativeMusicHub {
       long generation = tab.generation.incrementAndGet();
       tab.initialized = true;
       tab.query = query;
+      tab.opened = "";
       tab.loading = true;
       tab.loadingMore = false;
-      status = query.isEmpty() ? "Memuat " + c.label + "..." : "Mencari di " + c.label + ": " + query;
+      status = query.startsWith(PLAYLIST_URL) ? "Membuka playlist..." : query.isEmpty() ? "Memuat " + c.label + "..." : "Mencari di " + c.label + ": " + query;
       EXEC.submit(() -> {
          try {
             List<NativeAudioPlayer.NativeTrack> found = c == Channel.LOCAL ? scanLocalMusic(query) : searchOnline(c, query, PAGE);
@@ -145,7 +155,9 @@ public final class NativeMusicHub {
                tab.list.clear();
                tab.list.addAll(found);
                tab.hasMore = c != Channel.LOCAL && found.size() >= PAGE - 5;
-               status = found.isEmpty() ? "Tidak ada hasil di " + c.label : "Menampilkan " + found.size() + " lagu di " + c.label;
+               status = found.isEmpty() ? "Tidak ada hasil di " + c.label
+                  : isPlaylist(found.get(0)) ? found.size() + " playlist, ketuk untuk membuka"
+                  : "Menampilkan " + found.size() + " lagu di " + c.label;
             }
          } catch (Throwable e) {
             Nebula.LOG.warn("[Nebula] MusicHub search error: {}", e.toString());
@@ -178,9 +190,9 @@ public final class NativeMusicHub {
             List<NativeAudioPlayer.NativeTrack> found = searchOnline(c, tab.query, want);
             if (generation == tab.generation.get()) {
                Set<String> seen = new LinkedHashSet<>();
-               tab.list.forEach(t -> seen.add(t.ytVideoId));
+               tab.list.forEach(t -> seen.add(t.id));
                int before = tab.list.size();
-               found.stream().filter(t -> seen.add(t.ytVideoId)).forEach(tab.list::add);
+               found.stream().filter(t -> seen.add(t.id)).forEach(tab.list::add);
                tab.hasMore = tab.list.size() > before && tab.list.size() < MAX;
                status = "Menampilkan " + tab.list.size() + " lagu di " + c.label;
             }
@@ -198,10 +210,69 @@ public final class NativeMusicHub {
       });
    }
 
+   private static final java.util.regex.Pattern PLAYLIST_LINK =
+      java.util.regex.Pattern.compile("(?:youtube\\.com|youtu\\.be)/\\S*[?&]list=([\\w-]+)");
+
+   private static final String PLAYLIST_URL = "https://music.youtube.com/playlist?list=";
+
+   /** A search result that stands for a whole playlist instead of one song. */
+   public static boolean isPlaylist(NativeAudioPlayer.NativeTrack t) {
+      return t != null && t.ytVideoId.isEmpty() && t.externalUrl.startsWith(PLAYLIST_URL);
+   }
+
+   public static void openPlaylist(NativeAudioPlayer.NativeTrack t, Channel c) {
+      search(c, t.externalUrl, null);
+      tab(c).opened = t.title;
+   }
+
+   /** Copies the opened playlist into the user's own Playlist tab. */
+   public static void saveOpenPlaylist() {
+      Tab tab = tab(Channel.PLAYLIST);
+      List<NativeAudioPlayer.NativeTrack> songs = new ArrayList<>(tab.list);
+      if (tab.loading || songs.isEmpty() || isPlaylist(songs.get(0))) {
+         status = "Buka dulu satu playlist, lalu tekan Simpan";
+         return;
+      }
+
+      String name = tab.opened.isEmpty() ? "Playlist YT Music" : tab.opened;
+      String query = tab.query;
+      status = "Menyimpan " + name + "...";
+      EXEC.submit(() -> {
+         List<NativeAudioPlayer.NativeTrack> all = songs;
+         try {
+            List<NativeAudioPlayer.NativeTrack> full = searchOnline(Channel.PLAYLIST, query, 300);
+            if (full.size() > all.size()) {
+               all = full;
+            }
+         } catch (Throwable e) {
+            Nebula.LOG.warn("[Nebula] Simpan playlist: {}", e.toString());
+         }
+
+         PlaylistManager.Playlist saved = PlaylistManager.get().createPlaylist(name);
+         all.forEach(t -> PlaylistManager.get().addTrack(saved.id, t));
+         status = "Disimpan di tab Playlist: " + name + " (" + all.size() + " lagu)";
+      });
+   }
+
    private static List<NativeAudioPlayer.NativeTrack> searchOnline(Channel c, String query, int count) throws IOException, InterruptedException {
       List<NativeAudioPlayer.NativeTrack> out = new ArrayList<>();
-      for (dev.nebulamusicmusic.media.lyscraft.Track t : find(query.isEmpty() ? "official audio top hits" : query, count)) {
-         out.add(toNativeTrack(t, c.label));
+      String wanted = query.isEmpty() ? "top hits" : query;
+      // link playlist (ditempel, atau dipilih dari hasil pencarian) memuat lagu di dalamnya
+      java.util.regex.Matcher link = PLAYLIST_LINK.matcher(query);
+      boolean isLink = link.find();
+      if (c == Channel.PLAYLIST && !isLink) {
+         for (YouTube.Found p : YouTube.searchPlaylists(wanted)) {
+            out.add(new NativeAudioPlayer.NativeTrack(
+               p.id(), c.label, p.title(), p.by(), "", 0L, "", null, p.art(), PLAYLIST_URL + p.id(), "", "", false
+            ));
+         }
+      } else {
+         for (YouTube.Song s : isLink ? YouTube.playlist(link.group(1), count) : YouTube.searchMusic(wanted, count)) {
+            out.add(new NativeAudioPlayer.NativeTrack(
+               s.id(), c.label, s.title(), s.artist(), s.album(), s.seconds() * 1000L, "", null, s.art(),
+               "https://music.youtube.com/watch?v=" + s.id(), "", s.id(), false
+            ));
+         }
       }
 
       return out;
@@ -232,7 +303,17 @@ public final class NativeMusicHub {
       dev.nebulamusicmusic.media.lyscraft.Track best = null;
       long bestGap = Long.MAX_VALUE;
 
-      for (dev.nebulamusicmusic.media.lyscraft.Track t : find(wanted.artist + " " + wanted.title, 10)) {
+      List<dev.nebulamusicmusic.media.lyscraft.Track> candidates = new ArrayList<>();
+      try {
+         for (YouTube.Song s : YouTube.searchMusic(wanted.artist + " " + wanted.title, 10)) {
+            candidates.add(new dev.nebulamusicmusic.media.lyscraft.Track(s.id(), s.title(), s.artist(), s.seconds()));
+         }
+      } catch (IOException e) {
+         Nebula.LOG.warn("[Nebula] YT Music match: {}", e.toString());
+      }
+
+      candidates.addAll(find(wanted.artist + " " + wanted.title, 10));
+      for (dev.nebulamusicmusic.media.lyscraft.Track t : candidates) {
          String found = words(t.title());
          String by = words(t.title() + " " + t.channel());
          boolean sameSong = found.contains(title) && (artist.isBlank() || by.contains(artist));
@@ -266,8 +347,14 @@ public final class NativeMusicHub {
    }
 
    public static void play(NativeAudioPlayer.NativeTrack track, Channel c) {
+      if (isPlaylist(track)) {
+         openPlaylist(track, c);
+         return;
+      }
+
       if (track != null) {
          lastErrorMessage = "";
+         lastFailure = "";
          lastErrorUntilMs = 0L;
          NativeAudioPlayer.get().playTrack(track, new ArrayList<>(tracks(c)));
          MediaManager.get().resync();

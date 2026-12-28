@@ -41,6 +41,10 @@ public final class LiquidBackdrop {
     private static GpuTextureView copyView;
     private static GpuBuffer uniforms;
     private static boolean broken;
+    private static long copiedAt;
+    private static long lastCall;
+    private static long slowSince;
+    private static boolean tooSlow;
 
     private static RenderPipeline pipeline() {
         if (pipeline == null) {
@@ -60,10 +64,22 @@ public final class LiquidBackdrop {
         return pipeline;
     }
 
+    /** FPS di bawah 40 selama 3 detik: blur dimatikan sampai game dibuka ulang (tidak kedip-kedip). */
+    private static boolean tooSlow(long now) {
+        if (now - lastCall > 500_000_000L || Minecraft.getInstance().getFps() >= 40) slowSince = 0L;
+        else if (slowSince == 0L) slowSince = now;
+        else if (now - slowSince > 3_000_000_000L) tooSlow = true;
+        lastCall = now;
+        return tooSlow;
+    }
+
     /** Draws glass behind the given GUI rectangle. Returns false so callers can use the flat fallback. */
     public static boolean draw(GuiGraphics g, int x, int y, int w, int h, int radius) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (broken || cfg.quality <= 0 || w < 40 || h < 30) return false;
+        // Blur asli menyalin layar lalu memproses tiap piksel: hanya untuk High. Draw.quality ikut
+        // dicek supaya HP yang diturunkan otomatis (mis. Helio G81) tidak menjalankannya.
+        if (broken || cfg.quality < 2 || Draw.quality < 2 || w < 40 || h < 30) return false;
+        if (cfg.adaptiveUi && tooSlow(System.nanoTime())) return false;
         try {
             Minecraft mc = Minecraft.getInstance();
             RenderTarget main = mc.getMainRenderTarget();
@@ -71,7 +87,8 @@ public final class LiquidBackdrop {
             CommandEncoder encoder = device.createCommandEncoder();
             int fw = main.width, fh = main.height;
 
-            if (copy == null || copy.getWidth(0) != fw || copy.getHeight(0) != fh) {
+            boolean fresh = copy == null || copy.getWidth(0) != fw || copy.getHeight(0) != fh;
+            if (fresh) {
                 if (copyView != null) copyView.close();
                 if (copy != null) copy.close();
                 copy = device.createTexture("nebula glass copy",
@@ -83,7 +100,12 @@ public final class LiquidBackdrop {
                 uniforms = device.createBuffer(() -> "nebula glass ubo",
                         GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, UBO_SIZE);
             }
-            encoder.copyTextureToTexture(main.getColorTexture(), copy, 0, 0, 0, 0, 0, fw, fh);
+            // Panel-panel dalam satu frame memakai salinan yang sama.
+            long nowNano = System.nanoTime();
+            if (fresh || nowNano - copiedAt > 12_000_000L) {
+                encoder.copyTextureToTexture(main.getColorTexture(), copy, 0, 0, 0, 0, 0, fw, fh);
+                copiedAt = nowNano;
+            }
 
             // GUI units -> framebuffer pixels, honouring the open/bounce pose.
             Vector2f a = g.pose().transformPosition(x, y, new Vector2f());

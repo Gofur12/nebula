@@ -32,7 +32,12 @@ public final class JourneyShader {
     public static final int SUIT = 0, ENTER = 1, ARRIVE = 2, LAND = 3, RIFT = 4;
     private static final int UBO_SIZE = 112; // tujuh vec4
 
-    private static RenderPipeline pipeline;
+    private static final RenderPipeline[] pipelines = new RenderPipeline[5];
+    private static int warmed;
+    private static long warmAt;
+    private static float load = 1f;          // pengecil resolusi otomatis
+    private static long lastDraw;
+    private static float frameAverage = 0.016f;
     private static GpuBuffer uniforms;
     private static GpuTexture shot;
     private static GpuTextureView shotView;
@@ -78,6 +83,7 @@ public final class JourneyShader {
 
     /** Karakter di dalam kotak GUI (dipakai title screen dan layar pilih dunia/server). */
     public static void menuCharacter(int x, int y, int boxW, int boxH, float yaw, float suit, long cheerStart) {
+        prewarm();
         float[] r = rect(x, y, boxW, boxH);
         r[3] = (float) Math.toRadians(yaw);
         float cheer = cheerStart < 0 ? 0f : (System.currentTimeMillis() - cheerStart) / 1000f;
@@ -129,24 +135,64 @@ public final class JourneyShader {
 
     // ---------- gambar ----------
 
+    private static RenderPipeline pipeline(int mode) {
+        if (pipelines[mode] == null) {
+            pipelines[mode] = RenderPipelines.register(RenderPipeline.builder()
+                    .withLocation(Identifier.fromNamespaceAndPath("nebula", "pipeline/astro_" + mode))
+                    .withVertexShader("core/screenquad")
+                    .withFragmentShader(Identifier.fromNamespaceAndPath("nebula", "core/astro"))
+                    .withShaderDefine("MODE", mode)
+                    .withUniform("Astro", UniformType.UNIFORM_BUFFER)
+                    .withSampler("Skin")
+                    .withSampler("Shot")
+                    .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                    .withDepthWrite(false)
+                    .withCull(false)
+                    .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
+                    .build());
+        }
+        return pipelines[mode];
+    }
+
+    /**
+     * Membuat shader tiap adegan lebih dulu di title screen, satu per setengah detik, supaya tidak
+     * dikompilasi tepat saat dunia baru dipilih (di HP itu yang membuat layar macet).
+     */
+    private static void prewarm() {
+        if (warmed >= pipelines.length || broken) return;
+        long now = System.currentTimeMillis();
+        if (warmAt == 0L) warmAt = now + 1500L;
+        if (now < warmAt) return;
+        warmAt = now + 500L;
+        try {
+            RenderSystem.getDevice().precompilePipeline(pipeline(warmed++));
+        } catch (Exception e) {
+            NebulaClient.LOGGER.warn("Shader astronot belum bisa disiapkan", e);
+        }
+    }
+
+    /** Turunkan resolusi adegan selama frame terasa berat; naik lagi kalau sudah ringan. */
+    private static float adapt() {
+        long now = System.nanoTime();
+        float dt = (now - lastDraw) / 1_000_000_000f;
+        lastDraw = now;
+        if (dt > 0.25f) return load; // jeda antar adegan atau macet memuat dunia, bukan beban shader
+        frameAverage += (dt - frameAverage) * 0.1f;
+        if (frameAverage > 0.030f && load > 0.6f) {
+            load -= 0.1f;
+            frameAverage = 0.022f;
+        } else if (frameAverage < 0.018f && load < 1f) {
+            load += 0.1f;
+            frameAverage = 0.022f;
+        }
+        return load;
+    }
+
     /** camera: CamR, CamU, CamF, Feet (16 angka) atau null. */
     static void draw(int mode, float time, float wall, float cheer, float[] rect, float[] camera) {
         if (broken) return;
         try {
-            if (pipeline == null) {
-                pipeline = RenderPipelines.register(RenderPipeline.builder()
-                        .withLocation(Identifier.fromNamespaceAndPath("nebula", "pipeline/astro"))
-                        .withVertexShader("core/screenquad")
-                        .withFragmentShader(Identifier.fromNamespaceAndPath("nebula", "core/astro"))
-                        .withUniform("Astro", UniformType.UNIFORM_BUFFER)
-                        .withSampler("Skin")
-                        .withSampler("Shot")
-                        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                        .withDepthWrite(false)
-                        .withCull(false)
-                        .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
-                        .build());
-            }
+            RenderPipeline pipeline = pipeline(mode);
             Minecraft mc = Minecraft.getInstance();
             RenderTarget main = mc.getMainRenderTarget();
             GpuDevice device = RenderSystem.getDevice();
@@ -163,6 +209,7 @@ public final class JourneyShader {
             // sebelum close-up (detik 3.6) sobekan menyatu dengan dunia, jadi dibuat lebih tajam
             float scale = mode == SUIT || mode == LAND || (mode == RIFT && time < 3.6f) ? 0.7f : 0.5f;
             if (NebulaConfig.get().quality <= 1) scale *= 0.8f;
+            scale *= adapt();
             int width = Math.max(1, Math.round(main.width * scale));
             int height = Math.max(1, Math.round(main.height * scale));
             float sx = width / (float) main.width, sy = height / (float) main.height;

@@ -40,12 +40,25 @@ public final class StreamSkin {
                             Draw.argb(ThemeManager.current().bgBottom(), 0.82f));
                     UI.card(x, y, w, h, r, false);
                 }
-                case 2 -> UI.card(x, y, w, h, r, active);
-                default -> UI.pill(x, y, w, h, active, hovered);
+                case 2 -> flat(g, x, y, w, h, UI.shapeRadius(Math.max(r, Math.min(16, Math.min(w, h) / 4))), active, hovered);
+                default -> flat(g, x, y, w, h, UI.shapeRadius(Math.min(14, h / 2)), active, hovered);
             }
         } finally {
             Draw.alpha = old;
         }
+    }
+
+    /**
+     * Baris daftar dan tombol: satu isian dan satu garis tepi. Kaca berlapis milik Ui (glow, kabut,
+     * pantulan) menghasilkan ratusan elemen per tombol, terlalu berat untuk puluhan tombol sekaligus.
+     */
+    private static void flat(GuiGraphics g, int x, int y, int w, int h, int r, boolean active, boolean hovered) {
+        boolean light = ThemeManager.LIGHT_ID.equals(ThemeManager.current().id());
+        int rgb = active ? ThemeManager.current().accent() : 0xFFFFFF;
+        float fill = active ? (light ? 0.55f : 0.48f) : (light ? 0.34f : 0.11f);
+        if (hovered) fill += 0.08f;
+        Draw.round(g, x, y, w, h, r, Draw.argb(rgb, fill));
+        Draw.outline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, light ? 0.50f : active ? 0.40f : 0.22f));
     }
 
     /** Latar yang sama dengan menu client: diorama piksel di tepi layar, tengah tetap bening. */

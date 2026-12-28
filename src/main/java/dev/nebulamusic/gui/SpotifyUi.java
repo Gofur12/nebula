@@ -148,7 +148,7 @@ public final class SpotifyUi {
          if (SpotifyWeb.connected()) {
             SpotifyWeb.search(SpotifyWeb.lastQuery(), var2);
          } else {
-            NativeMusicHub.search(NativeMusicHub.Channel.SPOTIFY, SpotifyWeb.lastQuery(), var2);
+            NativeMusicHub.search(NativeMusicHub.Channel.PLAYLIST, SpotifyWeb.lastQuery(), var2);
             PlayerScreen.openTab(var1, 1);
          }
       }));
@@ -163,7 +163,7 @@ public final class SpotifyUi {
                   if (SpotifyWeb.connected()) {
                      SpotifyWeb.search(var2x, var2);
                   } else {
-                     NativeMusicHub.search(NativeMusicHub.Channel.SPOTIFY, var2x, var2);
+                     NativeMusicHub.search(NativeMusicHub.Channel.PLAYLIST, var2x, var2);
                      PlayerScreen.openTab(var1, 1);
                   }
                } else {
@@ -249,7 +249,7 @@ public final class SpotifyUi {
             return;
          }
 
-         NativeMusicHub.search(NativeMusicHub.Channel.SPOTIFY, var5, var1);
+         NativeMusicHub.search(NativeMusicHub.Channel.PLAYLIST, var5, var1);
       } else if (selectedGenreIdx == 0 && !lastDiscoveryQuery.isEmpty() && var3.equalsIgnoreCase(lastDiscoveryQuery)) {
          lastDiscoveryQuery = "";
          SpotifyWeb.setLastQuery("");

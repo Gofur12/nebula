@@ -52,9 +52,9 @@ public final class NebulaTitleScreenRenderer {
    private static final String[] DOCK_TITLES = new String[]{"Nebula Hub", "Music Player", "HUD Editor", "Themes"};
    private static final String[] DOCK_SUBS = new String[]{"Pemutar, Playlist & Lirik", "Native, Spotify & YT Music", "Atur Tata Letak HUD", ""};
    private static final String[] DOCK_ICONS = new String[]{"music", "music", "move", "themes"};
-   private static final String[] CHANNEL_LABELS = new String[]{"YT Music", "Spotify", "Lokal"};
+   private static final String[] CHANNEL_LABELS = new String[]{"YT Music", "Playlist", "Lokal"};
    private static final NativeMusicHub.Channel[] CHANNELS = new NativeMusicHub.Channel[]{
-      NativeMusicHub.Channel.YTMUSIC, NativeMusicHub.Channel.SPOTIFY, NativeMusicHub.Channel.LOCAL
+      NativeMusicHub.Channel.YTMUSIC, NativeMusicHub.Channel.PLAYLIST, NativeMusicHub.Channel.LOCAL
    };
    private static boolean useNebulaBackground = true;
    private static float codeFadeRaw = 0.0F;
@@ -286,7 +286,7 @@ public final class NebulaTitleScreenRenderer {
       if (activeChannel == null) {
          NebulaConfig var0 = ConfigManager.get();
          if (var0 != null && var0.source == NebulaConfig.Source.SPOTIFY) {
-            activeChannel = NativeMusicHub.Channel.SPOTIFY;
+            activeChannel = NativeMusicHub.Channel.YTMUSIC;
          } else {
             activeChannel = NativeMusicHub.Channel.YTMUSIC;
          }
