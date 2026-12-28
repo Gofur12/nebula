@@ -92,6 +92,8 @@ public final class NebulaClient implements ClientModInitializer {
         boolean[] wasUsingItem = {false};
         boolean[] wasInWater = {false};
         boolean[] itemBaseline = {false};
+        double[] stepX = {0}, stepZ = {0}, stepDistance = {0};
+        boolean[] stepBaseline = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
@@ -101,8 +103,34 @@ public final class NebulaClient implements ClientModInitializer {
                 sprintBaseline[0] = false;
                 movementBaseline[0] = false;
                 itemBaseline[0] = false;
+                stepBaseline[0] = false;
+                stepDistance[0] = 0;
                 airborneRise[0] = false;
             } else {
+                // Distance-based local footsteps; reset across teleports, menus and player changes.
+                double x = client.player.getX(), z = client.player.getZ();
+                boolean stepping = NebulaConfig.get().soundifyFootstepFeedback
+                        && client.screen == null && client.player.onGround()
+                        && !client.player.isSwimming() && !client.player.isFallFlying()
+                        && !client.player.isPassenger();
+                if (!stepping || !stepBaseline[0] || lastSoundifyPlayer[0] != client.player) {
+                    stepDistance[0] = 0;
+                } else {
+                    double distance = Math.hypot(x - stepX[0], z - stepZ[0]);
+                    if (distance > 1.5) {
+                        stepDistance[0] = 0;
+                    } else {
+                        stepDistance[0] += distance;
+                        double stride = client.player.isSprinting() ? 1.5 : 1.8;
+                        if (stepDistance[0] >= stride) {
+                            stepDistance[0] %= stride;
+                            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                        }
+                    }
+                }
+                stepX[0] = x;
+                stepZ[0] = z;
+                stepBaseline[0] = stepping;
                 boolean usingItem = client.player.isUsingItem();
                 boolean inWater = client.player.isInWater();
                 if (itemBaseline[0] && lastSoundifyPlayer[0] == client.player && client.screen == null) {
