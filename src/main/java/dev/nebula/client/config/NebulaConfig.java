@@ -81,6 +81,7 @@ public final class NebulaConfig {
     /** Optional local attack feedback; does not replace vanilla combat audio. */
     public boolean soundifyAttackFeedback = false;
     public boolean soundifyInventoryFeedback = false;
+    public boolean soundifyHotbarFeedback = false;
 
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
