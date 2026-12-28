@@ -11,6 +11,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
+    // Local feedback after a handled inventory click; does not change the click or packet.
+    @Inject(method = "handleInventoryMouseClick", at = @At("TAIL"))
+    private void nebula$inventoryFeedback(int containerId, int slotId, int button,
+            net.minecraft.world.inventory.ClickType clickType, Player player, CallbackInfo ci) {
+        if (!dev.nebula.client.config.NebulaConfig.get().soundifyInventoryFeedback) return;
+        dev.nebula.client.sound.NebulaSounds.Kind kind =
+                clickType == net.minecraft.world.inventory.ClickType.SWAP
+                ? dev.nebula.client.sound.NebulaSounds.Kind.SWITCH
+                : dev.nebula.client.sound.NebulaSounds.Kind.CLICK;
+        dev.nebula.client.sound.NebulaSounds.play(kind, "nebula_purple");
+    }
+
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void nebula$combatAttack(Player player, Entity target, CallbackInfo ci) {
         if (NebulaPvp.onCriticalAttack(player, target)) {
