@@ -101,10 +101,21 @@ public final class SoundifyPage {
         }
         cy += 28;
         cy = ui.paragraph("Preview uses Nebula UI sounds. Inventory feedback is experimental; original Soundify assets are not connected.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        cy = ui.section("Hotbar feedback (experimental)", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Local hotbar switch", px + 8, cy + 9, Ui.TEXT);
+        boolean hotbarFeedback = ui.toggle("soundify:hotbar-feedback", px + pw - 29, cy + 6, cfg.soundifyHotbarFeedback);
+        if (hotbarFeedback != cfg.soundifyHotbarFeedback) {
+            cfg.soundifyHotbarFeedback = hotbarFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Adds a local sound when the selected hotbar slot changes in-game. Vanilla audio remains unchanged.", px + 2, cy, pw - 4, Ui.DIM) + 6;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
             cfg.soundifyInventoryFeedback = false;
+            cfg.soundifyHotbarFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
