@@ -89,6 +89,9 @@ public final class NebulaClient implements ClientModInitializer {
         boolean[] airborneRise = {false};
         boolean[] wasSwimming = {false};
         boolean[] wasGliding = {false};
+        boolean[] wasUsingItem = {false};
+        boolean[] wasInWater = {false};
+        boolean[] itemBaseline = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
@@ -97,8 +100,20 @@ public final class NebulaClient implements ClientModInitializer {
                 lastInventoryCount[0] = -1;
                 sprintBaseline[0] = false;
                 movementBaseline[0] = false;
+                itemBaseline[0] = false;
                 airborneRise[0] = false;
             } else {
+                boolean usingItem = client.player.isUsingItem();
+                boolean inWater = client.player.isInWater();
+                if (itemBaseline[0] && lastSoundifyPlayer[0] == client.player && client.screen == null) {
+                    if (usingItem && !wasUsingItem[0] && NebulaConfig.get().soundifyItemUseFeedback)
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
+                    if (wasInWater[0] && !inWater && NebulaConfig.get().soundifyWaterExitFeedback)
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                }
+                wasUsingItem[0] = usingItem;
+                wasInWater[0] = inWater;
+                itemBaseline[0] = true;
                 boolean swimming = client.player.isSwimming();
                 boolean gliding = client.player.isFallFlying();
                 if (movementBaseline[0] && lastSoundifyPlayer[0] == client.player && client.screen == null) {
