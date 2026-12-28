@@ -193,6 +193,22 @@ public final class SoundifyPage {
         }
         cy += 34;
         cy = ui.paragraph("Experimental movement transitions. Jump and landing use ground and vertical motion; not every rise is a jump.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Swimming start", px + 8, cy + 9, Ui.TEXT);
+        boolean swimFeedback = ui.toggle("soundify:swim-feedback", px + pw - 29, cy + 6, cfg.soundifySwimFeedback);
+        if (swimFeedback != cfg.soundifySwimFeedback) {
+            cfg.soundifySwimFeedback = swimFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Elytra glide start", px + 8, cy + 9, Ui.TEXT);
+        boolean elytraFeedback = ui.toggle("soundify:elytra-feedback", px + pw - 29, cy + 6, cfg.soundifyElytraFeedback);
+        if (elytraFeedback != cfg.soundifyElytraFeedback) {
+            cfg.soundifyElytraFeedback = elytraFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -205,6 +221,8 @@ public final class SoundifyPage {
             cfg.soundifyJumpFeedback = false;
             cfg.soundifyLandingFeedback = false;
             cfg.soundifySneakFeedback = false;
+            cfg.soundifySwimFeedback = false;
+            cfg.soundifyElytraFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
