@@ -15,6 +15,13 @@ public abstract class MultiPlayerGameModeMixin {
     @Inject(method = "handleInventoryMouseClick", at = @At("TAIL"))
     private void nebula$inventoryFeedback(int containerId, int slotId, int button,
             net.minecraft.world.inventory.ClickType clickType, Player player, CallbackInfo ci) {
+        if (clickType == net.minecraft.world.inventory.ClickType.THROW) {
+            if (dev.nebula.client.config.NebulaConfig.get().soundifyDropFeedback) {
+                dev.nebula.client.sound.NebulaSounds.play(
+                        dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                return;
+            }
+        }
         if (!dev.nebula.client.config.NebulaConfig.get().soundifyInventoryFeedback) return;
         dev.nebula.client.sound.NebulaSounds.Kind kind =
                 clickType == net.minecraft.world.inventory.ClickType.SWAP
