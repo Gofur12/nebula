@@ -40,7 +40,7 @@ public final class SoundifyEvents {
     // Screen class names are intermediary in production. Use the screen title
     // translation key only when it matches a known bundled event.
     private static String containerSound(class_437 screen) {
-        String title = screen.method_25440().getString().toLowerCase(java.util.Locale.ROOT);
+        String title = screen.method_25440().method_10851().toString().toLowerCase(java.util.Locale.ROOT);
         if (title.contains("crafting")) return "crafting_table_open";
         if (title.contains("furnace")) return "furnace_open";
         if (title.contains("hopper")) return "hopper_open";
