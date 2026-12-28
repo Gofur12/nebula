@@ -81,13 +81,27 @@ public final class NebulaClient implements ClientModInitializer {
         boolean[] firstOptionsSync = {false};
         net.minecraft.world.item.ItemStack[][] lastArmor = {null};
         int[] lastInventoryCount = {-1};
+        boolean[] wasSprinting = {false};
+        boolean[] sprintBaseline = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
                 lastSoundifyPlayer[0] = null;
                 lastArmor[0] = null;
                 lastInventoryCount[0] = -1;
+                sprintBaseline[0] = false;
             } else {
+                boolean sprinting = client.player.isSprinting();
+                if (!NebulaConfig.get().soundifySprintFeedback || lastSoundifyPlayer[0] != client.player) {
+                    sprintBaseline[0] = false;
+                } else {
+                    if (sprintBaseline[0] && sprinting && !wasSprinting[0] && client.screen == null) {
+                        dev.nebula.client.sound.NebulaSounds.play(
+                                dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                    }
+                    sprintBaseline[0] = true;
+                }
+                wasSprinting[0] = sprinting;
                 if (!NebulaConfig.get().soundifyInventoryGainFeedback) {
                     lastInventoryCount[0] = -1;
                 } else {
