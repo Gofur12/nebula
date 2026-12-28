@@ -41,6 +41,8 @@ public final class SoundifyHeldItem {
 
     private static String select(String id) {
         id = id.toLowerCase(Locale.ROOT);
+        int namespace = id.indexOf(':');
+        if (namespace >= 0) id = id.substring(namespace + 1);
         if (id.endsWith("_sword")) return "sword_select";
         if (id.endsWith("_spear")) return "spear_select";
         if (id.equals("bow")) return "bow_select";
