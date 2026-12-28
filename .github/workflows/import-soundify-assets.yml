@@ -1,0 +1,46 @@
+name: Import Soundify original assets
+on:
+  push:
+    branches: [combat-migration-next]
+    paths: [nebula-soundify-original-assets.zip]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: soundify-assets-${{ github.ref }}
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Import original assets
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json
+          root = pathlib.Path('.')
+          with zipfile.ZipFile('nebula-soundify-original-assets.zip') as z:
+              for item in z.infolist():
+                  name = item.filename
+                  if item.is_dir(): continue
+                  if not name.startswith(('src/main/resources/assets/', 'src/main/resources/data/')): continue
+                  p = pathlib.PurePosixPath(name)
+                  if '..' in p.parts or p.is_absolute(): raise ValueError(name)
+                  dest = root / name
+                  data = z.read(item)
+                  if name == 'src/main/resources/assets/minecraft/sounds.json' and dest.exists():
+                      existing = json.loads(dest.read_text(encoding='utf-8'))
+                      existing.update(json.loads(data))
+                      data = (json.dumps(existing, indent=2, ensure_ascii=False) + '\\n').encode('utf-8')
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(data)
+          PY
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- src/main/resources
+          if ! git diff --cached --quiet; then
+            git commit -m "Import original Soundify assets"
+            git push
+          fi
