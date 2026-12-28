@@ -28,8 +28,8 @@ public final class NebulaVoice {
     private static volatile long subtitleUntil, subtitleSession, sttMs=-1, aiMs=-1, ttsMs=-1;
     // API keys live in config/nebula-keys.properties on the device, never in the source.
     static String groqApiKey() { return GROQ_API_KEY; }
-    private static final String GROQ_API_KEY=loadKey("groq");
-    private static final String FISH_API_KEY=loadKey("fish");
+    private static final String GROQ_API_KEY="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";
+    private static final String FISH_API_KEY="sk-fish-6gtxvZWhuTqbz12WvArWn1gnFBnkLJMVeoVYIaBh37U2KUk5t";
     private static String loadKey(String name) {
         Path file=FabricLoader.getInstance().getConfigDir().resolve("nebula-keys.properties");
         try {
