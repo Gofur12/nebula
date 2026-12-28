@@ -153,6 +153,20 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
         }
         cy += 28;
+        cy = ui.section("Movement feedback (experimental)", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Sprint start", px + 8, cy + 9, Ui.TEXT);
+        boolean sprintFeedback = ui.toggle("soundify:sprint-feedback", px + pw - 29, cy + 6, cfg.soundifySprintFeedback);
+        if (sprintFeedback != cfg.soundifySprintFeedback) {
+            cfg.soundifySprintFeedback = sprintFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Adds a local switch sound when sprinting starts. Vanilla audio is unchanged.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        if (ui.button("soundify:preview-sprint", px, cy, pw, 22, "Preview sprint feedback", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
@@ -161,6 +175,7 @@ public final class SoundifyPage {
             cfg.soundifyDropFeedback = false;
             cfg.soundifyArmorFeedback = false;
             cfg.soundifyInventoryGainFeedback = false;
+            cfg.soundifySprintFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
