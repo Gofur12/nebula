@@ -5,7 +5,7 @@ on:
     branches: [combat-migration-next]
     paths: [.github/workflows/decompile-soundify.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   decompile:
     runs-on: ubuntu-latest
@@ -41,6 +41,17 @@ jobs:
           java -Xmx4G -jar vineflower.jar soundify-classes.jar soundify-decompiled
           cp -r soundify-input/. soundify-decompiled/resources
           find soundify-decompiled/resources -name '*.class' -delete
+      - name: Save decompiled Java for integration
+        run: |
+          mkdir -p Soundify-Decompiled
+          find soundify-decompiled -type f -name '*.java' ! -path '*/resources/*' -exec cp --parents '{}' Soundify-Decompiled/ \;
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Soundify-Decompiled
+          if ! git diff --cached --quiet; then
+            git commit -m "Save Vineflower decompiled Soundify source"
+            git push
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: soundify-vineflower-source
