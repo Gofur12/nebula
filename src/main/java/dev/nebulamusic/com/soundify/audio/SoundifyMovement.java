@@ -7,7 +7,7 @@ import net.minecraft.class_310;
 public final class SoundifyMovement {
     private static boolean initialized, sprinting, sneaking;
     private static Object player, vehicle;
-    private static boolean sleeping;
+    private static boolean sleeping, swimming, flying;
     private SoundifyMovement() {}
 
     public static void tick(class_310 client) {
@@ -25,7 +25,15 @@ public final class SoundifyMovement {
             initialized = true;
             vehicle = p.method_5854();
             sleeping = p.method_6113();
+            swimming = p.method_5681() && p.method_5799();
+            flying = p.method_6128();
         } else {
+            boolean swim = p.method_5681() && p.method_5799();
+            boolean flight = p.method_6128();
+            if (swim && !swimming) play("water_crawl");
+            if (flight && !flying) play("elytra_use");
+            swimming = swim;
+            flying = flight;
             boolean bed = p.method_6113();
             if (bed && !sleeping) play("bed_sleep");
             sleeping = bed;
