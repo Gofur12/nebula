@@ -33,7 +33,6 @@ public final class SoundifyPage {
         int volume = ui.slider("soundify:ui-volume", px + 8, cy + 20, pw - 16, cfg.soundifyUiVolume, 0, 100);
         if (volume != cfg.soundifyUiVolume) {
             cfg.soundifyUiVolume = volume;
-            if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 50;
         ui.card(px, cy, pw, 44, 7, false);
@@ -41,7 +40,6 @@ public final class SoundifyPage {
         int pitch = ui.slider("soundify:ui-pitch", px + 8, cy + 20, pw - 16, cfg.soundifyUiPitch, 50, 200);
         if (pitch != cfg.soundifyUiPitch) {
             cfg.soundifyUiPitch = pitch;
-            if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 50;
         cy = ui.paragraph("These controls affect Nebula interface sounds only. Gameplay audio is not connected yet.", px + 2, cy, pw - 4, Ui.DIM) + 6;
