@@ -1,0 +1,27 @@
+name: Soundify source audit
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect original archive and decompiled sources
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          root = pathlib.Path("Soundify-Decompiled/soundify-decompiled")
+          sources = list(root.rglob("*.java"))
+          print("Java source files:", len(sources))
+          print("Mixin source files:", sum("mixin" in p.parts for p in sources))
+          for name in ["soundify-1.4-fabric-1.21.11.zip", "nebula-soundify-original-assets.zip"]:
+              with zipfile.ZipFile(name) as z:
+                  print("\\nARCHIVE", name)
+                  for item in z.infolist():
+                      if item.filename.endswith(("fabric.mod.json", ".mixins.json", ".accesswidener")):
+                          print(item.filename)
+                          if item.file_size < 200000:
+                              print(z.read(item).decode("utf-8", errors="replace"))
+          PY
