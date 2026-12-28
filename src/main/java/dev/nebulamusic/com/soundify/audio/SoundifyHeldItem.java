@@ -7,24 +7,26 @@ import java.util.Locale;
 
 /** Local held-item changes; does not modify inventory or send packets. */
 public final class SoundifyHeldItem {
-    private static Object player, item;
+    private static Object player;
+    private static int selectedSlot = -1;
     private SoundifyHeldItem() {}
 
     public static void tick(class_310 client) {
         var p = client.field_1724;
         if (!ConfigManager.get().soundifyEnabled || client.field_1687 == null || p == null) {
             player = null;
-            item = null;
+            selectedSlot = -1;
             return;
         }
         var stack = p.method_6047();
         var current = stack.method_7960() ? null : stack.method_7909();
-        if (player == p && current != item) {
+        int slot = p.method_31548().field_7545;
+        if (player == p && selectedSlot >= 0 && slot != selectedSlot) {
             String id = current == null ? "" : class_7923.field_41178.method_10221(current).method_12832();
             SoundifyAudio.play(select(id), 1.0F, ConfigManager.get().soundifyVolume);
         }
         player = p;
-        item = current;
+        selectedSlot = slot;
     }
 
     private static String select(String id) {
