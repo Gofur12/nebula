@@ -37,6 +37,7 @@ public final class SpatialScreen extends Screen {
             new Toggle("Cyber Sky", c -> c.cyberspaceSkyEnabled, (c, v) -> c.cyberspaceSkyEnabled = v)
         }, {
             new Toggle("Liquid Glass", c -> c.liquidGlass, (c, v) -> c.liquidGlass = v),
+            new Toggle("Glass Backdrop", c -> c.liquidBackdrop, (c, v) -> c.liquidBackdrop = v),
             new Toggle("Glow", c -> c.glowEnabled, (c, v) -> c.glowEnabled = v),
             new Toggle("Animations", c -> c.animations, (c, v) -> c.animations = v),
             new Toggle("Spatial GUI", c -> c.spatialGui, (c, v) -> c.spatialGui = v)
@@ -48,7 +49,7 @@ public final class SpatialScreen extends Screen {
         }
     };
 
-    private static final int W = 110, H = 116, GAP = 10, ROW = 22;
+    private static final int W = 110, H = 138, GAP = 10, ROW = 22;
     private static final int ACCENT = 0x8B5CF6;
 
     private float scale = 1, open, px, py;

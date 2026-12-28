@@ -40,6 +40,7 @@ public final class LiquidBackdrop {
     private static GpuTexture copy;
     private static GpuTextureView copyView;
     private static GpuBuffer uniforms;
+    private static long copiedAt;
     private static long retryAt;   // a failed frame must not disable the effect for the whole session
 
     private static RenderPipeline pipeline() {
@@ -71,7 +72,8 @@ public final class LiquidBackdrop {
             CommandEncoder encoder = device.createCommandEncoder();
             int fw = main.width, fh = main.height;
 
-            if (copy == null || copy.getWidth(0) != fw || copy.getHeight(0) != fh) {
+            boolean fresh = copy == null || copy.getWidth(0) != fw || copy.getHeight(0) != fh;
+            if (fresh) {
                 if (copyView != null) copyView.close();
                 if (copy != null) copy.close();
                 copy = device.createTexture("nebula glass copy",
@@ -83,7 +85,12 @@ public final class LiquidBackdrop {
                 uniforms = device.createBuffer(() -> "nebula glass ubo",
                         GpuBuffer.USAGE_UNIFORM | GpuBuffer.USAGE_COPY_DST, UBO_SIZE);
             }
-            encoder.copyTextureToTexture(main.getColorTexture(), copy, 0, 0, 0, 0, 0, fw, fh);
+            // Panels of one frame share the same screen copy, which keeps the blur affordable.
+            long nowNano = System.nanoTime();
+            if (fresh || nowNano - copiedAt > 12_000_000L) {
+                encoder.copyTextureToTexture(main.getColorTexture(), copy, 0, 0, 0, 0, 0, fw, fh);
+                copiedAt = nowNano;
+            }
 
             // GUI units -> framebuffer pixels, honouring the open/bounce pose.
             Vector2f a = g.pose().transformPosition(x, y, new Vector2f());

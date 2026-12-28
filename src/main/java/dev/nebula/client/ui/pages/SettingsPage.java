@@ -269,6 +269,9 @@ public final class SettingsPage {
         ui.text("Liquid Glass", x + 4, cy + 2, Ui.TEXT);
         c.liquidGlass = ui.toggle("set:glass", x + w - 30, cy, c.liquidGlass);
         cy += 20;
+        ui.text("Liquid Glass Backdrop", x + 4, cy + 2, Ui.TEXT);
+        c.liquidBackdrop = ui.toggle("set:backdrop", x + w - 30, cy, c.liquidBackdrop);
+        cy += 20;
         cy = ui.paragraph("One shared glass profile for Nebula menus and the in-game Dynamic Music Island.", x + 2, cy, w - 4, Ui.DIM);
         cy = sliderRow(ui, "set:blur", "Frost Strength", x, cy, w, c.blur, 0, 100, "%", v -> c.blur = v);
         cy = sliderRow(ui, "set:transp", "Transparency", x, cy, w, c.transparency, 0, 100, "%", v -> c.transparency = v);

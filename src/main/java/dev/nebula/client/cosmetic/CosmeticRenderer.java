@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.joml.Quaternionf;
 
@@ -26,8 +25,6 @@ import java.util.WeakHashMap;
  */
 public final class CosmeticRenderer {
     private static final Set<Object> LOCAL_STATES = Collections.newSetFromMap(new WeakHashMap<>());
-
-    private static final float HANG_FROM = -6f;   // model pixels; everything below swings
 
     private CosmeticRenderer() {}
 
@@ -66,40 +63,29 @@ public final class CosmeticRenderer {
             }
             stack.scale(t.scale, t.scale, t.scale);
             stack.translate(-cat.modelX / 16f, -cat.modelY / 16f, -cat.modelZ / 16f);
-            if (cat.slot().equals("cape")) {
-                // swing around the shoulder edge the cape hangs from
-                stack.translate(0f, 0f, 2f / 16f);
-                stack.mulPose(new Quaternionf().rotationX(CosmeticMotion.cape()));
-                stack.translate(0f, 0f, -2f / 16f);
+            float[] idle = CosmeticMotion.idle(cat);
+            if (idle != null) {
+                stack.translate(cat.modelX / 16f, (cat.modelY - idle[2]) / 16f, cat.modelZ / 16f);
+                stack.mulPose(new Quaternionf().rotationZYX(idle[1], 0f, idle[0]));
+                stack.translate(-cat.modelX / 16f, -cat.modelY / 16f, -cat.modelZ / 16f);
             }
-            boolean strings = cat == CosmeticCategory.KASA;
-            // head pitch is removed so hanging strings keep pointing down
-            float swingZ = strings ? CosmeticMotion.forward() - model.head.xRot : 0f;
-            float swingX = strings ? CosmeticMotion.side() : 0f;
-            submitGeometry(collector, stack, m.geometry(), RenderTypes.entityTranslucent(tex), state.lightCoords,
-                    swingX, swingZ);
+            submitGeometry(collector, stack, CosmeticMotion.animate(m), RenderTypes.entityTranslucent(tex),
+                    state.lightCoords);
             stack.popPose();
         }
     }
 
 
-    private static void submitGeometry(SubmitNodeCollector collector, PoseStack stack, CosmeticGeometry g,
-                                       RenderType type, int light, float swingX, float swingZ) {
-        final float[] pos = g.pos, uv = g.uv, nrm = g.nrm;
-        final int quads = g.quadCount;
+    private static void submitGeometry(SubmitNodeCollector collector, PoseStack stack, CosmeticMotion.Mesh mesh,
+                                       RenderType type, int light) {
+        final float[] pos = mesh.pos(), uv = mesh.uv(), nrm = mesh.nrm();
+        final int quads = mesh.quads();
         collector.submitCustomGeometry(stack, type, (pose, out) -> {
             for (int q = 0; q < quads; q++) {
                 float nx = nrm[q * 3], ny = nrm[q * 3 + 1], nz = nrm[q * 3 + 2];
                 for (int k = 0; k < 4; k++) {
                     int p = q * 12 + k * 3, u = q * 8 + k * 2;
-                    float x = pos[p], y = pos[p + 1], z = pos[p + 2];
-                    float hang = y - HANG_FROM;
-                    if (hang > 0f && (swingX != 0f || swingZ != 0f)) {
-                        x += hang * Mth.sin(swingX);
-                        z += hang * Mth.sin(swingZ);
-                        y -= hang * (2f - Mth.cos(swingX) - Mth.cos(swingZ));
-                    }
-                    out.addVertex(pose, x / 16f, y / 16f, z / 16f)
+                    out.addVertex(pose, pos[p] / 16f, pos[p + 1] / 16f, pos[p + 2] / 16f)
                             .setColor(0xFFFFFFFF)
                             .setUv(uv[u], uv[u + 1])
                             .setOverlay(OverlayTexture.NO_OVERLAY)

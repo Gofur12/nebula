@@ -39,9 +39,9 @@ public final class WorldOutlineRenderer {
         registered = true;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!NebulaFeatureRuntime.enabled("world_glow") || mc.level == null || mc.player == null) {
-                segments.clear(); far.clear(); center = null; world = null; return;
+                segments.clear(); far.clear(); ordered = new ArrayList<>(); center = null; world = null; return;
             }
-            if (world != mc.level) far.clear();
+            if (world != mc.level) { far.clear(); ordered = new ArrayList<>(); }
             updateFar(mc);
             // Refresh at most twice per second, even while moving.
             if (world == mc.level && center != null && (++ticks % 10) != 0) return;
@@ -53,16 +53,18 @@ public final class WorldOutlineRenderer {
     }
 
     // ---- far terrain: silhouettes from the heightmap, cached per chunk up to the render distance
-    private record FarChunk(List<Segment> lines, long built) {}
+    private record FarChunk(int cx, int cz, List<Segment> lines, long built) {}
     private static final java.util.Map<Long, FarChunk> far = new java.util.HashMap<>();
-    private static final int CHUNKS_PER_TICK = 4;
-    private static final int MAX_FAR_DRAWN = 30_000;
+    private static List<FarChunk> ordered = new ArrayList<>();     // nearest first
+    private static final int CHUNKS_PER_TICK = 10;
+    private static final int MAX_LINES = 70_000;                   // farthest lines are dropped first
+    private static final double FAR_LIFT = 0.03;
 
     private static void updateFar(Minecraft mc) {
         int view = mc.options.getEffectiveRenderDistance();
         int pcx = mc.player.blockPosition().getX() >> 4, pcz = mc.player.blockPosition().getZ() >> 4;
         long now = System.currentTimeMillis();
-        far.keySet().removeIf(k -> Math.abs((int) (k >> 32) - pcx) > view || Math.abs((int) (long) k - pcz) > view);
+        far.values().removeIf(c -> Math.abs(c.cx() - pcx) > view || Math.abs(c.cz() - pcz) > view);
         int budget = CHUNKS_PER_TICK;
         for (int ring = 0; ring <= view && budget > 0; ring++)
             for (int dx = -ring; dx <= ring && budget > 0; dx++)
@@ -71,11 +73,14 @@ public final class WorldOutlineRenderer {
                     int cx = pcx + dx, cz = pcz + dz;
                     long key = ((long) cx << 32) | (cz & 0xffffffffL);
                     FarChunk old = far.get(key);
-                    if (old != null && now - old.built() < 15_000) continue;
+                    if (old != null && now - old.built() < 20_000) continue;
                     if (!mc.level.getChunkSource().hasChunk(cx, cz)) continue;
-                    far.put(key, new FarChunk(buildFar(mc, cx, cz), now));
+                    far.put(key, new FarChunk(cx, cz, buildFar(mc, cx, cz), now));
                     budget--;
                 }
+        List<FarChunk> list = new ArrayList<>(far.values());
+        list.sort(java.util.Comparator.comparingInt(c -> (c.cx() - pcx) * (c.cx() - pcx) + (c.cz() - pcz) * (c.cz() - pcz)));
+        ordered = list;
     }
 
     private static int top(Minecraft mc, int x, int z, int fallback) {
@@ -84,23 +89,46 @@ public final class WorldOutlineRenderer {
                 .getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
     }
 
-    /** A line wherever the surface height steps down, plus the vertical drop of tall cliffs. */
+    /**
+     * A line wherever the surface height steps, plus the vertical drop of tall cliffs. Straight
+     * runs are merged into one long line, so a whole render distance stays cheap.
+     */
     private static List<Segment> buildFar(Minecraft mc, int cx, int cz) {
+        int x0 = cx << 4, z0 = cz << 4;
+        int[][] h = new int[17][17];
+        for (int i = 0; i <= 16; i++)
+            for (int j = 0; j <= 16; j++) {
+                if (i == 16 && j == 16) continue;
+                h[i][j] = top(mc, x0 + i, z0 + j, i > 0 ? h[i - 1][j] : j > 0 ? h[i][j - 1] : 0);
+            }
         List<Segment> out = new ArrayList<>();
-        for (int x = cx << 4; x < (cx << 4) + 16; x++)
-            for (int z = cz << 4; z < (cz << 4) + 16; z++) {
-                int h = top(mc, x, z, 0);
-                int e = top(mc, x + 1, z, h), s = top(mc, x, z + 1, h);
-                if (e != h) {
-                    int y = Math.max(h, e);
-                    out.add(new Segment(x + 1, y, z, x + 1, y, z + 1));
-                    if (Math.abs(h - e) > 2) out.add(new Segment(x + 1, Math.min(h, e), z, x + 1, y, z));
+        for (int i = 0; i < 16; i++) {          // edges running along z
+            int start = 0, level = Integer.MIN_VALUE;
+            for (int j = 0; j <= 16; j++) {
+                int y = j < 16 && h[i][j] != h[i + 1][j] ? Math.max(h[i][j], h[i + 1][j]) : Integer.MIN_VALUE;
+                if (y != level) {
+                    if (level != Integer.MIN_VALUE)
+                        out.add(new Segment(x0 + i + 1, level + FAR_LIFT, z0 + start, x0 + i + 1, level + FAR_LIFT, z0 + j));
+                    level = y;
+                    start = j;
                 }
-                if (s != h) {
-                    int y = Math.max(h, s);
-                    out.add(new Segment(x, y, z + 1, x + 1, y, z + 1));
+                if (j < 16 && Math.abs(h[i][j] - h[i + 1][j]) > 2)
+                    out.add(new Segment(x0 + i + 1, Math.min(h[i][j], h[i + 1][j]), z0 + j,
+                            x0 + i + 1, Math.max(h[i][j], h[i + 1][j]), z0 + j));
+            }
+        }
+        for (int j = 0; j < 16; j++) {          // edges running along x
+            int start = 0, level = Integer.MIN_VALUE;
+            for (int i = 0; i <= 16; i++) {
+                int y = i < 16 && h[i][j] != h[i][j + 1] ? Math.max(h[i][j], h[i][j + 1]) : Integer.MIN_VALUE;
+                if (y != level) {
+                    if (level != Integer.MIN_VALUE)
+                        out.add(new Segment(x0 + start, level + FAR_LIFT, z0 + j + 1, x0 + i, level + FAR_LIFT, z0 + j + 1));
+                    level = y;
+                    start = i;
                 }
             }
+        }
         return out;
     }
 
@@ -173,7 +201,7 @@ public final class WorldOutlineRenderer {
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
         Vec3 forward = mc.player.getViewVector(1f);
         if (mc.options.getCameraType().isMirrored()) forward = forward.scale(-1);
-        float range = mc.options.getEffectiveRenderDistance() * 16f;
+        float range = mc.options.getEffectiveRenderDistance() * 16f + 16f;
         PoseStack stack = ctx.matrices();
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
@@ -181,23 +209,32 @@ public final class WorldOutlineRenderer {
             PoseStack.Pose pose = stack.last();
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
             for (Segment s : segments) {
-                double dist = Math.sqrt(sq(s, camera));
-                if (dist > RADIUS) continue;
-                line(out, pose, s, 7f, 45);     // soft halo
-                line(out, pose, s, 2f, 235);    // bright core
+                if (Math.sqrt(sq(s, camera)) > RADIUS) continue;
+                line(out, pose, s, 12f, 28);    // outer glow
+                line(out, pose, s, 6f, 70);     // inner glow
+                line(out, pose, s, 2f, 245);    // white core
             }
             int drawn = 0;
-            for (FarChunk chunk : far.values()) {
+            for (FarChunk chunk : ordered) {
+                double mx = chunk.cx() * 16 + 8 - camera.x, mz = chunk.cz() * 16 + 8 - camera.z;
+                double flat = Math.sqrt(mx * mx + mz * mz);
+                // whole chunk behind the camera: skip it
+                if (flat > 32 && Math.abs(forward.y) < 0.7 && mx * forward.x + mz * forward.z < 0) continue;
                 for (Segment s : chunk.lines()) {
-                    if (drawn >= MAX_FAR_DRAWN) return;
-                    double dx = s.x1() - camera.x, dy = s.y1() - camera.y, dz = s.z1() - camera.z;
-                    double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                    // the detailed scan covers the near area; skip what is behind the camera
-                    if (d <= RADIUS || d > range || dx * forward.x + dy * forward.y + dz * forward.z < 0) continue;
-                    int alpha = (int) (200 * Math.min(1.0, (range - d) / (range * 0.25)));
-                    if (alpha < 10) continue;
-                    if (d < 48) line(out, pose, s, 5f, alpha / 6);
-                    line(out, pose, s, 1.5f, alpha);
+                    if (drawn >= MAX_LINES) return;
+                    double d = Math.sqrt(sq(s, camera));
+                    if (d <= RADIUS || d > range) continue;
+                    double fade = Math.min(1.0, (range - d) / (range * 0.08));
+                    if (fade < 0.05) continue;
+                    if (d < 64) {
+                        line(out, pose, s, 9f, (int) (34 * fade));
+                        drawn++;
+                    }
+                    if (d < range * 0.6) {
+                        line(out, pose, s, 4.5f, (int) (60 * fade));
+                        drawn++;
+                    }
+                    line(out, pose, s, 1.8f, (int) (235 * fade));
                     drawn++;
                 }
             }

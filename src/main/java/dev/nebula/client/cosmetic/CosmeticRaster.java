@@ -102,7 +102,6 @@ public final class CosmeticRaster {
      * player attach + (-pos) + Rz*Ry*Rx * (scale * (v - model attach)).
      */
     public void addCosmetic(CosmeticModel m, CosmeticTransform t) {
-        CosmeticGeometry g = m.geometry();
         CosmeticCategory cat = m.category();
         PngCodec.Image img = m.previewPixels();
         int[] tex = img == null ? null : img.argb();
@@ -118,18 +117,20 @@ public final class CosmeticRaster {
         double[] ab = mul3(a, b), R = mul3(ab, c);
 
         float[] v = new float[12], uv = new float[8], r = new float[3];
-        for (int q = 0; q < g.quadCount; q++) {
+        CosmeticMotion.update();
+        CosmeticMotion.Mesh mesh = CosmeticMotion.animate(m);
+        for (int q = 0; q < mesh.quads(); q++) {
             for (int k = 0; k < 4; k++) {
-                double px = (g.pos[q * 12 + k * 3] - cat.modelX) * t.scale;
-                double py = (g.pos[q * 12 + k * 3 + 1] - cat.modelY) * t.scale;
-                double pz = (g.pos[q * 12 + k * 3 + 2] - cat.modelZ) * t.scale;
+                double px = (mesh.pos()[q * 12 + k * 3] - cat.modelX) * t.scale;
+                double py = (mesh.pos()[q * 12 + k * 3 + 1] - cat.modelY) * t.scale;
+                double pz = (mesh.pos()[q * 12 + k * 3 + 2] - cat.modelZ) * t.scale;
                 v[k * 3] = (float) (R[0] * px + R[1] * py + R[2] * pz - t.x * 16 + cat.playerX);
                 v[k * 3 + 1] = (float) (R[3] * px + R[4] * py + R[5] * pz - t.y * 16 + cat.playerY);
                 v[k * 3 + 2] = (float) (R[6] * px + R[7] * py + R[8] * pz - t.z * 16 + cat.playerZ);
-                uv[k * 2] = g.uv[q * 8 + k * 2];
-                uv[k * 2 + 1] = g.uv[q * 8 + k * 2 + 1];
+                uv[k * 2] = mesh.uv()[q * 8 + k * 2];
+                uv[k * 2 + 1] = mesh.uv()[q * 8 + k * 2 + 1];
             }
-            double nx = g.nrm[q * 3], ny = g.nrm[q * 3 + 1], nz = g.nrm[q * 3 + 2];
+            double nx = mesh.nrm()[q * 3], ny = mesh.nrm()[q * 3 + 1], nz = mesh.nrm()[q * 3 + 2];
             rot((float) (R[0] * nx + R[1] * ny + R[2] * nz), (float) (R[3] * nx + R[4] * ny + R[5] * nz),
                     (float) (R[6] * nx + R[7] * ny + R[8] * nz), r);
             quad(v, uv, tex, tw, th, 0xFFC8C8C8, shade(r));

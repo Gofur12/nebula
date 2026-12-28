@@ -10,6 +10,8 @@ import net.minecraft.resources.Identifier;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -68,7 +70,8 @@ public final class CosmeticPreview {
     public static void update(CosmeticModel model, CosmeticTransform t) {
         if (model == null || !ensureTexture()) return;
         int key = Objects.hash(model.id(), t.x, t.y, t.z, t.scale, t.rotX, t.rotY, t.rotZ,
-                RASTER.yaw, RASTER.pitch, RASTER.zoom, RASTER.targetX, RASTER.targetY);
+                RASTER.yaw, RASTER.pitch, RASTER.zoom, RASTER.targetX, RASTER.targetY,
+                System.currentTimeMillis() / 40L);
         if (haveKey && key == lastKey) return;
         haveKey = true;
         lastKey = key;
@@ -103,7 +106,55 @@ public final class CosmeticPreview {
 
     public static boolean available() { return !failed; }
 
+    private static final int THUMB = 64;
+    private static final CosmeticRaster THUMB_RASTER = new CosmeticRaster();
+    private static final Map<String, Identifier> THUMBS = new HashMap<>();
+    private static long lastThumbAt;
+
+    /** Small still picture of a model for the menu grid; at most one new one every 30 ms. */
+    public static Identifier thumbnail(CosmeticModel model) {
+        Identifier made = THUMBS.get(model.id());
+        if (made != null) return made;
+        long now = System.currentTimeMillis();
+        if (now - lastThumbAt < 30 || !ensureTexture()) return null;
+        lastThumbAt = now;
+        CosmeticGeometry g = model.geometry();
+        CosmeticCategory cat = model.category();
+        CosmeticRaster r = THUMB_RASTER;
+        boolean cape = cat.slot().equals("cape");
+        r.yaw = cape ? 180f : -25f;
+        r.pitch = 8f;
+        r.targetX = (g.min[0] + g.max[0]) / 2f - cat.modelX + cat.playerX;
+        r.targetY = (g.min[1] + g.max[1]) / 2f - cat.modelY + cat.playerY;
+        r.targetZ = (g.min[2] + g.max[2]) / 2f - cat.modelZ + cat.playerZ;
+        float size = Math.max(4f, Math.max(g.max[1] - g.min[1], g.max[0] - g.min[0]));
+        r.zoom = 40f * 0.85f / size;
+        r.begin();
+        r.addCosmetic(model, new CosmeticTransform(1f));
+        try {
+            NativeImage out = NativeImage.read(new ByteArrayInputStream(
+                    PngCodec.encodeRgba(THUMB, THUMB, new int[THUMB * THUMB])));
+            int left = (CosmeticRaster.W - CosmeticRaster.H) / 2;
+            for (int y = 0; y < THUMB; y++) {
+                for (int x = 0; x < THUMB; x++) {
+                    int c = r.color[(y * CosmeticRaster.H / THUMB) * CosmeticRaster.W + left + x * CosmeticRaster.H / THUMB];
+                    if (!argbOrder) c = (c & 0xFF00FF00) | ((c >> 16) & 0xFF) | ((c & 0xFF) << 16);
+                    out.setPixel(x, y, c);
+                }
+            }
+            made = Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "cosmetic/thumb_" + THUMBS.size());
+            Minecraft.getInstance().getTextureManager().register(made, new DynamicTexture(() -> "Nebula thumbnail", out));
+            THUMBS.put(model.id(), made);
+            return made;
+        } catch (IOException | RuntimeException e) {
+            NebulaClient.LOGGER.warn("Cosmetic thumbnail failed: {}", e.getMessage());
+            return null;
+        }
+    }
+
     public static void close() {
+        for (Identifier id : THUMBS.values()) Minecraft.getInstance().getTextureManager().release(id);
+        THUMBS.clear();
         if (texture != null) Minecraft.getInstance().getTextureManager().release(ID);
         texture = null;
         image = null;
