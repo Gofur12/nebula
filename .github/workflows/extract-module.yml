@@ -4,7 +4,7 @@ on:
   push:
     branches: [combat-migration-next]
     paths:
-      - nebula-cosmetic-tambahan.zip
+      - nebula-perbaikan.zip
       - .github/workflows/extract-module.yml
   workflow_dispatch:
 
@@ -14,7 +14,7 @@ permissions:
 concurrency: apply-zip-${{ github.ref }}
 
 env:
-  ZIP: nebula-cosmetic-tambahan.zip
+  ZIP: nebula-perbaikan.zip
 
 jobs:
   apply:
@@ -23,20 +23,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Ekstrak ZIP cosmetic (timpa dan tambah saja)
+
+      - name: Ekstrak ZIP Nebula
         run: |
           set -euo pipefail
           test -f "$ZIP" || { echo "::error::$ZIP tidak ditemukan"; exit 1; }
           unzip -o "$ZIP" -x '.github/*' '.git/*'
           git status --short
+
       - name: Commit hasil
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A -- . ":!$ZIP"
+          git add -A -- src/
           if git diff --cached --quiet; then
             echo "Tidak ada perubahan."
           else
-            git commit -m "Terapkan ZIP cosmetic Nebula"
+            git commit -m "Terapkan ZIP perbaikan Nebula"
             git push
           fi
