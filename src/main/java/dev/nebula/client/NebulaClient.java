@@ -87,6 +87,8 @@ public final class NebulaClient implements ClientModInitializer {
         boolean[] wasGrounded = {false};
         boolean[] wasSneaking = {false};
         boolean[] airborneRise = {false};
+        boolean[] wasSwimming = {false};
+        boolean[] wasGliding = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.level == null) {
                 lastSoundifySlot[0] = -1;
@@ -97,6 +99,16 @@ public final class NebulaClient implements ClientModInitializer {
                 movementBaseline[0] = false;
                 airborneRise[0] = false;
             } else {
+                boolean swimming = client.player.isSwimming();
+                boolean gliding = client.player.isFallFlying();
+                if (movementBaseline[0] && lastSoundifyPlayer[0] == client.player && client.screen == null) {
+                    if (swimming && !wasSwimming[0] && NebulaConfig.get().soundifySwimFeedback)
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                    if (gliding && !wasGliding[0] && NebulaConfig.get().soundifyElytraFeedback)
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                }
+                wasSwimming[0] = swimming;
+                wasGliding[0] = gliding;
                 boolean grounded = client.player.onGround();
                 boolean sneaking = client.player.isShiftKeyDown();
                 if (!movementBaseline[0] || lastSoundifyPlayer[0] != client.player) {
