@@ -125,12 +125,27 @@ public final class SoundifyPage {
             dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
         }
         cy += 28;
+        cy = ui.section("Armor feedback (experimental)", px, cy, pw);
+        ui.card(px, cy, pw, 28, 7, false);
+        ui.text("Local armor changes", px + 8, cy + 9, Ui.TEXT);
+        boolean armorFeedback = ui.toggle("soundify:armor-feedback", px + pw - 29, cy + 6, cfg.soundifyArmorFeedback);
+        if (armorFeedback != cfg.soundifyArmorFeedback) {
+            cfg.soundifyArmorFeedback = armorFeedback;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 34;
+        cy = ui.paragraph("Adds a local tick when equipped armor changes. Vanilla audio remains unchanged.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        if (ui.button("soundify:preview-armor", px, cy, pw, 22, "Preview armor feedback", false)) {
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+        }
+        cy += 28;
         cy = ui.section("Feedback controls", px, cy, pw);
         if (ui.button("soundify:reset-feedback", px, cy, pw, 22, "Disable experimental feedback", false)) {
             cfg.soundifyAttackFeedback = false;
             cfg.soundifyInventoryFeedback = false;
             cfg.soundifyHotbarFeedback = false;
             cfg.soundifyDropFeedback = false;
+            cfg.soundifyArmorFeedback = false;
             if (cfg.autoSave) NebulaConfig.save();
         }
         cy += 28;
