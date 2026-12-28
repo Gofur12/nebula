@@ -78,6 +78,9 @@ public final class NebulaConfig {
     public int soundifyUiVolume = 100; // percent of existing UI gain
     public int soundifyUiPitch = 100;  // percent of existing theme pitch
 
+    /** Optional local attack feedback; does not replace vanilla combat audio. */
+    public boolean soundifyAttackFeedback = false;
+
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
     public Set<String> favoriteModules = new LinkedHashSet<>();
