@@ -33,7 +33,21 @@ public final class SoundifyEvents {
         else if (old instanceof class_408 && screen == null) play("chatclose");
         else if (screen instanceof class_490) play("inventory_open");
         else if (old instanceof class_490 && screen == null) play("inventory_close");
-        else if (screen instanceof class_465) play("container_open");
+        else if (screen instanceof class_465) play(containerSound(screen));
+    }
+
+    // Screen class names are intermediary in production. Use the screen title
+    // translation key only when it matches a known bundled event.
+    private static String containerSound(class_437 screen) {
+        String title = screen.method_25440().method_10851().toLowerCase(java.util.Locale.ROOT);
+        if (title.contains("crafting")) return "crafting_table_open";
+        if (title.contains("furnace")) return "furnace_open";
+        if (title.contains("hopper")) return "hopper_open";
+        if (title.contains("anvil")) return "anvil_open";
+        if (title.contains("enchant")) return "enchanting_table_open";
+        if (title.contains("brewing")) return "brewing_stand_open";
+        if (title.contains("ender chest")) return "ender_chest_open";
+        return "container_open";
     }
 
     private static void play(String id) {
