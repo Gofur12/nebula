@@ -19,6 +19,20 @@ jobs:
           python3 - <<'PY'
           import zipfile, pathlib, json
           root = pathlib.Path('.')
+          # Validate the original archive before writing any resources.
+          with zipfile.ZipFile('nebula-soundify-original-assets.zip') as z:
+              names = set(z.namelist())
+              manifest = 'src/main/resources/assets/soundify-reborn/sounds.json'
+              events = json.loads(z.read(manifest))
+              missing = []
+              for event, definition in events.items():
+                  for sound in definition.get('sounds', []):
+                      name = sound if isinstance(sound, str) else sound.get('name', '')
+                      if not name.startswith('soundify-reborn:'): continue
+                      asset = 'src/main/resources/assets/soundify-reborn/sounds/' + name.split(':', 1)[1] + '.ogg'
+                      if asset not in names: missing.append((event, asset))
+              if missing: raise ValueError('Missing audio references: ' + repr(missing[:20]))
+              print('Validated original Soundify events:', len(events))
           with zipfile.ZipFile('nebula-soundify-original-assets.zip') as z:
               for item in z.infolist():
                   name = item.filename
