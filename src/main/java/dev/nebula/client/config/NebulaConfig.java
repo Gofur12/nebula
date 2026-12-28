@@ -92,7 +92,6 @@ public final class NebulaConfig {
     public boolean soundifySwimFeedback = false;
     public boolean soundifyElytraFeedback = false;
     public boolean soundifyItemUseFeedback = false;
-    public boolean soundifyHandSwingFeedback = false;
     public boolean soundifyWaterExitFeedback = false;
 
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
