@@ -75,8 +75,27 @@ public final class NebulaClient implements ClientModInitializer {
             dev.nebula.client.cosmetic.CosmeticManager.close();
         });
 
+        // Observe local hotbar selection without modifying inventory or vanilla audio.
+        int[] lastSoundifySlot = {-1};
+        Object[] lastSoundifyPlayer = {null};
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.level == null) {
+                lastSoundifySlot[0] = -1;
+                lastSoundifyPlayer[0] = null;
+            } else {
+                int slot = client.player.getInventory().getSelectedSlot();
+                if (lastSoundifyPlayer[0] != client.player) {
+                    lastSoundifyPlayer[0] = client.player;
+                    lastSoundifySlot[0] = slot;
+                } else if (slot != lastSoundifySlot[0]) {
+                    lastSoundifySlot[0] = slot;
+                    if (NebulaConfig.get().soundifyHotbarFeedback && client.screen == null) {
+                        dev.nebula.client.sound.NebulaSounds.play(
+                                dev.nebula.client.sound.NebulaSounds.Kind.SWITCH, "nebula_purple");
+                    }
+                }
+            }
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
