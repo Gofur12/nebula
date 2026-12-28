@@ -26,8 +26,8 @@ public abstract class MultiPlayerGameModeMixin {
                 case PICKUP -> button == 1 ? "inventory_split" : "place_inventory_slot";
                 default -> null;
             };
-            if (sound != null) dev.nebulamusicmusic.com.soundify.audio.SoundifyAudio.play(
-                    sound, 1.0F, dev.nebulamusicmusic.config.ConfigManager.get().soundifyVolume);
+            if (sound != null && dev.nebulamusicmusic.com.soundify.audio.SoundifyAudio.play(
+                    sound, 1.0F, dev.nebulamusicmusic.config.ConfigManager.get().soundifyVolume)) return;
         }
         if (clickType == net.minecraft.world.inventory.ClickType.THROW) {
             if (dev.nebula.client.config.NebulaConfig.get().soundifyDropFeedback) {
