@@ -34,6 +34,7 @@ public final class SoundifyEvents {
         else if (screen instanceof class_490) play("inventory_open");
         else if (old instanceof class_490 && screen == null) play("inventory_close");
         else if (screen instanceof class_465) play(containerSound(screen));
+        else if (old instanceof class_465 && screen == null) play("inventory_close");
     }
 
     // Screen class names are intermediary in production. Use the screen title
