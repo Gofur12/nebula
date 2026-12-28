@@ -23,7 +23,7 @@ public final class NebulaClientCommands {
     );
     public static String handle(String input) {
         if (input == null) return null;
-        String[] parts = input.trim().split("(?i)\\s*;\\s*|\\s+dan kemudian\\s+|\\s+lalu\\s+");
+        String[] parts = input.trim().split(NebulaVoiceIntents.SPLIT);
         if (parts.length > 1 && parts.length <= 5) {
             StringBuilder replies = new StringBuilder();
             for (String part : parts) {
@@ -114,6 +114,7 @@ public final class NebulaClientCommands {
         if (volume.matches()) {
             int v = Math.min(100, Integer.parseInt(volume.group(1)));
             player.setVolume(v / 100f);
+            NebulaVoiceIntents.musicVolume = v;
             return "Volume musik " + v + " persen.";
         }
         var search = java.util.regex.Pattern.compile("^(?:putar lagu|mainkan lagu|play song|play music)\\s+(.+)$").matcher(q);
@@ -133,7 +134,9 @@ public final class NebulaClientCommands {
 
     private static String single(String input) {
         if (input == null) return null;
-        String q = input.toLowerCase(Locale.ROOT).trim();
+        String q = NebulaVoiceIntents.normalize(input);
+        String extra = NebulaVoiceIntents.handle(q);
+        if (extra != null) return extra;
         String musicReply = music(q);
         if (musicReply != null) return musicReply;
         boolean on = q.matches("^(nyalakan|aktifkan|hidupkan|enable|turn on|on)\\s+.*");

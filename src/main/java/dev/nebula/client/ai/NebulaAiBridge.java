@@ -105,16 +105,19 @@ public final class NebulaAiBridge {
             long session = NebulaAi.sessionId();
             client.execute(() -> {
                 if (!NebulaAi.isEnabled() || session != NebulaAi.sessionId()) return;
-                String result = dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()
-                    || input.toLowerCase(java.util.Locale.ROOT).trim().matches("^(putar lagu|mainkan lagu|play song|play music)\\s+.+$")
-                    ? NebulaClientCommands.handle(input) : null;
-                if (result == null) result = NebulaLocalMusic.handle(input);
-                if (result == null) result = NebulaClientCommands.handle(input);
-                if (result == null) result = NebulaVision.handle(input);
-                if (result == null) result = NebulaEquipmentAssistant.handle(input);
-                if (result == null) result = NebulaSurvivalFeatures.handle(input);
-                if (result == null) result = NebulaInventoryAssistant.handle(input);
-                if (result == null) result = NebulaCraftingAssistant.handle(input);
+                String cmd = NebulaVoiceIntents.normalize(input);
+                String result = NebulaVoiceIntents.isMulti(cmd) ? NebulaClientCommands.handle(cmd)
+                    : NebulaVoiceIntents.handle(cmd);
+                if (result == null && (dev.nebulamusicmusic.media.NativeAudioPlayer.get().isActive()
+                    || cmd.matches("^(putar lagu|mainkan lagu|play song|play music)\\s+.+$")))
+                    result = NebulaClientCommands.handle(cmd);
+                if (result == null) result = NebulaLocalMusic.handle(cmd);
+                if (result == null) result = NebulaClientCommands.handle(cmd);
+                if (result == null) result = NebulaVision.handle(cmd);
+                if (result == null) result = NebulaEquipmentAssistant.handle(cmd);
+                if (result == null) result = NebulaSurvivalFeatures.handle(cmd);
+                if (result == null) result = NebulaInventoryAssistant.handle(cmd);
+                if (result == null) result = NebulaCraftingAssistant.handle(cmd);
                 if (result == null) submitConversation(input, voiceInput, remember);
                 else {
                     show(client, result);

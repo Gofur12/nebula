@@ -480,7 +480,7 @@ public final class Ui {
         if (cfg.glowEnabled && cfg.glow > 0)
             Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.30f) * cfg.glow / 100f);
         float back = 1f - cfg.transparency / 100f; // Transparency slider: background fill only
-        boolean shader = glass && dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r);
+        boolean shader = dev.nebula.client.ui.render.LiquidBackdrop.draw(g, x, y, w, h, r);
         if (shader) {
             // Light is frosted white; Dark keeps the deep violet tint.
             Draw.round(g, x, y, w, h, r, light ? Draw.argb(0xFFFFFF, 0.45f + 0.30f * back)
@@ -492,7 +492,7 @@ public final class Ui {
             float fill = light ? 0.50f + 0.48f * back : 0.92f * back;
             Draw.roundGradient(g, x, y, w, h, r, Draw.argb(panelTop, fill), Draw.argb(panelBottom, fill));
             // Frosted inner veil: progressively smaller translucent layers.
-            int layers = Draw.quality >= 2 ? 2 : 1;
+            int layers = cfg.quality <= 0 ? 1 : cfg.quality == 1 ? 2 : 4;
             float frost = (light ? 0.030f : 0.018f) + 0.035f * (cfg.blur / 100f);
             frost *= (0.65f + gs * 0.7f) * glassOpacity;
             for (int i = layers - 1; i >= 0; i--) {
@@ -514,7 +514,7 @@ public final class Ui {
             Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(1, r - 1), glassColor(theme.accent(), 0.20f + 0.25f * gs));
             Draw.roundGradient(g, x + r, y + 1, Math.max(1, w - r * 2), 1, 1,
                     glassColor(0xFFFFFF, 0.55f), glassColor(theme.accent2(), 0.10f));
-            if (cfg.glossyEnabled && Draw.quality >= 2 && h > 28) {
+            if (cfg.glossyEnabled && cfg.quality > 0 && h > 28) {
                 float phase = cfg.animations ? (float) ((Math.sin(now / 2400.0) + 1.0) * 0.5) : 0.5f;
                 int sheenW = Math.max(18, w / 4);
                 int sheenX = x + 4 + Math.round((w - sheenW - 8) * phase);
@@ -564,27 +564,6 @@ public final class Ui {
     }
 
     // ------------------------------------------------------------------ widgets
-
-    /** Bentuk tombol client tanpa label, untuk layar yang menggambar isinya sendiri. */
-    public void pill(int x, int y, int w, int h, boolean active, boolean hovered) {
-        boolean light = ThemeManager.LIGHT_ID.equals(theme.id());
-        int r = shapeRadius(Math.min(14, h / 2));
-        if (!active) {
-            card(x, y, w, h, r, false);
-            if (hovered) Draw.round(g, x, y, w, h, r, glassTint(accentA(0.22f)));
-            return;
-        }
-        if (cfg.glowEnabled && cfg.glow > 0)
-            Draw.glow(g, x, y, w, h, r, theme.accent(), (light ? 0.07f : 0.34f) * cfg.glow / 100f);
-        int fill = Draw.lerp(accent(), light ? 0xFF000000 : 0xFFFFFFFF,
-                light ? 0.04f + (hovered ? 0.08f : 0f) : 0.20f + (hovered ? 0.12f : 0f));
-        if (glass && Draw.quality > 0) Draw.glassRound(g, x, y, w, h, r, fill);
-        else Draw.round(g, x, y, w, h, r, fill);
-        Draw.roundGradient(g, x + 1, y + 1, Math.max(1, w - 2), Math.max(3, h / 2), Math.max(1, r - 1),
-                glassColor(0xFFFFFF, 0.28f), glassColor(0xFFFFFF, 0f));
-        if (Draw.quality > 0) Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.48f));
-        else Draw.outline(g, x, y, w, h, r, glassColor(0xFFFFFF, 0.48f));
-    }
 
     public boolean button(String id, int x, int y, int w, int h, String label, boolean primary) {
         boolean light = ThemeManager.LIGHT_ID.equals(theme.id());

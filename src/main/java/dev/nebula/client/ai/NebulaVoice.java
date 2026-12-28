@@ -26,10 +26,19 @@ public final class NebulaVoice {
     private static volatile VoiceState state=VoiceState.OFF;
     private static volatile String lastError="none", subtitle="";
     private static volatile long subtitleUntil, subtitleSession, sttMs=-1, aiMs=-1, ttsMs=-1;
-    // Copy your existing API keys here from the old file before building.
+    // API keys live in config/nebula-keys.properties on the device, never in the source.
     static String groqApiKey() { return GROQ_API_KEY; }
-    private static final String GROQ_API_KEY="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";
-    private static final String FISH_API_KEY="sk-fish-6gtxvZWhuTqbz12WvArWn1gnFBnkLJMVeoVYIaBh37U2KUk5t";
+    private static final String GROQ_API_KEY=loadKey("groq");
+    private static final String FISH_API_KEY=loadKey("fish");
+    private static String loadKey(String name) {
+        Path file=FabricLoader.getInstance().getConfigDir().resolve("nebula-keys.properties");
+        try {
+            if(!Files.exists(file)) Files.writeString(file,"groq=\nfish=\n");
+            var p=new java.util.Properties();
+            try(var in=Files.newInputStream(file)) { p.load(in); }
+            return p.getProperty(name,"").trim();
+        } catch(Exception e) { NebulaClient.LOGGER.warn("Could not read nebula-keys.properties",e); return ""; }
+    }
     private static final String base="https://api.fish.audio/v1", key=FISH_API_KEY;
     private static final String sttBase="https://api.groq.com/openai/v1", sttKey=GROQ_API_KEY;
     private static final String stt="whisper-large-v3-turbo", tts="s2.1-pro-free";
@@ -75,7 +84,7 @@ public final class NebulaVoice {
         catch(Exception e) { NebulaClient.LOGGER.warn("Could not load voice selection",e); }
         lastError="none";
         if(ready() && !AUDIO.isShutdown()) { listenerStarted=true; AUDIO.execute(NebulaVoice::listen); }
-        else NebulaClient.LOGGER.warn("Set GROQ_API_KEY in NebulaVoice.java");
+        else NebulaClient.LOGGER.warn("Fill in groq= in config/nebula-keys.properties");
         return diagnostics();
     }
     public static void shutdown() { armed.set(false); AUDIO.shutdownNow(); SPEECH.shutdownNow(); }

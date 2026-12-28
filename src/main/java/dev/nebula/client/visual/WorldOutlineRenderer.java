@@ -2,7 +2,6 @@ package dev.nebula.client.visual;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.runtime.NebulaFeatureRuntime;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -40,8 +39,10 @@ public final class WorldOutlineRenderer {
         registered = true;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!NebulaFeatureRuntime.enabled("world_glow") || mc.level == null || mc.player == null) {
-                segments.clear(); center = null; world = null; return;
+                segments.clear(); far.clear(); center = null; world = null; return;
             }
+            if (world != mc.level) far.clear();
+            updateFar(mc);
             // Refresh at most twice per second, even while moving.
             if (world == mc.level && center != null && (++ticks % 10) != 0) return;
             world = mc.level;
@@ -49,6 +50,58 @@ public final class WorldOutlineRenderer {
             rebuild(mc);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(WorldOutlineRenderer::render);
+    }
+
+    // ---- far terrain: silhouettes from the heightmap, cached per chunk up to the render distance
+    private record FarChunk(List<Segment> lines, long built) {}
+    private static final java.util.Map<Long, FarChunk> far = new java.util.HashMap<>();
+    private static final int CHUNKS_PER_TICK = 4;
+    private static final int MAX_FAR_DRAWN = 30_000;
+
+    private static void updateFar(Minecraft mc) {
+        int view = mc.options.getEffectiveRenderDistance();
+        int pcx = mc.player.blockPosition().getX() >> 4, pcz = mc.player.blockPosition().getZ() >> 4;
+        long now = System.currentTimeMillis();
+        far.keySet().removeIf(k -> Math.abs((int) (k >> 32) - pcx) > view || Math.abs((int) (long) k - pcz) > view);
+        int budget = CHUNKS_PER_TICK;
+        for (int ring = 0; ring <= view && budget > 0; ring++)
+            for (int dx = -ring; dx <= ring && budget > 0; dx++)
+                for (int dz = -ring; dz <= ring && budget > 0; dz++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != ring) continue;
+                    int cx = pcx + dx, cz = pcz + dz;
+                    long key = ((long) cx << 32) | (cz & 0xffffffffL);
+                    FarChunk old = far.get(key);
+                    if (old != null && now - old.built() < 15_000) continue;
+                    if (!mc.level.getChunkSource().hasChunk(cx, cz)) continue;
+                    far.put(key, new FarChunk(buildFar(mc, cx, cz), now));
+                    budget--;
+                }
+    }
+
+    private static int top(Minecraft mc, int x, int z, int fallback) {
+        if (!mc.level.getChunkSource().hasChunk(x >> 4, z >> 4)) return fallback;
+        return mc.level.getChunk(x >> 4, z >> 4)
+                .getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x & 15, z & 15) + 1;
+    }
+
+    /** A line wherever the surface height steps down, plus the vertical drop of tall cliffs. */
+    private static List<Segment> buildFar(Minecraft mc, int cx, int cz) {
+        List<Segment> out = new ArrayList<>();
+        for (int x = cx << 4; x < (cx << 4) + 16; x++)
+            for (int z = cz << 4; z < (cz << 4) + 16; z++) {
+                int h = top(mc, x, z, 0);
+                int e = top(mc, x + 1, z, h), s = top(mc, x, z + 1, h);
+                if (e != h) {
+                    int y = Math.max(h, e);
+                    out.add(new Segment(x + 1, y, z, x + 1, y, z + 1));
+                    if (Math.abs(h - e) > 2) out.add(new Segment(x + 1, Math.min(h, e), z, x + 1, y, z));
+                }
+                if (s != h) {
+                    int y = Math.max(h, s);
+                    out.add(new Segment(x, y, z + 1, x + 1, y, z + 1));
+                }
+            }
+        return out;
     }
 
     private static void rebuild(Minecraft mc) {
@@ -116,10 +169,11 @@ public final class WorldOutlineRenderer {
     private static void render(WorldRenderContext ctx) {
         Minecraft mc = Minecraft.getInstance();
         if (!NebulaFeatureRuntime.enabled("world_glow") || mc.level == null || world != mc.level
-                || ctx.consumers() == null || segments.isEmpty()) return;
+                || mc.player == null || ctx.consumers() == null) return;
         Vec3 camera = mc.gameRenderer.getMainCamera().position();
-        int color = NebulaConfig.get().blockOutlineColor;
-        int r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+        Vec3 forward = mc.player.getViewVector(1f);
+        if (mc.options.getCameraType().isMirrored()) forward = forward.scale(-1);
+        float range = mc.options.getEffectiveRenderDistance() * 16f;
         PoseStack stack = ctx.matrices();
         stack.pushPose();
         stack.translate(-camera.x, -camera.y, -camera.z);
@@ -127,20 +181,42 @@ public final class WorldOutlineRenderer {
             PoseStack.Pose pose = stack.last();
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
             for (Segment s : segments) {
-                double mx = (s.x1() + s.x2()) / 2 - camera.x, my = (s.y1() + s.y2()) / 2 - camera.y,
-                        mz = (s.z1() + s.z2()) / 2 - camera.z;
-                double dist = Math.sqrt(mx * mx + my * my + mz * mz);
-                // full strength up to 8 blocks, fully faded at the scan radius
-                int alpha = (int) (220 * Math.max(0, Math.min(1, (RADIUS - dist) / (RADIUS - 8.0))));
-                if (alpha < 8) continue;
-                float dx = (float) (s.x2() - s.x1()), dy = (float) (s.y2() - s.y1()), dz = (float) (s.z2() - s.z1());
-                float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-                dx /= len; dy /= len; dz /= len;
-                out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(r, g, b, alpha)
-                        .setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
-                out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(r, g, b, alpha)
-                        .setNormal(pose, dx, dy, dz).setLineWidth(2.0f);
+                double dist = Math.sqrt(sq(s, camera));
+                if (dist > RADIUS) continue;
+                line(out, pose, s, 7f, 45);     // soft halo
+                line(out, pose, s, 2f, 235);    // bright core
+            }
+            int drawn = 0;
+            for (FarChunk chunk : far.values()) {
+                for (Segment s : chunk.lines()) {
+                    if (drawn >= MAX_FAR_DRAWN) return;
+                    double dx = s.x1() - camera.x, dy = s.y1() - camera.y, dz = s.z1() - camera.z;
+                    double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                    // the detailed scan covers the near area; skip what is behind the camera
+                    if (d <= RADIUS || d > range || dx * forward.x + dy * forward.y + dz * forward.z < 0) continue;
+                    int alpha = (int) (200 * Math.min(1.0, (range - d) / (range * 0.25)));
+                    if (alpha < 10) continue;
+                    if (d < 48) line(out, pose, s, 5f, alpha / 6);
+                    line(out, pose, s, 1.5f, alpha);
+                    drawn++;
+                }
             }
         } finally { stack.popPose(); }
+    }
+
+    private static double sq(Segment s, Vec3 c) {
+        double x = (s.x1() + s.x2()) / 2 - c.x, y = (s.y1() + s.y2()) / 2 - c.y, z = (s.z1() + s.z2()) / 2 - c.z;
+        return x * x + y * y + z * z;
+    }
+
+    private static void line(VertexConsumer out, PoseStack.Pose pose, Segment s, float width, int alpha) {
+        float dx = (float) (s.x2() - s.x1()), dy = (float) (s.y2() - s.y1()), dz = (float) (s.z2() - s.z1());
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len == 0f) return;
+        dx /= len; dy /= len; dz /= len;
+        out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(255, 255, 255, alpha)
+                .setNormal(pose, dx, dy, dz).setLineWidth(width);
+        out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(255, 255, 255, alpha)
+                .setNormal(pose, dx, dy, dz).setLineWidth(width);
     }
 }

@@ -42,6 +42,7 @@ public final class NebulaConfig {
 
     // ---- liquid glass ----
     public boolean liquidGlass = true;
+    public boolean liquidBackdrop = true;
     public int blur = 60;              // 0..100
     public int transparency = 55;      // 0..100
     public int glassStrength = 60;     // 0..100
@@ -251,6 +252,7 @@ public final class NebulaConfig {
         font = d.font;
         language = d.language;
         liquidGlass = d.liquidGlass;
+        liquidBackdrop = d.liquidBackdrop;
         blur = d.blur;
         transparency = d.transparency;
         glassStrength = d.glassStrength;
@@ -377,6 +379,7 @@ public final class NebulaConfig {
         glow = p.glow;
         font = p.font;
         liquidGlass = p.liquidGlass;
+        liquidBackdrop = p.liquidBackdrop;
         blur = p.blur;
         transparency = p.transparency;
         glassStrength = p.glassStrength;
