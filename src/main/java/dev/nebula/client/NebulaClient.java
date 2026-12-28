@@ -125,10 +125,10 @@ public final class NebulaClient implements ClientModInitializer {
                         stepDistance[0] = 0;
                     } else {
                         stepDistance[0] += distance;
-                        double stride = client.player.isSprinting() ? 1.5 : 1.8;
+                        double stride = client.player.isShiftKeyDown() ? 1.95 : client.player.isSprinting() ? 1.5 : 1.8;
                         if (stepDistance[0] >= stride) {
                             stepDistance[0] %= stride;
-                            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                            dev.nebula.client.sound.NebulaSounds.playPitched(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple", client.player.isShiftKeyDown() ? 0.85f : client.player.isSprinting() ? 1.12f : 1.0f);
                         }
                     }
                 }
