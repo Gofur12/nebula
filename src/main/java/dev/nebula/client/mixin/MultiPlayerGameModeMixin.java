@@ -15,6 +15,20 @@ public abstract class MultiPlayerGameModeMixin {
     @Inject(method = "handleInventoryMouseClick", at = @At("TAIL"))
     private void nebula$inventoryFeedback(int containerId, int slotId, int button,
             net.minecraft.world.inventory.ClickType clickType, Player player, CallbackInfo ci) {
+        if (dev.nebulamusicmusic.config.ConfigManager.get().soundifyEnabled) {
+            String sound = switch (clickType) {
+                case THROW -> "drop_item";
+                case SWAP -> "swap_slot";
+                case QUICK_MOVE -> "inventory_transfer_out";
+                case QUICK_CRAFT -> "inventory_distribute";
+                case PICKUP_ALL -> "inventory_collect";
+                case CLONE -> "hold_item";
+                case PICKUP -> button == 1 ? "inventory_split" : "place_inventory_slot";
+                default -> null;
+            };
+            if (sound != null) dev.nebulamusicmusic.com.soundify.audio.SoundifyAudio.play(
+                    sound, 1.0F, dev.nebulamusicmusic.config.ConfigManager.get().soundifyVolume);
+        }
         if (clickType == net.minecraft.world.inventory.ClickType.THROW) {
             if (dev.nebula.client.config.NebulaConfig.get().soundifyDropFeedback) {
                 dev.nebula.client.sound.NebulaSounds.play(
