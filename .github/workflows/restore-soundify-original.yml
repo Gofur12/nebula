@@ -1,0 +1,51 @@
+name: Restore original Soundify
+on:
+  push:
+    branches: [combat-migration-next]
+    paths: [.github/workflows/restore-soundify-original.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: restore-original-soundify
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: combat-migration-next
+      - name: Restore original mod and register it
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json
+          src = 'soundify-1.4-fabric-1.21.11.zip'
+          dst = pathlib.Path('src/main/resources/META-INF/jars/soundify-reborn-1.4.jar')
+          with zipfile.ZipFile(src) as z:
+              metas = [n for n in z.namelist() if n == 'fabric.mod.json' or n.endswith('/fabric.mod.json')]
+              if len(metas) != 1: raise ValueError(metas)
+              prefix = metas[0][:-len('fabric.mod.json')]
+              meta = json.loads(z.read(metas[0]))
+              if meta.get('id') != 'soundify-reborn': raise ValueError(meta.get('id'))
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(dst, 'w', zipfile.ZIP_DEFLATED) as out:
+                  for item in z.infolist():
+                      if item.is_dir() or not item.filename.startswith(prefix): continue
+                      name = item.filename[len(prefix):]
+                      if not name or '..' in pathlib.PurePosixPath(name).parts: raise ValueError(name)
+                      out.writestr(name, z.read(item))
+          p = pathlib.Path('src/main/resources/fabric.mod.json')
+          data = json.loads(p.read_text())
+          jars = data.setdefault('jars', [])
+          name = 'META-INF/jars/soundify-reborn-1.4.jar'
+          if not any(j.get('file') == name for j in jars): jars.append({'file': name})
+          p.write_text(json.dumps(data, indent=2, ensure_ascii=False)+'\n')
+          PY
+      - name: Commit original Soundify
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/main/resources/META-INF/jars/soundify-reborn-1.4.jar src/main/resources/fabric.mod.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Restore original Soundify mod and register in Nebula'
+            git push origin HEAD:combat-migration-next
+          fi
