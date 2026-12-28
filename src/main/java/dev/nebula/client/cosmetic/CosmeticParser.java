@@ -33,7 +33,7 @@ public final class CosmeticParser {
 
         JsonObject model;
         if (root.has("model") && root.get("model").isJsonObject()) model = root.getAsJsonObject("model");
-        else if (root.has("minecraft:geometry")) model = root;
+        else if (root.has("minecraft:geometry") || root.has("quads")) model = root;
         else throw new IOException("No \"model\" / \"minecraft:geometry\" found");
 
         if (!root.has("texture") || !root.get("texture").isJsonPrimitive()) {
@@ -53,7 +53,9 @@ public final class CosmeticParser {
 
         CosmeticGeometry geometry;
         try {
-            geometry = CosmeticGeometry.parse(model);
+            geometry = model.has("quads")
+                    ? CosmeticGeometry.fromQuads(model, size[0], size[1])
+                    : CosmeticGeometry.parse(model);
         } catch (IllegalArgumentException e) {
             throw new IOException("Geometry: " + e.getMessage(), e);
         }

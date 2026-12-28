@@ -157,6 +157,28 @@ public final class CosmeticGeometry {
         return new CosmeticGeometry(identifier, texW, texH, order.size(), totalCubes, pos, uv, nrm);
     }
 
+    /** Pre-baked quads: pos in blocks (model space), uv 0..1, one normal per vertex. */
+    public static CosmeticGeometry fromQuads(JsonObject model, int texW, int texH) {
+        JsonArray quads = model.getAsJsonArray("quads");
+        if (quads.size() == 0 || quads.size() > MAX_CUBES * 6) {
+            throw new IllegalArgumentException("Quad count out of range: " + quads.size());
+        }
+        FloatBuf pos = new FloatBuf(), uv = new FloatBuf(), nrm = new FloatBuf();
+        for (JsonElement qe : quads) {
+            JsonArray q = qe.getAsJsonArray();
+            if (q.size() != 4) throw new IllegalArgumentException("Quad needs 4 vertices");
+            for (JsonElement ve : q) {
+                JsonObject v = ve.getAsJsonObject();
+                JsonArray p = v.getAsJsonArray("pos"), t = v.getAsJsonArray("uv");
+                for (int a = 0; a < 3; a++) pos.add(p.get(a).getAsFloat() * 16f);
+                for (int a = 0; a < 2; a++) uv.add(t.get(a).getAsFloat());
+            }
+            JsonArray n = q.get(0).getAsJsonObject().getAsJsonArray("normal");
+            for (int a = 0; a < 3; a++) nrm.add(n.get(a).getAsFloat());
+        }
+        return new CosmeticGeometry("geometry.quads", texW, texH, 0, 0, pos, uv, nrm);
+    }
+
     private static double[] world(Bone b, Map<String, Bone> bones, int depth) {
         if (b.world != null) return b.world;
         if (b.resolving || depth > 64) throw new IllegalArgumentException("Bone parent cycle at " + b.name);

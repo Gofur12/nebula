@@ -102,7 +102,7 @@ public final class CosmeticManager {
         if (m == null) return;
         transformOf(id);
         for (CosmeticModel other : models) {
-            if (other.category() == m.category() && !other.id().equals(id)) {
+            if (other.category().slot().equals(m.category().slot()) && !other.id().equals(id)) {
                 CosmeticConfig.Entry e = live.models.get(other.id());
                 if (e != null) e.enabled = false;
             }
@@ -174,15 +174,10 @@ public final class CosmeticManager {
             });
         }
         // at most one enabled cosmetic per category (the first one wins)
-        for (CosmeticCategory cat : CosmeticCategory.values()) {
-            boolean seen = false;
-            for (CosmeticModel m : models) {
-                if (m.category() != cat) continue;
-                CosmeticConfig.Entry en = c.models.get(m.id());
-                if (!en.enabled) continue;
-                if (seen) en.enabled = false;
-                seen = true;
-            }
+        java.util.Set<String> used = new java.util.HashSet<>();
+        for (CosmeticModel m : models) {
+            CosmeticConfig.Entry en = c.models.get(m.id());
+            if (en.enabled && !used.add(m.category().slot())) en.enabled = false;
         }
         return c;
     }

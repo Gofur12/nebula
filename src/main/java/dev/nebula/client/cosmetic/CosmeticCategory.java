@@ -20,7 +20,21 @@ public enum CosmeticCategory {
     TOPI("Topi", "Topi", Anchor.HEAD, 0f, -1f, 0f, 0f, -6f, 0f),
     // Duckling stands on the right shoulder.
     ANAK_BEBEK("Anak Bebek", "Anak Bebek", Anchor.BODY, 0f, 0f, 0f, -6f, 0f, 0f),
-    KACAMATA("Kacamata", "Kacamata", Anchor.HEAD, 0f, -2f, 0f, 0f, 0f, 0f);
+    KACAMATA("Kacamata", "Kacamata", Anchor.HEAD, 0f, -2f, 0f, 0f, 0f, 0f),
+    // Baked head models and capes are already in head / body space, so no offset.
+    KASA("Kasa", "Kasa", Anchor.HEAD, 0f, 0f, 0f, 0f, 0f, 0f),
+    HEWAN("Hewan", "Hewan", Anchor.HEAD, 0f, 0f, 0f, 0f, 0f, 0f),
+    CAPE_MINECRAFT("Cape MC", "Cape Minecraft", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f),
+    CAPE_SKINPACK("Cape Skin", "Cape Skin Pack", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f);
+
+    /** Only one cosmetic per slot can be worn. */
+    public String slot() {
+        return switch (this) {
+            case TOPI, KASA, HEWAN -> "head";
+            case CAPE_MINECRAFT, CAPE_SKINPACK -> "cape";
+            default -> name();
+        };
+    }
 
     public enum Anchor { HEAD, BODY }
 
