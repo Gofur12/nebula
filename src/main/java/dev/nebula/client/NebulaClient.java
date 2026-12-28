@@ -92,6 +92,8 @@ public final class NebulaClient implements ClientModInitializer {
         boolean[] wasUsingItem = {false};
         boolean[] wasInWater = {false};
         boolean[] itemBaseline = {false};
+        int[] useTicks = {0};
+        net.minecraft.world.item.ItemStack[] usedStack = {net.minecraft.world.item.ItemStack.EMPTY};
         double[] stepX = {0}, stepZ = {0}, stepDistance = {0};
         boolean[] stepBaseline = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -103,6 +105,8 @@ public final class NebulaClient implements ClientModInitializer {
                 sprintBaseline[0] = false;
                 movementBaseline[0] = false;
                 itemBaseline[0] = false;
+                useTicks[0] = 0;
+                usedStack[0] = net.minecraft.world.item.ItemStack.EMPTY;
                 stepBaseline[0] = false;
                 stepDistance[0] = 0;
                 airborneRise[0] = false;
@@ -138,6 +142,22 @@ public final class NebulaClient implements ClientModInitializer {
                         dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
                     if (wasInWater[0] && !inWater && NebulaConfig.get().soundifyWaterExitFeedback)
                         dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                }
+                // Classify release by elapsed use time; server corrections may affect the result.
+                if (itemBaseline[0] && lastSoundifyPlayer[0] == client.player && wasUsingItem[0] && !usingItem && client.screen == null) {
+                    boolean finished = !usedStack[0].isEmpty() && useTicks[0] >= usedStack[0].getUseDuration(client.player) - 1;
+                    if ((finished && NebulaConfig.get().soundifyItemFinishFeedback)
+                            || (!finished && NebulaConfig.get().soundifyItemCancelFeedback))
+                        dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.TICK, "nebula_purple");
+                }
+                if (usingItem) {
+                    if (!wasUsingItem[0] || lastSoundifyPlayer[0] != client.player) {
+                        usedStack[0] = client.player.getUseItem().copy();
+                        useTicks[0] = 0;
+                    }
+                    useTicks[0]++;
+                } else {
+                    useTicks[0] = 0;
                 }
                 wasUsingItem[0] = usingItem;
                 wasInWater[0] = inWater;
