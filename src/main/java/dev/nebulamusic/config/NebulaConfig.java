@@ -12,6 +12,9 @@ import java.util.Map;
 
 public class NebulaConfig {
    public int configVersion = 25;
+   // Soundify controls are independent of music playback.
+   public boolean soundifyEnabled = false;
+   public float soundifyVolume = 0.6F;
    public boolean enabled = true;
    public boolean uiSounds = true;
    public float uiVolume = 0.6F;
