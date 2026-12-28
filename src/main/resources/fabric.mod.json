@@ -36,6 +36,9 @@
     },
     {
       "file": "META-INF/jars/yet_another_config_lib_v3-3_8_2_1_21_11-fabric.jar"
+    },
+    {
+      "file": "META-INF/jars/soundify-reborn-1.4.jar"
     }
   ]
 }
