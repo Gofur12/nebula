@@ -45,6 +45,13 @@ public final class SoundifyPage {
         }
         cy += 50;
         cy = ui.paragraph("These controls affect Nebula interface sounds only. Gameplay audio is not connected yet.", px + 2, cy, pw - 4, Ui.DIM) + 6;
+        if (ui.button("soundify:reset-ui", px, cy, pw, 22, "Reset UI audio", false)) {
+            cfg.soundifyUiEnabled = true;
+            cfg.soundifyUiVolume = 100;
+            cfg.soundifyUiPitch = 100;
+            if (cfg.autoSave) NebulaConfig.save();
+        }
+        cy += 28;
         cy = ui.section("Integration map", px, cy, pw);
         String[] groups = {
             "Audio replacement", "Volume and pitch", "Combat sounds",
