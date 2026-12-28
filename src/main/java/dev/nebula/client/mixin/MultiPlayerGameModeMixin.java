@@ -18,5 +18,9 @@ public abstract class MultiPlayerGameModeMixin {
             return;
         }
         NebulaPvp.onAttackEntity(player, target);
+        if (dev.nebula.client.config.NebulaConfig.get().soundifyAttackFeedback) {
+            dev.nebula.client.sound.NebulaSounds.play(
+                    dev.nebula.client.sound.NebulaSounds.Kind.CLICK, "nebula_purple");
+        }
     }
 }
