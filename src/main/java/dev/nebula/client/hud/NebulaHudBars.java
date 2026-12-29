@@ -10,6 +10,27 @@ import net.minecraft.world.entity.LivingEntity;
 
 /** Centred status bars above the hotbar. Theme, light mode, transparency and animations follow the client. */
 public final class NebulaHudBars {
+    public static int style() {
+        var states = NebulaConfig.get().moduleStates;
+        return states.getOrDefault("hud_bars_crystal", false) ? 1
+                : states.getOrDefault("hud_bars_aurora", false) ? 2 : 0;
+    }
+
+    public static void select(int style) {
+        var states = NebulaConfig.get().moduleStates;
+        states.put("hud_bars_crystal", style == 1);
+        states.put("hud_bars_aurora", style == 2);
+        NebulaConfig.save();
+    }
+
+    private static void sparkle(GuiGraphics g, int x, int y, int color, long now) {
+        if (!NebulaConfig.get().animations) return;
+        int a = 100 + (int)(100 * (0.5 + 0.5 * Math.sin(now / 180.0 + x)));
+        int c = (a << 24) | (color & 0xFFFFFF);
+        g.fill(x - 2, y, x + 3, y + 1, c);
+        g.fill(x, y - 2, x + 1, y + 3, c);
+    }
+
     private static float hp = 1f, ghost = 1f, food = 1f;
     private static long last;
 
@@ -62,6 +83,7 @@ public final class NebulaHudBars {
     }
 
     public static void render(GuiGraphics g) {
+        if (style() == 0) return;
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
         if (p == null || mc.gameMode == null) return;
@@ -84,7 +106,18 @@ public final class NebulaHudBars {
         int accent = ThemeManager.current().accent();
 
         if (survival) {
-            glass(g, cx - 108, bottom - 71, 216, 32, 12);
+            if (style() == 1) {
+                glass(g, cx - 108, bottom - 71, 216, 32, 12);
+                Draw.outline(g, cx - 108, bottom - 71, 216, 32, 12, Draw.argb(accent, 0.65f));
+            } else {
+                glass(g, cx - 80, bottom - 64, 160, 17, 7);
+                glass(g, cx - 59, bottom - 48, 118, 8, 4);
+                Draw.outline(g, cx - 80, bottom - 64, 160, 17, 7, Draw.argb(accent, 0.75f));
+            }
+            if (anim) {
+                sparkle(g, cx - 76, bottom - 66, 0xFFFFFF, now);
+                sparkle(g, cx + 76, bottom - 66, accent, now + 350);
+            }
             if (hpNow < 0.3f && anim) {
                 float pulse = 0.25f + 0.25f * (float) Math.sin(now / 130.0);
                 Draw.outline(g, cx - 108, bottom - 71, 216, 32, 12, Draw.argb(0xFF4D6D, pulse + 0.3f));
@@ -105,6 +138,10 @@ public final class NebulaHudBars {
                 Draw.round(g, cx + 84, bottom - 64, 18, 18, 9, 0xDD171033);
                 centered(g, Integer.toString(Math.round(air * 10)), cx + 93, bottom - 59);
             }
+        }
+        if (survival && p.getAbsorptionAmount() > 0) {
+            float amount = Math.min(1f, p.getAbsorptionAmount() / Math.max(1f, p.getMaxHealth()));
+            bar(g, cx - 75, bottom - 74, 150, 4, amount, amount, 0xFFD45C, now);
         }
         if (mount != null) {
             float m = Math.min(1f, mount.getHealth() / Math.max(1f, mount.getMaxHealth()));
