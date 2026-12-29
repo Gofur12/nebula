@@ -65,6 +65,8 @@ tasks.named("compileJava") {
 // Preserve the original Soundify resource namespace without overwriting Nebula assets.
 // Java sources remain staged until their runtime dependencies and mixins are ported.
 processResources {
+    // Never override Minecraft assets globally: the Soundify toggle must restore vanilla audio.
+    exclude "assets/minecraft/sounds.json", "assets/minecraft/sounds/**"
     // Soundify assets are in src/main/resources; avoid duplicate entries.
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
