@@ -152,7 +152,13 @@ public final class CosmeticEditorPage {
             }
             ui.textCentered(ui.fit(m.name(), cell - 6), bx + cell / 2, by + cellH - 11, worn ? Ui.TEXT : Ui.DIM);
             if (worn) Draw.round(ui.g, bx + cell - 9, by + 3, 6, 6, 3, Ui.OK);
+            boolean locked = category.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive();
+            if (locked) ui.textCentered("Premium", bx + cell / 2, by + 3, Ui.DIM);
             if (ui.click(bx, by, cell, cellH)) {
+                if (locked) {
+                    st.toast("Aktifkan Nebula Premium untuk memakai kosmetik ini.", true);
+                    continue;
+                }
                 CosmeticManager.select(m.id());
                 CosmeticManager.setEnabled(m.id(), !worn);
                 if (!worn && !cfg.cosmeticsEnabled) {
