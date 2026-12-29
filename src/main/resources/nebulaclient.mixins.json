@@ -54,6 +54,7 @@
     "FontSmoothingMixin",
     "SoundifyScreenMixin",
     "SoundifyAttackMixin",
+    "SoundifyFireworkMixin",
     "SoundifyHealthMixin",
     "SoundifyBufferMixin",
     "SoundifyChannelMixin",
