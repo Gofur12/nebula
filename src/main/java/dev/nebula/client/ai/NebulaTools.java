@@ -247,7 +247,7 @@ final class NebulaTools {
                     String message;
                     if (found == null) message = "Village tidak ditemukan dalam jangkauan locate vanilla.";
                     else {
-                        var pos = found.getSecond();
+                        var pos = found;
                         message = waypoint("save", "village", pos) + " Jarak horizontal "
                             + Math.round(Math.hypot(pos.getX() - origin.getX(), pos.getZ() - origin.getZ())) + " blok.";
                     }
