@@ -24,6 +24,12 @@ public final class SettingsPage {
         int cy = top + 2;
         NebulaConfig c = ui.cfg;
 
+        cy = ui.section("Soundify", px, cy, pw);
+        ui.text("UI sound effects", px + 4, cy + 2, Ui.TEXT);
+        boolean soundifyUi = com.soundify.config.SoundifyUiSettings.enabled();
+        boolean nextSoundifyUi = ui.toggle("set:soundify:ui", px + pw - 30, cy, soundifyUi);
+        if (nextSoundifyUi != soundifyUi) com.soundify.config.SoundifyUiSettings.setEnabled(nextSoundifyUi);
+        cy += 28;
         cy = ui.section("Nebula AI", px, cy, pw);
         ui.text("AI Assistant", px + 4, cy + 2, Ui.TEXT);
         boolean ai = dev.nebula.client.ai.NebulaAi.isEnabled();

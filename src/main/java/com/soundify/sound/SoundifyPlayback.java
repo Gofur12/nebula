@@ -10,6 +10,7 @@ public final class SoundifyPlayback {
     private SoundifyPlayback() {}
 
     public static boolean ui(String id, float pitch, float volume) {
+        if (!com.soundify.config.SoundifyUiSettings.enabled()) return false;
         Minecraft client = Minecraft.getInstance();
         if (client == null || !client.isSameThread()) return false;
         SoundEvent event = SoundifyEvents.get(id);
