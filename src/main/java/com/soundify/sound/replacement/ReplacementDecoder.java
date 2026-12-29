@@ -1,6 +1,6 @@
 package com.soundify.sound.replacement;
 
-import com.mojang.blaze3d.audio.OggAudioStream;
+import net.minecraft.client.sounds.JOrbisAudioStream;
 import dev.nebulamusicmusic.lib.dev.nebulamusic.lib.javazoom.jl.decoder.*;
 import java.io.*;
 import java.nio.*;
@@ -23,7 +23,7 @@ final class ReplacementDecoder {
 
     private static DecodedAudioData ogg(Path path) throws IOException {
         try (InputStream input = Files.newInputStream(path);
-             OggAudioStream stream = new OggAudioStream(input)) {
+             JOrbisAudioStream stream = new JOrbisAudioStream(input)) {
             AudioFormat format = stream.getFormat();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             while (true) {
