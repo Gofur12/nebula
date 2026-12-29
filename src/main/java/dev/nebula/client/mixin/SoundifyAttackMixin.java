@@ -40,12 +40,26 @@ public abstract class SoundifyAttackMixin {
     // Instant-use items do not enter the sustained-use state checked by MovementCues.
     @org.spongepowered.asm.mixin.Unique
     private net.minecraft.world.item.Item soundify$usedItem;
+    @org.spongepowered.asm.mixin.Unique
+    private boolean[] soundify$crossbowShot;
 
     @Inject(method = "useItem", at = @At("HEAD"))
     private void soundify$beforeUse(Player player, net.minecraft.world.InteractionHand hand,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         var stack = player.getItemInHand(hand);
         soundify$usedItem = stack.getItem();
+        soundify$crossbowShot = null;
+        if (stack.is(net.minecraft.world.item.Items.CROSSBOW)) {
+            var projectiles = stack.get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
+            if (projectiles != null && !projectiles.isEmpty()) {
+                var registry = player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                boolean piercing = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PIERCING), stack) > 0;
+                boolean multishot = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.MULTISHOT), stack) > 0;
+                soundify$crossbowShot = new boolean[]{piercing, multishot, projectiles.contains(net.minecraft.world.item.Items.FIREWORK_ROCKET)};
+            }
+        }
     }
 
     @Inject(method = "useItem", at = @At("RETURN"))
@@ -59,6 +73,14 @@ public abstract class SoundifyAttackMixin {
             var enchantment = registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.QUICK_CHARGE);
             if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(enchantment, held) > 0)
                 SoundifyPlayback.movement("crossbow_quick_charge", 1.0F, 0.65F);
+        }
+        if (soundify$crossbowShot != null) {
+            var shot = soundify$crossbowShot;
+            soundify$crossbowShot = null;
+            if (!player.isInWater()) {
+                if (shot[0]) SoundifyPlayback.movement("crossbow_piercing", 1.0F, 0.65F);
+                if (shot[1]) SoundifyPlayback.movement("crossbow_multishoot", 1.0F, 0.65F);
+            }
         }
         var item = soundify$usedItem;
         String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
