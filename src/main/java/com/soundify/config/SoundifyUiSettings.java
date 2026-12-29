@@ -29,7 +29,7 @@ public final class SoundifyUiSettings {
         return p;
     }
     private static int loadLevel(String key) {
-        try { return Math.max(0, Math.min(100, Integer.parseInt(read().getProperty(key, "100"))); }
+        try { return Math.max(0, Math.min(100, Integer.parseInt(read().getProperty(key, "100")))); }
         catch (NumberFormatException e) { return 100; }
     }
     private static boolean loadFlag(String key) { return Boolean.parseBoolean(read().getProperty(key, "true")); }
