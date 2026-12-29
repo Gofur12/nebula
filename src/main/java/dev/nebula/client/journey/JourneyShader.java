@@ -178,7 +178,7 @@ public final class JourneyShader {
         lastDraw = now;
         if (dt > 0.25f) return load; // jeda antar adegan atau macet memuat dunia, bukan beban shader
         frameAverage += (dt - frameAverage) * 0.1f;
-        if (frameAverage > 0.030f && load > 0.6f) {
+        if (frameAverage > 0.030f && load > 0.75f) {
             load -= 0.1f;
             frameAverage = 0.022f;
         } else if (frameAverage < 0.018f && load < 1f) {
@@ -207,8 +207,8 @@ public final class JourneyShader {
             float[] c = camera != null ? camera : new float[16];
             // Shader penuh layar berat di GPU HP: digambar lebih kecil lalu diperbesar.
             // sebelum close-up (detik 3.6) sobekan menyatu dengan dunia, jadi dibuat lebih tajam
-            float scale = mode == SUIT || mode == LAND || (mode == RIFT && time < 3.6f) ? 0.7f : 0.5f;
-            if (NebulaConfig.get().quality <= 1) scale *= 0.8f;
+            float scale = mode == SUIT || mode == LAND || (mode == RIFT && time < 3.6f) ? 0.85f : 0.8f;
+            if (NebulaConfig.get().quality <= 1) scale *= 0.85f;
             scale *= adapt();
             int width = Math.max(1, Math.round(main.width * scale));
             int height = Math.max(1, Math.round(main.height * scale));

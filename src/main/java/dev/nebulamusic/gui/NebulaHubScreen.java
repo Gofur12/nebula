@@ -7,6 +7,9 @@ import dev.nebulamusicmusic.gui.theme.DimensionUiFrames;
 import dev.nebulamusicmusic.gui.theme.FoxCollabArt;
 import dev.nebulamusicmusic.gui.theme.ThemeRenderer;
 import dev.nebulamusicmusic.gui.theme.UiTheme;
+import dev.nebulamusicmusic.lyrics.Lyrics;
+import dev.nebulamusicmusic.media.MediaManager;
+import dev.nebulamusicmusic.render.Fonts;
 import dev.nebulamusicmusic.render.NebulaBadge;
 import dev.nebulamusicmusic.render.Gfx;
 import dev.nebulamusicmusic.util.Anim;
@@ -75,6 +78,19 @@ public class NebulaHubScreen extends class_437 {
    private String[] cachedModeLabels;
    private final float[] morphAnchor = new float[5];
    private String cachedHeroHeaderWStr;
+   /* Halaman awal (kotak kategori) dan halaman kategori (rail + preview lirik). */
+   private static final float RAIL_W = 50.0F;
+   private boolean home = true;
+   private long homeSince = System.currentTimeMillis();
+   private final float[] tileHover = new float[5];
+   private final float[] tileBox = new float[4];
+   private final float[] zoomFrom = new float[4];
+   private float zoomT = 1.0F;
+   private float railIn;
+   private float backHover;
+   private float previewH = -1.0F;
+   private String previewLine = "";
+   private float lineT = 1.0F;
 
    public NebulaHubScreen() {
       this(null);
@@ -132,29 +148,107 @@ public class NebulaHubScreen extends class_437 {
       this.py = (var2 - this.ph) * 0.5F;
       this.hh = Math.min(this.ph, NowPlaying.height(this.hw));
       this.hy = this.py + (this.ph - this.hh) * 0.5F;
-      this.railW = this.pw - 20.0F;
-      this.contentX = this.px + 14.0F;
-      this.contentY = this.py + 48.0F;
-      this.contentW = this.pw - 28.0F;
-      this.contentHgt = this.ph - 48.0F - 48.0F;
+      boolean wantsPreview = this.tab == NebulaHubScreen.Tab.LYRICS || this.tab == NebulaHubScreen.Tab.STYLE;
+      float target = !wantsPreview || this.ph < 230.0F ? 0.0F : (this.ph >= 300.0F ? 62.0F : 46.0F);
+      this.previewH = this.previewH < 0.0F ? target : Anim.approach(this.previewH, target, 12.0F);
+      this.railW = RAIL_W;
+      this.contentX = this.px + 10.0F + RAIL_W + 10.0F;
+      this.contentY = this.py + 48.0F + (this.previewH > 1.0F ? this.previewH + 6.0F : 0.0F);
+      this.contentW = this.pw - RAIL_W - 34.0F;
+      this.contentHgt = this.py + this.ph - 10.0F - this.contentY;
    }
 
    private void build() {
       this.widgets.clear();
       this.widgets.addAll(Pages.build(this.tab, this, this.heroVisible));
-      float var1 = 0.0F;
+      boolean twoColumns = this.contentW >= 390.0F
+         && (this.tab == NebulaHubScreen.Tab.LYRICS || this.tab == NebulaHubScreen.Tab.STYLE || this.tab == NebulaHubScreen.Tab.EXTRA);
+      if (!twoColumns) {
+         float y = 0.0F;
 
-      for (Ui.Widget var3 : this.widgets) {
-         var1 += var3.layout(0.0F, var1, this.contentW);
+         for (Ui.Widget widget : this.widgets) {
+            y += widget.layout(0.0F, y, this.contentW);
+         }
+
+         this.contentH = y;
+      } else {
+         // Tiap judul bagian beserta isinya tetap satu kelompok, ditaruh di kolom yang lebih pendek.
+         float columnW = (this.contentW - 8.0F) / 2.0F;
+         float[] heights = new float[2];
+         int i = 0;
+
+         while (i < this.widgets.size()) {
+            int column = heights[1] < heights[0] ? 1 : 0;
+
+            do {
+               Ui.Widget widget = this.widgets.get(i++);
+               heights[column] += widget.layout(column * (columnW + 8.0F), heights[column], columnW);
+            } while (i < this.widgets.size() && !(this.widgets.get(i) instanceof Ui.Section) && !(this.widgets.get(i) instanceof Ui.Spacer));
+         }
+
+         this.contentH = Math.max(heights[0], heights[1]);
       }
 
-      this.contentH = var1;
       this.rebuild = false;
    }
 
    public void openTab(NebulaHubScreen.Tab var1) {
       if (var1 != null) {
+         this.home = false;
          this.switchTab(var1);
+      }
+   }
+
+   /** Dipakai saat kembali dari layar lain (mis. editor HUD): langsung ke kategori terakhir. */
+   NebulaHubScreen resume() {
+      this.home = false;
+      return this;
+   }
+
+   private void openCategory(int index) {
+      this.tileRect(index, this.zoomFrom);
+      this.zoomT = 0.0F;
+      this.home = false;
+      this.railIn = 0.0F;
+      this.railY = -1.0F;
+      this.previewH = -1.0F;
+      this.tab = TABS[index];
+      lastTab = this.tab;
+      this.tabT = 0.0F;
+      this.scroll = this.scrollTarget = 0.0F;
+      this.rebuild = true;
+      UiSounds.play(UiSounds.TAB, 0.95F + index * 0.03F);
+   }
+
+   private void goHome() {
+      this.home = true;
+      this.homeSince = System.currentTimeMillis();
+      this.barDrag = false;
+      this.barMax = 0.0F;
+      this.dragging = null;
+      this.rebuild = true;
+      UiSounds.play(UiSounds.TAB, 0.85F);
+   }
+
+   private void tileRect(int index, float[] out) {
+      float x = this.px + 14.0F;
+      float y = this.py + 50.0F;
+      float w = this.pw - 28.0F;
+      float h = this.ph - 62.0F;
+      float gap = 8.0F;
+      if (w >= 340.0F) {
+         boolean top = index < 3;
+         int cols = top ? 3 : 2;
+         int col = top ? index : index - 3;
+         out[2] = (w - gap * (cols - 1)) / cols;
+         out[3] = (h - gap) / 2.0F;
+         out[0] = x + col * (out[2] + gap);
+         out[1] = y + (top ? 0.0F : out[3] + gap);
+      } else {
+         out[2] = index == 4 ? w : (w - gap) / 2.0F;
+         out[3] = (h - gap * 2.0F) / 3.0F;
+         out[0] = x + (index % 2) * (out[2] + gap);
+         out[1] = y + (index / 2) * (out[3] + gap);
       }
    }
 
@@ -436,36 +530,6 @@ public class NebulaHubScreen extends class_437 {
          }
       }
 
-      float navX = this.px + 10.0F;
-      float navY = this.py + this.ph - 39.0F;
-      float navW = this.pw - 20.0F;
-      float navH = 29.0F;
-      Gfx.round(var1, navX, navY, navW, navH, 8.0F, Col.alpha(ThemeRenderer.getSurfaceBg(), var6 * 0.72F));
-      Gfx.roundOutline(var1, navX, navY, navW, navH, 8.0F, 0.65F, Col.alpha(ThemeRenderer.getDividerColor(), var6 * 0.82F));
-      NebulaHubScreen.Tab[] navTabs = TABS;
-      float tabW = navW / navTabs.length;
-      float activeX = navX + this.tab.ordinal() * tabW;
-      if (this.railY < 0.0F) this.railY = activeX;
-      this.railY = Anim.approach(this.railY, activeX, 15.0F);
-      float activePad = 3.0F;
-      float activeW = tabW - 6.0F;
-      float activeH = navH - 6.0F;
-      if (var15 || var17 || var14) {
-         ThemeRenderer.drawPill(var1, this.railY + activePad, navY + activePad, activeW, activeH, 6.0F, true, false, var6);
-      } else {
-         Gfx.glow(var1, this.railY + activePad, navY + activePad, activeW, activeH, 6.0F, 3.0F, Col.alpha(var12, var6 * 0.26F));
-         Gfx.roundGradient(var1, this.railY + activePad, navY + activePad, activeW, activeH, 6.0F, Col.alpha(var13, var6), Col.alpha(var12, var6));
-      }
-      for (int navIndex = 0; navIndex < navTabs.length; navIndex++) {
-         NebulaHubScreen.Tab navTab = navTabs[navIndex];
-         float itemX = navX + navIndex * tabW;
-         boolean hovered = Ui.inside(var2, var4, itemX + 1.0F, navY + 1.0F, tabW - 2.0F, navH - 2.0F);
-         this.railHover[navIndex] = Anim.approach(this.railHover[navIndex], hovered ? 1.0F : 0.0F, 14.0F);
-         int itemColor = Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), Math.max(this.railHover[navIndex], navTab == this.tab ? 1.0F : 0.0F));
-         float itemCenter = itemX + tabW * 0.5F;
-         Icons.draw(var1, navTab.icon, itemCenter, navY + 10.0F, 8.0F, Col.alpha(itemColor, var6));
-         Gfx.textCentered(var1, Gfx.ellipsize(navTab.title(), Ui.FB, 5.2F, tabW - 5.0F), Ui.FB, itemCenter, navY + 19.0F, 5.2F, Col.alpha(itemColor, var6));
-      }
       float var55 = 8.0F;
       float var57 = this.px + this.pw - 17.5F;
       float var59 = this.py + 18.0F;
@@ -513,29 +577,40 @@ public class NebulaHubScreen extends class_437 {
       var1.method_51448().rotate(this.closeHover * (float) Math.PI / 2.0F);
       Icons.draw(var1, "close", 0.0F, 0.0F, 7.6F, Col.alpha(ThemeRenderer.getTextPrimary(), var6));
       var1.method_51448().popMatrix();
+      if (this.home) {
+         this.renderHome(var1, var2, var4, var6);
+         return;
+      }
+
+      this.railIn = Anim.approach(this.railIn, 1.0F, 11.0F);
+      this.renderRail(var1, var2, var4, var6 * this.railIn, var15 || var17 || var14);
+      if (this.previewH > 1.0F) {
+         this.renderPreview(var1, var6 * Math.min(1.0F, this.previewH / 40.0F));
+      }
+
       float var64 = var6 * Anim.easeOutCubic(this.tabT);
       float var65 = (1.0F - Anim.easeOutCubic(this.tabT)) * 8.0F;
-      float var66 = this.contentX + 2.0F + var65;
-      float var42 = Math.max(48.0F, this.contentX + this.contentW - var66 - 12.0F);
+      float var66 = this.px + 16.0F + var65;
+      float var42 = Math.max(48.0F, this.px + this.pw - var66 - 44.0F);
       int var53 = ThemeRenderer.getDividerColor();
       Gfx.text(
          var1, Gfx.ellipsize(this.tab.title(), Ui.FB, 13.0F, var42), Ui.FB, var66, this.py + 9.5F, 13.0F, Col.alpha(ThemeRenderer.getTextPrimary(), var64)
       );
       Gfx.text(
          var1,
-         Gfx.ellipsize(this.tab.subtitle(), Ui.F, 6.4F, Math.max(40.0F, this.contentW - 4.0F)),
+         Gfx.ellipsize(this.tab.subtitle(), Ui.F, 6.4F, var42),
          Ui.F,
          var66,
          this.py + 27.5F,
          6.4F,
          Col.alpha(ThemeRenderer.getTextMuted(), var64 * 0.92F)
       );
-      Gfx.rect(var1, this.contentX, this.py + 42.5F, this.contentW, 0.6F, Col.alpha(var53, var6 * 0.85F));
+      Gfx.rect(var1, this.px + 14.0F, this.py + 42.5F, this.pw - 28.0F, 0.6F, Col.alpha(var53, var6 * 0.85F));
       float var43 = Math.max(0.0F, this.contentH - this.contentHgt);
       this.scrollTarget = Math.max(0.0F, Math.min(var43, this.scrollTarget));
       this.scroll = Anim.approach(this.scroll, this.scrollTarget, 16.0F);
       var1.method_44379(
-         (int)this.contentX - 10, (int)this.contentY, (int)Math.ceil(this.contentX + this.contentW + 10.0F), (int)Math.ceil(this.contentY + this.contentHgt)
+         (int)this.contentX - 5, (int)this.contentY, (int)Math.ceil(this.contentX + this.contentW + 10.0F), (int)Math.ceil(this.contentY + this.contentHgt)
       );
       Ui.setClipBounds(this.contentY, this.contentY + this.contentHgt);
 
@@ -558,20 +633,31 @@ public class NebulaHubScreen extends class_437 {
          int var68 = var14 ? var11.panelBg : -183495392;
          int var70 = var14 ? var11.panelBgBottom : -183890667;
          if (this.scroll > 1.0F) {
-            Gfx.gradientV(var1, this.contentX - 10.0F, this.contentY, this.contentW + 20.0F, 10.0F, Col.alpha(var68, var6), Col.alpha(var68, 0.0F));
+            Gfx.gradientV(var1, this.contentX - 5.0F, this.contentY, this.contentW + 10.0F, 10.0F, Col.alpha(var68, var6), Col.alpha(var68, 0.0F));
          }
 
          if (this.scroll < var43 - 1.0F) {
             Gfx.gradientV(
                var1,
-               this.contentX - 10.0F,
+               this.contentX - 5.0F,
                this.contentY + this.contentHgt - 10.0F,
-               this.contentW + 20.0F,
+               this.contentW + 10.0F,
                10.0F,
                Col.alpha(var70, 0.0F),
                Col.alpha(var70, var6)
             );
          }
+      }
+
+      if (this.zoomT < 1.0F) {
+         this.zoomT = Math.min(1.0F, Anim.approach(this.zoomT, 1.02F, 11.0F));
+         float t = Anim.easeOutCubic(this.zoomT);
+         float x = lerp(this.zoomFrom[0], this.px + 4.0F, t);
+         float y = lerp(this.zoomFrom[1], this.py + 4.0F, t);
+         float w = lerp(this.zoomFrom[2], this.pw - 8.0F, t);
+         float h = lerp(this.zoomFrom[3], this.ph - 8.0F, t);
+         Gfx.round(var1, x, y, w, h, 22.0F, Col.alpha(ThemeRenderer.getAccent(), var6 * (1.0F - this.zoomT) * 0.18F));
+         Gfx.roundOutline(var1, x, y, w, h, 22.0F, 1.0F, Col.alpha(ThemeRenderer.getAccent(), var6 * (1.0F - this.zoomT) * 0.8F));
       }
 
       this.barMax = var43;
@@ -596,6 +682,132 @@ public class NebulaHubScreen extends class_437 {
             );
          Gfx.round(var1, this.barX + 1.25F - var71 * 0.5F, this.barY, var71, this.barH, var14 ? 1.0F : var71 * 0.5F, Col.alpha(var72, var6));
       }
+   }
+
+   private void renderHome(class_332 g, double mx, double my, float alpha) {
+      long now = System.currentTimeMillis();
+      float in = Anim.easeOutCubic(Math.min(1.0F, (now - this.homeSince) / 220.0F));
+      Gfx.text(g, "Nebula Music", Ui.FB, this.px + 16.0F, this.py + 9.5F, 13.0F, Col.alpha(ThemeRenderer.getTextPrimary(), alpha * in));
+      Gfx.text(g, "Pilih kategori", Ui.F, this.px + 16.0F, this.py + 27.5F, 6.4F, Col.alpha(ThemeRenderer.getTextMuted(), alpha * in));
+      Gfx.rect(g, this.px + 14.0F, this.py + 42.5F, this.pw - 28.0F, 0.6F, Col.alpha(ThemeRenderer.getDividerColor(), alpha * 0.85F));
+      int accent = ThemeRenderer.getAccent();
+      int accent2 = ThemeRenderer.getAccentSecondary();
+
+      for (int i = 0; i < TABS.length; i++) {
+         float t = Anim.easeOutCubic(Math.max(0.0F, Math.min(1.0F, (now - this.homeSince - i * 45L) / 280.0F)));
+         this.tileRect(i, this.tileBox);
+         float x = this.tileBox[0];
+         float y = this.tileBox[1];
+         float w = this.tileBox[2];
+         float h = this.tileBox[3];
+         boolean hovered = Ui.inside(mx, my, x, y, w, h);
+         this.tileHover[i] = Anim.approach(this.tileHover[i], hovered ? 1.0F : 0.0F, 14.0F);
+         float hover = this.tileHover[i];
+         float a = alpha * t;
+         y += (1.0F - t) * 14.0F - hover * 2.0F;
+         if (hover > 0.02F) {
+            Gfx.glow(g, x, y, w, h, 20.0F, 4.0F, Col.alpha(accent, a * hover * 0.3F));
+         }
+
+         ThemeRenderer.drawCard(g, x, y, w, h, 20.0F, hovered, a);
+         Gfx.roundOutline(g, x, y, w, h, 20.0F, 0.7F, Col.alpha(Col.lerp(ThemeRenderer.getDividerColor(), accent, hover), a));
+         float dot = Math.min(13.0F, h * 0.17F) + hover;
+         float cx = x + 10.0F + dot;
+         float cy = y + 10.0F + dot;
+         Gfx.roundGradient(g, cx - dot, cy - dot, dot * 2.0F, dot * 2.0F, dot, Col.alpha(accent2, a), Col.alpha(accent, a));
+         Icons.draw(g, TABS[i].icon, cx, cy, dot, Col.alpha(ThemeRenderer.getOnAccentText(), a));
+         Gfx.text(g, Gfx.ellipsize(TABS[i].title(), Ui.FB, 9.0F, w - 24.0F), Ui.FB, x + 13.0F, y + h - 28.0F, 9.0F, Col.alpha(ThemeRenderer.getTextPrimary(), a));
+         Gfx.text(g, Gfx.ellipsize(TABS[i].subtitle(), Ui.F, 6.0F, w - 24.0F), Ui.F, x + 13.0F, y + h - 15.0F, 6.0F, Col.alpha(ThemeRenderer.getTextMuted(), a));
+      }
+   }
+
+   private void renderRail(class_332 g, double mx, double my, float alpha, boolean themedPill) {
+      float x = this.px + 10.0F - (1.0F - this.railIn) * 16.0F;
+      float y = this.py + 48.0F;
+      float h = this.ph - 58.0F;
+      int accent = ThemeRenderer.getAccent();
+      Gfx.round(g, x, y, RAIL_W, h, 22.0F, Col.alpha(ThemeRenderer.getSurfaceBg(), alpha * 0.72F));
+      Gfx.roundOutline(g, x, y, RAIL_W, h, 22.0F, 0.65F, Col.alpha(ThemeRenderer.getDividerColor(), alpha * 0.82F));
+      boolean back = Ui.inside(mx, my, x, y, RAIL_W, 26.0F);
+      this.backHover = Anim.approach(this.backHover, back ? 1.0F : 0.0F, 14.0F);
+      Gfx.textCentered(g, "<", Ui.FB, x + RAIL_W / 2.0F - this.backHover * 2.0F, y + 8.0F, 10.0F,
+         Col.alpha(Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), this.backHover), alpha));
+      Gfx.rect(g, x + 8.0F, y + 26.0F, RAIL_W - 16.0F, 0.6F, Col.alpha(ThemeRenderer.getDividerColor(), alpha));
+      float itemH = (h - 30.0F) / TABS.length;
+      float target = this.tab.ordinal() * itemH;
+      this.railY = this.railY < 0.0F ? target : Anim.approach(this.railY, target, 15.0F);
+      float pillY = y + 28.0F + this.railY + 1.0F;
+      if (themedPill) {
+         ThemeRenderer.drawPill(g, x + 3.0F, pillY, RAIL_W - 6.0F, itemH - 2.0F, 16.0F, true, false, alpha);
+      } else {
+         Gfx.glow(g, x + 3.0F, pillY, RAIL_W - 6.0F, itemH - 2.0F, 16.0F, 3.0F, Col.alpha(accent, alpha * 0.26F));
+         Gfx.roundGradient(g, x + 3.0F, pillY, RAIL_W - 6.0F, itemH - 2.0F, 16.0F, Col.alpha(ThemeRenderer.getAccentSecondary(), alpha), Col.alpha(accent, alpha));
+      }
+
+      for (int i = 0; i < TABS.length; i++) {
+         float iy = y + 28.0F + i * itemH;
+         boolean hovered = Ui.inside(mx, my, x, iy, RAIL_W, itemH);
+         this.railHover[i] = Anim.approach(this.railHover[i], hovered ? 1.0F : 0.0F, 14.0F);
+         int color = Col.lerp(ThemeRenderer.getTextMuted(), ThemeRenderer.getTextPrimary(), Math.max(this.railHover[i], TABS[i] == this.tab ? 1.0F : 0.0F));
+         float mid = iy + itemH / 2.0F;
+         Icons.draw(g, TABS[i].icon, x + RAIL_W / 2.0F, mid - 4.0F, 9.0F, Col.alpha(color, alpha));
+         Gfx.textCentered(g, Gfx.ellipsize(TABS[i].title(), Ui.FB, 5.2F, RAIL_W - 6.0F), Ui.FB, x + RAIL_W / 2.0F, mid + 4.0F, 5.2F, Col.alpha(color, alpha));
+      }
+   }
+
+   /** Preview lirik yang langsung mengikuti font, warna, glow dan huruf besar yang dipilih. */
+   private void renderPreview(class_332 g, float alpha) {
+      NebulaConfig config = ConfigManager.get();
+      float x = this.contentX;
+      float y = this.py + 48.0F;
+      float w = this.contentW;
+      float h = this.previewH;
+      int accent = ThemeRenderer.getAccent();
+      Gfx.roundGradient(g, x, y, w, h, 18.0F, Col.alpha(0xFF0B0F1E, alpha * 0.92F), Col.alpha(0xFF1B1233, alpha * 0.92F));
+      Gfx.roundOutline(g, x, y, w, h, 18.0F, 0.65F, Col.alpha(accent, alpha * 0.45F));
+
+      String current = "Nebula menyala di langit malam";
+      String next = "baris berikutnya tampil di sini";
+      MediaManager media = MediaManager.get();
+      Lyrics lyrics = media.lyrics();
+      if (lyrics != null && lyrics.synced && !lyrics.lines.isEmpty()) {
+         int index = lyrics.indexOfLastStartedBefore(media.position());
+         current = lyrics.lines.get(Math.max(0, index)).text;
+         int following = Math.max(0, index) + 1;
+         next = following < lyrics.lines.size() ? lyrics.lines.get(following).text : "";
+      }
+
+      if (config.allCaps) {
+         current = current.toUpperCase(java.util.Locale.ROOT);
+         next = next.toUpperCase(java.util.Locale.ROOT);
+      }
+
+      if (!current.equals(this.previewLine)) {
+         this.previewLine = current;
+         this.lineT = 0.0F;
+      }
+
+      this.lineT = Anim.approach(this.lineT, 1.0F, 9.0F);
+      String font = Fonts.lyric(config.font).id();
+      int color = config.singleColor != 0 ? config.singleColor | 0xFF000000 : accent;
+      float size = h >= 56.0F ? 13.0F : 10.5F;
+      String shown = Gfx.ellipsize(current, font, size, w - 20.0F);
+      float cx = x + w / 2.0F;
+      float ty = y + h * 0.28F + (1.0F - this.lineT) * 7.0F;
+      float a = alpha * this.lineT;
+      if (config.textShadow > 0) {
+         float offset = config.textShadow == 2 ? 1.2F : 0.7F;
+         Gfx.textCentered(g, shown, font, cx + offset, ty + offset, size, Col.alpha(0xFF000000, a * (config.textShadow == 2 ? 0.8F : 0.45F)));
+      }
+
+      if (config.glow) {
+         float textW = Gfx.textWidth(shown, font, size);
+         Gfx.glow(g, cx - textW / 2.0F, ty + size * 0.3F, textW, size * 0.5F, size * 0.25F, 6.0F,
+            Col.alpha(config.glowColor != 0 ? config.glowColor | 0xFF000000 : color, a * Math.min(1.0F, config.glowIntensity * 0.3F)));
+      }
+
+      Gfx.textCentered(g, shown, font, cx, ty, size, Col.alpha(color, a));
+      Gfx.textCentered(g, Gfx.ellipsize(next, font, 7.0F, w - 20.0F), font, cx, y + h - 14.0F, 7.0F, Col.alpha(0xFFAAB4D4, alpha * 0.6F));
    }
 
    private float[] modeBox() {
@@ -689,16 +901,30 @@ public class NebulaHubScreen extends class_437 {
 
          return true;
       } else {
-         NebulaHubScreen.Tab[] var7 = TABS;
-          float navX = this.px + 10.0F;
-          float navY = this.py + this.ph - 39.0F;
-          float tabW = (this.pw - 20.0F) / var7.length;
-          for (int navIndex = 0; navIndex < var7.length; navIndex++) {
-             if (Ui.inside(var3, var5, navX + navIndex * tabW, navY, tabW, 29.0F)) {
-                this.switchTab(var7[navIndex]);
-                return true;
-             }
-          }
+         if (this.home) {
+            for (int i = 0; i < TABS.length; i++) {
+               this.tileRect(i, this.tileBox);
+               if (Ui.inside(var3, var5, this.tileBox[0], this.tileBox[1], this.tileBox[2], this.tileBox[3])) {
+                  this.openCategory(i);
+                  return true;
+               }
+            }
+
+            return true;
+         }
+
+         float railX = this.px + 10.0F;
+         float railTop = this.py + 48.0F;
+         if (Ui.inside(var3, var5, railX, railTop, RAIL_W, this.ph - 58.0F)) {
+            if (var5 < railTop + 27.0F) {
+               this.goHome();
+            } else {
+               int index = (int)((var5 - railTop - 28.0F) / ((this.ph - 88.0F) / TABS.length));
+               this.switchTab(TABS[Math.max(0, Math.min(TABS.length - 1, index))]);
+            }
+
+            return true;
+         }
 
           if (this.barMax > 0.0F && Ui.inside(var3, var5, this.barX - 6.0F, this.barY, 12.0F, this.barH)) {
             this.barGrab = (float)(var5 - this.barY);
@@ -706,7 +932,7 @@ public class NebulaHubScreen extends class_437 {
             return true;
          }
 
-         if (Ui.inside(var3, var5, this.contentX - 10.0F, this.contentY, this.contentW + 20.0F, this.contentHgt)) {
+         if (Ui.inside(var3, var5, this.contentX - 5.0F, this.contentY, this.contentW + 15.0F, this.contentHgt)) {
             for (Ui.Widget var15 : this.widgets) {
                if (var15.click(var3, var5, this.ox(), this.oy())) {
                   this.dragging = var15;
@@ -771,6 +997,10 @@ public class NebulaHubScreen extends class_437 {
    }
 
    public boolean method_25401(double var1, double var3, double var5, double var7) {
+      if (this.home) {
+         return true;
+      }
+
       this.scrollTarget -= (float)var7 * 28.0F;
       return true;
    }
@@ -798,11 +1028,16 @@ public class NebulaHubScreen extends class_437 {
       }
 
       if (var1.comp_4795() == 256) {
+         if (!this.home) {
+            this.goHome();
+            return true;
+         }
+
          this.method_25419();
          return true;
       }
 
-      if (var1.comp_4795() != 264 && var1.comp_4795() != 265) {
+      if (this.home || var1.comp_4795() != 264 && var1.comp_4795() != 265) {
          return super.method_25404(var1);
       }
 

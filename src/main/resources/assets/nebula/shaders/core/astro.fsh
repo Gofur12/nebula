@@ -595,6 +595,82 @@ vec3 enter(vec2 frag) {
     return col;
 }
 
+// ---------- planet kubus voxel dengan relief timbul ----------
+// Satuan grid: inti kubus setengah sisi 8; daratan menonjol 1..3 blok, awan melayang di lapis 5.
+float cubeNoise(vec3 q) { return (noise(q.xy) + noise(q.yz + 17.3) + noise(q.zx + 41.7)) / 3.0; }
+
+// 0 = kosong, 1..3 = tinggi permukaan, 5 = awan
+float voxelAt(vec3 cell, out float height) {
+    vec3 ctr = cell + 0.5, a = abs(ctr);
+    float m = max(a.x, max(a.y, a.z));
+    height = 0.0;
+    if (m > 13.0) return 0.0;
+    vec3 base = ctr * (8.0 / max(m, 0.5));
+    float layer = m - 7.5;
+    if (layer >= 4.5) return layer < 5.5 && cubeNoise(base * 0.42 + 31.0) > 0.68 ? 5.0 : 0.0;
+    float n = cubeNoise(base * 0.27 + 4.0) * 0.8 + cubeNoise(base * 0.71) * 0.2;
+    height = n > 0.66 ? 3.0 : n > 0.58 ? 2.0 : n > 0.49 ? 1.0 : 0.0;
+    if (layer <= 0.0) return 1.0;
+    return layer <= height ? layer : 0.0;
+}
+
+vec4 voxelPlanet(vec2 q, float yaw) { // q: posisi layar relatif pusat, 1 = setengah sisi kubus
+    if (abs(q.x) > 2.6 || abs(q.y) > 2.6) return vec4(0.0);
+    mat3 m = rx(-0.48) * ry(yaw);
+    vec3 ro = vec3(0, 0, 56) * m;
+    vec3 rd = normalize(vec3(q * 8.0, -48.0)) * m;
+    rd += vec3(equal(rd, vec3(0.0))) * 1e-5;
+    vec3 inv = 1.0 / rd;
+    vec3 t0 = (-13.0 - ro) * inv, t1 = (13.0 - ro) * inv;
+    vec3 lo = min(t0, t1), hi = max(t0, t1);
+    float near = max(max(lo.x, lo.y), lo.z), far = min(min(hi.x, hi.y), hi.z);
+    if (near > far) return vec4(0.0);
+    vec3 pos = ro + rd * (near + 0.001);
+    vec3 cell = floor(pos), stp = sign(rd);
+    vec3 delta = abs(inv);
+    vec3 side = (cell + max(stp, 0.0) - pos) * inv;
+    vec3 n = -stp * vec3(equal(lo, vec3(near)));
+    float travel = 0.0;
+    for (int i = 0; i < 64; i++) {
+        float height;
+        float kind = voxelAt(cell, height);
+        if (kind > 0.0) {
+            vec3 hit = pos + rd * travel;
+            vec3 f = hit - cell;
+            vec2 uv = abs(n.x) > 0.5 ? f.zy : abs(n.y) > 0.5 ? f.xz : f.xy;
+            vec2 px = floor(clamp(uv, 0.0, 0.999) * 4.0); // tekstur 4x4 piksel per sisi blok
+            float grain = hash(px + cell.xy * 7.0 + cell.z * 13.0);
+            vec3 up = abs(cell + 0.5);
+            // sisi "atas" blok adalah sisi yang menghadap keluar dari planet
+            vec3 outAxis = vec3(greaterThanEqual(up, max(up.yzx, up.zxy)));
+            float top = step(0.5, dot(abs(n), outAxis));
+            vec3 c;
+            if (kind == 5.0) c = vec3(0.90, 0.93, 0.98) + grain * 0.07;
+            else if (height < 1.0) c = mix(vec3(0.07, 0.26, 0.66), vec3(0.14, 0.45, 0.86), grain);
+            else if (height >= 3.0) c = top > 0.5 ? vec3(0.86, 0.90, 0.95) + grain * 0.1 : vec3(0.38, 0.39, 0.42) + grain * 0.14;
+            else {
+                vec3 dirt = vec3(0.40, 0.26, 0.15) * (0.8 + grain * 0.45);
+                vec3 grass = mix(vec3(0.20, 0.45, 0.13), vec3(0.42, 0.68, 0.22), grain);
+                float nearSea = step(cubeNoise(cell * 0.33 + 9.0), 0.44);
+                if (height < 2.0 && nearSea > 0.5) c = vec3(0.82, 0.74, 0.48) + grain * 0.12;
+                else c = top > 0.5 || (f.x + f.y + f.z > 9.0) ? grass : dirt;
+            }
+            vec3 wn = m * n;
+            float light = 0.24 + 0.95 * max(dot(wn, normalize(vec3(-0.45, 0.55, 0.70))), 0.0);
+            // garis tepi blok supaya reliefnya terasa
+            vec2 edge = min(uv, 1.0 - uv);
+            light *= 0.82 + 0.18 * ss(0.0, 0.09, min(edge.x, edge.y));
+            light *= top > 0.5 ? 1.0 : 0.82;
+            return vec4(c * light, 1.0);
+        }
+        if (side.x < side.y && side.x < side.z) { travel = side.x; side.x += delta.x; cell.x += stp.x; n = vec3(-stp.x, 0, 0); }
+        else if (side.y < side.z) { travel = side.y; side.y += delta.y; cell.y += stp.y; n = vec3(0, -stp.y, 0); }
+        else { travel = side.z; side.z += delta.z; cell.z += stp.z; n = vec3(0, 0, -stp.z); }
+        if (travel > far - near) break;
+    }
+    return vec4(0.0);
+}
+
 // ---------- mode 2: menukik ke planet ----------
 vec3 arrive(vec2 frag) {
     float t = Screen.z, wt = Screen.w;
@@ -602,20 +678,12 @@ vec3 arrive(vec2 frag) {
     vec3 col = flightSpace(p, wt * 0.6, 1.0 - 0.5 * ss(0.0, 1.5, t));
     vec2 centre = vec2(0.42, 0.14) + vec2(-0.3, -1.25) * ss(0.6, 2.6, t);
     float R = 0.03 + 1.9 * pow(ss(0.0, 2.7, t), 2.2);
-    vec2 q = p - centre;
-    float r = length(q) / R;
-    col += vec3(0.30, 0.65, 1.0) * exp(-max(r - 1.0, 0.0) * 9.0) * step(1.0, r) * 0.9;
-    if (r < 1.0) { // bola planet sungguhan dengan benua dan awan
-        vec3 n = vec3(q / R, sqrt(1.0 - r * r));
-        vec3 s = ry(t * 0.12 + 1.0) * rx(0.5) * n;
-        vec2 map = vec2(atan(s.x, s.z), asin(clamp(s.y, -1.0, 1.0))) * mix(2.2, 5.0, ss(1.6, 2.8, t));
-        float land = fbm(map * 1.3 + 4.0) + 0.12 * fbm(map * 7.0);
-        vec3 g = land > 0.58 ? mix(vec3(0.16, 0.38, 0.14), vec3(0.45, 0.56, 0.24), fbm(map * 4.0)) : vec3(0.04, 0.20, 0.52);
-        if (land > 0.55 && land <= 0.58) g = vec3(0.78, 0.70, 0.45);
-        g = mix(g, vec3(0.93), ss(0.55, 0.78, fbm(map * 2.2 + vec2(t * 0.15, 9.0))) * 0.85);
-        float light = max(dot(n, normalize(vec3(-0.45, 0.55, 0.7))), 0.0);
-        col = g * (0.10 + 1.05 * light) + vec3(0.25, 0.55, 1.0) * pow(1.0 - n.z, 2.2) * 0.9;
-    }
+    vec2 q = (p - centre) / R;
+    float r = length(q);
+    col += vec3(0.30, 0.65, 1.0) * exp(-max(r - 1.05, 0.0) * 4.5) * 0.45;
+    // berputar pelan sepanjang adegan
+    vec4 world = voxelPlanet(q, 0.65 + t * 0.16);
+    col = mix(col, world.rgb, world.a);
     Pose P = idlePose(wt);
     float turn = ss(1.3, 2.7, t);
     vec3 head = normalize(mix(vec3(0.74, 0.27, -0.62), vec3(0.05, 1.0, -0.12), turn));

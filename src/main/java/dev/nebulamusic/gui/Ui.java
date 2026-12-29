@@ -173,7 +173,7 @@ public final class Ui {
 
       @Override
       public void render(class_332 var1, float var2, float var3, double var4, double var6, float var8) {
-         ThemeRenderer.drawCard(var1, var2 + this.x, var3 + this.y, this.w, this.h, ThemeRenderer.isTerminal() ? 3.0F : 9.0F, false, var8);
+         ThemeRenderer.drawCard(var1, var2 + this.x, var3 + this.y, this.w, this.h, ThemeRenderer.isTerminal() ? 3.0F : 16.0F, false, var8);
 
          for (int var9 = 0; var9 < this.rows.size(); var9++) {
             Ui.Widget var10 = this.rows.get(var9);

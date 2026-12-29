@@ -423,6 +423,6 @@ public class HudEditorScreen extends class_437 {
    public void method_25419() {
       ConfigManager.save();
       UiSounds.play(UiSounds.CLOSE, 1.1F);
-      this.field_22787.method_1507(this.parent instanceof NebulaHubScreen ? new NebulaHubScreen() : this.parent);
+      this.field_22787.method_1507(this.parent instanceof NebulaHubScreen ? new NebulaHubScreen().resume() : this.parent);
    }
 }
