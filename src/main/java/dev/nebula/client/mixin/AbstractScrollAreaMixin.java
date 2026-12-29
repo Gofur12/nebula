@@ -17,6 +17,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Nebula scrollbar skin. Scroll position and pointer handling remain vanilla-owned. */
 @Mixin(AbstractScrollArea.class)
 public abstract class AbstractScrollAreaMixin {
+    @Inject(method = "mouseScrolled", at = @At("RETURN"), require = 0)
+    private void soundify$scroll(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        var client = Minecraft.getInstance();
+        if (Boolean.TRUE.equals(cir.getReturnValue()) && client.level != null && client.screen != null)
+            com.soundify.sound.SoundifyPlayback.ui("tab_click", 1.0F, 0.25F);
+    }
+
     @Shadow protected abstract boolean scrollbarVisible();
     @Shadow protected abstract int scrollBarX();
     @Shadow protected abstract int scrollBarY();
