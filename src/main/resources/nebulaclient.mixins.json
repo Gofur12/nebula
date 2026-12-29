@@ -54,7 +54,8 @@
     "SoundifyScreenMixin",
     "SoundifyAttackMixin",
     "SoundifyHealthMixin",
-    "SoundifyBufferMixin"
+    "SoundifyBufferMixin",
+    "SoundifyChannelMixin"
   ],
   "injectors": {
     "defaultRequire": 0

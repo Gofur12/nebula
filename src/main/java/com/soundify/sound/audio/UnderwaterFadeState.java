@@ -2,7 +2,9 @@ package com.soundify.sound.audio;
 
 public final class UnderwaterFadeState {
    private static boolean targetUnderwater;
-   private static float amount;
+   private static volatile float amount;
+
+   public static float amount() { return amount; }
    private static long lastUpdateNanos;
    private static final long FADE_NANOS = 300000000L;
 

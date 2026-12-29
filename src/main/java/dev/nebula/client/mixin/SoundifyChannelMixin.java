@@ -1,0 +1,34 @@
+package dev.nebula.client.mixin;
+
+import com.mojang.blaze3d.audio.Channel;
+import com.soundify.sound.audio.ChannelEffects;
+import com.soundify.sound.audio.UnderwaterFadeState;
+import org.lwjgl.openal.AL10;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(Channel.class)
+public abstract class SoundifyChannelMixin {
+    @Shadow @Final private int source;
+    @Unique private float nebula$basePitch = 1.0f;
+    @Inject(method = "setPitch", at = @At("TAIL"))
+    private void nebula$pitch(float pitch, CallbackInfo ci) {
+        nebula$basePitch = pitch;
+        nebula$apply();
+    }
+    @Inject(method = "play", at = @At("HEAD"))
+    private void nebula$play(CallbackInfo ci) {
+        nebula$apply();
+    }
+    @Unique private void nebula$apply() {
+        float amount = UnderwaterFadeState.amount();
+        ChannelEffects.apply(source, amount);
+        AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
+    }
+    @Inject(method = {"stop", "destroy"}, at = @At("HEAD"))
+    private void nebula$stop(CallbackInfo ci) {
+        ChannelEffects.clear(source);
+        nebula$basePitch = 1.0f;
+    }
+}
