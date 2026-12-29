@@ -18,9 +18,9 @@ public final class SoundifyPage {
         ui.text("SOUNDIFY", px + 10, cy + 8, Ui.TEXT);
         ui.text("Audio controls", px + 10, cy + 24, Ui.DIM);
         cy += 56;
-        cy = ui.section("Sound switches", px, cy, pw);
+        cy = ui.section("Soundify mode", px, cy, pw);
         boolean a = SoundifyUiSettings.enabled();
-        ui.text("UI & movement sounds", px + 4, cy + 2, Ui.TEXT);
+        ui.text("Soundify ON / Vanilla OFF", px + 4, cy + 2, Ui.TEXT);
         boolean b = ui.toggle("soundify:ui", px + pw - 30, cy, a);
         if (a != b) SoundifyUiSettings.setEnabled(b);
         cy += 26;
