@@ -17,11 +17,11 @@ public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.E
     @Inject(method = "setPitch", at = @At("TAIL"))
     private void nebula$pitch(float pitch, CallbackInfo ci) {
         nebula$basePitch = pitch;
-        nebula$apply();
+        if (nebula$environment) nebula$apply();
     }
     @Inject(method = "play", at = @At("HEAD"))
     private void nebula$play(CallbackInfo ci) {
-        nebula$apply();
+        if (nebula$environment) nebula$apply();
     }
     @Unique private void nebula$apply() {
         float amount = nebula$environment ? UnderwaterFadeState.amount() : 0;
@@ -33,12 +33,13 @@ public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.E
         AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
     }
     @Override public void nebula$environment(boolean enabled) {
+        if (nebula$environment == enabled) return;
         nebula$environment = enabled;
         nebula$apply();
     }
     @Inject(method = {"stop", "destroy"}, at = @At("HEAD"))
     private void nebula$stop(CallbackInfo ci) {
-        ChannelEffects.clear(source);
+        if (nebula$environment) ChannelEffects.clear(source);
         nebula$basePitch = 1.0f;
         nebula$environment = false;
         nebula$lastWater = nebula$lastRoom = -1;
