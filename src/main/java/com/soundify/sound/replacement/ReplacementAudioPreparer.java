@@ -10,7 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 
-/** Prepares local WAV replacements for the sound engine. Call off the render/audio thread. */
+/** Prepares local audio replacements for the sound engine. Call off the render/audio thread. */
 public final class ReplacementAudioPreparer {
     private ReplacementAudioPreparer() {}
 
@@ -19,16 +19,15 @@ public final class ReplacementAudioPreparer {
         Path input = source.toAbsolutePath().normalize();
         BasicFileAttributes attrs = Files.readAttributes(input, BasicFileAttributes.class);
         if (!attrs.isRegularFile() || !Files.isReadable(input)) throw new IOException("Unreadable audio: " + input);
-        if (!input.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".wav"))
-            throw new IOException("Only WAV preparation is supported: " + input);
+
         if (!Float.isFinite(start) || !Float.isFinite(end) || !Float.isFinite(fadeInSeconds)
                 || !Float.isFinite(fadeOutSeconds)) throw new IllegalArgumentException("Non-finite trim settings");
-        String key = "wav-v1\n" + input + "\n" + attrs.size() + "\n" + attrs.lastModifiedTime()
+        String key = "audio-v2\n" + input + "\n" + attrs.size() + "\n" + attrs.lastModifiedTime()
                 + "\n" + Float.toHexString(start) + "\n" + Float.toHexString(end)
                 + "\n" + Float.toHexString(fadeInSeconds) + "\n" + Float.toHexString(fadeOutSeconds);
         Path output = cacheDirectory.toAbsolutePath().normalize().resolve(hash(key) + ".wav");
         if (Files.isRegularFile(output) && Files.size(output) > 44) return output;
-        DecodedAudioData decoded = WaveAudioDecoder.decode(input);
+        DecodedAudioData decoded = ReplacementDecoder.decode(input);
         DecodedAudioData trimmed = PcmTrim.apply(decoded, start, end, fadeInSeconds, fadeOutSeconds);
         if (trimmed.pcmData().length == 0) throw new IOException("Trim produces empty audio");
         BasicFileAttributes after = Files.readAttributes(input, BasicFileAttributes.class);
