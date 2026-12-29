@@ -13,7 +13,7 @@ public final class RoomReverb {
     private RoomReverb() {}
     public static float amount() { return amount; }
     public static void tick(Minecraft client) {
-        if (client.level == null || client.player == null || client.isPaused()) {
+        if (!com.soundify.config.SoundifyUiSettings.active() || client.level == null || client.player == null || client.isPaused()) {
             amount = 0; ticks = 0; return;
         }
         if (++ticks < 10) return;
