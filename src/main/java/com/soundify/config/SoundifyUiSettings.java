@@ -111,6 +111,12 @@ public final class SoundifyUiSettings {
     public static boolean active() { return enabled; }
     public static synchronized void setEnabled(boolean value) {
         enabled = value;
+        if (value) {
+            combatEnabled = true;
+            inventoryEnabled = true;
+            save("combatSounds", true);
+            save("inventorySounds", true);
+        }
         save("uiSounds", value);
     }
     private static void save(String key, boolean value) {
