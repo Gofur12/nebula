@@ -60,6 +60,7 @@
     "SoundifyProjectileRemovalMixin",
     "SoundifyPearlMixin",
     "SoundifyElytraMixin",
+    "SoundifyDrawMixin",
     "SoundifyHealthMixin",
     "SoundifyBufferMixin",
     "SoundifyChannelMixin",
