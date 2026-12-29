@@ -65,10 +65,7 @@ tasks.named("compileJava") {
 // Preserve the original Soundify resource namespace without overwriting Nebula assets.
 // Java sources remain staged until their runtime dependencies and mixins are ported.
 processResources {
-    from("soundify-port/resources/assets") {
-        include "soundify-reborn/**"
-        into "assets"
-    }
+    // Soundify assets are in src/main/resources; avoid duplicate entries.
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
         expand "version": inputs.properties.version

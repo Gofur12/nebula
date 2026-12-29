@@ -28,6 +28,13 @@ public final class SoundifyUiSettings {
     public static synchronized void setEnabled(boolean value) {
         enabled = value;
         Properties p = new Properties();
+        if (Files.isRegularFile(FILE)) {
+            try (InputStream in = Files.newInputStream(FILE)) { p.load(in); }
+            catch (IOException | IllegalArgumentException e) {
+                System.getLogger("Nebula Soundify").log(System.Logger.Level.WARNING, "Could not read existing settings", e);
+                return;
+            }
+        }
         p.setProperty("uiSounds", Boolean.toString(value));
         try {
             Files.createDirectories(FILE.getParent());
