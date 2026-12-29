@@ -31,6 +31,11 @@ public enum CosmeticCategory {
     CAPE_MINECRAFT("Cape MC", "Cape Minecraft", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f),
     CAPE_SKINPACK("Cape Skin", "Cape Skin Pack", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f);
 
+    /** Premium cosmetic categories. */
+    public boolean requiresPremium() {
+        return this == SAYAP || this == EKOR || this == KEPALA_CUSTOM;
+    }
+
     /** Only one cosmetic per slot can be worn. */
     public String slot() {
         return switch (this) {
