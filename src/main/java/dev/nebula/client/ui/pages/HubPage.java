@@ -22,23 +22,14 @@ public final class HubPage {
         cy += 62;
 
         cy = ui.section("Entertainment", px, cy, pw);
-        ui.card(px, cy, pw, 72, 10, true);
-        ui.text("Nebula Music", px + 10, cy + 9, Ui.TEXT);
-        ui.text("Player, playlists, lyrics, Spotify and YouTube Music.", px + 10, cy + 24, Ui.DIM);
-        ui.text("Open the music workspace", px + 10, cy + 39, Ui.dim(0.72f));
-        if (ui.button("hub:music", px + 10, cy + 49, pw - 20, 17, "Open Music Hub", true)) {
+        if (ui.button("hub:music", px, cy, pw, 26, "Nebula Music", true)) {
             st.page = Page.MUSIC;
         }
-        cy += 80;
-
-        ui.card(px, cy, pw, 72, 10, true);
-        ui.text("Nebula Stream", px + 10, cy + 9, Ui.TEXT);
-        ui.text("Live chat, song requests, donation alerts and stream HUD.", px + 10, cy + 24, Ui.DIM);
-        ui.text("Configure your streaming workspace", px + 10, cy + 39, Ui.dim(0.72f));
-        if (ui.button("hub:stream", px + 10, cy + 49, pw - 20, 17, "Open Stream Hub", true)) {
-            st.page = Page.STREAM;
+        cy += 32;
+        if (ui.button("hub:stream", px, cy, pw, 26, "Nebula Stream / Live", true)) {
+            st.openStreamAdvanced = true;
         }
-        cy += 80;
+        cy += 32;
 
         cy = ui.section("Punchy", px, cy, pw);
         ui.text("Punchy animations", px + 4, cy + 2, Ui.TEXT);
