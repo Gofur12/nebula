@@ -212,15 +212,9 @@ public final class NebulaHud {
         Draw.outline(g, x, y, w, h, 12, Draw.argb(accent, 0.75f));
         Draw.round(g, ox, cy - orb / 2, orb, orb, 10, Draw.argb(base, 0.95f));
         Draw.outline(g, ox, cy - orb / 2, orb, orb, 10, Draw.argb(accent, 0.9f));
-        boolean male = dev.nebula.client.ai.NebulaVoice.VOICE_MALE.equals(dev.nebula.client.ai.NebulaVoice.selectedVoice());
-        var portrait = net.minecraft.resources.Identifier.fromNamespaceAndPath("nebula", "textures/gui/ai/" + (male ? "male" : "female") + ".png");
-        int sourceWidth = male ? 45 : 46, sourceHeight = 80;
-        int avatarHeight = orb - 4, avatarWidth = orb - 4;
         boolean animated = cfg.animations;
         long now = System.currentTimeMillis();
-        int ax = ox + 2, ay = cy - avatarHeight / 2;
-        dev.nebula.client.ai.NebulaPortrait.render(g, portrait, ax, ay, avatarWidth,
-                avatarHeight, sourceWidth, sourceHeight, state, animated, now);
+        dev.nebula.client.ai.NebulaPortrait.render(g, ox + 1, cy - orb / 2 + 1, orb - 2, state, animated, now);
         // Small expression badge beside the portrait; keep the face unobscured.
         // All states remain distinguishable when animations are disabled.
         int badgeX = ox + orb - 7, badgeY = cy - orb / 2 - 3;

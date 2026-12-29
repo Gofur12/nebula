@@ -56,8 +56,8 @@ public final class WorldOutlineRenderer {
     private record FarChunk(int cx, int cz, List<Segment> lines, long built) {}
     private static final java.util.Map<Long, FarChunk> far = new java.util.HashMap<>();
     private static List<FarChunk> ordered = new ArrayList<>();     // nearest first
-    private static final int CHUNKS_PER_TICK = 10;
-    private static final int MAX_LINES = 70_000;                   // farthest lines are dropped first
+    private static final int CHUNKS_PER_TICK = 6;
+    private static final int MAX_LINES = 36_000;                   // farthest lines are dropped first
     private static final double FAR_LIFT = 0.03;
 
     private static void updateFar(Minecraft mc) {

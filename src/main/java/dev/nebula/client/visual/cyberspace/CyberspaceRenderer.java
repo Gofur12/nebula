@@ -123,6 +123,7 @@ public final class CyberspaceRenderer {
             int baseX = (int) Math.floor(centerX);
             int baseZ = (int) Math.floor(centerZ);
             sampleSurfaceHeights(mc, baseX, baseZ);
+            drawDepth(mc, lines, pose, baseX, baseZ, density, time, speed, opacity);
             drawBlockTiles(mc, lines, pose, baseX, baseZ, density, opacity);
             int terrainGridRadius = radius;
             drawTerrainGrid(mc, lines, pose, baseX, baseZ, terrainGridRadius, density, opacity);
@@ -483,9 +484,126 @@ public final class CyberspaceRenderer {
      * and keep the effect stable while the camera moves; animation is only a vertical drift/pulse.
      */
     private static double terrainSurfaceY(Minecraft mc, int x, int z) {
-        // Keep all Cyber Space geometry on one flat plane at the player's grounded height.
-        // Never query the terrain heightmap: trees and uneven blocks must not receive extra wires.
+        // Follow the real terrain so lines climb hills and steps instead of lying on one flat plane.
+        int y = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        if (y > mc.level.getMinY()) return y + SURFACE_OFFSET;
         return Double.isNaN(lastGroundY) ? Math.floor(mc.player.getY()) + SURFACE_OFFSET : lastGroundY;
+    }
+
+    /**
+     * Gives the digital world volume: lit block faces wherever the ground steps, data towers that
+     * rise out of the terrain and slowly turning hologram cubes above it.
+     */
+    private static void drawDepth(Minecraft mc, MultiBufferSource out, PoseStack.Pose pose,
+                                  int baseX, int baseZ, int density, double time, double speed, double opacity) {
+        int radius = density >= 75 ? 14 : density >= 45 ? 12 : 10;
+        // Tinggi permukaan dibaca sekali per frame, dipakai kedua pass.
+        int span = radius * 2 + 3;
+        int[] heights = new int[span * span];
+        for (int i = 0; i < span; i++)
+            for (int j = 0; j < span; j++)
+                heights[i * span + j] = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        baseX - radius - 1 + i, baseZ - radius - 1 + j);
+        // Faces first, then lines: switching render types for every shape would flush the batch each time.
+        for (int pass = 0; pass < 2; pass++) {
+            facePass = pass == 0;
+        for (int x = baseX - radius; x <= baseX + radius; x++) {
+            for (int z = baseZ - radius; z <= baseZ + radius; z++) {
+                int dx = x - baseX, dz = z - baseZ;
+                if (dx * dx + dz * dz > radius * radius) continue;
+                int cell = (x - baseX + radius + 1) * span + (z - baseZ + radius + 1);
+                int here = heights[cell];
+                if (here <= mc.level.getMinY()) continue;
+                double fade = opacity * Math.min(1.0, (radius - Math.sqrt(dx * dx + dz * dz)) / 4.0);
+                double wave = 0.5 + 0.5 * Math.sin(time * speed * 2.0 - Math.sqrt(dx * dx + dz * dz) * 0.55);
+                int[][] sides = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                for (int i = 0; i < 4; i++) {
+                    int next = heights[cell + sides[i][0] * span + sides[i][1]];
+                    int drop = Math.min(6, here - next);
+                    if (drop <= 0 || next <= mc.level.getMinY()) continue;
+                    wall(out, pose, x, z, i, here - drop, here, fade, wave);
+                }
+                long hash = mix(x * 0x632BE59BD9B4E019L ^ z * 0x9E3779B97F4A7C15L);
+                long pick = Math.floorMod(hash, 97L);
+                if (pick == 0 && dx * dx + dz * dz > 16) {
+                    double phase = ((hash >>> 20) & 1023L) / 1023.0 * Math.PI * 2.0;
+                    double height = 1.5 + 4.5 * (0.5 + 0.5 * Math.sin(time * speed * 0.9 + phase)) * opacity;
+                    box(out, pose, x + 0.3, here, z + 0.3, x + 0.7, here + height, z + 0.7, fade);
+                } else if (!facePass && pick == 1 && ((hash >>> 8) & 1L) == 0L) {
+                    double turn = time * speed * 0.8 + (hash & 255L);
+                    cube(out, pose, x + 0.5, here + 2.4 + Math.sin(turn * 1.3) * 0.5, z + 0.5,
+                            0.28 + ((hash >>> 16) & 3L) * 0.07, turn, fade);
+                }
+            }
+        }
+        }
+    }
+
+    private static boolean facePass;
+
+    /** One exposed block face: dark at the foot, bright at the top, like a lit server rack. */
+    private static void wall(MultiBufferSource out, PoseStack.Pose pose, int x, int z, int side,
+                             double bottom, double top, double fade, double wave) {
+        double e = 0.012;
+        double ax = side == 1 ? x - e : side == 0 ? x + 1 + e : x;
+        double bx = side < 2 ? ax : x + 1;
+        double az = side == 3 ? z - e : side == 2 ? z + 1 + e : z;
+        double bz = side < 2 ? z + 1 : az;
+        int low = argb((int) (fade * 120), 14, 6, 40);
+        int shade = side < 2 ? 0 : 34;      // two brightness levels so corners read as 3D
+        int high = argb((int) (fade * (120 + wave * 80)), 70 + shade, 40 + shade / 2, 170 + shade);
+        if (facePass) {
+            VertexConsumer c = out.getBuffer(RenderTypes.debugQuads());
+            c.addVertex(pose, (float) ax, (float) bottom, (float) az).setColor(low);
+            c.addVertex(pose, (float) bx, (float) bottom, (float) bz).setColor(low);
+            c.addVertex(pose, (float) bx, (float) top, (float) bz).setColor(high);
+            c.addVertex(pose, (float) ax, (float) top, (float) az).setColor(high);
+            return;
+        }
+        int edge = argb((int) (fade * (130 + wave * 120)), 196, 160, 255);
+        line(out, pose, ax, top, az, bx, top, bz, edge);
+        line(out, pose, ax, bottom, az, ax, top, az, argb((int) (fade * 110), 130, 95, 240));
+        double scan = bottom + (top - bottom) * wave;
+        line(out, pose, ax, scan, az, bx, scan, bz, argb((int) (fade * 90), 90, 220, 255));
+    }
+
+    private static void box(MultiBufferSource out, PoseStack.Pose pose, double x0, double y0, double z0,
+                            double x1, double y1, double z1, double fade) {
+        int foot = argb((int) (fade * 40), 40, 20, 110);
+        double[][] ring = {{x0, z0}, {x1, z0}, {x1, z1}, {x0, z1}};
+        for (int i = 0; facePass && i < 4; i++) {
+            VertexConsumer c = out.getBuffer(RenderTypes.debugQuads());
+            double[] a = ring[i], b = ring[(i + 1) % 4];
+            int tip = argb((int) (fade * (90 + (i % 2) * 60)), 130 + (i % 2) * 50, 90, 255);
+            c.addVertex(pose, (float) a[0], (float) y0, (float) a[1]).setColor(foot);
+            c.addVertex(pose, (float) b[0], (float) y0, (float) b[1]).setColor(foot);
+            c.addVertex(pose, (float) b[0], (float) y1, (float) b[1]).setColor(tip);
+            c.addVertex(pose, (float) a[0], (float) y1, (float) a[1]).setColor(tip);
+        }
+        if (facePass) return;
+        int edge = argb((int) (fade * 220), 214, 190, 255);
+        for (int i = 0; i < 4; i++) {
+            double[] a = ring[i], b = ring[(i + 1) % 4];
+            line(out, pose, a[0], y1, a[1], b[0], y1, b[1], edge);
+            line(out, pose, a[0], y0, a[1], a[0], y1, a[1], argb((int) (fade * 140), 150, 110, 255));
+        }
+    }
+
+    private static void cube(MultiBufferSource out, PoseStack.Pose pose, double cx, double cy, double cz,
+                             double r, double turn, double fade) {
+        double[][] p = new double[8][3];
+        double cos = Math.cos(turn), sin = Math.sin(turn);
+        double tc = Math.cos(turn * 0.6), ts = Math.sin(turn * 0.6);
+        for (int i = 0; i < 8; i++) {
+            double x = (i & 1) == 0 ? -r : r, y = (i & 2) == 0 ? -r : r, z = (i & 4) == 0 ? -r : r;
+            double x1 = x * cos - z * sin, z1 = x * sin + z * cos;
+            p[i] = new double[] {cx + x1, cy + y * tc - z1 * ts, cz + y * ts + z1 * tc};
+        }
+        int edge = argb((int) (fade * 225), 150, 225, 255);
+        for (int i = 0; i < 8; i++)
+            for (int bit = 1; bit < 8; bit <<= 1)
+                if ((i & bit) == 0)
+                    line(out, pose, p[i][0], p[i][1], p[i][2], p[i | bit][0], p[i | bit][1], p[i | bit][2], edge);
     }
 
     /**
