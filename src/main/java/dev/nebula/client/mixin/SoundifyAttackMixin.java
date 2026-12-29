@@ -42,12 +42,16 @@ public abstract class SoundifyAttackMixin {
     private net.minecraft.world.item.Item soundify$usedItem;
     @org.spongepowered.asm.mixin.Unique
     private boolean[] soundify$crossbowShot;
+    @org.spongepowered.asm.mixin.Unique
+    private boolean soundify$hookedEntity;
 
     @Inject(method = "useItem", at = @At("HEAD"))
     private void soundify$beforeUse(Player player, net.minecraft.world.InteractionHand hand,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         var stack = player.getItemInHand(hand);
         soundify$usedItem = stack.getItem();
+        soundify$hookedEntity = stack.is(net.minecraft.world.item.Items.FISHING_ROD)
+                && player.fishing != null && player.fishing.getHookedIn() != null;
         soundify$crossbowShot = null;
         if (stack.is(net.minecraft.world.item.Items.CROSSBOW)) {
             var projectiles = stack.get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
@@ -87,6 +91,10 @@ public abstract class SoundifyAttackMixin {
                 if (shot[0]) SoundifyPlayback.movement("crossbow_piercing", 1.0F, 0.65F);
                 if (shot[1]) SoundifyPlayback.movement("crossbow_multishoot", 1.0F, 0.65F);
             }
+        }
+        if (soundify$hookedEntity) {
+            soundify$hookedEntity = false;
+            SoundifyPlayback.movement("fishing_reel_entity", 1.0F, 0.65F);
         }
         var item = soundify$usedItem;
         String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
