@@ -23,7 +23,21 @@ public final class Lyrics {
    }
 
    public String annotation(long start, boolean latin) {
-      return (latin ? romanized : translated).getOrDefault(start, "");
+      Map<Long, String> annotations = latin ? romanized : translated;
+      String exact = annotations.get(start);
+      if (exact != null) return exact;
+      // Some providers round annotation timestamps differently from the main LRC.
+      // Only accept a nearby timestamp; never borrow an adjacent lyric line.
+      long bestDistance = 151L;
+      String best = "";
+      for (Map.Entry<Long, String> entry : annotations.entrySet()) {
+         long distance = Math.abs(entry.getKey() - start);
+         if (distance < bestDistance) {
+            bestDistance = distance;
+            best = entry.getValue();
+         }
+      }
+      return best;
    }
 
    public final List<EtherealLyricSync.LyricLine> etherealLines;
