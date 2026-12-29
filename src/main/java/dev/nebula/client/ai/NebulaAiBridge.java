@@ -69,6 +69,16 @@ public final class NebulaAiBridge {
             say(NebulaTools.findVillage(), !voiceInput);
             return;
         }
+        var waypointMatch = java.util.regex.Pattern.compile(
+            "^(?:tampilkan|tunjukkan|tunjukin|lihat|show|buka|arah ke|navigasi ke) (?:lagi )?(?:waypoint|titik|point) (.+)$").matcher(villageQuery);
+        if (waypointMatch.matches()) {
+            if (!NebulaAi.isEnabled()) { show("AI sedang OFF. Aktifkan dulu di Settings."); return; }
+            var args = new com.google.gson.JsonObject();
+            args.addProperty("action", "show");
+            args.addProperty("name", waypointMatch.group(1).trim());
+            say(NebulaTools.run("waypoint", args), !voiceInput);
+            return;
+        }
         NebulaIntent.Music music = NebulaIntent.parse(input);
         if (music != null && !music.action().equals("play")) {
             say(NebulaMusicControl.control(music.action(), music.value()), !voiceInput);
