@@ -1,7 +1,7 @@
 package dev.nebula.client.mixin;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.phys.HitResult;
 import com.soundify.sound.SoundifyPlayback;
 import org.spongepowered.asm.mixin.Mixin;
