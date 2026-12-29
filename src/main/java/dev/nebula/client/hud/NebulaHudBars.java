@@ -114,71 +114,37 @@ public final class NebulaHudBars {
         g.drawString(font, s, cx - font.width(s) / 2, y, 0xFFFFFFFF, true);
     }
 
+    /** Keep all survival indicators native: vanilla owns their position and layout.
+     * Optional damage feedback is a single small fill, with no shader or animation loop.
+     */
+    private static float previousHealth = -1f;
+    private static Object previousPlayer;
+    private static long flashUntil;
     public static void render(GuiGraphics g) {
-        if (style() == 0) return;
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
-        if (p == null || mc.gameMode == null) return;
-        boolean survival = mc.gameMode.canHurtPlayer();
-        LivingEntity mount = p.getVehicle() instanceof LivingEntity l ? l : null;
-        if (!survival && mount == null) return;
-
+        if (p == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) {
+            previousPlayer = null;
+            previousHealth = -1f;
+            flashUntil = 0;
+            return;
+        }
+        float health = p.getHealth();
+        if (previousPlayer != p) {
+            previousPlayer = p;
+            previousHealth = health;
+            flashUntil = 0;
+        }
+        boolean enabled = NebulaConfig.get().moduleStates.getOrDefault("hud_status_effect", false);
         long now = System.currentTimeMillis();
-        float dt = Math.min(0.1f, (now - last) / 1000f);
-        last = now;
-        boolean anim = NebulaConfig.get().animations;
-        float hpNow = Math.min(1f, p.getHealth() / Math.max(1f, p.getMaxHealth()));
-        float foodNow = p.getFoodData().getFoodLevel() / 20f;
-        float k = anim ? Math.min(1f, dt * 10f) : 1f;
-        hp += (hpNow - hp) * k;
-        food += (foodNow - food) * k;
-        ghost = anim && ghost > hp ? Math.max(hp, ghost - dt * 0.35f) : hp;
-
-        int cx = g.guiWidth() / 2, bottom = g.guiHeight();
-        int accent = ThemeManager.current().accent();
-
-        if (survival) {
-            int style = style();
-            // Both presets have complete icon rows; Crystal adds a progress strip.
-            int y = bottom - (style == 1 ? 66 : 58);
-            int panelY = y - 4;
-            int panelH = style == 1 ? 33 : 23;
-            glass(g, cx - 104, panelY, 208, panelH, style == 1 ? 10 : 6);
-            Draw.outline(g, cx - 104, panelY, 208, panelH, style == 1 ? 10 : 6,
-                    Draw.argb(accent, 0.8f));
-            float healthUnits = hpNow * 10f;
-            float foodUnits = foodNow * 10f;
-            icons(g, cx - 100, y, 0, healthUnits,
-                    hpNow < 0.3f ? 0xFFFF4D6D : 0xFFEF669D, now);
-            icons(g, cx + 1, y, 2, foodUnits, 0xFFFFA83D, now);
-            if (p.getArmorValue() > 0)
-                icons(g, cx - 50, y - 12, 1,
-                        Math.min(10f, p.getArmorValue() / 2f), 0xFFB4C9E7, now);
-            if (style == 1) {
-                bar(g, cx - 99, y + 13, 97, 4, hp, ghost, 0xFFEF669D, now);
-                bar(g, cx + 2, y + 13, 97, 4, food, food, 0xFFFFA83D, now);
-            } else {
-                Draw.roundGradient(g, cx - 99, y + 13, 198, 2, 1,
-                        Draw.argb(accent, 0.9f), Draw.argb(0xFF54D9FF, 0.8f));
-            }
-            if (anim) {
-                sparkle(g, cx - 99, panelY, 0xFFFFFF, now);
-                sparkle(g, cx + 98, panelY + panelH - 2, accent, now + 350);
-            }
-            if (p.getAirSupply() < p.getMaxAirSupply()) {
-                float air = Math.max(0f, p.getAirSupply() / (float) p.getMaxAirSupply());
-                bar(g, cx - 50, y - 17, 100, 4, air, air, 0xFF65CFFF, now);
-            }
-        }
-
-        if (survival && p.getAbsorptionAmount() > 0) {
-            float amount = Math.min(1f, p.getAbsorptionAmount() / Math.max(1f, p.getMaxHealth()));
-            bar(g, cx - 75, bottom - 74, 150, 4, amount, amount, 0xFFD45C, now);
-        }
-        if (mount != null) {
-            float m = Math.min(1f, mount.getHealth() / Math.max(1f, mount.getMaxHealth()));
-            bar(g, cx - 55, bottom - 81, 110, 6, m, m, 0x6EE7E0, now);
-            centered(g, (int) Math.ceil(mount.getHealth()) + "/" + (int) mount.getMaxHealth(), cx, bottom - 92);
+        if (enabled && health < previousHealth) flashUntil = now + 160;
+        previousHealth = health;
+        if (!enabled) { flashUntil = 0; return; }
+        if (now < flashUntil) {
+            int alpha = (int)(65 * (flashUntil - now) / 160);
+            int x = g.guiWidth() / 2 - 91;
+            int y = g.guiHeight() - 29;
+            g.fill(x, y, x + 81, y + 1, (alpha << 24) | 0xFF7777);
         }
     }
 }
