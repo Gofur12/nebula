@@ -41,6 +41,7 @@ public final class ReplacementRuntime {
         }
     }
     public static CompletableFuture<Path> prepare(Identifier id) {
+        if (!com.soundify.config.SoundifyUiSettings.active()) return null;
         String event = variants.get(id);
         ReplacementPreparationCache current = cache;
         return event == null || current == null ? null : current.prepare(event, 0, 1, 0, 0);
