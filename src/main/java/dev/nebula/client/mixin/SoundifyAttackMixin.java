@@ -32,6 +32,31 @@ public abstract class SoundifyAttackMixin {
         if (cue != null) com.soundify.sound.SoundifyPlayback.inventory(cue, 1.0F, 0.6F);
     }
 
+    // Instant-use items do not enter the sustained-use state checked by MovementCues.
+    @org.spongepowered.asm.mixin.Unique
+    private net.minecraft.world.item.Item soundify$usedItem;
+
+    @Inject(method = "useItem", at = @At("HEAD"))
+    private void soundify$beforeUse(Player player, net.minecraft.world.InteractionHand hand,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
+        soundify$usedItem = player.getItemInHand(hand).getItem();
+    }
+
+    @Inject(method = "useItem", at = @At("RETURN"))
+    private void soundify$afterUse(Player player, net.minecraft.world.InteractionHand hand,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
+        if (cir.getReturnValue() == null || !cir.getReturnValue().consumesAction()) return;
+        var item = soundify$usedItem;
+        String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
+                : item == net.minecraft.world.item.Items.EGG ? "egg_throw"
+                : item == net.minecraft.world.item.Items.EXPERIENCE_BOTTLE ? "xp_bottle_throw"
+                : item == net.minecraft.world.item.Items.SPLASH_POTION ? "splash_potion_throw"
+                : item == net.minecraft.world.item.Items.LINGERING_POTION ? "lingering_potion_throw"
+                : item == net.minecraft.world.item.Items.WIND_CHARGE ? "wind_charge_throw"
+                : null;
+        if (cue != null) SoundifyPlayback.movement(cue, 1.0F, 0.65F);
+    }
+
     @Inject(method = "attack", at = @At("HEAD"))
     private void soundify$attack(Player player, Entity target, CallbackInfo ci) {
         if (player == null || target == null) return;
