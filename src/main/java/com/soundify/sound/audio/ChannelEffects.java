@@ -12,7 +12,8 @@ public final class ChannelEffects {
     private static boolean unavailable;
     private ChannelEffects() {}
 
-    public static void apply(int source, float amount) {
+    public static void apply(int source, float amount) { apply(source, amount, 0); }
+    public static void apply(int source, float amount, float room) {
         try {
             long current = ALC10.alcGetCurrentContext();
             if (current == 0) return;
@@ -20,7 +21,7 @@ public final class ChannelEffects {
                 context = current; filter = effect = slot = 0; unavailable = false;
             }
             if (unavailable) return;
-            if (amount <= 0.001f) {
+            if (amount <= 0.001f && room <= 0.001f) {
                 if (filter != 0) AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, 0);
                 if (slot != 0) AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, 0, 0, 0);
                 return;
@@ -42,8 +43,8 @@ public final class ChannelEffects {
             float a = Math.max(0, Math.min(1, amount));
             EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAIN, 1.0f - 0.12f * a);
             EXTEfx.alFilterf(filter, EXTEfx.AL_LOWPASS_GAINHF, 1.0f - 0.92f * a);
-            AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, filter);
-            AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, slot, 0, 0);
+            AL10.alSourcei(source, EXTEfx.AL_DIRECT_FILTER, a > 0.001f ? filter : 0);
+            AL11.alSource3i(source, EXTEfx.AL_AUXILIARY_SEND_FILTER, (a > 0.001f || room > 0.001f) ? slot : 0, 0, 0);
             AL10.alGetError();
         } catch (RuntimeException | LinkageError ignored) { unavailable = true; }
     }

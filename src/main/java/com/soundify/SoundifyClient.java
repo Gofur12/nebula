@@ -9,5 +9,6 @@ public final class SoundifyClient implements ClientModInitializer {
         SoundifyEvents.initialize();
         com.soundify.sound.replacement.ReplacementRuntime.reload();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(com.soundify.sound.MovementCues::tick);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(com.soundify.sound.audio.RoomReverb::tick);
     }
 }

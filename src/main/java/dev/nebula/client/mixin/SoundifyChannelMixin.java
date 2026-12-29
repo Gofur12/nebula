@@ -23,7 +23,7 @@ public abstract class SoundifyChannelMixin {
     }
     @Unique private void nebula$apply() {
         float amount = UnderwaterFadeState.amount();
-        ChannelEffects.apply(source, amount);
+        ChannelEffects.apply(source, amount, com.soundify.sound.audio.RoomReverb.amount());
         AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
     }
     @Inject(method = {"stop", "destroy"}, at = @At("HEAD"))
