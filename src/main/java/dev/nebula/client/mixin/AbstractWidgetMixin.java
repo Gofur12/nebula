@@ -18,11 +18,12 @@ public abstract class AbstractWidgetMixin {
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void nebula$render(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
         AbstractWidget w = (AbstractWidget) (Object) this;
-        if (!MenuSkin.skinButton(w)) return;
         boolean hovered = w.visible && w.active && mouseX >= w.getX() && mouseX < w.getX() + w.getWidth()
                 && mouseY >= w.getY() && mouseY < w.getY() + w.getHeight();
-        if (hovered && !soundify$wasHovered) SoundifyPlayback.ui("button_hover", 1.0F, 1.0F);
+        if (hovered && !soundify$wasHovered && net.minecraft.client.Minecraft.getInstance().level != null)
+            SoundifyPlayback.ui("button_hover", 1.0F, 0.6F);
         soundify$wasHovered = hovered;
+        if (!MenuSkin.skinButton(w)) return;
         if (w.visible) MenuSkin.drawButton(g, w, mouseX, mouseY);
         ci.cancel();
     }
