@@ -118,7 +118,7 @@ public abstract class SoundifyAttackMixin {
                 boolean power = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
                         registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.POWER), bow) > 0;
                 boolean flame = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FLAMING_ARROWS), bow) > 0;
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FLAME), bow) > 0;
                 if (power) SoundifyPlayback.movement("bow_power", 1.0F, 0.65F);
                 if (flame) SoundifyPlayback.movement("bow_flame", 1.0F, 0.65F);
                 if (!power && !flame) SoundifyPlayback.movement("bow_shoot", 1.0F, 0.65F);
