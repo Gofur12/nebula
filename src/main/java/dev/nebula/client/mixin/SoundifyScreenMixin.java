@@ -28,6 +28,8 @@ public abstract class SoundifyScreenMixin {
             SoundifyPlayback.inventory("inventory_close", 1.0F, 1.0F);
         if (next instanceof InventoryScreen && !(previous instanceof InventoryScreen))
             SoundifyPlayback.inventory("inventory_open", 1.0F, 1.0F);
+        if (next != null && !(next instanceof AbstractContainerScreen<?>) && !(next instanceof ChatScreen))
+            SoundifyPlayback.ui("tab_open", 1.0F, 0.55F);
         if (previous instanceof AbstractContainerScreen<?> && !(previous instanceof InventoryScreen))
             SoundifyPlayback.inventory("inventory_close", 1.0F, 0.8F);
         if (next instanceof AbstractContainerScreen<?> && !(next instanceof InventoryScreen)) {
