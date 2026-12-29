@@ -34,8 +34,10 @@ public final class SoundifyPlayback {
         if (client == null || !client.isSameThread()) return false;
         SoundEvent event = SoundifyEvents.get(id);
         if (event == null || !Float.isFinite(pitch) || !Float.isFinite(volume) || volume <= 0) return false;
+        float effectiveVolume = volume * com.soundify.config.SoundifyUiSettings.soundVolume(id) / 100f;
+        if (effectiveVolume <= 0.0F) return false;
         client.getSoundManager().play(SimpleSoundInstance.forUI(event,
-                Math.max(0.01F, pitch * com.soundify.config.SoundifyUiSettings.pitchPercent() / 100f * com.soundify.config.SoundifyUiSettings.soundPitch(id) / 100f), Math.min(1.0F, volume * com.soundify.config.SoundifyUiSettings.soundVolume(id) / 100f)));
+                Math.max(0.01F, pitch * com.soundify.config.SoundifyUiSettings.pitchPercent() / 100f * com.soundify.config.SoundifyUiSettings.soundPitch(id) / 100f), Math.min(1.0F, effectiveVolume)));
         return true;
     }
 }
