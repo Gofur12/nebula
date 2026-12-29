@@ -116,6 +116,14 @@ public final class SoundifyUiSettings {
             inventoryEnabled = true;
             save("combatSounds", true);
             save("inventorySounds", true);
+            for (String key : new String[]{"masterVolume", "uiVolume", "combatVolume", "movementVolume", "inventoryVolume"}) {
+                if (level(key) == 0) setLevel(key, 100);
+            }
+            for (String key : soundLevels.stringPropertyNames()) {
+                if (key.startsWith("volume.") && "0".equals(soundLevels.getProperty(key))) {
+                    saveValue(key, "100");
+                }
+            }
         }
         save("uiSounds", value);
     }
