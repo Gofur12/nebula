@@ -6,7 +6,8 @@ import net.minecraft.client.player.LocalPlayer;
 /** Local movement transitions only; never emits sounds for other players. */
 public final class MovementCues {
     private static LocalPlayer previous;
-    private static boolean sneaking, water;
+    private static boolean sneaking, water, airborne;
+    private static double peak;
     private MovementCues() {}
     public static void tick(Minecraft client) {
         LocalPlayer player = client.player;
@@ -21,6 +22,25 @@ public final class MovementCues {
                 SoundifyPlayback.movement("sneak", 1.0F, 0.55F);
             if (nextWater && !water && player.getDeltaMovement().lengthSqr() > 0.01)
                 SoundifyPlayback.movement("water_crawl", 1.0F, 0.45F);
+        }
+        if (previous != player) {
+            airborne = false;
+            peak = player.getY();
+        }
+        if (!player.onGround() && !nextWater && !player.isFallFlying() && !player.isPassenger()) {
+            if (!airborne) peak = player.getY();
+            peak = Math.max(peak, player.getY());
+            airborne = true;
+        } else if (airborne) {
+            if (player.onGround() && !nextWater && peak - player.getY() >= 2.5) {
+                var block = player.level().getBlockState(player.blockPosition().below());
+                String cue = block.is(net.minecraft.tags.BlockTags.LEAVES) ? "leaves_fall"
+                        : block.is(net.minecraft.tags.BlockTags.LOGS) ? "wood_fall"
+                        : block.is(net.minecraft.tags.BlockTags.SAND) ? "sand_fall"
+                        : block.is(net.minecraft.tags.BlockTags.DIRT) ? "dirt_fall" : "stone_fall";
+                SoundifyPlayback.movement(cue, 1.0F, 0.6F);
+            }
+            airborne = false;
         }
         previous = player;
         sneaking = nextSneak;
