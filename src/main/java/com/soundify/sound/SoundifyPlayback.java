@@ -16,12 +16,12 @@ public final class SoundifyPlayback {
 
     public static boolean combat(String id, float pitch, float volume) {
         if (!com.soundify.config.SoundifyUiSettings.combatEnabled()) return false;
-        return play(id, pitch, volume);
+        return play(id, pitch, volume * com.soundify.config.SoundifyUiSettings.gain("combatVolume"));
     }
 
     public static boolean movement(String id, float pitch, float volume) {
         if (!com.soundify.config.SoundifyUiSettings.enabled()) return false;
-        return play(id, pitch, volume);
+        return play(id, pitch, volume * com.soundify.config.SoundifyUiSettings.gain("movementVolume"));
     }
 
     public static boolean inventory(String id, float pitch, float volume) {
