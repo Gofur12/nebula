@@ -91,6 +91,7 @@ public final class ModulePage {
             e("Entity Control", "Control supported rideable entities with speed and flight")
         ),
         Page.PLAYER, List.of(
+            e("Nebula Status Bars", "Custom heart, hunger and armor icons; off uses vanilla"),
             e("Health HUD", "Current and maximum health"),
             e("Absorption HUD", "Absorption hearts"),
             e("Armor HUD", "Current armor points"),
