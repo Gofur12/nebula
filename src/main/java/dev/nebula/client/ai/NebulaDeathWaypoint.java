@@ -29,7 +29,7 @@ public final class NebulaDeathWaypoint {
             NebulaTools.run("waypoint", deathArgs("save"));
         }
         wasDead = dead;
-        if (dead || ++checkTicks < 10) return;
+        if (dead || mc.screen != null || ++checkTicks < 10) return;
         checkTicks = 0;
         String world = mc.getCurrentServer() != null ? "server:" + mc.getCurrentServer().ip
             : mc.getSingleplayerServer() != null ? "local:" + mc.getSingleplayerServer().getWorldData().getLevelName() : "unknown";
@@ -54,6 +54,20 @@ public final class NebulaDeathWaypoint {
                     double z = Double.parseDouble(pos[2]) + 0.5 - mc.player.getZ();
                     if (x*x + y*y + z*z <= 9.0) {
                         points.setProperty(hiddenPrefix + name, "true");
+                        changed = true;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            String baseKey = world + "|" + mc.level.dimension().identifier() + "|base";
+            String base = points.getProperty(baseKey);
+            if (base != null && !points.containsKey(hiddenPrefix + "base")) {
+                String[] pos = base.split(", ");
+                if (pos.length == 3) try {
+                    double x = Double.parseDouble(pos[0]) + 0.5 - mc.player.getX();
+                    double y = Double.parseDouble(pos[1]) - mc.player.getY();
+                    double z = Double.parseDouble(pos[2]) + 0.5 - mc.player.getZ();
+                    if (x*x + y*y + z*z <= 9.0) {
+                        points.setProperty(hiddenPrefix + "base", "true");
                         changed = true;
                     }
                 } catch (NumberFormatException ignored) {}
