@@ -39,6 +39,26 @@ public final class NebulaDeathWaypoint {
         try {
             Properties points = new Properties();
             try (var in = Files.newInputStream(file)) { points.load(in); }
+            // Reached AI waypoints stay saved but disappear until AI is asked to show them again.
+            boolean changed = false;
+            String prefix = world + "|" + mc.level.dimension().identifier() + "|waypoint:";
+            String hiddenPrefix = world + "|" + mc.level.dimension().identifier() + "|hidden:";
+            for (String pointKey : points.stringPropertyNames()) {
+                if (!pointKey.startsWith(prefix) || pointKey.equals(key)) continue;
+                String name = pointKey.substring(prefix.length());
+                String[] pos = points.getProperty(pointKey).split(", ");
+                if (pos.length != 3 || points.containsKey(hiddenPrefix + name)) continue;
+                try {
+                    double x = Double.parseDouble(pos[0]) + 0.5 - mc.player.getX();
+                    double y = Double.parseDouble(pos[1]) - mc.player.getY();
+                    double z = Double.parseDouble(pos[2]) + 0.5 - mc.player.getZ();
+                    if (x*x + y*y + z*z <= 9.0) {
+                        points.setProperty(hiddenPrefix + name, "true");
+                        changed = true;
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+            if (changed) try (var out = Files.newOutputStream(file)) { points.store(out, "Nebula waypoints"); }
             String saved = points.getProperty(key);
             if (saved == null) return;
             String[] xyz = saved.split(", ");
