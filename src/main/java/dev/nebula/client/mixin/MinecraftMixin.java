@@ -41,6 +41,8 @@ public abstract class MinecraftMixin {
         var held = client.player.getMainHandItem();
         String cue = held.is(net.minecraft.tags.ItemTags.SWORDS) ? "sword_swing"
                 : held.is(net.minecraft.tags.ItemTags.AXES) ? "axe_swing"
+                : held.is(net.minecraft.world.item.Items.MACE) ? "mace_swing"
+                : held.is(net.minecraft.world.item.Items.TRIDENT) ? "trident_swing"
                 : held.isEmpty() ? "stick_swing" : "tool_swing";
         com.soundify.sound.SoundifyPlayback.combat(cue, 1.0F, 0.7F);
     }
