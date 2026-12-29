@@ -57,5 +57,6 @@ final class CustomCosmeticQuads {
             face(new float[][]{{x,Y,z},{x,Y,Z},{X,Y,Z},{X,Y,z}},new float[]{0,1,0},0,v[0],1,v[1]);
         } else throw new IllegalArgumentException("Unknown element: "+type);
     }
+    void clear() { while (quads.size() > 0) quads.remove(quads.size()-1); }
     JsonObject model() { JsonObject o=new JsonObject(); o.add("quads",quads); return o; }
 }
