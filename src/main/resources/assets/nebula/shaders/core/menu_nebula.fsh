@@ -33,7 +33,8 @@ float stars(vec2 p, float density) {
 
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * Res.xy) / Res.y;
-    vec2 m = (Touch.xy - 0.5 * Res.xy) / Res.y;
+    // Keep the backdrop independent of the cursor position.
+    vec2 m = vec2(0.0);
     vec2 t = (Touch.zw - 0.5 * Res.xy) / Res.y;
     float time = Res.z, age = Age.x;
     int mode = int(Res.w + 0.5);
