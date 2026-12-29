@@ -84,11 +84,11 @@ public final class SoundifyUiSettings {
     }
     public static float gain(String key) { return master / 100f * level(key) / 100f; }
     private static boolean load() {
-        if (!Files.isRegularFile(FILE)) return true;
+        if (!Files.isRegularFile(FILE)) return false;
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
-            return Boolean.parseBoolean(p.getProperty("uiSounds", "true"));
+            return Boolean.parseBoolean(p.getProperty("uiSounds", "false"));
         } catch (IOException | IllegalArgumentException e) {
             return true;
         }
