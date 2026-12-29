@@ -114,7 +114,10 @@ public abstract class SoundifyAttackMixin {
         if (player == null || !player.isUsingItem()) return;
         var item = player.getUseItem().getItem();
         // Short taps do not fire an arrow.
-        if (item == net.minecraft.world.item.Items.TRIDENT && player.getTicksUsingItem() >= 10) {
+        if (item == net.minecraft.world.item.Items.TRIDENT && player.getTicksUsingItem() >= 10
+                && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                                .getOrThrow(net.minecraft.world.item.enchantment.Enchantments.RIPTIDE), player.getUseItem()) == 0) {
             // Riptide requires wet conditions; do not play a throw cue for a wet riptide launch.
             SoundifyPlayback.movement(player.isInWater() ? "underwater_trident_throw" : "trident_throw", 1.0F, 0.65F);
         }

@@ -9,6 +9,7 @@ public final class CombatCueTracker {
     private static long deadline;
     private static long lastKill;
     private static int streak;
+    private static float lastHealth;
     private static String impactCue = "tool_impact";
     private CombatCueTracker() {}
     public static void record(Entity entity) {
@@ -21,13 +22,25 @@ public final class CombatCueTracker {
                     : held.is(net.minecraft.world.item.Items.MACE) ? "mace_impact"
                     : held.is(net.minecraft.world.item.Items.TRIDENT) ? "trident_impact" : "tool_impact";
             target = entity;
+            lastHealth = ((LivingEntity) entity).getHealth();
             deadline = System.nanoTime() + 1_500_000_000L;
         }
     }
     private static boolean SoundifySettingsEnabled() {
         return com.soundify.config.SoundifyUiSettings.combatEnabled();
     }
-    public static void healthChanged(LivingEntity entity, float before, float after) {
+    /** Darah entity lain di client datang lewat entity data (bukan setHealth), jadi dicek tiap tick. */
+    public static void tick(net.minecraft.client.Minecraft client) {
+        if (!(target instanceof LivingEntity living)) return;
+        if (client.level == null || living.level() != client.level || System.nanoTime() > deadline) {
+            target = null;
+            return;
+        }
+        float health = living.isDeadOrDying() ? 0.0F : living.getHealth();
+        if (health < lastHealth) healthChanged(living, lastHealth, health);
+        else lastHealth = health;
+    }
+    private static void healthChanged(LivingEntity entity, float before, float after) {
         if (entity != target || System.nanoTime() > deadline || after >= before || before <= 0) return;
         target = null;
         if (after <= 0) {

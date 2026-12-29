@@ -10,6 +10,9 @@ import com.soundify.sound.SoundifyPlayback;
 public final class SoundifyPage {
     private SoundifyPage() {}
 
+    private static boolean showSounds;
+    private static java.util.List<String> soundIds;
+
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
         String id = "scroll:soundify";
         int cy = ui.beginScroll(id, x, y, w, h) + 2;
@@ -18,6 +21,15 @@ public final class SoundifyPage {
         ui.text("SOUNDIFY", px + 10, cy + 8, Ui.TEXT);
         ui.text("Audio controls", px + 10, cy + 24, Ui.DIM);
         cy += 56;
+        cy = ui.section("Nebula SFX (suara asli Nebula)", px, cy, pw);
+        boolean sfx = dev.nebula.client.sfx.NebulaSfx.enabled();
+        ui.text("Aktif saat Soundify OFF", px + 4, cy + 2, Ui.TEXT);
+        boolean nextSfx = ui.toggle("nebulasfx:on", px + pw - 30, cy, sfx);
+        if (sfx != nextSfx) dev.nebula.client.sfx.NebulaSfx.setEnabled(nextSfx);
+        cy += 26;
+        if (ui.button("nebulasfx:test", px, cy, pw, 22, "Tes suara Nebula", false))
+            dev.nebula.client.sfx.NebulaSfx.play("kill", 1.0F);
+        cy += 30;
         cy = ui.section("Soundify mode", px, cy, pw);
         boolean a = SoundifyUiSettings.enabled();
         ui.text("Soundify ON / Vanilla OFF", px + 4, cy + 2, Ui.TEXT);
@@ -55,7 +67,17 @@ public final class SoundifyPage {
         cy += 28;
         cy = ui.section("Individual sound settings", px, cy, pw);
         if (com.soundify.sound.catalog.SoundifyEvents.catalog() != null) {
-            for (String sound : new java.util.TreeSet<>(com.soundify.sound.catalog.SoundifyEvents.events().keySet())) {
+            if (ui.button("soundify:list", px, cy, pw, 22, showSounds ? "Hide sound list" : "Show sound list", false))
+                showSounds = !showSounds;
+            cy += 28;
+            if (soundIds == null)
+                soundIds = new java.util.ArrayList<>(new java.util.TreeSet<>(com.soundify.sound.catalog.SoundifyEvents.events().keySet()));
+            for (String sound : showSounds ? soundIds : java.util.List.<String>of()) {
+                // Baris di luar layar tidak digambar (20 + 42 + 44 piksel per suara).
+                if (cy + 106 < y || cy > y + h) {
+                    cy += 106;
+                    continue;
+                }
                 ui.text(sound, px + 4, cy + 2, Ui.TEXT);
                 cy += 20;
                 int volume = SoundifyUiSettings.soundVolume(sound);

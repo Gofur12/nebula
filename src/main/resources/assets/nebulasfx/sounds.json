@@ -1,0 +1,88 @@
+{
+ "armor_step": {
+  "sounds": [
+   "nebulasfx:armor_step1",
+   "nebulasfx:armor_step2"
+  ]
+ },
+ "death": {
+  "sounds": [
+   "nebulasfx:death"
+  ]
+ },
+ "heartbeat": {
+  "sounds": [
+   "nebulasfx:heartbeat"
+  ]
+ },
+ "hit": {
+  "sounds": [
+   "nebulasfx:hit"
+  ]
+ },
+ "hit_heavy": {
+  "sounds": [
+   "nebulasfx:hit_heavy"
+  ]
+ },
+ "kill": {
+  "sounds": [
+   "nebulasfx:kill"
+  ]
+ },
+ "killstreak_2": {
+  "sounds": [
+   "nebulasfx:killstreak_2"
+  ]
+ },
+ "killstreak_3": {
+  "sounds": [
+   "nebulasfx:killstreak_3"
+  ]
+ },
+ "killstreak_4": {
+  "sounds": [
+   "nebulasfx:killstreak_4"
+  ]
+ },
+ "killstreak_5": {
+  "sounds": [
+   "nebulasfx:killstreak_5"
+  ]
+ },
+ "respawn": {
+  "sounds": [
+   "nebulasfx:respawn"
+  ]
+ },
+ "screen_close": {
+  "sounds": [
+   "nebulasfx:screen_close"
+  ]
+ },
+ "screen_open": {
+  "sounds": [
+   "nebulasfx:screen_open"
+  ]
+ },
+ "tab": {
+  "sounds": [
+   "nebulasfx:tab"
+  ]
+ },
+ "ui_click": {
+  "sounds": [
+   "nebulasfx:ui_click"
+  ]
+ },
+ "ui_hover": {
+  "sounds": [
+   "nebulasfx:ui_hover"
+  ]
+ },
+ "ui_type": {
+  "sounds": [
+   "nebulasfx:ui_type"
+  ]
+ }
+}

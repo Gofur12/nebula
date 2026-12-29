@@ -111,26 +111,25 @@ public final class SoundifyUiSettings {
     public static boolean active() { return enabled; }
     public static synchronized void setEnabled(boolean value) {
         enabled = value;
-        if (value) {
-            combatEnabled = true;
-            inventoryEnabled = true;
-            save("combatSounds", true);
-            save("inventorySounds", true);
-            for (String key : new String[]{"masterVolume", "uiVolume", "combatVolume", "movementVolume", "inventoryVolume"}) {
-                setLevel(key, 100);
-            }
-            for (String key : soundLevels.stringPropertyNames()) {
-                if (key.startsWith("volume.")) {
-                    saveValue(key, "100");
-                }
-            }
-        }
         save("uiSounds", value);
     }
     private static void save(String key, boolean value) {
         saveValue(key, Boolean.toString(value));
     }
-    private static void saveValue(String key, String value) {
+    private static boolean dirty;
+    private static long changedAt;
+    private static synchronized void saveValue(String key, String value) {
+        soundLevels.setProperty(key, value);
+        dirty = true;
+        changedAt = System.currentTimeMillis();
+    }
+    /** Menulis setelah slider berhenti digeser, bukan di setiap frame. */
+    public static synchronized void flushIfIdle() {
+        if (dirty && System.currentTimeMillis() - changedAt >= 500) flush();
+    }
+    public static synchronized void flush() {
+        if (!dirty) return;
+        dirty = false;
         Properties p = new Properties();
         if (Files.isRegularFile(FILE)) {
             try (InputStream in = Files.newInputStream(FILE)) { p.load(in); }
@@ -139,8 +138,7 @@ public final class SoundifyUiSettings {
                 return;
             }
         }
-        p.setProperty(key, value);
-        synchronized (soundLevels) { soundLevels.setProperty(key, value); }
+        p.putAll(soundLevels);
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) { p.store(out, "Nebula Soundify"); }

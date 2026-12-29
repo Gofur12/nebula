@@ -28,14 +28,34 @@ public abstract class SoundifyScreenMixin {
             SoundifyPlayback.inventory("inventory_close", 1.0F, 1.0F);
         if (next instanceof InventoryScreen && !(previous instanceof InventoryScreen))
             SoundifyPlayback.inventory("inventory_open", 1.0F, 1.0F);
-        if (next != null && !(next instanceof AbstractContainerScreen<?>) && !(next instanceof ChatScreen))
+        if (next != null && !(next instanceof AbstractContainerScreen<?>) && !(next instanceof ChatScreen)
+                && !(next instanceof net.minecraft.client.gui.screens.inventory.LecternScreen))
             SoundifyPlayback.ui("tab_open", 1.0F, 0.55F);
         if (previous instanceof AbstractContainerScreen<?> && !(previous instanceof InventoryScreen))
             SoundifyPlayback.inventory("inventory_close", 1.0F, 0.8F);
-        if (next instanceof AbstractContainerScreen<?> && !(next instanceof InventoryScreen)) {
-            String n = next.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT);
-            String cue = n.contains("enderchest") ? "ender_chest_open" : n.contains("crafter") ? "crafter_open" : n.contains("lectern") ? "lectern_open" : n.contains("craft") ? "crafting_table_open" : n.contains("blast") ? "blast_furnace_open" : n.contains("smoker") ? "smoker_open" : n.contains("furnace") ? "furnace_open" : n.contains("hopper") ? "hopper_open" : n.contains("anvil") ? "anvil_open" : n.contains("brewing") ? "brewing_stand_open" : n.contains("enchant") ? "enchanting_table_open" : n.contains("grindstone") ? "grindstone_open" : n.contains("loom") ? "loom_open" : n.contains("smithing") ? "smithing_table_open" : n.contains("stonecutter") ? "stonecutter_open" : n.contains("cartograph") ? "cartography_table_open" : n.contains("beacon") ? "beacon_open" : "container_open";
+        if (next instanceof AbstractContainerScreen<?> container && !(next instanceof InventoryScreen)) {
+            var menu = container.getMenu();
+            boolean enderChest = next.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
+                    && "container.enderchest".equals(title.getKey());
+            String cue = enderChest ? "ender_chest_open"
+                    : menu instanceof net.minecraft.world.inventory.CrafterMenu ? "crafter_open"
+                    : menu instanceof net.minecraft.world.inventory.CraftingMenu ? "crafting_table_open"
+                    : menu instanceof net.minecraft.world.inventory.BlastFurnaceMenu ? "blast_furnace_open"
+                    : menu instanceof net.minecraft.world.inventory.SmokerMenu ? "smoker_open"
+                    : menu instanceof net.minecraft.world.inventory.FurnaceMenu ? "furnace_open"
+                    : menu instanceof net.minecraft.world.inventory.HopperMenu ? "hopper_open"
+                    : menu instanceof net.minecraft.world.inventory.AnvilMenu ? "anvil_open"
+                    : menu instanceof net.minecraft.world.inventory.BrewingStandMenu ? "brewing_stand_open"
+                    : menu instanceof net.minecraft.world.inventory.EnchantmentMenu ? "enchanting_table_open"
+                    : menu instanceof net.minecraft.world.inventory.GrindstoneMenu ? "grindstone_open"
+                    : menu instanceof net.minecraft.world.inventory.LoomMenu ? "loom_open"
+                    : menu instanceof net.minecraft.world.inventory.SmithingMenu ? "smithing_table_open"
+                    : menu instanceof net.minecraft.world.inventory.StonecutterMenu ? "stonecutter_open"
+                    : menu instanceof net.minecraft.world.inventory.CartographyTableMenu ? "cartography_table_open"
+                    : menu instanceof net.minecraft.world.inventory.BeaconMenu ? "beacon_open" : "container_open";
             SoundifyPlayback.inventory(cue, 1.0F, 0.8F);
         }
+        if (next instanceof net.minecraft.client.gui.screens.inventory.LecternScreen && !(previous instanceof net.minecraft.client.gui.screens.inventory.LecternScreen))
+            SoundifyPlayback.inventory("lectern_open", 1.0F, 0.8F);
     }
 }

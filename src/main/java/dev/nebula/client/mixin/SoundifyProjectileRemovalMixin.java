@@ -9,8 +9,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Entity.class)
 public abstract class SoundifyProjectileRemovalMixin {
-    @Inject(method = "remove", at = @At("HEAD"))
+    @Inject(method = "setRemoved", at = @At("HEAD"))
     private void soundify$removed(Entity.RemovalReason reason, CallbackInfo ci) {
+        if (((Entity)(Object)this).isRemoved()) return;
         ProjectileImpactTracker.removed((Entity)(Object)this);
         if ((Object)this instanceof com.soundify.feature.item.PearlImpact pearl) pearl.soundify$removed();
     }

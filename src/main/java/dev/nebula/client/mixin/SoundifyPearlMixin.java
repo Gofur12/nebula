@@ -21,8 +21,9 @@ public abstract class SoundifyPearlMixin implements com.soundify.feature.item.Pe
     public void soundify$removed() {
         ThrownEnderpearl pearl = (ThrownEnderpearl)(Object)this;
         var player = Minecraft.getInstance().player;
-        if (!pearl.level().isClientSide() || player == null || pearl.getOwner() != player || soundify$impact == null) return;
-        if (soundify$impact.getType() != HitResult.Type.MISS) {
+        if (!pearl.level().isClientSide() || player == null || pearl.getOwner() != player) return;
+        // Server bisa menghapus pearl sebelum client mendeteksi tabrakan; pemain sudah pindah ke situ.
+        if (soundify$impact != null || player.distanceToSqr(pearl) <= 16) {
             SoundifyPlayback.movement("pearl_break", 1f, 1f);
             soundify$impact = null;
         }

@@ -55,13 +55,11 @@
     "SoundifyScreenMixin",
     "SoundifyAttackMixin",
     "SoundifyFireworkMixin",
-    "SoundifyBlastMixin",
     "SoundifyProjectileImpactMixin",
     "SoundifyProjectileRemovalMixin",
     "SoundifyPearlMixin",
     "SoundifyElytraMixin",
     "SoundifyDrawMixin",
-    "SoundifyHealthMixin",
     "SoundifyBufferMixin",
     "SoundifyChannelMixin",
     "SoundifyEngineMixin"
