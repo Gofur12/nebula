@@ -11,7 +11,8 @@ public final class MovementCues {
     private static float underwater;
     private static int selected = -1;
     private static boolean usingItem;
-    private static boolean spinning;
+    private static boolean spinning, sleeping;
+    private static net.minecraft.world.entity.Entity vehicle;
     private static double lastX, lastZ, stepDistance;
     private MovementCues() {}
     private static String selectionCue(net.minecraft.world.item.ItemStack stack) {
@@ -50,6 +51,8 @@ public final class MovementCues {
             selected = -1;
             usingItem = false;
             spinning = false;
+            sleeping = false;
+            vehicle = null;
             sneaking = false;
             water = false;
             airborne = false;
@@ -58,6 +61,20 @@ public final class MovementCues {
             com.soundify.sound.audio.UnderwaterFadeState.reset();
             return;
         }
+        boolean nextSleeping = player.isSleeping();
+        var nextVehicle = player.getVehicle();
+        if (previous == player) {
+            if (nextSleeping && !sleeping)
+                SoundifyPlayback.movement("bed_sleep", 1.0F, 0.65F);
+            if (nextVehicle != null && nextVehicle != vehicle) {
+                String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(nextVehicle.getType()).getPath();
+                String cue = type.contains("minecart") ? "minecart_ride"
+                        : type.contains("boat") || type.contains("raft") ? "boat_ride" : "mob_ride";
+                SoundifyPlayback.movement(cue, 1.0F, 0.65F);
+            }
+        }
+        sleeping = nextSleeping;
+        vehicle = nextVehicle;
         boolean nextSpin = player.isAutoSpinAttack();
         if (previous == player && nextSpin && !spinning)
             SoundifyPlayback.movement("riptide_use", 1.0F, 0.65F);
