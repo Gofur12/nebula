@@ -70,14 +70,14 @@ public final class CosmeticRenderer {
                 stack.translate(-cat.modelX / 16f, -cat.modelY / 16f, -cat.modelZ / 16f);
             }
             submitGeometry(collector, stack, CosmeticMotion.animate(m), RenderTypes.entityTranslucent(tex),
-                    state.lightCoords);
+                    m.emissive() ? 0x00F000F0 : state.lightCoords, m.tint());
             stack.popPose();
         }
     }
 
 
     private static void submitGeometry(SubmitNodeCollector collector, PoseStack stack, CosmeticMotion.Mesh mesh,
-                                       RenderType type, int light) {
+                                       RenderType type, int light, int tint) {
         final float[] pos = mesh.pos(), uv = mesh.uv(), nrm = mesh.nrm();
         final int quads = mesh.quads();
         collector.submitCustomGeometry(stack, type, (pose, out) -> {
@@ -86,7 +86,7 @@ public final class CosmeticRenderer {
                 for (int k = 0; k < 4; k++) {
                     int p = q * 12 + k * 3, u = q * 8 + k * 2;
                     out.addVertex(pose, pos[p] / 16f, pos[p + 1] / 16f, pos[p + 2] / 16f)
-                            .setColor(0xFFFFFFFF)
+                            .setColor(tint)
                             .setUv(uv[u], uv[u + 1])
                             .setOverlay(OverlayTexture.NO_OVERLAY)
                             .setLight(light)
