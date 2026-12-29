@@ -391,6 +391,7 @@ public final class NebulaConfig {
         spatialScale = p.spatialScale;
         animations = p.animations;
         quality = p.quality;
+        nebulaTitle = p.nebulaTitle;
         menuSkin = p.menuSkin;
         inventorySkinEnabled = p.inventorySkinEnabled;
         inventorySkinStyle = p.inventorySkinStyle;
