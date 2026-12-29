@@ -20,7 +20,7 @@ public abstract class EntityGlowMixin {
         Entity self = (Entity) (Object) this;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && self.level() == mc.level
-                && NebulaFeatureRuntime.enabled("glowing_outline")) {
+                && (NebulaFeatureRuntime.enabled("character_outline") || NebulaFeatureRuntime.enabled("entity_highlight"))) {
             cir.setReturnValue(0xFFFFFF);
         }
     }
@@ -32,13 +32,13 @@ public abstract class EntityGlowMixin {
         Entity self = (Entity) (Object) this;
         // Reuse the vanilla entity outline pass; no additional render pass or world changes.
         // The local player is included in third person, where the vanilla renderer draws it.
-        if (NebulaFeatureRuntime.enabled("glowing_outline")
+        if (NebulaFeatureRuntime.enabled("character_outline")
                 && self instanceof Player && self.level() == mc.level && self.isAlive()) {
             cir.setReturnValue(true);
             return;
         }
         // Outline tracked world entities, not every terrain block.
-        if (NebulaFeatureRuntime.enabled("glowing_outline")
+        if (NebulaFeatureRuntime.enabled("entity_highlight")
                 && self.level() == mc.level && self.isAlive()
                 && !(self instanceof Player)) {
             int chunks = Math.max(2, Math.min(32, mc.options.renderDistance().get()));
