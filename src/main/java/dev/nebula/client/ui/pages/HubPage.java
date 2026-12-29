@@ -49,6 +49,10 @@ public final class HubPage {
             st.page = Page.SETTINGS;
         }
         cy += 26;
+        if (ui.button("hub:soundify", px, cy, pw, 20, "Soundify Settings", false)) {
+            st.page = Page.SETTINGS;
+        }
+        cy += 26;
         ui.endScroll(id, x, y, w, h, cy);
     }
 }

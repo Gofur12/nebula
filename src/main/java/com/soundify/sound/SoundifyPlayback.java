@@ -15,6 +15,7 @@ public final class SoundifyPlayback {
     }
 
     public static boolean combat(String id, float pitch, float volume) {
+        if (!com.soundify.config.SoundifyUiSettings.combatEnabled()) return false;
         return play(id, pitch, volume);
     }
 

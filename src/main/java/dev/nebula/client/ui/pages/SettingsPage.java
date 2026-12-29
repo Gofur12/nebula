@@ -30,6 +30,11 @@ public final class SettingsPage {
         boolean nextSoundifyUi = ui.toggle("set:soundify:ui", px + pw - 30, cy, soundifyUi);
         if (nextSoundifyUi != soundifyUi) com.soundify.config.SoundifyUiSettings.setEnabled(nextSoundifyUi);
         cy += 28;
+        ui.text("Combat swing cues", px + 4, cy + 2, Ui.TEXT);
+        boolean combatSounds = com.soundify.config.SoundifyUiSettings.combatEnabled();
+        boolean nextCombatSounds = ui.toggle("set:soundify:combat", px + pw - 30, cy, combatSounds);
+        if (nextCombatSounds != combatSounds) com.soundify.config.SoundifyUiSettings.setCombatEnabled(nextCombatSounds);
+        cy += 28;
         cy = ui.section("Nebula AI", px, cy, pw);
         ui.text("AI Assistant", px + 4, cy + 2, Ui.TEXT);
         boolean ai = dev.nebula.client.ai.NebulaAi.isEnabled();
