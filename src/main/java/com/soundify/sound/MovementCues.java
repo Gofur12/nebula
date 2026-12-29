@@ -11,6 +11,7 @@ public final class MovementCues {
     private static float underwater;
     private static int selected = -1;
     private static boolean usingItem;
+    private static net.minecraft.world.item.ItemStack loadingCrossbow;
     private static boolean spinning, sleeping;
     private static net.minecraft.world.entity.Entity vehicle;
     private static double lastX, lastZ, stepDistance;
@@ -50,6 +51,7 @@ public final class MovementCues {
             previous = null;
             selected = -1;
             usingItem = false;
+            loadingCrossbow = null;
             spinning = false;
             sleeping = false;
             vehicle = null;
@@ -94,6 +96,25 @@ public final class MovementCues {
                     : item == net.minecraft.world.item.Items.SHIELD ? "shield_use"
                     : item == net.minecraft.world.item.Items.TRIDENT ? "trident_use" : null;
             if (cue != null) SoundifyPlayback.movement(cue, 1.0F, 0.6F);
+        }
+        // Soundify: ready cue after a locally loaded crossbow becomes charged.
+        if (nowUsing && player.getUseItem().is(net.minecraft.world.item.Items.CROSSBOW)) {
+            loadingCrossbow = player.getUseItem();
+        } else if (loadingCrossbow != null) {
+            var loaded = loadingCrossbow.get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
+            if (loaded != null && !loaded.isEmpty()) {
+                if (loaded.contains(net.minecraft.world.item.Items.FIREWORK_ROCKET)) {
+                    SoundifyPlayback.movement("firework_ready", 1.0F, 0.65F);
+                } else {
+                    var registry = player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                    if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                            registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PIERCING), loadingCrossbow) > 0)
+                        SoundifyPlayback.movement("crossbow_piercing_ready", 1.0F, 0.65F);
+                }
+                loadingCrossbow = null;
+            } else if (!nowUsing) {
+                loadingCrossbow = null;
+            }
         }
         usingItem = nowUsing;
         boolean nextSneak = player.isShiftKeyDown();
