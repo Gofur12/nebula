@@ -43,8 +43,8 @@ final class NebulaTools {
             param("value", null, "volume 0-100, hanya untuk volume")));
         schema.add(tool("game_info", "Baca kondisi pemain atau dunia saat ini.",
             param("action", List.of("status", "inventory", "equipment", "looking_at", "nearby", "environment"), "info yang diminta")));
-        schema.add(tool("find_villager", "Cari villager terdekat yang dimuat dan simpan waypoint lokasinya.", 
-            param("action", List.of("find"), "cari villager")));
+        schema.add(tool("find_village", "Cari struktur desa terdekat dengan sistem locate vanilla, lalu buat waypoint. Bukan entity villager.",
+            param("action", List.of("find"), "cari village")));
         schema.add(tool("waypoint", "Simpan atau cek lokasi bernama di dunia ini.",
             param("action", List.of("save", "show", "delete", "list"), "aksi"),
             param("name", null, "nama titik, default base")));
@@ -113,7 +113,7 @@ final class NebulaTools {
     /** Dipanggil di thread render. */
     static String run(String name, JsonObject args) {
         return switch (name) {
-            case "find_villager" -> findVillager();
+            case "find_village", "find_villager" -> findVillage();
             case "game_info" -> gameInfo(text(args, "action"));
             case "waypoint" -> waypoint(text(args, "action"), text(args, "name"));
             case "toggle_feature" -> toggle(text(args, "feature"), !text(args, "state").equals("off"));
@@ -227,17 +227,38 @@ final class NebulaTools {
         }
     }
 
-    private static String findVillager() {
+    private static String findVillage() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
-        var p = mc.player;
-        var villagers = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,
-            p.getBoundingBox().inflate(48), e -> e.isAlive());
-        var nearest = villagers.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
-        if (nearest.isEmpty()) return "Tidak ada villager dalam 48 blok yang dimuat.";
-        BlockPos pos = nearest.get().blockPosition();
-        String result = waypoint("save", "villager", pos);
-        return result + " Jarak " + Math.round(nearest.get().distanceTo(p)) + " blok.";
+        var server = mc.getSingleplayerServer();
+        if (server == null) return "Pencarian village seluruh dunia memerlukan dukungan atau izin server; client tidak dapat membaca struktur yang belum dikirim server.";
+        var levelKey = mc.level.dimension();
+        var origin = mc.player.blockPosition();
+        // Locate runs on the integrated server thread, never on the render thread.
+        server.execute(() -> {
+            try {
+                var level = server.getLevel(levelKey);
+                if (level == null) return;
+                var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
+                    net.minecraft.resources.Identifier.parse("minecraft:village"));
+                var found = level.findNearestMapStructure(tag, origin, 100, false);
+                mc.execute(() -> {
+                    if (mc.getSingleplayerServer() != server || mc.level == null || !mc.level.dimension().equals(levelKey)) return;
+                    String message;
+                    if (found == null) message = "Village tidak ditemukan dalam jangkauan locate vanilla.";
+                    else {
+                        var pos = found.getSecond();
+                        message = waypoint("save", "village", pos) + " Jarak horizontal "
+                            + Math.round(Math.hypot(pos.getX() - origin.getX(), pos.getZ() - origin.getZ())) + " blok.";
+                    }
+                    NebulaAiBridge.say(message, true);
+                });
+            } catch (Exception e) {
+                dev.nebula.client.NebulaClient.LOGGER.warn("Village locate failed", e);
+                mc.execute(() -> NebulaAiBridge.say("Pencarian village gagal, cek log.", true));
+            }
+        });
+        return "Pencarian village sedang berjalan.";
     }
 
     private static String waypoint(String action, String rawName) {
