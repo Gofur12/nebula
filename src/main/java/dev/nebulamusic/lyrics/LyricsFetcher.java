@@ -152,7 +152,7 @@ public final class LyricsFetcher {
       }
 
       try {
-         Http.Response var11 = Http.get("https://music.163.com/api/song/lyric/v1?id=" + var0 + "&cp=false&tv=0&lv=1&rv=0&kv=1&yv=0&ytv=0&yrv=0", NE_HEADERS);
+         Http.Response var11 = Http.get("https://music.163.com/api/song/lyric/v1?id=" + var0 + "&cp=false&tv=1&lv=1&rv=1&kv=1&yv=1&ytv=1&yrv=1", NE_HEADERS);
          if (var11.code() == 200) {
             JsonObject var12 = JsonParser.parseString(var11.body()).getAsJsonObject();
             Lyrics var9;
@@ -163,7 +163,7 @@ public final class LyricsFetcher {
                && (var9 = parseYrc(var10, var4)) != null
                && var9.lines.size() >= 3
                && (var7[1].isBlank() || sameScript(var7, var9))) {
-               return var9.withMatchedDurationMs(var4);
+               return annotate(var9, var12).withMatchedDurationMs(var4);
             }
 
             if (var12.has("lrc")
@@ -172,7 +172,7 @@ public final class LyricsFetcher {
                && (var9 = parseCleanNeteaseLrc(var10, var4)) != null
                && var9.lines.size() >= 3
                && (var7[1].isBlank() || sameScript(var7, var9))) {
-               return var9.withMatchedDurationMs(var4);
+               return annotate(var9, var12).withMatchedDurationMs(var4);
             }
          }
 
@@ -208,6 +208,40 @@ public final class LyricsFetcher {
             Http.DEADLINE.remove();
          }
       }
+   }
+
+   // Match provider annotations to the original line timestamps, not their array order.
+   private static Lyrics annotate(Lyrics lyrics, JsonObject data) {
+      Map<Long, String> latin = annotationLines(data, "romalrc");
+      Map<Long, String> translation = annotationLines(data, "tlyric");
+      if (latin.isEmpty()) latin = annotationLines(data, "yromalrc");
+      if (translation.isEmpty()) translation = annotationLines(data, "ytlrc");
+      return lyrics.withAnnotations(latin, translation);
+   }
+
+   private static Map<Long, String> annotationLines(JsonObject data, String key) {
+      Map<Long, String> result = new LinkedHashMap<>();
+      if (!data.has(key) || !data.get(key).isJsonObject()) return result;
+      String content = str(data.getAsJsonObject(key), "lyric");
+      for (String line : content.split("\\r?\\n")) {
+         Matcher m = LRC.matcher(line);
+         List<Long> times = new ArrayList<>();
+         int end = 0;
+         while (m.find()) {
+            long ms = Long.parseLong(m.group(1)) * 60000L + Long.parseLong(m.group(2)) * 1000L;
+            if (m.group(3) != null) {
+               String fraction = (m.group(3) + "000").substring(0, 3);
+               ms += Long.parseLong(fraction);
+            }
+            times.add(ms);
+            end = m.end();
+         }
+         if (!times.isEmpty()) {
+            String value = line.substring(end).trim();
+            if (!value.isEmpty()) for (Long time : times) result.put(time, value);
+         }
+      }
+      return result;
    }
 
    private static Lyrics parseCleanNeteaseLrc(String var0, long var1) {
