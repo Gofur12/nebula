@@ -115,22 +115,29 @@ public final class NebulaHudBars {
     }
 
     // Compact pixel HUD. Positions follow the vanilla survival layout.
-    private static final int[][] NEBULA_PIXELS = {
-        {0x06C,0x0FE,0x1FF,0x1FF,0x0FE,0x07C,0x038,0x010,0},
-        {0x038,0x07C,0x0FE,0x1FF,0x1FF,0x1FF,0x0FE,0x0FE,0x06C},
-        {0x01C,0x03E,0x07F,0x07F,0x03F,0x01E,0x00C,0x01C,0x018}
+    // Hand-drawn 9x9 sprites: outline, highlight, body and shade.
+    private static final String[][] SPRITES = {
+        {".##..##..", "#hh##hh#.", "#hbbbb b#".replace(" ", ""), "#bbbbbbb#", "#bbbbbsb#", ".#bbbsb#.", "..#bbs#..", "...#bs...", "....#...."},
+        {".....###.", "....#hhb#", "...#hbbb#", "..#hbbbs#", "..#bbbs#.", "...#bs#..", "..#ss#...", ".#ww#....", ".#w#....."},
+        {".##...##.", "#hb#.#bh#", "#hbbbbb b#".replace(" ", ""), "##bbbbb##", ".#bbbbb#.", ".#bbhbb#.", ".#bbbbb#.", ".#sssss#.", "..#####.."}
     };
-    private static final int[] BASE = {0xFFBD50E8, 0xFFB77BE8, 0xFF80C8EF};
-    private static final int[] SHADOW = {0xFF54256C, 0xFF50336D, 0xFF315978};
-    private static final int[] HI = {0xFFF4BFFF, 0xFFE9C6FF, 0xFFD2F5FF};
+    private static final int[] BASE = {0xFFCE438F, 0xFFAD654D, 0xFF7989AA};
+    private static final int[] SHADE = {0xFF81305F, 0xFF703D38, 0xFF485672};
+    private static final int[] HI = {0xFFFF9CCB, 0xFFF0B184, 0xFFC6D8F3};
     private static void pixelIcon(GuiGraphics g, int x, int y, int type, float amount) {
-        int[] mask = NEBULA_PIXELS[type];
+        String[] sprite = SPRITES[type];
         for (int row = 0; row < 9; row++) {
             for (int col = 0; col < 9; col++) {
-                if ((mask[row] & (1 << (8 - col))) == 0) continue;
-                boolean full = amount >= 1f || (amount > 0 && col < 4);
-                int c = !full ? 0xFF392943 : row == 0 || col == 0 ? SHADOW[type]
-                        : row == 1 && col < 5 ? HI[type] : row >= 6 ? SHADOW[type] : BASE[type];
+                char p = sprite[row].charAt(col);
+                if (p == '.') continue;
+                boolean filled = amount >= 1f || (amount > 0 && col < 4);
+                int c = !filled ? 0xFF392D40 : switch (p) {
+                    case '#' -> 0xFF292333;
+                    case 'h' -> HI[type];
+                    case 's' -> SHADE[type];
+                    case 'w' -> 0xFFE5D8C9;
+                    default -> BASE[type];
+                };
                 g.fill(x + col, y + row, x + col + 1, y + row + 1, c);
             }
         }
