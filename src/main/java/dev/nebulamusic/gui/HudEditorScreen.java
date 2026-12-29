@@ -43,6 +43,27 @@ public class HudEditorScreen extends class_437 {
    private float guideY;
    private float openT;
    private float sliderT = -1.0F;
+   private int streamDrag = -1;
+   private double streamGrabX, streamGrabY;
+   private static final String[] SX = {"streamChatX","streamAlertX","streamRequesterX","streamFollowerX","streamQueueX","streamDeviceX","streamDonationX","streamTimerX"};
+   private static final String[] SY = {"streamChatY","streamAlertY","streamRequesterY","streamFollowerY","streamQueueY","streamDeviceY","streamDonationY","streamTimerY"};
+   private static final String[] SS = {"streamChatScale","streamAlertScale","streamRequesterScale","streamFollowerScale","streamQueueScale","streamDeviceScale","streamDonationScale","streamTimerScale"};
+   private int streamHit(double x, double y) {
+      float[][] boxes = dev.nebulamusicmusic.render.StreamHudRenderer.BOX;
+      for (int i=boxes.length-1;i>=0;i--) {
+         float[] b=boxes[i];
+         if (b[2]>0 && b[3]>0 && Ui.inside(x,y,b[0],b[1],b[2],b[3])) return i;
+      }
+      return -1;
+   }
+   private void streamMove(double x,double y) {
+      if (streamDrag<0) return;
+      try {
+         NebulaConfig c=ConfigManager.get();
+         c.getClass().getField(SX[streamDrag]).setFloat(c,(float)Math.max(0,Math.min(1,(x-streamGrabX)/field_22789)));
+         c.getClass().getField(SY[streamDrag]).setFloat(c,(float)Math.max(0,Math.min(1,(y-streamGrabY)/field_22790)));
+      } catch (ReflectiveOperationException ignored) {}
+   }
    public HudEditorScreen(class_437 var1) {
       super(class_2561.method_43471("nebula.editor.title"));
       this.parent = var1;
@@ -128,6 +149,12 @@ public class HudEditorScreen extends class_437 {
       }
 
       ExtraHud.renderPreview(var1, var2, var3);
+      dev.nebulamusicmusic.render.StreamHudRenderer.render2D(var1, var6, true, false);
+      int sh = streamHit(var2,var3);
+      if (sh>=0) {
+         float[] b=dev.nebulamusicmusic.render.StreamHudRenderer.BOX[sh];
+         Gfx.roundOutline(var1,b[0]-2,b[1]-2,b[2]+4,b[3]+4,5,1,Col.alpha(-9964072,var5));
+      }
       TopBar.render(var1, true);
       boolean var75 = !this.inDock(var2, var3) && Ui.inside(var2, var3, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH);
       this.barHover = Anim.approach(this.barHover, !var75 && this.dragging != 1 ? 0.0F : 1.0F, 14.0F);
@@ -311,6 +338,11 @@ public class HudEditorScreen extends class_437 {
 
          return true;
       } else {
+         int hit=streamHit(var3,var5);
+         if (hit>=0) {
+            float[] b=dev.nebulamusicmusic.render.StreamHudRenderer.BOX[hit];
+            streamDrag=hit; streamGrabX=var3-b[0]; streamGrabY=var5-b[1]; return true;
+         }
          if (ExtraHud.press(var3, var5, var1.method_74245())) {
             return true;
          } else if (Ui.inside(var3, var5, TopBar.lastX, TopBar.lastY, TopBar.lastW, TopBar.lastH)) {
@@ -344,6 +376,7 @@ public class HudEditorScreen extends class_437 {
    }
 
    public boolean method_25403(class_11909 var1, double var2, double var4) {
+      if (streamDrag>=0) { streamMove(var1.comp_4798(),var1.comp_4799()); return true; }
       if (this.dragging == 3) {
          this.applyScaleFromMouse(var1.comp_4798());
          return true;
@@ -380,6 +413,7 @@ public class HudEditorScreen extends class_437 {
    }
 
    public boolean method_25406(class_11909 var1) {
+      if (streamDrag>=0) { streamDrag=-1; ConfigManager.save(); return true; }
       if (ExtraHud.release()) {
          return true;
       }
@@ -394,6 +428,16 @@ public class HudEditorScreen extends class_437 {
    }
 
    public boolean method_25401(double var1, double var3, double var5, double var7) {
+      int hit=streamHit(var1,var3);
+      if (hit>=0) {
+         try {
+            NebulaConfig c=ConfigManager.get();
+            java.lang.reflect.Field f=c.getClass().getField(SS[hit]);
+            f.setFloat(c,(float)Math.max(0.5,Math.min(2.0,f.getFloat(c)+var7*0.05)));
+            ConfigManager.save();
+         } catch (ReflectiveOperationException ignored) {}
+         return true;
+      }
       if (ExtraHud.scroll(var1, var3, var7)) {
          UiSounds.play(UiSounds.SLIDER, 1.0F);
          return true;
