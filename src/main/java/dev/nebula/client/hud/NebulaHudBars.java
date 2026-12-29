@@ -153,6 +153,13 @@ public final class NebulaHudBars {
     private static float previousHealth = -1f;
     private static Object previousPlayer;
     private static long flashUntil;
+    public static boolean customActive() {
+        Minecraft mc = Minecraft.getInstance();
+        var p = mc.player;
+        return style() != 0 && p != null && mc.gameMode != null && mc.gameMode.canHurtPlayer()
+                && p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater();
+    }
+
     public static void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
@@ -163,7 +170,7 @@ public final class NebulaHudBars {
         float health = p.getHealth();
         // Only replace the standard single-row survival layout; preserve vanilla
         // for extra hearts, absorption and other nonstandard layouts.
-        if (style() != 0 && p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater()) {
+        if (customActive()) {
             pixelRow(g, cx - 91, bottom - 39, 0, health / 2f, false);
             pixelRow(g, cx + 82, bottom - 39, 1, p.getFoodData().getFoodLevel() / 2f, true);
             if (p.getArmorValue() > 0)
