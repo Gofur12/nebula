@@ -14,6 +14,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class AbstractWidgetMixin {
     @Unique private boolean soundify$wasHovered;
 
+    @Inject(method = "playDownSound", at = @At("HEAD"), require = 0)
+    private void soundify$buttonPress(net.minecraft.client.sounds.SoundManager manager, CallbackInfo ci) {
+        var client = net.minecraft.client.Minecraft.getInstance();
+        if (client.level != null && client.screen != null)
+            SoundifyPlayback.ui("tab_click", 1.0F, 0.55F);
+    }
+
     /** Draws plain Minecraft buttons in the Nebula glass style. */
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void nebula$render(GuiGraphics g, int mouseX, int mouseY, float partialTick, CallbackInfo ci) {
