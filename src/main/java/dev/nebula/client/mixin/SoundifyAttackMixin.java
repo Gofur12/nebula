@@ -65,9 +65,6 @@ public abstract class SoundifyAttackMixin {
         // Short taps do not fire an arrow.
         if (item == net.minecraft.world.item.Items.BOW && player.getTicksUsingItem() >= 3) {
             SoundifyPlayback.movement("bow_shoot", 1.0F, 0.65F);
-        } else if (item == net.minecraft.world.item.Items.TRIDENT && player.getTicksUsingItem() >= 10
-                && !net.minecraft.world.item.enchantment.EnchantmentHelper.hasRiptide(player.getUseItem())) {
-            SoundifyPlayback.movement(player.isInWater() ? "underwater_trident_throw" : "trident_throw", 1.0F, 0.65F);
         }
     }
 
