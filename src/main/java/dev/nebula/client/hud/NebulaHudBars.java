@@ -12,8 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 public final class NebulaHudBars {
     public static int style() {
         var states = NebulaConfig.get().moduleStates;
-        return states.getOrDefault("hud_bars_crystal", false) ? 1
-                : states.getOrDefault("hud_bars_aurora", false) ? 2 : 0;
+        return states.getOrDefault("nebula_status_bars", false) ? 1 : 0;
     }
 
     public static void select(int style) {
