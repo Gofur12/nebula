@@ -60,14 +60,7 @@ public final class NebulaSounds {
                     SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, k.id)));
             float pitch = THEME_PITCH.getOrDefault(themeId, 1f) * pitchMul;
             pitch = Math.max(0.5f, Math.min(2.0f, pitch));
-            if (cfg.soundifyUiEnabled) {
-                pitch *= Math.max(50, Math.min(200, cfg.soundifyUiPitch)) / 100f;
-                pitch = Math.max(0.5f, Math.min(2.0f, pitch));
-            }
             float vol = cfg.soundVolume / 100f * kind.gain;
-            if (cfg.soundifyUiEnabled) {
-                vol *= Math.max(0, Math.min(100, cfg.soundifyUiVolume)) / 100f;
-            }
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ev, pitch, vol));
         } catch (Exception e) {
             if (!failedOnce) {
