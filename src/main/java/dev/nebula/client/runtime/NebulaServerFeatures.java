@@ -41,16 +41,13 @@ import java.util.UUID;
  */
 public final class NebulaServerFeatures {
     private static final Identifier RUN_FAST_ID = Identifier.fromNamespaceAndPath("nebulaclient", "run_fast");
-    private static final Map<UUID, FlightState> ORIGINAL_FLIGHT = new HashMap<>();
     private static final Map<UUID, Boolean> SPEED_GRANTED = new HashMap<>();
     private static final Map<Path, Long> LAST_STARTER_ATTEMPT = new HashMap<>();
     private static final Set<Path> STARTER_COMPLETED = new HashSet<>();
-    private static volatile ServerOptions options = new ServerOptions(true, false, false, false, false, false);
+    private static volatile ServerOptions options = new ServerOptions(true, false, false, false);
 
-    private record FlightState(boolean mayfly, boolean flying) {}
     private record ServerOptions(boolean starterKitEnabled, boolean starterKitPremiumLocal,
-                                 boolean survivalFlight, boolean runFast,
-                                 boolean godMode, boolean noFallDamage) {}
+                                 boolean runFast, boolean noFallDamage) {}
 
     private NebulaServerFeatures() {}
 
@@ -70,10 +67,8 @@ public final class NebulaServerFeatures {
             ServerPlayer player = handler.player;
             if (player == null) return;
             if (player.gameMode.getGameModeForPlayer() == GameType.SURVIVAL) {
-                revokeFlight(player);
                 revokeSpeed(player);
             } else {
-                ORIGINAL_FLIGHT.remove(player.getUUID());
                 revokeSpeed(player);
             }
         });
@@ -85,7 +80,6 @@ public final class NebulaServerFeatures {
                     || player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL) return true;
 
             ServerOptions current = options;
-            if (current.godMode()) return false;
             return !current.noFallDamage() || !source.is(DamageTypeTags.IS_FALL);
         });
         NebulaClient.LOGGER.info("Nebula single-player server features registered");
@@ -97,9 +91,7 @@ public final class NebulaServerFeatures {
         options = new ServerOptions(
                 cfg.starterKitEnabled,
                 cfg.starterKitPremiumLocal,
-                cfg.survivalFlight || modules.getOrDefault("survival_flight", false),
                 cfg.runFast || modules.getOrDefault("run_fast", false),
-                PremiumLicense.isActive() && modules.getOrDefault("god_mode", false),
                 modules.getOrDefault("anti_fall", false) || modules.getOrDefault("no_fall_damage", false));
     }
 
@@ -116,37 +108,12 @@ public final class NebulaServerFeatures {
 
             tryCreateStarterChest(server, player);
 
-            if (current.survivalFlight()) {
-                grantFlight(player);
-            } else {
-                revokeFlight(player);
-            }
-
             if (current.runFast()) {
                 grantSpeed(player);
             } else {
                 revokeSpeed(player);
             }
         }
-    }
-
-    private static void grantFlight(ServerPlayer player) {
-        ORIGINAL_FLIGHT.putIfAbsent(player.getUUID(),
-                new FlightState(player.getAbilities().mayfly, player.getAbilities().flying));
-        if (!player.getAbilities().mayfly) {
-            player.getAbilities().mayfly = true;
-            player.onUpdateAbilities();
-        }
-    }
-
-    private static void revokeFlight(ServerPlayer player) {
-        FlightState original = ORIGINAL_FLIGHT.remove(player.getUUID());
-        if (original == null) return;
-        boolean changed = player.getAbilities().mayfly != original.mayfly()
-                || player.getAbilities().flying != original.flying();
-        player.getAbilities().mayfly = original.mayfly();
-        player.getAbilities().flying = original.flying() && original.mayfly();
-        if (changed) player.onUpdateAbilities();
     }
 
     private static void grantSpeed(ServerPlayer player) {
