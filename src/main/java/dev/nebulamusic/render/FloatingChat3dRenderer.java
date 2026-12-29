@@ -274,8 +274,8 @@ public final class FloatingChat3dRenderer {
                                  float var90 = var63 + (var23.line2Comp != null ? 5.5F : 6.0F);
                                  int var91 = var78 << 24 | ChatBubbleThemeArt.headerTagRgb(var16, var23.isPaid);
                                  int var71 = var78 << 24
-                                    | (var23.isPaid ? ChatBubbleThemeArt.donationHeaderRgb(var16) : ChatBubbleThemeArt.usernameRgb(var16, false));
-                                 int var72 = var78 << 24 | ChatBubbleThemeArt.bodyRgb(var16, var23.isPaid);
+                                    | (dev.nebulamusicmusic.config.ChatColors.color(var2.streamChatNamePalette, var23.isPaid ? ChatBubbleThemeArt.donationHeaderRgb(var16) : ChatBubbleThemeArt.usernameRgb(var16, false)) & 16777215);
+                                 int var72 = var78 << 24 | (dev.nebulamusicmusic.config.ChatColors.color(var2.streamChatBodyPalette, ChatBubbleThemeArt.bodyRgb(var16, var23.isPaid)) & 16777215);
                                  if (var23.platComp != null) {
                                     var9.method_27522(
                                        var23.platComp, var89, var90, var91, true, LINE_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880

@@ -424,7 +424,7 @@ public final class ChatBubble3dRenderer {
                                        int var144 = var11
                                           ? (var36.isPaid ? ChatBubbleThemeArt.donationHeaderRgb(var13) : ChatBubbleThemeArt.usernameRgb(var13, false))
                                           : (var36.isPaid ? 16096779 : (var36.role == PlatformRoleKind.VIEWER ? var30 : var36.roleColor & 16777215));
-                                       int var145 = var82 << 24 | var144;
+                                       int var145 = var82 << 24 | (dev.nebulamusicmusic.config.ChatColors.color(var2.streamChatNamePalette, var144) & 16777215);
                                        var20.method_27522(
                                           class_2561.method_43470(var142),
                                           var128 + var137,
@@ -438,7 +438,7 @@ public final class ChatBubble3dRenderer {
                                           15728880
                                        );
                                        float var146 = var132 + 11.5F;
-                                       int var102 = var82 << 24 | (var11 ? ChatBubbleThemeArt.bodyRgb(var13, var36.isPaid) : var31);
+                                       int var102 = var82 << 24 | (dev.nebulamusicmusic.config.ChatColors.color(var2.streamChatBodyPalette, var11 ? ChatBubbleThemeArt.bodyRgb(var13, var36.isPaid) : var31) & 16777215);
 
                                        for (int var103 = 0; var103 < var76; var103++) {
                                           String var104 = WRAPPED_LINES.get(var103);

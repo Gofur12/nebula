@@ -725,8 +725,8 @@ public final class StreamHudRenderer {
                                  float var127 = var120;
                                  float var134 = var57 + var34;
                                  int var140 = ChatBubbleThemeArt.headerTagRgb(var20, var41.isPaid);
-                                 int var145 = ChatBubbleThemeArt.usernameRgb(var20, var41.isPaid);
-                                 int var149 = ChatBubbleThemeArt.bodyRgb(var20, var41.isPaid);
+                                 int var145 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, ChatBubbleThemeArt.usernameRgb(var20, var41.isPaid));
+                                 int var149 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ChatBubbleThemeArt.bodyRgb(var20, var41.isPaid));
                                  int var154 = Col.alpha(0xFF000000 | ChatBubbleThemeArt.textShadowRgb(var20, var41.isPaid), var47 * 0.78F);
                                  float var159 = var60 + var101 - var33 - 10.0F * var11;
                                  if (var41.isPaid && !var41.amountLabel.isEmpty()) {
@@ -814,13 +814,13 @@ public final class StreamHudRenderer {
                                     );
                                  }
 
-                                 int var133 = var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor;
+                                 int var133 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
                                  String var139 = var41.ellipsizeUser(var41.username, var49, Math.max(20.0F, var60 + var12 - var33 - var118));
                                  Gfx.text(var0, var139, Ui.FB, var118 + 0.5F, var126 + 0.6F, var49, Col.alpha(-16777216, var47 * 0.65F));
                                  Gfx.text(var0, var139, Ui.FB, var118, var126, var49, Col.alpha(var133, var47));
                                  float var144 = var126 + var49 + 2.0F * var11;
                                  int var148 = Col.alpha(-16777216, var47 * 0.7F);
-                                 int var153 = Col.alpha(-460036, var47);
+                                 int var153 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, -460036), var47);
 
                                  for (int var158 = 0; var158 < var41.lineCount; var158++) {
                                     Gfx.text(var0, var41.lines[var158], var3, var111 + 0.5F, var144 + 0.6F, var48, var148);
@@ -914,11 +914,11 @@ public final class StreamHudRenderer {
                                     var130 += var142 + 3.0F * var11;
                                  }
 
-                                 int var143 = var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor;
+                                 int var143 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
                                  String var147 = var41.ellipsizeUser(var41.username, var49, Math.max(16.0F, var60 + var99 - var33 - var130));
                                  Gfx.text(var0, var147, Ui.FB, var130, var138, var49, Col.alpha(var143, var47));
                                  float var152 = var138 + var49 + 2.6F * var11;
-                                 int var157 = Col.alpha(ThemeRenderer.getTextPrimary(), var47 * 0.96F);
+                                 int var157 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ThemeRenderer.getTextPrimary()), var47 * 0.96F);
 
                                  for (int var161 = 0; var161 < var41.lineCount; var161++) {
                                     Gfx.text(var0, var41.lines[var161], var3, var125, var152, var48, var157);
@@ -974,9 +974,9 @@ public final class StreamHudRenderer {
                                  }
 
                                  String var137 = var41.ellipsizeUser(var41.cachedNeonUser, var49, Math.max(20.0F, var60 + var12 - var33 - var122));
-                                 Gfx.text(var0, var137, Ui.FB, var122, var129, var49, Col.alpha(var41.isPaid ? -278748 : -13315175, var47));
+                                 Gfx.text(var0, var137, Ui.FB, var122, var129, var49, Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.isPaid ? -278748 : -13315175), var47));
                                  float var141 = var129 + var49 + 3.0F * var11;
-                                 int var146 = Col.alpha(-1900552, var47 * 0.97F);
+                                 int var146 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, -1900552), var47 * 0.97F);
 
                                  for (int var151 = 0; var151 < var41.lineCount; var151++) {
                                     Gfx.text(var0, var41.lines[var151], var3, var115, var141, var48, var146);
@@ -1087,13 +1087,13 @@ public final class StreamHudRenderer {
                                  }
 
                                  if (var150 > 8.0F) {
-                                    int var155 = var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor;
+                                    int var155 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
                                     String var73 = var41.ellipsizeUser(var41.username, var49, var150);
                                     Gfx.text(var0, var73, Ui.FB, var65, var66, var49, Col.alpha(var155, var47));
                                  }
 
                                  float var156 = var66 + var49 + 3.2F * var11;
-                                 int var160 = Col.alpha(ThemeRenderer.getTextPrimary(), var47 * 0.96F);
+                                 int var160 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ThemeRenderer.getTextPrimary()), var47 * 0.96F);
 
                                  for (int var74 = 0; var74 < var41.lineCount; var74++) {
                                     Gfx.text(var0, var41.lines[var74], var3, var64, var156, var48, var160);

@@ -356,6 +356,8 @@ public class NebulaConfig {
    public int streamRequestMaxDurationSec = 480;
 
    public boolean streamChatHud = true;
+   public int streamChatNamePalette = 0;
+   public int streamChatBodyPalette = 0;
 
    public List<String> streamBanwords = new ArrayList<>();
 
