@@ -11,6 +11,14 @@ public final class SoundifyPlayback {
 
     public static boolean ui(String id, float pitch, float volume) {
         if (!com.soundify.config.SoundifyUiSettings.enabled()) return false;
+        return play(id, pitch, volume);
+    }
+
+    public static boolean combat(String id, float pitch, float volume) {
+        return play(id, pitch, volume);
+    }
+
+    private static boolean play(String id, float pitch, float volume) {
         Minecraft client = Minecraft.getInstance();
         if (client == null || !client.isSameThread()) return false;
         SoundEvent event = SoundifyEvents.get(id);

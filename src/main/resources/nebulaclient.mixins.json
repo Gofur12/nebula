@@ -51,7 +51,8 @@
     "SkyRendererMixin",
     "GlobalFontManagerMixin",
     "FontSmoothingMixin",
-    "SoundifyScreenMixin"
+    "SoundifyScreenMixin",
+    "SoundifyAttackMixin"
   ],
   "injectors": {
     "defaultRequire": 0
