@@ -18,6 +18,8 @@ public abstract class SoundifyAttackMixin {
     private void soundify$inventoryClick(int containerId, int slotId, int button,
             net.minecraft.world.inventory.ClickType type, Player player, CallbackInfo ci) {
         if (player == null || type == null) return;
+        // Outside clicks have no slot; let the game handle them without a slot cue.
+        if (slotId < 0) return;
         String cue = switch (type) {
             case QUICK_MOVE -> "inventory_transfer_in";
             case SWAP -> button == 40 ? "swap_hand" : "swap_slot";
