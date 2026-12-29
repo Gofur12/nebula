@@ -125,9 +125,10 @@ public final class NebulaHudBars {
     private static final int[] HI = {0xFFFF9CCB, 0xFFF0B184, 0xFFC6D8F3};
     private static void pixelIcon(GuiGraphics g, int x, int y, int type, float amount) {
         String[] sprite = SPRITES[type];
-        for (int row = 0; row < 9; row++) {
-            for (int col = 0; col < 9; col++) {
-                char p = sprite[row].charAt(col);
+        for (int row = 0; row < sprite.length; row++) {
+            String pixels = sprite[row];
+            for (int col = 0; col < Math.min(9, pixels.length()); col++) {
+                char p = pixels.charAt(col);
                 if (p == '.') continue;
                 boolean filled = amount >= 1f || (amount > 0 && col < 4);
                 int c = !filled ? 0xFF392D40 : switch (p) {
