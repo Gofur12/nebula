@@ -9,15 +9,25 @@ public final class MovementCues {
     private static boolean sneaking, water, airborne;
     private static double peak;
     private static float underwater;
+    private static int selected = -1;
     private MovementCues() {}
     public static void tick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null || client.level == null || client.isPaused()) {
             previous = null;
+            selected = -1;
             underwater = 0.0F;
             com.soundify.sound.audio.UnderwaterFadeState.reset();
             return;
         }
+        int slot = player.getInventory().getSelectedSlot();
+        if (previous == player && selected != -1 && selected != slot) {
+            var item = player.getMainHandItem();
+            String cue = item.is(net.minecraft.tags.ItemTags.SWORDS) ? "sword_select"
+                    : item.is(net.minecraft.tags.ItemTags.AXES) ? "metal_tool_select" : "default_select";
+            SoundifyPlayback.inventory(cue, 1.0F, 0.75F);
+        }
+        selected = slot;
         boolean nextSneak = player.isShiftKeyDown();
         boolean nextWater = player.isInWater();
         underwater = com.soundify.sound.audio.UnderwaterFadeState.update(player.isUnderWater());
