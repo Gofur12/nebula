@@ -109,7 +109,19 @@ public abstract class SoundifyAttackMixin {
             SoundifyPlayback.movement(player.isInWater() ? "underwater_trident_throw" : "trident_throw", 1.0F, 0.65F);
         }
         if (item == net.minecraft.world.item.Items.BOW && player.getTicksUsingItem() >= 3) {
-            SoundifyPlayback.movement("bow_shoot", 1.0F, 0.65F);
+            if (player.isInWater()) {
+                SoundifyPlayback.movement("arrow_shoot_underwater", 1.0F, 0.65F);
+            } else {
+                var bow = player.getUseItem();
+                var registry = player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                boolean power = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.POWER), bow) > 0;
+                boolean flame = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.FLAMING_ARROWS), bow) > 0;
+                if (power) SoundifyPlayback.movement("bow_power", 1.0F, 0.65F);
+                if (flame) SoundifyPlayback.movement("bow_flame", 1.0F, 0.65F);
+                if (!power && !flame) SoundifyPlayback.movement("bow_shoot", 1.0F, 0.65F);
+            }
         }
     }
 
