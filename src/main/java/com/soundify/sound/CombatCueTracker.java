@@ -9,9 +9,17 @@ public final class CombatCueTracker {
     private static long deadline;
     private static long lastKill;
     private static int streak;
+    private static String impactCue = "tool_impact";
     private CombatCueTracker() {}
     public static void record(Entity entity) {
         if (entity instanceof LivingEntity && SoundifySettingsEnabled()) {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player == null) return;
+            var held = player.getMainHandItem();
+            impactCue = held.is(net.minecraft.tags.ItemTags.SWORDS) ? "sword_impact"
+                    : held.is(net.minecraft.tags.ItemTags.AXES) ? "axe_impact"
+                    : held.is(net.minecraft.world.item.Items.MACE) ? "mace_impact"
+                    : held.is(net.minecraft.world.item.Items.TRIDENT) ? "trident_impact" : "tool_impact";
             target = entity;
             deadline = System.nanoTime() + 1_500_000_000L;
         }
@@ -26,11 +34,11 @@ public final class CombatCueTracker {
             long now = System.nanoTime();
             streak = now - lastKill > 10_000_000_000L ? 1 : Math.min(5, streak + 1);
             lastKill = now;
-            SoundifyPlayback.combat("kill", 1.0F, 0.7F);
+            String killCue = entity instanceof net.minecraft.world.entity.player.Player ? "player_kill" : "kill";
+            SoundifyPlayback.combat(killCue, 1.0F, 0.7F);
             if (streak > 1) SoundifyPlayback.combat("killstreak_" + streak, 1.0F, 0.55F);
         } else {
-            SoundifyPlayback.combat("sword_impact", 1.0F, 0.7F);
-            SoundifyPlayback.combat("headhit", 1.0F, 0.5F);
+            SoundifyPlayback.combat(impactCue, 1.0F, 0.7F);
         }
     }
 }
