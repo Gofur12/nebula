@@ -21,15 +21,6 @@ public final class SoundifyPage {
         ui.text("SOUNDIFY", px + 10, cy + 8, Ui.TEXT);
         ui.text("Audio controls", px + 10, cy + 24, Ui.DIM);
         cy += 56;
-        cy = ui.section("Nebula SFX (suara asli Nebula)", px, cy, pw);
-        boolean sfx = dev.nebula.client.sfx.NebulaSfx.enabled();
-        ui.text("Aktif saat Soundify OFF", px + 4, cy + 2, Ui.TEXT);
-        boolean nextSfx = ui.toggle("nebulasfx:on", px + pw - 30, cy, sfx);
-        if (sfx != nextSfx) dev.nebula.client.sfx.NebulaSfx.setEnabled(nextSfx);
-        cy += 26;
-        if (ui.button("nebulasfx:test", px, cy, pw, 22, "Tes suara Nebula", false))
-            dev.nebula.client.sfx.NebulaSfx.play("kill", 1.0F);
-        cy += 30;
         cy = ui.section("Soundify mode", px, cy, pw);
         boolean a = SoundifyUiSettings.enabled();
         ui.text("Soundify ON / Vanilla OFF", px + 4, cy + 2, Ui.TEXT);

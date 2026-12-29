@@ -53,6 +53,7 @@
     "GlobalFontManagerMixin",
     "FontSmoothingMixin",
     "SoundifyScreenMixin",
+    "SoundifyVanillaMixin",
     "SoundifyAttackMixin",
     "SoundifyFireworkMixin",
     "SoundifyProjectileImpactMixin",

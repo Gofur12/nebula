@@ -6,7 +6,6 @@ import net.fabricmc.api.ClientModInitializer;
 /** Registers the bundled Soundify sound events during client initialization. */
 public final class SoundifyClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
-        dev.nebula.client.sfx.NebulaSfx.init();
         SoundifyEvents.initialize();
         com.soundify.sound.replacement.ReplacementRuntime.reload();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(com.soundify.sound.MovementCues::tick);
