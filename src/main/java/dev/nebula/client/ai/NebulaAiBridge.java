@@ -63,6 +63,12 @@ public final class NebulaAiBridge {
     }
 
     private static void handle(String input, boolean voiceInput) {
+        String villageQuery = NebulaIntent.clean(input);
+        if (villageQuery.matches("(?:cari(?:kan)?|temukan|temuin|locate|find|tunjukkan|tunjukin|kasih(?: tahu)?) (?:aku |gua |gue |saya )?(?:struktur |structure )?(?:village|desa)(?: (?:terdekat|paling dekat|nearest|dekat))?")) {
+            if (!NebulaAi.isEnabled()) { show("AI sedang OFF. Aktifkan dulu di Settings."); return; }
+            say(NebulaTools.findVillage(), !voiceInput);
+            return;
+        }
         NebulaIntent.Music music = NebulaIntent.parse(input);
         if (music != null && !music.action().equals("play")) {
             say(NebulaMusicControl.control(music.action(), music.value()), !voiceInput);
