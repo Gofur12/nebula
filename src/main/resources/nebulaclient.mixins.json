@@ -30,6 +30,7 @@
     "CheckboxMixin",
     "EditBoxMixin",
     "GuiMixin",
+    "WaypointHudMixin",
     "LightTextureMixin",
     "MouseHandlerMixin",
     "EntityGlowMixin",
