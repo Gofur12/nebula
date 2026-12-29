@@ -15,12 +15,6 @@ public abstract class SoundifyBlastMixin {
     @Inject(method = "play(Lnet/minecraft/client/resources/sounds/SoundInstance;)V", at = @At("HEAD"), cancellable = true)
     private void soundify$fireworkBlast(SoundInstance sound, CallbackInfo ci) {
         if (!SoundifyUiSettings.enabled()) return;
-        var id = sound.getLocation();
-        if (!id.getNamespace().equals("minecraft")) return;
-        String path = id.getPath();
-        if (!path.equals("entity.firework_rocket.blast") && !path.equals("entity.firework_rocket.blast_far")
-                && !path.equals("entity.firework_rocket.large_blast") && !path.equals("entity.firework_rocket.large_blast_far")) return;
-        if (CrossbowFireworkTracker.consume(sound.getX(), sound.getY(), sound.getZ())
-                && SoundifyPlayback.movement("firework_impact", sound.getPitch(), sound.getVolume())) ci.cancel();
+        // Sound identifier mapping changed in 1.21.11; keep vanilla blast until verified.
     }
 }
