@@ -53,7 +53,8 @@
     "FontSmoothingMixin",
     "SoundifyScreenMixin",
     "SoundifyAttackMixin",
-    "SoundifyHealthMixin"
+    "SoundifyHealthMixin",
+    "SoundifyBufferMixin"
   ],
   "injectors": {
     "defaultRequire": 0

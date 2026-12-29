@@ -7,6 +7,7 @@ import net.fabricmc.api.ClientModInitializer;
 public final class SoundifyClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         SoundifyEvents.initialize();
+        com.soundify.sound.replacement.ReplacementRuntime.reload();
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(com.soundify.sound.MovementCues::tick);
     }
 }
