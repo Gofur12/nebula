@@ -43,7 +43,7 @@ public final class HubPage {
         if (nextSpeed != speed) dev.nebula.client.integration.PunchySettings.setSpeed(nextSpeed);
         cy += 42;
         cy = ui.section("Soundify", px, cy, pw);
-        ui.text("UI & movement sounds", px + 4, cy + 2, Ui.TEXT);
+        ui.text("Soundify ON / Vanilla OFF", px + 4, cy + 2, Ui.TEXT);
         boolean uiSounds = com.soundify.config.SoundifyUiSettings.enabled();
         boolean nextUi = ui.toggle("hub:soundify:ui", px + pw - 30, cy, uiSounds);
         if (nextUi != uiSounds) com.soundify.config.SoundifyUiSettings.setEnabled(nextUi);
