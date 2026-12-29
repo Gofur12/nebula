@@ -36,14 +36,10 @@ public abstract class SoundifyAttackMixin {
     @org.spongepowered.asm.mixin.Unique
     private net.minecraft.world.item.Item soundify$usedItem;
 
-    @org.spongepowered.asm.mixin.Unique
-    private boolean soundify$reeling;
-
     @Inject(method = "useItem", at = @At("HEAD"))
     private void soundify$beforeUse(Player player, net.minecraft.world.InteractionHand hand,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         soundify$usedItem = player.getItemInHand(hand).getItem();
-        soundify$reeling = player.fishing != null;
     }
 
     @Inject(method = "useItem", at = @At("RETURN"))
@@ -51,8 +47,7 @@ public abstract class SoundifyAttackMixin {
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         if (cir.getReturnValue() == null || !cir.getReturnValue().consumesAction()) return;
         var item = soundify$usedItem;
-        String cue = item == net.minecraft.world.item.Items.FISHING_ROD && soundify$reeling ? "fishing_reel_entity"
-                : item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
+        String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
                 : item == net.minecraft.world.item.Items.EGG ? "egg_throw"
                 : item == net.minecraft.world.item.Items.EXPERIENCE_BOTTLE ? "xp_bottle_throw"
                 : item == net.minecraft.world.item.Items.SPLASH_POTION ? "splash_potion_throw"
