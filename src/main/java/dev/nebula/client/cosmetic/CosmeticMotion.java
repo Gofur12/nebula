@@ -92,14 +92,25 @@ final class CosmeticMotion {
     }
 
     private static float flight;
+    private static int flightTick = Integer.MIN_VALUE;
+    private static final java.util.Map<CosmeticModel, Cached> CUSTOM = new java.util.WeakHashMap<>();
+    private record Cached(int tick, float speed, float flight, Mesh mesh) {}
     static Mesh animate(CosmeticModel m) {
         if (m.customAnimation() != null) {
             var p = Minecraft.getInstance().player;
             float tick = p == null ? 0f : p.tickCount;
             float target = p != null && (p.getAbilities().flying || p.isFallFlying()) ? 1f : 0f;
-            flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
+            int ti = (int) tick;
+            if (ti != flightTick) {
+                flightTick = ti;
+                flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
+            }
+            Cached cached = CUSTOM.get(m);
+            if (cached != null && cached.tick == ti && cached.speed == speed && cached.flight == flight) return cached.mesh;
             CosmeticGeometry g = m.customAnimation().bake(tick, speed, flight);
-            return new Mesh(g.pos, g.uv, g.nrm, g.quadCount);
+            Mesh mesh = new Mesh(g.pos, g.uv, g.nrm, g.quadCount);
+            CUSTOM.put(m, new Cached(ti, speed, flight, mesh));
+            return mesh;
         }
         CosmeticGeometry g = m.geometry();
         CosmeticCategory cat = m.category();
