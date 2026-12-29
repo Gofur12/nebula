@@ -265,14 +265,24 @@ final class NebulaTools {
                 return names.isEmpty() ? "Belum ada titik tersimpan di dimensi ini." : "Titik: " + String.join(", ", names) + ".";
             }
             if (action.equals("save") || action.equals("delete")) {
-                if (action.equals("save")) points.setProperty(key, coords(target == null ? mc.player.blockPosition() : target));
-                else if (points.remove(key) == null) return "Titik " + name + " belum ada.";
+                if (action.equals("save")) {
+                    points.setProperty(key, coords(target == null ? mc.player.blockPosition() : target));
+                    points.remove(scope + "hidden:" + name);
+                }
+                else {
+                    if (points.remove(key) == null) return "Titik " + name + " belum ada.";
+                    points.remove(scope + "hidden:" + name);
+                }
                 try (var out = Files.newOutputStream(file)) { points.store(out, "Nebula waypoints"); }
                 return action.equals("save") ? "Titik " + name + " disimpan di " + points.getProperty(key) + "."
                     : "Titik " + name + " dihapus.";
             }
             String saved = points.getProperty(key);
             if (saved == null) return "Titik " + name + " belum disimpan di dunia dan dimensi ini.";
+            // A show request reactivates a previously reached marker.
+            if (points.remove(scope + "hidden:" + name) != null) {
+                try (var out = Files.newOutputStream(file)) { points.store(out, "Nebula waypoints"); }
+            }
             String[] xyz = saved.split(", ");
             double dx = Integer.parseInt(xyz[0]) - mc.player.getX();
             double dy = Integer.parseInt(xyz[1]) - mc.player.getY();
