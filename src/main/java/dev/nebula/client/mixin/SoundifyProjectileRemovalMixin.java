@@ -12,5 +12,6 @@ public abstract class SoundifyProjectileRemovalMixin {
     @Inject(method = "remove", at = @At("HEAD"))
     private void soundify$removed(Entity.RemovalReason reason, CallbackInfo ci) {
         ProjectileImpactTracker.removed((Entity)(Object)this);
+        if ((Object)this instanceof com.soundify.feature.item.PearlImpact pearl) pearl.soundify$removed();
     }
 }
