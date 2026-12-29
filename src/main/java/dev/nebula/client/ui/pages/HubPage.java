@@ -37,6 +37,16 @@ public final class HubPage {
             cy += 26;
         }
         cy += 4;
+        cy = ui.section("Survival HUD", px, cy, pw);
+        int hudStyle = dev.nebula.client.hud.NebulaHudBars.style();
+        ui.text("Crystal Wave", px + 4, cy + 2, Ui.TEXT);
+        boolean crystal = ui.toggle("hub:hud:crystal", px + pw - 30, cy, hudStyle == 1);
+        if (crystal != (hudStyle == 1)) dev.nebula.client.hud.NebulaHudBars.select(crystal ? 1 : 0);
+        cy += 26;
+        ui.text("Aurora Bar", px + 4, cy + 2, Ui.TEXT);
+        boolean aurora = ui.toggle("hub:hud:aurora", px + pw - 30, cy, hudStyle == 2);
+        if (aurora != (hudStyle == 2)) dev.nebula.client.hud.NebulaHudBars.select(aurora ? 2 : 0);
+        cy += 30;
         cy = ui.section("Entertainment", px, cy, pw);
         if (ui.button("hub:music", px, cy, pw, 26, "Nebula Music", true)) {
             st.page = Page.MUSIC;
