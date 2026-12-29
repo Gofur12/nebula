@@ -52,6 +52,14 @@ public abstract class SoundifyAttackMixin {
     private void soundify$afterUse(Player player, net.minecraft.world.InteractionHand hand,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         if (cir.getReturnValue() == null || !cir.getReturnValue().consumesAction()) return;
+        // Quick Charge is only audible on an enchanted crossbow.
+        var held = player.getItemInHand(hand);
+        if (held.is(net.minecraft.world.item.Items.CROSSBOW) && player.isUsingItem()) {
+            var registry = player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            var enchantment = registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.QUICK_CHARGE);
+            if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(enchantment, held) > 0)
+                SoundifyPlayback.movement("crossbow_quick_charge", 1.0F, 0.65F);
+        }
         var item = soundify$usedItem;
         String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
                 : item == net.minecraft.world.item.Items.EGG ? "egg_throw"
