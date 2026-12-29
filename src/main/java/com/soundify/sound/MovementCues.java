@@ -12,6 +12,35 @@ public final class MovementCues {
     private static int selected = -1;
     private static double lastX, lastZ, stepDistance;
     private MovementCues() {}
+    private static String selectionCue(net.minecraft.world.item.ItemStack stack) {
+        var item = stack.getItem();
+        if (stack.is(net.minecraft.tags.ItemTags.SWORDS)) return "sword_select";
+        if (item == net.minecraft.world.item.Items.BOW) return "bow_select";
+        if (item == net.minecraft.world.item.Items.CROSSBOW) return "crossbow_select";
+        if (item == net.minecraft.world.item.Items.TRIDENT) return "trident_select";
+        if (item == net.minecraft.world.item.Items.MACE) return "mace_select";
+        if (item == net.minecraft.world.item.Items.SHIELD) return "shield_select";
+        if (item == net.minecraft.world.item.Items.ELYTRA) return "elytra_select";
+        if (item == net.minecraft.world.item.Items.FISHING_ROD) return "fishing_rod_select";
+        if (item == net.minecraft.world.item.Items.ENDER_PEARL) return "pearl_select";
+        if (item == net.minecraft.world.item.Items.END_CRYSTAL) return "end_crystal_select";
+        if (item == net.minecraft.world.item.Items.COMPASS) return "compass_select";
+        if (item == net.minecraft.world.item.Items.CLOCK) return "clock_select";
+        if (item == net.minecraft.world.item.Items.SPYGLASS) return "spyglass_select";
+        if (item == net.minecraft.world.item.Items.BRUSH) return "brush_select";
+        if (item == net.minecraft.world.item.Items.SHEARS) return "shear_select";
+        if (item == net.minecraft.world.item.Items.FLINT_AND_STEEL) return "flint_select";
+        if (item == net.minecraft.world.item.Items.WATER_BUCKET) return "water_select";
+        if (item == net.minecraft.world.item.Items.LAVA_BUCKET) return "lava_select";
+        if (item == net.minecraft.world.item.Items.POTION || item == net.minecraft.world.item.Items.SPLASH_POTION
+                || item == net.minecraft.world.item.Items.LINGERING_POTION) return "potion_select";
+        if (item == net.minecraft.world.item.Items.PAPER) return "paper_select";
+        if (item == net.minecraft.world.item.Items.REDSTONE) return "redstone_select";
+        if (item == net.minecraft.world.item.Items.LEVER) return "lever_select";
+        if (item == net.minecraft.world.item.Items.FIRE_CHARGE) return "fireball_select";
+        if (stack.is(net.minecraft.tags.ItemTags.AXES)) return "metal_tool_select";
+        return "default_select";
+    }
     public static void tick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null || client.level == null || client.isPaused()) {
@@ -25,8 +54,7 @@ public final class MovementCues {
         int slot = player.getInventory().getSelectedSlot();
         if (previous == player && selected != -1 && selected != slot) {
             var item = player.getMainHandItem();
-            String cue = item.is(net.minecraft.tags.ItemTags.SWORDS) ? "sword_select"
-                    : item.is(net.minecraft.tags.ItemTags.AXES) ? "metal_tool_select" : "default_select";
+            String cue = selectionCue(item);
             SoundifyPlayback.inventory(cue, 1.0F, 0.75F);
         }
         selected = slot;
