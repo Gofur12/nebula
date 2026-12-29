@@ -16,7 +16,8 @@
   "entrypoints": {
     "client": [
       "dev.nebula.client.NebulaClient",
-      "dev.nebulamusicmusic.NebulaClient"
+      "dev.nebulamusicmusic.NebulaClient",
+      "com.soundify.SoundifyClient"
     ]
   },
   "mixins": [

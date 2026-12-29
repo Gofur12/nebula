@@ -1,0 +1,11 @@
+package com.soundify;
+
+import com.soundify.sound.catalog.SoundifyEvents;
+import net.fabricmc.api.ClientModInitializer;
+
+/** Registers the bundled Soundify sound events during client initialization. */
+public final class SoundifyClient implements ClientModInitializer {
+    @Override public void onInitializeClient() {
+        SoundifyEvents.initialize();
+    }
+}
