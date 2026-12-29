@@ -42,6 +42,7 @@ public final class NebulaAiBridge {
             dispatcher.register(literal("nebulaaudioreload").executes(ctx -> { show(NebulaVoice.reload()); return 1; }));
             dispatcher.register(literal("nebulaaudio").executes(ctx -> { show(NebulaVoice.diagnostics()); return 1; }));
             dispatcher.register(literal("nebulaai")
+                .executes(ctx -> { show(NebulaVoice.diagnostics()); return 1; })
                 .then(literal("reset").executes(ctx -> {
                     NebulaAi.resetConversation();
                     show("Riwayat percakapan AI direset.");
