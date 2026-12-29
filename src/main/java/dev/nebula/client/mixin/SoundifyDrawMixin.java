@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SoundifyDrawMixin {
     @Unique private boolean soundify$wasDrawingBow;
     @Unique private boolean soundify$wasDrawingCrossbow;
+    @Unique private boolean soundify$wasCharged;
     @Unique private int soundify$lastSlot = -1;
 
     @Inject(method = "tick", at = @At("TAIL"))
@@ -28,6 +29,20 @@ public abstract class SoundifyDrawMixin {
             SoundifyPlayback.inventory("bow_pull", 1.0F, 0.65F);
         soundify$wasDrawingBow = bow;
         soundify$wasDrawingCrossbow = crossbow;
+        var held = player.getMainHandItem();
+        var charged = held.get(net.minecraft.core.component.DataComponents.CHARGED_PROJECTILES);
+        boolean ready = held.getItem() instanceof CrossbowItem && charged != null && !charged.isEmpty();
+        if (ready && !soundify$wasCharged) {
+            if (charged.contains(net.minecraft.world.item.Items.FIREWORK_ROCKET))
+                SoundifyPlayback.movement("firework_ready", 1.0F, 0.65F);
+            else {
+                var registry = player.level().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                        registry.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.PIERCING), held) > 0)
+                    SoundifyPlayback.movement("crossbow_piercing_ready", 1.0F, 0.65F);
+            }
+        }
+        soundify$wasCharged = ready;
         int slot = player.getInventory().getSelectedSlot();
         if (slot != soundify$lastSlot && soundify$lastSlot >= 0) {
             var item = player.getMainHandItem().getItem();
