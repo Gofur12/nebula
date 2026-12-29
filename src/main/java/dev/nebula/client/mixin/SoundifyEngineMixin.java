@@ -17,7 +17,7 @@ public abstract class SoundifyEngineMixin {
         for (var entry : instanceToChannel.entrySet()) {
             SoundSource category = entry.getKey().getSource();
             boolean enabled = category != SoundSource.MUSIC && category != SoundSource.RECORDS
-                    && category != SoundSource.MASTER && category != SoundSource.VOICE;
+                    && category != SoundSource.UI && category != SoundSource.MASTER && category != SoundSource.VOICE;
             entry.getValue().execute(channel -> ((EnvironmentChannel)(Object)channel).nebula$environment(enabled));
         }
     }

@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Channel.class)
 public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.EnvironmentChannel {
     @Unique private boolean nebula$environment;
+    @Unique private float nebula$lastWater = -1, nebula$lastRoom = -1;
     @Shadow @Final private int source;
     @Unique private float nebula$basePitch = 1.0f;
     @Inject(method = "setPitch", at = @At("TAIL"))
@@ -24,7 +25,11 @@ public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.E
     }
     @Unique private void nebula$apply() {
         float amount = nebula$environment ? UnderwaterFadeState.amount() : 0;
-        ChannelEffects.apply(source, amount, nebula$environment ? com.soundify.sound.audio.RoomReverb.amount() : 0);
+        float room = nebula$environment ? com.soundify.sound.audio.RoomReverb.amount() : 0;
+        if (Math.abs(amount - nebula$lastWater) > 0.001f || Math.abs(room - nebula$lastRoom) > 0.001f) {
+            ChannelEffects.apply(source, amount, room);
+            nebula$lastWater = amount; nebula$lastRoom = room;
+        }
         AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
     }
     @Override public void nebula$environment(boolean enabled) {
@@ -36,5 +41,6 @@ public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.E
         ChannelEffects.clear(source);
         nebula$basePitch = 1.0f;
         nebula$environment = false;
+        nebula$lastWater = nebula$lastRoom = -1;
     }
 }

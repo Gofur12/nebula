@@ -25,7 +25,7 @@ public final class MovementCues {
             if (nextSneak && !sneaking)
                 SoundifyPlayback.movement("sneak", 1.0F, 0.55F);
             if (nextWater && !water && player.getDeltaMovement().lengthSqr() > 0.01)
-                SoundifyPlayback.movement("water_crawl", 1.0F - 0.15F * underwater, 0.45F);
+                SoundifyPlayback.movement("water_crawl", 1.0F, 0.45F);
         }
         if (previous != player) {
             airborne = false;
@@ -42,7 +42,7 @@ public final class MovementCues {
                         : block.is(net.minecraft.tags.BlockTags.LOGS) ? "wood_fall"
                         : block.is(net.minecraft.tags.BlockTags.SAND) ? "sand_fall"
                         : block.is(net.minecraft.tags.BlockTags.DIRT) ? "dirt_fall" : "stone_fall";
-                SoundifyPlayback.movement(cue, 1.0F - 0.15F * underwater, 0.6F);
+                SoundifyPlayback.movement(cue, 1.0F, 0.6F);
             }
             airborne = false;
         }
