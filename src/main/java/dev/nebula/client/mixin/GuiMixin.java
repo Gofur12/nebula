@@ -19,6 +19,10 @@ public abstract class GuiMixin {
 
     @Inject(method = "render", at = @At("TAIL"))
     private void nebula$renderLyricsOverlay(GuiGraphics graphics, DeltaTracker tickCounter, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.options.hideGui && !dev.nebula.client.ui.render.WorldGui.hudVisible()) {
+            dev.nebula.client.hud.NebulaHudBars.render(graphics);
+        }
     }
 
     /** HUD disembunyikan selama panel 3D terbuka supaya tidak ikut miring. */
