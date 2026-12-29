@@ -35,6 +35,25 @@ public final class SettingsPage {
         boolean nextCombatSounds = ui.toggle("set:soundify:combat", px + pw - 30, cy, combatSounds);
         if (nextCombatSounds != combatSounds) com.soundify.config.SoundifyUiSettings.setCombatEnabled(nextCombatSounds);
         cy += 28;
+        ui.text("Inventory sounds", px + 4, cy + 2, Ui.TEXT);
+        boolean inv = com.soundify.config.SoundifyUiSettings.inventoryEnabled();
+        boolean nextInv = ui.toggle("set:soundify:inventory", px + pw - 30, cy, inv);
+        if (nextInv != inv) com.soundify.config.SoundifyUiSettings.setInventoryEnabled(nextInv);
+        cy += 28;
+        for (String[] entry : new String[][] {
+                {"masterVolume", "Master volume"}, {"uiVolume", "UI volume"},
+                {"combatVolume", "Combat volume"}, {"movementVolume", "Movement volume"},
+                {"inventoryVolume", "Inventory volume"}}) {
+            int level = com.soundify.config.SoundifyUiSettings.level(entry[0]);
+            ui.text(entry[1] + "  " + level + "%", px + 4, cy + 2, Ui.TEXT);
+            cy += 17;
+            int next = ui.slider("set:soundify:" + entry[0], px + 4, cy, pw - 8, level, 0, 100);
+            if (next != level) com.soundify.config.SoundifyUiSettings.setLevel(entry[0], next);
+            cy += 20;
+        }
+        if (ui.button("set:soundify:test", px, cy, pw, 20, "Test Soundify", false))
+            com.soundify.sound.SoundifyPlayback.combat("sword_swing", 1.0F, 0.7F);
+        cy += 28;
         cy = ui.section("Nebula AI", px, cy, pw);
         ui.text("AI Assistant", px + 4, cy + 2, Ui.TEXT);
         boolean ai = dev.nebula.client.ai.NebulaAi.isEnabled();

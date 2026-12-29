@@ -11,7 +11,7 @@ public final class SoundifyPlayback {
 
     public static boolean ui(String id, float pitch, float volume) {
         if (!com.soundify.config.SoundifyUiSettings.enabled()) return false;
-        return play(id, pitch, volume);
+        return play(id, pitch, volume * com.soundify.config.SoundifyUiSettings.gain("uiVolume"));
     }
 
     public static boolean combat(String id, float pitch, float volume) {
@@ -22,6 +22,11 @@ public final class SoundifyPlayback {
     public static boolean movement(String id, float pitch, float volume) {
         if (!com.soundify.config.SoundifyUiSettings.enabled()) return false;
         return play(id, pitch, volume);
+    }
+
+    public static boolean inventory(String id, float pitch, float volume) {
+        if (!com.soundify.config.SoundifyUiSettings.inventoryEnabled()) return false;
+        return play(id, pitch, volume * com.soundify.config.SoundifyUiSettings.gain("inventoryVolume"));
     }
 
     private static boolean play(String id, float pitch, float volume) {

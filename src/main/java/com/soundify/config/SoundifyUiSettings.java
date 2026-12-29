@@ -14,7 +14,51 @@ public final class SoundifyUiSettings {
     private static volatile boolean enabled = load();
     private static volatile boolean combatEnabled = loadCombat();
 
+    private static volatile int master = loadLevel("masterVolume");
+    private static volatile int uiVolume = loadLevel("uiVolume");
+    private static volatile int combatVolume = loadLevel("combatVolume");
+    private static volatile int movementVolume = loadLevel("movementVolume");
+    private static volatile int inventoryVolume = loadLevel("inventoryVolume");
+    private static volatile boolean inventoryEnabled = loadFlag("inventorySounds");
     private SoundifyUiSettings() {}
+    private static Properties read() {
+        Properties p = new Properties();
+        if (Files.isRegularFile(FILE)) try (InputStream in = Files.newInputStream(FILE)) { p.load(in); }
+        catch (IOException | IllegalArgumentException ignored) {}
+        return p;
+    }
+    private static int loadLevel(String key) {
+        try { return Math.max(0, Math.min(100, Integer.parseInt(read().getProperty(key, "100"))); }
+        catch (NumberFormatException e) { return 100; }
+    }
+    private static boolean loadFlag(String key) { return Boolean.parseBoolean(read().getProperty(key, "true")); }
+    public static int level(String key) {
+        return switch (key) {
+            case "masterVolume" -> master;
+            case "uiVolume" -> uiVolume;
+            case "combatVolume" -> combatVolume;
+            case "movementVolume" -> movementVolume;
+            case "inventoryVolume" -> inventoryVolume;
+            default -> 100;
+        };
+    }
+    public static synchronized void setLevel(String key, int value) {
+        int v = Math.max(0, Math.min(100, value));
+        switch (key) {
+            case "masterVolume" -> master = v;
+            case "uiVolume" -> uiVolume = v;
+            case "combatVolume" -> combatVolume = v;
+            case "movementVolume" -> movementVolume = v;
+            case "inventoryVolume" -> inventoryVolume = v;
+            default -> { return; }
+        }
+        saveValue(key, Integer.toString(v));
+    }
+    public static boolean inventoryEnabled() { return inventoryEnabled; }
+    public static synchronized void setInventoryEnabled(boolean v) {
+        inventoryEnabled = v; save("inventorySounds", v);
+    }
+    public static float gain(String key) { return master / 100f * level(key) / 100f; }
     private static boolean load() {
         if (!Files.isRegularFile(FILE)) return true;
         Properties p = new Properties();
@@ -44,6 +88,9 @@ public final class SoundifyUiSettings {
         save("uiSounds", value);
     }
     private static void save(String key, boolean value) {
+        saveValue(key, Boolean.toString(value));
+    }
+    private static void saveValue(String key, String value) {
         Properties p = new Properties();
         if (Files.isRegularFile(FILE)) {
             try (InputStream in = Files.newInputStream(FILE)) { p.load(in); }
@@ -52,7 +99,7 @@ public final class SoundifyUiSettings {
                 return;
             }
         }
-        p.setProperty(key, Boolean.toString(value));
+        p.setProperty(key, value);
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) { p.store(out, "Nebula Soundify"); }
