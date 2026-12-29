@@ -30,9 +30,28 @@ public abstract class ClientPacketListenerMixin {
         }
     }
 
+    /** A returning loyalty trident is collected through the item-pickup packet. */
+    @Inject(method = "handleTakeItemEntity", at = @At("HEAD"), require = 0)
+    private void soundify$tridentReturned(net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket packet, CallbackInfo ci) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.isSameThread() || mc.level == null || mc.player == null
+                || packet.getPlayerId() != mc.player.getId()) return;
+        var entity = mc.level.getEntity(packet.getItemId());
+        if (entity instanceof net.minecraft.world.entity.projectile.ThrownTrident trident
+                && trident.getOwner() == mc.player && trident.isNoPhysics()) {
+            com.soundify.sound.SoundifyPlayback.movement("trident_return", 1.0F, 0.8F);
+        }
+    }
+
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
     private void nebula$countLocalTotemPop(ClientboundEntityEventPacket packet, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
+        if (mc.isSameThread() && mc.player != null && mc.level != null
+                && packet.getEventId() == 31
+                && packet.getEntity(mc.level) instanceof net.minecraft.world.entity.projectile.FishingHook hook
+                && hook.getOwner() == mc.player) {
+            com.soundify.sound.SoundifyPlayback.movement("fishing_reel_entity", 1.0F, 0.8F);
+        }
         if (mc.player != null && mc.level != null
                 && packet.getEntity(mc.level) == mc.player
                 && packet.getEventId() == EntityEvent.PROTECTED_FROM_DEATH) {
