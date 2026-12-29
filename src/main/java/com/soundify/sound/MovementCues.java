@@ -10,6 +10,7 @@ public final class MovementCues {
     private static double peak;
     private static float underwater;
     private static int selected = -1;
+    private static boolean usingItem;
     private static double lastX, lastZ, stepDistance;
     private MovementCues() {}
     private static String selectionCue(net.minecraft.world.item.ItemStack stack) {
@@ -46,6 +47,7 @@ public final class MovementCues {
         if (player == null || client.level == null || client.isPaused()) {
             previous = null;
             selected = -1;
+            usingItem = false;
             stepDistance = 0;
             underwater = 0.0F;
             com.soundify.sound.audio.UnderwaterFadeState.reset();
@@ -58,6 +60,16 @@ public final class MovementCues {
             SoundifyPlayback.inventory(cue, 1.0F, 0.75F);
         }
         selected = slot;
+        // One cue per use start; do not repeat while the use key is held.
+        boolean nowUsing = player.isUsingItem();
+        if (previous == player && nowUsing && !usingItem) {
+            var item = player.getUseItem().getItem();
+            String cue = item == net.minecraft.world.item.Items.BOW ? "bow_pull"
+                    : item == net.minecraft.world.item.Items.SHIELD ? "shield_use"
+                    : item == net.minecraft.world.item.Items.TRIDENT ? "trident_use" : null;
+            if (cue != null) SoundifyPlayback.movement(cue, 1.0F, 0.6F);
+        }
+        usingItem = nowUsing;
         boolean nextSneak = player.isShiftKeyDown();
         boolean nextWater = player.isInWater();
         underwater = com.soundify.sound.audio.UnderwaterFadeState.update(player.isUnderWater());
