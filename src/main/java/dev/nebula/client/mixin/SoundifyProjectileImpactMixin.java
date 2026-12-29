@@ -18,6 +18,7 @@ public abstract class SoundifyProjectileImpactMixin {
         Entity entity = (Entity)(Object)this;
         var player = Minecraft.getInstance().player;
         if (player == null || !entity.level().isClientSide()) return;
+        com.soundify.feature.item.ProjectileImpactTracker.mark(entity);
         if (entity instanceof Snowball && player.distanceToSqr(entity) <= 256)
             SoundifyPlayback.movement("snowball_break", 1.0F, 0.65F);
         else if (entity instanceof ThrownEgg && player.distanceToSqr(entity) <= 4096)
