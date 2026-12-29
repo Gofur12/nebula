@@ -340,4 +340,20 @@ public abstract class AbstractContainerScreenMixin {
             Draw.alpha = previousDrawAlpha;
         }
     }
+
+    /** Local slot interactions: the original Soundify inventory hooks were not ported. */
+    @org.spongepowered.asm.mixin.injection.Inject(method = "slotClicked", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), require = 0)
+    private void nebula$soundifySlotClick(net.minecraft.world.inventory.Slot slot, int slotId, int button,
+            net.minecraft.world.inventory.ClickType type, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (slot == null || type == null) return;
+        String cue = switch (type) {
+            case QUICK_MOVE -> "inventory_transfer_out";
+            case SWAP -> "swap_slot";
+            case THROW -> "drop_item";
+            case QUICK_CRAFT -> "inventory_distribute";
+            case PICKUP_ALL -> "inventory_collect";
+            default -> "place_inventory_slot";
+        };
+        com.soundify.sound.SoundifyPlayback.inventory(cue, 1.0F, 0.7F);
+    }
 }
