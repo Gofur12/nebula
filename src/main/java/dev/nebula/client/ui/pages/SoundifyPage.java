@@ -56,6 +56,20 @@ public final class SoundifyPage {
         if (ui.button("soundify:test", px, cy, pw, 22, "Test combat sound", true))
             SoundifyPlayback.combat("sword_swing", 1.0F, 1.0F);
         cy += 28;
+        cy = ui.section("Footsteps", px, cy, pw);
+        int stepVolume = SoundifyUiSettings.soundVolume("run");
+        ui.text("Footstep volume  " + stepVolume + "%", px + 4, cy + 2, Ui.TEXT);
+        int sv = ui.slider("soundify:footstepVolume", px + 4, cy + 18, pw - 8, stepVolume, 0, 100);
+        if (sv != stepVolume) SoundifyUiSettings.setSoundVolume("run", sv);
+        cy += 42;
+        int stepPitch = SoundifyUiSettings.soundPitch("run");
+        ui.text("Footstep pitch  " + stepPitch + "%", px + 4, cy + 2, Ui.TEXT);
+        int sp = ui.slider("soundify:footstepPitch", px + 4, cy + 18, pw - 8, stepPitch, 50, 150);
+        if (sp != stepPitch) SoundifyUiSettings.setSoundPitch("run", sp);
+        cy += 46;
+        if (ui.button("soundify:footstepTest", px, cy, pw, 22, "Test footsteps", true))
+            SoundifyPlayback.movement("run", 1.0F, 0.65F);
+        cy += 28;
         cy = ui.section("Individual sound settings", px, cy, pw);
         if (com.soundify.sound.catalog.SoundifyEvents.catalog() != null) {
             if (ui.button("soundify:list", px, cy, pw, 22, showSounds ? "Hide sound list" : "Show sound list", false))
