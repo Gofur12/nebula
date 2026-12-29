@@ -30,6 +30,8 @@ public final class NebulaWaypointHud {
         for (String key : points.stringPropertyNames()) {
             if (!key.equals(scope + "base") && !key.startsWith(scope + "waypoint:")) continue;
             try {
+                String name = key.equals(scope + "base") ? "base" : key.substring((scope + "waypoint:").length());
+                if (points.containsKey(scope + "hidden:" + name)) continue;
                 String[] xyz = points.getProperty(key).split(", ");
                 double dx = Double.parseDouble(xyz[0]) - p.getX(), dy = Double.parseDouble(xyz[1]) - p.getY(), dz = Double.parseDouble(xyz[2]) - p.getZ();
                 double yaw = Math.toDegrees(Math.atan2(-dx, dz));
@@ -37,7 +39,6 @@ public final class NebulaWaypointHud {
                 if (Math.abs(diff) > 85) continue;
                 int x = (int)(w * 0.5 + diff / 85.0 * (w * 0.44));
                 int y = h / 3;
-                String name = key.equals(scope + "base") ? "base" : key.substring((scope + "waypoint:").length());
                 String label = name + "  " + Math.round(Math.sqrt(dx*dx + dy*dy + dz*dz)) + "m";
                 int tw = mc.font.width(label);
                 g.fill(x - 4, y - 4, x + 5, y + 5, 0xCC241331);
