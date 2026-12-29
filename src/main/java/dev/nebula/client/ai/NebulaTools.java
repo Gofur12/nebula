@@ -43,6 +43,8 @@ final class NebulaTools {
             param("value", null, "volume 0-100, hanya untuk volume")));
         schema.add(tool("game_info", "Baca kondisi pemain atau dunia saat ini.",
             param("action", List.of("status", "inventory", "equipment", "looking_at", "nearby", "environment"), "info yang diminta")));
+        schema.add(tool("find_villager", "Cari villager terdekat yang dimuat dan simpan waypoint lokasinya.", 
+            param("action", List.of("find"), "cari villager")));
         schema.add(tool("waypoint", "Simpan atau cek lokasi bernama di dunia ini.",
             param("action", List.of("save", "show", "delete", "list"), "aksi"),
             param("name", null, "nama titik, default base")));
@@ -111,6 +113,7 @@ final class NebulaTools {
     /** Dipanggil di thread render. */
     static String run(String name, JsonObject args) {
         return switch (name) {
+            case "find_villager" -> findVillager();
             case "game_info" -> gameInfo(text(args, "action"));
             case "waypoint" -> waypoint(text(args, "action"), text(args, "name"));
             case "toggle_feature" -> toggle(text(args, "feature"), !text(args, "state").equals("off"));
@@ -224,7 +227,24 @@ final class NebulaTools {
         }
     }
 
+    private static String findVillager() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
+        var p = mc.player;
+        var villagers = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
+            p.getBoundingBox().inflate(48), e -> e.isAlive());
+        var nearest = villagers.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+        if (nearest.isEmpty()) return "Tidak ada villager dalam 48 blok yang dimuat.";
+        BlockPos pos = nearest.get().blockPosition();
+        String result = waypoint("save", "villager", pos);
+        return result + " Jarak " + Math.round(nearest.get().distanceTo(p)) + " blok.";
+    }
+
     private static String waypoint(String action, String rawName) {
+        return waypoint(action, rawName, null);
+    }
+
+    private static String waypoint(String action, String rawName, BlockPos target) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
         String name = rawName.isBlank() ? "base" : rawName.toLowerCase(Locale.ROOT);
@@ -245,7 +265,7 @@ final class NebulaTools {
                 return names.isEmpty() ? "Belum ada titik tersimpan di dimensi ini." : "Titik: " + String.join(", ", names) + ".";
             }
             if (action.equals("save") || action.equals("delete")) {
-                if (action.equals("save")) points.setProperty(key, coords(mc.player.blockPosition()));
+                if (action.equals("save")) points.setProperty(key, coords(target == null ? mc.player.blockPosition() : target));
                 else if (points.remove(key) == null) return "Titik " + name + " belum ada.";
                 try (var out = Files.newOutputStream(file)) { points.store(out, "Nebula waypoints"); }
                 return action.equals("save") ? "Titik " + name + " disimpan di " + points.getProperty(key) + "."
