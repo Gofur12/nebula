@@ -100,9 +100,10 @@ public final class CosmeticManager {
     public static void setEnabled(String id, boolean on) {
         CosmeticModel m = BY_ID.get(id);
         if (m == null) return;
+        if (on && m.category().requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) return;
         transformOf(id);
         for (CosmeticModel other : models) {
-            if (other.category().slot().equals(m.category().slot()) && !other.id().equals(id)) {
+            if (on && other.category().slot().equals(m.category().slot()) && !other.id().equals(id)) {
                 CosmeticConfig.Entry e = live.models.get(other.id());
                 if (e != null) e.enabled = false;
             }
