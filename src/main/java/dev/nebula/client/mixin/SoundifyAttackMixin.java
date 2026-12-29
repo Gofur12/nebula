@@ -94,6 +94,7 @@ public abstract class SoundifyAttackMixin {
         }
         if (soundify$hookedEntity) {
             soundify$hookedEntity = false;
+            SoundifyPlayback.movement("fishing_hook_entity", 1.0F, 0.65F);
             SoundifyPlayback.movement("fishing_reel_entity", 1.0F, 0.65F);
         }
         var item = soundify$usedItem;
