@@ -56,13 +56,15 @@ public final class NebulaFeatureRuntime {
                 Identifier.fromNamespaceAndPath(NebulaClient.MOD_ID, "client_hud"),
                 NebulaHud::render
         );
-        // Vanilla hearts/armor/food/air/mount icons give way to the Nebula bars.
-        HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR,
-                vanilla -> (g, delta) -> dev.nebula.client.hud.NebulaHudBars.render(g));
-        for (Identifier id : new Identifier[] {VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR,
-                VanillaHudElements.AIR_BAR, VanillaHudElements.MOUNT_HEALTH}) {
-            HudElementRegistry.replaceElement(id, vanilla -> (g, delta) -> {});
+        // Keep vanilla status bars unless the custom renderer can actually draw them.
+        // Custom bars are drawn by GuiMixin at the end of the GUI render.
+        for (Identifier id : new Identifier[] {VanillaHudElements.HEALTH_BAR,
+                VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR}) {
+            HudElementRegistry.replaceElement(id, vanilla -> (g, delta) -> {
+                if (!dev.nebula.client.hud.NebulaHudBars.customActive()) vanilla.render(g, delta);
+            });
         }
+        // Air and mount health are not replaced by the custom renderer.
         ClientTickEvents.END_CLIENT_TICK.register(NebulaFeatureRuntime::tick);
         NebulaClient.LOGGER.info("Nebula runtime hooks registered");
     }
