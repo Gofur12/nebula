@@ -24,5 +24,6 @@ public abstract class SoundifyAttackMixin {
         else if (held.isEmpty()) cue = "stick_swing";
         else cue = "tool_swing";
         SoundifyPlayback.combat(cue, 1.0F, 0.7F);
+        com.soundify.sound.CombatCueTracker.record(target);
     }
 }

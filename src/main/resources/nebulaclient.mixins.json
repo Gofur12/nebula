@@ -52,7 +52,8 @@
     "GlobalFontManagerMixin",
     "FontSmoothingMixin",
     "SoundifyScreenMixin",
-    "SoundifyAttackMixin"
+    "SoundifyAttackMixin",
+    "SoundifyHealthMixin"
   ],
   "injectors": {
     "defaultRequire": 0
