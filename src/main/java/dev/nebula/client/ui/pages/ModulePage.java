@@ -85,8 +85,6 @@ public final class ModulePage {
             e("Auto Jump", "Use Minecraft's native auto-jump option"),
             e("Triple Jump", "Two extra client-side jumps; multiplayer servers may correct movement"),
             e("Run Fast", "Client sprint assist; integrated single-player can grant a speed modifier; remote server movement rules apply"),
-            e("Survival Flight", "Client-side movement assist; integrated single-player can grant flight; remote servers may correct movement"),
-            e("God Mode", "Integrated single-player damage immunity; remote multiplayer servers control damage"),
             e("Anti Fall", "Integrated single-player fall-damage protection; remote multiplayer servers control fall damage"),
             e("Entity Control", "Control supported rideable entities with speed and flight")
         ),
