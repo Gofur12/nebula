@@ -77,6 +77,18 @@ public final class NebulaHudBars {
         }
     }
 
+    private static void heart(GuiGraphics g, int x, int y, int color) {
+        // Pixel heart, with a small glint on the upper lobe.
+        int[] rows = {0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18};
+        for (int row = 0; row < rows.length; row++) {
+            for (int col = 0; col < 8; col++) {
+                if ((rows[row] & (1 << (7 - col))) != 0)
+                    g.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+            }
+        }
+        g.fill(x + 1, y + 1, x + 3, y + 2, 0xCCFFFFFF);
+    }
+
     private static void centered(GuiGraphics g, String s, int cx, int y) {
         var font = Minecraft.getInstance().font;
         g.drawString(font, s, cx - font.width(s) / 2, y, 0xFFFFFFFF, true);
@@ -122,6 +134,7 @@ public final class NebulaHudBars {
                 float pulse = 0.25f + 0.25f * (float) Math.sin(now / 130.0);
                 Draw.outline(g, cx - 108, bottom - 71, 216, 32, 12, Draw.argb(0xFF4D6D, pulse + 0.3f));
             }
+            heart(g, cx - 87, bottom - 59, hpNow < 0.3f ? 0xFFFF4D6D : 0xFFEF669D);
             bar(g, cx - 75, bottom - 60, 150, 9, hp, ghost, hpNow < 0.3f ? 0xFF4D6D : accent, now);
             String text = (int) Math.ceil(p.getHealth()) + "/" + (int) p.getMaxHealth();
             if (p.getAbsorptionAmount() > 0) text += " +" + (int) Math.ceil(p.getAbsorptionAmount());
