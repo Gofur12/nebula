@@ -9,7 +9,8 @@ import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Channel.class)
-public abstract class SoundifyChannelMixin {
+public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.EnvironmentChannel {
+    @Unique private boolean nebula$environment;
     @Shadow @Final private int source;
     @Unique private float nebula$basePitch = 1.0f;
     @Inject(method = "setPitch", at = @At("TAIL"))
@@ -22,13 +23,18 @@ public abstract class SoundifyChannelMixin {
         nebula$apply();
     }
     @Unique private void nebula$apply() {
-        float amount = UnderwaterFadeState.amount();
-        ChannelEffects.apply(source, amount, com.soundify.sound.audio.RoomReverb.amount());
+        float amount = nebula$environment ? UnderwaterFadeState.amount() : 0;
+        ChannelEffects.apply(source, amount, nebula$environment ? com.soundify.sound.audio.RoomReverb.amount() : 0);
         AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
+    }
+    @Override public void nebula$environment(boolean enabled) {
+        nebula$environment = enabled;
+        nebula$apply();
     }
     @Inject(method = {"stop", "destroy"}, at = @At("HEAD"))
     private void nebula$stop(CallbackInfo ci) {
         ChannelEffects.clear(source);
         nebula$basePitch = 1.0f;
+        nebula$environment = false;
     }
 }
