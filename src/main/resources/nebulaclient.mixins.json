@@ -58,6 +58,7 @@
     "SoundifyBlastMixin",
     "SoundifyProjectileImpactMixin",
     "SoundifyProjectileRemovalMixin",
+    "SoundifyPearlMixin",
     "SoundifyHealthMixin",
     "SoundifyBufferMixin",
     "SoundifyChannelMixin",
