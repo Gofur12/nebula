@@ -82,6 +82,10 @@ public final class StreamPage {
             cy = toggle(ui, configManager, config, px, cy, pw, "Donation timer", "streamTimerEnabled");
             cy = toggle(ui, configManager, config, px, cy, pw, "Device ticker", "streamDeviceTickerEnabled");
 
+            cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
+            cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
+            cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
+
             cy = ui.section("Actions", px, cy + 3, pw);
             if (ui.button("stream:advanced", px, cy, pw, 22, "Open Stream Connection Settings", true))
                 st.openStreamAdvanced = true;
@@ -105,6 +109,24 @@ public final class StreamPage {
             cy += 54;
         }
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+                               String label, String fieldName) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        int selected = f.getInt(config);
+        String[] names = {"Default", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
+        ui.text(label, x + 4, y + 3, Ui.TEXT);
+        y += 18;
+        int gap = 3, cell = Math.max(1, (w - 4 * gap) / 5);
+        for (int i = 0; i < names.length; i++) {
+            int bx = x + (i % 5) * (cell + gap), by = y + (i / 5) * 23;
+            if (ui.button("stream:palette:" + fieldName + ":" + i, bx, by, cell, 20, names[i], selected == i)) {
+                f.setInt(config, i);
+                call(manager, null, "save");
+            }
+        }
+        return y + 49;
     }
 
     private static int statusCard(Ui ui, int x, int y, int w, String label, Object bridge)
