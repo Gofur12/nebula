@@ -113,7 +113,7 @@ public final class MovementCues {
             double distance = Math.hypot(x - lastX, z - lastZ);
             if (distance > 0.001 && distance < 2.0) {
                 stepDistance += distance;
-                double stride = player.isSprinting() ? 0.85 : nextSneak ? 1.35 : 1.05;
+                double stride = player.isSprinting() ? 0.80 : nextSneak ? 1.25 : 1.00;
                 if (stepDistance >= stride) {
                     stepDistance %= stride;
                     SoundifyPlayback.movement("run", 1.0F, nextSneak ? 0.35F : 0.65F);
