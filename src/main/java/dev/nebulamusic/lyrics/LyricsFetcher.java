@@ -1249,31 +1249,8 @@ public final class LyricsFetcher {
                return null;
             }
 
-            Http.Response var32 = Http.get("https://music.163.com/api/song/lyric?id=" + var8 + "&lv=1&kv=1&tv=-1", NE_HEADERS);
-            if (var32.code() != 200) {
-               return null;
-            }
-
-            JsonObject var33 = JsonParser.parseString(var32.body()).getAsJsonObject();
-            if (var33.has("lrc") && var33.getAsJsonObject("lrc").has("lyric")) {
-               String var34 = var33.getAsJsonObject("lrc").get("lyric").getAsString();
-               StringBuilder var35 = new StringBuilder();
-
-               for (String var21 : var34.split("\\r?\\n")) {
-                  String var42 = var21.replaceAll("^(\\[[^\\]]*\\])+", "");
-                  if (!var42.matches(".*[\\u4e00-\\u9fff].*[:：].*")
-                     && !var42.matches(
-                        "(?i)\\s*(lyrics|lyricist|lyrics by|composer|producer|arranger|written by|mixed by|mastered by|recorded by|backing vocals?|vocals?|music|guitar|bass|drums|piano|strings)\\s*[:：].*"
-                     )) {
-                     var35.append(var21).append('\n');
-                  }
-               }
-
-               Lyrics var37 = parseLrc(var35.toString(), var1);
-               return var37 != null && var37.lines.size() >= 3 ? var37.withMatchedDurationMs(var10) : null;
-            } else {
-               return null;
-            }
+            // Use the same annotated endpoint for searched tracks as for direct NetEase IDs.
+            return fetchNeteaseLyricsById(var8, var0[0], var0[1], var10);
          } else {
             return null;
          }
