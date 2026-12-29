@@ -40,6 +40,10 @@ public final class CustomPages {
                 c.moduleStates.getOrDefault("hud_snap_center", false), v -> c.moduleStates.put("hud_snap_center", v));
         cy = toggleRow(ui, "hud:preview", "HUD Preview", px, cy, pw,
                 c.moduleStates.getOrDefault("hud_preview", true), v -> c.moduleStates.put("hud_preview", v));
+        cy = ui.section("Survival HUD", px, cy + 5, pw);
+        cy = toggleRow(ui, "hud:status-effect", "Damage feedback (lightweight)", px, cy, pw,
+                c.moduleStates.getOrDefault("hud_status_effect", false), v -> c.moduleStates.put("hud_status_effect", v));
+        cy = ui.paragraph("Health, hunger, armor, air and XP use vanilla positions and icons. Optional feedback is off by default.", px + 2, cy, pw - 4, Ui.dim(0.72f));
         cy = ui.section("Hotbar Design", px, cy + 5, pw);
         boolean hotbarEnabled = HotbarBridge.enabled();
         cy = toggleRow(ui, "hud:hotbar-enabled", "Custom Hotbar", px, cy, pw, hotbarEnabled, HotbarBridge::setEnabled);
