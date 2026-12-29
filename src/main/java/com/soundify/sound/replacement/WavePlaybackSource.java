@@ -18,6 +18,12 @@ final class WavePlaybackSource implements AutoCloseable {
         return new WavePlaybackSource(WaveAudioDecoder.decode(path), loop);
     }
 
+    static WavePlaybackSource openTrimmed(Path path, boolean loop, float start, float end,
+                                          float fadeInSeconds, float fadeOutSeconds) throws IOException {
+        DecodedAudioData decoded = WaveAudioDecoder.decode(path);
+        return new WavePlaybackSource(PcmTrim.apply(decoded, start, end, fadeInSeconds, fadeOutSeconds), loop);
+    }
+
     AudioFormat format() {
         return buffer.format();
     }
