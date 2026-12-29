@@ -1,0 +1,60 @@
+package dev.nebula.client.ui.pages;
+
+import dev.nebula.client.ui.Ui;
+import dev.nebula.client.ui.UiState;
+import dev.nebula.client.ui.Page;
+import com.soundify.config.SoundifyUiSettings;
+import com.soundify.sound.SoundifyPlayback;
+
+/** Dedicated Soundify controls using the shared Nebula design system. */
+public final class SoundifyPage {
+    private SoundifyPage() {}
+
+    public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        String id = "scroll:soundify";
+        int cy = ui.beginScroll(id, x, y, w, h) + 2;
+        int px = x + 4, pw = Math.max(60, w - 14);
+        ui.card(px, cy, pw, 48, 10, true);
+        ui.text("SOUNDIFY", px + 10, cy + 8, Ui.TEXT);
+        ui.text("Audio controls", px + 10, cy + 24, Ui.DIM);
+        cy += 56;
+        cy = ui.section("Sound switches", px, cy, pw);
+        boolean a = SoundifyUiSettings.enabled();
+        ui.text("UI & movement sounds", px + 4, cy + 2, Ui.TEXT);
+        boolean b = ui.toggle("soundify:ui", px + pw - 30, cy, a);
+        if (a != b) SoundifyUiSettings.setEnabled(b);
+        cy += 26;
+        a = SoundifyUiSettings.combatEnabled();
+        ui.text("Combat sounds", px + 4, cy + 2, Ui.TEXT);
+        b = ui.toggle("soundify:combat", px + pw - 30, cy, a);
+        if (a != b) SoundifyUiSettings.setCombatEnabled(b);
+        cy += 26;
+        a = SoundifyUiSettings.inventoryEnabled();
+        ui.text("Inventory sounds", px + 4, cy + 2, Ui.TEXT);
+        b = ui.toggle("soundify:inventory", px + pw - 30, cy, a);
+        if (a != b) SoundifyUiSettings.setInventoryEnabled(b);
+        cy += 30;
+        cy = ui.section("Volume", px, cy, pw);
+        String[] keys = {"masterVolume", "uiVolume", "combatVolume", "movementVolume", "inventoryVolume"};
+        String[] labels = {"Master", "UI", "Combat", "Movement", "Inventory"};
+        for (int i = 0; i < keys.length; i++) {
+            int v = SoundifyUiSettings.level(keys[i]);
+            ui.text(labels[i] + "  " + v + "%", px + 4, cy + 2, Ui.TEXT);
+            int next = ui.slider("soundify:" + keys[i], px + 4, cy + 18, pw - 8, v, 0, 100);
+            if (next != v) SoundifyUiSettings.setLevel(keys[i], next);
+            cy += 42;
+        }
+        cy = ui.section("Pitch", px, cy, pw);
+        int pitch = SoundifyUiSettings.pitchPercent();
+        ui.text("Pitch  " + pitch + "%", px + 4, cy + 2, Ui.TEXT);
+        int next = ui.slider("soundify:pitch", px + 4, cy + 18, pw - 8, pitch, 50, 150);
+        if (next != pitch) SoundifyUiSettings.setPitchPercent(next);
+        cy += 46;
+        if (ui.button("soundify:test", px, cy, pw, 22, "Test combat sound", true))
+            SoundifyPlayback.combat("sword_swing", 1.0F, 1.0F);
+        cy += 28;
+        if (ui.button("soundify:back", px, cy, pw, 22, "Back to Nebula Hub", false)) st.page = Page.HUB;
+        cy += 28;
+        ui.endScroll(id, x, y, w, h, cy);
+    }
+}
