@@ -91,7 +91,16 @@ final class CosmeticMotion {
         };
     }
 
+    private static float flight;
     static Mesh animate(CosmeticModel m) {
+        if (m.customAnimation() != null) {
+            var p = Minecraft.getInstance().player;
+            float tick = p == null ? 0f : p.tickCount;
+            float target = p != null && (p.getAbilities().flying || p.isFallFlying()) ? 1f : 0f;
+            flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
+            CosmeticGeometry g = m.customAnimation().bake(tick, speed, flight);
+            return new Mesh(g.pos, g.uv, g.nrm, g.quadCount);
+        }
         CosmeticGeometry g = m.geometry();
         CosmeticCategory cat = m.category();
         if (cat.slot().equals("cape")) return cape(g);
