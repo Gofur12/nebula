@@ -114,9 +114,33 @@ public final class NebulaHudBars {
         g.drawString(font, s, cx - font.width(s) / 2, y, 0xFFFFFFFF, true);
     }
 
-    /** Keep all survival indicators native: vanilla owns their position and layout.
-     * Optional damage feedback is a single small fill, with no shader or animation loop.
-     */
+    // Compact pixel HUD. Positions follow the vanilla survival layout.
+    private static final int[][] NEBULA_PIXELS = {
+        {0x06C,0x0FE,0x1FF,0x1FF,0x0FE,0x07C,0x038,0x010,0},
+        {0x038,0x07C,0x0FE,0x1FF,0x1FF,0x1FF,0x0FE,0x0FE,0x06C},
+        {0x01C,0x03E,0x07F,0x07F,0x03F,0x01E,0x00C,0x01C,0x018}
+    };
+    private static final int[] BASE = {0xFFBD50E8, 0xFFB77BE8, 0xFF80C8EF};
+    private static final int[] SHADOW = {0xFF54256C, 0xFF50336D, 0xFF315978};
+    private static final int[] HI = {0xFFF4BFFF, 0xFFE9C6FF, 0xFFD2F5FF};
+    private static void pixelIcon(GuiGraphics g, int x, int y, int type, float amount) {
+        int[] mask = NEBULA_PIXELS[type];
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                if ((mask[row] & (1 << (8 - col))) == 0) continue;
+                boolean full = amount >= 1f || (amount > 0 && col < 4);
+                int c = !full ? 0xFF392943 : row == 0 || col == 0 ? SHADOW[type]
+                        : row == 1 && col < 5 ? HI[type] : row >= 6 ? SHADOW[type] : BASE[type];
+                g.fill(x + col, y + row, x + col + 1, y + row + 1, c);
+            }
+        }
+    }
+    private static void pixelRow(GuiGraphics g, int x, int y, int type, float units, boolean reverse) {
+        for (int i = 0; i < 10; i++) {
+            int pos = reverse ? x - i * 8 : x + i * 8;
+            pixelIcon(g, pos, y, type, Math.max(0f, Math.min(1f, units - i)));
+        }
+    }
     private static float previousHealth = -1f;
     private static Object previousPlayer;
     private static long flashUntil;
@@ -124,27 +148,27 @@ public final class NebulaHudBars {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
         if (p == null || mc.gameMode == null || !mc.gameMode.canHurtPlayer()) {
-            previousPlayer = null;
-            previousHealth = -1f;
-            flashUntil = 0;
-            return;
+            previousPlayer = null; previousHealth = -1f; flashUntil = 0; return;
         }
+        int cx = g.guiWidth() / 2, bottom = g.guiHeight();
         float health = p.getHealth();
-        if (previousPlayer != p) {
-            previousPlayer = p;
-            previousHealth = health;
-            flashUntil = 0;
+        // Only replace the standard single-row survival layout; preserve vanilla
+        // for extra hearts, absorption and other nonstandard layouts.
+        if (p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater()) {
+            pixelRow(g, cx - 91, bottom - 39, 0, health / 2f, false);
+            pixelRow(g, cx + 82, bottom - 39, 1, p.getFoodData().getFoodLevel() / 2f, true);
+            if (p.getArmorValue() > 0)
+                pixelRow(g, cx - 91, bottom - 49, 2, p.getArmorValue() / 2f, false);
         }
+        if (previousPlayer != p) { previousPlayer = p; previousHealth = health; flashUntil = 0; }
         boolean enabled = NebulaConfig.get().moduleStates.getOrDefault("hud_status_effect", false);
         long now = System.currentTimeMillis();
         if (enabled && health < previousHealth) flashUntil = now + 160;
         previousHealth = health;
         if (!enabled) { flashUntil = 0; return; }
         if (now < flashUntil) {
-            int alpha = (int)(65 * (flashUntil - now) / 160);
-            int x = g.guiWidth() / 2 - 91;
-            int y = g.guiHeight() - 29;
-            g.fill(x, y, x + 81, y + 1, (alpha << 24) | 0xFF7777);
+            int alpha = (int)(50 * (flashUntil - now) / 160);
+            g.fill(cx - 91, bottom - 29, cx - 10, bottom - 28, (alpha << 24) | 0xC784FF);
         }
     }
 }
