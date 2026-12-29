@@ -40,6 +40,17 @@ public final class HubPage {
         }
         cy += 80;
 
+        cy = ui.section("Punchy", px, cy, pw);
+        ui.text("Punchy animations", px + 4, cy + 2, Ui.TEXT);
+        boolean punchy = dev.nebula.client.integration.PunchySettings.enabled();
+        boolean nextPunchy = ui.toggle("hub:punchy:enabled", px + pw - 30, cy, punchy);
+        if (nextPunchy != punchy) dev.nebula.client.integration.PunchySettings.setEnabled(nextPunchy);
+        cy += 26;
+        ui.text("Animation speed", px + 4, cy + 2, Ui.TEXT);
+        int speed = dev.nebula.client.integration.PunchySettings.speed();
+        int nextSpeed = ui.slider("hub:punchy:speed", px + 4, cy + 18, pw - 8, speed, 5, 70);
+        if (nextSpeed != speed) dev.nebula.client.integration.PunchySettings.setSpeed(nextSpeed);
+        cy += 42;
         cy = ui.section("Soundify", px, cy, pw);
         ui.text("UI & movement sounds", px + 4, cy + 2, Ui.TEXT);
         boolean uiSounds = com.soundify.config.SoundifyUiSettings.enabled();
