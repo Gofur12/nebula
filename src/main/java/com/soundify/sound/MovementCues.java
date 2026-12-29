@@ -90,8 +90,7 @@ public final class MovementCues {
         boolean nowUsing = player.isUsingItem();
         if (previous == player && nowUsing && !usingItem) {
             var item = player.getUseItem().getItem();
-            String cue = item == net.minecraft.world.item.Items.CROSSBOW ? "crossbow_quick_charge"
-                    : item == net.minecraft.world.item.Items.BOW ? "bow_pull"
+            String cue = item == net.minecraft.world.item.Items.BOW ? "bow_pull"
                     : item == net.minecraft.world.item.Items.SHIELD ? "shield_use"
                     : item == net.minecraft.world.item.Items.TRIDENT ? "trident_use" : null;
             if (cue != null) SoundifyPlayback.movement(cue, 1.0F, 0.6F);
