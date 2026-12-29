@@ -31,4 +31,17 @@ public abstract class MinecraftMixin {
     private void nebula$journeyTick(CallbackInfo ci) {
         dev.nebula.client.journey.Journey.tick();
     }
+
+    /** Air swings do not pass through MultiPlayerGameMode.attack. */
+    @Inject(method = "startAttack", at = @At("HEAD"), require = 0)
+    private void soundify$airSwing(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        Minecraft client = (Minecraft) (Object) this;
+        if (client.player == null || client.level == null || client.screen != null
+                || client.hitResult == null || client.hitResult.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return;
+        var held = client.player.getMainHandItem();
+        String cue = held.is(net.minecraft.tags.ItemTags.SWORDS) ? "sword_swing"
+                : held.is(net.minecraft.tags.ItemTags.AXES) ? "axe_swing"
+                : held.isEmpty() ? "stick_swing" : "tool_swing";
+        com.soundify.sound.SoundifyPlayback.combat(cue, 1.0F, 0.7F);
+    }
 }
