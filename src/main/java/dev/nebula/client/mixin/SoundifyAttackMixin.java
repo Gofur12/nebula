@@ -41,16 +41,11 @@ public abstract class SoundifyAttackMixin {
     @org.spongepowered.asm.mixin.Unique
     private net.minecraft.world.item.Item soundify$usedItem;
 
-    @org.spongepowered.asm.mixin.Unique
-    private boolean soundify$chargedCrossbow;
-
     @Inject(method = "useItem", at = @At("HEAD"))
     private void soundify$beforeUse(Player player, net.minecraft.world.InteractionHand hand,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         var stack = player.getItemInHand(hand);
         soundify$usedItem = stack.getItem();
-        soundify$chargedCrossbow = soundify$usedItem == net.minecraft.world.item.Items.CROSSBOW
-                && net.minecraft.world.item.CrossbowItem.isCharged(stack);
     }
 
     @Inject(method = "useItem", at = @At("RETURN"))
@@ -58,9 +53,6 @@ public abstract class SoundifyAttackMixin {
             org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<net.minecraft.world.InteractionResult> cir) {
         if (cir.getReturnValue() == null || !cir.getReturnValue().consumesAction()) return;
         var item = soundify$usedItem;
-        if (item == net.minecraft.world.item.Items.CROSSBOW && soundify$chargedCrossbow) {
-            SoundifyPlayback.movement("crossbow_piercing", 1.0F, 0.65F);
-        }
         String cue = item == net.minecraft.world.item.Items.SNOWBALL ? "snowball_throw"
                 : item == net.minecraft.world.item.Items.EGG ? "egg_throw"
                 : item == net.minecraft.world.item.Items.EXPERIENCE_BOTTLE ? "xp_bottle_throw"
