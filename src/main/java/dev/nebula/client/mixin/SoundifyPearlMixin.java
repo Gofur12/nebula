@@ -11,14 +11,14 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ThrownEnderpearl.class)
-public abstract class SoundifyPearlMixin {
+public abstract class SoundifyPearlMixin implements com.soundify.feature.item.PearlImpact {
     @Unique private HitResult soundify$impact;
     @Inject(method = "onHit", at = @At("HEAD"))
     private void soundify$hit(HitResult hit, CallbackInfo ci) {
         if (hit.getType() != HitResult.Type.MISS && soundify$impact == null) soundify$impact = hit;
     }
-    @Inject(method = "remove", at = @At("HEAD"))
-    private void soundify$remove(net.minecraft.world.entity.Entity.RemovalReason reason, CallbackInfo ci) {
+    @Override
+    public void soundify$removed() {
         ThrownEnderpearl pearl = (ThrownEnderpearl)(Object)this;
         var player = Minecraft.getInstance().player;
         if (!pearl.level().isClientSide() || player == null || pearl.getOwner() != player || soundify$impact == null) return;
