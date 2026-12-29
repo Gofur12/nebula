@@ -33,6 +33,7 @@ public final class MusicPage {
     private static final int[] CHANNEL = {1, 0, 2};
 
     private static int tab = T_SEARCH;
+    private static boolean lyricLatin = false, lyricTranslation = false;
     private static boolean gallery = true;
     private static String openCollection = "";
     /** Visible band of the scroll area, so off-screen covers are never requested. */
@@ -521,21 +522,38 @@ public final class MusicPage {
         Object media = call(MEDIA, null, "get");
         Object lyrics = call(MEDIA, media, "lyrics");
         List<?> lines = lyrics == null ? List.of() : list(field(lyrics, "lines"));
+        int half = Math.max(30, (w - 12) / 2);
+        if (ui.button("music:lyric:latin", x + 4, y + 2, half, 16, "Latin", lyricLatin)) lyricLatin = !lyricLatin;
+        if (ui.button("music:lyric:translation", x + 8 + half, y + 2, half, 16, "Terjemahan", lyricTranslation)) lyricTranslation = !lyricTranslation;
         if (lines.isEmpty()) return empty(ui, x, y + h / 2 - 16, w, "Lirik belum tersedia");
         long position = (Long) call(MEDIA, media, "positionRaw");
         int index = (Integer) call(lyrics.getClass().getName(), lyrics, "indexOfLastStartedBefore",
                 new Class<?>[]{long.class}, position);
         float at = ui.spring("music:lyricpos", Math.max(0, index), 120f, 20f);
-        int mid = y + h / 2 - 4;
+        int mid = y + 20 + (h - 20) / 2 - 4;
+        int spacing = 22 + (lyricLatin ? 11 : 0) + (lyricTranslation ? 11 : 0);
         for (int i = 0; i < lines.size(); i++) {
-            int ly = mid + Math.round((i - at) * 22f);
-            if (ly < y - 10 || ly > y + h) continue;
+            int ly = mid + Math.round((i - at) * (float) spacing);
+            if (ly < y + 20 || ly + spacing > y + h) continue;
             String line = ui.fit(str(lines.get(i), "text"), w - 16);
             if (i == index) {
-                ui.card(x + 2, ly - 6, w - 4, 20, 9, true);
+                ui.card(x + 2, ly - 6, w - 4, spacing - 2, 9, true);
                 ui.textCentered(line, x + w / 2, ly, Ui.TEXT);
             } else {
                 ui.textCentered(line, x + w / 2, ly, Ui.dim(Math.abs(i - index) == 1 ? 0.85f : 0.45f));
+            }
+            int offset = 10;
+            long start = ((Number) field(lines.get(i), "start")).longValue();
+            if (lyricLatin) {
+                String latin = (String) call(lyrics.getClass().getName(), lyrics, "annotation",
+                        new Class<?>[]{long.class, boolean.class}, start, true);
+                if (!latin.isBlank()) ui.textCentered(ui.fit(latin, w - 16), x + w / 2, ly + offset, Ui.DIM);
+                offset += 11;
+            }
+            if (lyricTranslation) {
+                String translated = (String) call(lyrics.getClass().getName(), lyrics, "annotation",
+                        new Class<?>[]{long.class, boolean.class}, start, false);
+                if (!translated.isBlank()) ui.textCentered(ui.fit(translated, w - 16), x + w / 2, ly + offset, Ui.DIM);
             }
         }
         return y + h - 6;
