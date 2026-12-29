@@ -64,7 +64,7 @@ public final class SoundifyUiSettings {
         pitchPercent = Math.max(50, Math.min(150, value));
         saveValue("pitchPercent", Integer.toString(pitchPercent));
     }
-    public static boolean inventoryEnabled() { return inventoryEnabled; }
+    public static boolean inventoryEnabled() { return enabled && inventoryEnabled; }
     public static synchronized void setInventoryEnabled(boolean v) {
         inventoryEnabled = v; save("inventorySounds", v);
     }
@@ -87,12 +87,14 @@ public final class SoundifyUiSettings {
             return Boolean.parseBoolean(p.getProperty("combatSounds", "true"));
         } catch (IOException | IllegalArgumentException e) { return true; }
     }
-    public static boolean combatEnabled() { return combatEnabled; }
+    public static boolean combatEnabled() { return enabled && combatEnabled; }
     public static synchronized void setCombatEnabled(boolean value) {
         combatEnabled = value;
         save("combatSounds", value);
     }
     public static boolean enabled() { return enabled; }
+    /** Master switch: off leaves vanilla sounds untouched. */
+    public static boolean active() { return enabled; }
     public static synchronized void setEnabled(boolean value) {
         enabled = value;
         save("uiSounds", value);
