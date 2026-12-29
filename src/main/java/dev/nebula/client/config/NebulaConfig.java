@@ -32,7 +32,7 @@ public final class NebulaConfig {
     public int customBg = 0x120A26;
     public int customAccent = 0xA855F7;
     public int customGradient = 0x4C1D95;
-    public boolean glowEnabled = true;
+    public boolean glowEnabled = false;
     public int glow = 70;              // 0..100
 
     // ---- font ----
@@ -41,37 +41,37 @@ public final class NebulaConfig {
     public String language = "en_us";
 
     // ---- liquid glass ----
-    public boolean liquidGlass = true;
-    public boolean liquidBackdrop = true;
+    public boolean liquidGlass = false;
+    public boolean liquidBackdrop = false;
     public int blur = 60;              // 0..100
     public int transparency = 55;      // 0..100
     public int glassStrength = 60;     // 0..100
     public int glassChromatic = 48;    // 0..100
     public int glassDistortion = 36;   // 0..100
-    public boolean roundedSliders = true;
+    public boolean roundedSliders = false;
     /** Shared component corner radius: 0 = square, 100 = fully rounded. */
     public int uiRoundness = 62; // 0..100
 
     // ---- interface ----
     public int uiScale = 100;          // 60..140 (%)
-    public boolean animations = true;
+    public boolean animations = false;
     public boolean spatialGui = false;
     public int spatialScale = 100;     // 50..150 (%) ukuran panel spatial
     public int quality = 1;            // 0 low, 1 medium, 2 high (decorative effects)
-    public boolean nebulaTitle = true;   // replace Minecraft's title screen
-    public boolean menuSkin = true;      // Nebula background + buttons on Minecraft menus
-    public boolean inventorySkinEnabled = true;
+    public boolean nebulaTitle = false;   // replace Minecraft's title screen
+    public boolean menuSkin = false;      // Nebula background + buttons on Minecraft menus
+    public boolean inventorySkinEnabled = false;
     /** 1 = Crystal Wave, 2 = Aurora Bar. */
     public int inventorySkinStyle = 1;
-    public boolean sound = true;
+    public boolean sound = false;
     public int soundVolume = 60;       // 0..100
     public int animSpeed = 100;        // 50..200 (%)
-    public boolean adaptiveUi = true;   // lower decorative quality when frame time exceeds target
+    public boolean adaptiveUi = false;   // lower decorative quality when frame time exceeds target
     public int targetUiFps = 90;
-    public boolean glossyEnabled = true;
-    public boolean autoSave = true;
-    public boolean moduleNotifications = true;
-    public boolean moduleSounds = true;
+    public boolean glossyEnabled = false;
+    public boolean autoSave = false;
+    public boolean moduleNotifications = false;
+    public boolean moduleSounds = false;
 
     // ---- module registry (UI state; gameplay hooks are registered separately) ----
     public Map<String, Boolean> moduleStates = new LinkedHashMap<>();
@@ -84,8 +84,8 @@ public final class NebulaConfig {
     public int crosshairThickness = 2;
     public int crosshairColor = 0xFFFFFF;
     public int nametagDistance = 64;
-    public boolean hudEnabled = true;
-    public boolean hudBackground = true;
+    public boolean hudEnabled = false;
+    public boolean hudBackground = false;
     public int hudScale = 100;
     public int hudTransparency = 75;
     public int hudTextColor = 0xF1F3FF;
@@ -95,7 +95,7 @@ public final class NebulaConfig {
     public int hitColor = 0xFF5D86;
     public int blockOutlineColor = 0xA78BFA;
     public int containerHighlightColor = 0xA78BFA;
-    public boolean starterKitEnabled = true;
+    public boolean starterKitEnabled = false;
     /** Local single-player profile toggle only; this is not an authenticated paid entitlement. */
     public boolean starterKitPremiumLocal = false;
     public boolean survivalFlight = false;
@@ -103,13 +103,13 @@ public final class NebulaConfig {
 
     // ---- Cyberspace visual module ----
     public boolean cyberspaceEnabled = false;
-    public boolean cyberspaceGroundEnabled = true;
-    public boolean cyberspaceSkyEnabled = true;
-    public boolean cyberspaceAtmosphereEnabled = true;
-    public boolean cyberspaceCircuitEnabled = true;
-    public boolean cyberspaceEnergyEnabled = true;
-    public boolean cyberspaceScanEnabled = true;
-    public boolean cyberspaceHologramEnabled = true;
+    public boolean cyberspaceGroundEnabled = false;
+    public boolean cyberspaceSkyEnabled = false;
+    public boolean cyberspaceAtmosphereEnabled = false;
+    public boolean cyberspaceCircuitEnabled = false;
+    public boolean cyberspaceEnergyEnabled = false;
+    public boolean cyberspaceScanEnabled = false;
+    public boolean cyberspaceHologramEnabled = false;
     public int cyberspaceHologramOpacity = 82; // 0..100 percent
     public int cyberspacePlayerSkinOpacity = 100; // 0..100 percent; vanilla player skin
     public int cyberspaceAnimationSpeed = 100; // 25..200 percent
@@ -130,10 +130,10 @@ public final class NebulaConfig {
     public boolean customSky3dLayersEnabled = false;
     public int customSky3dBrightness = 100; // 0..150 percent
     public int customSky3dSpeed = 100; // 0..300 percent
-    public boolean customSky3dHideVanilla = true;
+    public boolean customSky3dHideVanilla = false;
     public String customSkyPreset = "cosmic_sunset";
     public String customSkyTexture = "custom.png";
-    public boolean customSkyPngEnabled = true;
+    public boolean customSkyPngEnabled = false;
     public int customSkyRotation = 0;       // 0..360 degrees
     public int customSkyBrightness = 100;   // 0..200 percent
     public int customSkyOpacity = 100;      // 0..100 percent
@@ -145,12 +145,12 @@ public final class NebulaConfig {
     public int customSkyNightColor = 0x090D2B;
     public int customSkyTime = 1200;          // 0..24000 world-time slider
     public int customSkyGradientStrength = 100;
-    public boolean customSkyGradientEnabled = true;
-    public boolean customSkyMilkyWay = true;
+    public boolean customSkyGradientEnabled = false;
+    public boolean customSkyMilkyWay = false;
     public boolean customSkyClouds = false;
-    public boolean customSkyStars = true;
+    public boolean customSkyStars = false;
     public boolean customSkyAurora = false;
-    public boolean customSkyComets = true;
+    public boolean customSkyComets = false;
     /** Assets are stored in config/nebula/sky/. */
 
     // ---- Premium license metadata (preserved by profiles and settings reset) ----
@@ -192,7 +192,7 @@ public final class NebulaConfig {
     public String lastPage = "MAIN_MENU";
 
     /** Master switch for the cosmetic module. Cosmetic data itself lives in config/nebulaclient/cosmetics/. */
-    public boolean cosmeticsEnabled = true;
+    public boolean cosmeticsEnabled = false;
     public boolean animeSkyEnabled = false;
 
     public static NebulaConfig get() {
@@ -602,10 +602,10 @@ public final class NebulaConfig {
             }
         });
         // Useful, low-noise defaults for the live in-game status panel.
-        moduleStates.putIfAbsent("health_hud", true);
-        moduleStates.putIfAbsent("coordinates", true);
-        moduleStates.putIfAbsent("fps_display", true);
-        moduleStates.putIfAbsent("direction_hud", true);
+        moduleStates.putIfAbsent("health_hud", false);
+        moduleStates.putIfAbsent("coordinates", false);
+        moduleStates.putIfAbsent("fps_display", false);
+        moduleStates.putIfAbsent("direction_hud", false);
         if (favoriteModules == null) favoriteModules = new LinkedHashSet<>();
         if (recentModules == null) recentModules = new ArrayList<>();
         if (recentModules.size() > 40) recentModules = new ArrayList<>(recentModules.subList(0, 40));
