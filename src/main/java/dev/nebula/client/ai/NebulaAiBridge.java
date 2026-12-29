@@ -28,6 +28,7 @@ public final class NebulaAiBridge {
         ClientTickEvents.END_CLIENT_TICK.register(c -> {
             while (talk.consumeClick()) if (c.screen == null) NebulaVoice.startTalk();
             NebulaSurvivalFeatures.tick(c);
+            NebulaDeathWaypoint.tick(c);
             NebulaMusicControl.tick();
         });
         ClientLifecycleEvents.CLIENT_STOPPING.register(c -> NebulaVoice.shutdown());
