@@ -227,7 +227,7 @@ final class NebulaTools {
         }
     }
 
-    private static String findVillage() {
+    static String findVillage() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
         var server = mc.getSingleplayerServer();
