@@ -39,6 +39,8 @@ public abstract class SoundifyAttackMixin {
         String cue;
         if (held.is(ItemTags.SWORDS)) cue = "sword_swing";
         else if (held.is(ItemTags.AXES)) cue = "axe_swing";
+        else if (held.is(net.minecraft.world.item.Items.MACE)) cue = "mace_swing";
+        else if (held.is(net.minecraft.world.item.Items.TRIDENT)) cue = "trident_swing";
         else if (held.isEmpty()) cue = "stick_swing";
         else cue = "tool_swing";
         SoundifyPlayback.combat(cue, 1.0F, 0.7F);
