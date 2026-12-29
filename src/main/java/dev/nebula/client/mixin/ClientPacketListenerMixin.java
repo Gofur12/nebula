@@ -21,11 +21,11 @@ public abstract class ClientPacketListenerMixin {
             var entity = mc.level.getEntity(id);
             if (!(entity instanceof net.minecraft.world.entity.projectile.Projectile projectile)
                     || projectile.getOwner() != mc.player) continue;
-            String cue = entity instanceof net.minecraft.world.entity.projectile.Snowball ? "snowball_break"
-                    : entity instanceof net.minecraft.world.entity.projectile.ThrownEgg ? "egg_break"
-                    : entity instanceof net.minecraft.world.entity.projectile.ThrownEnderpearl ? "pearl_break"
-                    : entity instanceof net.minecraft.world.entity.projectile.ThrownTrident ? "trident_impact"
-                    : null;
+            var type = entity.getType();
+            String cue = type == net.minecraft.world.entity.EntityType.SNOWBALL ? "snowball_break"
+                    : type == net.minecraft.world.entity.EntityType.EGG ? "egg_break"
+                    : type == net.minecraft.world.entity.EntityType.ENDER_PEARL ? "pearl_break"
+                    : type == net.minecraft.world.entity.EntityType.TRIDENT ? "trident_impact" : null;
             if (cue != null) com.soundify.sound.SoundifyPlayback.movement(cue, 1.0F, 0.65F);
         }
     }
@@ -37,8 +37,8 @@ public abstract class ClientPacketListenerMixin {
         if (!mc.isSameThread() || mc.level == null || mc.player == null
                 || packet.getPlayerId() != mc.player.getId()) return;
         var entity = mc.level.getEntity(packet.getItemId());
-        if (entity instanceof net.minecraft.world.entity.projectile.ThrownTrident trident
-                && trident.getOwner() == mc.player && trident.isNoPhysics()) {
+        if (entity instanceof net.minecraft.world.entity.projectile.Projectile trident
+                && trident.getType() == net.minecraft.world.entity.EntityType.TRIDENT && trident.getOwner() == mc.player && trident.noPhysics) {
             com.soundify.sound.SoundifyPlayback.movement("trident_return", 1.0F, 0.8F);
         }
     }
@@ -48,8 +48,8 @@ public abstract class ClientPacketListenerMixin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.isSameThread() && mc.player != null && mc.level != null
                 && packet.getEventId() == 31
-                && packet.getEntity(mc.level) instanceof net.minecraft.world.entity.projectile.FishingHook hook
-                && hook.getOwner() == mc.player) {
+                && packet.getEntity(mc.level) instanceof net.minecraft.world.entity.projectile.Projectile hook
+                && hook.getType() == net.minecraft.world.entity.EntityType.FISHING_BOBBER && hook.getOwner() == mc.player) {
             com.soundify.sound.SoundifyPlayback.movement("fishing_reel_entity", 1.0F, 0.8F);
         }
         if (mc.player != null && mc.level != null
