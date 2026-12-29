@@ -161,7 +161,7 @@ public final class NebulaHudBars {
         float health = p.getHealth();
         // Only replace the standard single-row survival layout; preserve vanilla
         // for extra hearts, absorption and other nonstandard layouts.
-        if (p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater()) {
+        if (style() != 0 && p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater()) {
             pixelRow(g, cx - 91, bottom - 39, 0, health / 2f, false);
             pixelRow(g, cx + 82, bottom - 39, 1, p.getFoodData().getFoodLevel() / 2f, true);
             if (p.getArmorValue() > 0)
