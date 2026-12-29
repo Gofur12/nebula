@@ -17,7 +17,7 @@ public abstract class SoundifyEngineMixin {
         if (paused) return;
         for (var entry : instanceToChannel.entrySet()) {
             SoundSource category = entry.getKey().getSource();
-            boolean enabled = category != SoundSource.MUSIC && category != SoundSource.RECORDS
+            boolean enabled = com.soundify.config.SoundifyUiSettings.active() && category != SoundSource.MUSIC && category != SoundSource.RECORDS
                     && category != SoundSource.UI && category != SoundSource.MASTER && category != SoundSource.VOICE;
             entry.getValue().execute(channel -> ((EnvironmentChannel)(Object)channel).nebula$environment(enabled));
         }
