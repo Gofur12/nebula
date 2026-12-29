@@ -11,6 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SoundifyFireworkMixin {
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
     private void soundify$markExplosion(byte event, CallbackInfo ci) {
-        if (event == 17) CrossbowFireworkTracker.mark((FireworkRocketEntity)(Object)this);
+        if (event == 17) {
+            var rocket = (FireworkRocketEntity)(Object)this;
+            if (CrossbowFireworkTracker.matches(rocket)) {
+                com.soundify.sound.SoundifyPlayback.movement("firework_impact", 1.0F, 0.65F);
+            }
+        }
     }
 }
