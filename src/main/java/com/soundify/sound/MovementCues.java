@@ -11,6 +11,7 @@ public final class MovementCues {
     private static float underwater;
     private static int selected = -1;
     private static boolean usingItem;
+    private static boolean spinning;
     private static double lastX, lastZ, stepDistance;
     private MovementCues() {}
     private static String selectionCue(net.minecraft.world.item.ItemStack stack) {
@@ -48,6 +49,7 @@ public final class MovementCues {
             previous = null;
             selected = -1;
             usingItem = false;
+            spinning = false;
             sneaking = false;
             water = false;
             airborne = false;
@@ -56,6 +58,10 @@ public final class MovementCues {
             com.soundify.sound.audio.UnderwaterFadeState.reset();
             return;
         }
+        boolean nextSpin = player.isAutoSpinAttack();
+        if (previous == player && nextSpin && !spinning)
+            SoundifyPlayback.movement("riptide_use", 1.0F, 0.65F);
+        spinning = nextSpin;
         int slot = player.getInventory().getSelectedSlot();
         if (previous == player && selected != -1 && selected != slot) {
             var item = player.getMainHandItem();
