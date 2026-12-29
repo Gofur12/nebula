@@ -55,11 +55,12 @@ public final class SoundifyUiSettings {
         }
         saveValue(key, Integer.toString(v));
     }
+    private static final Properties soundLevels = read();
     /** Per-event gain and pitch, independent of category sliders. */
     public static int soundVolume(String id) { return soundLevel("volume.", id, 0, 100); }
     public static int soundPitch(String id) { return soundLevel("pitch.", id, 50, 150); }
     private static int soundLevel(String prefix, String id, int min, int max) {
-        try { return Math.max(min, Math.min(max, Integer.parseInt(read().getProperty(prefix + id, "100")))); }
+        try { return Math.max(min, Math.min(max, Integer.parseInt(soundLevels.getProperty(prefix + id, "100")))); }
         catch (NumberFormatException e) { return 100; }
     }
     public static synchronized void setSoundVolume(String id, int value) {
