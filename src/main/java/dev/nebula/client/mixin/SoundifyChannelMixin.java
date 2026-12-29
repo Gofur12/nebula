@@ -33,7 +33,7 @@ public abstract class SoundifyChannelMixin implements com.soundify.sound.audio.E
         AL10.alSourcef(source, AL10.AL_PITCH, Math.max(0.05f, nebula$basePitch * (1 - 0.15f * amount)));
     }
     @Override public void nebula$environment(boolean enabled) {
-        if (nebula$environment == enabled) return;
+        if (!enabled && !nebula$environment) return;
         nebula$environment = enabled;
         nebula$apply();
     }
