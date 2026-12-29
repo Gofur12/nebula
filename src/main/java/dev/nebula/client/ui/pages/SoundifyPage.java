@@ -53,6 +53,23 @@ public final class SoundifyPage {
         if (ui.button("soundify:test", px, cy, pw, 22, "Test combat sound", true))
             SoundifyPlayback.combat("sword_swing", 1.0F, 1.0F);
         cy += 28;
+        cy = ui.section("Individual sound settings", px, cy, pw);
+        if (com.soundify.sound.catalog.SoundifyEvents.catalog() != null) {
+            for (String sound : new java.util.TreeSet<>(com.soundify.sound.catalog.SoundifyEvents.events().keySet())) {
+                ui.text(sound, px + 4, cy + 2, Ui.TEXT);
+                cy += 20;
+                int volume = SoundifyUiSettings.soundVolume(sound);
+                ui.text("Volume  " + volume + "%", px + 4, cy + 2, Ui.DIM);
+                int v = ui.slider("soundify:volume:" + sound, px + 4, cy + 18, pw - 8, volume, 0, 100);
+                if (v != volume) SoundifyUiSettings.setSoundVolume(sound, v);
+                cy += 42;
+                int pitchValue = SoundifyUiSettings.soundPitch(sound);
+                ui.text("Pitch  " + pitchValue + "%", px + 4, cy + 2, Ui.DIM);
+                int p = ui.slider("soundify:pitch:" + sound, px + 4, cy + 18, pw - 8, pitchValue, 50, 150);
+                if (p != pitchValue) SoundifyUiSettings.setSoundPitch(sound, p);
+                cy += 44;
+            }
+        }
         if (ui.button("soundify:back", px, cy, pw, 22, "Back to Nebula Hub", false)) st.page = Page.HUB;
         cy += 28;
         ui.endScroll(id, x, y, w, h, cy);
