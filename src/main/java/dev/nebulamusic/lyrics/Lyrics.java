@@ -13,6 +13,19 @@ public final class Lyrics {
    private static final ThreadLocal<Double> SONG_RATE = ThreadLocal.withInitial(() -> 4.5);
    public static final EtherealLyricSync.WordTimeline EMPTY_TIMELINE = new EtherealLyricSync.WordTimeline("", new int[0], new int[0], new long[0], new long[0]);
    public final List<Lyrics.Line> lines;
+   private volatile Map<Long, String> romanized = Map.of();
+   private volatile Map<Long, String> translated = Map.of();
+
+   public Lyrics withAnnotations(Map<Long, String> latin, Map<Long, String> translation) {
+      this.romanized = Map.copyOf(latin);
+      this.translated = Map.copyOf(translation);
+      return this;
+   }
+
+   public String annotation(long start, boolean latin) {
+      return (latin ? romanized : translated).getOrDefault(start, "");
+   }
+
    public final List<EtherealLyricSync.LyricLine> etherealLines;
    public final Map<Integer, EtherealLyricSync.WordTimeline> timelineCache;
    public final boolean synced;
