@@ -52,6 +52,7 @@ public abstract class SoundifyAttackMixin {
                 : item == net.minecraft.world.item.Items.EXPERIENCE_BOTTLE ? "xp_bottle_throw"
                 : item == net.minecraft.world.item.Items.SPLASH_POTION ? "splash_potion_throw"
                 : item == net.minecraft.world.item.Items.LINGERING_POTION ? "lingering_potion_throw"
+                : item == net.minecraft.world.item.Items.FIREWORK_ROCKET ? "firework_use"
                 : item == net.minecraft.world.item.Items.WIND_CHARGE ? "wind_charge_throw"
                 : null;
         if (cue != null) SoundifyPlayback.movement(cue, 1.0F, 0.65F);
