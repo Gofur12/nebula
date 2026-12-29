@@ -231,7 +231,7 @@ final class NebulaTools {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
         var p = mc.player;
-        var villagers = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.Villager.class,
+        var villagers = mc.level.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.Villager.class,
             p.getBoundingBox().inflate(48), e -> e.isAlive());
         var nearest = villagers.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p)));
         if (nearest.isEmpty()) return "Tidak ada villager dalam 48 blok yang dimuat.";
