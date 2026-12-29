@@ -21,6 +21,22 @@ public final class HubPage {
         ui.text("Shared Nebula theme  ·  Liquid Glass  ·  Adaptive layout", px + 10, cy + 39, Ui.dim(0.72f));
         cy += 62;
 
+        cy = ui.section("Outline", px, cy, pw);
+        String[] outlineIds = {"world_glow", "character_outline", "entity_highlight"};
+        String[] outlineLabels = {"World Outline", "Character Outline", "Entity Outline"};
+        for (int i = 0; i < outlineIds.length; i++) {
+            String key = outlineIds[i];
+            var cfg = dev.nebula.client.config.NebulaConfig.get();
+            boolean current = dev.nebula.client.runtime.NebulaFeatureRuntime.enabled(key);
+            ui.text(outlineLabels[i], px + 4, cy + 2, Ui.TEXT);
+            boolean next = ui.toggle("hub:outline:" + key, px + pw - 30, cy, current);
+            if (next != current) {
+                cfg.moduleStates.put(key, next);
+                dev.nebula.client.config.NebulaConfig.save();
+            }
+            cy += 26;
+        }
+        cy += 4;
         cy = ui.section("Entertainment", px, cy, pw);
         if (ui.button("hub:music", px, cy, pw, 26, "Nebula Music", true)) {
             st.page = Page.MUSIC;
