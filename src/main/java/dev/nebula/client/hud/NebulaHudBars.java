@@ -77,16 +77,36 @@ public final class NebulaHudBars {
         }
     }
 
-    private static void heart(GuiGraphics g, int x, int y, int color) {
-        // Pixel heart, with a small glint on the upper lobe.
-        int[] rows = {0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18};
-        for (int row = 0; row < rows.length; row++) {
-            for (int col = 0; col < 8; col++) {
-                if ((rows[row] & (1 << (7 - col))) != 0)
-                    g.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+    // 9x9 pixel silhouettes. Empty and half icons use the same geometry.
+    private static final int[][] ICONS = {
+        {0x066,0x0FF,0x1FF,0x1FF,0x0FE,0x07C,0x038,0x010,0},
+        {0x038,0x07C,0x0FE,0x1FF,0x1FF,0x1FF,0x0FE,0x0FE,0x06C},
+        {0x01C,0x03E,0x07F,0x07F,0x03F,0x01E,0x00C,0x01C,0x018}
+    };
+
+    private static void statusIcon(GuiGraphics g, int x, int y, int type,
+                                   float amount, int color, long now) {
+        int[] mask = ICONS[type];
+        for (int row = 0; row < 9; row++) {
+            for (int col = 0; col < 9; col++) {
+                if ((mask[row] & (1 << (8 - col))) == 0) continue;
+                boolean filled = amount >= 1f || (amount > 0f && col < 4);
+                int c = filled ? color : 0xFF49394F;
+                if (filled && row == 1 && col < 5) c = 0xFFFFE8F4;
+                g.fill(x + col + 1, y + row + 1, x + col + 2, y + row + 2, 0x99000000);
+                g.fill(x + col, y + row, x + col + 1, y + row + 1, c);
             }
         }
-        g.fill(x + 1, y + 1, x + 3, y + 2, 0xCCFFFFFF);
+        if (amount >= 1f && NebulaConfig.get().animations
+                && (now / 220 + x * 3L) % 13 == 0)
+            sparkle(g, x + 6, y, 0xFFFFFF, now);
+    }
+
+    private static void icons(GuiGraphics g, int x, int y, int type,
+                              float units, int color, long now) {
+        for (int i = 0; i < 10; i++)
+            statusIcon(g, x + i * 10, y, type,
+                    Math.max(0f, Math.min(1f, units - i)), color, now);
     }
 
     private static void centered(GuiGraphics g, String s, int cx, int y) {
@@ -118,40 +138,39 @@ public final class NebulaHudBars {
         int accent = ThemeManager.current().accent();
 
         if (survival) {
-            if (style() == 1) {
-                glass(g, cx - 108, bottom - 71, 216, 32, 12);
-                Draw.outline(g, cx - 108, bottom - 71, 216, 32, 12, Draw.argb(accent, 0.65f));
+            int style = style();
+            // Both presets have complete icon rows; Crystal adds a progress strip.
+            int y = bottom - (style == 1 ? 66 : 58);
+            int panelY = y - 4;
+            int panelH = style == 1 ? 33 : 23;
+            glass(g, cx - 104, panelY, 208, panelH, style == 1 ? 10 : 6);
+            Draw.outline(g, cx - 104, panelY, 208, panelH, style == 1 ? 10 : 6,
+                    Draw.argb(accent, 0.8f));
+            float healthUnits = hpNow * 10f;
+            float foodUnits = foodNow * 10f;
+            icons(g, cx - 100, y, 0, healthUnits,
+                    hpNow < 0.3f ? 0xFFFF4D6D : 0xFFEF669D, now);
+            icons(g, cx + 1, y, 2, foodUnits, 0xFFFFA83D, now);
+            if (p.getArmorValue() > 0)
+                icons(g, cx - 50, y - 12, 1,
+                        Math.min(10f, p.getArmorValue() / 2f), 0xFFB4C9E7, now);
+            if (style == 1) {
+                bar(g, cx - 99, y + 13, 97, 4, hp, ghost, 0xFFEF669D, now);
+                bar(g, cx + 2, y + 13, 97, 4, food, food, 0xFFFFA83D, now);
             } else {
-                glass(g, cx - 80, bottom - 64, 160, 17, 7);
-                glass(g, cx - 59, bottom - 48, 118, 8, 4);
-                Draw.outline(g, cx - 80, bottom - 64, 160, 17, 7, Draw.argb(accent, 0.75f));
+                Draw.roundGradient(g, cx - 99, y + 13, 198, 2, 1,
+                        Draw.argb(accent, 0.9f), Draw.argb(0xFF54D9FF, 0.8f));
             }
             if (anim) {
-                sparkle(g, cx - 76, bottom - 66, 0xFFFFFF, now);
-                sparkle(g, cx + 76, bottom - 66, accent, now + 350);
-            }
-            if (hpNow < 0.3f && anim) {
-                float pulse = 0.25f + 0.25f * (float) Math.sin(now / 130.0);
-                Draw.outline(g, cx - 108, bottom - 71, 216, 32, 12, Draw.argb(0xFF4D6D, pulse + 0.3f));
-            }
-            heart(g, cx - 87, bottom - 59, hpNow < 0.3f ? 0xFFFF4D6D : 0xFFEF669D);
-            bar(g, cx - 75, bottom - 60, 150, 9, hp, ghost, hpNow < 0.3f ? 0xFF4D6D : accent, now);
-            String text = (int) Math.ceil(p.getHealth()) + "/" + (int) p.getMaxHealth();
-            if (p.getAbsorptionAmount() > 0) text += " +" + (int) Math.ceil(p.getAbsorptionAmount());
-            centered(g, text, cx, bottom - 59);
-            bar(g, cx - 55, bottom - 47, 110, 4, food, food, 0xFFC46B, now);
-
-            if (p.getArmorValue() > 0) {
-                Draw.round(g, cx - 101, bottom - 64, 18, 18, 9, Draw.argb(accent, 0.90f));
-                Draw.round(g, cx - 99, bottom - 62, 14, 14, 7, 0xDD171033);
-                centered(g, Integer.toString(p.getArmorValue()), cx - 92, bottom - 59);
+                sparkle(g, cx - 99, panelY, 0xFFFFFF, now);
+                sparkle(g, cx + 98, panelY + panelH - 2, accent, now + 350);
             }
             if (p.getAirSupply() < p.getMaxAirSupply()) {
                 float air = Math.max(0f, p.getAirSupply() / (float) p.getMaxAirSupply());
-                Draw.round(g, cx + 84, bottom - 64, 18, 18, 9, 0xDD171033);
-                centered(g, Integer.toString(Math.round(air * 10)), cx + 93, bottom - 59);
+                bar(g, cx - 50, y - 17, 100, 4, air, air, 0xFF65CFFF, now);
             }
         }
+
         if (survival && p.getAbsorptionAmount() > 0) {
             float amount = Math.min(1f, p.getAbsorptionAmount() / Math.max(1f, p.getMaxHealth()));
             bar(g, cx - 75, bottom - 74, 150, 4, amount, amount, 0xFFD45C, now);
