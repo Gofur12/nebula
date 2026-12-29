@@ -24,7 +24,7 @@ public abstract class SoundifyAttackMixin {
             case QUICK_CRAFT -> "inventory_distribute";
             case PICKUP_ALL -> "inventory_collect";
             case THROW -> "drop_item";
-            case PICKUP -> button == 1 ? "inventory_split" : "inventory_hold";
+            case PICKUP -> button == 1 ? "inventory_split" : "place_inventory_slot";
             default -> null;
         };
         if (cue != null) com.soundify.sound.SoundifyPlayback.inventory(cue, 1.0F, 0.6F);
