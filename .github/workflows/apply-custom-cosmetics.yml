@@ -1,0 +1,44 @@
+name: Apply Nebula custom cosmetics
+on:
+  push:
+    branches: [combat-migration-next]
+    paths:
+      - nebula-custom-cosmetics.zip
+      - .github/workflows/apply-custom-cosmetics.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: combat-migration-next
+      - name: Extract cosmetic assets
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib
+          root = pathlib.Path('.').resolve()
+          prefix = 'src/main/resources/assets/nebulaclient/cosmetics/'
+          with zipfile.ZipFile('nebula-custom-cosmetics.zip') as z:
+              for entry in z.infolist():
+                  if entry.is_dir():
+                      continue
+                  if not entry.filename.startswith(prefix) or not entry.filename.endswith('.json'):
+                      raise ValueError(entry.filename)
+                  dest = (root / entry.filename).resolve()
+                  if not dest.is_relative_to(root):
+                      raise ValueError(entry.filename)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  dest.write_bytes(z.read(entry))
+          PY
+      - name: Commit assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/resources/assets/nebulaclient/cosmetics/
+          if ! git diff --cached --quiet; then
+            git commit -m "Integrate custom cosmetic assets"
+            git push origin HEAD:combat-migration-next
+          fi
