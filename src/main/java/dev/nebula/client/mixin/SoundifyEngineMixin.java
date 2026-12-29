@@ -3,6 +3,7 @@ package dev.nebula.client.mixin;
 import com.soundify.sound.audio.EnvironmentChannel;
 import java.util.Map;
 import net.minecraft.client.sounds.*;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
