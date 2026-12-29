@@ -77,7 +77,12 @@ public abstract class SoundifyAttackMixin {
         if (soundify$crossbowShot != null) {
             var shot = soundify$crossbowShot;
             soundify$crossbowShot = null;
-            if (!player.isInWater()) {
+            if (player.isInWater() && !shot[2]) {
+                // Underwater arrows use the dedicated Soundify cue.
+                int arrows = shot[1] ? 3 : 1;
+                for (int i = 0; i < arrows; i++)
+                    SoundifyPlayback.movement("arrow_shoot_underwater", 1.0F, 0.65F);
+            } else {
                 if (shot[0]) SoundifyPlayback.movement("crossbow_piercing", 1.0F, 0.65F);
                 if (shot[1]) SoundifyPlayback.movement("crossbow_multishoot", 1.0F, 0.65F);
             }
