@@ -17,14 +17,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(SoundBufferLibrary.class)
 public abstract class SoundifyBufferMixin {
+    @org.spongepowered.asm.mixin.Unique private final java.util.concurrent.ConcurrentMap<Identifier, CompletableFuture<SoundBuffer>> nebula$buffers = new java.util.concurrent.ConcurrentHashMap<>();
+    @Inject(method = "clear", at = @At("HEAD"))
+    private void nebula$clear(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        nebula$buffers.values().forEach(f -> f.thenAccept(SoundBuffer::discardAlBuffer));
+        nebula$buffers.clear();
+    }
     @Inject(method = "getCompleteBuffer", at = @At("HEAD"), cancellable = true)
     private void nebula$buffer(Identifier id, CallbackInfoReturnable<CompletableFuture<SoundBuffer>> cir) {
         var prepared = ReplacementRuntime.prepare(id);
         if (prepared == null) return;
-        cir.setReturnValue(prepared.thenApplyAsync(path -> {
+        cir.setReturnValue(nebula$buffers.computeIfAbsent(id, key -> prepared.thenApplyAsync(path -> {
             try { return ReplacementPcm.buffer(path); }
             catch (IOException e) { throw new CompletionException(e); }
-        }));
+        })));
     }
     @Inject(method = "getStream", at = @At("HEAD"), cancellable = true)
     private void nebula$stream(Identifier id, boolean loop, CallbackInfoReturnable<CompletableFuture<AudioStream>> cir) {
