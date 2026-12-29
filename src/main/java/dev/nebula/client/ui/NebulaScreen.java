@@ -123,7 +123,7 @@ public final class NebulaScreen extends Screen {
 
     private void openStreamScreen() {
         try {
-            Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
+            Class<?> screenClass = Class.forName("dev.nebulamusic.gui.StreamBridgeScreen");
             Screen screen = (Screen) screenClass.getConstructor(Screen.class).newInstance(this);
             Minecraft.getInstance().setScreen(screen);
         } catch (Throwable error) {
