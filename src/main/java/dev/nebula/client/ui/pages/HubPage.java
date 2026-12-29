@@ -40,6 +40,21 @@ public final class HubPage {
         }
         cy += 80;
 
+        cy = ui.section("Soundify", px, cy, pw);
+        ui.text("UI & movement sounds", px + 4, cy + 2, Ui.TEXT);
+        boolean uiSounds = com.soundify.config.SoundifyUiSettings.enabled();
+        boolean nextUi = ui.toggle("hub:soundify:ui", px + pw - 30, cy, uiSounds);
+        if (nextUi != uiSounds) com.soundify.config.SoundifyUiSettings.setEnabled(nextUi);
+        cy += 26;
+        ui.text("Combat sounds", px + 4, cy + 2, Ui.TEXT);
+        boolean combat = com.soundify.config.SoundifyUiSettings.combatEnabled();
+        boolean nextCombat = ui.toggle("hub:soundify:combat", px + pw - 30, cy, combat);
+        if (nextCombat != combat) com.soundify.config.SoundifyUiSettings.setCombatEnabled(nextCombat);
+        cy += 26;
+        if (ui.button("hub:soundify:test", px, cy, pw, 20, "Test combat sound", false)) {
+            com.soundify.sound.SoundifyPlayback.combat("sword_swing", 1.0F, 1.0F);
+        }
+        cy += 26;
         cy = ui.section("Nebula controls", px, cy, pw);
         ui.card(px, cy, pw, 42, 9, false);
         ui.text("Appearance and interaction", px + 9, cy + 8, Ui.TEXT);

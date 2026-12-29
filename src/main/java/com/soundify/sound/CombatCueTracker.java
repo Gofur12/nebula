@@ -29,7 +29,8 @@ public final class CombatCueTracker {
             SoundifyPlayback.combat("kill", 1.0F, 0.7F);
             if (streak > 1) SoundifyPlayback.combat("killstreak_" + streak, 1.0F, 0.55F);
         } else {
-            SoundifyPlayback.combat("headhit", 1.0F, 0.7F);
+            SoundifyPlayback.combat("sword_impact", 1.0F, 0.7F);
+            SoundifyPlayback.combat("headhit", 1.0F, 0.5F);
         }
     }
 }

@@ -29,8 +29,7 @@ public final class SoundifyEvents {
         Map<String, SoundEvent> registered = new LinkedHashMap<>();
         for (String id : loaded.events().keySet()) {
             Identifier location = Identifier.fromNamespaceAndPath(NAMESPACE, id);
-            SoundEvent event = BuiltInRegistries.SOUND_EVENT.getOptional(location).orElseGet(() ->
-                    Registry.register(BuiltInRegistries.SOUND_EVENT, location, SoundEvent.createVariableRangeEvent(location)));
+            SoundEvent event = SoundEvent.createVariableRangeEvent(location);
             registered.put(id, event);
         }
         events = Collections.unmodifiableMap(registered);
