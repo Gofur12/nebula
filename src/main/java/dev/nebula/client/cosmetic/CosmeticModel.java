@@ -16,6 +16,16 @@ public final class CosmeticModel {
     private final float defaultScale;
     private final String source;
 
+    private CustomCosmeticAnimation customAnimation;
+    private boolean emissive;
+    private int tint = 0xFFFFFFFF;
+    void setCustom(CustomCosmeticAnimation animation, boolean emissive, int tint) {
+        this.customAnimation=animation; this.emissive=emissive; this.tint=tint;
+    }
+    CustomCosmeticAnimation customAnimation() { return customAnimation; }
+    boolean emissive() { return emissive; }
+    int tint() { return tint; }
+
     private PngCodec.Image preview;
     private boolean previewTried;
     private String previewError;
