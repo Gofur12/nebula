@@ -23,6 +23,7 @@ public final class Pages {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
             case HUB -> HubPage.render(ui, st, x, y, w, h);
+            case SOUNDIFY -> SoundifyPage.render(ui, st, x, y, w, h);
             case MUSIC -> MusicPage.render(ui, st, x, y, w, h);
             case STREAM -> StreamPage.render(ui, st, x, y, w, h);
             case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
