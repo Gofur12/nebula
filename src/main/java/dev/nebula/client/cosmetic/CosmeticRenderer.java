@@ -44,6 +44,7 @@ public final class CosmeticRenderer {
         if (!NebulaConfig.get().cosmeticsEnabled || state.isInvisible) return;
         CosmeticMotion.update();
         for (CosmeticCategory cat : CosmeticCategory.values()) {
+            if (cat.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) continue;
             CosmeticModel m = CosmeticManager.enabledModel(cat);
             if (m == null) continue;
             Identifier tex = CosmeticTextures.textureId(m);
