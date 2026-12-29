@@ -48,6 +48,9 @@ public final class MovementCues {
             previous = null;
             selected = -1;
             usingItem = false;
+            sneaking = false;
+            water = false;
+            airborne = false;
             stepDistance = 0;
             underwater = 0.0F;
             com.soundify.sound.audio.UnderwaterFadeState.reset();
