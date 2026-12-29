@@ -55,6 +55,7 @@
     "SoundifyScreenMixin",
     "SoundifyAttackMixin",
     "SoundifyFireworkMixin",
+    "SoundifyBlastMixin",
     "SoundifyHealthMixin",
     "SoundifyBufferMixin",
     "SoundifyChannelMixin",
