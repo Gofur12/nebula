@@ -52,6 +52,10 @@ public final class CosmeticRenderer {
             ModelPart part = cat.anchor == CosmeticCategory.Anchor.HEAD ? model.head : model.body;
 
             stack.pushPose();
+            // The player model's root can be animated independently of its body/head.
+            // Apply it before the anchor so cosmetics inherit whole-body swim/flight poses.
+            ModelPart root = model.root();
+            if (root != part) root.translateAndRotate(stack);
             part.translateAndRotate(stack);
             // pin the cosmetic's attach point to the player's attach point, then apply the user's transform
             stack.translate(cat.playerX / 16f, cat.playerY / 16f, cat.playerZ / 16f);
