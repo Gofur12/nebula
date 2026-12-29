@@ -61,6 +61,16 @@ public final class NebulaSounds {
             float pitch = THEME_PITCH.getOrDefault(themeId, 1f) * pitchMul;
             pitch = Math.max(0.5f, Math.min(2.0f, pitch));
             float vol = cfg.soundVolume / 100f * kind.gain;
+            // Use the bundled Soundify interaction sample for Nebula UI feedback.
+            // Preserve the existing Nebula sound when Soundify UI is disabled.
+            if (com.soundify.config.SoundifyUiSettings.enabled()) {
+                String cue = switch (kind) {
+                    case OPEN -> "chatopen";
+                    case CLOSE -> "chatclose";
+                    default -> "tab_click";
+                };
+                if (com.soundify.sound.SoundifyPlayback.ui(cue, pitch, vol)) return;
+            }
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ev, pitch, vol));
         } catch (Exception e) {
             if (!failedOnce) {
