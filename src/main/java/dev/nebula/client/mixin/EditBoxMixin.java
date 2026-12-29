@@ -16,6 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Adds a Nebula glass frame to text inputs while leaving native editing and caret logic intact. */
 @Mixin(EditBox.class)
 public abstract class EditBoxMixin {
+    @Inject(method = "insertText", at = @At("TAIL"), require = 0)
+    private void soundify$textInput(String text, CallbackInfo ci) {
+        if (text == null || text.isEmpty()) return;
+        var client = Minecraft.getInstance();
+        if (client.level != null && client.screen != null && ((EditBox) (Object) this).isFocused())
+            com.soundify.sound.SoundifyPlayback.ui("type", 1.0F, 0.45F);
+    }
+
     @Inject(method = "renderWidget", at = @At("TAIL"))
     private void nebula$glassInput(GuiGraphics graphics, int mouseX, int mouseY,
                                    float partialTick, CallbackInfo ci) {
