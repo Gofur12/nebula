@@ -21,7 +21,12 @@ public abstract class SoundifyAttackMixin {
         // Outside clicks have no slot; let the game handle them without a slot cue.
         if (slotId < 0) return;
         String cue = switch (type) {
-            case QUICK_MOVE -> "inventory_transfer_in";
+            case QUICK_MOVE -> {
+                var menu = player.containerMenu;
+                if (menu == null || slotId >= menu.slots.size()) yield null;
+                var slot = menu.getSlot(slotId);
+                yield slot.container == player.getInventory() ? "inventory_transfer_out" : "inventory_transfer_in";
+            }
             case SWAP -> button == 40 ? "swap_hand" : "swap_slot";
             case QUICK_CRAFT -> "inventory_distribute";
             case PICKUP_ALL -> "inventory_collect";
