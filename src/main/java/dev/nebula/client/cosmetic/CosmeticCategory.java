@@ -13,6 +13,10 @@ import java.util.Locale;
  */
 public enum CosmeticCategory {
     // Sitting plush: its seat (model y = -1.5 px in Java space) rests on the player's right shoulder.
+    KEPALA_CUSTOM("Kepala", "Kepala", Anchor.HEAD, 0f, 0f, 0f, 0f, 0f, 0f),
+    SAYAP("Sayap", "Sayap", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f),
+    EKOR("Ekor", "Ekor", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f),
+    JUBAH("Jubah", "Jubah", Anchor.BODY, 0f, 0f, 0f, 0f, 0f, 0f),
     TEDDY("Teddy", "Teddy", Anchor.BODY, 0f, -1.5f, 0f, -6f, 0f, 0f),
     // Cat ears: the model's embedded head cube bottom (y_bedrock = 2) lines up with the vanilla head bottom.
     TELINGA("Telinga", "Telinga", Anchor.HEAD, 0f, -2f, 0f, 0f, 0f, 0f),
@@ -30,8 +34,8 @@ public enum CosmeticCategory {
     /** Only one cosmetic per slot can be worn. */
     public String slot() {
         return switch (this) {
-            case TOPI, KASA, HEWAN -> "head";
-            case CAPE_MINECRAFT, CAPE_SKINPACK -> "cape";
+            case TOPI, KASA, HEWAN, KEPALA_CUSTOM -> "head";
+            case CAPE_MINECRAFT, CAPE_SKINPACK, JUBAH -> "cape";
             default -> name();
         };
     }
