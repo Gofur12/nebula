@@ -34,7 +34,8 @@ public final class CosmeticParser {
         JsonObject model;
         if (root.has("model") && root.get("model").isJsonObject()) model = root.getAsJsonObject("model");
         else if (root.has("minecraft:geometry") || root.has("quads")) model = root;
-        else throw new IOException("No \"model\" / \"minecraft:geometry\" found");
+        else if (root.has("elemen") || root.has("segmen_berantai")) model = null;
+        else throw new IOException("No model found");
 
         if (!root.has("texture") || !root.get("texture").isJsonPrimitive()) {
             throw new IOException("Missing base64 \"texture\"");
@@ -53,7 +54,7 @@ public final class CosmeticParser {
 
         CosmeticGeometry geometry;
         try {
-            geometry = model.has("quads")
+            geometry = model == null ? new CustomCosmeticAnimation(root).bake(0, 0, 0) : model.has("quads")
                     ? CosmeticGeometry.fromQuads(model, size[0], size[1])
                     : CosmeticGeometry.parse(model);
         } catch (IllegalArgumentException e) {
@@ -71,7 +72,16 @@ public final class CosmeticParser {
             float s = root.get("scale").getAsFloat();
             if (s >= CosmeticTransform.MIN_SCALE && s <= CosmeticTransform.MAX_SCALE) scale = s;
         }
-        return new CosmeticModel(category.folder + "/" + fileBase, name, category, geometry,
+        CosmeticModel result = new CosmeticModel(category.folder + "/" + fileBase, name, category, geometry,
                 png, size[0], size[1], scale, source);
+        if (model == null) {
+            int tint = 0xFFFFFFFF;
+            if (root.has("warna_default")) {
+                try { tint = 0xFF000000 | Integer.parseInt(root.get("warna_default").getAsString().replace("#", ""), 16); }
+                catch (RuntimeException ignored) {}
+            }
+            result.setCustom(new CustomCosmeticAnimation(root), root.has("menyala") && root.get("menyala").getAsBoolean(), tint);
+        }
+        return result;
     }
 }
