@@ -11,7 +11,7 @@ public final class MovementCues {
     private static float underwater;
     private static int selected = -1;
     private static boolean usingItem;
-    private static boolean spinning, sleeping;
+    private static boolean spinning, sleeping, crossbowCharged;
     private static net.minecraft.world.entity.Entity vehicle;
     private static double lastX, lastZ, stepDistance;
     private MovementCues() {}
@@ -52,6 +52,7 @@ public final class MovementCues {
             usingItem = false;
             spinning = false;
             sleeping = false;
+            crossbowCharged = false;
             vehicle = null;
             sneaking = false;
             water = false;
@@ -61,6 +62,13 @@ public final class MovementCues {
             com.soundify.sound.audio.UnderwaterFadeState.reset();
             return;
         }
+        var held = player.getMainHandItem();
+        boolean charged = held.getItem() == net.minecraft.world.item.Items.CROSSBOW
+                && net.minecraft.world.item.CrossbowItem.isCharged(held);
+        if (previous == player && charged && !crossbowCharged) {
+            SoundifyPlayback.movement("crossbow_piercing_ready", 1.0F, 0.6F);
+        }
+        crossbowCharged = charged;
         boolean nextSleeping = player.isSleeping();
         var nextVehicle = player.getVehicle();
         if (previous == player) {
