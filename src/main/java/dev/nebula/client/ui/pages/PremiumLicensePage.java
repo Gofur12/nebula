@@ -29,7 +29,7 @@ public final class PremiumLicensePage {
         }cy+=27;
         if(ui.button("premium:validate",px+2,cy,pw-4,20,"Recheck license",false))PremiumLicense.validateNow();
         cy+=26;cy=ui.section("Premium features",px,cy,pw);
-        cy=ui.paragraph("GOD MODE, Auto Farm, Aimbot, the Custom Sky preset and the Premium PNG sky library require an active license.",px+2,cy,pw-4,Ui.DIM);
+        cy=ui.paragraph("GOD MODE, Auto Farm, Aimbot, the Custom Sky preset and the Premium PNG sky library, and Sayap, Ekor, and Kepala cosmetics require an active license.",px+2,cy,pw-4,Ui.DIM);
         cy=ui.paragraph("Activation binds the key to this Nebula installation. The license is checked at startup and periodically while running.",px+2,cy+4,pw-4,Ui.DIM);
         ui.endScroll(scroll,x,y,w,h,cy+4);
     }
