@@ -19,6 +19,7 @@ public final class SoundifyUiSettings {
     private static volatile int combatVolume = loadLevel("combatVolume");
     private static volatile int movementVolume = loadLevel("movementVolume");
     private static volatile int inventoryVolume = loadLevel("inventoryVolume");
+    private static volatile int pitchPercent = loadPitch();
     private static volatile boolean inventoryEnabled = loadFlag("inventorySounds");
     private SoundifyUiSettings() {}
     private static Properties read() {
@@ -53,6 +54,15 @@ public final class SoundifyUiSettings {
             default -> { return; }
         }
         saveValue(key, Integer.toString(v));
+    }
+    private static int loadPitch() {
+        try { return Math.max(50, Math.min(150, Integer.parseInt(read().getProperty("pitchPercent", "100")))); }
+        catch (NumberFormatException e) { return 100; }
+    }
+    public static int pitchPercent() { return pitchPercent; }
+    public static synchronized void setPitchPercent(int value) {
+        pitchPercent = Math.max(50, Math.min(150, value));
+        saveValue("pitchPercent", Integer.toString(pitchPercent));
     }
     public static boolean inventoryEnabled() { return inventoryEnabled; }
     public static synchronized void setInventoryEnabled(boolean v) {

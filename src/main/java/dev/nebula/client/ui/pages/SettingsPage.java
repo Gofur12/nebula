@@ -51,6 +51,12 @@ public final class SettingsPage {
             if (next != level) com.soundify.config.SoundifyUiSettings.setLevel(entry[0], next);
             cy += 20;
         }
+        int pitch = com.soundify.config.SoundifyUiSettings.pitchPercent();
+        ui.text("Sound pitch  " + pitch + "%", px + 4, cy + 2, Ui.TEXT);
+        cy += 17;
+        int nextPitch = ui.slider("set:soundify:pitch", px + 4, cy, pw - 8, pitch, 50, 150);
+        if (nextPitch != pitch) com.soundify.config.SoundifyUiSettings.setPitchPercent(nextPitch);
+        cy += 20;
         if (ui.button("set:soundify:test", px, cy, pw, 20, "Test Soundify", false))
             com.soundify.sound.SoundifyPlayback.combat("sword_swing", 1.0F, 0.7F);
         cy += 28;

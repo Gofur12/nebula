@@ -35,7 +35,7 @@ public final class SoundifyPlayback {
         SoundEvent event = SoundifyEvents.get(id);
         if (event == null || !Float.isFinite(pitch) || !Float.isFinite(volume) || volume <= 0) return false;
         client.getSoundManager().play(SimpleSoundInstance.forUI(event,
-                Math.max(0.01F, pitch), Math.min(1.0F, volume)));
+                Math.max(0.01F, pitch * com.soundify.config.SoundifyUiSettings.pitchPercent() / 100f), Math.min(1.0F, volume)));
         return true;
     }
 }

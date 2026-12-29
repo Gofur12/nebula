@@ -14,6 +14,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Local attack swing cue; damage and kill confirmation remain separate from input. */
 @Mixin(MultiPlayerGameMode.class)
 public abstract class SoundifyAttackMixin {
+    @Inject(method = "handleInventoryMouseClick", at = @At("HEAD"))
+    private void soundify$inventoryClick(int containerId, int slotId, int button,
+            net.minecraft.world.inventory.ClickType type, Player player, CallbackInfo ci) {
+        if (player == null || type == null) return;
+        String cue = switch (type) {
+            case QUICK_MOVE -> "inventory_transfer_in";
+            case SWAP -> button == 40 ? "swap_hand" : "swap_slot";
+            case QUICK_CRAFT -> "inventory_distribute";
+            case PICKUP_ALL -> "inventory_collect";
+            case THROW -> "drop_item";
+            case PICKUP -> button == 1 ? "inventory_split" : "inventory_hold";
+            default -> null;
+        };
+        if (cue != null) com.soundify.sound.SoundifyPlayback.inventory(cue, 1.0F, 0.6F);
+    }
+
     @Inject(method = "attack", at = @At("HEAD"))
     private void soundify$attack(Player player, Entity target, CallbackInfo ci) {
         if (player == null || target == null) return;
