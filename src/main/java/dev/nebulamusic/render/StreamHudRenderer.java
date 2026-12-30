@@ -1793,6 +1793,13 @@ public final class StreamHudRenderer {
             );
          }
       }
+      // Stream-only accent rail: follow the active Nebula palette without
+      // changing the shared client theme or overriding explicit frame styles.
+      if (var1 != null && !DimensionUiFrames.isThemed(var1.streamFrame()) && var5 > 24.0F && var6 > 12.0F) {
+         int accent = dev.nebulamusicmusic.gui.NebulaSkin.getAccent();
+         float railH = Math.min(14.0F, var6 - 6.0F);
+         Gfx.round(var0, var3 + 2.0F, var4 + 3.0F, 1.5F, railH, 0.75F, Col.alpha(accent, var8 * 0.78F));
+      }
    }
 
    static String resolveFont(NebulaConfig var0) {
