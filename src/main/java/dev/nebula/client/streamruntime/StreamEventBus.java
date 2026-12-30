@@ -13,7 +13,13 @@ public final class StreamEventBus {
     public enum Kind { CHAT, FOLLOW, DONATION, LIKE, STATUS }
 
     public record Event(Platform platform, Kind kind, String id, String user,
-                        String message, String amount, long timestampMs) {
+                        String message, String amount, long timestampMs, PlatformRoleKind role,
+                        String displayName, String avatarUrl) {
+        public Event(Platform platform, Kind kind, String id, String user,
+                     String message, String amount, long timestampMs) {
+            this(platform, kind, id, user, message, amount, timestampMs,
+                    PlatformRoleKind.VIEWER, user, "");
+        }
         public Event {
             platform = Objects.requireNonNull(platform);
             kind = Objects.requireNonNull(kind);
@@ -21,6 +27,9 @@ public final class StreamEventBus {
             user = user == null ? "" : user;
             message = message == null ? "" : message;
             amount = amount == null ? "" : amount;
+            role = role == null ? PlatformRoleKind.VIEWER : role;
+            displayName = displayName == null || displayName.isBlank() ? user : displayName;
+            avatarUrl = avatarUrl == null ? "" : avatarUrl;
             if (timestampMs <= 0) timestampMs = System.currentTimeMillis();
         }
     }
