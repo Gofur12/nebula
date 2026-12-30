@@ -13,6 +13,7 @@ public final class StreamRuntime {
     private final ArrayDeque<StreamEventBus.Event> history = new ArrayDeque<>();
     private final EnumMap<StreamEventBus.Platform, String> status =
             new EnumMap<>(StreamEventBus.Platform.class);
+    private final ArrayDeque<StreamRequestParser.ParsedCommand> commands = new ArrayDeque<>();
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
@@ -24,6 +25,7 @@ public final class StreamRuntime {
         if (running) return;
         bus.clear();
         history.clear();
+        commands.clear();
         status.clear();
         filtered = 0;
         running = true;
@@ -33,6 +35,7 @@ public final class StreamRuntime {
         running = false;
         bus.clear();
         history.clear();
+        commands.clear();
         status.clear();
     }
 
@@ -49,6 +52,11 @@ public final class StreamRuntime {
                 status.put(event.platform(), event.message());
             } else {
                 if (!rules.accepts(event)) { filtered++; continue; }
+                var command = StreamRequestParser.parse(event);
+                if (command != null) {
+                    if (commands.size() == 200) commands.removeFirst();
+                    commands.addLast(command);
+                }
                 if (history.size() == 200) history.removeFirst();
                 history.addLast(event);
             }
@@ -69,6 +77,12 @@ public final class StreamRuntime {
     }
     public synchronized Map<StreamEventBus.Platform, String> status() {
         return new EnumMap<>(status);
+    }
+    /** Parsed commands only; authorization and execution are handled by a future consumer. */
+    public synchronized List<StreamRequestParser.ParsedCommand> drainCommands() {
+        var result = new ArrayList<>(commands);
+        commands.clear();
+        return result;
     }
     public synchronized long dropped() { return bus.dropped(); }
 }
