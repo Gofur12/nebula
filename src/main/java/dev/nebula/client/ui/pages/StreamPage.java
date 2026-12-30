@@ -244,7 +244,8 @@ public final class StreamPage {
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 48, 9, false);
             ui.text("Stream workspace could not be loaded.", px + 9, cy + 9, Ui.TEXT);
-            ui.text(ui.fit(error.getClass().getSimpleName() + ": " + text(error.getMessage()), pw - 18), px + 9, cy + 25, Ui.DIM);
+            // Do not expose reflected exception messages: they may contain connection details.
+            ui.text(ui.fit("Error: " + error.getClass().getSimpleName() + " · Check stream settings", pw - 18), px + 9, cy + 25, Ui.DIM);
             cy += 54;
         }
         ui.endScroll(id, x, y, w, h, cy);
