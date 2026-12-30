@@ -650,7 +650,7 @@ public final class StreamRequestManager {
          var5 = this.currentRequest != null;
          this.pruneStalePendingUnsafe();
          if (var3 && !this.pendingRequests.isEmpty()) {
-            var4 = this.pendingRequests.remove(0);
+            var4 = this.pendingRequests.poll();
             this.autoBgmPlaying = false;
             this.playbackDispatchInFlight = true;
             this.setCurrentRequestMetadata(var4, var4.track);
@@ -718,7 +718,7 @@ public final class StreamRequestManager {
             return false;
          }
 
-         var1 = this.pendingRequests.remove(0);
+         var1 = this.pendingRequests.poll();
          this.autoBgmPlaying = false;
          this.playbackDispatchInFlight = true;
          this.setCurrentRequestMetadata(var1, var1.track);
@@ -1085,7 +1085,7 @@ public final class StreamRequestManager {
                   this.playbackDispatchInFlight = true;
                   this.setCurrentRequestMetadata(var17, var17.track);
                } else {
-                  this.pendingRequests.add(0, var17);
+                  this.pendingRequests.prepend(var17);
                }
             }
 
@@ -1240,7 +1240,7 @@ public final class StreamRequestManager {
       );
       synchronized (this.queueLock) {
          this.pendingRequests.removeIf(var0 -> var0 != null && var0.requestId != null && var0.requestId.startsWith("sr-sim-"));
-         this.pendingRequests.add(0, var4);
+         this.pendingRequests.prepend(var4);
 
          while (this.pendingRequests.size() > 50) {
             this.pendingRequests.remove(this.pendingRequests.size() - 1);
