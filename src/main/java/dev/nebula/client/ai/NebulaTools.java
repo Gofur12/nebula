@@ -46,7 +46,7 @@ final class NebulaTools {
         schema.add(tool("find_village", "Cari struktur desa terdekat dengan sistem locate vanilla, lalu buat waypoint. Bukan entity villager.",
             param("action", List.of("find"), "cari village")));
         schema.add(tool("find_structure", "Cari struktur dunia dengan locate vanilla dan buat waypoint. Gunakan nama struktur yang diminta.",
-            param("structure", List.of("village", "stronghold", "mineshaft", "ruined_portal", "shipwreck", "ocean_ruin", "monument", "mansion", "buried_treasure"), "jenis struktur")));
+            param("structure", List.of("village", "stronghold", "mineshaft", "ruined_portal", "shipwreck", "ocean_ruin", "monument", "mansion", "buried_treasure", "nether_fortress", "bastion_remnant", "nether_fossil", "end_city"), "jenis struktur")));
         schema.add(tool("waypoint", "Simpan atau cek lokasi bernama di dunia ini.",
             param("action", List.of("save", "show", "delete", "list"), "aksi"),
             param("name", null, "nama titik, default base")));
@@ -238,6 +238,7 @@ final class NebulaTools {
         String name = requested.toLowerCase(Locale.ROOT);
         String tagName = switch (name) {
             case "village", "stronghold", "mineshaft", "ruined_portal", "shipwreck", "ocean_ruin" -> name;
+            case "nether_fortress", "bastion_remnant", "nether_fossil", "end_city" -> "nebula:" + name;
             case "monument" -> "on_ocean_explorer_maps";
             case "mansion" -> "on_woodland_explorer_maps";
             case "buried_treasure" -> "on_treasure_maps";
@@ -255,7 +256,7 @@ final class NebulaTools {
                 var level = server.getLevel(levelKey);
                 if (level == null) return;
                 var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.Identifier.parse("minecraft:" + tagName));
+                    net.minecraft.resources.Identifier.parse(tagName.contains(":") ? tagName : "minecraft:" + tagName));
                 var found = level.findNearestMapStructure(tag, origin, 100, false);
                 mc.execute(() -> {
                     if (mc.getSingleplayerServer() != server || mc.level == null || !mc.level.dimension().equals(levelKey)) return;
