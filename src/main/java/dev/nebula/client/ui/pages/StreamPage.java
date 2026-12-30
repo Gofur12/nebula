@@ -283,7 +283,7 @@ public final class StreamPage {
         String[] names = {"Default", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
         ui.card(x, y, w, 34, 8, false);
         Draw.roundGradient(ui.g, x + 4, y + 2, Math.max(1, w - 8), 1, 1, ui.accent(), 0xFF000000 | ui.theme.accent2());
-        ui.text(ui.fit(label, w - 12), x + 6, y + 4, Ui.TEXT);
+        ui.text(ui.fit(label, Math.max(1, w - 54)), x + 6, y + 4, Ui.TEXT);
         int preview = ChatColors.color(selected, ui.accent());
         Draw.round(ui.g, x + 6, y + 17, 10, 10, 2, preview);
         String selectedName = selected >= 0 && selected < names.length ? names[selected] : "Default";
@@ -294,7 +294,7 @@ public final class StreamPage {
         // Expand the palette inline so it stays inside the scroll clip on mobile.
         boolean expanded = fieldName.equals(openPalette);
         if (ui.button("stream:palette:expand:" + fieldName, x + Math.max(0, w - 46), y + 3,
-                Math.min(42, w), 10, expanded ? "Close" : "Edit", false)) {
+                Math.min(42, w), 15, expanded ? "Close" : "Edit", false)) {
             openPalette = expanded ? "" : fieldName;
             expanded = !expanded;
         }
