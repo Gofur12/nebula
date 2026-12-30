@@ -50,12 +50,8 @@ public final class StreamRequestManager {
    private final dev.nebula.client.streamruntime.StreamVoteSkip voteSkip = new dev.nebula.client.streamruntime.StreamVoteSkip();
    private final AtomicInteger inFlightLookups = new AtomicInteger(0);
    private final Object queueLock = new Object();
-   private final Map<String, Boolean> recentMessageIds = new LinkedHashMap<String, Boolean>(272, 0.75F, false) {
-      @Override
-      protected boolean removeEldestEntry(Entry<String, Boolean> var1) {
-         return this.size() > 256;
-      }
-   };
+   private final dev.nebula.client.streamruntime.StreamMessageDedup recentMessageIds =
+      new dev.nebula.client.streamruntime.StreamMessageDedup(RECENT_MSG_DEDUP_LIMIT);
    private volatile BiFunction<String, String, NativeAudioPlayer.NativeTrack> trackResolver = NativeMusicHub::resolveBestTrackForRequest;
    private volatile boolean customTrackResolverForTesting = false;
    private volatile Consumer<NativeAudioPlayer.NativeTrack> trackPlayer = NativeMusicHub::playRequestTrack;
@@ -99,19 +95,8 @@ public final class StreamRequestManager {
       }
    }
 
-   private boolean markMessageProcessed(String var1) {
-      if (var1 != null && !var1.isEmpty()) {
-         synchronized (this.recentMessageIds) {
-            if (this.recentMessageIds.containsKey(var1)) {
-               return false;
-            }
-
-            this.recentMessageIds.put(var1, Boolean.TRUE);
-            return true;
-         }
-      } else {
-         return true;
-      }
+   private boolean markMessageProcessed(String id) {
+      return this.recentMessageIds.mark(id);
    }
 
    public boolean handleFilteredMessage(IncomingChatMessage var1) {
@@ -1240,9 +1225,7 @@ public final class StreamRequestManager {
       this.usersSearching.clear();
       this.knownUsers.clear();
       this.resetCooldowns();
-      synchronized (this.recentMessageIds) {
-         this.recentMessageIds.clear();
-      }
+      this.recentMessageIds.clear();
 
       if (this.lookupPool != null) {
          this.lookupPool.shutdownNow();
