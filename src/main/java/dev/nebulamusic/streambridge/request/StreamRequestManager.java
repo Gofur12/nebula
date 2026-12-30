@@ -985,7 +985,7 @@ public final class StreamRequestManager {
          synchronized (this.queueLock) {
             this.pruneStalePendingUnsafe();
 
-            var2 = dev.nebula.client.streamruntime.this.pendingApprovals.take(var1);
+            var2 = this.pendingApprovals.take(var1);
             if (var2 == null) {
                return false;
             }
@@ -1019,7 +1019,7 @@ public final class StreamRequestManager {
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var3 = null;
          synchronized (this.queueLock) {
-            var3 = dev.nebula.client.streamruntime.this.pendingApprovals.take(var1);
+            var3 = this.pendingApprovals.take(var1);
             if (var3 == null) {
                return false;
             }
