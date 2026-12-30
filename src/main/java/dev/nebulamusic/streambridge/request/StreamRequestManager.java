@@ -294,23 +294,28 @@ public final class StreamRequestManager {
    private boolean handleCancelOwnCommand(StreamPlatform var1, String var2, String var3, long var4) {
       QueuedSongRequest var6 = null;
       synchronized (this.queueLock) {
-         for (int var8 = this.pendingApprovals.size() - 1; var8 >= 0; var8--) {
-            QueuedSongRequest var9 = this.pendingApprovals.get(var8);
-            if (var9 != null && var3.equals(buildUserKey(var9.platform, var9.requesterUsername, var9.requesterDisplayName))) {
-               var6 = this.pendingApprovals.remove(var8);
-               break;
+         // Donor priority changes queue order; cancel the newest request across both lists.
+         int approvalIndex = -1;
+         int pendingIndex = -1;
+         QueuedSongRequest newest = null;
+         for (int i = 0; i < this.pendingApprovals.size(); i++) {
+            QueuedSongRequest entry = this.pendingApprovals.get(i);
+            if (entry != null && var3.equals(buildUserKey(entry.platform, entry.requesterUsername, entry.requesterDisplayName))
+                  && (newest == null || entry.requestedAtMs >= newest.requestedAtMs)) {
+               newest = entry;
+               approvalIndex = i;
             }
          }
-
-         if (var6 == null) {
-            for (int var13 = this.pendingRequests.size() - 1; var13 >= 0; var13--) {
-               QueuedSongRequest var14 = this.pendingRequests.get(var13);
-               if (var14 != null && var3.equals(buildUserKey(var14.platform, var14.requesterUsername, var14.requesterDisplayName))) {
-                  var6 = this.pendingRequests.remove(var13);
-                  break;
-               }
+         for (int i = 0; i < this.pendingRequests.size(); i++) {
+            QueuedSongRequest entry = this.pendingRequests.get(i);
+            if (entry != null && var3.equals(buildUserKey(entry.platform, entry.requesterUsername, entry.requesterDisplayName))
+                  && (newest == null || entry.requestedAtMs >= newest.requestedAtMs)) {
+               newest = entry;
+               pendingIndex = i;
             }
          }
+         if (pendingIndex >= 0) var6 = this.pendingRequests.remove(pendingIndex);
+         else if (approvalIndex >= 0) var6 = this.pendingApprovals.remove(approvalIndex);
       }
 
       if (var6 == null) {
