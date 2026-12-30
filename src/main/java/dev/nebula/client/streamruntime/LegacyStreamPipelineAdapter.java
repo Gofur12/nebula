@@ -32,7 +32,7 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
         long amount = 0L;
         if (chat.amountNumeric > 0.0) {
             amount = dev.nebulamusicmusic.streambridge.request.StreamRequestRules
-                    .estimateDonationIdr(chat.platform, chat.amountNumeric, chat.currency, 250);
+                    .estimateDonationIdr(chat.platform, chat.amountNumeric, chat.currency, coinRateIdr());
         }
         StreamRuntime.get().publish(new StreamEventBus.Event(
                 platform, StreamEventBus.Kind.CHAT, chat.id, chat.username,
@@ -45,7 +45,7 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
         boolean membership = alert.kind == StreamAlertEvent.AlertKind.MEMBERSHIP;
         long amount = alert.amountNumeric > 0.0
                 ? dev.nebulamusicmusic.streambridge.request.StreamRequestRules
-                    .estimateDonationIdr(alert.platform, alert.amountNumeric, alert.currency, 250)
+                    .estimateDonationIdr(alert.platform, alert.amountNumeric, alert.currency, coinRateIdr())
                 : 0L;
         StreamRuntime.get().publish(new StreamEventBus.Event(
                 platform(alert.platform == null ? "" : alert.platform.name()),
@@ -64,6 +64,12 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
                 follow.id, follow.username, follow.isLike() ? Integer.toString(follow.count) : "",
                 "", follow.timestampMs, PlatformRoleKind.VIEWER,
                 follow.preferredName(), follow.avatarUrl));
+    }
+
+    /** Use the same configured coin rate as the existing request manager. */
+    private static int coinRateIdr() {
+        var config = dev.nebulamusicmusic.config.ConfigManager.get();
+        return config == null ? 250 : Math.max(50, config.streamTimerCoinRateIdr);
     }
 
     private static StreamEventBus.Platform platform(String value) {
