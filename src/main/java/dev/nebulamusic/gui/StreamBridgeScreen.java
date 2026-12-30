@@ -916,7 +916,7 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=270;
+      float h=296;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
@@ -956,6 +956,9 @@ public class StreamBridgeScreen extends class_437 {
       drawStepper(g,left,y+220,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
+      drawStepper(g,left,y+242,full,18,"Batas tinggi "+Math.round(cfg.streamCustomOverlayMaxHeight*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayMaxHeight=Math.max(.05F,cfg.streamCustomOverlayMaxHeight-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayMaxHeight=Math.min(1,cfg.streamCustomOverlayMaxHeight+.05F); ConfigManager.save();});
       String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
       java.io.File overlayFile=new java.io.File(overlayPath);
       String status=overlayPath.isEmpty() ? "Pilih path gambar lokal"
@@ -966,10 +969,10 @@ public class StreamBridgeScreen extends class_437 {
       if (overlayFile.isFile() && overlayFile.canRead() && overlayFile.length()>0 && overlayFile.length()<=32L*1024*1024) {
          status=String.format(java.util.Locale.ROOT,"File ditemukan (%.1f MB)",overlayFile.length()/(1024.0*1024.0));
       }
-      Gfx.text(g,status,Ui.F,left,y+248,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
-      drawActionPill(g,left+full*.57F,y+244,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
+      Gfx.text(g,status,Ui.F,left,y+276,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      drawActionPill(g,left+full*.57F,y+272,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
-         cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
+         cfg.streamCustomOverlayMaxHeight=1; cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
          ConfigManager.save();
       });
       return h;
