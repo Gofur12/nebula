@@ -1,0 +1,62 @@
+package dev.nebula.client.streamruntime;
+
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.Map;
+
+/** Client-tick-owned stream state; network adapters only publish to the bus. */
+public final class StreamRuntime {
+    private static final StreamRuntime INSTANCE = new StreamRuntime();
+    private final StreamEventBus bus = new StreamEventBus(512);
+    private final ArrayDeque<StreamEventBus.Event> history = new ArrayDeque<>();
+    private final EnumMap<StreamEventBus.Platform, String> status =
+            new EnumMap<>(StreamEventBus.Platform.class);
+    private boolean running;
+
+    private StreamRuntime() {}
+    public static StreamRuntime get() { return INSTANCE; }
+
+    public synchronized void start() {
+        if (running) return;
+        bus.clear();
+        history.clear();
+        status.clear();
+        running = true;
+    }
+
+    public synchronized void stop() {
+        running = false;
+        bus.clear();
+        history.clear();
+        status.clear();
+    }
+
+    /** Safe for adapter threads. Events received while stopped are ignored. */
+    public synchronized void publish(StreamEventBus.Event event) {
+        if (running) bus.publish(event);
+    }
+
+    /** Call once per client tick from the client thread when integrated. */
+    public synchronized void tick() {
+        if (!running) return;
+        for (var event : bus.drain(64)) {
+            if (event.kind() == StreamEventBus.Kind.STATUS) {
+                status.put(event.platform(), event.message());
+            } else {
+                if (history.size() == 200) history.removeFirst();
+                history.addLast(event);
+            }
+        }
+    }
+
+    public synchronized boolean isRunning() { return running; }
+    public synchronized List<StreamEventBus.Event> history() {
+        return new ArrayList<>(history);
+    }
+    public synchronized Map<StreamEventBus.Platform, String> status() {
+        return new EnumMap<>(status);
+    }
+    public synchronized long dropped() { return bus.dropped(); }
+}
