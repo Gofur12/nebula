@@ -14,6 +14,8 @@ public final class StreamRuntime {
     private final EnumMap<StreamEventBus.Platform, String> status =
             new EnumMap<>(StreamEventBus.Platform.class);
     private final ArrayDeque<StreamRequestParser.ParsedCommand> commands = new ArrayDeque<>();
+    private final java.util.LinkedHashSet<String> seenEvents = new java.util.LinkedHashSet<>();
+    private long duplicates;
     private final StreamMetrics metrics = new StreamMetrics();
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
@@ -29,6 +31,8 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        seenEvents.clear();
+        duplicates = 0;
         filtered = 0;
         running = true;
     }
@@ -40,6 +44,8 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        seenEvents.clear();
+        duplicates = 0;
     }
 
     /** Safe for adapter threads. Events received while stopped are ignored. */
@@ -54,6 +60,12 @@ public final class StreamRuntime {
             if (event.kind() == StreamEventBus.Kind.STATUS) {
                 status.put(event.platform(), event.message());
             } else {
+                // IDs are scoped to platform and kind; anonymous events are not deduplicated.
+                if (!event.id().isBlank()) {
+                    String key = event.platform().name() + "|" + event.kind().name() + "|" + event.id();
+                    if (!seenEvents.add(key)) { duplicates++; continue; }
+                    if (seenEvents.size() > 1024) seenEvents.remove(seenEvents.iterator().next());
+                }
                 if (!rules.accepts(event)) { filtered++; continue; }
                 if (event.kind() == StreamEventBus.Kind.CHAT) metrics.incrementChatCount();
                 var command = StreamRequestParser.parse(event);
@@ -89,5 +101,6 @@ public final class StreamRuntime {
         commands.clear();
         return result;
     }
+    public synchronized long duplicates() { return duplicates; }
     public synchronized long dropped() { return bus.dropped(); }
 }
