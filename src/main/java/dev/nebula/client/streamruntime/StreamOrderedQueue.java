@@ -18,5 +18,29 @@ public final class StreamOrderedQueue<T> extends AbstractList<T> {
     @Override public boolean removeIf(Predicate<? super T> predicate) { return entries.removeIf(predicate); }
     @Override public void clear() { entries.clear(); }
     @Override public Iterator<T> iterator() { return entries.iterator(); }
+    /** Remove a matching entry, preserving order of all other entries. */
+    public synchronized T takeFirstMatching(Predicate<? super T> predicate) {
+        for (int i = 0; i < entries.size(); i++) {
+            T entry = entries.get(i);
+            if (predicate.test(entry)) return entries.remove(i);
+        }
+        return null;
+    }
+
+    /** Move an existing entry to the front without duplicating it. */
+    public synchronized boolean moveFirstMatchingToFront(Predicate<? super T> predicate) {
+        for (int i = 0; i < entries.size(); i++) {
+            T entry = entries.get(i);
+            if (predicate.test(entry)) {
+                if (i > 0) {
+                    entries.remove(i);
+                    entries.add(0, entry);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+
     public List<T> snapshot() { return List.copyOf(entries); }
 }
