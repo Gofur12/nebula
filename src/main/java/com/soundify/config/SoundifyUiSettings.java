@@ -92,7 +92,7 @@ public final class SoundifyUiSettings {
             p.load(in);
             return Boolean.parseBoolean(p.getProperty("uiSounds", "false"));
         } catch (IOException | IllegalArgumentException e) {
-            return true;
+            return false;
         }
     }
     private static boolean loadCombat() {
