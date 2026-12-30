@@ -73,7 +73,12 @@ public final class OverlayPage {
             ui.text(store.available(item) ? "Managed asset" : "Missing asset", x + 6, y + 20, Ui.DIM);
             y += 50;
             int bw = Math.max(1, (w - 9) / 4);
-            if (ui.button(id + ":rename", x, y, bw, 20, "Rename", false)) editing = item.id;
+            if (ui.button(id + ":rename", x, y, bw, 20, "Rename", false)) {
+                editing = item.id;
+                StringBuilder buffer = ui.textBuffer(id + ":name");
+                buffer.setLength(0);
+                buffer.append(item.name);
+            }
             if (ui.button(id + ":copy", x + bw + 3, y, bw, 20, "Copy", false)) {
                 try { store.duplicate(item); } catch (IOException e) { importStatus = "Duplicate failed"; }
             }
@@ -118,6 +123,11 @@ public final class OverlayPage {
                 if (muted != item.muted) { item.muted = muted; save(); }
                 y += 25;
                 y = settingSlider(ui, id + ":volume", "Volume", x, y, w, item.volume, v -> item.volume = v);
+                int speed = Math.round(item.speed * 100);
+                ui.text("Speed " + speed + "%", x + 6, y + 2, Ui.TEXT);
+                int nextSpeed = ui.slider(id + ":speed", x, y + 13, w, speed, 25, 200);
+                if (nextSpeed != speed) { item.speed = nextSpeed / 100f; save(); }
+                y += 35;
                 int half = Math.max(1, (w - 3) / 2);
                 if (ui.button(id + ":back", x, y, half, 20, "Send back", false)) {
                     try { store.reorder(item, false); } catch (IOException e) { importStatus = "Reorder failed"; }
