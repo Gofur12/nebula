@@ -957,7 +957,11 @@ public class StreamBridgeScreen extends class_437 {
          cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
       String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
-      String status=overlayPath.isEmpty() ? "Pilih path gambar lokal" : (new java.io.File(overlayPath).isFile() ? "File ditemukan" : "File tidak ditemukan");
+      java.io.File overlayFile=new java.io.File(overlayPath);
+      String status=overlayPath.isEmpty() ? "Pilih path gambar lokal"
+         : !overlayFile.isFile() ? "File tidak ditemukan"
+         : overlayFile.length()>32L*1024*1024 ? "File melebihi 32 MB"
+         : overlayFile.length()==0 ? "File kosong" : "File ditemukan";
       Gfx.text(g,status,Ui.F,left,y+248,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
       drawActionPill(g,left+full*.57F,y+244,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
