@@ -14,6 +14,8 @@ public final class StreamRuntime {
     private final EnumMap<StreamEventBus.Platform, String> status =
             new EnumMap<>(StreamEventBus.Platform.class);
     private boolean running;
+    private StreamChatRules rules = StreamChatRules.empty();
+    private long filtered;
 
     private StreamRuntime() {}
     public static StreamRuntime get() { return INSTANCE; }
@@ -23,6 +25,7 @@ public final class StreamRuntime {
         bus.clear();
         history.clear();
         status.clear();
+        filtered = 0;
         running = true;
     }
 
@@ -45,11 +48,20 @@ public final class StreamRuntime {
             if (event.kind() == StreamEventBus.Kind.STATUS) {
                 status.put(event.platform(), event.message());
             } else {
+                if (!rules.accepts(event)) { filtered++; continue; }
                 if (history.size() == 200) history.removeFirst();
                 history.addLast(event);
             }
         }
     }
+
+    /** Replace rules atomically; callers supply a new immutable snapshot. */
+    public synchronized void setChatRules(StreamChatRules rules) {
+        this.rules = java.util.Objects.requireNonNull(rules);
+    }
+
+    public synchronized StreamChatRules chatRules() { return rules; }
+    public synchronized long filtered() { return filtered; }
 
     public synchronized boolean isRunning() { return running; }
     public synchronized List<StreamEventBus.Event> history() {
