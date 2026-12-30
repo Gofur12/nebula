@@ -64,10 +64,10 @@ public final class SoundifyUiSettings {
         catch (NumberFormatException e) { return 100; }
     }
     public static synchronized void setSoundVolume(String id, int value) {
-        saveValue("volume." + id, Integer.toString(Math.max(0, Math.min(100, value)));
+        saveValue("volume." + id, Integer.toString(Math.max(0, Math.min(100, value))));
     }
     public static synchronized void setSoundPitch(String id, int value) {
-        saveValue("pitch." + id, Integer.toString(Math.max(50, Math.min(150, value)));
+        saveValue("pitch." + id, Integer.toString(Math.max(50, Math.min(150, value))));
     }
     private static int loadPitch() {
         try { return Math.max(50, Math.min(150, Integer.parseInt(read().getProperty("pitchPercent", "100")))); }
