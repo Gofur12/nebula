@@ -41,7 +41,7 @@ public final class StreamRequestManager {
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingRequests = new CopyOnWriteArrayList<>();
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingApprovals = new CopyOnWriteArrayList<>();
    private final CopyOnWriteArrayList<QueuedSongRequest> requestHistory = new CopyOnWriteArrayList<>();
-   private final ConcurrentHashMap<String, Long> userCooldownUntilMs = new ConcurrentHashMap<>();
+   private final dev.nebula.client.streamruntime.StreamRequestCooldowns cooldowns = new dev.nebula.client.streamruntime.StreamRequestCooldowns();
    private final Set<String> knownFollowers = ConcurrentHashMap.newKeySet();
    private final Set<String> knownGifters = ConcurrentHashMap.newKeySet();
    private final ConcurrentHashMap<String, Long> knownGifterMaxIdr = new ConcurrentHashMap<>();
@@ -60,7 +60,6 @@ public final class StreamRequestManager {
    private volatile Consumer<NativeAudioPlayer.NativeTrack> trackPlayer = NativeMusicHub::playRequestTrack;
    private volatile ExecutorService lookupPool;
    private volatile boolean active = true;
-   private volatile long globalCooldownUntilMs = 0L;
    private volatile QueuedSongRequest currentRequest = null;
    private volatile String currentRequesterName = "";
    private volatile StreamPlatform currentRequesterPlatform = null;
@@ -177,7 +176,7 @@ public final class StreamRequestManager {
             boolean var19 = var1.role == PlatformRoleKind.HOST || var1.role == PlatformRoleKind.MOD;
             int var20 = Math.max(0, var3.streamRequestGlobalCooldownSec);
             if (!var19 && var20 > 0) {
-               long var21 = this.globalCooldownUntilMs - var4;
+               long var21 = this.cooldowns.globalUntil() - var4;
                if (var21 > 0L) {
                   long var33 = Math.max(1L, (var21 + 999L) / 1000L);
                   this.emitFeedback(
@@ -191,7 +190,7 @@ public final class StreamRequestManager {
 
             int var30 = Math.max(0, var3.streamRequestUserCooldownSec);
             if (!var19 && var30 > 0) {
-               Long var22 = this.userCooldownUntilMs.get(var7);
+               Long var22 = this.cooldowns.userUntil(var7);
                if (var22 != null && var22 > var4) {
                   long var32 = var22 - var4;
                   this.emitFeedback(
@@ -250,7 +249,7 @@ public final class StreamRequestManager {
                this.inFlightLookups.incrementAndGet();
                if (!var19) {
                   if (var20 > 0) {
-                     this.globalCooldownUntilMs = var4 + var20 * 1000L;
+                     this.cooldowns.setGlobal(var4 + var20 * 1000L);
                   }
 
                   if (var30 > 0) {
@@ -322,7 +321,7 @@ public final class StreamRequestManager {
          );
          return false;
       } else {
-         this.userCooldownUntilMs.remove(var3);
+         this.cooldowns.removeUser(var3);
          String var12 = var6.track != null && var6.track.title != null && !var6.track.title.isBlank() ? var6.track.title : var6.query;
          this.emitFeedback(
             new StreamHudFeedbackEvent(
@@ -406,7 +405,7 @@ public final class StreamRequestManager {
          long var16 = System.currentTimeMillis();
          if (var15 == null) {
             if (!var5) {
-               this.userCooldownUntilMs.remove(var4);
+               this.cooldowns.removeUser(var4);
             }
 
             this.emitFeedback(
@@ -420,7 +419,7 @@ public final class StreamRequestManager {
             int var23 = var18 != null ? var18.streamRequestDonorMaxDurationSec : 900;
             if (!StreamRequestRules.isDurationAllowed(var15.durationMs, var1.role, var21, var22, var23)) {
                if (!var5) {
-                  this.userCooldownUntilMs.remove(var4);
+                  this.cooldowns.removeUser(var4);
                }
 
                long var43 = var21 ? Math.max(var22, var23) : var22;
@@ -438,7 +437,7 @@ public final class StreamRequestManager {
                String var24 = this.requestBlacklist != null ? this.requestBlacklist.findTrackMatch(var2, var15) : null;
                if (var24 != null) {
                   if (!var5) {
-                     this.userCooldownUntilMs.remove(var4);
+                     this.cooldowns.removeUser(var4);
                   }
 
                   String var44 = var15.title != null && !var15.title.isEmpty() ? var15.title : var2;
@@ -475,7 +474,7 @@ public final class StreamRequestManager {
                      NativeAudioPlayer.NativeTrack var39 = !var36 && this.currentRequest != null ? this.currentRequest.track : null;
                      if (this.isDuplicateInActiveOrPendingUnsafe(var15, var38, var39)) {
                         if (!var5) {
-                           this.userCooldownUntilMs.remove(var4);
+                           this.cooldowns.removeUser(var4);
                         }
 
                         Nebula.LOG.info("[StreamRequest] Abaikan request duplikat '{}' dari {}", var15.title, var3);
@@ -493,7 +492,7 @@ public final class StreamRequestManager {
                      }
 
                      if (!var5 && this.countPendingByUserUnsafe(var4) >= var7) {
-                        this.userCooldownUntilMs.remove(var4);
+                        this.cooldowns.removeUser(var4);
                         this.emitFeedback(
                            new StreamHudFeedbackEvent(
                               StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
@@ -510,7 +509,7 @@ public final class StreamRequestManager {
                      if (var29) {
                         if (this.pendingRequests.size() + this.pendingApprovals.size() >= var6) {
                            if (!var5) {
-                              this.userCooldownUntilMs.remove(var4);
+                              this.cooldowns.removeUser(var4);
                            }
 
                            this.emitFeedback(
@@ -537,7 +536,7 @@ public final class StreamRequestManager {
                      } else {
                         if (this.pendingRequests.size() + this.pendingApprovals.size() >= var6) {
                            if (!var5) {
-                              this.userCooldownUntilMs.remove(var4);
+                              this.cooldowns.removeUser(var4);
                            }
 
                            this.emitFeedback(
@@ -1050,7 +1049,7 @@ public final class StreamRequestManager {
 
          String var10 = buildUserKey(var3.platform, var3.requesterUsername, var3.requesterDisplayName);
          if (!var2) {
-            this.userCooldownUntilMs.remove(var10);
+            this.cooldowns.removeUser(var10);
          }
 
          String var11 = var3.track != null && var3.track.title != null && !var3.track.title.isBlank() ? var3.track.title : var3.query;
@@ -1215,23 +1214,8 @@ public final class StreamRequestManager {
       }
    }
 
-   private void putUserCooldown(String var1, long var2, long var4) {
-      if (this.userCooldownUntilMs.size() >= 512) {
-         Iterator var6 = this.userCooldownUntilMs.entrySet().iterator();
-
-         while (var6.hasNext()) {
-            Entry var7 = (Entry)var6.next();
-            if ((Long)var7.getValue() <= var4) {
-               var6.remove();
-            }
-         }
-
-         if (this.userCooldownUntilMs.size() >= 512) {
-            this.userCooldownUntilMs.clear();
-         }
-      }
-
-      this.userCooldownUntilMs.put(var1, var2);
+   private void putUserCooldown(String user, long until, long now) {
+      this.cooldowns.putUser(user, until, now);
    }
 
    public QueuedSongRequest currentRequest() {
@@ -1400,8 +1384,7 @@ public final class StreamRequestManager {
    }
 
    public void resetCooldowns() {
-      this.userCooldownUntilMs.clear();
-      this.globalCooldownUntilMs = 0L;
+      this.cooldowns.clear();
    }
 
    public synchronized void shutdown() {
