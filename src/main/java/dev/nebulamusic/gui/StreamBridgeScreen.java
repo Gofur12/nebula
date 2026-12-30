@@ -404,8 +404,8 @@ public class StreamBridgeScreen extends class_437 {
          // Latar tipis saja: kaca cair digambar di bawah lapisan GUI.
 
          NebulaSkin.frame(var1);
-         float var12 = Math.min(730.0F, Math.max(290.0F, var6 - 34.0F));
-         float var13 = Math.min(456.0F, Math.max(200.0F, var7 - 28.0F));
+         float var12 = Math.min(730.0F, Math.max(1.0F, var6 - Math.min(34.0F, var6 * 0.06F)));
+         float var13 = Math.min(456.0F, Math.max(1.0F, var7 - Math.min(28.0F, var7 * 0.06F)));
          float var14 = (var6 - var12) * 0.5F;
          float var15 = (var7 - var13) * 0.5F + (1.0F - var5) * 14.0F;
          float var16 = ThemeRenderer.radius(15.0F, 3.5F);
