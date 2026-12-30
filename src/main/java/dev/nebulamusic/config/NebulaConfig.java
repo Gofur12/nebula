@@ -105,6 +105,7 @@ public class NebulaConfig {
    public float streamCustomOverlayX = 0.1F;
    public float streamCustomOverlayY = 0.1F;
    public float streamCustomOverlayWidth = 0.3F;
+   public float streamCustomOverlayMaxHeight = 1.0F;
    public float streamCustomOverlayOpacity = 1.0F;
    public float streamCustomOverlayTolerance = 0.20F;
    public boolean chroma = false;
