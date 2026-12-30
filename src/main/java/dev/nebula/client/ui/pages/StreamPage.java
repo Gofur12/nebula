@@ -51,7 +51,7 @@ public final class StreamPage {
             cy = statusCard(ui, px, cy, pw, "TikTok Live", tiktok);
             cy = statusCard(ui, px, cy, pw, "Saweria", saweria);
             cy = statusCard(ui, px, cy, pw, "SociaBuzz", socia);
-            ui.card(px, cy, pw, 43, 8, false);
+            ui.card(px, cy, pw, 43, 10, connected);
             ui.text("Runtime", px + 8, cy + 7, Ui.TEXT);
             boolean connected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
             boolean running = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
@@ -122,8 +122,9 @@ public final class StreamPage {
         Field f = config.getClass().getField(fieldName);
         int selected = f.getInt(config);
         String[] names = {"Default", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
-        ui.text(label, x + 4, y + 3, Ui.TEXT);
-        y += 18;
+        ui.card(x, y, w, 16, 6, false);
+        ui.text(ui.fit(label, w - 12), x + 6, y + 3, Ui.TEXT);
+        y += 20;
         int gap = 3, cell = Math.max(1, (w - 4 * gap) / 5);
         for (int i = 0; i < names.length; i++) {
             int bx = x + (i % 5) * (cell + gap), by = y + (i / 5) * 23;
@@ -151,8 +152,8 @@ public final class StreamPage {
             throws ReflectiveOperationException {
         Field f = config.getClass().getField(fieldName);
         boolean value = f.getBoolean(config);
-        ui.card(x, y, w, 23, 7, false);
-        ui.text(label, x + 8, y + 7, value ? Ui.TEXT : Ui.DIM);
+        ui.card(x, y, w, 23, 9, value);
+        ui.text(ui.fit(label, w - 44), x + 8, y + 7, value ? Ui.TEXT : Ui.DIM);
         boolean next = ui.toggle("stream:toggle:" + fieldName, x + w - 29, y + 3, value);
         if (next != value) {
             f.setBoolean(config, next);
