@@ -39,7 +39,8 @@ public final class NebulaDeathWaypoint {
         try {
             Properties points = new Properties();
             try (var in = Files.newInputStream(file)) { points.load(in); }
-            // Reached AI waypoints stay saved but disappear until AI is asked to show them again.
+            // Structure locate returns a horizontal anchor, not the player's walking Y.
+            // Hide reached structure markers using horizontal distance; keep other points 3D.
             boolean changed = false;
             String prefix = world + "|" + mc.level.dimension().identifier() + "|waypoint:";
             String hiddenPrefix = world + "|" + mc.level.dimension().identifier() + "|hidden:";
@@ -52,7 +53,8 @@ public final class NebulaDeathWaypoint {
                     double x = Double.parseDouble(pos[0]) + 0.5 - mc.player.getX();
                     double y = Double.parseDouble(pos[1]) - mc.player.getY();
                     double z = Double.parseDouble(pos[2]) + 0.5 - mc.player.getZ();
-                    if (x*x + y*y + z*z <= 9.0) {
+                    boolean structure = name.equals("village") || name.startsWith("structure:");
+                    if (x*x + z*z + (structure ? 0 : y*y) <= (structure ? 256.0 : 9.0)) {
                         points.setProperty(hiddenPrefix + name, "true");
                         changed = true;
                     }
