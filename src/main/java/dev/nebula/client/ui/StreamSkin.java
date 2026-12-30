@@ -93,6 +93,14 @@ public final class StreamSkin {
         DioramaEnvironment.render(g, width, height, System.currentTimeMillis(), Draw.quality);
     }
 
+    /** Shared UI feedback, respecting the client's sound settings. */
+    public static void sound(String kind) {
+        try {
+            dev.nebula.client.sound.NebulaSounds.play(
+                dev.nebula.client.sound.NebulaSounds.Kind.valueOf(kind), UI.theme.id());
+        } catch (IllegalArgumentException ignored) {}
+    }
+
     public static int text() { return Ui.TEXT; }
     public static int dim() { return Ui.DIM; }
     public static int accent() { return 0xFF000000 | ThemeManager.current().accent(); }
