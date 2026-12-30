@@ -14,6 +14,7 @@ public final class OverlayPage {
     private static volatile String importStatus = "";
     private static volatile boolean importing;
     private static boolean attempted;
+    private static String pendingDelete = "";
     private OverlayPage() {}
 
     private static void init() {
@@ -82,13 +83,25 @@ public final class OverlayPage {
             if (ui.button(id + ":copy", x + bw + 3, y, bw, 20, "Copy", false)) {
                 try { store.duplicate(item); } catch (IOException e) { importStatus = "Duplicate failed"; }
             }
-            if (ui.button(id + ":delete", x + 2 * (bw + 3), y, bw, 20, "Delete", false)) {
-                // Deletion is handled after the current snapshot was taken.
-                try { store.remove(item); } catch (IOException e) { importStatus = "Delete failed"; }
+            boolean confirming = pendingDelete.equals(item.id);
+            if (ui.button(id + ":delete", x + 2 * (bw + 3), y, bw, 20, confirming ? "Confirm" : "Delete", confirming)) {
+                if (!confirming) {
+                    pendingDelete = item.id;
+                    importStatus = "Press Confirm to delete this overlay";
+                } else {
+                    pendingDelete = "";
+                    try { store.remove(item); importStatus = "Overlay deleted"; }
+                    catch (IOException e) { importStatus = "Delete failed"; }
+                    continue;
+                }
+            }
+            if (confirming && ui.button(id + ":cancel-delete", x, y + 22, bw, 18, "Cancel", false)) {
+                pendingDelete = "";
+                importStatus = "";
             }
             boolean locked = ui.toggle(id + ":lock", x + 3 * (bw + 3), y + 2, item.locked);
             if (locked != item.locked) { item.locked = locked; save(); }
-            y += 25;
+            y += confirming ? 45 : 25;
             if (ui.button(id + ":settings", x, y, w, 20, settings.equals(item.id) ? "Close settings" : "Overlay settings", false)) {
                 settings = settings.equals(item.id) ? "" : item.id;
             }
