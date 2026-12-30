@@ -23,8 +23,8 @@ public abstract class SkyRendererMixin {
             ci.cancel();
             return;
         }
-        if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
-                || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
+        if ((cfg.customSkyEnabled && !NebulaSky.enabled())
+                || (NebulaSky.enabled() && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderBlackHole(poseStack, alpha);
             ci.cancel();
         }
@@ -37,8 +37,8 @@ public abstract class SkyRendererMixin {
             ci.cancel();
             return;
         }
-        if ((cfg.customSkyEnabled && !cfg.customSky3dLayersEnabled)
-                || (cfg.customSky3dLayersEnabled && cfg.customSky3dHideVanilla)) {
+        if ((cfg.customSkyEnabled && !NebulaSky.enabled())
+                || (NebulaSky.enabled() && cfg.customSky3dHideVanilla)) {
             CelestialReplacements.renderAndromeda(poseStack, alpha);
             ci.cancel();
         }
@@ -51,7 +51,7 @@ public abstract class SkyRendererMixin {
     @Inject(method = "renderSkyDisc", at = @At("HEAD"), cancellable = true)
     private void nebula$renderCustomSky(int skyColor, CallbackInfo ci) {
         NebulaConfig cfg = NebulaConfig.get();
-        if (cfg.customSky3dLayersEnabled) {
+        if (NebulaSky.enabled()) {
             // Render from the renderSkyDisc hook: it is the stable sky-pass entry
             // point on 1.21.11. Never cancel vanilla unless our replacement drew.
             if (NebulaSky.render(Minecraft.getInstance())) ci.cancel();
