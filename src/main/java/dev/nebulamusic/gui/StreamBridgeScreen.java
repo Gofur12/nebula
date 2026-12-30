@@ -203,7 +203,6 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    public void method_25426() {
-      UiSounds.play(UiSounds.OPEN, 1.05F);
       StreamBridgeManager.get().syncFromConfig();
    }
 
@@ -3144,7 +3143,6 @@ public class StreamBridgeScreen extends class_437 {
       if (!this.closing) {
          ConfigManager.save();
          this.closing = true;
-         UiSounds.play(UiSounds.CLOSE, 0.95F);
       }
    }
 
