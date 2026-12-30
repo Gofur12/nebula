@@ -97,6 +97,16 @@ public class NebulaConfig {
    public int barColor = 0;
    public boolean showTopBar = true;
    public boolean showTopbarIsland = true;
+   // Stream-only custom image overlay; independent of music/client overlays.
+   public boolean streamCustomOverlayEnabled = false;
+   public String streamCustomOverlayPath = "";
+   public boolean streamCustomOverlayChroma = false;
+   public int streamCustomOverlayKey = 0x00FF00;
+   public float streamCustomOverlayX = 0.1F;
+   public float streamCustomOverlayY = 0.1F;
+   public float streamCustomOverlayWidth = 0.3F;
+   public float streamCustomOverlayOpacity = 1.0F;
+   public float streamCustomOverlayTolerance = 0.20F;
    public boolean chroma = false;
    public boolean skyAlways = true;
    public int chromaColor = 0;
