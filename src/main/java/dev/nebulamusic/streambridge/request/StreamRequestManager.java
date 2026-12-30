@@ -621,6 +621,16 @@ public final class StreamRequestManager {
       }
    }
 
+   // Called after the queue reservation has been made under queueLock.
+   private void playReservedTrack(QueuedSongRequest request) {
+      this.recordHistoryEntry(request);
+      try {
+         this.trackPlayer.accept(request.track);
+      } finally {
+         this.playbackDispatchInFlight = false;
+      }
+   }
+
    public boolean onPlayerTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
       if (!this.active) {
          return false;
@@ -660,13 +670,7 @@ public final class StreamRequestManager {
          return var5 ? this.tryStartAutoBgmFallback() : false;
       }
 
-      this.recordHistoryEntry(var4);
-
-      try {
-         this.trackPlayer.accept(var4.track);
-      } finally {
-         this.playbackDispatchInFlight = false;
-      }
+      this.playReservedTrack(var4);
 
       this.emitFeedback(
          new StreamHudFeedbackEvent(
@@ -720,13 +724,7 @@ public final class StreamRequestManager {
          this.setCurrentRequestMetadata(var1, var1.track);
       }
 
-      this.recordHistoryEntry(var1);
-
-      try {
-         this.trackPlayer.accept(var1.track);
-      } finally {
-         this.playbackDispatchInFlight = false;
-      }
+      this.playReservedTrack(var1);
 
       this.emitFeedback(
          new StreamHudFeedbackEvent(
