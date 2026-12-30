@@ -14,6 +14,7 @@ public final class StreamRuntime {
     private final EnumMap<StreamEventBus.Platform, String> status =
             new EnumMap<>(StreamEventBus.Platform.class);
     private final ArrayDeque<StreamRequestParser.ParsedCommand> commands = new ArrayDeque<>();
+    private final StreamMetrics metrics = new StreamMetrics();
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
@@ -27,6 +28,7 @@ public final class StreamRuntime {
         history.clear();
         commands.clear();
         status.clear();
+        metrics.resetAll();
         filtered = 0;
         running = true;
     }
@@ -37,6 +39,7 @@ public final class StreamRuntime {
         history.clear();
         commands.clear();
         status.clear();
+        metrics.resetAll();
     }
 
     /** Safe for adapter threads. Events received while stopped are ignored. */
@@ -52,6 +55,7 @@ public final class StreamRuntime {
                 status.put(event.platform(), event.message());
             } else {
                 if (!rules.accepts(event)) { filtered++; continue; }
+                if (event.kind() == StreamEventBus.Kind.CHAT) metrics.incrementChatCount();
                 var command = StreamRequestParser.parse(event);
                 if (command != null) {
                     if (commands.size() == 200) commands.removeFirst();
@@ -68,6 +72,7 @@ public final class StreamRuntime {
         this.rules = java.util.Objects.requireNonNull(rules);
     }
 
+    public StreamMetrics metrics() { return metrics; }
     public synchronized StreamChatRules chatRules() { return rules; }
     public synchronized long filtered() { return filtered; }
 
