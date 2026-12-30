@@ -54,5 +54,5 @@ public final class StreamEventBus {
 
     public synchronized int pending() { return queue.size(); }
     public synchronized long dropped() { return dropped; }
-    public synchronized void clear() { queue.clear(); }
+    public synchronized void clear() { queue.clear(); dropped = 0; }
 }
