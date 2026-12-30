@@ -2,6 +2,8 @@ package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
+import dev.nebula.client.ui.render.Draw;
+import dev.nebulamusicmusic.config.ChatColors;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -148,9 +150,13 @@ public final class StreamPage {
         Field f = config.getClass().getField(fieldName);
         int selected = f.getInt(config);
         String[] names = {"Default", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
-        ui.card(x, y, w, 16, 6, false);
-        ui.text(ui.fit(label, w - 12), x + 6, y + 3, Ui.TEXT);
-        y += 20;
+        ui.card(x, y, w, 34, 8, false);
+        ui.text(ui.fit(label, w - 12), x + 6, y + 4, Ui.TEXT);
+        int preview = ChatColors.color(selected, ui.accent());
+        Draw.round(ui.g, x + 6, y + 17, 10, 10, 2, preview);
+        String selectedName = selected >= 0 && selected < names.length ? names[selected] : "Default";
+        ui.text(ui.fit(selectedName, w - 26), x + 20, y + 18, Ui.DIM);
+        y += 38;
         int gap = 3, cell = Math.max(1, (w - 4 * gap) / 5);
         for (int i = 0; i < names.length; i++) {
             int bx = x + (i % 5) * (cell + gap), by = y + (i / 5) * 23;
