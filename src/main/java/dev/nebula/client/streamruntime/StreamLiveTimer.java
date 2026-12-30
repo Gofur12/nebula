@@ -18,6 +18,7 @@ public final class StreamLiveTimer {
         running = active && remainingMs > 0;
         lastMs = now;
         seen.clear();
+        lastDonor = ""; lastSource = ""; lastAmount = 0;
     }
 
     public synchronized void tick(long now, boolean enabled) {
