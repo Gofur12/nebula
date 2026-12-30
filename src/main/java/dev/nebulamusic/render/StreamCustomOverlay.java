@@ -52,34 +52,7 @@ public final class StreamCustomOverlay {
          }
       }
    }
-   /** Draw the already-loaded stream texture in a bounded preview area. */
-   public static boolean preview(class_332 g, float x, float y, float w, float h, String path) {
-      if (texture == null || width <= 0 || height <= 0 || path == null || !path.trim().equals(loadedPath)) return false;
-      float ratio = Math.min(w / width, h / height);
-      if (ratio <= 0) return false;
-      float dw = width * ratio, dh = height * ratio;
-      float scale = Math.max(.01F, Gfx.scale());
-      int pw = Math.max(1, Math.round(dw * scale)), ph = Math.max(1, Math.round(dh * scale));
-      g.method_51448().pushMatrix();
-      try {
-         g.method_51448().translate(x + (w-dw)*.5F, y + (h-dh)*.5F);
-         g.method_51448().scale(1/scale, 1/scale);
-         g.method_25293(class_10799.field_56883, texture, 0, 0, 0, 0, pw, ph, width, height, width, height, -1);
-      } finally { g.method_51448().popMatrix(); }
-      return true;
-   }
-   public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
-      BOX[0]=BOX[1]=BOX[2]=BOX[3]=0;
-      class_310 mc = class_310.method_1551();
-      if (mc == null) return;
-      class_1060 manager = mc.method_1531();
-      if (manager == null) return;
-      String path = cfg == null || cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
-      if (cfg == null || !cfg.streamCustomOverlayEnabled || path.isEmpty()) {
-         if (texture != null) release(manager);
-         loadedPath = ""; loadedModified = -1; loadedKey = -1; loadedTolerance = -1; loadStatus = "";
-         return;
-      }
+   private static void ensureLoaded(NebulaConfig cfg, class_1060 manager, String path) {
       int key = cfg.streamCustomOverlayChroma ? cfg.streamCustomOverlayKey & 0xffffff : -1;
       float tolerance = Math.max(0, Math.min(1, cfg.streamCustomOverlayTolerance));
       File file = new File(path);
@@ -119,6 +92,41 @@ public final class StreamCustomOverlay {
             if (image != null) image.close();
          }
       }
+   }
+   /** Draw the already-loaded stream texture in a bounded preview area. */
+   public static boolean preview(class_332 g, float x, float y, float w, float h, NebulaConfig cfg) {
+      if (cfg == null || !cfg.streamCustomOverlayEnabled || cfg.streamCustomOverlayPath == null) return false;
+      String path = cfg.streamCustomOverlayPath.trim();
+      class_310 mc = class_310.method_1551();
+      if (mc == null || mc.method_1531() == null || path.isEmpty()) return false;
+      ensureLoaded(cfg, mc.method_1531(), path);
+      if (texture == null || width <= 0 || height <= 0 || path == null || !path.trim().equals(loadedPath)) return false;
+      float ratio = Math.min(w / width, h / height);
+      if (ratio <= 0) return false;
+      float dw = width * ratio, dh = height * ratio;
+      float scale = Math.max(.01F, Gfx.scale());
+      int pw = Math.max(1, Math.round(dw * scale)), ph = Math.max(1, Math.round(dh * scale));
+      g.method_51448().pushMatrix();
+      try {
+         g.method_51448().translate(x + (w-dw)*.5F, y + (h-dh)*.5F);
+         g.method_51448().scale(1/scale, 1/scale);
+         g.method_25293(class_10799.field_56883, texture, 0, 0, 0, 0, pw, ph, width, height, width, height, -1);
+      } finally { g.method_51448().popMatrix(); }
+      return true;
+   }
+   public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
+      BOX[0]=BOX[1]=BOX[2]=BOX[3]=0;
+      class_310 mc = class_310.method_1551();
+      if (mc == null) return;
+      class_1060 manager = mc.method_1531();
+      if (manager == null) return;
+      String path = cfg == null || cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
+      if (cfg == null || !cfg.streamCustomOverlayEnabled || path.isEmpty()) {
+         if (texture != null) release(manager);
+         loadedPath = ""; loadedModified = -1; loadedKey = -1; loadedTolerance = -1; loadStatus = "";
+         return;
+      }
+      ensureLoaded(cfg, manager, path);
       if (texture == null || width <= 0 || height <= 0) return;
       float sw=g.method_51421(), sh=g.method_51443();
       float w=sw*Math.max(.05F,Math.min(1,cfg.streamCustomOverlayWidth));
