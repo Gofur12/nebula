@@ -214,23 +214,27 @@ public final class StreamPage {
         Field f = config.getClass().getField(fieldName);
         float raw = f.getFloat(config);
         float value = Float.isFinite(raw) && raw > 0 ? Math.max(0.5F, Math.min(2.0F, raw)) : 1.0F;
-        ui.card(x, y, w, 31, 9, false);
-        int buttonW = 20;
-        int bx = x + w - 3 * buttonW - 6;
-        ui.text(ui.fit(label + "  " + Math.round(value * 100) + "%", Math.max(1, bx - x - 8)),
-                x + 5, y + 9, Ui.TEXT);
+        // On narrow mobile layouts, put the label above the controls instead of clipping it.
+        boolean stacked = w < 155;
+        int height = stacked ? 49 : 31;
+        ui.card(x, y, w, height, 9, false);
+        int buttonW = Math.max(12, Math.min(20, (w - 10) / 3));
+        int bx = stacked ? x + Math.max(3, (w - 3 * buttonW - 4) / 2) : x + w - 3 * buttonW - 6;
+        int buttonY = y + (stacked ? 23 : 5);
+        ui.text(ui.fit(label + "  " + Math.round(value * 100) + "%", Math.max(1, stacked ? w - 10 : bx - x - 8)),
+                x + 5, y + (stacked ? 6 : 9), Ui.TEXT);
         float next = value;
-        if (ui.button("stream:scale:" + fieldName + ":minus", bx, y + 5, buttonW, 21, "-", false))
+        if (ui.button("stream:scale:" + fieldName + ":minus", bx, buttonY, buttonW, 21, "-", false))
             next = Math.max(0.5F, Math.round((value - 0.05F) * 20.0F) / 20.0F);
-        if (ui.button("stream:scale:" + fieldName + ":reset", bx + buttonW + 2, y + 5, buttonW, 21, "1x", false))
+        if (ui.button("stream:scale:" + fieldName + ":reset", bx + buttonW + 2, buttonY, buttonW, 21, "1x", false))
             next = 1.0F;
-        if (ui.button("stream:scale:" + fieldName + ":plus", bx + 2 * (buttonW + 2), y + 5, buttonW, 21, "+", false))
+        if (ui.button("stream:scale:" + fieldName + ":plus", bx + 2 * (buttonW + 2), buttonY, buttonW, 21, "+", false))
             next = Math.min(2.0F, Math.round((value + 0.05F) * 20.0F) / 20.0F);
         if (next != value) {
             f.setFloat(config, next);
             call(manager, null, "save");
         }
-        return y + 35;
+        return y + height + 4;
     }
 
     private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
