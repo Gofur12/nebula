@@ -47,14 +47,24 @@ public final class StreamPage {
             cy += 70;
 
             cy = ui.section("Connection status", px, cy, pw);
-            cy = statusCard(ui, px, cy, pw, "YouTube Live", youtube);
-            cy = statusCard(ui, px, cy, pw, "TikTok Live", tiktok);
-            cy = statusCard(ui, px, cy, pw, "Saweria", saweria);
-            cy = statusCard(ui, px, cy, pw, "SociaBuzz", socia);
-            ui.card(px, cy, pw, 43, 10, connected);
-            ui.text("Runtime", px + 8, cy + 7, Ui.TEXT);
+            if (pw >= 260) {
+                int half = (pw - 5) / 2;
+                statusCard(ui, px, cy, half, "YouTube Live", youtube);
+                statusCard(ui, px + half + 5, cy, half, "TikTok Live", tiktok);
+                cy += 34;
+                statusCard(ui, px, cy, half, "Saweria", saweria);
+                statusCard(ui, px + half + 5, cy, half, "SociaBuzz", socia);
+                cy += 34;
+            } else {
+                cy = statusCard(ui, px, cy, pw, "YouTube Live", youtube);
+                cy = statusCard(ui, px, cy, pw, "TikTok Live", tiktok);
+                cy = statusCard(ui, px, cy, pw, "Saweria", saweria);
+                cy = statusCard(ui, px, cy, pw, "SociaBuzz", socia);
+            }
             boolean connected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
             boolean running = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
+            ui.card(px, cy, pw, 43, 10, connected);
+            ui.text("Runtime", px + 8, cy + 7, Ui.TEXT);
             ui.text(connected ? "At least one integration connected" : running ? "Service starting / reconnecting" : "No active stream connection",
                     px + 8, cy + 23, connected ? Ui.TEXT : Ui.DIM);
             cy += 49;
