@@ -29,14 +29,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.1
-      - name: Ensure Gradle Wrapper
+      - name: Verify installed Gradle
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
-            gradle wrapper --gradle-version 9.2.1 --distribution-type bin
-          fi
-          chmod +x gradlew
+        run: gradle --version
       - name: Download optional fonts
         run: python3 scripts/fetch_fonts.py
         continue-on-error: true
@@ -64,7 +59,7 @@ jobs:
           java -cp .mc/downloads/tiny-remapper.jar net.fabricmc.tinyremapper.Main .mc/downloads/minecraft-client.jar .mc/minecraft-intermediary.jar .mc/downloads/mappings.tiny official intermediary
           test -s .mc/minecraft-intermediary.jar
       - name: Build Nebula Client
-        run: ./gradlew --no-daemon clean build --stacktrace
+        run: gradle --no-daemon clean build --stacktrace
       - name: Verify release JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/combat-migration-next'
         shell: bash
