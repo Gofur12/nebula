@@ -42,7 +42,8 @@ public final class StreamLiveTimer {
             }
         }
         if (seconds == 0 && autoMultiple && unitIdr > 0 && unitSeconds > 0) {
-            seconds = (long) Math.min(MAX_MS / 1000, (double) (amountIdr / unitIdr) * unitSeconds);
+            seconds = Math.min(86400L, Math.round((double) amountIdr / unitIdr * unitSeconds));
+            if (seconds <= 0 && amountIdr >= unitIdr / 2) seconds = 1;
         }
         if (seconds <= 0) return false;
         if (id != null && !id.isBlank()) {
