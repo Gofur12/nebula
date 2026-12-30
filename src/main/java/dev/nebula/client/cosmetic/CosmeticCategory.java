@@ -33,7 +33,8 @@ public enum CosmeticCategory {
 
     /** Premium cosmetic categories. */
     public boolean requiresPremium() {
-        return this == SAYAP || this == EKOR || this == KEPALA_CUSTOM;
+        return this == SAYAP || this == EKOR || this == KEPALA_CUSTOM
+                || this == TEDDY || this == JUBAH;
     }
 
     /** Only one cosmetic per slot can be worn. */
