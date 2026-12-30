@@ -30,21 +30,26 @@ public final class StreamLiveTimer {
         }
     }
 
+    /** Shared donation calculation for both the runtime and legacy HUD bridge. */
+    public static int addedSeconds(long amountIdr, List<Tier> tiers, boolean autoMultiple,
+                                   long unitIdr, int unitSeconds) {
+        if (amountIdr <= 0) return 0;
+        if (tiers != null) for (Tier tier : tiers) {
+            if (tier != null && tier.amountIdr() == amountIdr && tier.addSeconds() > 0)
+                return tier.addSeconds();
+        }
+        if (!autoMultiple || unitIdr <= 0 || unitSeconds <= 0) return 0;
+        long seconds = Math.round((double) amountIdr / unitIdr * unitSeconds);
+        if (seconds <= 0 && amountIdr >= unitIdr / 2) seconds = 1;
+        return (int) Math.max(0, Math.min(86400L, seconds));
+    }
+
     public synchronized boolean donation(String id, long amountIdr, String donor, String source,
                                           List<Tier> tiers, boolean autoMultiple,
                                           long unitIdr, int unitSeconds) {
         if (amountIdr <= 0) return false;
         if (id != null && !id.isBlank() && seen.contains(id)) return false;
-        long seconds = 0;
-        if (tiers != null) for (Tier tier : tiers) {
-            if (tier != null && tier.amountIdr() == amountIdr && tier.addSeconds() > 0) {
-                seconds = tier.addSeconds(); break;
-            }
-        }
-        if (seconds == 0 && autoMultiple && unitIdr > 0 && unitSeconds > 0) {
-            seconds = Math.min(86400L, Math.round((double) amountIdr / unitIdr * unitSeconds));
-            if (seconds <= 0 && amountIdr >= unitIdr / 2) seconds = 1;
-        }
+        long seconds = addedSeconds(amountIdr, tiers, autoMultiple, unitIdr, unitSeconds);
         if (seconds <= 0) return false;
         if (id != null && !id.isBlank()) {
             seen.add(id);
