@@ -46,6 +46,18 @@ public final class StreamEventBus {
     /** Drops the oldest pending event on overflow. */
     public synchronized void publish(Event event) {
         Objects.requireNonNull(event);
+        // A status update supersedes any pending status for the same platform.
+        // Keep the newest state without allowing reconnect loops to fill the bus.
+        if (event.kind() == Kind.STATUS) {
+            var iterator = queue.iterator();
+            while (iterator.hasNext()) {
+                Event pending = iterator.next();
+                if (pending.kind() == Kind.STATUS && pending.platform() == event.platform()) {
+                    iterator.remove();
+                    break;
+                }
+            }
+        }
         if (queue.size() == capacity) {
             // Prefer dropping ordinary chat/status over donation and follow alerts.
             // If the buffer contains only alerts, retain the newest bounded batch.
