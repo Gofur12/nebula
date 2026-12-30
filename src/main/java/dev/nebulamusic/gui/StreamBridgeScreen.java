@@ -916,7 +916,7 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=296;
+      float h=376;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
@@ -982,6 +982,10 @@ public class StreamBridgeScreen extends class_437 {
          cfg.streamCustomOverlayMaxHeight=1; cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
          ConfigManager.save();
       });
+      float previewY=y+298, previewH=68;
+      Gfx.roundOutline(g,left,previewY,full,previewH,4,0.7F,Col.alpha(NebulaSkin.getTextMuted(),alpha*.45F));
+      boolean shown=cfg.streamCustomOverlayEnabled && dev.nebulamusicmusic.render.StreamCustomOverlay.preview(g,left+3,previewY+3,full-6,previewH-6,overlayPath);
+      if (!shown) Gfx.textCentered(g,"Preview belum tersedia",Ui.F,left+full*.5F,previewY+previewH*.5F-3,7,Col.alpha(NebulaSkin.getTextMuted(),alpha));
       return h;
    }
 
