@@ -26,16 +26,22 @@ public final class StreamRequestQueue {
         return entries.isEmpty() ? null : entries.remove(0);
     }
 
+    /** Cancel the most recently queued request belonging to this platform user. */
     public synchronized boolean cancelOwn(StreamEventBus.Platform platform, String username) {
-        if (username == null || username.isBlank()) return false;
-        for (int i = 0; i < entries.size(); i++) {
+        return removeLatestOwn(platform, username) != null;
+    }
+
+    /** Returns the removed entry for feedback; never removes another platform's request. */
+    public synchronized QueueEntry removeLatestOwn(StreamEventBus.Platform platform, String username) {
+        if (platform == null || username == null || username.isBlank()) return null;
+        String user = username.trim();
+        for (int i = entries.size() - 1; i >= 0; i--) {
             QueueEntry entry = entries.get(i);
-            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(username.trim())) {
-                entries.remove(i);
-                return true;
+            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(user)) {
+                return entries.remove(i);
             }
         }
-        return false;
+        return null;
     }
 
     public synchronized List<QueueEntry> snapshot() { return List.copyOf(entries); }
