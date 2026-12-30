@@ -717,7 +717,6 @@ public class StreamBridgeScreen extends class_437 {
             ConfigManager.save();
             this.selectAll = false;
             this.setFeedback(var9.streamTiktokLocalMode ? "TikTok: Mode Local Bridge" : "TikTok: Mode @Username Langsung", false);
-            UiSounds.play(UiSounds.TOGGLE_ON, 1.05F);
          }
       }));
       String var24 = formatCardStatusLine(
@@ -2896,7 +2895,7 @@ public class StreamBridgeScreen extends class_437 {
             if ((!var11.clippedToBody || Ui.inside(var4, var6, this.bodyX - 2.0F, this.bodyY, this.bodyW + 4.0F, this.bodyH))
                && Ui.inside(var4, var6, var11.x, var11.y, var11.w, var11.h)) {
                var8 = true;
-               UiSounds.play(UiSounds.CLICK, 1.08F);
+               NebulaSkin.sound("CLICK");
                var11.action.run();
                break;
             }
