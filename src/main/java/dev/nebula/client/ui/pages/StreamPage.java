@@ -12,6 +12,7 @@ public final class StreamPage {
     private static final String CONFIG = "dev.nebulamusicmusic.config.ConfigManager";
     private StreamPage() {}
     private static int activeTab = 0;
+    private static boolean connectionBuffersLoaded;
     private static String openPalette = "";
     private static final String[] TABS = {"Overview", "HUD", "Actions", "Overlay"};
 
@@ -135,6 +136,14 @@ public final class StreamPage {
             }
             cy += 5;
             if (activeTab == 0) {
+            // Connection controls live in the native Nebula workspace, not the legacy screen.
+            Class<?> connectionConfig = Class.forName(CONFIG);
+            Object connection = call(connectionConfig, null, "get");
+            cy = ui.section("Live connections", px, cy, pw);
+            cy = connectionEditor(ui, managerType, manager, connectionConfig, connection,
+                    px, cy, pw, "YouTube Live", "streamYoutubeTarget", "connectYouTube", "disconnectYouTube");
+            cy = connectionEditor(ui, managerType, manager, connectionConfig, connection,
+                    px, cy, pw, "TikTok Live", "streamTiktokUsername", "connectTikTok", "disconnectTikTok");
             cy = ui.section("Connection status", px, cy, pw);
             if (pw >= 260) {
                 int half = (pw - 5) / 2;
@@ -253,6 +262,34 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    private static int connectionEditor(Ui ui, Class<?> managerType, Object manager,
+            Class<?> configType, Object config, int x, int y, int w, String label,
+            String fieldName, String connectMethod, String disconnectMethod) throws ReflectiveOperationException {
+        Field field = config.getClass().getField(fieldName);
+        String id = "stream:connection:" + fieldName;
+        StringBuilder buffer = ui.textBuffer(id);
+        if (buffer.length() == 0 && !id.equals(ui.focusText)) {
+            Object value = field.get(config);
+            if (value != null) buffer.append(value);
+        }
+        ui.card(x, y, w, 82, 10, false);
+        ui.text(ui.fit(label, w - 16), x + 8, y + 6, Ui.TEXT);
+        ui.textField(id, x + 7, y + 20, Math.max(1, w - 14), 20, label + " target");
+        int half = Math.max(1, (w - 17) / 2);
+        if (ui.button(id + ":connect", x + 7, y + 44, half, 22, "Connect", true)) {
+            String target = buffer.toString().trim();
+            if (!target.isEmpty()) {
+                field.set(config, target);
+                call(configType, null, "save");
+                Object result = managerType.getMethod(connectMethod, String.class).invoke(manager, target);
+                ui.text(Boolean.TRUE.equals(result) ? "Connect requested" : "Connection blocked", x + 8, y + 68, Ui.DIM);
+            }
+        }
+        if (ui.button(id + ":disconnect", x + 10 + half, y + 44, half, 22, "Disconnect", false))
+            managerType.getMethod(disconnectMethod).invoke(manager);
+        return y + 87;
     }
 
     /** Subtle stationary starfield; bounded to the workspace, never intercepts input.
