@@ -172,15 +172,16 @@ public final class StreamPage {
         String selectedName = selected >= 0 && selected < names.length ? names[selected] : "Default";
         ui.text(ui.fit(selectedName, w - 26), x + 20, y + 18, Ui.DIM);
         y += 38;
-        int gap = 3, cell = Math.max(1, (w - 4 * gap) / 5);
+        int columns = w >= 280 ? 5 : w >= 165 ? 3 : 2;
+        int gap = 3, cell = Math.max(1, (w - (columns - 1) * gap) / columns);
         for (int i = 0; i < names.length; i++) {
-            int bx = x + (i % 5) * (cell + gap), by = y + (i / 5) * 23;
+            int bx = x + (i % columns) * (cell + gap), by = y + (i / columns) * 23;
             if (ui.button("stream:palette:" + fieldName + ":" + i, bx, by, cell, 20, names[i], selected == i)) {
                 f.setInt(config, i);
                 call(manager, null, "save");
             }
         }
-        return y + 49;
+        return y + ((names.length + columns - 1) / columns) * 23 + 3;
     }
 
     private static int statusCard(Ui ui, int x, int y, int w, String label, Object bridge)
