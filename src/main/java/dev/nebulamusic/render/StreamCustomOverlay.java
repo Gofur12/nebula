@@ -63,7 +63,9 @@ public final class StreamCustomOverlay {
          loadedPath = path; loadedKey = key; loadedTolerance = tolerance; loadedModified = modified;
          class_1011 image = null;
          try {
-            if (!file.isFile() || file.length() > 32L * 1024 * 1024) { loadStatus = "File tidak valid"; return; }
+            if (!file.isFile() || !file.canRead() || file.length() == 0 || file.length() > 32L * 1024 * 1024) { loadStatus = "File tidak valid"; return; }
+            String name = file.getName().toLowerCase(java.util.Locale.ROOT);
+            if (!(name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".jpeg"))) { loadStatus = "Format harus PNG/JPG/JPEG"; return; }
             BufferedImage source = readImage(file);
             if (source == null || source.getWidth() > 4096 || source.getHeight() > 4096) { loadStatus = "Gambar tidak didukung / terlalu besar"; return; }
             width = source.getWidth(); height = source.getHeight();
