@@ -33,15 +33,20 @@ final class NebulaSkin {
    }
 
    static void drawPanel(class_332 context, float x, float y, float w, float h, float radius, float alpha) {
-      call("panel", Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius));
+      surface(context, 0, x, y, w, h, radius, false, false, alpha);
    }
 
    static void drawCard(class_332 context, float x, float y, float w, float h, float radius, boolean highlight, float alpha) {
-      call("card", Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius), highlight);
+      surface(context, 2, x, y, w, h, radius, highlight, false, alpha);
    }
 
    static void drawCard(class_332 context, float x, float y, float w, float h, boolean highlight, float alpha) {
       drawCard(context, x, y, w, h, 8.0F, highlight, alpha);
+   }
+
+   private static void surface(class_332 context, int kind, float x, float y, float w, float h, float radius, boolean active, boolean hovered, float alpha) {
+      if (w <= 0 || h <= 0 || alpha <= 0) return;
+      call("surface", context, kind, Math.round(x), Math.round(y), Math.round(w), Math.round(h), Math.round(radius), active, hovered, alpha);
    }
 
    static int getTextPrimary() {
@@ -61,6 +66,6 @@ final class NebulaSkin {
    }
 
    static void drawPill(class_332 context, float x, float y, float w, float h, float radius, boolean active, boolean hovered, float alpha) {
-      drawCard(context, x, y, w, h, radius, active || hovered, alpha);
+      surface(context, 3, x, y, w, h, radius, active, hovered, alpha);
    }
 }
