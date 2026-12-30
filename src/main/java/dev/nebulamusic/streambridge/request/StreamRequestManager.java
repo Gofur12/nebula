@@ -470,12 +470,8 @@ public final class StreamRequestManager {
                      this.pruneStalePendingUnsafe();
                      NativeAudioPlayer var34 = NativeAudioPlayer.get();
                      boolean var35 = NativeMusicHub.isResolvingPlayback();
-                     boolean var36 = var34.isActive()
-                        && !var34.isPlaying()
-                        && !var34.isBuffering()
-                        && !var34.isResolvingAudio()
-                        && var34.statusMessage().startsWith("Selesai:");
-                     boolean var37 = !this.playbackDispatchInFlight && !var35 && (!var34.isActive() || var36 || this.autoBgmPlaying);
+                     boolean var36 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var34.isActive(), var34.isPlaying(), var34.isBuffering(), var34.isResolvingAudio(), var34.statusMessage());
+                     boolean var37 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, var35, var34.isActive(), var36, this.autoBgmPlaying);
                      NativeAudioPlayer.NativeTrack var38 = !var36 && !this.autoBgmPlaying && var34.isActive() ? var34.activeTrack() : null;
                      NativeAudioPlayer.NativeTrack var39 = !var36 && this.currentRequest != null ? this.currentRequest.track : null;
                      if (this.isDuplicateInActiveOrPendingUnsafe(var15, var38, var39)) {
@@ -696,8 +692,8 @@ public final class StreamRequestManager {
       }
 
       NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      boolean var3 = var2.isActive() && !var2.isPlaying() && !var2.isBuffering() && !var2.isResolvingAudio() && var2.statusMessage().startsWith("Selesai:");
-      return !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var2.isActive() || var3 || this.autoBgmPlaying)
+      boolean var3 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var2.isActive(), var2.isPlaying(), var2.isBuffering(), var2.isResolvingAudio(), var2.statusMessage());
+      return dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, NativeMusicHub.isResolvingPlayback(), var2.isActive(), var3, this.autoBgmPlaying)
          ? this.playNextPendingRequest()
          : false;
    }
@@ -959,12 +955,8 @@ public final class StreamRequestManager {
             }
             NativeAudioPlayer var17 = NativeAudioPlayer.get();
             boolean var18 = NativeMusicHub.isResolvingPlayback();
-            boolean var12 = var17.isActive()
-               && !var17.isPlaying()
-               && !var17.isBuffering()
-               && !var17.isResolvingAudio()
-               && var17.statusMessage().startsWith("Selesai:");
-            boolean var13 = !this.playbackDispatchInFlight && !var18 && (!var17.isActive() || var12 || this.autoBgmPlaying);
+            boolean var12 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var17.isActive(), var17.isPlaying(), var17.isBuffering(), var17.isResolvingAudio(), var17.statusMessage());
+            boolean var13 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, var18, var17.isActive(), var12, this.autoBgmPlaying);
             if (var5 && var13 && this.pendingRequests.isEmpty()) {
                var3 = true;
                this.autoBgmPlaying = false;
@@ -1073,12 +1065,8 @@ public final class StreamRequestManager {
             boolean var8 = var7 == null || var7.streamRequestAutoPlay;
             synchronized (this.queueLock) {
                NativeAudioPlayer var10 = NativeAudioPlayer.get();
-               boolean var11 = var10.isActive()
-                  && !var10.isPlaying()
-                  && !var10.isBuffering()
-                  && !var10.isResolvingAudio()
-                  && var10.statusMessage().startsWith("Selesai:");
-               boolean var12 = !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var10.isActive() || var11 || this.autoBgmPlaying);
+               boolean var11 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var10.isActive(), var10.isPlaying(), var10.isBuffering(), var10.isResolvingAudio(), var10.statusMessage());
+               boolean var12 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, NativeMusicHub.isResolvingPlayback(), var10.isActive(), var11, this.autoBgmPlaying);
                if (var8 && var12 && this.pendingRequests.isEmpty()) {
                   var6 = true;
                   this.autoBgmPlaying = false;
