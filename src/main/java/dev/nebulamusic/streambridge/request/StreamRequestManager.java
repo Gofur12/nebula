@@ -1318,26 +1318,10 @@ public final class StreamRequestManager {
       }
    }
 
-   public static boolean isSameTrack(NativeAudioPlayer.NativeTrack var0, NativeAudioPlayer.NativeTrack var1) {
-      if (var0 == null || var1 == null) {
-         return false;
-      } else if (!var0.ytVideoId.isEmpty() && !var1.ytVideoId.isEmpty() && var0.ytVideoId.equalsIgnoreCase(var1.ytVideoId)) {
-         return true;
-      } else {
-         String var2 = normalizeSongPart(var0.title);
-         String var3 = normalizeSongPart(var1.title);
-         if (!var2.isEmpty() && var2.equals(var3)) {
-            String var4 = normalizeSongPart(var0.artist);
-            String var5 = normalizeSongPart(var1.artist);
-            return var4.isEmpty() || var5.isEmpty() || var4.equals(var5);
-         } else {
-            return false;
-         }
-      }
-   }
-
-   private static String normalizeSongPart(String var0) {
-      return var0 == null ? "" : var0.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+   public static boolean isSameTrack(NativeAudioPlayer.NativeTrack a, NativeAudioPlayer.NativeTrack b) {
+      if (a == null || b == null) return false;
+      return dev.nebula.client.streamruntime.StreamTrackIdentity.same(
+         a.ytVideoId, a.title, a.artist, b.ytVideoId, b.title, b.artist);
    }
 
    private static int clampMaxQueue(int var0) {
