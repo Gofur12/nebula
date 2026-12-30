@@ -16,6 +16,7 @@ public final class StreamRuntime {
     private final ArrayDeque<StreamRequestParser.ParsedCommand> commands = new ArrayDeque<>();
     private final java.util.LinkedHashSet<String> seenEvents = new java.util.LinkedHashSet<>();
     private long duplicates;
+    private final StreamLiveTimer timer = new StreamLiveTimer();
     private final StreamRequestQueue requests = new StreamRequestQueue(200);
     private final StreamMetrics metrics = new StreamMetrics();
     private boolean running;
@@ -33,6 +34,7 @@ public final class StreamRuntime {
         status.clear();
         metrics.resetAll();
         requests.clear();
+        timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
         duplicates = 0;
         filtered = 0;
@@ -47,6 +49,7 @@ public final class StreamRuntime {
         status.clear();
         metrics.resetAll();
         requests.clear();
+        timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
         duplicates = 0;
     }
@@ -59,6 +62,7 @@ public final class StreamRuntime {
     /** Call once per client tick from the client thread when integrated. */
     public synchronized void tick() {
         if (!running) return;
+        timer.tick(System.currentTimeMillis(), true);
         for (var event : bus.drain(64)) {
             if (event.kind() == StreamEventBus.Kind.STATUS) {
                 status.put(event.platform(), event.message());
@@ -87,6 +91,7 @@ public final class StreamRuntime {
         this.rules = java.util.Objects.requireNonNull(rules);
     }
 
+    public StreamLiveTimer timer() { return timer; }
     public StreamRequestQueue requests() { return requests; }
     public StreamMetrics metrics() { return metrics; }
     public synchronized StreamChatRules chatRules() { return rules; }
