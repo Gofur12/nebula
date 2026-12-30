@@ -79,6 +79,8 @@ public final class SoundifyUiSettings {
         saveValue("pitchPercent", Integer.toString(pitchPercent));
     }
     public static boolean inventoryEnabled() { return enabled && inventoryEnabled; }
+    public static boolean inventorySelected() { return inventoryEnabled; }
+    public static boolean combatSelected() { return combatEnabled; }
     public static synchronized void setInventoryEnabled(boolean v) {
         inventoryEnabled = v; save("inventorySounds", v);
     }
@@ -129,7 +131,6 @@ public final class SoundifyUiSettings {
     }
     public static synchronized void flush() {
         if (!dirty) return;
-        dirty = false;
         Properties p = new Properties();
         if (Files.isRegularFile(FILE)) {
             try (InputStream in = Files.newInputStream(FILE)) { p.load(in); }
@@ -142,6 +143,7 @@ public final class SoundifyUiSettings {
         try {
             Files.createDirectories(FILE.getParent());
             try (OutputStream out = Files.newOutputStream(FILE)) { p.store(out, "Nebula Soundify"); }
+            dirty = false;
         } catch (IOException e) {
             System.getLogger("Nebula Soundify").log(System.Logger.Level.WARNING, "Could not save UI sound setting", e);
         }
