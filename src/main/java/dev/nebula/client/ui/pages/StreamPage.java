@@ -28,6 +28,7 @@ public final class StreamPage {
 
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
         studioBackdrop(ui, x, y, w, h);
+        int nextTab = activeTab;
         String id = "scroll:nebula-stream:" + activeTab;
         int top = ui.beginScroll(id, x, y, w, h);
         int px = x + 4, pw = Math.max(80, w - 14), cy = top + 2;
@@ -107,7 +108,7 @@ public final class StreamPage {
                     Draw.round(ui.g, tx + 3, cy + 20, Math.max(1, tabWidth - 6), 2, 1, glow);
                 }
                 if (ui.button("stream:tab:" + i, tx, cy,
-                        tabWidth, 22, TABS[i], activeTab == i)) activeTab = i;
+                        tabWidth, 22, TABS[i], activeTab == i)) nextTab = i;
             }
             cy += 28;
             Draw.roundGradient(ui.g, px, cy - 3, pw, 1, 1,
@@ -232,6 +233,8 @@ public final class StreamPage {
             cy += 54;
         }
         ui.endScroll(id, x, y, w, h, cy);
+        // Switch after finishing the current scroll pass so each tab keeps its own offset.
+        activeTab = nextTab;
     }
 
     /** Subtle stationary starfield; bounded to the workspace, never intercepts input.
