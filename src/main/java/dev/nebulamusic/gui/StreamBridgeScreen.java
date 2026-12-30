@@ -961,12 +961,15 @@ public class StreamBridgeScreen extends class_437 {
       },()->{cfg.streamCustomOverlayMaxHeight=Math.min(1,cfg.streamCustomOverlayMaxHeight+.05F); ConfigManager.save();});
       String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
       java.io.File overlayFile=new java.io.File(overlayPath);
+      String lowerPath=overlayPath.toLowerCase(java.util.Locale.ROOT);
+      boolean supportedImage=lowerPath.endsWith(".png") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg");
       String status=overlayPath.isEmpty() ? "Pilih path gambar lokal"
+         : !supportedImage ? "Format harus PNG/JPG/JPEG"
          : !overlayFile.isFile() ? "File tidak ditemukan"
          : !overlayFile.canRead() ? "File tidak bisa dibaca"
          : overlayFile.length()>32L*1024*1024 ? "File melebihi 32 MB"
          : overlayFile.length()==0 ? "File kosong" : "File ditemukan";
-      if (overlayFile.isFile() && overlayFile.canRead() && overlayFile.length()>0 && overlayFile.length()<=32L*1024*1024) {
+      if (supportedImage && overlayFile.isFile() && overlayFile.canRead() && overlayFile.length()>0 && overlayFile.length()<=32L*1024*1024) {
          status=String.format(java.util.Locale.ROOT,"File ditemukan (%.1f MB)",overlayFile.length()/(1024.0*1024.0));
       }
       Gfx.text(g,status,Ui.F,left,y+276,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
