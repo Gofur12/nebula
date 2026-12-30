@@ -107,8 +107,9 @@ public final class StreamPage {
                 int bx = px + (i % columns) * (cellW + gap);
                 int by = cy + (i / columns) * 39;
                 ui.card(bx, by, cellW, 34, 9, false);
-                ui.text(ui.fit(labels[i], cellW - 14), bx + 7, by + 5, Ui.DIM);
-                ui.text(ui.fit(values[i], cellW - 14), bx + 7, by + 18, Ui.TEXT);
+                Draw.round(ui.g, bx + 4, by + 6, 2, 21, 1, (ui.accent() & 0x00FFFFFF) | 0x80000000);
+                ui.text(ui.fit(labels[i], cellW - 16), bx + 9, by + 5, Ui.DIM);
+                ui.text(ui.fit(values[i], cellW - 14), bx + 9, by + 18, Ui.TEXT);
             }
             cy += ((labels.length + columns - 1) / columns) * 39;
 
