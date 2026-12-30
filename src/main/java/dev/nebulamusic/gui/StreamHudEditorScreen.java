@@ -150,8 +150,11 @@ public final class StreamHudEditorScreen extends class_437 {
    }
    public boolean method_25403(class_11909 event,double dx,double dy) {
       if (dragging && selected>=0) {
-         float px=(float)Math.max(0,Math.min(1,(event.comp_4798()-offsetX)/field_22789));
-         float py=(float)Math.max(0,Math.min(1,(event.comp_4799()-offsetY)/field_22790));
+         float[] bounds=selected==8 ? StreamCustomOverlay.BOX : StreamHudRenderer.BOX[selected];
+         float maxX=Math.max(0,1-bounds[2]/Math.max(1,field_22789));
+         float maxY=Math.max(0,1-bounds[3]/Math.max(1,field_22790));
+         float px=(float)Math.max(0,Math.min(maxX,(event.comp_4798()-offsetX)/Math.max(1,field_22789)));
+         float py=(float)Math.max(0,Math.min(maxY,(event.comp_4799()-offsetY)/Math.max(1,field_22790)));
          if (selected==8) {
             NebulaConfig cfg=ConfigManager.get();
             cfg.streamCustomOverlayX=px; cfg.streamCustomOverlayY=py;
