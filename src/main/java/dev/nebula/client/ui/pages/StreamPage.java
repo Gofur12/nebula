@@ -69,6 +69,9 @@ public final class StreamPage {
                         tabWidth, 22, TABS[i], activeTab == i)) activeTab = i;
             }
             cy += 28;
+            Draw.roundGradient(ui.g, px, cy - 3, pw, 1, 1,
+                    (ui.accent() & 0x00FFFFFF) | 0x60000000,
+                    (0xFF000000 | ui.theme.accent2()) & 0x00FFFFFF | 0x30000000);
             if (activeTab == 0) {
             cy = ui.section("Connection status", px, cy, pw);
             if (pw >= 260) {
