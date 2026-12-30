@@ -41,6 +41,10 @@ public final class StreamPage {
             // Studio header: use the shared Nebula card renderer and theme.
             // Keep this presentation-only; the stream runtime remains unchanged.
             ui.card(px, cy, pw, 62, 12, true);
+            if (ui.glass) {
+                Draw.round(ui.g, px + 8, cy + 4, Math.max(1, pw - 16), 1, 1,
+                        (ui.accent() & 0x00FFFFFF) | 0x28000000);
+            }
             // Lightweight constellation accents, kept away from header text.
             if (pw >= 300) {
                 int sx = px + pw - 32, sy = cy + 17;
