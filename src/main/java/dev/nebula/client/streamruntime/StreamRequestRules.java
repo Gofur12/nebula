@@ -190,32 +190,27 @@ public final class StreamRequestRules {
       }
    }
 
-   public static int computeQueueInsertionIndex(List<QueueEntry> var0, QueueEntry var1, boolean var2, long var3) {
-      if (var0 != null && !var0.isEmpty() && var1 != null && var2) {
-         double var5 = var1.donationAmount();
-         boolean var7 = (var1.role() == PlatformRoleKind.DONOR || var5 > 0.0) && (var3 <= 0L || var5 >= var3);
-         if (!var7) {
-            return var0.size();
-         }
-
-         for (int var8 = 0; var8 < var0.size(); var8++) {
-            QueueEntry var9 = (QueueEntry)var0.get(var8);
-            if (var9 != null) {
-               double var10 = var9.donationAmount();
-               boolean var12 = (var9.role() == PlatformRoleKind.DONOR || var10 > 0.0) && (var3 <= 0L || var10 >= var3);
-               if (!var12) {
-                  return var8;
-               }
-
-               if (var5 > var10 + 1.0E-4) {
-                  return var8;
-               }
-            }
-         }
-
-         return var0.size();
-      } else {
-         return var0 == null ? 0 : var0.size();
+   /** Shared ordering policy; adapters may retain their own track objects. */
+   public static <T> int insertionIndex(List<T> entries, T incoming, boolean priority, long minimum,
+                                        java.util.function.ToDoubleFunction<T> amount,
+                                        java.util.function.Predicate<T> donor) {
+      if (entries == null || entries.isEmpty() || incoming == null || !priority)
+         return entries == null ? 0 : entries.size();
+      double value = amount.applyAsDouble(incoming);
+      if (!(donor.test(incoming) || value > 0) || (minimum > 0 && value < minimum))
+         return entries.size();
+      for (int i = 0; i < entries.size(); i++) {
+         T entry = entries.get(i);
+         if (entry == null) continue;
+         double previous = amount.applyAsDouble(entry);
+         boolean eligible = (donor.test(entry) || previous > 0) && (minimum <= 0 || previous >= minimum);
+         if (!eligible || value > previous + 1.0E-4) return i;
       }
+      return entries.size();
+   }
+
+   public static int computeQueueInsertionIndex(List<QueueEntry> entries, QueueEntry incoming, boolean priority, long minimum) {
+      return insertionIndex(entries, incoming, priority, minimum, QueueEntry::donationAmount,
+            e -> e.role() == PlatformRoleKind.DONOR);
    }
 }
