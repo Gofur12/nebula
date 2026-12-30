@@ -10,6 +10,7 @@ public final class CombatCueTracker {
     private static long lastKill;
     private static int streak;
     private static float lastHealth;
+    private static Object streakLevel;
     private static String impactCue = "tool_impact";
     private CombatCueTracker() {}
     public static void record(Entity entity) {
@@ -21,6 +22,11 @@ public final class CombatCueTracker {
                     : held.is(net.minecraft.tags.ItemTags.AXES) ? "axe_impact"
                     : held.is(net.minecraft.world.item.Items.MACE) ? "mace_impact"
                     : held.is(net.minecraft.world.item.Items.TRIDENT) ? "trident_impact" : "tool_impact";
+            if (streakLevel != entity.level()) {
+                streakLevel = entity.level();
+                streak = 0;
+                lastKill = 0;
+            }
             target = entity;
             lastHealth = ((LivingEntity) entity).getHealth();
             deadline = System.nanoTime() + 1_500_000_000L;
@@ -31,7 +37,13 @@ public final class CombatCueTracker {
     }
     /** Darah entity lain di client datang lewat entity data (bukan setHealth), jadi dicek tiap tick. */
     public static void tick(net.minecraft.client.Minecraft client) {
-        if (!(target instanceof LivingEntity living)) return;
+        if (!SoundifySettingsEnabled() || client.level == null || streakLevel != client.level) {
+            target = null;
+            streak = 0;
+            lastKill = 0;
+            streakLevel = client.level;
+        }
+        if (!SoundifySettingsEnabled() || !(target instanceof LivingEntity living)) return;
         if (client.level == null || living.level() != client.level || System.nanoTime() > deadline) {
             target = null;
             return;
