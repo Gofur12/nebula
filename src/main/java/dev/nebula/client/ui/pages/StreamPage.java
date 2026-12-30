@@ -68,8 +68,10 @@ public final class StreamPage {
                 Draw.round(ui.g, ax + 38, ay - 3, 2, 2, 1, tint);
                 Draw.round(ui.g, ax + 49, ay + 5, 2, 2, 1, tint);
             }
-            ui.text("NEBULA STREAM BRIDGE", px + 12, cy + 8, Ui.TEXT);
-            ui.text("Broadcast studio", px + 12, cy + 23, Ui.DIM);
+            // Reserve the decorative gutter only when it fits; truncate on narrow screens.
+            int headerTextWidth = Math.max(1, pw - (pw >= 340 ? 82 : 24));
+            ui.text(ui.fit("NEBULA STREAM BRIDGE", headerTextWidth), px + 12, cy + 8, Ui.TEXT);
+            ui.text(ui.fit("Broadcast studio", headerTextWidth), px + 12, cy + 23, Ui.DIM);
             boolean studioConnected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
             boolean studioRunning = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
             String studioStatus = studioConnected ? "Connected" : studioRunning ? "Connecting" : "Offline";
@@ -94,7 +96,7 @@ public final class StreamPage {
             }
 
             // Native studio navigation with independent scroll positions.
-            int tabGap = 4;
+            int tabGap = pw < 150 ? 2 : 4;
             int tabWidth = Math.max(1, (pw - 2 * tabGap) / 3);
             for (int i = 0; i < TABS.length; i++) {
                 int tx = px + i * (tabWidth + tabGap);
