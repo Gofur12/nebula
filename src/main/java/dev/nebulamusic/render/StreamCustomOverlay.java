@@ -27,7 +27,7 @@ public final class StreamCustomOverlay {
    private static int width, height;
    public static final float[] BOX = new float[4];
    private static volatile String loadStatus = "";
-   public static String loadStatus() { return loadStatus; }
+   public static String loadStatus(String path) { return path != null && path.trim().equals(loadedPath) ? loadStatus : ""; }
    private StreamCustomOverlay() {}
    private static void release(class_1060 manager) {
       if (texture != null) {
