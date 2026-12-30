@@ -930,8 +930,8 @@ public class StreamBridgeScreen extends class_437 {
          cfg.streamCustomOverlayChroma=!cfg.streamCustomOverlayChroma; ConfigManager.save();
       });
       drawTextInput(g,17,left,y+59,full,18,"Path file gambar di device",mx,my,alpha,theme);
-      drawActionPill(g,left,y+82,half,18,"Paste path",false,false,mx,my,alpha,theme,()->setFieldValue(17,clipboardGet()));
-      drawActionPill(g,left+half+5,y+82,half,18,"Clear",false,false,mx,my,alpha,theme,()->{setFieldValue(17,""); focusedField=0;});
+      drawActionPill(g,left,y+82,half,18,"Paste path",false,false,mx,my,alpha,theme,()->{String path=clipboardGet(); if(path.isBlank()){setFeedback("Clipboard kosong",true); return;} setFieldValue(17,path); focusedField=0; setFeedback("Path ditempel",false);});
+      drawActionPill(g,left+half+5,y+82,half,18,"Clear",false,false,mx,my,alpha,theme,()->{setFieldValue(17,""); focusedField=0; setFeedback("Path dihapus",false);});
       String[] names={"Green","Blue","Magenta"};
       int[] keys={0x00ff00,0x0000ff,0xff00ff};
       float third=(full-8)/3;
