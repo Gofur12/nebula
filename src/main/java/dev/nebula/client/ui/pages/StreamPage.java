@@ -326,18 +326,10 @@ public final class StreamPage {
 
     // Local preview colors; avoid a compile-time dependency on the optional stream UI helper.
     private static int paletteColor(int index, int fallback) {
-        switch (index) {
-            case 1: return 0xFFFFFFFF;
-            case 2: return 0xFFFF5555;
-            case 3: return 0xFFFFAA33;
-            case 4: return 0xFFFFFF55;
-            case 5: return 0xFF55FF55;
-            case 6: return 0xFF55FFFF;
-            case 7: return 0xFF5555FF;
-            case 8: return 0xFFAA55FF;
-            case 9: return 0xFFFF55AA;
-            default: return fallback;
-        }
+        // Match the stream renderer's ChatColors palette exactly.
+        int[] colors = {0, 0xFFFFFF, 0xFF5555, 0xFF9944, 0xFFDD55,
+                0x55DD88, 0x55E5EF, 0x6699FF, 0xBB77FF, 0xFF77BB};
+        return index <= 0 || index >= colors.length ? fallback : 0xFF000000 | colors[index];
     }
 
     private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
