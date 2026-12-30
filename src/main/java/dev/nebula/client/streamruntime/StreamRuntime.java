@@ -23,6 +23,7 @@ public final class StreamRuntime {
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
+    private long droppedCommands;
     private TimerPolicy timerPolicy = new TimerPolicy(false, List.of(), false, 1000, 0);
     public record TimerPolicy(boolean enabled, List<StreamLiveTimer.Tier> tiers,
                               boolean autoMultiple, long unitIdr, int unitSeconds) {
@@ -46,6 +47,7 @@ public final class StreamRuntime {
         timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
         duplicates = 0;
+        droppedCommands = 0;
         filtered = 0;
         running = true;
     }
@@ -61,6 +63,8 @@ public final class StreamRuntime {
         timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
         duplicates = 0;
+        droppedCommands = 0;
+        filtered = 0;
     }
 
     /** Safe for adapter threads. Events received while stopped are ignored. */
@@ -95,7 +99,7 @@ public final class StreamRuntime {
                 }
                 var command = StreamRequestParser.parse(event);
                 if (command != null) {
-                    if (commands.size() == 200) commands.removeFirst();
+                    if (commands.size() == 200) { commands.removeFirst(); droppedCommands++; }
                     commands.addLast(new CommandEvent(event, command));
                 }
                 if (history.size() == 200) history.removeFirst();
@@ -143,5 +147,6 @@ public final class StreamRuntime {
         return result;
     }
     public synchronized long duplicates() { return duplicates; }
+    public synchronized long droppedCommands() { return droppedCommands; }
     public synchronized long dropped() { return bus.dropped(); }
 }
