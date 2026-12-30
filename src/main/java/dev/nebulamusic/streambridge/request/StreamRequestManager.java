@@ -38,7 +38,8 @@ public final class StreamRequestManager {
    private static final int REQUEST_HISTORY_LIMIT = 30;
    private final ChatMessagePipeline pipeline;
    private final RequestBlacklistManager requestBlacklist;
-   private final CopyOnWriteArrayList<QueuedSongRequest> pendingRequests = new CopyOnWriteArrayList<>();
+   private final dev.nebula.client.streamruntime.StreamOrderedQueue<QueuedSongRequest> pendingRequests =
+      new dev.nebula.client.streamruntime.StreamOrderedQueue<>();
    private final dev.nebula.client.streamruntime.StreamPendingApprovals<QueuedSongRequest> pendingApprovals =
       new dev.nebula.client.streamruntime.StreamPendingApprovals<>(entry -> entry.requestId);
    private final dev.nebula.client.streamruntime.StreamPlaybackHistory<QueuedSongRequest> requestHistory =
