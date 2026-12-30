@@ -315,7 +315,7 @@ public class NebulaConfig {
 
    public int chatBubble3dMaxVisible = 7;
 
-   public String streamRequestSourcePriority = "ZYMU_BRIDGE";
+   public String streamRequestSourcePriority = "LOCAL";
 
    public String streamCustomNotifSound = "";
 
@@ -367,15 +367,8 @@ public class NebulaConfig {
 
    public String streamYoutubeTarget = "";
 
-   public static String liveReqProviderDisplayName(String var0) {
-      String var1 = normalizeLiveReqProvider(var0);
-
-      return switch (var1) {
-         case "ZYMU_BRIDGE" -> "Zymu Bridge (YT Music)";
-         case "YT_PROVIDER" -> "YT Provider";
-         case "LOCAL" -> "LOCAL";
-         default -> "Zymu Bridge (YT Music)";
-      };
+   public static String liveReqProviderDisplayName(String provider) {
+      return "Nebula Music";
    }
 
    public float streamDeviceX = -1.0F;
@@ -458,7 +451,7 @@ public class NebulaConfig {
 
    public boolean streamDeviceTickerEnabled = true;
 
-   public String liveReqMusicProvider = "ZYMU_BRIDGE";
+   public String liveReqMusicProvider = "LOCAL";
 
    public float streamRequesterY = -1.0F;
 
@@ -498,7 +491,7 @@ public class NebulaConfig {
 
    public float streamDonationX = -1.0F;
 
-   public static final String[] LIVE_REQ_PROVIDERS = new String[]{"ZYMU_BRIDGE", "YT_PROVIDER"};
+   public static final String[] LIVE_REQ_PROVIDERS = new String[]{"LOCAL"};
 
    public float streamHudOpacity = 0.92F;
 
@@ -621,19 +614,9 @@ public class NebulaConfig {
 
    public int streamRequestDonorMaxDurationSec = 900;
 
-   public static String normalizeLiveReqProvider(String var0) {
-      if (var0 != null && !var0.isBlank()) {
-         String var1 = var0.trim().toUpperCase(Locale.ROOT).replace('-', '_').replace(' ', '_');
-
-         return switch (var1) {
-            case "ZYMU_BRIDGE", "YT_BRIDGE", "YTBRIDGE", "YTMUSIC", "YT_MUSIC", "YOUTUBE_MUSIC", "ZYMU_BRIDGE_(YT_MUSIC)" -> "ZYMU_BRIDGE";
-            case "YT_PROVIDER", "YTPROVIDER", "YOUTUBE", "AUTO" -> "YT_PROVIDER";
-            case "LOCAL" -> "LOCAL";
-            default -> "ZYMU_BRIDGE";
-         };
-      } else {
-         return "ZYMU_BRIDGE";
-      }
+   // Migrate old external provider settings to the built-in music source.
+   public static String normalizeLiveReqProvider(String provider) {
+      return "LOCAL";
    }
 
    public boolean streamDeviceTickerShowFps = true;
