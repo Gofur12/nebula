@@ -777,28 +777,14 @@ public final class StreamRequestManager {
                   return;
                }
 
-               QueuedSongRequest var8 = null;
-
-               for (QueuedSongRequest var10 : this.pendingRequests) {
-                  if (var10.track == var2) {
-                     var8 = var10;
-                     break;
-                  }
-               }
-
+               // Prefer object identity before falling back to the provider track key.
+               QueuedSongRequest var8 = this.pendingRequests.takeFirstMatching(entry -> entry.track == var2);
                if (var8 == null) {
-                  String var19 = var2.key();
-
-                  for (QueuedSongRequest var11 : this.pendingRequests) {
-                     if (var11.trackKey().equals(var19)) {
-                        var8 = var11;
-                        break;
-                     }
-                  }
+                  String key = var2.key();
+                  var8 = this.pendingRequests.takeFirstMatching(entry -> entry.trackKey().equals(key));
                }
 
                if (var8 != null) {
-                  this.pendingRequests.remove(var8);
                   this.autoBgmPlaying = false;
                   this.setCurrentRequestMetadata(var8, var2);
                   var5 = var8;
