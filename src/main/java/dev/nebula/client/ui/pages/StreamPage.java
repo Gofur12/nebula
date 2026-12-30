@@ -10,6 +10,8 @@ public final class StreamPage {
     private static final String MANAGER = "dev.nebulamusicmusic.streambridge.StreamBridgeManager";
     private static final String CONFIG = "dev.nebulamusicmusic.config.ConfigManager";
     private StreamPage() {}
+    private static int activeTab = 0;
+    private static final String[] TABS = {"Overview", "HUD", "Actions"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
             throws ReflectiveOperationException {
@@ -22,7 +24,7 @@ public final class StreamPage {
     private static String text(Object value) { return value == null ? "—" : String.valueOf(value); }
 
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
-        String id = "scroll:nebula-stream";
+        String id = "scroll:nebula-stream:" + activeTab;
         int top = ui.beginScroll(id, x, y, w, h);
         int px = x + 4, pw = Math.max(80, w - 14), cy = top + 2;
         try {
@@ -46,6 +48,15 @@ public final class StreamPage {
                     studioConnected ? Ui.OK : Ui.DIM);
             cy += 70;
 
+            // Native studio navigation with independent scroll positions.
+            int tabGap = 4;
+            int tabWidth = Math.max(1, (pw - 2 * tabGap) / 3);
+            for (int i = 0; i < TABS.length; i++) {
+                if (ui.button("stream:tab:" + i, px + i * (tabWidth + tabGap), cy,
+                        tabWidth, 22, TABS[i], activeTab == i)) activeTab = i;
+            }
+            cy += 28;
+            if (activeTab == 0) {
             cy = ui.section("Connection status", px, cy, pw);
             if (pw >= 260) {
                 int half = (pw - 5) / 2;
@@ -87,6 +98,8 @@ public final class StreamPage {
             }
             cy += 78;
 
+            }
+            if (activeTab == 1) {
             cy = ui.section("Stream HUD", px, cy, pw);
             Class<?> configManager = Class.forName(CONFIG);
             Object config = call(configManager, null, "get");
@@ -102,6 +115,8 @@ public final class StreamPage {
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
 
+            }
+            if (activeTab == 2) {
             cy = ui.section("Actions", px, cy + 3, pw);
             if (ui.button("stream:advanced", px, cy, pw, 22, "Open Stream Connection Settings", true))
                 st.openStreamAdvanced = true;
@@ -118,6 +133,7 @@ public final class StreamPage {
             cy += 26;
             ui.text("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.", px + 2, cy, Ui.dim(0.66f));
             cy += 18;
+            }
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 48, 9, false);
             ui.text("Stream workspace could not be loaded.", px + 9, cy + 9, Ui.TEXT);
