@@ -22,6 +22,7 @@ public final class StreamCustomOverlay {
    private static long loadedModified = -1;
    private static class_2960 texture;
    private static int width, height;
+   public static final float[] BOX = new float[4];
    private StreamCustomOverlay() {}
    private static void release(class_1060 manager) {
       if (texture != null) {
@@ -30,6 +31,7 @@ public final class StreamCustomOverlay {
       }
    }
    public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
+      BOX[0]=BOX[1]=BOX[2]=BOX[3]=0;
       if (cfg == null || !cfg.streamCustomOverlayEnabled) return;
       String path = cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
       if (path.isEmpty()) return;
@@ -75,6 +77,7 @@ public final class StreamCustomOverlay {
       float h=w*height/width;
       float x=Math.max(0,Math.min(sw-w,sw*cfg.streamCustomOverlayX));
       float y=Math.max(0,Math.min(sh-h,sh*cfg.streamCustomOverlayY));
+      BOX[0]=x; BOX[1]=y; BOX[2]=w; BOX[3]=h;
       float scale=Math.max(.01F,Gfx.scale());
       int dw=Math.max(1,Math.round(w*scale)), dh=Math.max(1,Math.round(h*scale));
       g.method_51448().pushMatrix();
