@@ -244,6 +244,10 @@ public final class StreamPage {
         Field f = config.getClass().getField(fieldName);
         boolean value = f.getBoolean(config);
         ui.card(x, y, w, 23, 9, value);
+        if (ui.glass) {
+            Draw.round(ui.g, x + 6, y + 2, Math.max(1, w - 12), 1, 1,
+                    (ui.accent() & 0x00FFFFFF) | 0x28000000);
+        }
         if (value) Draw.round(ui.g, x + 3, y + 5, 2, 13, 1, ui.accent());
         ui.text(ui.fit(label, w - 44), x + 8, y + 7, value ? Ui.TEXT : Ui.DIM);
         boolean next = ui.toggle("stream:toggle:" + fieldName, x + w - 29, y + 3, value);
