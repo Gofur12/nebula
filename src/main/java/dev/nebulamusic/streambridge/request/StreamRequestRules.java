@@ -50,32 +50,8 @@ public final class StreamRequestRules {
       return dev.nebula.client.streamruntime.StreamRequestRules.meetsMinDonation(role(role), amount, known, minimum);
    }
 
-   public static int computeQueueInsertionIndex(List<QueuedSongRequest> var0, QueuedSongRequest var1, boolean var2, long var3) {
-      if (var0 != null && !var0.isEmpty() && var1 != null && var2) {
-         double var5 = var1.donationAmount;
-         boolean var7 = (var1.role == PlatformRoleKind.DONOR || var5 > 0.0) && (var3 <= 0L || var5 >= var3);
-         if (!var7) {
-            return var0.size();
-         }
-
-         for (int var8 = 0; var8 < var0.size(); var8++) {
-            QueuedSongRequest var9 = (QueuedSongRequest)var0.get(var8);
-            if (var9 != null) {
-               double var10 = var9.donationAmount;
-               boolean var12 = (var9.role == PlatformRoleKind.DONOR || var10 > 0.0) && (var3 <= 0L || var10 >= var3);
-               if (!var12) {
-                  return var8;
-               }
-
-               if (var5 > var10 + 1.0E-4) {
-                  return var8;
-               }
-            }
-         }
-
-         return var0.size();
-      } else {
-         return var0 == null ? 0 : var0.size();
-      }
+   public static int computeQueueInsertionIndex(List<QueuedSongRequest> entries, QueuedSongRequest incoming, boolean priority, long minimum) {
+      return dev.nebula.client.streamruntime.StreamRequestRules.insertionIndex(entries, incoming, priority, minimum,
+            e -> e.donationAmount, e -> e.role == PlatformRoleKind.DONOR);
    }
 }
