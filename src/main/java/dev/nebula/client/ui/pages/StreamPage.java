@@ -237,6 +237,9 @@ public final class StreamPage {
             cy = ui.section("HUD opacity", px, cy + 3, pw);
             cy = percentControl(ui, configManager, config, px, cy, pw, "HUD opacity", "streamHudOpacity");
             cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
+            cy = enumControl(ui, configManager, config, px, cy, pw, "Chat style", "streamChatUiStyle");
+            cy = enumControl(ui, configManager, config, px, cy, pw, "Chat direction", "streamChatDirection");
+            cy = toggle(ui, configManager, config, px, cy, pw, "3D chat mode", "streamChat3dMode");
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
 
@@ -294,6 +297,25 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    /** Cycle the configured enum without depending on the legacy screen. */
+    private static int enumControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+            String label, String fieldName) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        Object value = f.get(config);
+        Object[] choices = f.getType().getEnumConstants();
+        if (choices == null || choices.length == 0) return y;
+        int index = 0;
+        for (int i = 0; i < choices.length; i++) if (choices[i] == value) index = i;
+        String name = value instanceof Enum<?> e ? e.name().replace('_', ' ') : "Default";
+        ui.card(x, y, w, 31, 8, false);
+        ui.text(ui.fit(label + ": " + name, Math.max(1, w - 54)), x + 6, y + 10, Ui.TEXT);
+        if (ui.button("stream:enum:" + fieldName, x + w - 45, y + 5, 41, 21, "Next", false)) {
+            f.set(config, choices[(index + 1) % choices.length]);
+            call(manager, null, "save");
+        }
+        return y + 35;
     }
 
     private static int percentControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
