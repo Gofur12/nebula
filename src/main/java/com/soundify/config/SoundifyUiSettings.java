@@ -33,7 +33,9 @@ public final class SoundifyUiSettings {
         catch (NumberFormatException e) { return 100; }
     }
     private static boolean loadFlag(String key) { return Boolean.parseBoolean(read().getProperty(key, "true")); }
+    public static boolean premiumControls() { return dev.nebula.client.runtime.PremiumLicense.isActive(); }
     public static int level(String key) {
+        if (!premiumControls() && !key.equals("masterVolume")) return 100;
         return switch (key) {
             case "masterVolume" -> master;
             case "uiVolume" -> uiVolume;
@@ -57,8 +59,8 @@ public final class SoundifyUiSettings {
     }
     private static final Properties soundLevels = read();
     /** Per-event gain and pitch, independent of category sliders. */
-    public static int soundVolume(String id) { return soundLevel("volume.", id, 0, 100); }
-    public static int soundPitch(String id) { return soundLevel("pitch.", id, 50, 150); }
+    public static int soundVolume(String id) { if (!premiumControls()) return 100; return soundLevel("volume.", id, 0, 100); }
+    public static int soundPitch(String id) { if (!premiumControls()) return id.equals("run") ? 80 : 100; return soundLevel("pitch.", id, 50, 150); }
     private static int soundLevel(String prefix, String id, int min, int max) {
         try { return Math.max(min, Math.min(max, Integer.parseInt(soundLevels.getProperty(prefix + id, prefix.equals("pitch.") && id.equals("run") ? "80" : "100")))); }
         catch (NumberFormatException e) { return 100; }
@@ -73,7 +75,7 @@ public final class SoundifyUiSettings {
         try { return Math.max(50, Math.min(150, Integer.parseInt(read().getProperty("pitchPercent", "100")))); }
         catch (NumberFormatException e) { return 100; }
     }
-    public static int pitchPercent() { return pitchPercent; }
+    public static int pitchPercent() { return premiumControls() ? pitchPercent : 100; }
     public static synchronized void setPitchPercent(int value) {
         pitchPercent = Math.max(50, Math.min(150, value));
         saveValue("pitchPercent", Integer.toString(pitchPercent));
