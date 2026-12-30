@@ -1230,52 +1230,18 @@ public final class StreamRequestManager {
       }
    }
 
-   public boolean removeQueuedRequest(String var1) {
-      if (var1 != null && !var1.isEmpty()) {
-         QueuedSongRequest var2 = null;
-         synchronized (this.queueLock) {
-            for (QueuedSongRequest var5 : this.pendingRequests) {
-               if (var1.equals(var5.requestId)) {
-                  var2 = var5;
-                  break;
-               }
-            }
-
-            if (var2 == null) {
-               return false;
-            }
-
-            this.pendingRequests.remove(var2);
-            return true;
-         }
-      } else {
-         return false;
+   public boolean removeQueuedRequest(String requestId) {
+      if (requestId == null || requestId.isEmpty()) return false;
+      synchronized (this.queueLock) {
+         return this.pendingRequests.takeFirstMatching(entry -> requestId.equals(entry.requestId)) != null;
       }
    }
 
-   public boolean moveQueuedRequestToFront(String var1) {
-      if (var1 != null && !var1.isEmpty()) {
-         synchronized (this.queueLock) {
-            this.pruneStalePendingUnsafe();
-            int var3 = -1;
-
-            for (int var4 = 0; var4 < this.pendingRequests.size(); var4++) {
-               if (var1.equals(this.pendingRequests.get(var4).requestId)) {
-                  var3 = var4;
-                  break;
-               }
-            }
-
-            if (var3 <= 0) {
-               return var3 == 0;
-            }
-
-            QueuedSongRequest var7 = this.pendingRequests.remove(var3);
-            this.pendingRequests.add(0, var7);
-            return true;
-         }
-      } else {
-         return false;
+   public boolean moveQueuedRequestToFront(String requestId) {
+      if (requestId == null || requestId.isEmpty()) return false;
+      synchronized (this.queueLock) {
+         this.pruneStalePendingUnsafe();
+         return this.pendingRequests.moveFirstMatchingToFront(entry -> requestId.equals(entry.requestId));
       }
    }
 
