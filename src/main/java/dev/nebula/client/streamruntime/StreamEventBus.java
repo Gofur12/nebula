@@ -1,0 +1,58 @@
+package dev.nebula.client.streamruntime;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+
+/** Nebula-owned event buffer. Producers may run off the render thread.
+ * No dependency on the legacy stream bridge or the AI component.
+ */
+public final class StreamEventBus {
+    public enum Platform { YOUTUBE, TIKTOK, SAWERIA, SOCIABUZZ, SYSTEM }
+    public enum Kind { CHAT, FOLLOW, DONATION, LIKE, STATUS }
+
+    public record Event(Platform platform, Kind kind, String id, String user,
+                        String message, String amount, long timestampMs) {
+        public Event {
+            platform = Objects.requireNonNull(platform);
+            kind = Objects.requireNonNull(kind);
+            id = id == null ? "" : id;
+            user = user == null ? "" : user;
+            message = message == null ? "" : message;
+            amount = amount == null ? "" : amount;
+            if (timestampMs <= 0) timestampMs = System.currentTimeMillis();
+        }
+    }
+
+    private final ArrayDeque<Event> queue = new ArrayDeque<>();
+    private final int capacity;
+    private long dropped;
+
+    public StreamEventBus(int capacity) {
+        if (capacity < 1) throw new IllegalArgumentException("capacity");
+        this.capacity = capacity;
+    }
+
+    /** Drops the oldest pending event on overflow. */
+    public synchronized void publish(Event event) {
+        Objects.requireNonNull(event);
+        if (queue.size() == capacity) {
+            queue.removeFirst();
+            dropped++;
+        }
+        queue.addLast(event);
+    }
+
+    /** Returns a detached batch; call from the client tick, not a network thread. */
+    public synchronized List<Event> drain(int limit) {
+        if (limit < 0) throw new IllegalArgumentException("limit");
+        List<Event> batch = new ArrayList<>(Math.min(limit, queue.size()));
+        while (batch.size() < limit && !queue.isEmpty()) batch.add(queue.removeFirst());
+        return batch;
+    }
+
+    public synchronized int pending() { return queue.size(); }
+    public synchronized long dropped() { return dropped; }
+    public synchronized void clear() { queue.clear(); }
+}
