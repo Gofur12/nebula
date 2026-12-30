@@ -41,6 +41,9 @@ public final class StreamPage {
             // Studio header: use the shared Nebula card renderer and theme.
             // Keep this presentation-only; the stream runtime remains unchanged.
             ui.card(px, cy, pw, 62, 12, true);
+            // Accent rail follows the active theme and respects the global glass setting.
+            Draw.roundGradient(ui.g, px + 8, cy + 3, Math.max(1, pw - 16), 2, 1,
+                    ui.accent(), 0xFF000000 | ui.theme.accent2());
             ui.text("NEBULA STREAM BRIDGE", px + 12, cy + 8, Ui.TEXT);
             ui.text("Broadcast studio", px + 12, cy + 23, Ui.DIM);
             boolean studioConnected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
@@ -136,9 +139,12 @@ public final class StreamPage {
                 st.toast("Stream configuration refreshed", false);
             }
             cy += 25;
-            if (ui.button("stream:disconnect", px, cy, pw, 20, "Disconnect all integrations", false)) {
-                call(managerType, manager, "disconnectAll");
-                st.toast("Disconnect requested", false);
+            if (ui.button("stream:disconnect", px, cy, pw, 20,
+                    st.armed("stream:disconnect") ? "Confirm disconnect" : "Disconnect all integrations", false)) {
+                if (st.confirm("stream:disconnect")) {
+                    call(managerType, manager, "disconnectAll");
+                    st.toast("Disconnect requested", false);
+                } else st.toast("Click again to disconnect", false);
             }
             cy += 26;
             cy = ui.paragraph("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.",
