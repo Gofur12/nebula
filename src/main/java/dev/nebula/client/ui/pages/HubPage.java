@@ -57,17 +57,10 @@ public final class HubPage {
         }
         cy += 32;
 
-        cy = ui.section("Punchy", px, cy, pw);
-        ui.text("Punchy animations", px + 4, cy + 2, Ui.TEXT);
-        boolean punchy = dev.nebula.client.integration.PunchySettings.enabled();
-        boolean nextPunchy = ui.toggle("hub:punchy:enabled", px + pw - 30, cy, punchy);
-        if (nextPunchy != punchy) dev.nebula.client.integration.PunchySettings.setEnabled(nextPunchy);
-        cy += 26;
-        ui.text("Animation speed", px + 4, cy + 2, Ui.TEXT);
-        int speed = dev.nebula.client.integration.PunchySettings.speed();
-        int nextSpeed = ui.slider("hub:punchy:speed", px + 4, cy + 18, pw - 8, speed, 5, 70);
-        if (nextSpeed != speed) dev.nebula.client.integration.PunchySettings.setSpeed(nextSpeed);
-        cy += 42;
+        if (ui.button("hub:animation3d", px, cy, pw, 26, "3D Animation", true)) {
+            st.page = Page.ANIMATION_3D;
+        }
+        cy += 32;
         cy = ui.section("Nebula controls", px, cy, pw);
         ui.card(px, cy, pw, 42, 9, false);
         ui.text("Appearance and interaction", px + 9, cy + 8, Ui.TEXT);
