@@ -617,12 +617,9 @@ public final class StreamRequestManager {
 
    // Called after the queue reservation has been made under queueLock.
    private void playReservedTrack(QueuedSongRequest request) {
-      this.recordHistoryEntry(request);
-      try {
-         this.trackPlayer.accept(request.track);
-      } finally {
-         this.playbackDispatchInFlight = false;
-      }
+      dev.nebula.client.streamruntime.StreamPlaybackDispatch.execute(
+         request, this::recordHistoryEntry, entry -> this.trackPlayer.accept(entry.track),
+         () -> this.playbackDispatchInFlight = false);
    }
 
    public boolean onPlayerTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
