@@ -269,11 +269,17 @@ public final class StreamPage {
             next = 1.0F;
         if (ui.button("stream:scale:" + fieldName + ":plus", bx + 2 * (buttonW + 2), buttonY, buttonW, 21, "+", false))
             next = Math.min(2.0F, Math.round((value + 0.05F) * 20.0F) / 20.0F);
+        // A continuous slider complements the precise +/- controls.
+        // Keep the existing persisted range and 5% steps.
+        int sliderValue = Math.round(value * 100);
+        int changed = ui.slider("stream:scale:slider:" + fieldName, x + 5,
+                y + height + 2, Math.max(1, w - 10), sliderValue, 50, 200);
+        if (changed != sliderValue) next = Math.max(0.5F, Math.min(2.0F, Math.round(changed / 5.0F) * 0.05F));
         if (next != value) {
             f.setFloat(config, next);
             call(manager, null, "save");
         }
-        return y + height + 4;
+        return y + height + 22;
     }
 
     private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
