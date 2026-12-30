@@ -23,8 +23,8 @@ public final class Animation3DPage {
         boolean next = ui.toggle("animation3d:punchy", px + pw - 29, cy + 6, enabled);
         if (next != enabled) PunchySettings.setEnabled(next);
         cy += 36;
-        ui.text("Animation speed", px + 4, cy + 2, Ui.TEXT);
         int speed = PunchySettings.speed();
+        ui.text("Animation speed: " + (speed / 10f) + "x", px + 4, cy + 2, Ui.TEXT);
         int nextSpeed = ui.slider("animation3d:speed", px + 4, cy + 18, pw - 8, speed, 5, 70);
         if (nextSpeed != speed) PunchySettings.setSpeed(nextSpeed);
         cy += 42;
