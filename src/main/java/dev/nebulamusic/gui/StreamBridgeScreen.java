@@ -436,7 +436,7 @@ public class StreamBridgeScreen extends class_437 {
          NebulaSkin.drawPill(var1, var25, var26, var23, var24, ThemeRenderer.radius(var24 * 0.5F, 2.5F), false, var27, var5);
          Gfx.textCentered(var1, "Kembali", Ui.FB, var25 + var23 * 0.5F, var26 + 5.6F, 7.0F, Col.alpha(NebulaSkin.getTextPrimary(), var5));
          this.hitBoxes.add(new StreamBridgeScreen.HitBox(var25, var26, var23, var24, false, this::method_25419));
-         String var28 = "NEBULA STREAM AKTIF";
+         String var28 = var11 ? "NEBULA STREAM AKTIF" : "NEBULA STREAM NONAKTIF";
          float var29 = Gfx.textWidth(var28, Ui.FB, 6.2F) + 14.0F;
          float var30 = var25 - var29 - 6.0F;
          float var31 = var26 + 1.0F;
@@ -506,18 +506,21 @@ public class StreamBridgeScreen extends class_437 {
             Gfx.rect(var1, var14 + var18, var15 + var17 + 2.0F, var12 - var18 * 2.0F, 0.7F, Col.alpha(ThemeRenderer.getDividerColor(), var5));
          }
 
-         // Stream Bridge navigation is local to this screen.
+         // Client-style responsive navigation: compact screens use two rows.
+         int columns = var12 < 520.0F ? 4 : STREAM_PAGES.length;
+         int rows = (STREAM_PAGES.length + columns - 1) / columns;
          float tabX = var14 + var18;
          float tabY = var15 + var17 + 5.0F;
-         float tabW = (var12 - var18 * 2.0F - 15.0F) / STREAM_PAGES.length;
+         float tabW = (var12 - var18 * 2.0F - (columns - 1) * 3.0F) / columns;
          for (int i = 0; i < STREAM_PAGES.length; i++) {
             final int page = i;
-            float x = tabX + i * (tabW + 3.0F);
+            float x = tabX + (i % columns) * (tabW + 3.0F);
+            float y = tabY + (i / columns) * 23.0F;
             boolean selected = streamPage == i;
-            boolean hover = Ui.inside(var2, var3, x, tabY, tabW, 20.0F);
-            NebulaSkin.drawPill(var1, x, tabY, tabW, 20.0F, ThemeRenderer.radius(8.0F, 2.0F), selected, hover, var5);
-            Gfx.textCentered(var1, Gfx.ellipsize(STREAM_PAGES[i], Ui.FB, 6.8F, tabW - 5.0F), Ui.FB, x + tabW * 0.5F, tabY + 6.0F, 6.8F, Col.alpha(selected ? NebulaSkin.getAccent() : NebulaSkin.getTextPrimary(), var5));
-            this.hitBoxes.add(new HitBox(x, tabY, tabW, 20.0F, false, () -> {
+            boolean hover = Ui.inside(var2, var3, x, y, tabW, 20.0F);
+            NebulaSkin.drawPill(var1, x, y, tabW, 20.0F, ThemeRenderer.radius(8.0F, 2.0F), selected, hover, var5);
+            Gfx.textCentered(var1, Gfx.ellipsize(STREAM_PAGES[i], Ui.FB, 6.8F, tabW - 5.0F), Ui.FB, x + tabW * 0.5F, y + 6.0F, 6.8F, Col.alpha(selected ? NebulaSkin.getAccent() : NebulaSkin.getTextPrimary(), var5));
+            this.hitBoxes.add(new HitBox(x, y, tabW, 20.0F, false, () -> {
                if (this.streamPage != page) {
                   this.streamPage = page;
                   this.scroll = this.scrollTarget = 0.0F;
@@ -526,7 +529,7 @@ public class StreamBridgeScreen extends class_437 {
             }));
          }
          this.bodyX = var14 + var18;
-         this.bodyY = tabY + 25.0F;
+         this.bodyY = tabY + 25.0F + (rows - 1) * 23.0F;
          this.bodyW = var12 - var18 * 2.0F - 8.0F;
          this.bodyH = Math.max(20.0F, var15 + var13 - var18 - this.bodyY);
          var1.method_44379((int)this.bodyX - 2, (int)this.bodyY, (int)(this.bodyX + this.bodyW + 2), (int)(this.bodyY + this.bodyH));
