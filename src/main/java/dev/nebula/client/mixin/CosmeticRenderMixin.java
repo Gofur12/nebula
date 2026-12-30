@@ -35,24 +35,15 @@ public abstract class CosmeticRenderMixin {
         if (state instanceof AvatarRenderState) CosmeticRenderer.markIfLocal(entity, state);
     }
 
-    @Inject(method = "submit", at = @At("HEAD"))
+    // Run after vanilla has posed the model, while its model-space stack is active.
+    // Do not call setupAnim again: animation mods may have already modified the pose.
+    @Inject(method = "submit", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
     private void nebula$submitCosmetics(LivingEntityRenderState renderState, PoseStack poseStack,
                                         SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel playerModel)) return;
         if (!CosmeticRenderer.isLocal(renderState)) return;
-
-        poseStack.pushPose();
-        try {
-            float entityScale = renderState.scale;
-            poseStack.scale(entityScale, entityScale, entityScale);
-            setupRotations(renderState, poseStack, renderState.bodyRot, entityScale);
-            poseStack.scale(-1.0F, -1.0F, 1.0F);
-            scale(renderState, poseStack);
-            poseStack.translate(0.0F, -1.501F, 0.0F);
-            ((EntityModel) this.model).setupAnim(renderState);
-            CosmeticRenderer.submit(renderState, poseStack, collector, playerModel);
-        } finally {
-            poseStack.popPose();
-        }
+        CosmeticRenderer.submit(renderState, poseStack, collector, playerModel);
     }
+
 }
