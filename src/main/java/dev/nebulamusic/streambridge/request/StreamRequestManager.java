@@ -841,35 +841,12 @@ public final class StreamRequestManager {
             PlaylistManager var2 = PlaylistManager.get();
             List var3 = var2.playlists();
             if (var3 != null && !var3.isEmpty()) {
-               PlaylistManager.Playlist var4 = null;
-               String var5 = var1.streamRequestBgmPlaylistId != null ? var1.streamRequestBgmPlaylistId.trim() : "";
-               if (!var5.isEmpty()) {
-                  for (PlaylistManager.Playlist var7 : (Iterable<PlaylistManager.Playlist>)(Iterable<?>)var3) {
-                     if (var7 != null && var5.equals(var7.id) && var7.tracks != null && !var7.tracks.isEmpty()) {
-                        var4 = var7;
-                        break;
-                     }
-                  }
-               }
-
-               if (var4 == null) {
-                  PlaylistManager.Playlist var9 = var2.selectedPlaylist();
-                  if (var9 != null && var9.tracks != null && !var9.tracks.isEmpty()) {
-                     var4 = var9;
-                  }
-               }
-
-               if (var4 == null) {
-                  for (PlaylistManager.Playlist var12 : (Iterable<PlaylistManager.Playlist>)(Iterable<?>)var3) {
-                     if (var12 != null && var12.tracks != null && !var12.tracks.isEmpty()) {
-                        var4 = var12;
-                        break;
-                     }
-                  }
-               }
-
-               if (var4 != null && var4.tracks != null && !var4.tracks.isEmpty()) {
-                  int var11 = Math.abs(this.bgmTrackCursor++) % var4.tracks.size();
+               String var5 = var1.streamRequestBgmPlaylistId;
+            PlaylistManager.Playlist var4 = dev.nebula.client.streamruntime.StreamBgmPolicy.select(
+               var3, var5, var2.selectedPlaylist(), playlist -> playlist.id,
+               playlist -> playlist.tracks != null && !playlist.tracks.isEmpty());
+            if (var4 != null) {
+                  int var11 = dev.nebula.client.streamruntime.StreamBgmPolicy.nextIndex(this.bgmTrackCursor++, var4.tracks.size());
                   this.autoBgmPlaying = true;
                   var2.playPlaylist(var4.id, var11);
                   TopBar.pushStreamNotice("Auto-BGM: " + var4.name, false);
