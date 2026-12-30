@@ -17,6 +17,13 @@ public final class NebulaSky3DPage {
         int px = x + 4, pw = w - 14, cy = top + 3;
         NebulaConfig c = ui.cfg;
 
+        if (!dev.nebula.client.runtime.PremiumLicense.isActive()) {
+            ui.card(px, cy, pw, 54, 9, false);
+            ui.text("NEBULA SKY 3D", px + 9, cy + 8, Ui.TEXT);
+            ui.text("Premium license required", px + 9, cy + 24, Ui.DIM);
+            ui.endScroll(scroll, x, y, w, h, cy + 62);
+            return;
+        }
         ui.card(px, cy, pw, 54, 9, c.customSky3dLayersEnabled);
         ui.text("NEBULA SKY 3D", px + 9, cy + 8, Ui.TEXT);
         ui.text("Five animated spherical texture layers", px + 9, cy + 24, Ui.DIM);
