@@ -937,7 +937,7 @@ public class StreamBridgeScreen extends class_437 {
       float third=(full-8)/3;
       for(int i=0;i<keys.length;i++){
          final int key=keys[i];
-         drawActionPill(g,left+(i%3)*(third+4),y+108+(i/3)*20,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,()->{
+         drawActionPill(g,left+(i%3)*(third+4),y+108+(i/3)*20,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,theme,()->{
             cfg.streamCustomOverlayKey=key; ConfigManager.save();
          });
       }
