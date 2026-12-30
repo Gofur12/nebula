@@ -916,7 +916,7 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=376;
+      float h=396;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
@@ -932,31 +932,31 @@ public class StreamBridgeScreen extends class_437 {
       drawTextInput(g,17,left,y+59,full,18,"Path file gambar di device",mx,my,alpha,theme);
       drawActionPill(g,left,y+82,half,18,"Paste path",false,false,mx,my,alpha,theme,()->{String path=clipboardGet(); if(path.isBlank()){setFeedback("Clipboard kosong",true); return;} setFieldValue(17,path); focusedField=0; setFeedback("Path ditempel",false);});
       drawActionPill(g,left+half+5,y+82,half,18,"Clear",false,false,mx,my,alpha,theme,()->{setFieldValue(17,""); focusedField=0; setFeedback("Path dihapus",false);});
-      String[] names={"Green","Blue","Magenta"};
-      int[] keys={0x00ff00,0x0000ff,0xff00ff};
+      String[] names={"Green","Blue","Magenta","Cyan","White","Black"};
+      int[] keys={0x00ff00,0x0000ff,0xff00ff,0x00ffff,0xffffff,0x000000};
       float third=(full-8)/3;
-      for(int i=0;i<3;i++){
+      for(int i=0;i<keys.length;i++){
          final int key=keys[i];
-         drawActionPill(g,left+i*(third+4),y+108,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,theme,()->{
+         drawActionPill(g,left+(i%3)*(third+4),y+108+(i/3)*20,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,()->{
             cfg.streamCustomOverlayKey=key; ConfigManager.save();
          });
       }
-      drawStepper(g,left,y+132,full,18,"Tolerance "+Math.round(cfg.streamCustomOverlayTolerance*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+152,full,18,"Tolerance "+Math.round(cfg.streamCustomOverlayTolerance*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayTolerance=Math.max(0,cfg.streamCustomOverlayTolerance-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayTolerance=Math.min(1,cfg.streamCustomOverlayTolerance+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+154,full,18,"Lebar "+Math.round(cfg.streamCustomOverlayWidth*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+174,full,18,"Lebar "+Math.round(cfg.streamCustomOverlayWidth*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayWidth=Math.max(.05F,cfg.streamCustomOverlayWidth-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayWidth=Math.min(1,cfg.streamCustomOverlayWidth+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+176,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+196,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayOpacity=Math.max(0F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayOpacity=Math.min(1,cfg.streamCustomOverlayOpacity+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+198,full,18,"Posisi X "+Math.round(cfg.streamCustomOverlayX*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+218,full,18,"Posisi X "+Math.round(cfg.streamCustomOverlayX*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=Math.max(0,cfg.streamCustomOverlayX-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayX=Math.min(1,cfg.streamCustomOverlayX+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+220,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+240,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+242,full,18,"Batas tinggi "+Math.round(cfg.streamCustomOverlayMaxHeight*100)+"%",mx,my,alpha,theme,()->{
+      drawStepper(g,left,y+262,full,18,"Batas tinggi "+Math.round(cfg.streamCustomOverlayMaxHeight*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayMaxHeight=Math.max(.05F,cfg.streamCustomOverlayMaxHeight-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayMaxHeight=Math.min(1,cfg.streamCustomOverlayMaxHeight+.05F); ConfigManager.save();});
       String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
@@ -976,13 +976,13 @@ public class StreamBridgeScreen extends class_437 {
          String renderStatus=dev.nebulamusicmusic.render.StreamCustomOverlay.loadStatus();
          if (!renderStatus.isEmpty()) status=renderStatus;
       }
-      Gfx.text(g,status,Ui.F,left,y+276,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
-      drawActionPill(g,left+full*.57F,y+272,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
+      Gfx.text(g,status,Ui.F,left,y+296,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      drawActionPill(g,left+full*.57F,y+292,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
          cfg.streamCustomOverlayMaxHeight=1; cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
          ConfigManager.save();
       });
-      float previewY=y+298, previewH=68;
+      float previewY=y+318, previewH=68;
       Gfx.roundOutline(g,left,previewY,full,previewH,4,0.7F,Col.alpha(NebulaSkin.getTextMuted(),alpha*.45F));
       boolean shown=cfg.streamCustomOverlayEnabled && dev.nebulamusicmusic.render.StreamCustomOverlay.preview(g,left+3,previewY+3,full-6,previewH-6,cfg);
       if (!shown) Gfx.textCentered(g,"Preview belum tersedia",Ui.F,left+full*.5F,previewY+previewH*.5F-3,7,Col.alpha(NebulaSkin.getTextMuted(),alpha));
