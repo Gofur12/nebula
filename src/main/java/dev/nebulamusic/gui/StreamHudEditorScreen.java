@@ -56,6 +56,17 @@ public final class StreamHudEditorScreen extends class_437 {
       } else set(S[selected], Math.max(0.5F, Math.min(2.0F, get(S[selected]) + delta)));
       ConfigManager.save();
    }
+   private void resetSelected() {
+      if (selected < 0) return;
+      if (selected == 8) {
+         NebulaConfig cfg=ConfigManager.get();
+         cfg.streamCustomOverlayX=0.1F; cfg.streamCustomOverlayY=0.1F;
+         cfg.streamCustomOverlayWidth=0.3F;
+      } else {
+         set(X[selected],-1.0F); set(Y[selected],-1.0F); set(S[selected],1.0F);
+      }
+      ConfigManager.save();
+   }
    private float layerX, layerY, layerW, layerH;
    private boolean layersOpen = true;
    private static final int LAYER_ROW = 16;
@@ -97,7 +108,8 @@ public final class StreamHudEditorScreen extends class_437 {
       NebulaSkin.drawPanel(g,dockX,dockY,dockW,40,8,1);
       String name = selected < 0 ? "Pilih elemen HUD" : LABELS[selected]+"  ·  "+Math.round((selected==8 ? cfg.streamCustomOverlayWidth : get(S[selected]))*100)+"%";
       Gfx.text(g,name,Ui.FB,dockX+9,dockY+6,8,NebulaSkin.getTextPrimary());
-      Gfx.text(g,"Seret untuk pindah  |  Scroll untuk ukuran",Ui.F,dockX+9,dockY+20,6.5F,NebulaSkin.getTextMuted());
+      Gfx.text(g,"Seret  |  +/- ukuran",Ui.F,dockX+9,dockY+20,6.5F,NebulaSkin.getTextMuted());
+      button(g,dockX+dockW-111,dockY+7,31,"Reset",mx,my);
       button(g,dockX+dockW-77,dockY+7,18,"-",mx,my);
       button(g,dockX+dockW-56,dockY+7,18,"+",mx,my);
       button(g,dockX+dockW-35,dockY+7,28,"OK",mx,my);
@@ -119,7 +131,8 @@ public final class StreamHudEditorScreen extends class_437 {
       if (Ui.inside(x,y,dockX,dockY,dockW,40)) {
          if (y >= dockY+7 && y <= dockY+29) {
             if (x >= dockX+dockW-35) { method_25419(); return true; }
-            if (x >= dockX+dockW-56) scale(0.05F);
+            if (x >= dockX+dockW-111 && x < dockX+dockW-77) resetSelected();
+            else if (x >= dockX+dockW-56) scale(0.05F);
             else if (x >= dockX+dockW-77) scale(-0.05F);
          }
          return true;
