@@ -59,6 +59,8 @@ public class StreamBridgeScreen extends class_437 {
    private static final int FIELD_TIMER_TIER_SEC = 16;
    private final class_437 parent;
    private final List<StreamBridgeScreen.HitBox> hitBoxes = new ArrayList<>(64);
+   private int streamPage = 0;
+   private static final String[] STREAM_PAGES = {"Sources", "Chat", "HUD Editor", "Alerts", "Requests", "Filters"};
    private float openT;
    private boolean closing;
    private float scroll;
@@ -499,34 +501,83 @@ public class StreamBridgeScreen extends class_437 {
             Gfx.rect(var1, var14 + var18, var15 + var17 + 2.0F, var12 - var18 * 2.0F, 0.7F, Col.alpha(ThemeRenderer.getDividerColor(), var5));
          }
 
-         this.bodyX = var14 + var18;
-         this.bodyY = var15 + var17 + 7.0F;
-         this.bodyW = var12 - var18 * 2.0F - 8.0F;
-         this.bodyH = var15 + var13 - var18 - this.bodyY;
-         var1.method_44379((int)this.bodyX - 2, (int)this.bodyY, (int)(this.bodyX + this.bodyW + 2.0F), (int)(this.bodyY + this.bodyH));
-         boolean var51 = this.bodyW >= 490.0F;
-         float var52 = 10.0F;
-         float var53 = var51 ? (this.bodyW - var52) * 0.5F : this.bodyW;
-         float var40 = this.bodyX;
-         float var41 = var51 ? this.bodyX + var53 + var52 : this.bodyX;
-         float var42 = this.bodyY - this.scroll;
-         float var43 = this.bodyY - this.scroll;
-         var42 += this.renderYouTubeCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
-         var42 += this.renderTikTokCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
-         var42 += this.renderSaweriaCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
-         var42 += this.renderSociaBuzzCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
-         if (!var51) {
-            var43 = var42;
+         // Stream Bridge navigation is local to this screen.
+         float tabX = var14 + var18;
+         float tabY = var15 + var17 + 5.0F;
+         float tabW = (var12 - var18 * 2.0F - 15.0F) / STREAM_PAGES.length;
+         for (int i = 0; i < STREAM_PAGES.length; i++) {
+            final int page = i;
+            float x = tabX + i * (tabW + 3.0F);
+            boolean selected = streamPage == i;
+            boolean hover = Ui.inside(var2, var3, x, tabY, tabW, 20.0F);
+            NebulaSkin.drawPill(var1, x, tabY, tabW, 20.0F, ThemeRenderer.radius(8.0F, 2.0F), selected, hover, var5);
+            Gfx.textCentered(var1, Gfx.ellipsize(STREAM_PAGES[i], Ui.FB, 6.8F, tabW - 5.0F), Ui.FB, x + tabW * 0.5F, tabY + 6.0F, 6.8F, Col.alpha(selected ? NebulaSkin.getAccent() : NebulaSkin.getTextPrimary(), var5));
+            this.hitBoxes.add(new HitBox(x, tabY, tabW, 20.0F, false, () -> {
+               if (this.streamPage != page) {
+                  this.streamPage = page;
+                  this.scroll = this.scrollTarget = 0.0F;
+                  this.focusedField = 0;
+               }
+            }));
          }
-
-         var43 += this.renderChatColorsCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
-         var43 += this.renderHudCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
-         var43 += this.renderStreamerExtraHudCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
-         var43 += this.renderLiveTimerCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var11) + 8.0F;
-         var43 += this.renderRequestCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10) + 8.0F;
-         var43 += this.renderRequestBlacklistCard(var1, var41, var43, var53, var2, var3, var5, var8, var10) + 8.0F;
-         var43 += this.renderFilterCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10) + 8.0F;
-         float var44 = var51 ? Math.max(var42, var43) : var43;
+         this.bodyX = var14 + var18;
+         this.bodyY = tabY + 25.0F;
+         this.bodyW = var12 - var18 * 2.0F - 8.0F;
+         this.bodyH = Math.max(20.0F, var15 + var13 - var18 - this.bodyY);
+         var1.method_44379((int)this.bodyX - 2, (int)this.bodyY, (int)(this.bodyX + this.bodyW + 2), (int)(this.bodyY + this.bodyH));
+         boolean var51 = this.bodyW >= 490.0F;
+         float var53 = this.bodyW;
+         float var40 = this.bodyX;
+         float var41 = this.bodyX;
+         float var42 = this.bodyY - this.scroll;
+         float var43 = var42;
+         switch (this.streamPage) {
+            case 0:
+               if (var51) {
+                  var53 = (this.bodyW - 10.0F) * 0.5F;
+                  var41 = this.bodyX + var53 + 10.0F;
+                  var43 = this.bodyY - this.scroll;
+               }
+               var42 += this.renderYouTubeCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
+               var42 += this.renderTikTokCard(var1, var40, var42, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
+               if (!var51) var43 = var42;
+               var43 += this.renderSaweriaCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
+               var43 += this.renderSociaBuzzCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10, var11) + 8.0F;
+               break;
+            case 1:
+               var43 += this.renderChatColorsCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               break;
+            case 2:
+               // Dedicated editor workspace; preview is a layout guide, not a live capture.
+               if (var51) {
+                  var53 = this.bodyW * 0.57F;
+                  var41 = this.bodyX + var53 + 10.0F;
+                  float previewW = this.bodyW - var53 - 10.0F;
+                  float previewH = previewW * 9.0F / 16.0F;
+                  if (this.isBandVisible(var43, previewH + 30.0F)) {
+                     NebulaSkin.drawCard(var1, var41, var43, previewW, previewH + 30.0F, ThemeRenderer.radius(8.0F, 3.0F), false, var5);
+                     Gfx.text(var1, "HUD Layout Guide", Ui.FB, var41 + 8.0F, var43 + 7.0F, 8.0F, Col.alpha(NebulaSkin.getTextPrimary(), var5));
+                     Gfx.round(var1, var41 + 8.0F, var43 + 20.0F, previewW - 16.0F, previewH, 3.0F, Col.alpha(NebulaSkin.getAccent(), var5 * 0.14F));
+                     Gfx.textCentered(var1, "16:9", Ui.F, var41 + previewW * 0.5F, var43 + 20.0F + previewH * 0.5F, 7.0F, Col.alpha(NebulaSkin.getTextMuted(), var5));
+                  }
+                  var43 += this.renderHudCard(var1, var40, var42, var53, var2, var3, var5, var8, var9) + 8.0F;
+               } else {
+                  var43 += this.renderHudCard(var1, var40, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               }
+               break;
+            case 3:
+               var43 += this.renderStreamerExtraHudCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               var43 += this.renderLiveTimerCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var11) + 8.0F;
+               break;
+            case 4:
+               var43 += this.renderRequestCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10) + 8.0F;
+               var43 += this.renderRequestBlacklistCard(var1, var41, var43, var53, var2, var3, var5, var8, var10) + 8.0F;
+               break;
+            case 5:
+               var43 += this.renderFilterCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               break;
+         }
+         float var44 = Math.max(var42, var43);
          this.contentHeight = Math.max(0.0F, var44 - (this.bodyY - this.scroll));
          this.maxScroll = Math.max(0.0F, this.contentHeight - this.bodyH);
          var1.method_44380();
