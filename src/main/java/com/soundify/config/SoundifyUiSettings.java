@@ -35,7 +35,7 @@ public final class SoundifyUiSettings {
     private static boolean loadFlag(String key) { return Boolean.parseBoolean(read().getProperty(key, "true")); }
     public static boolean premiumControls() { return dev.nebula.client.runtime.PremiumLicense.isActive(); }
     public static int level(String key) {
-        if (!premiumControls() && !key.equals("masterVolume")) return 100;
+        if (!premiumControls()) return 100;
         return switch (key) {
             case "masterVolume" -> master;
             case "uiVolume" -> uiVolume;
@@ -86,7 +86,7 @@ public final class SoundifyUiSettings {
     public static synchronized void setInventoryEnabled(boolean v) {
         inventoryEnabled = v; save("inventorySounds", v);
     }
-    public static float gain(String key) { return master / 100f * level(key) / 100f; }
+    public static float gain(String key) { return level("masterVolume") / 100f * level(key) / 100f; }
     private static boolean load() {
         if (!Files.isRegularFile(FILE)) return false;
         Properties p = new Properties();
