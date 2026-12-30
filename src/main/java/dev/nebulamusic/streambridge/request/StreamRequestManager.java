@@ -46,7 +46,7 @@ public final class StreamRequestManager {
    private final Set<String> knownGifters = ConcurrentHashMap.newKeySet();
    private final ConcurrentHashMap<String, Long> knownGifterMaxIdr = new ConcurrentHashMap<>();
    private final Set<String> usersSearching = ConcurrentHashMap.newKeySet();
-   private final Set<String> activeVoteSkipUsers = ConcurrentHashMap.newKeySet();
+   private final dev.nebula.client.streamruntime.StreamVoteSkip voteSkip = new dev.nebula.client.streamruntime.StreamVoteSkip();
    private final AtomicInteger inFlightLookups = new AtomicInteger(0);
    private final Object queueLock = new Object();
    private final Map<String, Boolean> recentMessageIds = new LinkedHashMap<String, Boolean>(272, 0.75F, false) {
@@ -69,7 +69,6 @@ public final class StreamRequestManager {
    private volatile boolean playbackDispatchInFlight = false;
    private volatile boolean autoBgmPlaying = false;
    private volatile int bgmTrackCursor = 0;
-   private volatile String voteSkipTrackKey = "";
    private volatile String lastBlacklistStatus = "";
    private volatile long lastBlacklistStatusMs = 0L;
 
@@ -362,17 +361,11 @@ public final class StreamRequestManager {
       if (!var10.isEmpty() && (this.hasActiveRequest() || var8.isActive())) {
          int var11;
          synchronized (this.queueLock) {
-            if (!var10.equals(this.voteSkipTrackKey)) {
-               this.voteSkipTrackKey = var10;
-               this.activeVoteSkipUsers.clear();
-            }
-
-            this.activeVoteSkipUsers.add(var3);
-            var11 = this.activeVoteSkipUsers.size();
+            var11 = this.voteSkip.vote(var10, var3);
          }
 
          if (var11 >= var7) {
-            this.activeVoteSkipUsers.clear();
+            this.voteSkip.reset("");
             this.skipCurrentRequest();
             TopBar.pushStreamNotice("Vote-skip tercapai (" + var11 + "/" + var7 + "), melewati lagu!", false);
             this.emitFeedback(
@@ -944,8 +937,7 @@ public final class StreamRequestManager {
       this.currentRequesterPlatform = var1.platform;
       this.currentRequestedTrackKey = var2 != null ? var2.key() : var1.trackKey();
       this.lastObservedTrack = var2;
-      this.voteSkipTrackKey = this.currentRequestedTrackKey;
-      this.activeVoteSkipUsers.clear();
+      this.voteSkip.reset(this.currentRequestedTrackKey);
    }
 
    private void clearCurrentRequestMetadata() {
@@ -953,8 +945,7 @@ public final class StreamRequestManager {
       this.currentRequesterName = "";
       this.currentRequesterPlatform = null;
       this.currentRequestedTrackKey = "";
-      this.voteSkipTrackKey = "";
-      this.activeVoteSkipUsers.clear();
+      this.voteSkip.reset("");
    }
 
    private void recordHistoryEntry(QueuedSongRequest var1) {
@@ -1264,7 +1255,7 @@ public final class StreamRequestManager {
    }
 
    public int currentVoteSkipCount() {
-      return this.activeVoteSkipUsers.size();
+      return this.voteSkip.count();
    }
 
    public List<QueuedSongRequest> queuedRequestsSnapshot() {
