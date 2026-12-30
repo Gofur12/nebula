@@ -158,3 +158,20 @@ tasks.register("prepareFaPlayer") {
 }
 sourceSets.main.resources.srcDir(faPlayerDir)
 tasks.named("processResources") { dependsOn("prepareFaPlayer") }
+
+// Bundle the Fabric entity model/texture support required by FA+ Player.
+// Keep upstream jars intact, including their license notices.
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven { name = "Modrinth"; url = "https://api.modrinth.com/maven" }
+        }
+        filter { includeGroup "maven.modrinth" }
+    }
+}
+dependencies {
+    modImplementation "maven.modrinth:BVzZfTc1:KqDOIaTU"
+    modImplementation "maven.modrinth:4I1XuqiY:GkOTuKXP"
+    include "maven.modrinth:BVzZfTc1:KqDOIaTU"
+    include "maven.modrinth:4I1XuqiY:GkOTuKXP"
+}
