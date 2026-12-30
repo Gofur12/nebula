@@ -141,6 +141,11 @@ public final class StreamPage {
             }
             if (activeTab == 2) {
             cy = ui.section("Actions", px, cy + 3, pw);
+            ui.card(px, cy, pw, 32, 9, false);
+            Draw.roundGradient(ui.g, px + 5, cy + 2, Math.max(1, pw - 10), 1, 1, ui.accent(), 0xFF000000 | ui.theme.accent2());
+            ui.text(ui.fit("Connection controls", pw - 16), px + 8, cy + 7, Ui.TEXT);
+            ui.text(ui.fit("Manage stream integrations", pw - 16), px + 8, cy + 19, Ui.DIM);
+            cy += 38;
             if (ui.button("stream:advanced", px, cy, pw, 22, "Open Stream Connection Settings", true))
                 st.openStreamAdvanced = true;
             cy += 27;
