@@ -13,7 +13,7 @@ public final class StreamPage {
     private StreamPage() {}
     private static int activeTab = 0;
     private static String openPalette = "";
-    private static final String[] TABS = {"Overview", "HUD", "Actions"};
+    private static final String[] TABS = {"Overview", "HUD", "Actions", "Overlay"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
             throws ReflectiveOperationException {
@@ -97,7 +97,7 @@ public final class StreamPage {
 
             // Native studio navigation with independent scroll positions.
             int tabGap = pw < 150 ? 2 : 4;
-            int tabWidth = Math.max(1, (pw - 2 * tabGap) / 3);
+            int tabWidth = Math.max(1, (pw - (TABS.length - 1) * tabGap) / TABS.length);
             for (int i = 0; i < TABS.length; i++) {
                 int tx = px + i * (tabWidth + tabGap);
                 float hover = ui.anim("stream:tab:hover:" + i,
@@ -213,6 +213,9 @@ public final class StreamPage {
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
 
+            }
+            if (activeTab == 3) {
+                cy = dev.nebula.client.streamoverlay.OverlayPage.render(ui, px, cy, pw);
             }
             if (activeTab == 2) {
             cy = ui.section("Actions", px, cy + 3, pw);
