@@ -87,6 +87,9 @@ final class CosmeticMotion {
                 float c = t % 3.2f;   // a short twitch every few seconds
                 yield new float[] {-fwd * 0.12f, c < 0.35f ? Mth.sin(c / 0.35f * Mth.TWO_PI) * 0.1f : side * 0.08f, 0f};
             }
+            // Sayap dan ekor ikut tertarik saat lari, belok, dan lompat.
+            case SAYAP -> new float[] {-fwd * 0.16f + Mth.sin(t * 11f) * 0.05f * speed, side * 0.10f, 0f};
+            case EKOR -> new float[] {-fwd * 0.22f + Mth.sin(t * 2.4f) * 0.04f, side * 0.22f + Mth.sin(t * 7f) * 0.07f * speed, 0f};
             default -> null;
         };
     }
@@ -98,11 +101,13 @@ final class CosmeticMotion {
     static Mesh animate(CosmeticModel m) {
         if (m.customAnimation() != null) {
             var p = Minecraft.getInstance().player;
-            float tick = p == null ? 0f : p.tickCount;
+            // Pakai partial tick supaya kepakan halus, bukan patah-patah 20 kali per detik.
+            float tick = p == null ? 0f
+                    : p.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             float target = p != null && (p.getAbilities().flying || p.isFallFlying()) ? 1f : 0f;
-            int ti = (int) tick;
-            if (ti != flightTick) {
-                flightTick = ti;
+            int ti = (int) (tick * 3f);
+            if (p != null && p.tickCount != flightTick) {
+                flightTick = p.tickCount;
                 flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
             }
             Cached cached = CUSTOM.get(m);

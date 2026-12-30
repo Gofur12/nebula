@@ -35,10 +35,10 @@ public abstract class CosmeticRenderMixin {
         if (state instanceof AvatarRenderState) CosmeticRenderer.markIfLocal(entity, state);
     }
 
-    // Run after vanilla has posed the model, while its model-space stack is active.
-    // Do not call setupAnim again: animation mods may have already modified the pose.
-    @Inject(method = "submit", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getRenderType(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;"))
+    // Vanilla baru memanggil setupAnim (lalu EMF/FA menganimasikan model) setelah getRenderType,
+    // jadi cosmetic digambar tepat sebelum popPose: pose sudah final dan stack masih di ruang model.
+    @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"))
     private void nebula$submitCosmetics(LivingEntityRenderState renderState, PoseStack poseStack,
                                         SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel playerModel)) return;
