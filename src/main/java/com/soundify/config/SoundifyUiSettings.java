@@ -101,7 +101,7 @@ public final class SoundifyUiSettings {
         try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
             return Boolean.parseBoolean(p.getProperty("combatSounds", "true"));
-        } catch (IOException | IllegalArgumentException e) { return true; }
+        } catch (IOException | IllegalArgumentException e) { return false; }
     }
     public static boolean combatEnabled() { return enabled && combatEnabled; }
     public static synchronized void setCombatEnabled(boolean value) {
