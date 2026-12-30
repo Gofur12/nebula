@@ -973,7 +973,7 @@ public class StreamBridgeScreen extends class_437 {
          status=String.format(java.util.Locale.ROOT,"File ditemukan (%.1f MB)",overlayFile.length()/(1024.0*1024.0));
       }
       if (cfg.streamCustomOverlayEnabled && supportedImage && overlayFile.isFile()) {
-         String renderStatus=dev.nebulamusicmusic.render.StreamCustomOverlay.loadStatus();
+         String renderStatus=dev.nebulamusicmusic.render.StreamCustomOverlay.loadStatus(overlayPath);
          if (!renderStatus.isEmpty()) status=renderStatus;
       }
       Gfx.text(g,status,Ui.F,left,y+296,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
