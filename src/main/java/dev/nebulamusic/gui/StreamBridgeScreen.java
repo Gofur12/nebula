@@ -57,7 +57,6 @@ public class StreamBridgeScreen extends class_437 {
    private static final int FIELD_TIMER_INIT_MIN = 14;
    private static final int FIELD_TIMER_TIER_AMOUNT = 15;
    private static final int FIELD_TIMER_TIER_SEC = 16;
-   private static final String[] LIVE_REQ_PROVIDERS = NebulaConfig.LIVE_REQ_PROVIDERS;
    private final class_437 parent;
    private final List<StreamBridgeScreen.HitBox> hitBoxes = new ArrayList<>(64);
    private float openT;
@@ -1856,28 +1855,7 @@ public class StreamBridgeScreen extends class_437 {
             ConfigManager.save();
          }
       });
-      String var33 = var9 != null
-         ? (var9.liveReqMusicProvider != null && !var9.liveReqMusicProvider.isBlank() ? var9.liveReqMusicProvider : var9.streamRequestSourcePriority)
-         : "NEBULA_BRIDGE";
-      String var34 = NebulaConfig.normalizeLiveReqProvider(var33);
-      String var35 = NebulaConfig.liveReqProviderDisplayName(var34);
-      this.drawActionPill(var1, var28, var3 + 45.0F, var30, 18.0F, "Sumber: " + var35, "NEBULA_BRIDGE".equals(var34), false, var5, var6, var7, var8, () -> {
-         if (var9 != null) {
-            int var1x = 0;
-            String var2x = NebulaConfig.normalizeLiveReqProvider(var9.liveReqMusicProvider);
-
-            for (int var3x = 0; var3x < LIVE_REQ_PROVIDERS.length; var3x++) {
-               if (LIVE_REQ_PROVIDERS[var3x].equalsIgnoreCase(var2x)) {
-                  var1x = (var3x + 1) % LIVE_REQ_PROVIDERS.length;
-                  break;
-               }
-            }
-
-            var9.liveReqMusicProvider = LIVE_REQ_PROVIDERS[var1x];
-            var9.streamRequestSourcePriority = var9.liveReqMusicProvider;
-            ConfigManager.save();
-         }
-      });
+      this.drawActionPill(var1, var28, var3 + 45.0F, var30, 18.0F, "Sumber: Nebula Music", true, false, var5, var6, var7, var8, () -> {});
       int var36 = var9 != null ? var9.streamRequestMaxQueue : 10;
       this.drawStepper(var1, var28 + var30 + 6.0F, var3 + 45.0F, var30, 18.0F, "Max Antre: " + var36, var5, var6, var7, var8, () -> {
          if (var9 != null) {
