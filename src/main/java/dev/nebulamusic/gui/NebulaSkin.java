@@ -32,6 +32,7 @@ final class NebulaSkin {
       return (Float) call("begin", context, mx, my, w, h, closing);
    }
    static void end() { call("end"); }
+   static void sound(String kind) { call("sound", kind); }
    static void reset() { call("reset"); }
 
    static void frame(class_332 context) {
