@@ -14,10 +14,16 @@ import net.minecraft.client.Minecraft;
 public final class NebulaSky {
     private NebulaSky() {}
 
+    /** Premium entitlement is checked at render time, including after expiry. */
+    public static boolean enabled() {
+        return NebulaConfig.get().customSky3dLayersEnabled
+                && dev.nebula.client.runtime.PremiumLicense.isActive();
+    }
+
     /** Returns true when vanilla celestial rendering should be cancelled. */
     public static boolean render(Minecraft minecraft) {
         NebulaConfig config = NebulaConfig.get();
-        if (!config.customSky3dLayersEnabled) return false;
+        if (!enabled()) return false;
         return CustomSkyRenderer.renderNebulaLayers(minecraft);
     }
 }
