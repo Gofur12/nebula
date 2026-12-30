@@ -1223,61 +1223,22 @@ public final class StreamHudRenderer {
          NebulaConfig.ChatBubbleTheme var32 = var1.bubbleTheme();
          boolean var33 = var32 != NebulaConfig.ChatBubbleTheme.DEFAULT;
          if (!var33) {
+            // Stream alert: compact Nebula glass, with a distinct status rail and sender mark.
+            float pad=6.0F*var10, rail=2.0F*var10;
             if (!Gfx.isUltraPerf()) {
-               Gfx.glow(var0, var29, var30, var27, var28, var31, 5.0F * var10, Col.alpha(var23, var21 * 0.25F));
+               Gfx.glow(var0,var29,var30,var27,var28,var31,4.0F*var10,Col.alpha(var23,var21*.18F));
             }
-
-            drawThemedBox(var0, var1, var2, var29, var30, var27, var28, var31, var21, var23);
-            float var46 = Gfx.textWidth(var22, Ui.FB, 5.6F * var10) + 8.0F * var10;
-            float var48 = ThemeRenderer.radius(4.0F * var10, 1.5F);
-            if (Gfx.isUltraPerf()) {
-               Gfx.round(var0, var29 + 8.0F * var10, var30 + 6.5F * var10, var46, 10.0F * var10, var48, Col.alpha(var23, var21 * 0.28F));
-               Gfx.roundOutline(var0, var29 + 8.0F * var10, var30 + 6.5F * var10, var46, 10.0F * var10, var48, 0.6F, Col.alpha(var23, var21 * 0.85F));
-            } else {
-               Gfx.roundGradient(
-                  var0,
-                  var29 + 8.0F * var10,
-                  var30 + 6.5F * var10,
-                  var46,
-                  10.0F * var10,
-                  var48,
-                  Col.alpha(Col.lerp(var23, -1, 0.22F), var21 * 0.36F),
-                  Col.alpha(var23, var21 * 0.18F)
-               );
-               Gfx.roundOutlineSpecular(
-                  var0,
-                  var29 + 8.0F * var10,
-                  var30 + 6.5F * var10,
-                  var46,
-                  10.0F * var10,
-                  var48,
-                  0.65F,
-                  Col.alpha(Col.lerp(var23, -1, 0.3F), var21 * 0.92F),
-                  Col.alpha(var23, var21 * 0.82F),
-                  Col.alpha(var23, var21 * 0.65F),
-                  Col.alpha(var23, var21 * 0.55F)
-               );
-            }
-
-            Gfx.textCentered(var0, var22, Ui.FB, var29 + 8.0F * var10 + var46 * 0.5F, var30 + 8.3F * var10, 5.6F * var10, Col.alpha(var23, var21));
-            float var50 = Gfx.textWidth(var25, Ui.FB, 8.2F * var10);
-            Gfx.text(var0, var25, Ui.FB, var29 + var27 - 9.0F * var10 - var50, var30 + 7.2F * var10, 8.2F * var10, Col.alpha(var23, var21));
-            float var52 = 0.0F;
-            if (var2 == UiTheme.FOX_GLASS) {
-               float var54 = FoxCollabArt.measureCollabBadgeW("Nebula × Ozy");
-               if (var27 - var46 - var50 - 34.0F * var10 > var54 + 32.0F) {
-                  FoxCollabArt.drawCollabBadge(var0, var29 + 11.0F * var10 + var46, var30 + 5.5F * var10, 12.0F, "Nebula × Ozy", var21);
-                  var52 = var54 + 4.0F;
-               }
-            }
-
-            float var55 = Math.max(20.0F, var27 - var46 - var50 - 26.0F * var10 - var52);
-            String var57 = Gfx.ellipsize(var24, Ui.FB, 8.0F * var10, var55);
-            Gfx.text(
-               var0, var57, Ui.FB, var29 + 12.0F * var10 + var46 + var52, var30 + 7.2F * var10, 8.0F * var10, Col.alpha(ThemeRenderer.getTextPrimary(), var21)
-            );
-            String var59 = Gfx.ellipsize(var26.isEmpty() ? "Terima kasih dukungannya!" : var26, var3, 7.0F * var10, var27 - 18.0F * var10);
-            Gfx.text(var0, var59, var3, var29 + 9.0F * var10, var30 + 22.0F * var10, 7.0F * var10, Col.alpha(ThemeRenderer.getTextMuted(), var21 * 0.95F));
+            drawThemedBox(var0,var1,var2,var29,var30,var27,var28,var31,var21,var23);
+            Gfx.round(var0,var29+pad,var30+5*var10,rail,var28-10*var10,rail*.5F,Col.alpha(var23,var21));
+            float avatar=20*var10, ax=var29+11*var10, ay=var30+(var28-avatar)*.5F;
+            Gfx.round(var0,ax,ay,avatar,avatar,ThemeRenderer.radius(5*var10,2),Col.alpha(var23,var21*.22F));
+            String initial=var24==null || var24.isEmpty() ? "!" : var24.substring(0,1).toUpperCase(java.util.Locale.ROOT);
+            Gfx.textCentered(var0,initial,Ui.FB,ax+avatar*.5F,ay+6*var10,9*var10,Col.alpha(var23,var21));
+            float tx=ax+avatar+6*var10, available=Math.max(12*var10,var29+var27-tx-8*var10);
+            String header=Gfx.ellipsize(var22+"  /  "+var25,Ui.FB,7.4F*var10,available);
+            String detail=Gfx.ellipsize(var24+" · "+(var26.isEmpty()?"Terima kasih dukungannya!":var26),Ui.F,6.7F*var10,available);
+            Gfx.text(var0,header,Ui.FB,tx,var30+8*var10,7.4F*var10,Col.alpha(ThemeRenderer.getTextPrimary(),var21));
+            Gfx.text(var0,detail,Ui.F,tx,var30+21*var10,6.7F*var10,Col.alpha(ThemeRenderer.getTextMuted(),var21));
          } else {
             ZymuImageTextureCache.drawThemedBubbleCard2D(var0, var32, true, var29, var30, var27, var28, var21);
             float var34 = 24.0F * var10;
