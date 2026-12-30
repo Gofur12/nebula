@@ -52,6 +52,22 @@ public final class StreamCustomOverlay {
          }
       }
    }
+   /** Draw the already-loaded stream texture in a bounded preview area. */
+   public static boolean preview(class_332 g, float x, float y, float w, float h, String path) {
+      if (texture == null || width <= 0 || height <= 0 || path == null || !path.trim().equals(loadedPath)) return false;
+      float ratio = Math.min(w / width, h / height);
+      if (ratio <= 0) return false;
+      float dw = width * ratio, dh = height * ratio;
+      float scale = Math.max(.01F, Gfx.scale());
+      int pw = Math.max(1, Math.round(dw * scale)), ph = Math.max(1, Math.round(dh * scale));
+      g.method_51448().pushMatrix();
+      try {
+         g.method_51448().translate(x + (w-dw)*.5F, y + (h-dh)*.5F);
+         g.method_51448().scale(1/scale, 1/scale);
+         g.method_25293(class_10799.field_56883, texture, 0, 0, 0, 0, pw, ph, width, height, width, height, -1);
+      } finally { g.method_51448().popMatrix(); }
+      return true;
+   }
    public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
       BOX[0]=BOX[1]=BOX[2]=BOX[3]=0;
       class_310 mc = class_310.method_1551();
