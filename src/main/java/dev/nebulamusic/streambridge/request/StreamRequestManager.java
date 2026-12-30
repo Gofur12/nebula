@@ -984,18 +984,10 @@ public final class StreamRequestManager {
          synchronized (this.queueLock) {
             this.pruneStalePendingUnsafe();
 
-            for (QueuedSongRequest var11 : this.pendingApprovals) {
-               if (var11 != null && var1.equals(var11.requestId)) {
-                  var2 = var11;
-                  break;
-               }
-            }
-
+            var2 = dev.nebula.client.streamruntime.StreamApprovalQueue.take(this.pendingApprovals, var1, entry -> entry.requestId);
             if (var2 == null) {
                return false;
             }
-
-            this.pendingApprovals.remove(var2);
             NativeAudioPlayer var17 = NativeAudioPlayer.get();
             boolean var18 = NativeMusicHub.isResolvingPlayback();
             boolean var12 = var17.isActive()
@@ -1026,18 +1018,10 @@ public final class StreamRequestManager {
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var3 = null;
          synchronized (this.queueLock) {
-            for (QueuedSongRequest var6 : this.pendingApprovals) {
-               if (var6 != null && var1.equals(var6.requestId)) {
-                  var3 = var6;
-                  break;
-               }
-            }
-
+            var3 = dev.nebula.client.streamruntime.StreamApprovalQueue.take(this.pendingApprovals, var1, entry -> entry.requestId);
             if (var3 == null) {
                return false;
             }
-
-            this.pendingApprovals.remove(var3);
          }
 
          String var10 = buildUserKey(var3.platform, var3.requesterUsername, var3.requesterDisplayName);
