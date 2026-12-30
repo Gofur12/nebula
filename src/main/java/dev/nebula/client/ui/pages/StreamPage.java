@@ -122,6 +122,19 @@ public final class StreamPage {
                 Draw.roundGradient(ui.g, selectedX + 3, cy - 5, Math.max(1, tabWidth - 6), 2, 1,
                         ui.accent(), 0xFF000000 | ui.theme.accent2());
             }
+            // Content-entry accent: animate only the active panel's decoration.
+            // Keep controls stationary so touch hitboxes never move during a tab switch.
+            float panelEntry = 1f;
+            for (int i = 0; i < TABS.length; i++) {
+                float progress = ui.anim("stream:panel:entry:" + i, activeTab == i ? 1f : 0f, 12f);
+                if (activeTab == i) panelEntry = progress;
+            }
+            if (Draw.quality > 0 && panelEntry > 0.01f) {
+                int entryWidth = Math.max(1, Math.round((pw - 8) * panelEntry));
+                Draw.roundGradient(ui.g, px + 4, cy, entryWidth, 2, 1,
+                        ui.accent(), 0xFF000000 | ui.theme.accent2());
+            }
+            cy += 5;
             if (activeTab == 0) {
             cy = ui.section("Connection status", px, cy, pw);
             if (pw >= 260) {
