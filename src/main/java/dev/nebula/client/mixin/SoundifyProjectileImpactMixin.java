@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SoundifyProjectileImpactMixin {
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
     private void soundify$impact(byte event, CallbackInfo ci) {
-        if (event != 3) return;
+        if (event != 3 || !com.soundify.config.SoundifyUiSettings.active()) return;
         Entity entity = (Entity)(Object)this;
         var player = Minecraft.getInstance().player;
         if (player == null || !entity.level().isClientSide()) return;
