@@ -45,6 +45,8 @@ final class NebulaTools {
             param("action", List.of("status", "inventory", "equipment", "looking_at", "nearby", "environment"), "info yang diminta")));
         schema.add(tool("find_village", "Cari struktur desa terdekat dengan sistem locate vanilla, lalu buat waypoint. Bukan entity villager.",
             param("action", List.of("find"), "cari village")));
+        schema.add(tool("find_structure", "Cari struktur dunia dengan locate vanilla dan buat waypoint. Gunakan nama struktur yang diminta.",
+            param("structure", List.of("village", "stronghold", "mineshaft", "ruined_portal", "shipwreck", "ocean_ruin", "monument", "mansion", "buried_treasure"), "jenis struktur")));
         schema.add(tool("waypoint", "Simpan atau cek lokasi bernama di dunia ini.",
             param("action", List.of("save", "show", "delete", "list"), "aksi"),
             param("name", null, "nama titik, default base")));
@@ -114,6 +116,7 @@ final class NebulaTools {
     static String run(String name, JsonObject args) {
         return switch (name) {
             case "find_village", "find_villager" -> findVillage();
+            case "find_structure" -> findStructure(text(args, "structure"));
             case "game_info" -> gameInfo(text(args, "action"));
             case "waypoint" -> waypoint(text(args, "action"), text(args, "name"));
             case "toggle_feature" -> toggle(text(args, "feature"), !text(args, "state").equals("off"));
@@ -228,37 +231,45 @@ final class NebulaTools {
     }
 
     static String findVillage() {
+        return findStructure("village");
+    }
+
+    static String findStructure(String requested) {
+        String name = requested.toLowerCase(Locale.ROOT);
+        String tagName = switch (name) {
+            case "village", "stronghold", "mineshaft", "ruined_portal", "shipwreck", "ocean_ruin" -> name;
+            case "monument" -> "on_ocean_explorer_maps";
+            case "mansion" -> "on_woodland_explorer_maps";
+            case "buried_treasure" -> "on_treasure_maps";
+            default -> "";
+        };
+        if (tagName.isEmpty()) return "Jenis struktur tidak didukung.";
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return "Pemain belum masuk dunia.";
         var server = mc.getSingleplayerServer();
-        if (server == null) return "Pencarian village seluruh dunia memerlukan dukungan atau izin server; client tidak dapat membaca struktur yang belum dikirim server.";
+        if (server == null) return "Locate struktur di multiplayer memerlukan dukungan atau izin server.";
         var levelKey = mc.level.dimension();
         var origin = mc.player.blockPosition();
-        // Locate runs on the integrated server thread, never on the render thread.
         server.execute(() -> {
             try {
                 var level = server.getLevel(levelKey);
                 if (level == null) return;
                 var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.STRUCTURE,
-                    net.minecraft.resources.Identifier.parse("minecraft:village"));
+                    net.minecraft.resources.Identifier.parse("minecraft:" + tagName));
                 var found = level.findNearestMapStructure(tag, origin, 100, false);
                 mc.execute(() -> {
                     if (mc.getSingleplayerServer() != server || mc.level == null || !mc.level.dimension().equals(levelKey)) return;
-                    String message;
-                    if (found == null) message = "Village tidak ditemukan dalam jangkauan locate vanilla.";
-                    else {
-                        var pos = found;
-                        message = waypoint("save", "village", pos) + " Jarak horizontal "
-                            + Math.round(Math.hypot(pos.getX() - origin.getX(), pos.getZ() - origin.getZ())) + " blok.";
-                    }
+                    String message = found == null ? name + " tidak ditemukan dalam jangkauan locate vanilla."
+                        : waypoint("save", name.equals("village") ? "village" : "structure:" + name, found)
+                            + " Jarak horizontal " + Math.round(Math.hypot(found.getX() - origin.getX(), found.getZ() - origin.getZ())) + " blok.";
                     NebulaAiBridge.say(message, true);
                 });
             } catch (Exception e) {
-                dev.nebula.client.NebulaClient.LOGGER.warn("Village locate failed", e);
-                mc.execute(() -> NebulaAiBridge.say("Pencarian village gagal, cek log.", true));
+                dev.nebula.client.NebulaClient.LOGGER.warn("Structure locate failed", e);
+                mc.execute(() -> NebulaAiBridge.say("Pencarian struktur gagal, cek log.", true));
             }
         });
-        return "Pencarian village sedang berjalan.";
+        return "Pencarian " + name + " sedang berjalan.";
     }
 
     private static String waypoint(String action, String rawName) {
