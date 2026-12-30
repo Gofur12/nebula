@@ -158,6 +158,10 @@ public final class StreamPage {
                     cy = toggle(ui, configManager, config, px, cy, pw, hudLabels[i], hudFields[i]);
             }
 
+            cy = ui.section("HUD size", px, cy + 3, pw);
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 2D", "streamChatScale");
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 3D", "streamFloatingChat3dScale");
+
             cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
@@ -196,6 +200,31 @@ public final class StreamPage {
             cy += 54;
         }
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    /** Uses the same persisted scale range and increments as the advanced stream screen. */
+    private static int scaleControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+                                    String label, String fieldName) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        float raw = f.getFloat(config);
+        float value = Float.isFinite(raw) && raw > 0 ? Math.max(0.5F, Math.min(2.0F, raw)) : 1.0F;
+        ui.card(x, y, w, 31, 9, false);
+        int buttonW = 20;
+        int bx = x + w - 3 * buttonW - 6;
+        ui.text(ui.fit(label + "  " + Math.round(value * 100) + "%", Math.max(1, bx - x - 8)),
+                x + 5, y + 9, Ui.TEXT);
+        float next = value;
+        if (ui.button("stream:scale:" + fieldName + ":minus", bx, y + 5, buttonW, 21, "-", false))
+            next = Math.max(0.5F, Math.round((value - 0.05F) * 20.0F) / 20.0F);
+        if (ui.button("stream:scale:" + fieldName + ":reset", bx + buttonW + 2, y + 5, buttonW, 21, "1x", false))
+            next = 1.0F;
+        if (ui.button("stream:scale:" + fieldName + ":plus", bx + 2 * (buttonW + 2), y + 5, buttonW, 21, "+", false))
+            next = Math.min(2.0F, Math.round((value + 0.05F) * 20.0F) / 20.0F);
+        if (next != value) {
+            f.setFloat(config, next);
+            call(manager, null, "save");
+        }
+        return y + 35;
     }
 
     private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
