@@ -80,7 +80,7 @@ public final class HotbarStyle {
 
    public static boolean draw(class_332 var0, class_2960 var1, int var2, int var3, int var4, int var5) {
       NebulaConfig var6 = ConfigManager.get();
-      if (var6.enabled && var6.customHotbar && "minecraft".equals(var1.method_12836())) {
+      if (var6.enabled && var6.customHotbar && dev.nebula.client.runtime.PremiumLicense.isActive() && "minecraft".equals(var1.method_12836())) {
          String var7 = var1.method_12832();
          UiTheme var8 = ThemeRenderer.getTheme();
          int var9 = var6.hotbarColor;
