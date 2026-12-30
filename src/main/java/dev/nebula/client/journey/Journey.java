@@ -43,7 +43,7 @@ public final class Journey {
     static float[] landCamera() { return landCamera; }
 
     private static boolean enabled() {
-        return NebulaConfig.get().animations && !JourneyShader.broken();
+        return dev.nebula.client.runtime.PremiumLicense.isActive() && NebulaConfig.get().animations && !JourneyShader.broken();
     }
 
     private static boolean isLoading(Screen s) {
