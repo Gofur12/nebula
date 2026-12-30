@@ -37,6 +37,11 @@ public final class SoundifyPage {
         b = ui.toggle("soundify:inventory", px + pw - 30, cy, a);
         if (a != b) SoundifyUiSettings.setInventoryEnabled(b);
         cy += 30;
+        if (!SoundifyUiSettings.premiumControls()) {
+            cy = ui.paragraph("Advanced volume and pitch sliders require Nebula Premium.", px + 4, cy, pw - 8, Ui.DIM);
+            ui.endScroll(id, x, y, w, h, cy);
+            return;
+        }
         cy = ui.section("Volume", px, cy, pw);
         String[] keys = {"masterVolume", "uiVolume", "combatVolume", "movementVolume", "inventoryVolume"};
         String[] labels = {"Master", "UI", "Combat", "Movement", "Inventory"};
