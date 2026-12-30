@@ -26,6 +26,7 @@ public final class StreamPage {
     private static String text(Object value) { return value == null ? "—" : String.valueOf(value); }
 
     public static void render(Ui ui, UiState st, int x, int y, int w, int h) {
+        studioBackdrop(ui, x, y, w, h);
         String id = "scroll:nebula-stream:" + activeTab;
         int top = ui.beginScroll(id, x, y, w, h);
         int px = x + 4, pw = Math.max(80, w - 14), cy = top + 2;
@@ -206,6 +207,26 @@ public final class StreamPage {
             cy += 54;
         }
         ui.endScroll(id, x, y, w, h, cy);
+    }
+
+    /** Subtle stationary starfield; bounded to the workspace, never intercepts input.
+     * Low quality skips decoration, and light mode uses a softer ink tint.
+     */
+    private static void studioBackdrop(Ui ui, int x, int y, int w, int h) {
+        if (w < 40 || h < 40 || Draw.quality <= 0) return;
+        int tint = ui.accent();
+        int alpha = Ui.LIGHT_MODE ? 0x12 : 0x20;
+        int count = Draw.quality >= 2 ? 18 : 8;
+        for (int i = 0; i < count; i++) {
+            int sx = x + 4 + Math.floorMod(i * 73 + 19, w - 8);
+            int sy = y + 4 + Math.floorMod(i * 47 + 11, h - 8);
+            int size = i % 5 == 0 ? 2 : 1;
+            Draw.rect(ui.g, sx, sy, size, size, (tint & 0xFFFFFF) | (alpha << 24));
+        }
+        // Thin edge rails keep the content readable and leave the scroll area unobstructed.
+        int rail = (tint & 0xFFFFFF) | ((alpha / 2) << 24);
+        Draw.rect(ui.g, x + 1, y + 4, 1, h - 8, rail);
+        Draw.rect(ui.g, x + w - 2, y + 4, 1, h - 8, rail);
     }
 
     /** Uses the same persisted scale range and increments as the advanced stream screen. */
