@@ -227,6 +227,15 @@ public final class StreamPage {
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Donation timer", "streamTimerScale");
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Device ticker", "streamDeviceScale");
 
+            cy = ui.section("HUD details", px, cy + 3, pw);
+            cy = toggle(ui, configManager, config, px, cy, pw, "Request queue HUD", "streamQueueHudEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Requester badge", "streamRequesterBadge");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Join notifications", "streamJoinNotify");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Donation goal", "streamDonationGoalEnabled");
+            cy = toggle(ui, configManager, config, px, cy, pw, "Device FPS", "streamDeviceTickerShowFps");
+            cy = intControl(ui, configManager, config, px, cy, pw, "Chat duration (s)", "streamChatDurationSec", 1, 60);
+            cy = ui.section("HUD opacity", px, cy + 3, pw);
+            cy = percentControl(ui, configManager, config, px, cy, pw, "HUD opacity", "streamHudOpacity");
             cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
@@ -285,6 +294,20 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    private static int percentControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+            String label, String fieldName) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        int value = Math.max(0, Math.min(100, Math.round(f.getFloat(config) * 100)));
+        ui.card(x, y, w, 43, 9, false);
+        ui.text(ui.fit(label + ": " + value + "%", Math.max(1, w - 12)), x + 6, y + 5, Ui.TEXT);
+        int next = ui.slider("stream:percent:" + fieldName, x + 6, y + 22, Math.max(1, w - 12), value, 0, 100);
+        if (next != value) {
+            f.setFloat(config, next / 100f);
+            call(manager, null, "save");
+        }
+        return y + 48;
     }
 
     private static int intControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
