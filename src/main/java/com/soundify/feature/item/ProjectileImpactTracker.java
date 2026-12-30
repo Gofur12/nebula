@@ -17,6 +17,7 @@ public final class ProjectileImpactTracker {
         EVENTS.put(e.getId(), now);
     }
     public static void removed(Entity e) {
+        if (!com.soundify.config.SoundifyUiSettings.active()) return;
         if (!(e instanceof Snowball || e instanceof ThrownEgg) || !e.level().isClientSide()) return;
         long now = e.level().getGameTime();
         Long last = EVENTS.remove(e.getId());
