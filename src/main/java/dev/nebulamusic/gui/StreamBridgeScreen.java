@@ -1178,7 +1178,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawActionPill(var1, var11 + var12 + 6.0F, var54, var12, 19.0F, "Buka HUD Editor", true, false, var5, var6, var7, var8, () -> {
          ConfigManager.save();
          if (this.field_22787 != null) {
-            this.field_22787.method_1507(new HudEditorScreen(this));
+            this.field_22787.method_1507(new StreamHudEditorScreen(this));
          }
       });
       float var56 = var3 + 275.0F;
@@ -1583,7 +1583,7 @@ public class StreamBridgeScreen extends class_437 {
       this.drawActionPill(var1, var11 + var12 + 6.0F, var3 + 378.0F, var12, 19.0F, "Seret di HUD Editor", true, false, var5, var6, var7, var8, () -> {
          this.flushInputsToConfig();
          if (this.field_22787 != null) {
-            this.field_22787.method_1507(new HudEditorScreen(this));
+            this.field_22787.method_1507(new StreamHudEditorScreen(this));
          }
       });
       return var10;
