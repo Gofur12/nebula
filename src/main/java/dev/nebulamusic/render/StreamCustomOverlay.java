@@ -110,7 +110,7 @@ public final class StreamCustomOverlay {
       try {
          g.method_51448().translate(x + (w-dw)*.5F, y + (h-dh)*.5F);
          g.method_51448().scale(1/scale, 1/scale);
-         g.method_25293(class_10799.field_56883, texture, 0, 0, 0, 0, pw, ph, width, height, width, height, -1);
+         g.method_25293(class_10799.field_56883, texture, 0, 0, 0, 0, pw, ph, width, height, width, height, Col.alpha(-1, Math.max(0, Math.min(1, cfg.streamCustomOverlayOpacity))));
       } finally { g.method_51448().popMatrix(); }
       return true;
    }
