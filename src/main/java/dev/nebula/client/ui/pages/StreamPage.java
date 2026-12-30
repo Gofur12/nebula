@@ -56,6 +56,16 @@ public final class StreamPage {
             // Accent rail follows the active theme and respects the global glass setting.
             Draw.roundGradient(ui.g, px + 8, cy + 3, Math.max(1, pw - 16), 2, 1,
                     ui.accent(), 0xFF000000 | ui.theme.accent2());
+            // Decorative orbital points stay in the right-hand header gutter.
+            if (pw >= 340) {
+                int ax = px + pw - 74, ay = cy + 39;
+                int tint = (ui.accent() & 0x00FFFFFF) | 0x35000000;
+                Draw.round(ui.g, ax, ay, 2, 2, 1, tint);
+                Draw.round(ui.g, ax + 13, ay - 5, 2, 2, 1, tint);
+                Draw.round(ui.g, ax + 24, ay + 3, 3, 3, 1, tint);
+                Draw.round(ui.g, ax + 38, ay - 3, 2, 2, 1, tint);
+                Draw.round(ui.g, ax + 49, ay + 5, 2, 2, 1, tint);
+            }
             ui.text("NEBULA STREAM BRIDGE", px + 12, cy + 8, Ui.TEXT);
             ui.text("Broadcast studio", px + 12, cy + 23, Ui.DIM);
             boolean studioConnected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
@@ -103,7 +113,7 @@ public final class StreamPage {
             boolean running = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
             ui.card(px, cy, pw, 43, 10, connected);
             ui.text("Runtime", px + 8, cy + 7, Ui.TEXT);
-            ui.text(connected ? "At least one integration connected" : running ? "Service starting / reconnecting" : "No active stream connection",
+            ui.text(ui.fit(connected ? "At least one integration connected" : running ? "Service starting / reconnecting" : "No active stream connection", pw - 16),
                     px + 8, cy + 23, connected ? Ui.TEXT : Ui.DIM);
             cy += 49;
 
