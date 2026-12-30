@@ -41,6 +41,14 @@ public final class StreamPage {
             // Studio header: use the shared Nebula card renderer and theme.
             // Keep this presentation-only; the stream runtime remains unchanged.
             ui.card(px, cy, pw, 62, 12, true);
+            // Lightweight constellation accents, kept away from header text.
+            if (pw >= 300) {
+                int sx = px + pw - 32, sy = cy + 17;
+                int tint = (ui.accent() & 0x00FFFFFF) | 0x50000000;
+                Draw.round(ui.g, sx, sy, 3, 3, 1, tint);
+                Draw.round(ui.g, sx + 10, sy + 8, 3, 3, 1, tint);
+                Draw.round(ui.g, sx + 19, sy - 2, 2, 2, 1, tint);
+            }
             // Accent rail follows the active theme and respects the global glass setting.
             Draw.roundGradient(ui.g, px + 8, cy + 3, Math.max(1, pw - 16), 2, 1,
                     ui.accent(), 0xFF000000 | ui.theme.accent2());
@@ -202,6 +210,7 @@ public final class StreamPage {
         Field f = config.getClass().getField(fieldName);
         boolean value = f.getBoolean(config);
         ui.card(x, y, w, 23, 9, value);
+        if (value) Draw.round(ui.g, x + 3, y + 5, 2, 13, 1, ui.accent());
         ui.text(ui.fit(label, w - 44), x + 8, y + 7, value ? Ui.TEXT : Ui.DIM);
         boolean next = ui.toggle("stream:toggle:" + fieldName, x + w - 29, y + 3, value);
         if (next != value) {
