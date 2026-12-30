@@ -28,6 +28,12 @@ final class NebulaSkin {
       }
    }
 
+   static float begin(class_332 context, int mx, int my, int w, int h, boolean closing) {
+      return (Float) call("begin", context, mx, my, w, h, closing);
+   }
+   static void end() { call("end"); }
+   static void reset() { call("reset"); }
+
    static void frame(class_332 context) {
       call("frame", context);
    }
