@@ -44,6 +44,29 @@ public final class StreamRequestQueue {
         return null;
     }
 
+    /** Count queued requests for the same platform identity. */
+    public synchronized int countOwn(StreamEventBus.Platform platform, String username) {
+        if (platform == null || username == null || username.isBlank()) return 0;
+        String user = username.trim();
+        int count = 0;
+        for (QueueEntry entry : entries) {
+            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(user)) count++;
+        }
+        return count;
+    }
+
+    /** Remove a specific request after approval or rejection, without affecting other users. */
+    public synchronized QueueEntry removeById(StreamEventBus.Platform platform, String requestId) {
+        if (platform == null || requestId == null || requestId.isBlank()) return null;
+        for (int i = 0; i < entries.size(); i++) {
+            QueueEntry entry = entries.get(i);
+            if (entry.platform() == platform && entry.requestId().equals(requestId)) return entries.remove(i);
+        }
+        return null;
+    }
+
+    public synchronized int size() { return entries.size(); }
+
     public synchronized List<QueueEntry> snapshot() { return List.copyOf(entries); }
     public synchronized void clear() { entries.clear(); }
 }
