@@ -42,9 +42,7 @@ public final class StreamRequestManager {
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingApprovals = new CopyOnWriteArrayList<>();
    private final CopyOnWriteArrayList<QueuedSongRequest> requestHistory = new CopyOnWriteArrayList<>();
    private final dev.nebula.client.streamruntime.StreamRequestCooldowns cooldowns = new dev.nebula.client.streamruntime.StreamRequestCooldowns();
-   private final Set<String> knownFollowers = ConcurrentHashMap.newKeySet();
-   private final Set<String> knownGifters = ConcurrentHashMap.newKeySet();
-   private final ConcurrentHashMap<String, Long> knownGifterMaxIdr = new ConcurrentHashMap<>();
+   private final dev.nebula.client.streamruntime.StreamKnownUsers knownUsers = new dev.nebula.client.streamruntime.StreamKnownUsers();
    private final Set<String> usersSearching = ConcurrentHashMap.newKeySet();
    private final dev.nebula.client.streamruntime.StreamVoteSkip voteSkip = new dev.nebula.client.streamruntime.StreamVoteSkip();
    private final AtomicInteger inFlightLookups = new AtomicInteger(0);
@@ -1391,9 +1389,7 @@ public final class StreamRequestManager {
       this.active = false;
       this.clearQueue();
       this.usersSearching.clear();
-      this.knownFollowers.clear();
-      this.knownGifters.clear();
-      this.knownGifterMaxIdr.clear();
+      this.knownUsers.clear();
       this.resetCooldowns();
       synchronized (this.recentMessageIds) {
          this.recentMessageIds.clear();
@@ -1405,86 +1401,32 @@ public final class StreamRequestManager {
       }
    }
 
-   public void recordFollower(StreamPlatform var1, String var2, String var3) {
-      recordKnownUser(this.knownFollowers, var1, var2, var3);
+   private static String platformKey(StreamPlatform platform) {
+      return platform == null ? "YT" : platform.name();
    }
 
-   public void recordGifter(StreamPlatform var1, String var2, String var3) {
-      this.recordGifter(var1, var2, var3, 0L);
+   public void recordFollower(StreamPlatform platform, String user, String display) {
+      this.knownUsers.follower(platformKey(platform), user, display);
    }
 
-   public void recordGifter(StreamPlatform var1, String var2, String var3, long var4) {
-      recordKnownUser(this.knownGifters, var1, var2, var3);
-      if (var4 > 0L) {
-         recordKnownUserAmount(this.knownGifterMaxIdr, var1, var2, var3, var4);
-      }
+   public void recordGifter(StreamPlatform platform, String user, String display) {
+      this.recordGifter(platform, user, display, 0L);
    }
 
-   private boolean isKnownFollower(StreamPlatform var1, String var2, String var3) {
-      return containsKnownUser(this.knownFollowers, var1, var2, var3);
+   public void recordGifter(StreamPlatform platform, String user, String display, long amount) {
+      this.knownUsers.gifter(platformKey(platform), user, display, amount);
    }
 
-   private boolean isKnownGifter(StreamPlatform var1, String var2, String var3) {
-      return containsKnownUser(this.knownGifters, var1, var2, var3);
+   private boolean isKnownFollower(StreamPlatform platform, String user, String display) {
+      return this.knownUsers.isFollower(platformKey(platform), user, display);
    }
 
-   private long knownGifterAmountIdr(StreamPlatform var1, String var2, String var3) {
-      String var4 = var1 != null ? var1.name() : "YT";
-      long var5 = 0L;
-      if (var2 != null && !var2.isBlank()) {
-         Long var7 = this.knownGifterMaxIdr.get(var4 + ":" + var2.trim().toLowerCase(Locale.ROOT));
-         if (var7 != null && var7 > var5) {
-            var5 = var7;
-         }
-      }
-
-      if (var3 != null && !var3.isBlank()) {
-         Long var8 = this.knownGifterMaxIdr.get(var4 + ":" + var3.trim().toLowerCase(Locale.ROOT));
-         if (var8 != null && var8 > var5) {
-            var5 = var8;
-         }
-      }
-
-      return var5;
+   private boolean isKnownGifter(StreamPlatform platform, String user, String display) {
+      return this.knownUsers.isGifter(platformKey(platform), user, display);
    }
 
-   private static void recordKnownUser(Set<String> var0, StreamPlatform var1, String var2, String var3) {
-      if (var0.size() >= 2048) {
-         var0.clear();
-      }
-
-      String var4 = var1 != null ? var1.name() : "YT";
-      if (var2 != null && !var2.isBlank()) {
-         var0.add(var4 + ":" + var2.trim().toLowerCase(Locale.ROOT));
-      }
-
-      if (var3 != null && !var3.isBlank()) {
-         var0.add(var4 + ":" + var3.trim().toLowerCase(Locale.ROOT));
-      }
-   }
-
-   private static void recordKnownUserAmount(ConcurrentHashMap<String, Long> var0, StreamPlatform var1, String var2, String var3, long var4) {
-      if (var0.size() >= 2048) {
-         var0.clear();
-      }
-
-      String var6 = var1 != null ? var1.name() : "YT";
-      if (var2 != null && !var2.isBlank()) {
-         String var7 = var6 + ":" + var2.trim().toLowerCase(Locale.ROOT);
-         var0.merge(var7, var4, Math::max);
-      }
-
-      if (var3 != null && !var3.isBlank()) {
-         String var8 = var6 + ":" + var3.trim().toLowerCase(Locale.ROOT);
-         var0.merge(var8, var4, Math::max);
-      }
-   }
-
-   private static boolean containsKnownUser(Set<String> var0, StreamPlatform var1, String var2, String var3) {
-      String var4 = var1 != null ? var1.name() : "YT";
-      return var2 != null && !var2.isBlank() && var0.contains(var4 + ":" + var2.trim().toLowerCase(Locale.ROOT))
-         ? true
-         : var3 != null && !var3.isBlank() && var0.contains(var4 + ":" + var3.trim().toLowerCase(Locale.ROOT));
+   private long knownGifterAmountIdr(StreamPlatform platform, String user, String display) {
+      return this.knownUsers.maxGift(platformKey(platform), user, display);
    }
 
    private int countPendingByUserUnsafe(String var1) {
