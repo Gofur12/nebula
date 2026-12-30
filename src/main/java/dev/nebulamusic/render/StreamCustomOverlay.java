@@ -45,7 +45,7 @@ public final class StreamCustomOverlay {
          try {
             reader.setInput(input, true, true);
             int w = reader.getWidth(0), h = reader.getHeight(0);
-            if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return null;
+            if (w <= 0 || h <= 0 || w > 4096 || h > 4096 || (long)w * h > 8_388_608L) return null;
             return reader.read(0);
          } finally {
             reader.dispose();
