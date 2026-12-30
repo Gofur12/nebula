@@ -589,13 +589,7 @@ public final class StreamRequestManager {
 
       LiveRequestOverlay.onRequestEnqueued(var1);
       if (var3) {
-         this.recordHistoryEntry(var1);
-
-         try {
-            this.trackPlayer.accept(var2);
-         } finally {
-            this.playbackDispatchInFlight = false;
-         }
+         this.playReservedTrack(var1);
 
          this.emitFeedback(
             new StreamHudFeedbackEvent(
