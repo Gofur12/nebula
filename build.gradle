@@ -175,3 +175,6 @@ dependencies {
     include "maven.modrinth:BVzZfTc1:KqDOIaTU"
     include "maven.modrinth:4I1XuqiY:GkOTuKXP"
 }
+
+// sourcesJar also includes generated FA+ Player resources.
+tasks.named("sourcesJar") { dependsOn("prepareFaPlayer") }
