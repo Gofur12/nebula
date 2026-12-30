@@ -39,7 +39,8 @@ public final class StreamRequestManager {
    private final ChatMessagePipeline pipeline;
    private final RequestBlacklistManager requestBlacklist;
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingRequests = new CopyOnWriteArrayList<>();
-   private final CopyOnWriteArrayList<QueuedSongRequest> pendingApprovals = new CopyOnWriteArrayList<>();
+   private final dev.nebula.client.streamruntime.StreamPendingApprovals<QueuedSongRequest> pendingApprovals =
+      new dev.nebula.client.streamruntime.StreamPendingApprovals<>(entry -> entry.requestId);
    private final dev.nebula.client.streamruntime.StreamPlaybackHistory<QueuedSongRequest> requestHistory =
       new dev.nebula.client.streamruntime.StreamPlaybackHistory<>(30, entry -> entry.requestId);
    private final dev.nebula.client.streamruntime.StreamRequestCooldowns cooldowns = new dev.nebula.client.streamruntime.StreamRequestCooldowns();
@@ -316,7 +317,7 @@ public final class StreamRequestManager {
             }
          }
          if (pendingIndex >= 0) var6 = this.pendingRequests.remove(pendingIndex);
-         else if (approvalIndex >= 0) var6 = this.pendingApprovals.remove(approvalIndex);
+         else if (approvalIndex >= 0) var6 = this.pendingApprovals.removeAt(approvalIndex);
       }
 
       if (var6 == null) {
@@ -529,8 +530,8 @@ public final class StreamRequestManager {
                            return;
                         }
 
-                        int var45 = StreamRequestRules.computeQueueInsertionIndex(this.pendingApprovals, var27, var30, var19);
-                        this.pendingApprovals.add(var45, var27);
+                        int var45 = StreamRequestRules.computeQueueInsertionIndex(this.pendingApprovals.snapshot(), var27, var30, var19);
+                        this.pendingApprovals.insert(var45, var27);
                         var32 = true;
                      } else if (var28 && var37 && this.pendingRequests.isEmpty()) {
                         var31 = true;
@@ -918,7 +919,7 @@ public final class StreamRequestManager {
       if (!this.pendingApprovals.isEmpty()) {
          ArrayList var4 = null;
 
-         for (QueuedSongRequest var6 : this.pendingApprovals) {
+         for (QueuedSongRequest var6 : this.pendingApprovals.snapshot()) {
             if (var6 == null || var6.track == null) {
                if (var4 == null) {
                   var4 = new ArrayList();
@@ -962,7 +963,7 @@ public final class StreamRequestManager {
    public List<QueuedSongRequest> pendingApprovalsSnapshot() {
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
-         return new ArrayList<>(this.pendingApprovals);
+         return new ArrayList<>(this.pendingApprovals.snapshot());
       }
    }
 
@@ -984,7 +985,7 @@ public final class StreamRequestManager {
          synchronized (this.queueLock) {
             this.pruneStalePendingUnsafe();
 
-            var2 = dev.nebula.client.streamruntime.StreamApprovalQueue.take(this.pendingApprovals, var1, entry -> entry.requestId);
+            var2 = dev.nebula.client.streamruntime.this.pendingApprovals.take(var1);
             if (var2 == null) {
                return false;
             }
@@ -1018,7 +1019,7 @@ public final class StreamRequestManager {
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var3 = null;
          synchronized (this.queueLock) {
-            var3 = dev.nebula.client.streamruntime.StreamApprovalQueue.take(this.pendingApprovals, var1, entry -> entry.requestId);
+            var3 = dev.nebula.client.streamruntime.this.pendingApprovals.take(var1);
             if (var3 == null) {
                return false;
             }
@@ -1412,7 +1413,7 @@ public final class StreamRequestManager {
          }
       }
 
-      for (QueuedSongRequest var6 : this.pendingApprovals) {
+      for (QueuedSongRequest var6 : this.pendingApprovals.snapshot()) {
          if (var6 != null && var1.equals(buildUserKey(var6.platform, var6.requesterUsername, var6.requesterDisplayName))) {
             var2++;
          }
@@ -1431,7 +1432,7 @@ public final class StreamRequestManager {
             }
          }
 
-         for (QueuedSongRequest var7 : this.pendingApprovals) {
+         for (QueuedSongRequest var7 : this.pendingApprovals.snapshot()) {
             if (var7 != null && isSameTrack(var1, var7.track)) {
                return true;
             }
