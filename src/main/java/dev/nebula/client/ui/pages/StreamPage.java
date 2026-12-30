@@ -76,6 +76,13 @@ public final class StreamPage {
                     studioConnected ? Ui.OK : Ui.DIM);
             cy += 70;
 
+            // A compact glass status strip separates the header from studio navigation.
+            if (ui.glass && Draw.quality > 0) {
+                int tint = (ui.accent() & 0xFFFFFF) | 0x30000000;
+                Draw.roundGradient(ui.g, px + 6, cy - 5, Math.max(1, pw - 12), 1, 1,
+                        tint, (ui.theme.accent2() & 0xFFFFFF) | 0x18000000);
+            }
+
             // Native studio navigation with independent scroll positions.
             int tabGap = 4;
             int tabWidth = Math.max(1, (pw - 2 * tabGap) / 3);
