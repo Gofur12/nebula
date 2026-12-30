@@ -75,6 +75,8 @@ public final class StreamCustomOverlay {
       float sw=g.method_51421(), sh=g.method_51443();
       float w=sw*Math.max(.05F,Math.min(1,cfg.streamCustomOverlayWidth));
       float h=w*height/width;
+      // Preserve aspect ratio and keep portrait overlays within the viewport.
+      if (h > sh) { w *= sh/h; h=sh; }
       float x=Math.max(0,Math.min(sw-w,sw*cfg.streamCustomOverlayX));
       float y=Math.max(0,Math.min(sh-h,sh*cfg.streamCustomOverlayY));
       BOX[0]=x; BOX[1]=y; BOX[2]=w; BOX[3]=h;
