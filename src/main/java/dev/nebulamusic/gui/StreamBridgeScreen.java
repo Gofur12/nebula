@@ -916,7 +916,7 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=396;
+      float h=420;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
@@ -977,7 +977,7 @@ public class StreamBridgeScreen extends class_437 {
          if (!renderStatus.isEmpty()) status=renderStatus;
       }
       Gfx.text(g,status,Ui.F,left,y+296,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
-      drawActionPill(g,left+full*.57F,y+292,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
+      drawActionPill(g,left,y+398,full,16,"Reset pengaturan overlay",false,false,mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
          cfg.streamCustomOverlayMaxHeight=1; cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
          ConfigManager.save();
