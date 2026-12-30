@@ -116,7 +116,9 @@ public final class StreamPage {
                     (0xFF000000 | ui.theme.accent2()) & 0x00FFFFFF | 0x30000000);
             // Tab selection rail stays inside the navigation bounds.
             if (Draw.quality > 0) {
-                int selectedX = px + activeTab * (tabWidth + tabGap);
+                // Animate the selection rail without moving the clickable tab bounds.
+                float rail = ui.anim("stream:tab:rail", activeTab, 14f);
+                int selectedX = px + Math.round(rail * (tabWidth + tabGap));
                 Draw.roundGradient(ui.g, selectedX + 3, cy - 5, Math.max(1, tabWidth - 6), 2, 1,
                         ui.accent(), 0xFF000000 | ui.theme.accent2());
             }
