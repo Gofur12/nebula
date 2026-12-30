@@ -93,15 +93,16 @@ public final class StreamPage {
                     text(call(metrics.getClass(), metrics, "chatMessagesTotal")),
                     text(call(metrics.getClass(), metrics, "donationIdrText"))
             };
-            int gap = 5, cellW = (pw - gap) / 2;
+            int gap = 5, columns = pw >= 340 ? 2 : 1;
+            int cellW = (pw - (columns - 1) * gap) / columns;
             for (int i = 0; i < labels.length; i++) {
-                int bx = px + (i % 2) * (cellW + gap);
-                int by = cy + (i / 2) * 39;
+                int bx = px + (i % columns) * (cellW + gap);
+                int by = cy + (i / columns) * 39;
                 ui.card(bx, by, cellW, 34, 9, false);
                 ui.text(ui.fit(labels[i], cellW - 14), bx + 7, by + 5, Ui.DIM);
                 ui.text(ui.fit(values[i], cellW - 14), bx + 7, by + 18, Ui.TEXT);
             }
-            cy += 78;
+            cy += ((labels.length + columns - 1) / columns) * 39;
 
             }
             if (activeTab == 1) {
@@ -188,9 +189,10 @@ public final class StreamPage {
         Object message = call(bridge.getClass(), bridge, "statusMessage");
         boolean connected = "CONNECTED".equalsIgnoreCase(text(status));
         ui.card(x, y, w, 30, 9, connected);
-        ui.text(ui.fit(label, w - 16), x + 8, y + 5, Ui.TEXT);
+        Draw.round(ui.g, x + 5, y + 6, 2, 17, 1, connected ? Ui.OK : Ui.dim(0.45f));
+        ui.text(ui.fit(label, w - 20), x + 10, y + 5, Ui.TEXT);
         String line = text(status) + (message == null || String.valueOf(message).isBlank() ? "" : " · " + message);
-        ui.text(ui.fit(line, w - 16), x + 8, y + 18, connected ? Ui.OK : Ui.DIM);
+        ui.text(ui.fit(line, w - 20), x + 10, y + 18, connected ? Ui.OK : Ui.DIM);
         return y + 34;
     }
 
