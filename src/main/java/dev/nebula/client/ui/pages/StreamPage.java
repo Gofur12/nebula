@@ -209,6 +209,14 @@ public final class StreamPage {
                     cy = toggle(ui, configManager, config, px, cy, pw, hudLabels[i], hudFields[i]);
             }
 
+            cy = ui.section("HUD position", px, cy + 3, pw);
+            String[] positionNames = {"Chat", "Alerts", "Requester", "Followers", "Queue", "Device", "Donation", "Timer"};
+            String[] positionKeys = {"Chat", "Alert", "Requester", "Follower", "Queue", "Device", "Donation", "Timer"};
+            for (int i = 0; i < positionKeys.length; i++) {
+                cy = positionControl(ui, configManager, config, px, cy, pw, positionNames[i],
+                        "stream" + positionKeys[i] + "X", "stream" + positionKeys[i] + "Y");
+            }
+
             cy = ui.section("HUD size", px, cy + 3, pw);
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 2D", "streamChatScale");
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 3D", "streamFloatingChat3dScale");
@@ -258,6 +266,34 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    /** Normalized HUD anchors. -1 preserves the renderer's automatic placement. */
+    private static int positionControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+            String label, String xField, String yField) throws ReflectiveOperationException {
+        Field fx = config.getClass().getField(xField), fy = config.getClass().getField(yField);
+        float vx = fx.getFloat(config), vy = fy.getFloat(config);
+        String id = "stream:position:" + xField;
+        ui.card(x, y, w, 77, 9, false);
+        ui.text(ui.fit(label, Math.max(1, w - 52)), x + 7, y + 5, Ui.TEXT);
+        if (ui.button(id + ":auto", x + w - 43, y + 3, 39, 18, "Auto", false)) {
+            fx.setFloat(config, -1f);
+            fy.setFloat(config, -1f);
+            call(manager, null, "save");
+            vx = vy = -1f;
+        }
+        int ix = vx < 0 || !Float.isFinite(vx) ? 0 : Math.round(Math.min(1f, vx) * 100);
+        int iy = vy < 0 || !Float.isFinite(vy) ? 0 : Math.round(Math.min(1f, vy) * 100);
+        ui.text("X " + (vx < 0 ? "Auto" : ix + "%"), x + 7, y + 25, Ui.DIM);
+        int nx = ui.slider(id + ":x", x + 7, y + 35, Math.max(1, w - 14), ix, 0, 100);
+        ui.text("Y " + (vy < 0 ? "Auto" : iy + "%"), x + 7, y + 48, Ui.DIM);
+        int ny = ui.slider(id + ":y", x + 7, y + 58, Math.max(1, w - 14), iy, 0, 100);
+        if (nx != ix || ny != iy) {
+            if (nx != ix) fx.setFloat(config, nx / 100f);
+            if (ny != iy) fy.setFloat(config, ny / 100f);
+            call(manager, null, "save");
+        }
+        return y + 82;
     }
 
     private static int filterEditor(Ui ui, Object manager, int x, int y, int w,
