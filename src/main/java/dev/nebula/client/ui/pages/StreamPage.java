@@ -199,7 +199,10 @@ public final class StreamPage {
         int preview = ChatColors.color(selected, ui.accent());
         Draw.round(ui.g, x + 6, y + 17, 10, 10, 2, preview);
         String selectedName = selected >= 0 && selected < names.length ? names[selected] : "Default";
-        ui.text(ui.fit(selectedName, w - 26), x + 20, y + 18, Ui.DIM);
+        ui.text(ui.fit(selectedName, w >= 150 ? w - 52 : w - 26), x + 20, y + 18, Ui.DIM);
+        if (w >= 150) {
+            Draw.round(ui.g, x + w - 24, y + 12, 18, 13, 4, preview);
+        }
         y += 38;
         int columns = w >= 280 ? 5 : w >= 165 ? 3 : 2;
         int gap = 3, cell = Math.max(1, (w - (columns - 1) * gap) / columns);
