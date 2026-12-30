@@ -65,7 +65,14 @@ public final class StreamPage {
             int tabGap = 4;
             int tabWidth = Math.max(1, (pw - 2 * tabGap) / 3);
             for (int i = 0; i < TABS.length; i++) {
-                if (ui.button("stream:tab:" + i, px + i * (tabWidth + tabGap), cy,
+                int tx = px + i * (tabWidth + tabGap);
+                float hover = ui.anim("stream:tab:hover:" + i,
+                        ui.hover(tx, cy, tabWidth, 22) ? 1f : 0f, 12f);
+                if (hover > 0.01f) {
+                    int glow = (ui.accent() & 0x00FFFFFF) | (Math.round(70 * hover) << 24);
+                    Draw.round(ui.g, tx + 3, cy + 20, Math.max(1, tabWidth - 6), 2, 1, glow);
+                }
+                if (ui.button("stream:tab:" + i, tx, cy,
                         tabWidth, 22, TABS[i], activeTab == i)) activeTab = i;
             }
             cy += 28;
