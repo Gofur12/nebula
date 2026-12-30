@@ -310,6 +310,9 @@ public final class StreamPage {
         int gap = 3, cell = Math.max(1, (w - (columns - 1) * gap) / columns);
         for (int i = 0; i < names.length; i++) {
             int bx = x + (i % columns) * (cell + gap), by = y + (i / columns) * 23;
+            // Color chip previews the actual chat color, not just its name.
+            int chip = ChatColors.color(i, ui.accent());
+            Draw.round(ui.g, bx + 3, by + 15, Math.max(1, cell - 6), 2, 1, chip);
             if (ui.button("stream:palette:" + fieldName + ":" + i, bx, by, cell, 20, names[i], selected == i)) {
                 f.setInt(config, i);
                 call(manager, null, "save");
