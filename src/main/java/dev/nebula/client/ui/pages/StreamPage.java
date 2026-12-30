@@ -272,6 +272,14 @@ public final class StreamPage {
             cy = toggle(ui, cfgType, cfg, px, cy, pw, "Auto multiple", "streamTimerAutoMultiple");
             cy = intControl(ui, cfgType, cfg, px, cy, pw, "Seconds per 1k", "streamTimerPer1kSec", 1, 3600);
             cy = intControl(ui, cfgType, cfg, px, cy, pw, "Initial seconds", "streamTimerInitialSec", 0, 86400);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Coin rate (IDR)", "streamTimerCoinRateIdr", 1, 100000);
+            cy = ui.section("Donation goal", px, cy + 3, pw);
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Enable goal", "streamDonationGoalEnabled");
+            cy = stringControl(ui, cfgType, cfg, px, cy, pw, "Goal title", "streamDonationGoalTitle");
+            cy = goalControl(ui, cfgType, cfg, px, cy, pw);
+            cy = ui.section("Notifications", px, cy + 3, pw);
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Notification sound", "streamNotifSoundEnabled");
+            cy = percentControl(ui, cfgType, cfg, px, cy, pw, "Notification volume", "streamNotifSoundVolume");
             cy = ui.section("Stream controls", px, cy + 3, pw);
             if (ui.button("stream:sync", px, cy, pw, 24, "Refresh configuration", false)) {
                 call(managerType, manager, "syncFromConfig");
@@ -300,6 +308,50 @@ public final class StreamPage {
     }
 
     /** Cycle the configured enum without depending on the legacy screen. */
+    private static int stringControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+            String label, String fieldName) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        String id = "stream:edit:" + fieldName;
+        StringBuilder buffer = ui.textBuffer(id);
+        if (buffer.length() == 0 && !id.equals(ui.focusText)) {
+            Object current = f.get(config);
+            if (current != null) buffer.append(current);
+        }
+        ui.card(x, y, w, 62, 9, false);
+        ui.text(ui.fit(label, Math.max(1, w - 12)), x + 6, y + 5, Ui.TEXT);
+        ui.textField(id, x + 6, y + 19, Math.max(1, w - 12), 20, label);
+        if (ui.button(id + ":save", x + 6, y + 41, Math.max(1, w - 12), 17, "Save", true)) {
+            String value = buffer.toString().trim();
+            if (!value.isEmpty()) {
+                f.set(config, value.substring(0, Math.min(120, value.length())));
+                call(manager, null, "save");
+            }
+        }
+        return y + 66;
+    }
+
+    private static int goalControl(Ui ui, Class<?> manager, Object config, int x, int y, int w)
+            throws ReflectiveOperationException {
+        Field f = config.getClass().getField("streamDonationGoalTargetIdr");
+        long value = f.getLong(config);
+        String id = "stream:goal:target";
+        StringBuilder buffer = ui.textBuffer(id);
+        if (buffer.length() == 0 && !id.equals(ui.focusText)) buffer.append(value);
+        ui.card(x, y, w, 62, 9, false);
+        ui.text("Goal target (IDR)", x + 6, y + 5, Ui.TEXT);
+        ui.textField(id, x + 6, y + 19, Math.max(1, w - 12), 20, "Amount");
+        if (ui.button(id + ":save", x + 6, y + 41, Math.max(1, w - 12), 17, "Save", true)) {
+            try {
+                long amount = Long.parseLong(buffer.toString().trim());
+                if (amount > 0) {
+                    f.setLong(config, amount);
+                    call(manager, null, "save");
+                }
+            } catch (NumberFormatException ignored) { }
+        }
+        return y + 66;
+    }
+
     private static int enumControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
             String label, String fieldName) throws ReflectiveOperationException {
         Field f = config.getClass().getField(fieldName);
