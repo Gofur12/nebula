@@ -34,11 +34,17 @@ public final class StreamPage {
             Object socia = call(managerType, manager, "sociaBuzz");
             Object metrics = call(managerType, manager, "metrics");
 
-            ui.card(px, cy, pw, 55, 10, true);
-            ui.text("NEBULA STREAM", px + 10, cy + 8, Ui.TEXT);
-            ui.text("Streaming status and HUD preferences", px + 10, cy + 23, Ui.DIM);
-            ui.text("Native Nebula workspace · shared theme and glass renderer", px + 10, cy + 39, Ui.dim(0.72f));
-            cy += 62;
+            // Studio header: use the shared Nebula card renderer and theme.
+            // Keep this presentation-only; the stream runtime remains unchanged.
+            ui.card(px, cy, pw, 62, 12, true);
+            ui.text("NEBULA STREAM BRIDGE", px + 12, cy + 8, Ui.TEXT);
+            ui.text("Broadcast studio", px + 12, cy + 23, Ui.DIM);
+            boolean studioConnected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
+            boolean studioRunning = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
+            String studioStatus = studioConnected ? "Connected" : studioRunning ? "Connecting" : "Offline";
+            ui.text(ui.fit("●  " + studioStatus, pw - 24), px + 12, cy + 40,
+                    studioConnected ? Ui.OK : Ui.DIM);
+            cy += 70;
 
             cy = ui.section("Connection status", px, cy, pw);
             cy = statusCard(ui, px, cy, pw, "YouTube Live", youtube);
@@ -65,8 +71,8 @@ public final class StreamPage {
             for (int i = 0; i < labels.length; i++) {
                 int bx = px + (i % 2) * (cellW + gap);
                 int by = cy + (i / 2) * 39;
-                ui.card(bx, by, cellW, 34, 7, false);
-                ui.text(labels[i], bx + 7, by + 5, Ui.DIM);
+                ui.card(bx, by, cellW, 34, 9, false);
+                ui.text(ui.fit(labels[i], cellW - 14), bx + 7, by + 5, Ui.DIM);
                 ui.text(ui.fit(values[i], cellW - 14), bx + 7, by + 18, Ui.TEXT);
             }
             cy += 78;
@@ -133,10 +139,11 @@ public final class StreamPage {
             throws ReflectiveOperationException {
         Object status = call(bridge.getClass(), bridge, "status");
         Object message = call(bridge.getClass(), bridge, "statusMessage");
-        ui.card(x, y, w, 30, 7, false);
-        ui.text(label, x + 8, y + 5, Ui.TEXT);
+        boolean connected = "CONNECTED".equalsIgnoreCase(text(status));
+        ui.card(x, y, w, 30, 9, connected);
+        ui.text(ui.fit(label, w - 16), x + 8, y + 5, Ui.TEXT);
         String line = text(status) + (message == null || String.valueOf(message).isBlank() ? "" : " · " + message);
-        ui.text(ui.fit(line, w - 16), x + 8, y + 18, Ui.DIM);
+        ui.text(ui.fit(line, w - 16), x + 8, y + 18, connected ? Ui.OK : Ui.DIM);
         return y + 34;
     }
 
