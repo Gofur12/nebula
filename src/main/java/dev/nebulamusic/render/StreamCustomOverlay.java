@@ -26,6 +26,8 @@ public final class StreamCustomOverlay {
    private static class_2960 texture;
    private static int width, height;
    public static final float[] BOX = new float[4];
+   private static volatile String loadStatus = "";
+   public static String loadStatus() { return loadStatus; }
    private StreamCustomOverlay() {}
    private static void release(class_1060 manager) {
       if (texture != null) {
@@ -59,7 +61,7 @@ public final class StreamCustomOverlay {
       String path = cfg == null || cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
       if (cfg == null || !cfg.streamCustomOverlayEnabled || path.isEmpty()) {
          if (texture != null) release(manager);
-         loadedPath = ""; loadedModified = -1; loadedKey = -1; loadedTolerance = -1;
+         loadedPath = ""; loadedModified = -1; loadedKey = -1; loadedTolerance = -1; loadStatus = "";
          return;
       }
       int key = cfg.streamCustomOverlayChroma ? cfg.streamCustomOverlayKey & 0xffffff : -1;
@@ -68,12 +70,13 @@ public final class StreamCustomOverlay {
       long modified = file.lastModified();
       if (!path.equals(loadedPath) || key != loadedKey || tolerance != loadedTolerance || modified != loadedModified) {
          release(manager);
+         loadStatus = "Memuat gambar";
          loadedPath = path; loadedKey = key; loadedTolerance = tolerance; loadedModified = modified;
          class_1011 image = null;
          try {
-            if (!file.isFile() || file.length() > 32L * 1024 * 1024) return;
+            if (!file.isFile() || file.length() > 32L * 1024 * 1024) { loadStatus = "File tidak valid"; return; }
             BufferedImage source = readImage(file);
-            if (source == null || source.getWidth() > 4096 || source.getHeight() > 4096) return;
+            if (source == null || source.getWidth() > 4096 || source.getHeight() > 4096) { loadStatus = "Gambar tidak didukung / terlalu besar"; return; }
             width = source.getWidth(); height = source.getHeight();
             image = new class_1011(width, height, false);
             int kr=(key>>16)&255, kg=(key>>8)&255, kb=key&255;
@@ -94,8 +97,9 @@ public final class StreamCustomOverlay {
             class_2960 id=Nebula.id("dynamic/stream_custom_overlay");
             class_1043 dynamic=new class_1043(()->"Nebula stream overlay",image);
             manager.method_4616(id,dynamic);
-            texture=id; image=null;
+            texture=id; image=null; loadStatus = "Overlay siap";
          } catch (Exception | LinkageError ignored) {
+            loadStatus = "Gagal memuat overlay";
             if (image != null) image.close();
          }
       }
