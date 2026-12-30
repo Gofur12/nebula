@@ -42,5 +42,11 @@ public final class StreamOrderedQueue<T> extends AbstractList<T> {
         return false;
     }
 
+    /** Poll the head, or return null when empty. */
+    public synchronized T poll() { return entries.isEmpty() ? null : entries.remove(0); }
+
+    /** Insert a replay at the head, preserving the remaining order. */
+    public synchronized void prepend(T entry) { entries.add(0, java.util.Objects.requireNonNull(entry)); }
+
     public List<T> snapshot() { return List.copyOf(entries); }
 }
