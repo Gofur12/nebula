@@ -948,7 +948,7 @@ public class StreamBridgeScreen extends class_437 {
          cfg.streamCustomOverlayWidth=Math.max(.05F,cfg.streamCustomOverlayWidth-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayWidth=Math.min(1,cfg.streamCustomOverlayWidth+.05F); ConfigManager.save();});
       drawStepper(g,left,y+176,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayOpacity=Math.max(.05F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
+         cfg.streamCustomOverlayOpacity=Math.max(0F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayOpacity=Math.min(1,cfg.streamCustomOverlayOpacity+.05F); ConfigManager.save();});
       drawStepper(g,left,y+198,full,18,"Posisi X "+Math.round(cfg.streamCustomOverlayX*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayX=Math.max(0,cfg.streamCustomOverlayX-.05F); ConfigManager.save();
