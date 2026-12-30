@@ -27,12 +27,12 @@ public final class SoundifyPage {
         boolean b = ui.toggle("soundify:ui", px + pw - 30, cy, a);
         if (a != b) SoundifyUiSettings.setEnabled(b);
         cy += 26;
-        a = SoundifyUiSettings.combatEnabled();
+        a = SoundifyUiSettings.combatSelected();
         ui.text("Combat sounds", px + 4, cy + 2, Ui.TEXT);
         b = ui.toggle("soundify:combat", px + pw - 30, cy, a);
         if (a != b) SoundifyUiSettings.setCombatEnabled(b);
         cy += 26;
-        a = SoundifyUiSettings.inventoryEnabled();
+        a = SoundifyUiSettings.inventorySelected();
         ui.text("Inventory sounds", px + 4, cy + 2, Ui.TEXT);
         b = ui.toggle("soundify:inventory", px + pw - 30, cy, a);
         if (a != b) SoundifyUiSettings.setInventoryEnabled(b);
