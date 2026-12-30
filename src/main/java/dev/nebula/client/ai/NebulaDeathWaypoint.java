@@ -44,7 +44,7 @@ public final class NebulaDeathWaypoint {
             boolean changed = false;
             String prefix = world + "|" + mc.level.dimension().identifier() + "|waypoint:";
             String hiddenPrefix = world + "|" + mc.level.dimension().identifier() + "|hidden:";
-            for (String pointKey : points.stringPropertyNames()) {
+            for (String pointKey : new java.util.ArrayList<>(points.stringPropertyNames())) {
                 if (!pointKey.startsWith(prefix) || pointKey.equals(key)) continue;
                 String name = pointKey.substring(prefix.length());
                 String[] pos = points.getProperty(pointKey).split(", ");
@@ -55,7 +55,14 @@ public final class NebulaDeathWaypoint {
                     double z = Double.parseDouble(pos[2]) + 0.5 - mc.player.getZ();
                     boolean structure = name.equals("village") || name.startsWith("structure:");
                     if (x*x + z*z + (structure ? 0 : y*y) <= (structure ? 256.0 : 9.0)) {
-                        points.setProperty(hiddenPrefix + name, "true");
+                        if (structure) {
+                            // Reached structures are removed permanently. A new locate command
+                            // is required to create a marker again.
+                            points.remove(pointKey);
+                            points.remove(hiddenPrefix + name);
+                        } else {
+                            points.setProperty(hiddenPrefix + name, "true");
+                        }
                         changed = true;
                     }
                 } catch (NumberFormatException ignored) {}
