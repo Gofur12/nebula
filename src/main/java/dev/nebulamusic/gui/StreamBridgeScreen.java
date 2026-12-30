@@ -579,7 +579,7 @@ public class StreamBridgeScreen extends class_437 {
                var43 += this.renderRequestBlacklistCard(var1, var41, var43, var53, var2, var3, var5, var8, var10) + 8.0F;
                break;
             case 5:
-               var43 += this.renderFilterCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               var43 += this.renderFilterCard(var1, var41, var43, var53, var2, var3, var5, var8, var9, var10) + 8.0F;
                break;
             case 6:
                var43 += this.renderCustomOverlayCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
