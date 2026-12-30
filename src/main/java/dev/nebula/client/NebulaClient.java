@@ -68,7 +68,11 @@ public final class NebulaClient implements ClientModInitializer {
         dev.nebula.client.cosmetic.CosmeticManager.initialize();
 
         dev.nebula.client.streamruntime.StreamRuntime.get().start();
+        dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter streamPipelineAdapter =
+                new dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter(
+                        dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().pipeline());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            streamPipelineAdapter.close();
             dev.nebula.client.streamruntime.StreamRuntime.get().stop();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
