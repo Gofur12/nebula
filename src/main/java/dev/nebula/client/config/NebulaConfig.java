@@ -27,6 +27,8 @@ public final class NebulaConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static NebulaConfig instance = new NebulaConfig();
 
+    public boolean faPlayerEnabled = false;
+
     // ---- theme ----
     public String theme = "nebula_aurora";
     public int customBg = 0x120A26;

@@ -128,3 +128,32 @@ tasks.named("remapJar") {
 }
 
 
+
+// FreshLX FA+ Player 1.1: official release, bundled with creator permission.
+// Fetch only at build time; players do not need to download the pack.
+def faPlayerDir = layout.buildDirectory.dir("generated/fa-player")
+tasks.register("prepareFaPlayer") {
+    outputs.dir(faPlayerDir)
+    doLast {
+        def dir = faPlayerDir.get().asFile
+        delete(dir)
+        dir.mkdirs()
+        def sha = "122e397af111e3dc5fb6b60004aad9464980f13a"
+        def connection = new URL("https://api.modrinth.com/v2/version_file/${sha}?algorithm=sha1").openConnection()
+        connection.setRequestProperty("User-Agent", "NebulaClient/1.0 (github.com/Gofur12/nebula)")
+        def metadata = new groovy.json.JsonSlurper().parse(connection.inputStream)
+        def file = metadata.files.find { it.hashes.sha1 == sha }
+        if (file == null) throw new GradleException("FA+ Player release not found")
+        def archive = new File(temporaryDir, "fa-player.zip")
+        new URL(file.url).withInputStream { input -> archive.withOutputStream { out -> out << input } }
+        def digest = java.security.MessageDigest.getInstance("SHA-1").digest(archive.bytes).encodeHex().toString()
+        if (digest != sha) throw new GradleException("FA+ Player checksum mismatch")
+        def root = new File(dir, "resourcepacks/fa_player")
+        copy { from zipTree(archive); into root }
+        // Minecraft 1.21.11 uses the 21-5 overlay. Flatten it for the internal pack reader.
+        copy { from new File(root, "21-5"); into root }
+        delete(new File(root, "21-2"), new File(root, "21-5"))
+    }
+}
+sourceSets.main.resources.srcDir(faPlayerDir)
+tasks.named("processResources") { dependsOn("prepareFaPlayer") }

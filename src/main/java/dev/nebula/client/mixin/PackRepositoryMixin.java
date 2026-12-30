@@ -29,7 +29,7 @@ public abstract class PackRepositoryMixin {
     private void nebula$addAnimeSky(CallbackInfoReturnable<List<PackResources>> cir) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || (Object) this != mc.getResourcePackRepository()) return;
-        if (!NebulaConfig.get().animeSkyEnabled) return;
+        if (NebulaConfig.get().animeSkyEnabled) {
 
         FabricLoader loader = FabricLoader.getInstance();
         loader.getModContainer(NebulaClient.MOD_ID)
@@ -42,5 +42,18 @@ public abstract class PackRepositoryMixin {
                     packs.add(new PathPackResources(info, root));
                     cir.setReturnValue(packs);
                 });
+        }
+        if (NebulaConfig.get().faPlayerEnabled) {
+            FabricLoader loader = FabricLoader.getInstance();
+            loader.getModContainer("nebula")
+                    .flatMap(mod -> mod.findPath("resourcepacks/fa_player"))
+                    .ifPresent(root -> {
+                        PackLocationInfo info = new PackLocationInfo("nebula_fa_player",
+                                Component.literal("FA+ Player by FreshLX"), PackSource.BUILT_IN, Optional.empty());
+                        List<PackResources> packs = new ArrayList<>(cir.getReturnValue());
+                        packs.add(new PathPackResources(info, root));
+                        cir.setReturnValue(packs);
+                    });
+        }
     }
 }
