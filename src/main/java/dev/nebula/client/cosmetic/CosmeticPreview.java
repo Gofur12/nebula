@@ -70,7 +70,7 @@ public final class CosmeticPreview {
     public static void update(CosmeticModel model, CosmeticTransform t) {
         if (model == null || !ensureTexture()) return;
         int key = Objects.hash(model.id(), t.x, t.y, t.z, t.scale, t.rotX, t.rotY, t.rotZ,
-                RASTER.yaw, RASTER.pitch, RASTER.zoom, RASTER.targetX, RASTER.targetY,
+                RASTER.yaw, RASTER.pitch, RASTER.zoom, RASTER.targetX, RASTER.targetY, RASTER.targetZ,
                 System.currentTimeMillis() / 40L);
         if (haveKey && key == lastKey) return;
         haveKey = true;
