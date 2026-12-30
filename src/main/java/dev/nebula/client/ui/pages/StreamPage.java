@@ -241,6 +241,25 @@ public final class StreamPage {
                 cy = dev.nebula.client.streamoverlay.OverlayPage.render(ui, px, cy, pw);
             }
             if (activeTab == 2) {
+            Class<?> cfgType = Class.forName(CONFIG);
+            Object cfg = call(cfgType, null, "get");
+            cy = ui.section("Music requests", px, cy + 3, pw);
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Enable requests", "streamRequestEnabled");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Require approval", "streamRequestRequireApproval");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Auto play", "streamRequestAutoPlay");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Donor priority", "streamRequestDonorPriority");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "BGM fallback", "streamRequestAutoBgmFallback");
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Queue limit", "streamRequestMaxQueue", 1, 100);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Requests per user", "streamRequestMaxPerUser", 1, 20);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Global cooldown (s)", "streamRequestGlobalCooldownSec", 0, 300);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "User cooldown (s)", "streamRequestUserCooldownSec", 0, 3600);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Max duration (s)", "streamRequestMaxDurationSec", 30, 3600);
+            cy = ui.section("Donation timer", px, cy + 3, pw);
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Enable timer", "streamTimerEnabled");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Show timer HUD", "streamTimerHudEnabled");
+            cy = toggle(ui, cfgType, cfg, px, cy, pw, "Auto multiple", "streamTimerAutoMultiple");
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Seconds per 1k", "streamTimerPer1kSec", 1, 3600);
+            cy = intControl(ui, cfgType, cfg, px, cy, pw, "Initial seconds", "streamTimerInitialSec", 0, 86400);
             cy = ui.section("Stream controls", px, cy + 3, pw);
             if (ui.button("stream:sync", px, cy, pw, 24, "Refresh configuration", false)) {
                 call(managerType, manager, "syncFromConfig");
@@ -266,6 +285,21 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    private static int intControl(Ui ui, Class<?> manager, Object config, int x, int y, int w,
+            String label, String fieldName, int min, int max) throws ReflectiveOperationException {
+        Field f = config.getClass().getField(fieldName);
+        int value = Math.max(min, Math.min(max, f.getInt(config)));
+        String id = "stream:number:" + fieldName;
+        ui.card(x, y, w, 43, 9, false);
+        ui.text(ui.fit(label + ": " + value, Math.max(1, w - 12)), x + 6, y + 5, Ui.TEXT);
+        int next = ui.slider(id, x + 6, y + 22, Math.max(1, w - 12), value, min, max);
+        if (next != value) {
+            f.setInt(config, next);
+            call(manager, null, "save");
+        }
+        return y + 48;
     }
 
     /** Normalized HUD anchors. -1 preserves the renderer's automatic placement. */
