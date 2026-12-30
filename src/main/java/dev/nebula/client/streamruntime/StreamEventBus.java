@@ -47,7 +47,25 @@ public final class StreamEventBus {
     public synchronized void publish(Event event) {
         Objects.requireNonNull(event);
         if (queue.size() == capacity) {
-            queue.removeFirst();
+            // Prefer dropping ordinary chat/status over donation and follow alerts.
+            // If the buffer contains only alerts, retain the newest bounded batch.
+            boolean important = event.kind() == Kind.DONATION
+                    || event.kind() == Kind.FOLLOW || event.kind() == Kind.LIKE;
+            if (!important) {
+                dropped++;
+                return;
+            }
+            boolean evicted = false;
+            var iterator = queue.iterator();
+            while (iterator.hasNext()) {
+                Event pending = iterator.next();
+                if (pending.kind() == Kind.CHAT || pending.kind() == Kind.STATUS) {
+                    iterator.remove();
+                    evicted = true;
+                    break;
+                }
+            }
+            if (!evicted) queue.removeFirst();
             dropped++;
         }
         queue.addLast(event);
