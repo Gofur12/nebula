@@ -1,6 +1,7 @@
 package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.integration.PunchySettings;
+import dev.nebula.client.integration.PunchyMovesSettings;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 
@@ -28,6 +29,17 @@ public final class Animation3DPage {
         int nextSpeed = ui.slider("animation3d:speed", px + 4, cy + 18, pw - 8, speed, 5, 70);
         if (nextSpeed != speed) PunchySettings.setSpeed(nextSpeed);
         cy += 42;
+        cy = ui.section("Punchy Moves", px, cy, pw);
+        if (PunchyMovesSettings.available()) {
+            boolean camera = PunchyMovesSettings.cameraEnabled();
+            ui.card(px, cy, pw, 28, 7, camera);
+            ui.text("Shoulder camera", px + 8, cy + 8, Ui.TEXT);
+            boolean nextCamera = ui.toggle("animation3d:moves:camera", px + pw - 29, cy + 6, camera);
+            if (nextCamera != camera) PunchyMovesSettings.setCameraEnabled(nextCamera);
+            cy += 36;
+        } else {
+            cy = ui.paragraph("Punchy Moves camera unavailable", px + 4, cy, pw - 8, Ui.DIM);
+        }
         ui.endScroll(scroll, x, y, w, h, cy);
     }
 }
