@@ -20,7 +20,7 @@ public final class StreamRequestParser {
       ParsedCommand command = parseControlCommand(text);
       if (command != null) return command;
       command = parseText(text);
-      return command != null ? command : parseEmbeddedCommand(text, donation);
+      return command != null ? command : parseEmbedded(text, donation);
    }
 
    public static StreamRequestParser.ParsedCommand parseControlCommand(String var0) {
