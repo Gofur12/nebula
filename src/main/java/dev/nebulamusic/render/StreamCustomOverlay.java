@@ -1,0 +1,88 @@
+package dev.nebulamusicmusic.render;
+
+import dev.nebulamusicmusic.Nebula;
+import dev.nebulamusicmusic.config.NebulaConfig;
+import dev.nebulamusicmusic.util.Col;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+import net.minecraft.class_1011;
+import net.minecraft.class_1043;
+import net.minecraft.class_1060;
+import net.minecraft.class_10799;
+import net.minecraft.class_2960;
+import net.minecraft.class_310;
+import net.minecraft.class_332;
+
+/** Stream-only static image overlay. Texture creation and release occur on the render thread. */
+public final class StreamCustomOverlay {
+   private static String loadedPath = "";
+   private static int loadedKey = -1;
+   private static float loadedTolerance = -1;
+   private static long loadedModified = -1;
+   private static class_2960 texture;
+   private static int width, height;
+   private StreamCustomOverlay() {}
+   private static void release(class_1060 manager) {
+      if (texture != null) {
+         manager.method_4615(texture);
+         texture = null;
+      }
+   }
+   public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
+      if (cfg == null || !cfg.streamCustomOverlayEnabled) return;
+      String path = cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
+      if (path.isEmpty()) return;
+      class_310 mc = class_310.method_1551();
+      if (mc == null) return;
+      class_1060 manager = mc.method_1531();
+      if (manager == null) return;
+      int key = cfg.streamCustomOverlayChroma ? cfg.streamCustomOverlayKey & 0xffffff : -1;
+      float tolerance = Math.max(0, Math.min(1, cfg.streamCustomOverlayTolerance));
+      File file = new File(path);
+      long modified = file.lastModified();
+      if (!path.equals(loadedPath) || key != loadedKey || tolerance != loadedTolerance || modified != loadedModified) {
+         release(manager);
+         loadedPath = path; loadedKey = key; loadedTolerance = tolerance; loadedModified = modified;
+         class_1011 image = null;
+         try {
+            if (!file.isFile() || file.length() > 32L * 1024 * 1024) return;
+            BufferedImage source = ImageIO.read(file);
+            if (source == null || source.getWidth() > 4096 || source.getHeight() > 4096) return;
+            width = source.getWidth(); height = source.getHeight();
+            image = new class_1011(width, height, false);
+            int kr=(key>>16)&255, kg=(key>>8)&255, kb=key&255;
+            float threshold = tolerance * 441.7F;
+            for (int y=0;y<height;y++) for (int x=0;x<width;x++) {
+               int argb=source.getRGB(x,y), a=(argb>>>24)&255, r=(argb>>16)&255, green=(argb>>8)&255, b=argb&255;
+               if (key >= 0) {
+                  float distance=(float)Math.sqrt((r-kr)*(r-kr)+(green-kg)*(green-kg)+(b-kb)*(b-kb));
+                  if (distance <= threshold) a=0;
+               }
+               image.method_61941(x,y,(a<<24)|(b<<16)|(green<<8)|r);
+            }
+            class_2960 id=Nebula.id("dynamic/stream_custom_overlay");
+            class_1043 dynamic=new class_1043(()->"Nebula stream overlay",image);
+            manager.method_4616(id,dynamic);
+            texture=id; image=null;
+         } catch (Exception | LinkageError ignored) {
+            if (image != null) image.close();
+         }
+      }
+      if (texture == null || width <= 0 || height <= 0) return;
+      float sw=g.method_51421(), sh=g.method_51443();
+      float w=sw*Math.max(.05F,Math.min(1,cfg.streamCustomOverlayWidth));
+      float h=w*height/width;
+      float x=Math.max(0,Math.min(sw-w,sw*cfg.streamCustomOverlayX));
+      float y=Math.max(0,Math.min(sh-h,sh*cfg.streamCustomOverlayY));
+      float scale=Math.max(.01F,Gfx.scale());
+      int dw=Math.max(1,Math.round(w*scale)), dh=Math.max(1,Math.round(h*scale));
+      g.method_51448().pushMatrix();
+      try {
+         g.method_51448().translate(x,y);
+         g.method_51448().scale(1/scale,1/scale);
+         g.method_25293(class_10799.field_56883,texture,0,0,0,0,dw,dh,width,height,width,height,
+            Col.alpha(-1,Math.max(0,Math.min(1,cfg.streamCustomOverlayOpacity))));
+      } finally { g.method_51448().popMatrix(); }
+   }
+}
