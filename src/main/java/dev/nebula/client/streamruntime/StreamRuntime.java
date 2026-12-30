@@ -23,6 +23,14 @@ public final class StreamRuntime {
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
+    private TimerPolicy timerPolicy = new TimerPolicy(false, List.of(), false, 1000, 0);
+    public record TimerPolicy(boolean enabled, List<StreamLiveTimer.Tier> tiers,
+                              boolean autoMultiple, long unitIdr, int unitSeconds) {
+        public TimerPolicy { tiers = tiers == null ? List.of() : List.copyOf(tiers); }
+    }
+    public synchronized void setTimerPolicy(TimerPolicy policy) {
+        timerPolicy = java.util.Objects.requireNonNull(policy);
+    }
 
     private StreamRuntime() {}
     public static StreamRuntime get() { return INSTANCE; }
@@ -63,7 +71,7 @@ public final class StreamRuntime {
     /** Call once per client tick from the client thread when integrated. */
     public synchronized void tick() {
         if (!running) return;
-        timer.tick(System.currentTimeMillis(), true);
+        timer.tick(System.currentTimeMillis(), timerPolicy.enabled());
         for (var event : bus.drain(64)) {
             if (event.kind() == StreamEventBus.Kind.STATUS) {
                 status.put(event.platform(), event.message());
@@ -76,6 +84,15 @@ public final class StreamRuntime {
                 }
                 if (!rules.accepts(event)) { filtered++; continue; }
                 if (event.kind() == StreamEventBus.Kind.CHAT) metrics.incrementChatCount();
+                if (event.kind() == StreamEventBus.Kind.DONATION) {
+                    long amount = parseIdr(event.amount());
+                    if (amount > 0) {
+                        metrics.addDonationIdr(amount);
+                        if (timerPolicy.enabled()) timer.donation(event.id().isBlank() ? "" : event.platform().name() + "|" + event.id(),
+                                amount, event.displayName(), event.platform().name(), timerPolicy.tiers(),
+                                timerPolicy.autoMultiple(), timerPolicy.unitIdr(), timerPolicy.unitSeconds());
+                    }
+                }
                 var command = StreamRequestParser.parse(event);
                 if (command != null) {
                     if (commands.size() == 200) commands.removeFirst();
@@ -85,6 +102,12 @@ public final class StreamRuntime {
                 history.addLast(event);
             }
         }
+    }
+
+    /** Adapter contract: donation amounts are normalized integer IDR, not formatted currency. */
+    private static long parseIdr(String value) {
+        try { return Math.max(0L, Long.parseLong(value.trim())); }
+        catch (NumberFormatException ex) { return 0L; }
     }
 
     /** Replace rules atomically; callers supply a new immutable snapshot. */
