@@ -73,8 +73,17 @@ public final class StreamPage {
             boolean studioConnected = Boolean.TRUE.equals(call(managerType, manager, "isAnyConnected"));
             boolean studioRunning = Boolean.TRUE.equals(call(managerType, manager, "isAnyRunning"));
             String studioStatus = studioConnected ? "Connected" : studioRunning ? "Connecting" : "Offline";
-            ui.text(ui.fit("●  " + studioStatus, pw - 24), px + 12, cy + 40,
-                    studioConnected ? Ui.OK : Ui.DIM);
+            // Connection indicator: pulse only while connecting, never when idle.
+            int statusColor = studioConnected ? Ui.OK : studioRunning ? ui.accent() : Ui.DIM;
+            float pulse = studioRunning && !studioConnected && Draw.quality >= 2
+                    ? 0.65f + 0.35f * (float) Math.sin((System.currentTimeMillis() % 1600L) * Math.PI / 800.0)
+                    : 1.0f;
+            if (ui.glass && studioRunning && !studioConnected && Draw.quality > 0) {
+                Draw.round(ui.g, px + 10, cy + 39, 9, 9, 4,
+                        (statusColor & 0xFFFFFF) | (Math.round(45 * pulse) << 24));
+            }
+            Draw.round(ui.g, px + 12, cy + 41, 5, 5, 2, statusColor);
+            ui.text(ui.fit(studioStatus, pw - 30), px + 22, cy + 40, statusColor);
             cy += 70;
 
             // A compact glass status strip separates the header from studio navigation.
