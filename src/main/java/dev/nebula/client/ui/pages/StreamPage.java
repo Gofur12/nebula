@@ -14,7 +14,7 @@ public final class StreamPage {
     private static int activeTab = 0;
     private static boolean connectionBuffersLoaded;
     private static String openPalette = "";
-    private static final String[] TABS = {"Overview", "HUD", "Actions", "Overlay"};
+    private static final String[] TABS = {"Sources", "HUD", "Controls", "Overlay"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
             throws ReflectiveOperationException {
@@ -144,6 +144,7 @@ public final class StreamPage {
                     px, cy, pw, "YouTube Live", "streamYoutubeTarget", "connectYouTube", "disconnectYouTube");
             cy = connectionEditor(ui, managerType, manager, connectionConfig, connection,
                     px, cy, pw, "TikTok Live", "streamTiktokUsername", "connectTikTok", "disconnectTikTok");
+            cy = nativeDonationSources(ui, managerType, manager, connectionConfig, connection, px, cy, pw);
             cy = ui.section("Connection status", px, cy, pw);
             if (pw >= 260) {
                 int half = (pw - 5) / 2;
@@ -227,30 +228,20 @@ public final class StreamPage {
                 cy = dev.nebula.client.streamoverlay.OverlayPage.render(ui, px, cy, pw);
             }
             if (activeTab == 2) {
-            cy = ui.section("Actions", px, cy + 3, pw);
-            ui.card(px, cy, pw, 32, 9, false);
-            Draw.roundGradient(ui.g, px + 5, cy + 2, Math.max(1, pw - 10), 1, 1, ui.accent(), 0xFF000000 | ui.theme.accent2());
-            ui.text(ui.fit("Connection controls", pw - 16), px + 8, cy + 7, Ui.TEXT);
-            ui.text(ui.fit("Manage stream integrations", pw - 16), px + 8, cy + 19, Ui.DIM);
-            cy += 38;
-            if (ui.button("stream:advanced", px, cy, pw, 22, "Open Stream Connection Settings", true))
-                st.openStreamAdvanced = true;
-            cy += 27;
-            if (ui.button("stream:sync", px, cy, pw, 20, "Refresh connection configuration", false)) {
+            cy = ui.section("Stream controls", px, cy + 3, pw);
+            if (ui.button("stream:sync", px, cy, pw, 24, "Refresh configuration", false)) {
                 call(managerType, manager, "syncFromConfig");
                 st.toast("Stream configuration refreshed", false);
             }
-            cy += 25;
-            if (ui.button("stream:disconnect", px, cy, pw, 20,
-                    st.armed("stream:disconnect") ? "Confirm disconnect" : "Disconnect all integrations", false)) {
+            cy += 30;
+            if (ui.button("stream:disconnect", px, cy, pw, 24,
+                    st.armed("stream:disconnect") ? "Confirm disconnect" : "Disconnect all sources", false)) {
                 if (st.confirm("stream:disconnect")) {
                     call(managerType, manager, "disconnectAll");
                     st.toast("Disconnect requested", false);
                 } else st.toast("Click again to disconnect", false);
             }
-            cy += 26;
-            cy = ui.paragraph("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.",
-                    px + 2, cy, pw - 4, Ui.dim(0.66f)) + 4;
+            cy += 30;
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 48, 9, false);
@@ -262,6 +253,57 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    /** Native source controls in the Nebula workspace. */
+    private static int nativeDonationSources(Ui ui, Class<?> managerType, Object manager,
+            Class<?> configType, Object config, int x, int y, int w) throws ReflectiveOperationException {
+        y = ui.section("Donation sources", x, y, w);
+        Field portField = config.getClass().getField("streamSaweriaPort");
+        String portId = "stream:source:saweria:port";
+        StringBuilder port = ui.textBuffer(portId);
+        if (port.length() == 0 && !portId.equals(ui.focusText))
+            port.append(portField.getInt(config));
+        ui.card(x, y, w, 83, 10, false);
+        ui.text("Saweria webhook", x + 8, y + 6, Ui.TEXT);
+        ui.textField(portId, x + 7, y + 20, Math.max(1, w - 14), 20, "Port (1024-65535)");
+        int half = Math.max(1, (w - 17) / 2);
+        if (ui.button("stream:saweria:start", x + 7, y + 44, half, 22, "Start", true)) {
+            try {
+                int n = Integer.parseInt(port.toString().trim());
+                if (n < 1024 || n > 65535) throw new NumberFormatException();
+                portField.setInt(config, n);
+                call(configType, null, "save");
+                boolean ok = Boolean.TRUE.equals(managerType.getMethod("startSaweria", int.class).invoke(manager, n));
+                ui.text(ok ? "Start requested" : "Start failed", x + 8, y + 69, Ui.DIM);
+            } catch (NumberFormatException invalid) {
+                ui.text("Invalid port", x + 8, y + 69, Ui.DIM);
+            }
+        }
+        if (ui.button("stream:saweria:stop", x + 10 + half, y + 44, half, 22, "Stop", false))
+            call(managerType, manager, "stopSaweria");
+        y += 89;
+        Field urlField = config.getClass().getField("sociaBuzzOverlayUrl");
+        String id = "stream:source:sociabuzz:url";
+        StringBuilder url = ui.textBuffer(id);
+        if (url.length() == 0 && !id.equals(ui.focusText)) {
+            Object value = urlField.get(config);
+            if (value != null) url.append(value);
+        }
+        ui.card(x, y, w, 83, 10, false);
+        ui.text("SociaBuzz", x + 8, y + 6, Ui.TEXT);
+        ui.textField(id, x + 7, y + 20, Math.max(1, w - 14), 20, "Overlay URL");
+        if (ui.button("stream:sociabuzz:connect", x + 7, y + 44, half, 22, "Connect", true)) {
+            String target = url.toString().trim();
+            if (!target.isEmpty()) {
+                urlField.set(config, target);
+                call(configType, null, "save");
+                managerType.getMethod("connectSociaBuzz", String.class).invoke(manager, target);
+            }
+        }
+        if (ui.button("stream:sociabuzz:disconnect", x + 10 + half, y + 44, half, 22, "Disconnect", false))
+            call(managerType, manager, "disconnectSociaBuzz");
+        return y + 89;
     }
 
     private static int connectionEditor(Ui ui, Class<?> managerType, Object manager,
