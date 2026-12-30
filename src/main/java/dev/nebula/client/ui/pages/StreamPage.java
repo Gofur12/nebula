@@ -105,13 +105,21 @@ public final class StreamPage {
             cy = ui.section("Stream HUD", px, cy, pw);
             Class<?> configManager = Class.forName(CONFIG);
             Object config = call(configManager, null, "get");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Chat HUD", "streamChatHud");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Floating 3D chat", "streamFloatingChat3dEnabled");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Follower notifications", "streamFollowerToastEnabled");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Like notifications", "streamLikeNoticeEnabled");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Donation alert banner", "streamAlertBanner");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Donation timer", "streamTimerEnabled");
-            cy = toggle(ui, configManager, config, px, cy, pw, "Device ticker", "streamDeviceTickerEnabled");
+            String[] hudLabels = {"Chat HUD", "Floating 3D chat", "Follower notifications",
+                    "Like notifications", "Donation alert banner", "Donation timer", "Device ticker"};
+            String[] hudFields = {"streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
+                    "streamLikeNoticeEnabled", "streamAlertBanner", "streamTimerEnabled", "streamDeviceTickerEnabled"};
+            if (pw >= 340) {
+                int half = (pw - 5) / 2;
+                for (int i = 0; i < hudLabels.length; i++) {
+                    toggle(ui, configManager, config, px + (i % 2) * (half + 5),
+                            cy + (i / 2) * 27, half, hudLabels[i], hudFields[i]);
+                }
+                cy += ((hudLabels.length + 1) / 2) * 27;
+            } else {
+                for (int i = 0; i < hudLabels.length; i++)
+                    cy = toggle(ui, configManager, config, px, cy, pw, hudLabels[i], hudFields[i]);
+            }
 
             cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
@@ -133,8 +141,8 @@ public final class StreamPage {
                 st.toast("Disconnect requested", false);
             }
             cy += 26;
-            ui.text("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.", px + 2, cy, Ui.dim(0.66f));
-            cy += 18;
+            cy = ui.paragraph("Connection credentials remain in the existing Stream settings screen; this page does not expose secret keys.",
+                    px + 2, cy, pw - 4, Ui.dim(0.66f)) + 4;
             }
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 48, 9, false);
