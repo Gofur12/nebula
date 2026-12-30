@@ -67,7 +67,9 @@ public final class NebulaClient implements ClientModInitializer {
         OreScannerRenderer.initialize();
         dev.nebula.client.cosmetic.CosmeticManager.initialize();
 
+        dev.nebula.client.streamruntime.StreamRuntime.get().start();
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            dev.nebula.client.streamruntime.StreamRuntime.get().stop();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
             CustomSkyRenderer.close();
@@ -77,6 +79,7 @@ public final class NebulaClient implements ClientModInitializer {
 
         boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            dev.nebula.client.streamruntime.StreamRuntime.get().tick();
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;
