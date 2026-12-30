@@ -13,7 +13,8 @@ public final class StreamRuntime {
     private final ArrayDeque<StreamEventBus.Event> history = new ArrayDeque<>();
     private final EnumMap<StreamEventBus.Platform, String> status =
             new EnumMap<>(StreamEventBus.Platform.class);
-    private final ArrayDeque<StreamRequestParser.ParsedCommand> commands = new ArrayDeque<>();
+    private final ArrayDeque<CommandEvent> commands = new ArrayDeque<>();
+    public record CommandEvent(StreamEventBus.Event event, StreamRequestParser.ParsedCommand command) {}
     private final java.util.LinkedHashSet<String> seenEvents = new java.util.LinkedHashSet<>();
     private long duplicates;
     private final StreamLiveTimer timer = new StreamLiveTimer();
@@ -78,7 +79,7 @@ public final class StreamRuntime {
                 var command = StreamRequestParser.parse(event);
                 if (command != null) {
                     if (commands.size() == 200) commands.removeFirst();
-                    commands.addLast(command);
+                    commands.addLast(new CommandEvent(event, command));
                 }
                 if (history.size() == 200) history.removeFirst();
                 history.addLast(event);
@@ -106,6 +107,14 @@ public final class StreamRuntime {
     }
     /** Parsed commands only; authorization and execution are handled by a future consumer. */
     public synchronized List<StreamRequestParser.ParsedCommand> drainCommands() {
+        var result = new ArrayList<StreamRequestParser.ParsedCommand>();
+        for (var item : commands) result.add(item.command());
+        commands.clear();
+        return result;
+    }
+    /** Drain commands with their originating event for role and platform checks.
+     * Consumes the same queue as drainCommands(). */
+    public synchronized List<CommandEvent> drainCommandEvents() {
         var result = new ArrayList<>(commands);
         commands.clear();
         return result;
