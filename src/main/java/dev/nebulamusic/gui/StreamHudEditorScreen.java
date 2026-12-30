@@ -50,22 +50,47 @@ public final class StreamHudEditorScreen extends class_437 {
       set(S[selected], Math.max(0.5F, Math.min(2.0F, get(S[selected]) + delta)));
       ConfigManager.save();
    }
+   private float layerX, layerY, layerW, layerH;
+   private boolean layersOpen = true;
+   private static final int LAYER_ROW = 16;
+   private boolean inLayers(double x,double y) {
+      return layersOpen && Ui.inside(x,y,layerX,layerY,layerW,layerH);
+   }
    public void method_25394(class_332 g, int mx, int my, float delta) {
       NebulaConfig cfg = ConfigManager.get();
+      ThemeRenderer.syncClientPalette();
       Gfx.rect(g,0,0,field_22789,field_22790,0x44000000);
       StreamHudRenderer.render2D(g,cfg,true,false);
       int accent = ThemeRenderer.getAccent();
       if (selected >= 0) {
          float[] b = StreamHudRenderer.BOX[selected];
          if (b[2] > 0 && b[3] > 0)
-            Gfx.roundOutline(g,b[0]-2,b[1]-2,b[2]+4,b[3]+4,5,1.2F,accent);
+            Gfx.roundOutline(g,b[0]-2,b[1]-2,b[2]+4,b[3]+4,4,1.2F,accent);
+      }
+      // A compact layer inspector, independent from the music/lyrics editor.
+      layerW = Math.min(112, Math.max(72, field_22789 * 0.23F));
+      layerX = 7; layerY = 8; layerH = layersOpen ? 25 + LABELS.length * LAYER_ROW : 22;
+      NebulaSkin.drawPanel(g,layerX,layerY,layerW,layerH,6,1);
+      Gfx.text(g,"Stream layers",Ui.FB,layerX+7,layerY+6,7.5F,NebulaSkin.getTextPrimary());
+      Gfx.text(g,layersOpen ? "-" : "+",Ui.FB,layerX+layerW-12,layerY+6,8,accent);
+      if (layersOpen) {
+         for (int i=0;i<LABELS.length;i++) {
+            float y=layerY+23+i*LAYER_ROW;
+            boolean active=selected==i;
+            boolean hover=Ui.inside(mx,my,layerX+4,y,layerW-8,LAYER_ROW);
+            if (active || hover) NebulaSkin.drawPill(g,layerX+4,y,layerW-8,LAYER_ROW-1,3,active,hover,1);
+            float[] box=StreamHudRenderer.BOX[i];
+            int color=active ? accent : NebulaSkin.getTextMuted();
+            Gfx.circle(g,layerX+10,y+7,2,box[2]>0 ? accent : color);
+            Gfx.text(g,LABELS[i],Ui.F,layerX+16,y+3,7,color);
+         }
       }
       dockW = Math.min(310,field_22789-16);
       dockX = (field_22789-dockW)*0.5F;
       dockY = field_22790-48;
       NebulaSkin.drawPanel(g,dockX,dockY,dockW,40,8,1);
       String name = selected < 0 ? "Pilih elemen HUD" : LABELS[selected]+"  ·  "+Math.round(get(S[selected])*100)+"%";
-      Gfx.text(g,name,Ui.FB,dockX+9,dockY+6,8, NebulaSkin.getTextPrimary());
+      Gfx.text(g,name,Ui.FB,dockX+9,dockY+6,8,NebulaSkin.getTextPrimary());
       Gfx.text(g,"Seret untuk pindah  |  Scroll untuk ukuran",Ui.F,dockX+9,dockY+20,6.5F,NebulaSkin.getTextMuted());
       button(g,dockX+dockW-77,dockY+7,18,"-",mx,my);
       button(g,dockX+dockW-56,dockY+7,18,"+",mx,my);
@@ -77,6 +102,14 @@ public final class StreamHudEditorScreen extends class_437 {
    }
    public boolean method_25402(class_11909 event, boolean doubleClick) {
       double x=event.comp_4798(), y=event.comp_4799();
+      if (Ui.inside(x,y,layerX,layerY,layerW,layerH)) {
+         if (y<layerY+22) layersOpen=!layersOpen;
+         else if (layersOpen) {
+            int i=(int)((y-layerY-23)/LAYER_ROW);
+            if (i>=0 && i<LABELS.length) selected=i;
+         }
+         return true;
+      }
       if (Ui.inside(x,y,dockX,dockY,dockW,40)) {
          if (y >= dockY+7 && y <= dockY+29) {
             if (x >= dockX+dockW-35) { method_25419(); return true; }
