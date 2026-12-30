@@ -14,7 +14,7 @@ public final class StreamPage {
     private static int activeTab = 0;
     private static boolean connectionBuffersLoaded;
     private static String openPalette = "";
-    private static final String[] TABS = {"Sources", "HUD", "Controls", "Overlay"};
+    private static final String[] TABS = {"Sources", "HUD", "Controls", "Overlay", "Filters"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
             throws ReflectiveOperationException {
@@ -224,6 +224,11 @@ public final class StreamPage {
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
 
             }
+            if (activeTab == 4) {
+                cy = filterEditor(ui, manager, px, cy, pw, "Blocked words", "banwords", "getBanwords", "addBanword", "removeBanword");
+                cy = filterEditor(ui, manager, px, cy, pw, "Blocked users", "blockedUsers", "getBlockedUsernames", "blockUsername", "unblockUsername");
+                cy = filterEditor(ui, manager, px, cy, pw, "Request blacklist", "requestBlacklist", "getKeywords", "addKeyword", "removeKeyword");
+            }
             if (activeTab == 3) {
                 cy = dev.nebula.client.streamoverlay.OverlayPage.render(ui, px, cy, pw);
             }
@@ -253,6 +258,36 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    private static int filterEditor(Ui ui, Object manager, int x, int y, int w,
+            String label, String accessor, String getter, String add, String remove)
+            throws ReflectiveOperationException {
+        Object filter = call(manager.getClass(), manager, accessor);
+        Class<?> type = filter.getClass();
+        Object raw = call(type, filter, getter);
+        java.util.List<?> entries = raw instanceof java.util.List<?> list ? list : java.util.List.of();
+        y = ui.section(label, x, y, w);
+        String id = "stream:filter:" + accessor;
+        StringBuilder input = ui.textBuffer(id);
+        ui.textField(id, x + 4, y, Math.max(1, w - 52), 22, "Add entry");
+        if (ui.button(id + ":add", x + w - 44, y, 44, 22, "Add", true)) {
+            String value = input.toString().trim();
+            if (!value.isEmpty()) {
+                type.getMethod(add, String.class).invoke(filter, value);
+                input.setLength(0);
+            }
+        }
+        y += 28;
+        for (Object entry : entries) {
+            String value = String.valueOf(entry);
+            ui.card(x, y, w, 25, 8, false);
+            ui.text(ui.fit(value, Math.max(1, w - 56)), x + 6, y + 8, Ui.TEXT);
+            if (ui.button(id + ":remove:" + value, x + w - 44, y + 2, 42, 21, "Remove", false))
+                type.getMethod(remove, String.class).invoke(filter, value);
+            y += 28;
+        }
+        return y + 5;
     }
 
     /** Native source controls in the Nebula workspace. */
