@@ -40,7 +40,8 @@ public final class StreamRequestManager {
    private final RequestBlacklistManager requestBlacklist;
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingRequests = new CopyOnWriteArrayList<>();
    private final CopyOnWriteArrayList<QueuedSongRequest> pendingApprovals = new CopyOnWriteArrayList<>();
-   private final CopyOnWriteArrayList<QueuedSongRequest> requestHistory = new CopyOnWriteArrayList<>();
+   private final dev.nebula.client.streamruntime.StreamPlaybackHistory<QueuedSongRequest> requestHistory =
+      new dev.nebula.client.streamruntime.StreamPlaybackHistory<>(30, entry -> entry.requestId);
    private final dev.nebula.client.streamruntime.StreamRequestCooldowns cooldowns = new dev.nebula.client.streamruntime.StreamRequestCooldowns();
    private final dev.nebula.client.streamruntime.StreamKnownUsers knownUsers = new dev.nebula.client.streamruntime.StreamKnownUsers();
    private final Set<String> usersSearching = ConcurrentHashMap.newKeySet();
@@ -953,18 +954,7 @@ public final class StreamRequestManager {
    private void recordHistoryEntry(QueuedSongRequest var1) {
       if (var1 != null && var1.track != null) {
          synchronized (this.queueLock) {
-            if (!this.requestHistory.isEmpty()) {
-               QueuedSongRequest var3 = this.requestHistory.get(0);
-               if (var3 != null && var1.requestId.equals(var3.requestId)) {
-                  return;
-               }
-            }
-
-            this.requestHistory.add(0, var1);
-
-            while (this.requestHistory.size() > 30) {
-               this.requestHistory.remove(this.requestHistory.size() - 1);
-            }
+            this.requestHistory.record(var1);
          }
       }
    }
@@ -1094,7 +1084,7 @@ public final class StreamRequestManager {
 
    public List<QueuedSongRequest> requestHistorySnapshot() {
       synchronized (this.queueLock) {
-         return new ArrayList<>(this.requestHistory);
+         return new ArrayList<>(this.requestHistory.snapshot());
       }
    }
 
@@ -1108,12 +1098,7 @@ public final class StreamRequestManager {
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var2 = null;
          synchronized (this.queueLock) {
-            for (QueuedSongRequest var5 : this.requestHistory) {
-               if (var5 != null && var1.equals(var5.requestId)) {
-                  var2 = var5;
-                  break;
-               }
-            }
+            var2 = this.requestHistory.find(var1);
          }
 
          if (var2 != null && var2.track != null) {
