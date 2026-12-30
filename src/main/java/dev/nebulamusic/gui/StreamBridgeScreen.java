@@ -916,7 +916,7 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=224;
+      float h=270;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
@@ -950,7 +950,13 @@ public class StreamBridgeScreen extends class_437 {
       drawStepper(g,left,y+176,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayOpacity=Math.max(.05F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayOpacity=Math.min(1,cfg.streamCustomOverlayOpacity+.05F); ConfigManager.save();});
-      Gfx.text(g,"Masukkan path lokal lengkap. Video belum didukung.",Ui.F,left,y+203,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      drawStepper(g,left,y+198,full,18,"Posisi X "+Math.round(cfg.streamCustomOverlayX*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayX=Math.max(0,cfg.streamCustomOverlayX-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayX=Math.min(1,cfg.streamCustomOverlayX+.05F); ConfigManager.save();});
+      drawStepper(g,left,y+220,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
+      Gfx.text(g,"Path lokal lengkap. Video belum didukung.",Ui.F,left,y+248,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
       return h;
    }
 
