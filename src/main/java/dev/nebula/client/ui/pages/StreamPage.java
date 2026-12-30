@@ -175,6 +175,7 @@ public final class StreamPage {
         int selected = f.getInt(config);
         String[] names = {"Default", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink"};
         ui.card(x, y, w, 34, 8, false);
+        Draw.roundGradient(ui.g, x + 4, y + 2, Math.max(1, w - 8), 1, 1, ui.accent(), 0xFF000000 | ui.theme.accent2());
         ui.text(ui.fit(label, w - 12), x + 6, y + 4, Ui.TEXT);
         int preview = ChatColors.color(selected, ui.accent());
         Draw.round(ui.g, x + 6, y + 17, 10, 10, 2, preview);
