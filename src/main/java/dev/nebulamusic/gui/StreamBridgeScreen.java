@@ -385,13 +385,15 @@ public class StreamBridgeScreen extends class_437 {
       ThemeRenderer.syncClientPalette();
       Anim.frame();
       this.hitBoxes.clear();
-      this.openT = Anim.approach(this.openT, this.closing ? 0.0F : 1.0F, this.closing ? 16.0F : 9.5F);
+      this.openT = NebulaSkin.begin(var1, var2, var3, this.field_22789, this.field_22790, this.closing);
+      try {
       if (this.closing && this.openT < 0.02F) {
          if (this.field_22787 != null) {
+            NebulaSkin.reset();
             this.field_22787.method_1507(this.parent);
          }
       } else {
-         float var5 = Anim.easeOutCubic(this.openT);
+         float var5 = Math.max(0.0F, Math.min(1.0F, this.openT * 1.6F));
          this.scrollTarget = Math.max(0.0F, Math.min(this.maxScroll, this.scrollTarget));
          this.scroll = Anim.approach(this.scroll, this.scrollTarget, 16.0F);
          int var6 = this.field_22789;
@@ -401,9 +403,7 @@ public class StreamBridgeScreen extends class_437 {
          StreamBridgeManager var10 = StreamBridgeManager.get();
          boolean var11 = var10.isActivated();
          // Latar tipis saja: kaca cair digambar di bawah lapisan GUI.
-         if (this.field_22787 == null || this.field_22787.field_1687 == null) {
-            var1.method_25294(0, 0, var6, var7, 0x66050310);
-         }
+
          NebulaSkin.frame(var1);
          float var12 = Math.min(730.0F, Math.max(290.0F, var6 - 34.0F));
          float var13 = Math.min(456.0F, Math.max(200.0F, var7 - 28.0F));
@@ -611,6 +611,9 @@ public class StreamBridgeScreen extends class_437 {
                Col.alpha(NebulaSkin.getAccent(), var5 * 0.85F)
             );
          }
+      }
+      } finally {
+         NebulaSkin.end();
       }
    }
 
