@@ -239,6 +239,16 @@ public final class StreamPage {
         boolean stacked = w < 155;
         int height = stacked ? 49 : 31;
         ui.card(x, y, w, height, 9, false);
+        // Spatial glass: a restrained top reflection and a size indicator.
+        if (ui.glass) {
+            Draw.roundGradient(ui.g, x + 7, y + 2, Math.max(1, w - 14), 1, 1,
+                    (ui.accent() & 0xFFFFFF) | 0x45000000,
+                    (0xFF000000 | ui.theme.accent2()) & 0xFFFFFF | 0x18000000);
+        }
+        int trackW = Math.max(0, w - 12);
+        int fillW = Math.round(trackW * (value - 0.5F) / 1.5F);
+        Draw.rect(ui.g, x + 6, y + height - 3, trackW, 1, (ui.accent() & 0xFFFFFF) | 0x20000000);
+        Draw.rect(ui.g, x + 6, y + height - 3, fillW, 1, (ui.accent() & 0xFFFFFF) | 0xA0000000);
         int buttonW = Math.max(12, Math.min(20, (w - 10) / 3));
         int bx = stacked ? x + Math.max(3, (w - 3 * buttonW - 4) / 2) : x + w - 3 * buttonW - 6;
         int buttonY = y + (stacked ? 23 : 5);
