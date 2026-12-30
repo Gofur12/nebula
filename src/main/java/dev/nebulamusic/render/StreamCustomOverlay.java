@@ -60,6 +60,11 @@ public final class StreamCustomOverlay {
                if (key >= 0) {
                   float distance=(float)Math.sqrt((r-kr)*(r-kr)+(green-kg)*(green-kg)+(b-kb)*(b-kb));
                   if (distance <= threshold) a=0;
+                  else {
+                     float feather=Math.max(1.0F, threshold*0.20F);
+                     if (distance < threshold+feather)
+                        a=Math.round(a*(distance-threshold)/feather);
+                  }
                }
                image.method_61941(x,y,(a<<24)|(b<<16)|(green<<8)|r);
             }
