@@ -154,12 +154,12 @@ public final class StreamMetrics {
    }
 
    public void resetPlatform(StreamEventBus.Platform var1) {
-      if (var1 == StreamPlatform.YOUTUBE) {
+      if (var1 == StreamEventBus.Platform.YOUTUBE) {
          this.youtubeViewers.set(0L);
          this.youtubeLikes.set(0L);
          this.recomputeViewers();
          this.recomputeLikes();
-      } else if (var1 == StreamPlatform.TIKTOK) {
+      } else if (var1 == StreamEventBus.Platform.TIKTOK) {
          this.tiktokViewers.set(0L);
          this.tiktokLikes.set(0L);
          this.recomputeViewers();
