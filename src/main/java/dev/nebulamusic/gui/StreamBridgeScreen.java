@@ -908,28 +908,32 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderChatColorsCard(class_332 g, float x, float y, float w, int mx, int my, float alpha, UiTheme theme, NebulaConfig cfg) {
-      float h = 160.0F;
-      if (!isBandVisible(y, h)) return h;
-      NebulaSkin.drawCard(g, x, y, w, h, ThemeRenderer.radius(10.0F, 3.0F), false, alpha);
-      Gfx.text(g, "Chat Appearance - Warna", Ui.FB, x + 10, y + 8, 8.2F, Col.alpha(NebulaSkin.getTextPrimary(), alpha));
       String[] labels = {"Default", "Putih", "Merah", "Oranye", "Kuning", "Hijau", "Cyan", "Biru", "Ungu", "Pink"};
-      float bw = (w - 32.0F) / 3.0F;
-      for (int group = 0; group < 2; group++) {
-         final boolean name = group == 0;
-         float top = y + 24 + group * 65;
-         Gfx.text(g, name ? "Nama viewer" : "Isi pesan", Ui.FB, x + 10, top, 6.5F, Col.alpha(NebulaSkin.getTextPrimary(), alpha));
-         for (int i = 0; i < labels.length; i++) {
-            final int index = i;
-            float bx = x + 10 + (i % 3) * (bw + 4);
-            float by = top + 9 + (i / 3) * 12;
-            int selected = cfg == null ? 0 : (name ? cfg.streamChatNamePalette : cfg.streamChatBodyPalette);
-            drawActionPill(g, bx, by, bw, 11, labels[i], selected == i, false, mx, my, alpha, theme, () -> {
-               if (cfg != null) {
-                  if (name) cfg.streamChatNamePalette = index; else cfg.streamChatBodyPalette = index;
+      int cols = w >= 280 ? 5 : 3;
+      int rows = (labels.length + cols - 1) / cols;
+      float rowH = 17.0F;
+      float sectionH = 19.0F + rows * rowH;
+      float h = 42.0F + sectionH * 2.0F;
+      if (!isBandVisible(y, h)) return h;
+      NebulaSkin.drawCard(g, x, y, w, h, ThemeRenderer.radius(10, 3), false, alpha);
+      Gfx.text(g, "Chat appearance", Ui.FB, x+10, y+8, 9, Col.alpha(NebulaSkin.getTextPrimary(), alpha));
+      Gfx.text(g, "Warna nama dan pesan", Ui.F, x+10, y+19, 6.5F, Col.alpha(NebulaSkin.getTextMuted(), alpha));
+      float bw = (w - 20 - (cols-1)*4) / cols;
+      for (int group=0; group<2; group++) {
+         final boolean name = group==0;
+         float top = y+32+group*sectionH;
+         Gfx.text(g, name ? "Nama viewer" : "Isi pesan", Ui.FB, x+10, top, 7, Col.alpha(NebulaSkin.getTextPrimary(), alpha));
+         for (int i=0;i<labels.length;i++) {
+            final int index=i;
+            float bx=x+10+(i%cols)*(bw+4), by=top+11+(i/cols)*rowH;
+            int selected=cfg==null ? 0 : (name ? cfg.streamChatNamePalette : cfg.streamChatBodyPalette);
+            drawActionPill(g,bx,by,bw,14,labels[i],selected==i,false,mx,my,alpha,theme,()->{
+               if (cfg!=null) {
+                  if (name) cfg.streamChatNamePalette=index; else cfg.streamChatBodyPalette=index;
                   ConfigManager.save();
                }
             });
-            Gfx.circle(g, bx + 5, by + 5.5F, 2, Col.alpha(ChatColors.color(i, -1), alpha));
+            Gfx.circle(g,bx+5,by+7,2,Col.alpha(ChatColors.color(i,-1),alpha));
          }
       }
       return h;
