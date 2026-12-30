@@ -35,13 +35,16 @@ public final class StreamRequestQueue {
     public synchronized QueueEntry removeLatestOwn(StreamEventBus.Platform platform, String username) {
         if (platform == null || username == null || username.isBlank()) return null;
         String user = username.trim();
-        for (int i = entries.size() - 1; i >= 0; i--) {
+        // Priority insertion can reorder the queue. Select by request time, not position.
+        int latest = -1;
+        for (int i = 0; i < entries.size(); i++) {
             QueueEntry entry = entries.get(i);
-            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(user)) {
-                return entries.remove(i);
+            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(user)
+                    && (latest < 0 || entry.requestedAtMs() >= entries.get(latest).requestedAtMs())) {
+                latest = i;
             }
         }
-        return null;
+        return latest < 0 ? null : entries.remove(latest);
     }
 
     /** Count queued requests for the same platform identity. */
