@@ -29,7 +29,7 @@ public final class Animation3DPage {
         int nextSpeed = ui.slider("animation3d:speed", px + 4, cy + 18, pw - 8, speed, 5, 70);
         if (nextSpeed != speed) PunchySettings.setSpeed(nextSpeed);
         cy += 42;
-        cy = ui.section("FA+ Player", px, cy);
+        cy = ui.section("FA+ Player", px, cy, pw);
         boolean fa = FaPlayerPack.enabled();
         ui.card(px, cy, pw, 28, 7, fa);
         ui.text("FA+ Player", px + 8, cy + 8, Ui.TEXT);
