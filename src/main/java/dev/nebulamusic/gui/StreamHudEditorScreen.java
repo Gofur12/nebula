@@ -121,8 +121,11 @@ public final class StreamHudEditorScreen extends class_437 {
       selected=hit(x,y);
       if (selected >= 0) {
          dragging=true;
-         offsetX=x-get(X[selected])*field_22789;
-         offsetY=y-get(Y[selected])*field_22790;
+         // Renderer positions are top-left coordinates; -1 means automatic.
+         // Anchor to the visible box, not the sentinel value in config.
+         float[] box=StreamHudRenderer.BOX[selected];
+         offsetX=x-box[0];
+         offsetY=y-box[1];
       }
       return true;
    }
@@ -139,8 +142,10 @@ public final class StreamHudEditorScreen extends class_437 {
    }
    public boolean method_25401(double x,double y,double dx,double dy) {
       int h=hit(x,y);
-      if (h>=0) selected=h;
-      scale(dy>0 ? 0.05F : -0.05F);
+      if (h>=0) {
+         selected=h;
+         scale(dy>0 ? 0.05F : -0.05F);
+      }
       return true;
    }
    public boolean method_25404(class_11908 event) {
