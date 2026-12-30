@@ -162,6 +162,12 @@ public final class StreamPage {
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 2D", "streamChatScale");
             cy = scaleControl(ui, configManager, config, px, cy, pw, "Chat 3D", "streamFloatingChat3dScale");
 
+            cy = ui.section("Notification & overlay size", px, cy + 3, pw);
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Follow / Like", "streamFollowerScale");
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Donation banner", "streamDonationScale");
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Donation timer", "streamTimerScale");
+            cy = scaleControl(ui, configManager, config, px, cy, pw, "Device ticker", "streamDeviceScale");
+
             cy = ui.section("Live Chat - Appearance", px, cy + 3, pw);
             cy = palette(ui, configManager, config, px, cy, pw, "Nama viewer", "streamChatNamePalette");
             cy = palette(ui, configManager, config, px, cy, pw, "Isi chat", "streamChatBodyPalette");
