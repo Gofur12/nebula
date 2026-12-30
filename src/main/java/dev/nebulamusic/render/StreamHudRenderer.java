@@ -382,6 +382,9 @@ public final class StreamHudRenderer {
    }
 
    public static void render2D(class_332 var0, NebulaConfig var1, boolean var2, boolean var3) {
+      if (var1 != null && (var2 || (var1.streamBridgeEnabled && StreamBridgeManager.get().isActivated()))) {
+         StreamCustomOverlay.render(var0, var1, var2);
+      }
       if (var1 != null) {
          class_310 var4 = class_310.method_1551();
          long var5 = System.currentTimeMillis();
