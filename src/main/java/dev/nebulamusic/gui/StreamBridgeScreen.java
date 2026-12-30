@@ -60,7 +60,7 @@ public class StreamBridgeScreen extends class_437 {
    private final class_437 parent;
    private final List<StreamBridgeScreen.HitBox> hitBoxes = new ArrayList<>(64);
    private int streamPage = 0;
-   private static final String[] STREAM_PAGES = {"Sources", "Chat", "HUD Editor", "Alerts", "Requests", "Filters"};
+   private static final String[] STREAM_PAGES = {"Sources", "Chat", "HUD Editor", "Alerts", "Requests", "Filters", "Overlay"};
    private float openT;
    private boolean closing;
    private float scroll;
@@ -244,6 +244,7 @@ public class StreamBridgeScreen extends class_437 {
          case 14 -> this.timerInitMinInput;
          case 15 -> this.timerTierAmountInput;
          case 16 -> this.timerTierSecInput;
+         case 17 -> ConfigManager.get() == null ? "" : ConfigManager.get().streamCustomOverlayPath;
          default -> "";
       };
    }
@@ -350,6 +351,10 @@ public class StreamBridgeScreen extends class_437 {
             break;
          case 16:
             this.timerTierSecInput = keepDigits(var3, 5);
+            break;
+         case 17:
+            if (var4 != null) { var4.streamCustomOverlayPath = var3.trim(); ConfigManager.save(); }
+            break;
       }
    }
 
@@ -575,6 +580,9 @@ public class StreamBridgeScreen extends class_437 {
                break;
             case 5:
                var43 += this.renderFilterCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
+               break;
+            case 6:
+               var43 += this.renderCustomOverlayCard(var1, var41, var43, var53, var2, var3, var5, var8, var9) + 8.0F;
                break;
          }
          float var44 = Math.max(var42, var43);
@@ -905,6 +913,45 @@ public class StreamBridgeScreen extends class_437 {
          }
       );
       return var12;
+   }
+
+   private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
+      float h=224;
+      if (!isBandVisible(y,h)) return h;
+      NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
+      Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
+      Gfx.text(g,"Stream only - Static image (PNG/JPG)",Ui.F,x+10,y+20,6.5F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      if (cfg==null) return h;
+      float left=x+10, full=w-20, half=(full-5)/2;
+      drawTogglePill(g,left,y+34,half,18,"Overlay",cfg.streamCustomOverlayEnabled,mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayEnabled=!cfg.streamCustomOverlayEnabled; ConfigManager.save();
+      });
+      drawTogglePill(g,left+half+5,y+34,half,18,"Chroma Key",cfg.streamCustomOverlayChroma,mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayChroma=!cfg.streamCustomOverlayChroma; ConfigManager.save();
+      });
+      drawTextInput(g,17,left,y+59,full,18,"Path file gambar di device",mx,my,alpha,theme);
+      drawActionPill(g,left,y+82,half,18,"Paste path",false,false,mx,my,alpha,theme,()->setFieldValue(17,clipboardGet()));
+      drawActionPill(g,left+half+5,y+82,half,18,"Clear",false,false,mx,my,alpha,theme,()->{setFieldValue(17,""); focusedField=0;});
+      String[] names={"Green","Blue","Magenta"};
+      int[] keys={0x00ff00,0x0000ff,0xff00ff};
+      float third=(full-8)/3;
+      for(int i=0;i<3;i++){
+         final int key=keys[i];
+         drawActionPill(g,left+i*(third+4),y+108,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,theme,()->{
+            cfg.streamCustomOverlayKey=key; ConfigManager.save();
+         });
+      }
+      drawStepper(g,left,y+132,full,18,"Tolerance "+Math.round(cfg.streamCustomOverlayTolerance*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayTolerance=Math.max(0,cfg.streamCustomOverlayTolerance-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayTolerance=Math.min(1,cfg.streamCustomOverlayTolerance+.05F); ConfigManager.save();});
+      drawStepper(g,left,y+154,full,18,"Lebar "+Math.round(cfg.streamCustomOverlayWidth*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayWidth=Math.max(.05F,cfg.streamCustomOverlayWidth-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayWidth=Math.min(1,cfg.streamCustomOverlayWidth+.05F); ConfigManager.save();});
+      drawStepper(g,left,y+176,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayOpacity=Math.max(.05F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
+      },()->{cfg.streamCustomOverlayOpacity=Math.min(1,cfg.streamCustomOverlayOpacity+.05F); ConfigManager.save();});
+      Gfx.text(g,"Masukkan path lokal lengkap. Video belum didukung.",Ui.F,left,y+203,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      return h;
    }
 
    private float renderChatColorsCard(class_332 g, float x, float y, float w, int mx, int my, float alpha, UiTheme theme, NebulaConfig cfg) {
