@@ -54,7 +54,7 @@ public final class StreamCustomOverlay {
    }
    private static void ensureLoaded(NebulaConfig cfg, class_1060 manager, String path) {
       int key = cfg.streamCustomOverlayChroma ? cfg.streamCustomOverlayKey & 0xffffff : -1;
-      float tolerance = Math.max(0, Math.min(1, cfg.streamCustomOverlayTolerance));
+      float tolerance = key < 0 ? 0 : Math.max(0, Math.min(1, cfg.streamCustomOverlayTolerance));
       File file = new File(path);
       long modified = file.lastModified();
       if (!path.equals(loadedPath) || key != loadedKey || tolerance != loadedTolerance || modified != loadedModified) {
