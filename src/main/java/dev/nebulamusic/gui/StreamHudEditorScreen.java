@@ -61,7 +61,7 @@ public final class StreamHudEditorScreen extends class_437 {
       if (selected == 8) {
          NebulaConfig cfg=ConfigManager.get();
          cfg.streamCustomOverlayX=0.1F; cfg.streamCustomOverlayY=0.1F;
-         cfg.streamCustomOverlayWidth=0.3F;
+         cfg.streamCustomOverlayWidth=0.3F; cfg.streamCustomOverlayMaxHeight=1.0F;
       } else {
          set(X[selected],-1.0F); set(Y[selected],-1.0F); set(S[selected],1.0F);
       }
