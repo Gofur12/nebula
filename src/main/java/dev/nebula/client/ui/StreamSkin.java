@@ -10,9 +10,35 @@ public final class StreamSkin {
     private static final Ui UI = new Ui();
     private StreamSkin() {}
 
-    public static void frame(GuiGraphics g) {
-        UI.begin(g, -10000, -10000, System.currentTimeMillis(), 0.016f);
+    private static long lastFrame;
+    private static float open;
+    private static boolean wasClosing, opened;
+    public static float begin(GuiGraphics g, int mx, int my, int width, int height, boolean closing) {
+        long now = System.nanoTime();
+        float dt = lastFrame == 0 ? 0.016f : Math.max(0f, (now - lastFrame) / 1_000_000_000f);
+        lastFrame = now;
+        UI.begin(g, mx, my, System.currentTimeMillis(), dt);
+        if (!opened) {
+            opened = true;
+            open = 0f;
+            wasClosing = false;
+            UI.springSet("bridge-open", 0f);
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.OPEN, UI.theme.id());
+        }
+        if (closing && !wasClosing) {
+            wasClosing = true;
+            dev.nebula.client.sound.NebulaSounds.play(dev.nebula.client.sound.NebulaSounds.Kind.CLOSE, UI.theme.id());
+        }
+        if (!UI.cfg.animations) open = closing ? 0f : 1f;
+        else open = closing ? UI.spring("bridge-open", 0f, 320f, 36f, 1f)
+                            : UI.spring("bridge-open", 1f, 170f, 13f, 0f);
+        Draw.alpha = Math.max(0f, Math.min(1f, open * 1.6f));
+        DioramaEnvironment.render(g, width, height, System.currentTimeMillis(), Draw.quality);
+        return open;
     }
+    public static void end() { UI.end(); Draw.alpha = 1f; }
+    public static void reset() { opened = false; lastFrame = 0; Draw.alpha = 1f; }
+    public static void frame(GuiGraphics g) { UI.g = g; }
 
     public static void panel(int x, int y, int w, int h, int r) {
         UI.panel(x, y, w, h, r);
