@@ -745,7 +745,7 @@ public final class StreamRequestManager {
       if (this.active) {
          NativeAudioPlayer var1 = NativeAudioPlayer.get();
          NativeAudioPlayer.NativeTrack var2 = var1.activeTrack();
-         boolean var3 = var1.isActive() && !var1.isPlaying() && !var1.isBuffering() && !var1.isResolvingAudio() && var1.statusMessage().startsWith("Selesai:");
+         boolean var3 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var1.isActive(), var1.isPlaying(), var1.isBuffering(), var1.isResolvingAudio(), var1.statusMessage());
          boolean var4 = !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var1.isActive() || var2 == null) || var3;
          if (var4) {
             boolean var15 = this.currentRequest != null;
