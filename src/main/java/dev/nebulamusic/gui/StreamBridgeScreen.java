@@ -984,7 +984,7 @@ public class StreamBridgeScreen extends class_437 {
       });
       float previewY=y+298, previewH=68;
       Gfx.roundOutline(g,left,previewY,full,previewH,4,0.7F,Col.alpha(NebulaSkin.getTextMuted(),alpha*.45F));
-      boolean shown=cfg.streamCustomOverlayEnabled && dev.nebulamusicmusic.render.StreamCustomOverlay.preview(g,left+3,previewY+3,full-6,previewH-6,overlayPath);
+      boolean shown=cfg.streamCustomOverlayEnabled && dev.nebulamusicmusic.render.StreamCustomOverlay.preview(g,left+3,previewY+3,full-6,previewH-6,cfg);
       if (!shown) Gfx.textCentered(g,"Preview belum tersedia",Ui.F,left+full*.5F,previewY+previewH*.5F-3,7,Col.alpha(NebulaSkin.getTextMuted(),alpha));
       return h;
    }
