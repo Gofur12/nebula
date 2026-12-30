@@ -956,7 +956,14 @@ public class StreamBridgeScreen extends class_437 {
       drawStepper(g,left,y+220,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
          cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
       },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
-      Gfx.text(g,"Path lokal lengkap. Video belum didukung.",Ui.F,left,y+248,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
+      String status=overlayPath.isEmpty() ? "Pilih path gambar lokal" : (new java.io.File(overlayPath).isFile() ? "File ditemukan" : "File tidak ditemukan");
+      Gfx.text(g,status,Ui.F,left,y+248,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      drawActionPill(g,left+full*.57F,y+244,full*.43F,16,"Reset",false,false,mx,my,alpha,theme,()->{
+         cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
+         cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
+         ConfigManager.save();
+      });
       return h;
    }
 
