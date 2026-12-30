@@ -6,6 +6,9 @@ import dev.nebulamusicmusic.util.Col;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
+import java.util.Iterator;
 import net.minecraft.class_1011;
 import net.minecraft.class_1043;
 import net.minecraft.class_1060;
@@ -30,15 +33,35 @@ public final class StreamCustomOverlay {
          texture = null;
       }
    }
+   // Inspect dimensions before allocating a decoded bitmap.
+   private static BufferedImage readImage(File file) throws java.io.IOException {
+      try (ImageInputStream input = ImageIO.createImageInputStream(file)) {
+         if (input == null) return null;
+         Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+         if (!readers.hasNext()) return null;
+         ImageReader reader = readers.next();
+         try {
+            reader.setInput(input, true, true);
+            int w = reader.getWidth(0), h = reader.getHeight(0);
+            if (w <= 0 || h <= 0 || w > 4096 || h > 4096) return null;
+            return reader.read(0);
+         } finally {
+            reader.dispose();
+         }
+      }
+   }
    public static void render(class_332 g, NebulaConfig cfg, boolean editor) {
       BOX[0]=BOX[1]=BOX[2]=BOX[3]=0;
-      if (cfg == null || !cfg.streamCustomOverlayEnabled) return;
-      String path = cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
-      if (path.isEmpty()) return;
       class_310 mc = class_310.method_1551();
       if (mc == null) return;
       class_1060 manager = mc.method_1531();
       if (manager == null) return;
+      String path = cfg == null || cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
+      if (cfg == null || !cfg.streamCustomOverlayEnabled || path.isEmpty()) {
+         if (texture != null) release(manager);
+         loadedPath = ""; loadedModified = -1; loadedKey = -1; loadedTolerance = -1;
+         return;
+      }
       int key = cfg.streamCustomOverlayChroma ? cfg.streamCustomOverlayKey & 0xffffff : -1;
       float tolerance = Math.max(0, Math.min(1, cfg.streamCustomOverlayTolerance));
       File file = new File(path);
@@ -49,7 +72,7 @@ public final class StreamCustomOverlay {
          class_1011 image = null;
          try {
             if (!file.isFile() || file.length() > 32L * 1024 * 1024) return;
-            BufferedImage source = ImageIO.read(file);
+            BufferedImage source = readImage(file);
             if (source == null || source.getWidth() > 4096 || source.getHeight() > 4096) return;
             width = source.getWidth(); height = source.getHeight();
             image = new class_1011(width, height, false);
