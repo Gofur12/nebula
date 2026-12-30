@@ -229,7 +229,14 @@ public final class StreamPage {
             int sx = x + 4 + Math.floorMod(i * 73 + 19, w - 8);
             int sy = y + 4 + Math.floorMod(i * 47 + 11, h - 8);
             int size = i % 5 == 0 ? 2 : 1;
-            Draw.rect(ui.g, sx, sy, size, size, (tint & 0xFFFFFF) | (alpha << 24));
+            // Slow twinkle only at high quality; geometry remains stationary.
+            // Low quality keeps the original static backdrop.
+            int starAlpha = alpha;
+            if (Draw.quality >= 2 && i % 3 == 0) {
+                double phase = (System.currentTimeMillis() % 12000L) * (Math.PI * 2.0 / 12000.0) + i;
+                starAlpha = Math.max(4, Math.round(alpha * (0.72f + 0.28f * (float) Math.sin(phase))));
+            }
+            Draw.rect(ui.g, sx, sy, size, size, (tint & 0xFFFFFF) | (starAlpha << 24));
         }
         // Thin edge rails keep the content readable and leave the scroll area unobstructed.
         int rail = (tint & 0xFFFFFF) | ((alpha / 2) << 24);
@@ -328,7 +335,13 @@ public final class StreamPage {
         Object message = call(bridge.getClass(), bridge, "statusMessage");
         boolean connected = "CONNECTED".equalsIgnoreCase(text(status));
         ui.card(x, y, w, 30, 9, connected);
+        // Connection state is readable without relying on color alone.
         Draw.round(ui.g, x + 5, y + 6, 2, 17, 1, connected ? Ui.OK : Ui.dim(0.45f));
+        if (ui.glass && Draw.quality > 0) {
+            Draw.roundGradient(ui.g, x + 9, y + 2, Math.max(1, w - 18), 1, 1,
+                    (ui.accent() & 0xFFFFFF) | 0x35000000,
+                    (ui.theme.accent2() & 0xFFFFFF) | 0x10000000);
+        }
         ui.text(ui.fit(label, w - 20), x + 10, y + 5, Ui.TEXT);
         String line = text(status) + (message == null || String.valueOf(message).isBlank() ? "" : " · " + message);
         ui.text(ui.fit(line, w - 20), x + 10, y + 18, connected ? Ui.OK : Ui.DIM);
