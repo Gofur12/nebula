@@ -3,7 +3,6 @@ package dev.nebula.client.ui.pages;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
 import dev.nebula.client.ui.render.Draw;
-import dev.nebulamusicmusic.config.ChatColors;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -325,6 +324,22 @@ public final class StreamPage {
         return y + height + 22;
     }
 
+    // Local preview colors; avoid a compile-time dependency on the optional stream UI helper.
+    private static int paletteColor(int index, int fallback) {
+        switch (index) {
+            case 1: return 0xFFFFFFFF;
+            case 2: return 0xFFFF5555;
+            case 3: return 0xFFFFAA33;
+            case 4: return 0xFFFFFF55;
+            case 5: return 0xFF55FF55;
+            case 6: return 0xFF55FFFF;
+            case 7: return 0xFF5555FF;
+            case 8: return 0xFFAA55FF;
+            case 9: return 0xFFFF55AA;
+            default: return fallback;
+        }
+    }
+
     private static int palette(Ui ui, Class<?> manager, Object config, int x, int y, int w,
                                String label, String fieldName) throws ReflectiveOperationException {
         Field f = config.getClass().getField(fieldName);
@@ -333,7 +348,7 @@ public final class StreamPage {
         ui.card(x, y, w, 34, 8, false);
         Draw.roundGradient(ui.g, x + 4, y + 2, Math.max(1, w - 8), 1, 1, ui.accent(), 0xFF000000 | ui.theme.accent2());
         ui.text(ui.fit(label, Math.max(1, w - 54)), x + 6, y + 4, Ui.TEXT);
-        int preview = ChatColors.color(selected, ui.accent());
+        int preview = paletteColor(selected, ui.accent());
         Draw.round(ui.g, x + 6, y + 17, 10, 10, 2, preview);
         String selectedName = selected >= 0 && selected < names.length ? names[selected] : "Default";
         ui.text(ui.fit(selectedName, w >= 150 ? w - 52 : w - 26), x + 20, y + 18, Ui.DIM);
@@ -359,7 +374,7 @@ public final class StreamPage {
                 openPalette = "";
             }
             // Draw after the button so the color preview remains visible.
-            int chip = ChatColors.color(i, ui.accent());
+            int chip = paletteColor(i, ui.accent());
             Draw.round(ui.g, bx + 3, by + 18, Math.max(1, cell - 6), 1, 1, chip);
         }
         return y + ((names.length + columns - 1) / columns) * 23 + 3;
