@@ -899,41 +899,8 @@ public final class StreamRequestManager {
    }
 
    private void pruneStalePendingUnsafe() {
-      if (!this.pendingRequests.isEmpty()) {
-         ArrayList var1 = null;
-
-         for (QueuedSongRequest var3 : this.pendingRequests) {
-            if (var3 == null || var3.track == null) {
-               if (var1 == null) {
-                  var1 = new ArrayList();
-               }
-
-               var1.add(var3);
-            }
-         }
-
-         if (var1 != null) {
-            this.pendingRequests.removeAll(var1);
-         }
-      }
-
-      if (!this.pendingApprovals.isEmpty()) {
-         ArrayList var4 = null;
-
-         for (QueuedSongRequest var6 : this.pendingApprovals.snapshot()) {
-            if (var6 == null || var6.track == null) {
-               if (var4 == null) {
-                  var4 = new ArrayList();
-               }
-
-               var4.add(var6);
-            }
-         }
-
-         if (var4 != null) {
-            this.pendingApprovals.removeAll(var4);
-         }
-      }
+      this.pendingRequests.removeIf(entry -> entry == null || entry.track == null);
+      this.pendingApprovals.removeIf(entry -> entry == null || entry.track == null);
    }
 
    private void setCurrentRequestMetadata(QueuedSongRequest var1, NativeAudioPlayer.NativeTrack var2) {
