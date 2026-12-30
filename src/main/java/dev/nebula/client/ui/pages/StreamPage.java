@@ -13,6 +13,7 @@ public final class StreamPage {
     private static final String CONFIG = "dev.nebulamusicmusic.config.ConfigManager";
     private StreamPage() {}
     private static int activeTab = 0;
+    private static String openPalette = "";
     private static final String[] TABS = {"Overview", "HUD", "Actions"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
@@ -290,7 +291,15 @@ public final class StreamPage {
         if (w >= 150) {
             Draw.round(ui.g, x + w - 24, y + 12, 18, 13, 4, preview);
         }
+        // Expand the palette inline so it stays inside the scroll clip on mobile.
+        boolean expanded = fieldName.equals(openPalette);
+        if (ui.button("stream:palette:expand:" + fieldName, x + Math.max(0, w - 46), y + 3,
+                Math.min(42, w), 10, expanded ? "Close" : "Edit", false)) {
+            openPalette = expanded ? "" : fieldName;
+            expanded = !expanded;
+        }
         y += 38;
+        if (!expanded) return y;
         int columns = w >= 280 ? 5 : w >= 165 ? 3 : 2;
         int gap = 3, cell = Math.max(1, (w - (columns - 1) * gap) / columns);
         for (int i = 0; i < names.length; i++) {
@@ -298,6 +307,7 @@ public final class StreamPage {
             if (ui.button("stream:palette:" + fieldName + ":" + i, bx, by, cell, 20, names[i], selected == i)) {
                 f.setInt(config, i);
                 call(manager, null, "save");
+                openPalette = "";
             }
         }
         return y + ((names.length + columns - 1) / columns) * 23 + 3;
