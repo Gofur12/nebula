@@ -109,6 +109,19 @@ public final class OverlayPage {
                     y = settingSlider(ui, id + ":spill", "Spill", x, y, w, item.spill, v -> item.spill = v);
                     y = settingSlider(ui, id + ":feather", "Feather", x, y, w, item.feather, v -> item.feather = v);
                 }
+                // Normalized placement is shared with the overlay asset metadata.
+                // Lock prevents accidental layout changes, but does not block playback settings.
+                if (!item.locked) {
+                    y = ui.section("Placement", x, y, w);
+                    y = settingSlider(ui, id + ":x", "Horizontal position", x, y, w, item.x, v -> item.x = v);
+                    y = settingSlider(ui, id + ":y", "Vertical position", x, y, w, item.y, v -> item.y = v);
+                    y = settingSlider(ui, id + ":width", "Width", x, y, w, item.width, v -> item.width = Math.max(.01f, v));
+                    y = settingSlider(ui, id + ":height", "Height", x, y, w, item.height, v -> item.height = Math.max(.01f, v));
+                    if (ui.button(id + ":reset-placement", x, y, w, 20, "Reset placement", false)) {
+                        item.x = .1f; item.y = .7f; item.width = .4f; item.height = .225f; save();
+                    }
+                    y += 24;
+                }
                 y = settingSlider(ui, id + ":opacity", "Opacity", x, y, w, item.opacity, v -> item.opacity = v);
                 boolean loop = ui.toggle(id + ":loop", x + w - 34, y, item.loop);
                 ui.text("Loop", x + 6, y + 4, Ui.TEXT);
