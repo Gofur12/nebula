@@ -232,31 +232,16 @@ public final class LiveTimerManager {
       }
    }
 
-   public int computeAddedSeconds(long var1, NebulaConfig var3) {
-      if (var1 > 0L && var3 != null) {
-         List var4 = var3.streamTimerTiers;
-         if (var4 != null) {
-            for (NebulaConfig.DonationTimeRule var6 : (Iterable<NebulaConfig.DonationTimeRule>)(Iterable<?>)var4) {
-               if (var6 != null && var6.amountIdr == var1 && var6.addSeconds > 0) {
-                  return var6.addSeconds;
-               }
-            }
+   public int computeAddedSeconds(long amount, NebulaConfig config) {
+      if (config == null || amount <= 0L) return 0;
+      var tiers = new java.util.ArrayList<dev.nebula.client.streamruntime.StreamLiveTimer.Tier>();
+      if (config.streamTimerTiers != null) {
+         for (NebulaConfig.DonationTimeRule rule : config.streamTimerTiers) {
+            if (rule != null) tiers.add(new dev.nebula.client.streamruntime.StreamLiveTimer.Tier(rule.amountIdr, rule.addSeconds));
          }
-
-         if (var3.streamTimerAutoMultiple && var3.streamTimerPer1kSec > 0) {
-            double var8 = var1 / 1000.0;
-            int var7 = (int)Math.round(var8 * var3.streamTimerPer1kSec);
-            if (var7 <= 0 && var1 >= 500L) {
-               var7 = 1;
-            }
-
-            return Math.max(0, Math.min(86400, var7));
-         } else {
-            return 0;
-         }
-      } else {
-         return 0;
       }
+      return dev.nebula.client.streamruntime.StreamLiveTimer.addedSeconds(
+         amount, tiers, config.streamTimerAutoMultiple, 1000L, config.streamTimerPer1kSec);
    }
 
    public int applyDonationIdr(long var1, String var3, String var4) {
