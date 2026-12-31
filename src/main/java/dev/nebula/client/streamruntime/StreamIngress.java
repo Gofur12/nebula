@@ -34,6 +34,15 @@ public final class StreamIngress {
                 PlatformRoleKind.DONOR, displayName, ""));
     }
 
+    /** A like notification carries the platform-reported count, not a viewer total. */
+    public void like(String id, String username, String displayName, int count,
+                     String avatarUrl, long timestampMs) {
+        if (count <= 0) return;
+        runtime.publish(new StreamEventBus.Event(platform, StreamEventBus.Kind.LIKE,
+                id, username, Integer.toString(count), "", timestampMs,
+                PlatformRoleKind.VIEWER, displayName, avatarUrl));
+    }
+
     public void status(String message) {
         runtime.publish(new StreamEventBus.Event(platform, StreamEventBus.Kind.STATUS,
                 "", "", message, "", System.currentTimeMillis()));

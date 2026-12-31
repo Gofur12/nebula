@@ -56,7 +56,8 @@ public final class StreamChatRules {
     /** Reject blocked chat only; alerts and connection status remain intact. */
     public boolean accepts(StreamEventBus.Event event) {
         if (event.kind() != StreamEventBus.Kind.CHAT) return true;
-        if (blockedUsers.contains(userKey(event.user()))) return false;
+        if (blockedUsers.contains(userKey(event.user()))
+                || blockedUsers.contains(userKey(event.displayName()))) return false;
         String message = event.message();
         for (Pattern pattern : blockedWordPatterns) {
             if (pattern.matcher(message).find()) return false;

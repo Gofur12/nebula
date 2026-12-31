@@ -20,6 +20,7 @@ public final class StreamRuntime {
     private final StreamLiveTimer timer = new StreamLiveTimer();
     private final StreamRequestQueue requests = new StreamRequestQueue(200);
     private final StreamMetrics metrics = new StreamMetrics();
+    private final StreamKnownUsers knownUsers = new StreamKnownUsers();
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
@@ -43,6 +44,7 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        knownUsers.clear();
         requests.clear();
         timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
@@ -59,6 +61,7 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        knownUsers.clear();
         requests.clear();
         timer.restore(1800000L, false, System.currentTimeMillis());
         seenEvents.clear();
@@ -87,6 +90,15 @@ public final class StreamRuntime {
                     if (seenEvents.size() > 1024) seenEvents.remove(seenEvents.iterator().next());
                 }
                 if (!rules.accepts(event)) { filtered++; continue; }
+                // Role hints belong to the native runtime and are reset with the session.
+                if (event.kind() == StreamEventBus.Kind.FOLLOW
+                        || (event.kind() == StreamEventBus.Kind.CHAT
+                        && (event.role() == PlatformRoleKind.SUB || event.role() == PlatformRoleKind.VIP))) {
+                    knownUsers.follower(event.platform().name(), event.user(), event.displayName());
+                }
+                if (event.kind() == StreamEventBus.Kind.CHAT && event.role() == PlatformRoleKind.DONOR) {
+                    knownUsers.gifter(event.platform().name(), event.user(), event.displayName(), parseIdr(event.amount()));
+                }
                 if (event.kind() == StreamEventBus.Kind.CHAT) metrics.incrementChatCount();
                 if (event.kind() == StreamEventBus.Kind.DONATION) {
                     long amount = parseIdr(event.amount());
@@ -122,6 +134,7 @@ public final class StreamRuntime {
     public StreamLiveTimer timer() { return timer; }
     public StreamRequestQueue requests() { return requests; }
     public StreamMetrics metrics() { return metrics; }
+    public StreamKnownUsers knownUsers() { return knownUsers; }
     public synchronized StreamChatRules chatRules() { return rules; }
     public synchronized long filtered() { return filtered; }
 
