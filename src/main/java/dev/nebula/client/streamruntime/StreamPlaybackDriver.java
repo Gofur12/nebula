@@ -67,7 +67,9 @@ public final class StreamPlaybackDriver<T> {
                     playback.failed(token, "Track exceeds duration limit");
                     return;
                 }
-                if (adapter.play(track)) playback.started(token, adapter.title(track));
+                // Read metadata before starting audio to avoid untracked playback on failure.
+                String title = adapter.title(track);
+                if (adapter.play(track)) playback.started(token, title);
                 else playback.failed(token, "Playback rejected");
             } catch (RuntimeException failure) {
                 playback.failed(token, "Playback failed");
