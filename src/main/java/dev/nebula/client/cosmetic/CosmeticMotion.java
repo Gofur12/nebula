@@ -94,6 +94,9 @@ final class CosmeticMotion {
         };
     }
 
+    private record CachedCloth(long time, Mesh mesh) {}
+    private static final java.util.Map<CosmeticModel, CachedCloth> CLOTH = new java.util.WeakHashMap<>();
+
     private static float flight;
     private static int flightTick = Integer.MIN_VALUE;
     private static final java.util.Map<CosmeticModel, Cached> CUSTOM = new java.util.WeakHashMap<>();
@@ -119,8 +122,16 @@ final class CosmeticMotion {
         }
         CosmeticGeometry g = m.geometry();
         CosmeticCategory cat = m.category();
-        if (cat.slot().equals("cape")) return cape(g);
-        if (cat == CosmeticCategory.KASA || cat == CosmeticCategory.TOPI) return strings(g, cat);
+        if (cat.slot().equals("cape") || cat == CosmeticCategory.KASA || cat == CosmeticCategory.TOPI) {
+            // World and preview can submit the same cosmetic more than once per frame.
+            // Reuse the deformed mesh for a short interval instead of rebuilding all strips.
+            long now = System.nanoTime();
+            CachedCloth cached = CLOTH.get(m);
+            if (cached != null && now - cached.time() < 16_000_000L) return cached.mesh();
+            Mesh mesh = cat.slot().equals("cape") ? cape(g) : strings(g, cat);
+            CLOTH.put(m, new CachedCloth(now, mesh));
+            return mesh;
+        }
         return new Mesh(g.pos, g.uv, g.nrm, g.quadCount);
     }
 
