@@ -40,7 +40,7 @@ public final class StreamRequestParser {
       }
    }
 
-   private static StreamRequestParser.ParsedCommand parseEmbeddedCommand(String var0, boolean var1) {
+   public static StreamRequestParser.ParsedCommand parseEmbedded(String var0, boolean var1) {
       if (var0 != null && !var0.isBlank()) {
          String var2 = var0.trim();
          String var3 = var2.toLowerCase(Locale.ROOT);
