@@ -65,6 +65,12 @@ public final class StreamLiveTimer {
     public synchronized void setRunning(boolean value, long now) {
         running = value && remainingMs > 0; lastMs = now;
     }
+    /** Atomic state for persistence; no live mutable references escape. */
+    public record Snapshot(long remainingMs, boolean running, String lastDonor,
+                           String lastSource, long lastAmount) {}
+    public synchronized Snapshot snapshot() {
+        return new Snapshot(remainingMs, running, lastDonor, lastSource, lastAmount);
+    }
     public synchronized long remainingMs() { return remainingMs; }
     public synchronized boolean running() { return running; }
     public synchronized String lastDonor() { return lastDonor; }
