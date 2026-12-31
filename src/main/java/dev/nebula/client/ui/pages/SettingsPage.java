@@ -24,42 +24,6 @@ public final class SettingsPage {
         int cy = top + 2;
         NebulaConfig c = ui.cfg;
 
-        cy = ui.section("Soundify", px, cy, pw);
-        ui.text("UI sound effects", px + 4, cy + 2, Ui.TEXT);
-        boolean soundifyUi = com.soundify.config.SoundifyUiSettings.enabled();
-        boolean nextSoundifyUi = ui.toggle("set:soundify:ui", px + pw - 30, cy, soundifyUi);
-        if (nextSoundifyUi != soundifyUi) com.soundify.config.SoundifyUiSettings.setEnabled(nextSoundifyUi);
-        cy += 28;
-        ui.text("Combat swing cues", px + 4, cy + 2, Ui.TEXT);
-        boolean combatSounds = com.soundify.config.SoundifyUiSettings.combatEnabled();
-        boolean nextCombatSounds = ui.toggle("set:soundify:combat", px + pw - 30, cy, combatSounds);
-        if (nextCombatSounds != combatSounds) com.soundify.config.SoundifyUiSettings.setCombatEnabled(nextCombatSounds);
-        cy += 28;
-        ui.text("Inventory sounds", px + 4, cy + 2, Ui.TEXT);
-        boolean inv = com.soundify.config.SoundifyUiSettings.inventoryEnabled();
-        boolean nextInv = ui.toggle("set:soundify:inventory", px + pw - 30, cy, inv);
-        if (nextInv != inv) com.soundify.config.SoundifyUiSettings.setInventoryEnabled(nextInv);
-        cy += 28;
-        for (String[] entry : new String[][] {
-                {"masterVolume", "Master volume"}, {"uiVolume", "UI volume"},
-                {"combatVolume", "Combat volume"}, {"movementVolume", "Movement volume"},
-                {"inventoryVolume", "Inventory volume"}}) {
-            int level = com.soundify.config.SoundifyUiSettings.level(entry[0]);
-            ui.text(entry[1] + "  " + level + "%", px + 4, cy + 2, Ui.TEXT);
-            cy += 17;
-            int next = ui.slider("set:soundify:" + entry[0], px + 4, cy, pw - 8, level, 0, 100);
-            if (next != level) com.soundify.config.SoundifyUiSettings.setLevel(entry[0], next);
-            cy += 20;
-        }
-        int pitch = com.soundify.config.SoundifyUiSettings.pitchPercent();
-        ui.text("Sound pitch  " + pitch + "%", px + 4, cy + 2, Ui.TEXT);
-        cy += 17;
-        int nextPitch = ui.slider("set:soundify:pitch", px + 4, cy, pw - 8, pitch, 50, 150);
-        if (nextPitch != pitch) com.soundify.config.SoundifyUiSettings.setPitchPercent(nextPitch);
-        cy += 20;
-        if (ui.button("set:soundify:test", px, cy, pw, 20, "Test Soundify", false))
-            com.soundify.sound.SoundifyPlayback.combat("sword_swing", 1.0F, 0.7F);
-        cy += 28;
         cy = ui.section("Nebula AI", px, cy, pw);
         ui.text("AI Assistant", px + 4, cy + 2, Ui.TEXT);
         boolean ai = dev.nebula.client.ai.NebulaAi.isEnabled();
