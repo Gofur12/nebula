@@ -29,6 +29,10 @@ public final class NebulaConfig {
 
     public boolean faPlayerEnabled = false;
 
+    // Independent Music lyric highlight, separate from the client theme.
+    public boolean musicLyricCustomColor = false;
+    public int musicLyricHue = 280;
+
     // ---- theme ----
     public String theme = "nebula_aurora";
     public int customBg = 0x120A26;

@@ -33,8 +33,7 @@ public final class MusicPage {
     private static final int[] CHANNEL = {1, 0, 2};
 
     private static int tab = T_SEARCH;
-    private static boolean lyricLatin = false, lyricTranslation = false, lyricCustomColor = false;
-    private static int lyricHue = 280;
+    private static boolean lyricLatin = false, lyricTranslation = false;
     private static boolean gallery = true;
     private static String openCollection = "";
     /** Visible band of the scroll area, so off-screen covers are never requested. */
@@ -550,17 +549,20 @@ public final class MusicPage {
         int half = Math.max(30, (w - 12) / 2);
         if (ui.button("music:lyric:latin", x + 4, y + 2, half, 16, "Latin", lyricLatin)) lyricLatin = !lyricLatin;
         if (ui.button("music:lyric:translation", x + 8 + half, y + 2, half, 16, "Terjemahan", lyricTranslation)) lyricTranslation = !lyricTranslation;
-        // Independent from the client theme and the music background.
-        if (ui.button("music:lyric:color", x + 4, y + 21, 58, 16, "Warna", lyricCustomColor))
-            lyricCustomColor = !lyricCustomColor;
-        int nextHue = ui.slider("music:lyric:hue", x + 68, y + 23, Math.max(12, w - 76), lyricHue, 0, 359);
-        if (nextHue != lyricHue) {
-            lyricHue = nextHue;
-            lyricCustomColor = true;
+        dev.nebula.client.config.NebulaConfig cfg = dev.nebula.client.config.NebulaConfig.get();
+        if (ui.button("music:lyric:color", x + 4, y + 21, 58, 16, "Warna", cfg.musicLyricCustomColor)) {
+            cfg.musicLyricCustomColor = !cfg.musicLyricCustomColor;
+            dev.nebula.client.config.NebulaConfig.save();
         }
-        int lyricColor = lyricCustomColor
-                ? (0xFF000000 | lyricHueRgb(lyricHue))
-                : Ui.TEXT;
+        int hue = Math.max(0, Math.min(359, cfg.musicLyricHue));
+        int nextHue = ui.slider("music:lyric:hue", x + 68, y + 23, Math.max(12, w - 76), hue, 0, 359);
+        if (nextHue != hue) {
+            cfg.musicLyricHue = nextHue;
+            cfg.musicLyricCustomColor = true;
+            dev.nebula.client.config.NebulaConfig.save();
+        }
+        int lyricColor = cfg.musicLyricCustomColor
+                ? (0xFF000000 | lyricHueRgb(cfg.musicLyricHue)) : Ui.TEXT;
         if (lines.isEmpty()) return empty(ui, x, y + h / 2 - 16, w, "Lirik belum tersedia");
         long position = (Long) call(MEDIA, media, "positionRaw");
         int index = (Integer) call(lyrics.getClass().getName(), lyrics, "indexOfLastStartedBefore",
