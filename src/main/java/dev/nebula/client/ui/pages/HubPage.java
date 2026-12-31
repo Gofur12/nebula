@@ -48,7 +48,7 @@ public final class HubPage {
         if (aurora != (hudStyle == 2)) dev.nebula.client.hud.NebulaHudBars.select(aurora ? 2 : 0);
         cy += 30;
         cy = ui.section("Entertainment", px, cy, pw);
-        if (ui.button("hub:music", px, cy, pw, 26, "Nebula Music", true)) {
+        if (ui.button("hub:music", px, cy, pw, 26, "Music", true)) {
             st.page = Page.MUSIC;
         }
         cy += 32;

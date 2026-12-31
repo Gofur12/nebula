@@ -46,6 +46,12 @@ public final class NebulaClient implements ClientModInitializer {
         });
     }
 
+    /** Lewat refleksi: tipe layar di modul musik memakai nama intermediary. */
+    private static void installMusicPages() {
+        dev.nebulamusicmusic.gui.ClientPages.music = (parent, tab) ->
+                NebulaScreen.music((net.minecraft.client.gui.screens.Screen) parent, tab);
+    }
+
     @Override
     public void onInitializeClient() {
         NebulaConfig.load();
@@ -66,6 +72,7 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
         dev.nebula.client.cosmetic.CosmeticManager.initialize();
+        installMusicPages();
 
         dev.nebula.client.streamruntime.StreamRuntime.get().start();
         dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter streamPipelineAdapter =

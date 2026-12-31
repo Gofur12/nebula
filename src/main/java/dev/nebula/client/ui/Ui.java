@@ -211,6 +211,9 @@ public final class Ui {
         return clickPending && !clickConsumed;
     }
 
+    public double mouseX() { return mx; }
+    public double mouseY() { return my; }
+
     public double clickX() {
         return clickX;
     }

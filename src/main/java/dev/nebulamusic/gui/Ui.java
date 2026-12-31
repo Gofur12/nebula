@@ -78,6 +78,164 @@ public final class Ui {
       ConfigManager.save();
    }
 
+   /** Mengubah widget menjadi data netral. Kartu diratakan; setiap perubahan tetap disimpan. */
+   static List<SettingRow> export(List<Ui.Widget> widgets, List<SettingRow> out, Runnable changed) {
+      for (Ui.Widget widget : widgets) {
+         if (widget instanceof Ui.Card card) {
+            export(card.rows, out, changed);
+            continue;
+         }
+
+         SettingRow row = null;
+         if (widget instanceof Ui.Section w) {
+            row = new SettingRow(SettingRow.Type.SECTION);
+            row.label = tr(w.key);
+         } else if (widget instanceof Ui.Spacer) {
+            row = new SettingRow(SettingRow.Type.GAP);
+         } else if (widget instanceof Ui.Info w) {
+            row = new SettingRow(SettingRow.Type.INFO);
+            row.text = w.text;
+         } else if (widget instanceof Ui.Custom w) {
+            row = new SettingRow(SettingRow.Type.CUSTOM);
+            row.height = width -> {
+               w.w = width;
+               return w.measure(width);
+            };
+            row.painter = (graphics, x, y, width, h, mx, my) -> {
+               w.x = 0.0F;
+               w.y = 0.0F;
+               w.w = width;
+               w.h = h;
+               w.render((class_332)graphics, x, y, mx, my, 1.0F);
+            };
+            row.clicker = (mx, my, x, y, width, h) -> {
+               w.x = 0.0F;
+               w.y = 0.0F;
+               w.w = width;
+               w.h = h;
+               boolean hit = w.click(mx, my, x, y);
+               if (hit) {
+                  changed.run();
+               }
+
+               return hit;
+            };
+         } else if (widget instanceof Ui.Row base) {
+            if (base instanceof Ui.Toggle w) {
+               row = new SettingRow(SettingRow.Type.TOGGLE);
+               row.bool = w.get;
+               row.setBool = v -> {
+                  w.set.accept(v);
+                  save();
+                  changed.run();
+               };
+            } else if (base instanceof Ui.Slider w) {
+               row = new SettingRow(SettingRow.Type.SLIDER);
+               row.min = w.min;
+               row.max = w.max;
+               row.step = w.step;
+               row.value = w.get;
+               row.format = w.fmt;
+               row.setValue = v -> {
+                  w.set.accept(v);
+                  save();
+                  changed.run();
+               };
+            } else if (base instanceof Ui.Choice w) {
+               row = new SettingRow(SettingRow.Type.CHOICE);
+               row.options = java.util.Arrays.stream(w.options).map(o -> tr(o)).toArray(String[]::new);
+               row.number = w.get;
+               row.setNumber = v -> {
+                  w.set.accept(v);
+                  save();
+                  changed.run();
+               };
+            } else if (base instanceof Ui.Chips w) {
+               row = new SettingRow(SettingRow.Type.CHIPS);
+               row.options = java.util.Arrays.stream(w.options).map(o -> tr(o)).toArray(String[]::new);
+               row.number = w.get;
+               row.palette = w.dots;
+               row.setNumber = v -> {
+                  w.set.accept(v);
+                  save();
+                  changed.run();
+               };
+               if (w.reset != null) {
+                  row.reset = () -> {
+                     w.reset.run();
+                     save();
+                     changed.run();
+                  };
+               }
+            } else if (base instanceof Ui.Colors w) {
+               row = new SettingRow(SettingRow.Type.COLORS);
+               row.palette = w.pal;
+               row.defaultDot = w.first == 1;
+               row.number = w.get;
+               row.setNumber = v -> {
+                  w.set.accept(v);
+                  save();
+                  changed.run();
+               };
+            } else if (base instanceof Ui.Picker w) {
+               row = new SettingRow(SettingRow.Type.PICKER);
+               row.text = w.value;
+               row.previous = () -> {
+                  w.prev.run();
+                  save();
+                  changed.run();
+               };
+               row.next = () -> {
+                  w.next.run();
+                  save();
+                  changed.run();
+               };
+               if (w.reset != null) {
+                  row.reset = () -> {
+                     w.reset.run();
+                     save();
+                     changed.run();
+                  };
+               }
+            } else if (base instanceof Ui.Button w) {
+               row = new SettingRow(SettingRow.Type.BUTTON);
+               row.text = w.button;
+               row.action = () -> {
+                  w.action.run();
+                  changed.run();
+               };
+            } else if (base instanceof Ui.TextField w) {
+               row = new SettingRow(SettingRow.Type.TEXT);
+               row.text = w.get;
+               row.subText = () -> w.placeholder == null ? "" : tr(w.placeholder);
+               row.setText = v -> {
+                  w.set.accept(v);
+                  if (w.onChange != null) {
+                     w.onChange.run();
+                  }
+
+                  save();
+               };
+            } else if (base instanceof Ui.Status w) {
+               row = new SettingRow(SettingRow.Type.STATUS);
+               row.text = w.text;
+               row.subText = w.sub;
+            }
+
+            if (row != null && base.label != null && !base.label.isEmpty()) {
+               row.label = tr(base.label);
+               row.desc = base.desc == null ? null : tr(base.desc);
+            }
+         }
+
+         if (row != null) {
+            out.add(row);
+         }
+      }
+
+      return out;
+   }
+
    public static List<String> wrap(String var0, String var1, float var2, float var3) {
       ArrayList var4 = new ArrayList();
 

@@ -27,8 +27,8 @@ public final class MusicPage {
     private static final String THUMBS = BASE + "gui.HubThumbCache";
     private static final String COLLECTION = "Koleksiku";
 
-    private static final String[] TABS = {"Cari", "Playlist", "Musik HP", "Koleksi", "Antrean", "Lirik"};
-    private static final int T_SEARCH = 0, T_PLAYLIST = 1, T_LOCAL = 2, T_LIBRARY = 3, T_QUEUE = 4, T_LYRICS = 5;
+    private static final String[] TABS = {"Cari", "Playlist", "Musik HP", "Koleksi", "Antrean", "Lirik", "Setelan"};
+    private static final int T_SEARCH = 0, T_PLAYLIST = 1, T_LOCAL = 2, T_LIBRARY = 3, T_QUEUE = 4, T_LYRICS = 5, T_SETTINGS = 6;
     /** NativeMusicHub.Channel ordinal for the three searchable tabs (YTMUSIC, PLAYLIST, LOCAL). */
     private static final int[] CHANNEL = {1, 0, 2};
 
@@ -43,6 +43,13 @@ public final class MusicPage {
     private static final Map<String, Field> FIELDS = new HashMap<>();
 
     private MusicPage() {}
+
+    public static void open(int target) {
+        if (target >= 0 && target < TABS.length) {
+            tab = target;
+            openCollection = "";
+        }
+    }
 
     // ------------------------------------------------------------------ reflection
 
@@ -267,6 +274,7 @@ public final class MusicPage {
             case T_LIBRARY -> library(ui, st, x, cy, w);
             case T_QUEUE -> queue(ui, st, player, x, cy, w);
             case T_LYRICS -> lyrics(ui, x, cy, w, bodyH);
+            case T_SETTINGS -> MusicSettings.render(ui, st, x, cy, w, viewTop, viewBottom);
             default -> results(ui, st, player, x, cy, w);
         };
         ui.endScroll(id, x, top, w, bodyH, end - slide);
@@ -285,7 +293,7 @@ public final class MusicPage {
 
     /** Pill tabs with a sliding highlight; two rows when the screen is narrow. */
     private static int tabs(Ui ui, int x, int y, int w) throws ReflectiveOperationException {
-        int perRow = w >= 300 ? TABS.length : 3;
+        int perRow = w >= 340 ? TABS.length : 4;
         int tw = (w - (perRow - 1) * 3) / perRow;
         int th = 17;
         float sx = ui.spring("music:pillx", x + (tab % perRow) * (tw + 3), 260f, 22f);

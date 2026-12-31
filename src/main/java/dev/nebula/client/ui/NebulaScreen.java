@@ -64,6 +64,17 @@ public final class NebulaScreen extends Screen {
         else if (st.page == Page.MAIN_MENU) st.page = Page.HOME;
     }
 
+    /** Membuka halaman Music langsung (dipakai menu dan tombol musik lama). tab -1 = tab terakhir. */
+    public static NebulaScreen music(Screen parent, int tab) {
+        UiMode mode = Minecraft.getInstance().level != null ? UiMode.IN_GAME : UiMode.MOD_MENU;
+        NebulaScreen screen = new NebulaScreen(mode, parent);
+        screen.st.page = Page.MUSIC;
+        screen.st.carouselIndex = Page.MUSIC.ordinal();
+        screen.st.carouselPos = screen.st.carouselIndex;
+        dev.nebula.client.ui.pages.MusicPage.open(tab);
+        return screen;
+    }
+
     public UiMode mode() {
         return mode;
     }
