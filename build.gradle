@@ -34,6 +34,8 @@ sourceSets {
             exclude 'dev/nebula/render/**'
             exclude 'dev/nebula/util/**'
             exclude 'dev/nebulamusic/**'
+            // Runtime is compiled alongside the intermediary Music Hub.
+            exclude 'dev/nebula/client/streamruntime/**'
             exclude 'javazoom/**'
             exclude 'net/sourceforge/**'
         }
