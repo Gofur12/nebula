@@ -523,6 +523,18 @@ public final class NativeMusicHub {
       return resolveBestTrackForRequest(query, provider);
    }
 
+   private static final java.util.concurrent.ExecutorService REQUEST_EXEC =
+      java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+         Thread thread = new Thread(task, "Nebula-StreamRequest");
+         thread.setDaemon(true);
+         return thread;
+      });
+
+   /** Non-blocking form of resolveBestTrackForRequest for the native stream runtime. */
+   public static java.util.concurrent.CompletableFuture<dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack> resolveRequestTrackAsync(String query, String provider) {
+      return java.util.concurrent.CompletableFuture.supplyAsync(() -> resolveBestTrackForRequest(query, provider), REQUEST_EXEC);
+   }
+
    public static void playRequestTrack(dev.nebulamusicmusic.media.NativeAudioPlayer.NativeTrack track) {
       dev.nebulamusicmusic.media.NativeAudioPlayer.get().playTrack(track, java.util.List.of(track));
    }

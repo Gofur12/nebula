@@ -6,7 +6,7 @@ import java.util.function.Function;
 
 /**
  * Mapping-independent catalog boundary. The concrete Music Hub adapter belongs
- * in the client source set, not in the intermediary-mapped runtime source set.
+ * in StreamMusicHubCatalog, which shares the Music Hub source set.
  */
 public final class StreamMusicCatalog<T> {
     private final Function<String, CompletableFuture<T>> resolver;

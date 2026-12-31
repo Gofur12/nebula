@@ -58,6 +58,7 @@ public final class NativeAudioPlayer {
    private volatile byte[] activeCover;
    private volatile long actualDurationMs;
    private int errorStreak;
+   private volatile long completedGeneration = -1L;
 
    private NativeAudioPlayer() {
    }
@@ -118,6 +119,23 @@ public final class NativeAudioPlayer {
 
    public long currentGenerationId() {
       return this.trackGenerationId.get();
+   }
+
+   /** Last generation that played to its natural end, or -1. */
+   public long completedGeneration() {
+      return this.completedGeneration;
+   }
+
+   /** Stops only while the caller still owns the current playback generation. */
+   public boolean stopIfGeneration(long generation) {
+      synchronized (this.lock) {
+         if (generation <= 0L || !this.isActive() || this.trackGenerationId.get() != generation) {
+            return false;
+         }
+
+         this.stop();
+         return true;
+      }
    }
 
    public NativeTrack activeTrack() {
@@ -510,6 +528,11 @@ public final class NativeAudioPlayer {
                this.session = null;
                return;
             }
+         }
+
+         // Record before autoplay/next replaces the generation. Repeat-one never completes.
+         if (error == null && this.repeatMode != 1) {
+            this.completedGeneration = s.generation;
          }
 
          if (error == null && this.repeatMode == 1) {
