@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
  * Not attached to the live runtime until the full migration is ready.
  */
 public final class StreamPlaybackDriver<T> {
+    public enum PlaybackState { WAITING, FINISHED, FAILED, INTERRUPTED }
     public interface Adapter<T> {
         CompletableFuture<T> resolve(QueueEntry entry);
         String title(T track);
@@ -17,6 +18,8 @@ public final class StreamPlaybackDriver<T> {
         /** Return true only if the audio backend accepted the track. */
         boolean play(T track);
         void stop();
+        /** Poll only on the client thread; adapters without monitoring may report completion explicitly. */
+        default PlaybackState poll() { return PlaybackState.WAITING; }
     }
 
     private final StreamPlaybackCoordinator playback;
@@ -31,6 +34,16 @@ public final class StreamPlaybackDriver<T> {
 
     /** Call on the client thread, never on a network callback thread. */
     public void tick(StreamSettingsSnapshot settings) {
+        var active = playback.playing();
+        if (active != null) {
+            PlaybackState state;
+            try { state = adapter.poll(); }
+            catch (RuntimeException failure) { state = PlaybackState.FAILED; }
+            if (state == PlaybackState.FINISHED) playback.finished(active.token());
+            else if (state == PlaybackState.FAILED || state == PlaybackState.INTERRUPTED)
+                playback.endedEarly(active.token(), state == PlaybackState.FAILED ? "Playback failed" : "Playback interrupted");
+            else return;
+        }
         boolean autoPlay = settings != null && settings.autoPlay();
         if (resolving != null) {
             var loading = playback.loading();

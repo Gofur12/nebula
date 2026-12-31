@@ -51,6 +51,18 @@ public final class StreamNativeAudioAdapter
         player.stopIfGeneration(generation);
     }
 
+    @Override
+    public StreamPlaybackDriver.PlaybackState poll() {
+        StreamPlaybackMonitor.Result result = new StreamPlaybackMonitor(this).poll();
+        if (result != StreamPlaybackMonitor.Result.WAITING) ownedGeneration = -1L;
+        return switch (result) {
+            case WAITING -> StreamPlaybackDriver.PlaybackState.WAITING;
+            case FINISHED -> StreamPlaybackDriver.PlaybackState.FINISHED;
+            case FAILED -> StreamPlaybackDriver.PlaybackState.FAILED;
+            case INTERRUPTED -> StreamPlaybackDriver.PlaybackState.INTERRUPTED;
+        };
+    }
+
     /** For future client-thread completion monitoring. */
     public boolean ownsActivePlayback() {
         return ownedGeneration > 0L && NativeAudioPlayer.get().isGenerationActive(ownedGeneration);

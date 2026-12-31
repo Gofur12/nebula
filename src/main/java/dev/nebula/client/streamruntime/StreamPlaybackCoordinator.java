@@ -61,6 +61,17 @@ public final class StreamPlaybackCoordinator {
         return true;
     }
 
+    /** Release a failed or externally interrupted request without touching other audio. */
+    public synchronized boolean endedEarly(long token, String reason) {
+        if (playing == null || playing.token() != token) return false;
+        QueueEntry entry = playing.entry();
+        playing = null;
+        votes.reset("");
+        feedback.offer(new StreamFeedbackQueue.Feedback(StreamFeedbackQueue.Kind.INFO,
+                entry.platform(), entry.requesterUsername(), entry.query(), reason, System.currentTimeMillis()));
+        return true;
+    }
+
     /** A vote is counted once per platform identity for the active request. */
     public synchronized boolean voteSkip(StreamEventBus.Platform platform, String user, int threshold) {
         if (playing == null || platform == null || user == null || user.isBlank() || threshold < 2)
