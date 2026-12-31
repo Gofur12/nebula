@@ -33,7 +33,8 @@ public final class MusicPage {
     private static final int[] CHANNEL = {1, 0, 2};
 
     private static int tab = T_SEARCH;
-    private static boolean lyricLatin = false, lyricTranslation = false;
+    private static boolean lyricLatin = false, lyricTranslation = false, lyricCustomColor = false;
+    private static int lyricHue = 280;
     private static boolean gallery = true;
     private static String openCollection = "";
     /** Visible band of the scroll area, so off-screen covers are never requested. */
@@ -523,6 +524,22 @@ public final class MusicPage {
         return cy;
     }
 
+    private static int lyricHueRgb(int hue) {
+        float h = Math.floorMod(hue, 360) / 60.0f;
+        int sector = (int) h;
+        float f = h - sector, p = 0.45f, q = 1.0f - 0.55f * f, t = 0.45f + 0.55f * f;
+        float r, g, b;
+        switch (sector) {
+            case 0 -> { r = 1; g = t; b = p; }
+            case 1 -> { r = q; g = 1; b = p; }
+            case 2 -> { r = p; g = 1; b = t; }
+            case 3 -> { r = p; g = q; b = 1; }
+            case 4 -> { r = t; g = p; b = 1; }
+            default -> { r = 1; g = p; b = q; }
+        }
+        return ((int)(r * 255) << 16) | ((int)(g * 255) << 8) | (int)(b * 255);
+    }
+
     // ------------------------------------------------------------------ lyrics
 
     /** Karaoke view: the sung line stays in the middle and lines glide between positions. */
@@ -533,20 +550,31 @@ public final class MusicPage {
         int half = Math.max(30, (w - 12) / 2);
         if (ui.button("music:lyric:latin", x + 4, y + 2, half, 16, "Latin", lyricLatin)) lyricLatin = !lyricLatin;
         if (ui.button("music:lyric:translation", x + 8 + half, y + 2, half, 16, "Terjemahan", lyricTranslation)) lyricTranslation = !lyricTranslation;
+        // Independent from the client theme and the music background.
+        if (ui.button("music:lyric:color", x + 4, y + 21, 58, 16, "Warna", lyricCustomColor))
+            lyricCustomColor = !lyricCustomColor;
+        int nextHue = ui.slider("music:lyric:hue", x + 68, y + 23, Math.max(12, w - 76), lyricHue, 0, 359);
+        if (nextHue != lyricHue) {
+            lyricHue = nextHue;
+            lyricCustomColor = true;
+        }
+        int lyricColor = lyricCustomColor
+                ? (0xFF000000 | lyricHueRgb(lyricHue))
+                : Ui.TEXT;
         if (lines.isEmpty()) return empty(ui, x, y + h / 2 - 16, w, "Lirik belum tersedia");
         long position = (Long) call(MEDIA, media, "positionRaw");
         int index = (Integer) call(lyrics.getClass().getName(), lyrics, "indexOfLastStartedBefore",
                 new Class<?>[]{long.class}, position);
         float at = ui.spring("music:lyricpos", Math.max(0, index), 120f, 20f);
-        int mid = y + 20 + (h - 20) / 2 - 4;
+        int mid = y + 40 + (h - 40) / 2 - 4;
         int spacing = 22 + (lyricLatin ? 11 : 0) + (lyricTranslation ? 11 : 0);
         for (int i = 0; i < lines.size(); i++) {
             int ly = mid + Math.round((i - at) * (float) spacing);
-            if (ly < y + 20 || ly + spacing > y + h) continue;
+            if (ly < y + 40 || ly + spacing > y + h) continue;
             String line = ui.fit(str(lines.get(i), "text"), w - 16);
             if (i == index) {
                 ui.card(x + 2, ly - 6, w - 4, spacing - 2, 9, true);
-                ui.textCentered(line, x + w / 2, ly, Ui.TEXT);
+                ui.textCentered(line, x + w / 2, ly, lyricColor);
             } else {
                 ui.textCentered(line, x + w / 2, ly, Ui.dim(Math.abs(i - index) == 1 ? 0.85f : 0.45f));
             }
