@@ -71,7 +71,9 @@ public final class MenuBackdrop {
         // so motion follows the actual client frame rate instead of stepping through a short GIF.
         // Long independent cycles (roughly 150–260 seconds) keep the scene calm and avoid
         // an obvious repeating beat while remaining smooth at high refresh rates.
-        double seconds = now * 0.001;
+        // The backdrop toggle controls motion, not just the glass layer.
+        long backdropTime = c.liquidBackdrop ? now : 0L;
+        double seconds = backdropTime * 0.001;
         double a = seconds * (Math.PI * 2.0 / 210.0);
         double b = seconds * (Math.PI * 2.0 / 165.0) + 1.7;
         double d = seconds * (Math.PI * 2.0 / 255.0) + 3.1;
@@ -99,9 +101,9 @@ public final class MenuBackdrop {
         // Three parallax depth layers: sparse distant stars, a denser middle field,
         // and a restrained foreground layer. The count is bounded for mobile GPUs.
         int areaBudget = Math.max(24, Math.min(120, w * h / 14000));
-        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 3, 0xA99BC7, 0.42f, 11L);
-        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 2, 0xD9D0FF, 0.82f, 23L);
-        Draw.starsLayer(g, 0, 0, w, h, now, areaBudget / 3, 0xF1E8FF, 1.45f, 37L);
+        Draw.starsLayer(g, 0, 0, w, h, backdropTime, areaBudget / 3, 0xA99BC7, 0.42f, 11L);
+        Draw.starsLayer(g, 0, 0, w, h, backdropTime, areaBudget / 2, 0xD9D0FF, 0.82f, 23L);
+        Draw.starsLayer(g, 0, 0, w, h, backdropTime, areaBudget / 3, 0xF1E8FF, 1.45f, 37L);
 
         // Fine drifting dust is intentionally sparse; it adds depth without a costly
         // full-screen shader or a second world renderer on mobile.
