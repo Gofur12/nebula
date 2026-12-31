@@ -44,6 +44,15 @@ public final class MovementCues {
         if (stack.is(net.minecraft.tags.ItemTags.AXES)) return "metal_tool_select";
         return "default_select";
     }
+    private static boolean wearingArmor(LocalPlayer player) {
+        for (var slot : new net.minecraft.world.entity.EquipmentSlot[] {
+                net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET }) {
+            var stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty() && stack.getItem() != net.minecraft.world.item.Items.ELYTRA) return true;
+        }
+        return false;
+    }
     public static void tick(Minecraft client) {
         LocalPlayer player = client.player;
         if (player == null || client.level == null || client.isPaused()) {
@@ -117,6 +126,8 @@ public final class MovementCues {
                 if (stepDistance >= stride) {
                     stepDistance %= stride;
                     SoundifyPlayback.movement("run", 1.0F, nextSneak ? 0.35F : 0.65F);
+                    if (wearingArmor(player))
+                        SoundifyPlayback.movement("nebula_armor_step", 1.0F, nextSneak ? 0.22F : 0.42F);
                 }
             } else if (distance >= 2.0) {
                 stepDistance = 0;
@@ -131,7 +142,12 @@ public final class MovementCues {
             peak = player.getY();
         }
         if (!player.onGround() && !nextWater && !player.isFallFlying() && !player.isPassenger()) {
-            if (!airborne) peak = player.getY();
+            if (!airborne) {
+                peak = player.getY();
+                if (previous == player && player.getDeltaMovement().y > 0.1 && wearingArmor(player)
+                        && !player.isSpectator() && !player.getAbilities().flying)
+                    SoundifyPlayback.movement("nebula_armor_jump", 1.08F, 0.42F);
+            }
             peak = Math.max(peak, player.getY());
             airborne = true;
         } else if (airborne) {

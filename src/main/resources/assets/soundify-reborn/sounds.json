@@ -361,23 +361,23 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/sword/wooden_sweep1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/sword/wooden_sweep2",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/sword/wooden_sweep3",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/sword/wooden_sweep4",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/sword/wooden_sweep5",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -388,11 +388,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/sword/sword_impact1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/sword/sword_impact2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -403,23 +403,23 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/axe/axe_impact1",
-        "volume": 5.0
+        "volume": 5
       },
       {
         "name": "soundify-reborn:item/axe/axe_impact2",
-        "volume": 5.0
+        "volume": 5
       },
       {
         "name": "soundify-reborn:item/axe/axe_impact3",
-        "volume": 5.0
+        "volume": 5
       },
       {
         "name": "soundify-reborn:item/axe/axe_impact4",
-        "volume": 5.0
+        "volume": 5
       },
       {
         "name": "soundify-reborn:item/axe/axe_impact5",
-        "volume": 5.0
+        "volume": 5
       }
     ]
   },
@@ -608,7 +608,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:player/interact/kill_streak5",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -676,19 +676,19 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/fireworks/firework_use1",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:item/fireworks/firework_use2",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:item/fireworks/firework_use3",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:item/fireworks/firework_use4",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -707,15 +707,15 @@
     "sounds": [
       {
         "name": "soundify-reborn:player/interact/swap_hand1",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:player/interact/swap_hand2",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:player/interact/swap_hand3",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -790,11 +790,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:gui/container/interact/inventory_hold1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:gui/container/interact/inventory_hold2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -831,11 +831,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:gui/container/anvil_open1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:gui/container/anvil_open2",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -970,7 +970,7 @@
       },
       {
         "name": "soundify-reborn:item/bucket/water_select2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -1068,7 +1068,7 @@
       },
       {
         "name": "soundify-reborn:item/fireball/fireball_select2",
-        "volume": 6.0
+        "volume": 6
       }
     ]
   },
@@ -1164,7 +1164,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/fishing_rod/fishing_rod_select",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -1187,18 +1187,18 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/throwables/snowball_throw1",
-        "volume": 2.0,
-        "pitch": 2.0
+        "volume": 2,
+        "pitch": 2
       },
       {
         "name": "soundify-reborn:item/throwables/snowball_throw2",
-        "volume": 2.0,
-        "pitch": 2.0
+        "volume": 2,
+        "pitch": 2
       },
       {
         "name": "soundify-reborn:item/throwables/snowball_throw3",
-        "volume": 2.0,
-        "pitch": 2.0
+        "volume": 2,
+        "pitch": 2
       }
     ]
   },
@@ -1222,7 +1222,7 @@
       {
         "name": "soundify-reborn:item/throwables/egg_throw",
         "volume": 1.5,
-        "pitch": 2.0
+        "pitch": 2
       }
     ]
   },
@@ -1246,7 +1246,7 @@
       {
         "name": "soundify-reborn:item/throwables/xp_bottle_throw",
         "volume": 1.2,
-        "pitch": 4.0
+        "pitch": 4
       }
     ]
   },
@@ -1431,35 +1431,35 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/mace/mace_impact1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact2",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact3",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact4",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact5",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact6",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact7",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/mace/mace_impact8",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -1499,163 +1499,163 @@
     "sounds": [
       {
         "name": "soundify-reborn:gui/type/key_01",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_02",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_03",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_04",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_05",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_06",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_07",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_08",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_09",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_10",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_11",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_12",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_13",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_14",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_15",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_16",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_17",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_18",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_19",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_20",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_21",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_22",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_23",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_24",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_25",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_26",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_27",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_28",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_29",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_30",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_31",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_32",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_33",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_34",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_35",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_36",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_37",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_38",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_39",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/type/key_40",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -1754,15 +1754,15 @@
     "sounds": [
       {
         "name": "soundify-reborn:gui/container/loom_open1",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/container/loom_open2",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:gui/container/loom_open3",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -1826,31 +1826,31 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/chest/step1",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step2",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step3",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step4",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step5",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step6",
-        "volume": 6.0
+        "volume": 6
       },
       {
         "name": "soundify-reborn:block/chest/step7",
-        "volume": 6.0
+        "volume": 6
       }
     ]
   },
@@ -1860,27 +1860,27 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/clay/step1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/clay/step2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/clay/step3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/clay/step4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/clay/step5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/clay/step6",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2051,67 +2051,67 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/mud/mud_walk1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk6",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk7",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk8",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk9",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk10",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk11",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk12",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk13",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk14",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk15",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/mud/mud_walk16",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2121,47 +2121,47 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/concrete/concrete_walk1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk6",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk7",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk8",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk9",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk10",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_walk11",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2171,47 +2171,47 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/concrete/concrete_run1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run6",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run7",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run8",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run9",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run10",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/concrete/concrete_run11",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2221,47 +2221,47 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/moss/moss_step1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step6",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step7",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step8",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step9",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step10",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/moss/moss_step11",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2272,31 +2272,31 @@
     "sounds": [
       {
         "name": "soundify-reborn:block/leaves/leaves_through1",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through2",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through3",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through4",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through5",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through6",
-        "volume": 3.0
+        "volume": 3
       },
       {
         "name": "soundify-reborn:block/leaves/leaves_through7",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -2445,11 +2445,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:effects/poison1",
-        "volume": 2.0
+        "volume": 2
       },
       {
         "name": "soundify-reborn:effects/poison2",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -2480,7 +2480,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:effects/slowness",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -2659,19 +2659,19 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/throwables/underwater_trident_throw1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/throwables/underwater_trident_throw2",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/throwables/underwater_trident_throw3",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/throwables/underwater_trident_throw4",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -2860,7 +2860,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/arrow/arrow_hit_player",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -2929,11 +2929,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/crossbow/piercing_ready1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/crossbow/piercing_ready2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3003,19 +3003,19 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/bow/bow_pull1",
-        "volume": 4.0
+        "volume": 4
       },
       {
         "name": "soundify-reborn:item/bow/bow_pull2",
-        "volume": 4.0
+        "volume": 4
       },
       {
         "name": "soundify-reborn:item/bow/bow_pull3",
-        "volume": 4.0
+        "volume": 4
       },
       {
         "name": "soundify-reborn:item/bow/bow_pull4",
-        "volume": 4.0
+        "volume": 4
       }
     ]
   },
@@ -3026,7 +3026,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:player/status/heartbeat",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3149,7 +3149,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/interact/headshot",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3161,7 +3161,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/arrow/arrow_kill1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/arrow/arrow_kill2",
@@ -3224,7 +3224,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/event/bed_destroy",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3264,7 +3264,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/event/deathmatch",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3304,7 +3304,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/purchase/egg_purchase",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3328,7 +3328,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/event/coin_recieve",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3341,7 +3341,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/sharpness_upgrade",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3353,11 +3353,11 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/trap_trigger1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:bedwars/upgrade/trap_trigger2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3370,7 +3370,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/armor_upgrade1",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3383,7 +3383,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/armor_upgrade2",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3396,7 +3396,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/armor_upgrade3",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3409,7 +3409,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/armor_upgrade4",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3479,7 +3479,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/trap_alarm",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3491,7 +3491,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/trap_counter",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3503,7 +3503,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/upgrade/trap_alarm2",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -3665,7 +3665,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/interact/claim",
-        "volume": 3.0
+        "volume": 3
       }
     ]
   },
@@ -3717,7 +3717,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/purchase/potion_purchase",
-        "volume": 4.0
+        "volume": 4
       }
     ]
   },
@@ -3730,7 +3730,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/purchase/ender_pearl_purchase",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3743,7 +3743,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/purchase/diamond_sword_purchase",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3756,7 +3756,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/purchase/obsidian_purchase",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3830,7 +3830,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/event/game_event",
-        "volume": 2.0
+        "volume": 2
       }
     ]
   },
@@ -3854,7 +3854,7 @@
     "sounds": [
       {
         "name": "soundify-reborn:bedwars/interact/invisibility_disable",
-        "volume": 10.0
+        "volume": 10
       }
     ]
   },
@@ -4006,19 +4006,19 @@
     "sounds": [
       {
         "name": "soundify-reborn:item/end_crystal/end_crystal_place1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/end_crystal/end_crystal_place2",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/end_crystal/end_crystal_place3",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:item/end_crystal/end_crystal_place4",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -4061,15 +4061,15 @@
     "sounds": [
       {
         "name": "soundify-reborn:gui/container/interact/inventory_merge1",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:gui/container/interact/inventory_merge2",
-        "volume": 1.0
+        "volume": 1
       },
       {
         "name": "soundify-reborn:gui/container/interact/inventory_merge3",
-        "volume": 1.0
+        "volume": 1
       }
     ]
   },
@@ -4138,6 +4138,24 @@
     "group": "interaction",
     "sounds": [
       "soundify-reborn:gui/container/interact/inventory_machine_take"
+    ]
+  },
+  "nebula_armor_step": {
+    "name": "Armor movement",
+    "category": "player",
+    "group": "movement",
+    "sounds": [
+      "nebulasfx:armor_step1",
+      "nebulasfx:armor_step2"
+    ]
+  },
+  "nebula_armor_jump": {
+    "name": "Armor jump",
+    "category": "player",
+    "group": "movement",
+    "sounds": [
+      "nebulasfx:armor_step1",
+      "nebulasfx:armor_step2"
     ]
   }
 }
