@@ -48,7 +48,7 @@ public final class StreamNativeAudioAdapter
         NativeAudioPlayer player = NativeAudioPlayer.get();
         long generation = ownedGeneration;
         ownedGeneration = -1L;
-        if (generation > 0L && player.isGenerationActive(generation)) player.stop();
+        player.stopIfGeneration(generation);
     }
 
     /** For future client-thread completion monitoring. */

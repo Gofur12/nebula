@@ -751,6 +751,17 @@ public final class NativeAudioPlayer {
       }
    }
 
+   /** Stop only if the caller still owns this playback generation. */
+   public boolean stopIfGeneration(long generation) {
+      synchronized (this.lock) {
+         if (generation <= 0L || !this.active || this.trackGenerationId.get() != generation) {
+            return false;
+         }
+         this.stop();
+         return true;
+      }
+   }
+
    public void stop() {
       synchronized (this.lock) {
          this.trackGenerationId.incrementAndGet();
