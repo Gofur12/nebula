@@ -107,17 +107,14 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
       }
    }
 
-   @Override
    public boolean isRunning() {
       return this.running;
    }
 
-   @Override
    public BridgeStatus status() {
       return this.status;
    }
 
-   @Override
    public String statusMessage() {
       return this.statusMessage;
    }

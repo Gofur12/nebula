@@ -2389,9 +2389,7 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
                   if (var45 != 1 || var41) {
                      long var48 = Math.max(0L, firstLong(var5, "diamondCount", "coins", "diamond_count", "value"));
                      long var53 = var48 * var37;
-                     if (var53 > 0L) {
-                        this.metrics.addGiftCoins(var53);
-                     }
+
 
                      String var56 = firstStr(var5, "msgId", "id");
                      if (var56.isEmpty()) {
