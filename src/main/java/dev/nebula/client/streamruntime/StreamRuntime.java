@@ -20,6 +20,7 @@ public final class StreamRuntime {
     private final StreamLiveTimer timer = new StreamLiveTimer();
     private final StreamRequestQueue requests = new StreamRequestQueue(200);
     private final StreamMetrics metrics = new StreamMetrics();
+    private final StreamFeedbackQueue feedback = new StreamFeedbackQueue(64);
     private final StreamKnownUsers knownUsers = new StreamKnownUsers();
     private boolean running;
     private StreamChatRules rules = StreamChatRules.empty();
@@ -44,6 +45,7 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        feedback.clear();
         knownUsers.clear();
         requests.clear();
         timer.restore(1800000L, false, System.currentTimeMillis());
@@ -61,6 +63,7 @@ public final class StreamRuntime {
         commands.clear();
         status.clear();
         metrics.resetAll();
+        feedback.clear();
         knownUsers.clear();
         requests.clear();
         timer.restore(1800000L, false, System.currentTimeMillis());
@@ -141,6 +144,7 @@ public final class StreamRuntime {
     public StreamLiveTimer timer() { return timer; }
     public StreamRequestQueue requests() { return requests; }
     public StreamMetrics metrics() { return metrics; }
+    public StreamFeedbackQueue feedback() { return feedback; }
     public StreamKnownUsers knownUsers() { return knownUsers; }
     public synchronized StreamChatRules chatRules() { return rules; }
     public synchronized long filtered() { return filtered; }
