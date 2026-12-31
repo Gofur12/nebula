@@ -23,6 +23,9 @@ public final class StreamRequestSession<T> {
         requests = new StreamRequestCoordinator(runtime.requests(), runtime.knownUsers(), runtime.feedback());
         playback = new StreamPlaybackCoordinator(runtime.requests(), runtime.feedback());
         router = new StreamCommandRouter(requests, new StreamRequestControls(requests, playback));
+        playback.onLoadingFailed(requests::releaseUserCooldown);
+        requests.trackActive(() -> java.util.stream.Stream.of(playback.loading(), playback.playing())
+                .filter(Objects::nonNull).map(StreamPlaybackCoordinator.Ticket::entry).toList());
         driver = new StreamPlaybackDriver<>(playback, adapter);
     }
 
@@ -61,6 +64,43 @@ public final class StreamRequestSession<T> {
                 StreamFeedbackQueue.Kind.INFO, entry.platform(), entry.requesterUsername(),
                 entry.query(), "Request rejected", System.currentTimeMillis()));
         return entry;
+    }
+    /** Queue controls below are for the streamer's UI, on the client thread. */
+    public int approveAll(StreamSettingsSnapshot settings) {
+        int approved = 0;
+        for (QueueEntry entry : requests.pending()) {
+            if (approve(settings, entry.platform(), entry.requestId())) approved++;
+        }
+        return approved;
+    }
+    public boolean remove(StreamEventBus.Platform platform, String id) {
+        return runtime.requests().removeById(platform, id) != null;
+    }
+    public boolean moveToFront(StreamEventBus.Platform platform, String id) {
+        return runtime.requests().moveToFront(platform, id);
+    }
+    /** Drops waiting requests; the current song keeps playing. */
+    public void clearQueue() {
+        runtime.requests().clear();
+        requests.clearPending();
+    }
+    public java.util.List<QueueEntry> history() { return playback.history(); }
+    public void clearHistory() { playback.clearHistory(); }
+    public boolean replay(String requestId) {
+        QueueEntry old = playback.findPlayed(requestId);
+        return old != null && runtime.requests().offerFirst(new QueueEntry(
+                "replay-" + java.util.UUID.randomUUID(), old.query(), old.requesterUsername(),
+                old.requesterDisplayName(), old.platform(), old.role(), old.donationAmount(),
+                System.currentTimeMillis(), old.requesterAvatarUrl()));
+    }
+    /** Skips the current song and returns the text the caller should add to the saved blacklist. */
+    public String skipForBlacklist() {
+        var current = playback.playing();
+        if (current == null) return "";
+        String title = playback.playingTitle();
+        String keyword = title.isBlank() ? current.entry().query() : title;
+        driver.skip();
+        return keyword;
     }
     public boolean finished(long token) { return driver.finished(token); }
     public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }

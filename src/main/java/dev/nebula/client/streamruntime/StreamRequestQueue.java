@@ -22,6 +22,20 @@ public final class StreamRequestQueue {
         return true;
     }
 
+    /** Put a replayed request at the head; false if the queue is full. */
+    public synchronized boolean offerFirst(QueueEntry entry) {
+        if (entry == null || entries.size() >= capacity) return false;
+        entries.add(0, entry);
+        return true;
+    }
+
+    public synchronized boolean moveToFront(StreamEventBus.Platform platform, String requestId) {
+        QueueEntry entry = removeById(platform, requestId);
+        if (entry == null) return false;
+        entries.add(0, entry);
+        return true;
+    }
+
     public synchronized QueueEntry poll() {
         return entries.isEmpty() ? null : entries.remove(0);
     }

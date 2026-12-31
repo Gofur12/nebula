@@ -100,6 +100,10 @@ public final class StreamRequestManager {
    }
 
    public boolean handleFilteredMessage(IncomingChatMessage var1) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return false; // the native pipeline owns requests
+      }
+
       if (this.active && var1 != null) {
          StreamRequestCommandParser.ParsedCommand var2 = StreamRequestCommandParser.parse(var1);
          if (var2 == null) {
@@ -716,6 +720,10 @@ public final class StreamRequestManager {
    }
 
    public void tickPlaybackSync() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return; // the native pipeline owns requests
+      }
+
       if (this.active) {
          NativeAudioPlayer var1 = NativeAudioPlayer.get();
          NativeAudioPlayer.NativeTrack var2 = var1.activeTrack();

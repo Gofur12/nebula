@@ -9,9 +9,6 @@ import java.util.regex.Pattern;
 
 /** Immutable filter rules compiled once when settings are changed, not per chat event. */
 public final class StreamChatRules {
-    private static final int MAX_RULES = 128;
-    private static final int MAX_WORD_LENGTH = 64;
-
     private final List<String> blockedUsers;
     private final List<String> blockedWords;
     private final List<Pattern> blockedWordPatterns;
@@ -23,9 +20,9 @@ public final class StreamChatRules {
 
     public StreamChatRules(List<String> blockedUsers, List<String> blockedWords, boolean blockWholeMessage) {
         this.blockWholeMessage = blockWholeMessage;
-        this.blockedUsers = normalize(blockedUsers, MAX_RULES, MAX_WORD_LENGTH).stream()
+        this.blockedUsers = normalize(blockedUsers).stream()
                 .map(StreamChatRules::userKey).filter(s -> !s.isEmpty()).distinct().toList();
-        this.blockedWords = normalize(blockedWords, MAX_RULES, MAX_WORD_LENGTH);
+        this.blockedWords = normalize(blockedWords);
         this.blockedWordPatterns = this.blockedWords.stream().map(StreamChatRules::compileWord).toList();
     }
 
@@ -33,15 +30,14 @@ public final class StreamChatRules {
         return new StreamChatRules(List.of(), List.of());
     }
 
-    private static List<String> normalize(Collection<String> values, int maxRules, int maxLength) {
+    private static List<String> normalize(Collection<String> values) {
         if (values == null) return List.of();
         List<String> result = new ArrayList<>();
         for (String value : values) {
             if (value == null) continue;
             String normalized = value.trim().toLowerCase(Locale.ROOT);
-            if (normalized.isEmpty() || normalized.length() > maxLength || result.contains(normalized)) continue;
+            if (normalized.isEmpty() || result.contains(normalized)) continue;
             result.add(normalized);
-            if (result.size() == maxRules) break;
         }
         return List.copyOf(result);
     }

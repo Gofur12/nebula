@@ -27,6 +27,11 @@ public final class StreamNativeAudioAdapter
     }
 
     @Override
+    public String artist(NativeAudioPlayer.NativeTrack track) {
+        return track == null || track.artist == null ? "" : track.artist;
+    }
+
+    @Override
     public long durationMs(NativeAudioPlayer.NativeTrack track) {
         return StreamMusicHubCatalog.durationMs(track);
     }

@@ -13,6 +13,8 @@ public final class StreamPlaybackDriver<T> {
     public interface Adapter<T> {
         CompletableFuture<T> resolve(QueueEntry entry);
         String title(T track);
+        /** Artist or channel name, or empty if unknown. */
+        default String artist(T track) { return ""; }
         /** Duration in milliseconds, or zero if the catalog does not know it. */
         long durationMs(T track);
         /** Return true only if the audio backend accepted the track. */
@@ -82,6 +84,12 @@ public final class StreamPlaybackDriver<T> {
                 }
                 // Read metadata before starting audio to avoid untracked playback on failure.
                 String title = adapter.title(track);
+                // The query may be innocent while the resolved song is blacklisted.
+                String banned = settings.blacklist().matchTrack(entry.query(), title, adapter.artist(track));
+                if (banned != null) {
+                    playback.failed(token, "Blacklisted: " + banned);
+                    return;
+                }
                 if (adapter.play(track)) playback.started(token, title);
                 else playback.failed(token, "Playback rejected");
             } catch (RuntimeException failure) {

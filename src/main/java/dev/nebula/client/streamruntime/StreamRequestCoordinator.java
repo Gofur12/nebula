@@ -11,6 +11,12 @@ public final class StreamRequestCoordinator {
     private final StreamPendingApprovals<QueueEntry> pending =
             new StreamPendingApprovals<>(QueueEntry::requestId);
     private final StreamFeedbackQueue feedback;
+    private java.util.function.Supplier<java.util.List<QueueEntry>> active = java.util.List::of;
+
+    /** Requests currently resolving or playing, so they are not queued twice. */
+    public synchronized void trackActive(java.util.function.Supplier<java.util.List<QueueEntry>> source) {
+        active = Objects.requireNonNull(source);
+    }
 
     public StreamRequestCoordinator(StreamRequestQueue queue, StreamKnownUsers users,
                                     StreamFeedbackQueue feedback) {
@@ -42,6 +48,8 @@ public final class StreamRequestCoordinator {
                 && e.requestId().equals(entry.requestId()))
                 || pending.snapshot().stream().anyMatch(e -> e.platform() == entry.platform()
                 && e.requestId().equals(entry.requestId())))
+            return report(StreamFeedbackQueue.Kind.REJECTED_DUPLICATE, entry, "");
+        if (sameSongPresent(entry.query()))
             return report(StreamFeedbackQueue.Kind.REJECTED_DUPLICATE, entry, "");
         if (settings.requireApproval()) {
             pending.insert(pending.size(), entry);
@@ -87,6 +95,25 @@ public final class StreamRequestCoordinator {
             return latest;
         }
         return queue.removeLatestOwn(platform, user);
+    }
+
+    private boolean sameSongPresent(String query) {
+        String key = songKey(query);
+        return java.util.stream.Stream.of(queue.snapshot(), pending.snapshot(), active.get())
+                .flatMap(java.util.List::stream).anyMatch(e -> songKey(e.query()).equals(key));
+    }
+
+    /** Case and spacing are ignored; links keep case because video IDs are case sensitive. */
+    private static String songKey(String query) {
+        String text = query.trim().replaceAll("\\s+", " ");
+        return text.contains("://") ? text : text.toLowerCase(Locale.ROOT);
+    }
+
+    public synchronized void clearPending() { pending.clear(); }
+
+    /** Lift the per-user cooldown of a request that could not be played. */
+    public synchronized void releaseUserCooldown(QueueEntry entry) {
+        if (entry != null) cooldowns.removeUser(userKey(entry.platform(), entry.requesterUsername()));
     }
 
     private QueueEntry takePending(StreamEventBus.Platform platform, String id) {
