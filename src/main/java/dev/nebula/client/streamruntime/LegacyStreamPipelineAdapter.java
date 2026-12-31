@@ -26,7 +26,8 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
     }
 
     private void onChat(IncomingChatMessage chat) {
-        if (closed.get() || chat == null) return;
+        if (closed.get() || chat == null
+                || dev.nebulamusicmusic.streambridge.StreamBridgeManager.nativeConnectors()) return;
         StreamEventBus.Platform platform = platform(chat.platform == null ? "" : chat.platform.name());
         PlatformRoleKind role = role(chat.role == null ? "" : chat.role.name());
         long amount = 0L;
@@ -41,7 +42,8 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
     }
 
     private void onAlert(StreamAlertEvent alert) {
-        if (closed.get() || alert == null) return;
+        if (closed.get() || alert == null
+                || dev.nebulamusicmusic.streambridge.StreamBridgeManager.nativeConnectors()) return;
         boolean membership = alert.kind == StreamAlertEvent.AlertKind.MEMBERSHIP;
         long amount = alert.amountNumeric > 0.0
                 ? StreamRequestRules
@@ -57,7 +59,8 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
     }
 
     private void onFollow(StreamFollowEvent follow) {
-        if (closed.get() || follow == null) return;
+        if (closed.get() || follow == null
+                || dev.nebulamusicmusic.streambridge.StreamBridgeManager.nativeConnectors()) return;
         StreamRuntime.get().publish(new StreamEventBus.Event(
                 platform(follow.platform == null ? "" : follow.platform.name()),
                 follow.isLike() ? StreamEventBus.Kind.LIKE : StreamEventBus.Kind.FOLLOW,

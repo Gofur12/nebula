@@ -1,5 +1,6 @@
 package dev.nebula.client.streamruntime;
 
+import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
 import dev.nebula.client.streamruntime.StreamEventBus.Platform;
 
 import dev.nebulamusicmusic.Nebula;
@@ -20,7 +21,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transport {
+public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transport, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String YT_COOKIE = "CONSENT=YES+cb.20210328-17-p0.en+FX+471;";
    private static final Pattern P_VIDEO_ID_DIRECT = Pattern.compile("^[A-Za-z0-9_-]{11}$");
@@ -46,7 +47,6 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
    private volatile String targetInput = "";
    private volatile String resolvedVideoId = "";
    private volatile boolean running;
-   public enum BridgeStatus { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR }
    private volatile BridgeStatus status = BridgeStatus.DISCONNECTED;
    private volatile String statusMessage = "Disconnected";
    private volatile Thread workerThread;

@@ -32,7 +32,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class SaweriaBridge implements StreamBridgeConnector {
+public final class SaweriaBridge implements StreamBridgeConnector, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    public static final int DEFAULT_PORT = 21214;
    private static final String WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
    private static final int MAX_BODY_BYTES = 131072;

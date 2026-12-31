@@ -48,7 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public final class SociaBuzzBridge implements StreamBridgeConnector {
+public final class SociaBuzzBridge implements StreamBridgeConnector, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String CHROME_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final int DEDUP_CACHE_LIMIT = 256;
    private static final Pattern P_WSS_URL = Pattern.compile("(wss?://[^\"'\\s<>\\\\]{6,400})", 2);

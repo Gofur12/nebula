@@ -24,7 +24,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public final class YouTubeLiveBridge implements StreamBridgeConnector {
+public final class YouTubeLiveBridge implements StreamBridgeConnector, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String YT_COOKIE = "CONSENT=YES+cb.20210328-17-p0.en+FX+471;";
    private static final Pattern P_VIDEO_ID_DIRECT = Pattern.compile("^[A-Za-z0-9_-]{11}$");

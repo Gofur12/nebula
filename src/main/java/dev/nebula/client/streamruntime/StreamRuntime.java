@@ -23,6 +23,12 @@ public final class StreamRuntime {
     private final StreamFeedbackQueue feedback = new StreamFeedbackQueue(64);
     private final StreamKnownUsers knownUsers = new StreamKnownUsers();
     private boolean running;
+    private volatile java.util.function.Consumer<StreamEventBus.Event> sink = event -> {};
+
+    /** Receives each accepted event on the client thread. */
+    public void onAccepted(java.util.function.Consumer<StreamEventBus.Event> listener) {
+        sink = java.util.Objects.requireNonNull(listener);
+    }
     private StreamChatRules rules = StreamChatRules.empty();
     private long filtered;
     private long droppedCommands;
@@ -126,6 +132,7 @@ public final class StreamRuntime {
                 }
                 if (history.size() == 200) history.removeFirst();
                 history.addLast(event);
+                sink.accept(event);
             }
         }
     }

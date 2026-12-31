@@ -75,6 +75,8 @@ public final class NebulaClient implements ClientModInitializer {
         installMusicPages();
 
         dev.nebula.client.streamruntime.StreamRuntime.get().start();
+        dev.nebula.client.streamruntime.StreamRuntime.get()
+                .onAccepted(dev.nebula.client.streamruntime.StreamPipelineFeed::accept);
         dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter streamPipelineAdapter =
                 new dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter(
                         dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().pipeline());

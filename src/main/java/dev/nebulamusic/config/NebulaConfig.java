@@ -416,6 +416,8 @@ public class NebulaConfig {
    public boolean streamRequestAutoPlay = true;
    /** Experimental: song requests are handled by the native stream runtime. */
    public boolean streamNativeRuntime = false;
+   /** Experimental: platform connections use the native stream connectors. */
+   public boolean streamNativeConnectors = false;
 
    public boolean streamRequestAutoBgmFallback = false;
 

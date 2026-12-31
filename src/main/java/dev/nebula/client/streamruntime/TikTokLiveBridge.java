@@ -1,5 +1,6 @@
 package dev.nebula.client.streamruntime;
 
+import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
 import dev.nebulamusicmusic.Nebula;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
@@ -56,7 +57,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
-public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport {
+public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String BROWSER_VERSION = "5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String ORIGIN_TIKTOK = "https://www.tiktok.com";
@@ -102,7 +103,6 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
       .executor(SHARED_HTTP_POOL)
       .build();
    private final StreamMetrics metrics = StreamRuntime.get().metrics();
-   public enum BridgeStatus { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR }
    private final HttpClient http;
    private final HttpClient directHttp;
 

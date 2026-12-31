@@ -66,7 +66,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
-public final class TikTokLiveBridge implements StreamBridgeConnector {
+public final class TikTokLiveBridge implements StreamBridgeConnector, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String BROWSER_VERSION = "5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final String ORIGIN_TIKTOK = "https://www.tiktok.com";

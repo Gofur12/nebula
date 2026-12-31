@@ -1,5 +1,6 @@
 package dev.nebula.client.streamruntime;
 
+import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
 import dev.nebulamusicmusic.Nebula;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,12 +26,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class SaweriaBridge implements StreamPlatformLifecycle.Transport {
+public final class SaweriaBridge implements StreamPlatformLifecycle.Transport, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    public static final int DEFAULT_PORT = 21214;
    private static final String WS_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
    private static final int MAX_BODY_BYTES = 131072;
    private final StreamIngress ingress = new StreamIngress(StreamEventBus.Platform.SAWERIA);
-   public enum BridgeStatus { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR }
    private volatile int port = 21214;
    private volatile String streamKey = "";
    private volatile boolean running;

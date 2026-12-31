@@ -1,5 +1,6 @@
 package dev.nebula.client.streamruntime;
 
+import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
 import dev.nebulamusicmusic.Nebula;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -39,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public final class SociaBuzzBridge implements StreamPlatformLifecycle.Transport {
+public final class SociaBuzzBridge implements StreamPlatformLifecycle.Transport, dev.nebulamusicmusic.streambridge.integration.BridgeView {
    private static final String CHROME_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
    private static final int DEDUP_CACHE_LIMIT = 256;
    private static final Pattern P_WSS_URL = Pattern.compile("(wss?://[^\"'\\s<>\\\\]{6,400})", 2);
@@ -64,7 +65,6 @@ public final class SociaBuzzBridge implements StreamPlatformLifecycle.Transport 
       .executor(HTTP_POOL)
       .build();
    private final StreamIngress ingress = new StreamIngress(StreamEventBus.Platform.SOCIABUZZ);
-   public enum BridgeStatus { DISCONNECTED, CONNECTING, CONNECTED, RECONNECTING, ERROR }
    private volatile String overlayInput = "";
    private volatile boolean running = false;
    private volatile BridgeStatus status = BridgeStatus.DISCONNECTED;
