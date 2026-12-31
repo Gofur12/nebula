@@ -14,6 +14,8 @@ public final class StreamPlatformLifecycle implements AutoCloseable {
         StreamEventBus.Platform platform();
         void start();
         void stop();
+        /** True once the transport has accepted start (including connecting). */
+        boolean isRunning();
     }
 
     private final StreamRuntime runtime;
@@ -42,6 +44,10 @@ public final class StreamPlatformLifecycle implements AutoCloseable {
         if (transport == null) return false;
         try {
             transport.start();
+            if (!transport.isRunning()) {
+                new StreamIngress(platform).status("Connection not started");
+                return false;
+            }
             started.put(platform, transport);
             return true;
         } catch (RuntimeException failure) {
@@ -64,7 +70,8 @@ public final class StreamPlatformLifecycle implements AutoCloseable {
     }
 
     public synchronized boolean isStarted(StreamEventBus.Platform platform) {
-        return started.containsKey(platform);
+        Transport transport = started.get(platform);
+        return transport != null && transport.isRunning();
     }
 
     /** Stop all registered active transports before the runtime is stopped. */
