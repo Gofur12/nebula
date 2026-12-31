@@ -1,0 +1,88 @@
+package dev.nebula.client.streamruntime;
+
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+
+/**
+ * Staged client-thread driver for request playback. The adapter resolves tracks
+ * asynchronously; only tick() may start playback. No legacy bridge dependency.
+ * Not attached to the live runtime until the full migration is ready.
+ */
+public final class StreamPlaybackDriver<T> {
+    public interface Adapter<T> {
+        CompletableFuture<T> resolve(QueueEntry entry);
+        String title(T track);
+        /** Return true only if the audio backend accepted the track. */
+        boolean play(T track);
+        void stop();
+    }
+
+    private final StreamPlaybackCoordinator playback;
+    private final Adapter<T> adapter;
+    private CompletableFuture<T> resolving;
+    private long resolvingToken;
+
+    public StreamPlaybackDriver(StreamPlaybackCoordinator playback, Adapter<T> adapter) {
+        this.playback = Objects.requireNonNull(playback);
+        this.adapter = Objects.requireNonNull(adapter);
+    }
+
+    /** Call on the client thread, never on a network callback thread. */
+    public void tick(boolean autoPlay) {
+        if (resolving != null) {
+            var loading = playback.loading();
+            if (loading == null || loading.token() != resolvingToken) {
+                resolving.cancel(false);
+                resolving = null;
+                return;
+            }
+            if (!resolving.isDone()) return;
+            var completed = resolving;
+            long token = resolvingToken;
+            resolving = null;
+            T track;
+            try {
+                track = completed.join();
+            } catch (RuntimeException failure) {
+                playback.failed(token, "Track resolution failed");
+                return;
+            }
+            if (track == null) {
+                playback.failed(token, "Track not found");
+                return;
+            }
+            if (!autoPlay) {
+                playback.failed(token, "Playback disabled");
+                return;
+            }
+            try {
+                if (adapter.play(track)) playback.started(token, adapter.title(track));
+                else playback.failed(token, "Playback rejected");
+            } catch (RuntimeException failure) {
+                playback.failed(token, "Playback failed");
+            }
+            return;
+        }
+        if (!autoPlay) return;
+        var ticket = playback.beginNext();
+        if (ticket == null) return;
+        resolvingToken = ticket.token();
+        try {
+            resolving = adapter.resolve(ticket.entry());
+            if (resolving == null) playback.failed(ticket.token(), "No resolver");
+        } catch (RuntimeException failure) {
+            playback.failed(ticket.token(), "Track resolution failed");
+        }
+    }
+
+    /** Called by the audio adapter on the client thread for the matching track. */
+    public boolean finished(long token) { return playback.finished(token); }
+
+    /** Invalidate pending work before stopping the audio backend. */
+    public void stop() {
+        if (resolving != null) resolving.cancel(false);
+        resolving = null;
+        playback.reset();
+        adapter.stop();
+    }
+}
