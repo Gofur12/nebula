@@ -3,35 +3,29 @@ package dev.nebula.client.streamruntime;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.media.NativeAudioPlayer;
+import dev.nebulamusicmusic.gui.LiveRequestOverlay;
 import dev.nebulamusicmusic.render.TopBar;
+import dev.nebulamusicmusic.streambridge.request.StreamHudFeedbackEvent;
 import dev.nebulamusicmusic.streambridge.StreamBridgeManager;
 import dev.nebulamusicmusic.streambridge.pipeline.StreamPlatform;
 import dev.nebulamusicmusic.streambridge.request.QueuedSongRequest;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Experimental, opt-in switch that lets the native pipeline handle song requests.
- * Enabled by "streamNativeRuntime" in the config; off by default, so the legacy
- * request manager stays in charge. Connectors and the live timer remain legacy.
- */
+/** Runs song requests on the client thread and serves the request panel. */
 public final class StreamNativeRequests {
     private static StreamRequestSession<NativeAudioPlayer.NativeTrack> session;
     private static StreamSettingsSnapshot settings;
     private static int refreshIn;
     private static boolean wasBusy;
+    private static final java.util.Set<String> announced = new java.util.HashSet<>();
 
     private StreamNativeRequests() {}
-
-    public static boolean enabled() {
-        NebulaConfig config = ConfigManager.get();
-        return config != null && config.streamNativeRuntime;
-    }
 
     /** Client tick, after StreamRuntime.tick(). */
     public static void tick() {
         StreamRuntime runtime = StreamRuntime.get();
-        if (!enabled() || !runtime.isRunning()) {
+        if (!runtime.isRunning()) {
             if (session != null) {
                 session.stop();
                 session = null;
@@ -40,8 +34,6 @@ public final class StreamNativeRequests {
             return;
         }
         if (session == null) {
-            // Commands collected while the legacy manager was in charge are stale.
-            runtime.drainCommandEvents();
             session = new StreamRequestSession<>(runtime,
                     new StreamNativeAudioAdapter(() -> ""), StreamNativeRequests::donationIdr);
             refreshIn = 0;
@@ -55,17 +47,40 @@ public final class StreamNativeRequests {
         boolean busy = session.busy();
         if (wasBusy && !busy) StreamBridgeManager.get().requests().tryStartAutoBgmFallback();
         wasBusy = busy;
-        for (var feedback : session.drainFeedback(4)) {
-            boolean rejected = feedback.kind().name().startsWith("REJECTED")
-                    || feedback.kind() == StreamFeedbackQueue.Kind.NOT_FOUND;
-            String detail = feedback.message().isBlank() || feedback.kind().name().contains("COOLDOWN")
-                    ? "" : " (" + feedback.message() + ")";
-            TopBar.pushStreamNotice(label(feedback.kind()) + ": " + feedback.trackTitle()
-                    + " - " + feedback.requester() + detail, rejected);
+        for (var feedback : session.drainFeedback(4)) announce(feedback);
+        announceQueued();
+    }
+
+    /** Shows the result on the HUD, as the request overlay expects. */
+    private static void announce(StreamFeedbackQueue.Feedback feedback) {
+        StreamHudFeedbackEvent.FeedbackKind kind =
+                StreamHudFeedbackEvent.FeedbackKind.valueOf(feedback.kind().name());
+        var event = new StreamHudFeedbackEvent(kind, platform(feedback.platform()), feedback.requester(),
+                feedback.trackTitle(), feedback.message(), feedback.timestampMs());
+        StreamBridgeManager.get().pipeline().submitFeedback(event);
+        String detail = feedback.message().isBlank() || kind.name().contains("COOLDOWN")
+                ? "" : " (" + feedback.message() + ")";
+        TopBar.pushStreamNotice(label(feedback.kind()) + ": " + feedback.trackTitle()
+                + " - " + feedback.requester() + detail, event.isRejected());
+    }
+
+    private static void announceQueued() {
+        List<QueueEntry> waiting = session.queued();
+        for (QueueEntry entry : waiting) {
+            if (announced.add(entry.requestId())) LiveRequestOverlay.onRequestEnqueued(view(entry, null));
+        }
+        announced.retainAll(waiting.stream().map(QueueEntry::requestId).toList());
+    }
+
+    private static StreamPlatform platform(StreamEventBus.Platform value) {
+        try {
+            return StreamPlatform.valueOf(value.name());
+        } catch (IllegalArgumentException unknown) {
+            return StreamPlatform.YOUTUBE;
         }
     }
 
-    // Views and actions for the existing request panel, used only while enabled().
+    // Views and actions for the request panel.
 
     public static List<QueuedSongRequest> queued() {
         return session == null ? new ArrayList<>() : views(session.queued());
@@ -123,6 +138,10 @@ public final class StreamNativeRequests {
         else player.stop();
     }
 
+    public static void resetCooldowns() {
+        if (session != null) session.resetCooldowns();
+    }
+
     public static void clearQueue() {
         if (session != null) session.clearQueue();
     }
@@ -150,12 +169,6 @@ public final class StreamNativeRequests {
             track = new NativeAudioPlayer.NativeTrack(entry.requestId(), "YOUTUBE", entry.query(),
                     "", "", 0L, "", null, "", "", "", "", false, null);
         }
-        StreamPlatform platform;
-        try {
-            platform = StreamPlatform.valueOf(entry.platform().name());
-        } catch (IllegalArgumentException unknown) {
-            platform = StreamPlatform.YOUTUBE;
-        }
         dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind role;
         try {
             role = dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind.valueOf(entry.role().name());
@@ -163,7 +176,7 @@ public final class StreamNativeRequests {
             role = dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind.VIEWER;
         }
         return new QueuedSongRequest(entry.requestId(), entry.query(), track, entry.requesterUsername(),
-                entry.requesterDisplayName(), platform, role, entry.donationAmount(),
+                entry.requesterDisplayName(), platform(entry.platform()), role, entry.donationAmount(),
                 entry.requestedAtMs(), entry.requesterAvatarUrl());
     }
 

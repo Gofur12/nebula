@@ -3583,7 +3583,8 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
                config == null ? 250 : config.streamTimerCoinRateIdr);
          StreamRuntime.get().publish(new StreamEventBus.Event(e.platform(),
                StreamEventBus.Kind.DONATION, e.id(), e.user(), e.message(), idr > 0 ? Long.toString(idr) : "", e.time(),
-               PlatformRoleKind.DONOR, e.user(), ""));
+               PlatformRoleKind.DONOR, e.user(), "",
+               new StreamEventBus.Detail(e.amountText(), e.amount(), e.currency(), e.item(), e.count())));
       }
       // Membership is also emitted as a role-bearing chat by the caller.
    }

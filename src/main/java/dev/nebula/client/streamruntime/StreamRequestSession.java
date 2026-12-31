@@ -66,6 +66,7 @@ public final class StreamRequestSession<T> {
         return entry;
     }
     /** Queue controls below are for the streamer's UI, on the client thread. */
+    public void resetCooldowns() { requests.resetCooldowns(); }
     public int approveAll(StreamSettingsSnapshot settings) {
         int approved = 0;
         for (QueueEntry entry : requests.pending()) {

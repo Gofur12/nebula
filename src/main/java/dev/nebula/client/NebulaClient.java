@@ -72,16 +72,13 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
         dev.nebula.client.cosmetic.CosmeticManager.initialize();
+        dev.nebula.client.overlay.OverlayManager.initialize();
         installMusicPages();
 
         dev.nebula.client.streamruntime.StreamRuntime.get().start();
         dev.nebula.client.streamruntime.StreamRuntime.get()
                 .onAccepted(dev.nebula.client.streamruntime.StreamPipelineFeed::accept);
-        dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter streamPipelineAdapter =
-                new dev.nebula.client.streamruntime.LegacyStreamPipelineAdapter(
-                        dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().pipeline());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            streamPipelineAdapter.close();
             dev.nebula.client.streamruntime.StreamRuntime.get().stop();
             CustomSkyTextureCache.close(client);
             dev.nebula.client.visual.sky.CustomSkyPreview.close();
@@ -94,6 +91,7 @@ public final class NebulaClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.nebula.client.streamruntime.StreamRuntime.get().tick();
             dev.nebula.client.streamruntime.StreamNativeRequests.tick();
+            dev.nebula.client.streamruntime.StreamPipelineFeed.syncMetrics();
             if (!firstOptionsSync[0] && client.options != null) {
                 PerformancePage.applyDistances(NebulaConfig.get());
                 firstOptionsSync[0] = true;

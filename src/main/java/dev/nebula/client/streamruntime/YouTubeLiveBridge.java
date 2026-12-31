@@ -560,7 +560,7 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
          String message = extractRunsOrSimpleText(r.get("message"));
          long idr = StreamRequestRules.estimateDonationIdr(Platform.YOUTUBE, parseDoubleAmount(amount),
                detectCurrency(amount), coinRateIdr);
-         publishPaid("yt-sc-" + id, name, message, idr, now);
+         publishPaid("yt-sc-" + id, name, message, idr, now, paid(amount, ""));
          String shown = message.isEmpty() ? "SuperChat " + amount : "[" + amount + "] " + message;
          ingress.chat("yt-" + id, name, name, shown, PlatformRoleKind.DONOR,
                extractAuthorPhotoUrl(r.get("authorPhoto")), now);
@@ -570,7 +570,7 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
          String amount = extractRunsOrSimpleText(r.get("purchaseAmountText"));
          long idr = StreamRequestRules.estimateDonationIdr(Platform.YOUTUBE, parseDoubleAmount(amount),
                detectCurrency(amount), coinRateIdr);
-         publishPaid("yt-stk-" + id, name, "Mengirim Super Sticker", idr, now);
+         publishPaid("yt-stk-" + id, name, "Mengirim Super Sticker", idr, now, paid(amount, "Super Sticker"));
       } else if (item.has("liveChatMembershipItemRenderer") && item.get("liveChatMembershipItemRenderer").isJsonObject()) {
          JsonObject r = item.getAsJsonObject("liveChatMembershipItemRenderer");
          String id = getStr(r, "id"), name = extractRunsOrSimpleText(r.get("authorName"));
@@ -582,10 +582,15 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
       }
    }
 
-   private void publishPaid(String id, String name, String message, long idr, long now) {
+   private StreamEventBus.Detail paid(String amount, String item) {
+      return new StreamEventBus.Detail(amount, parseDoubleAmount(amount), detectCurrency(amount), item, 1);
+   }
+
+   private void publishPaid(String id, String name, String message, long idr, long now,
+         StreamEventBus.Detail detail) {
       // Preserve alerts even when the provider reports an unsupported currency.
       StreamRuntime.get().publish(new StreamEventBus.Event(Platform.YOUTUBE, StreamEventBus.Kind.DONATION,
-            id, name, message, idr > 0 ? Long.toString(idr) : "", now, PlatformRoleKind.DONOR, name, ""));
+            id, name, message, idr > 0 ? Long.toString(idr) : "", now, PlatformRoleKind.DONOR, name, "", detail));
    }
 
    private static PlatformRoleKind resolveYouTubeRole(JsonElement var0) {

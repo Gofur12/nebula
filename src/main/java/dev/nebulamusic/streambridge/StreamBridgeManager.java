@@ -1,7 +1,7 @@
 package dev.nebulamusicmusic.streambridge;
 
 import dev.nebulamusicmusic.Nebula;
-import dev.nebulamusicmusic.bridge.SociaBuzzBridge;
+import dev.nebula.client.streamruntime.SociaBuzzBridge;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.render.StreamHudRenderer;
@@ -9,9 +9,9 @@ import dev.nebulamusicmusic.streambridge.filtering.BanwordManager;
 import dev.nebulamusicmusic.streambridge.filtering.BlockedUsernameManager;
 import dev.nebulamusicmusic.streambridge.filtering.RequestBlacklistManager;
 import dev.nebulamusicmusic.streambridge.integration.BridgeStatus;
-import dev.nebulamusicmusic.streambridge.integration.SaweriaBridge;
-import dev.nebulamusicmusic.streambridge.integration.TikTokLiveBridge;
-import dev.nebulamusicmusic.streambridge.integration.YouTubeLiveBridge;
+import dev.nebula.client.streamruntime.SaweriaBridge;
+import dev.nebula.client.streamruntime.TikTokLiveBridge;
+import dev.nebula.client.streamruntime.YouTubeLiveBridge;
 import dev.nebulamusicmusic.streambridge.pipeline.ChatMessagePipeline;
 import dev.nebulamusicmusic.streambridge.pipeline.IncomingChatMessage;
 import dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind;
@@ -33,10 +33,6 @@ public final class StreamBridgeManager {
    private final TikTokLiveBridge tiktokBridge;
    private final SaweriaBridge saweriaBridge;
    private final SociaBuzzBridge sociaBuzzBridge;
-   private final dev.nebula.client.streamruntime.YouTubeLiveBridge nativeYoutube = new dev.nebula.client.streamruntime.YouTubeLiveBridge();
-   private final dev.nebula.client.streamruntime.TikTokLiveBridge nativeTiktok = new dev.nebula.client.streamruntime.TikTokLiveBridge();
-   private final dev.nebula.client.streamruntime.SaweriaBridge nativeSaweria = new dev.nebula.client.streamruntime.SaweriaBridge();
-   private final dev.nebula.client.streamruntime.SociaBuzzBridge nativeSociaBuzz = new dev.nebula.client.streamruntime.SociaBuzzBridge();
    private volatile String lastConnectionError = "";
 
    private StreamBridgeManager() {
@@ -46,19 +42,13 @@ public final class StreamBridgeManager {
       this.pipeline = new ChatMessagePipeline(this.banwords, this.blockedUsers);
       this.requestManager = new StreamRequestManager(this.pipeline, this.requestBlacklist);
       this.pipeline.attachRequestManager(this.requestManager);
-      this.youtubeBridge = new YouTubeLiveBridge(this.pipeline);
-      this.tiktokBridge = new TikTokLiveBridge(this.pipeline);
-      this.saweriaBridge = new SaweriaBridge(this.pipeline);
-      this.sociaBuzzBridge = new SociaBuzzBridge(this.pipeline);
+      this.youtubeBridge = new YouTubeLiveBridge();
+      this.tiktokBridge = new TikTokLiveBridge();
+      this.saweriaBridge = new SaweriaBridge();
+      this.sociaBuzzBridge = new SociaBuzzBridge();
       LiveTimerManager.get().attachPipeline(this.pipeline);
       StreamNotchFeedCache.get().attachPipeline(this.pipeline);
       this.syncFromConfig();
-   }
-
-   /** Experimental switch, off by default. */
-   public static boolean nativeConnectors() {
-      NebulaConfig config = ConfigManager.get();
-      return config != null && config.streamNativeConnectors;
    }
 
    public static StreamBridgeManager get() {
@@ -89,13 +79,7 @@ public final class StreamBridgeManager {
          this.saweriaBridge.setPort(var1.streamSaweriaPort);
          this.saweriaBridge.setStreamKey(var1.streamSaweriaKey);
          this.sociaBuzzBridge.setOverlayUrl(var1.sociaBuzzOverlayUrl);
-         this.nativeYoutube.setTarget(var1.streamYoutubeTarget);
-         this.nativeYoutube.setCoinRateIdr(var1.streamTimerCoinRateIdr);
-         this.nativeTiktok.setTarget(var2);
-         this.nativeTiktok.setSignConfig(var1.streamTiktokSignKey);
-         this.nativeSaweria.setPort(var1.streamSaweriaPort);
-         this.nativeSaweria.setStreamKey(var1.streamSaweriaKey);
-         this.nativeSociaBuzz.setOverlayUrl(var1.sociaBuzzOverlayUrl);
+         this.youtubeBridge.setCoinRateIdr(var1.streamTimerCoinRateIdr);
       }
 
       LiveTimerManager.get().syncFromConfig();
@@ -190,20 +174,14 @@ public final class StreamBridgeManager {
       }
 
       Nebula.LOG.info("[Nebula-Stream-Bridge] Connecting YouTube Live target='{}'", var2);
-      if (nativeConnectors()) {
-         this.nativeYoutube.setTarget(var2);
-         this.nativeYoutube.start();
-      } else {
-         this.youtubeBridge.setTarget(var2);
-         this.youtubeBridge.start();
-      }
+      this.youtubeBridge.setTarget(var2);
+      this.youtubeBridge.start();
       return true;
    }
 
    public void disconnectYouTube() {
       Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting YouTube Live");
       this.youtubeBridge.stop();
-      this.nativeYoutube.stop();
    }
 
    public boolean connectTikTok(String var1) {
@@ -247,21 +225,14 @@ public final class StreamBridgeManager {
          this.tiktokBridge.setSignConfig(var4.streamTiktokSignKey);
       }
 
-      if (nativeConnectors()) {
-         if (var4 != null) this.nativeTiktok.setSignConfig(var4.streamTiktokSignKey);
-         this.nativeTiktok.setTarget(var3);
-         this.nativeTiktok.start();
-      } else {
-         this.tiktokBridge.setTarget(var3);
-         this.tiktokBridge.start();
-      }
+      this.tiktokBridge.setTarget(var3);
+      this.tiktokBridge.start();
       return true;
    }
 
    public void disconnectTikTok() {
       Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting TikTok Live");
       this.tiktokBridge.stop();
-      this.nativeTiktok.stop();
    }
 
    public boolean startSaweria(int var1) {
@@ -288,15 +259,9 @@ public final class StreamBridgeManager {
       }
 
       Nebula.LOG.info("[Nebula-Stream-Bridge] Starting Saweria webhook on port {}", var3);
-      if (nativeConnectors()) {
-         this.nativeSaweria.setPort(var3);
-         this.nativeSaweria.setStreamKey(var4);
-         this.nativeSaweria.start();
-      } else {
-         this.saweriaBridge.setPort(var3);
-         this.saweriaBridge.setStreamKey(var4);
-         this.saweriaBridge.start();
-      }
+      this.saweriaBridge.setPort(var3);
+      this.saweriaBridge.setStreamKey(var4);
+      this.saweriaBridge.start();
       return true;
    }
 
@@ -344,7 +309,6 @@ public final class StreamBridgeManager {
       }
 
       this.saweriaBridge.stop();
-      this.nativeSaweria.stop();
    }
 
    public boolean connectSociaBuzz(String var1) {
@@ -363,35 +327,25 @@ public final class StreamBridgeManager {
       }
 
       Nebula.LOG.info("[Nebula-Stream-Bridge] Connecting SociaBuzz overlay={}", SociaBuzzBridge.maskSecret(var2));
-      if (nativeConnectors()) {
-         this.nativeSociaBuzz.setOverlayUrl(var2);
-         this.nativeSociaBuzz.start();
-      } else {
-         this.sociaBuzzBridge.setOverlayUrl(var2);
-         this.sociaBuzzBridge.start();
-      }
+      this.sociaBuzzBridge.setOverlayUrl(var2);
+      this.sociaBuzzBridge.start();
       return true;
    }
 
    public void disconnectSociaBuzz() {
       Nebula.LOG.info("[Nebula-Stream-Bridge] Disconnecting SociaBuzz");
       this.sociaBuzzBridge.stop();
-      this.nativeSociaBuzz.stop();
    }
 
    public boolean triggerSociaBuzzTestDonation() {
-      return nativeConnectors() ? this.nativeSociaBuzz.triggerTestDonation() : this.sociaBuzzBridge.triggerTestDonation();
+      return this.sociaBuzzBridge.triggerTestDonation();
    }
 
    public void disconnectAll() {
       this.youtubeBridge.stop();
-      this.nativeYoutube.stop();
       this.tiktokBridge.stop();
-      this.nativeTiktok.stop();
       this.saweriaBridge.stop();
-      this.nativeSaweria.stop();
       this.sociaBuzzBridge.stop();
-      this.nativeSociaBuzz.stop();
    }
 
    public boolean isAnyConnected() {
@@ -426,19 +380,19 @@ public final class StreamBridgeManager {
    }
 
    public dev.nebulamusicmusic.streambridge.integration.BridgeView youtube() {
-      return nativeConnectors() ? this.nativeYoutube : this.youtubeBridge;
+      return this.youtubeBridge;
    }
 
    public dev.nebulamusicmusic.streambridge.integration.BridgeView tiktok() {
-      return nativeConnectors() ? this.nativeTiktok : this.tiktokBridge;
+      return this.tiktokBridge;
    }
 
    public dev.nebulamusicmusic.streambridge.integration.BridgeView saweria() {
-      return nativeConnectors() ? this.nativeSaweria : this.saweriaBridge;
+      return this.saweriaBridge;
    }
 
    public dev.nebulamusicmusic.streambridge.integration.BridgeView sociaBuzz() {
-      return nativeConnectors() ? this.nativeSociaBuzz : this.sociaBuzzBridge;
+      return this.sociaBuzzBridge;
    }
 
    public boolean processChatCommand(String var1, String var2) {

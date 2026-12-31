@@ -881,7 +881,8 @@ public final class SociaBuzzBridge implements StreamPlatformLifecycle.Transport,
       long now = System.currentTimeMillis();
       String idr = ("IDR".equals(var6) || "RP".equals(var6)) ? Long.toString(var3) : "";
       StreamRuntime.get().publish(new StreamEventBus.Event(StreamEventBus.Platform.SOCIABUZZ,
-            StreamEventBus.Kind.DONATION, var7, var2, var5, idr, now, PlatformRoleKind.DONOR, var2, avatar));
+            StreamEventBus.Kind.DONATION, var7, var2, var5, idr, now, PlatformRoleKind.DONOR, var2, avatar,
+            new StreamEventBus.Detail(var8, var3, var6, "", 1)));
       String shown = var5.isEmpty() ? "Mengirim dukungan " + var8 : "[" + var8 + "] " + var5;
       ingress.chat("chat-" + var7, var2, var2, shown, PlatformRoleKind.DONOR, avatar, now);
       return true;

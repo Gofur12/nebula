@@ -1,6 +1,6 @@
 package dev.nebulamusicmusic.gui;
 
-import dev.nebulamusicmusic.bridge.SociaBuzzBridge;
+import dev.nebula.client.streamruntime.SociaBuzzBridge;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
 import dev.nebulamusicmusic.config.ChatColors;
@@ -920,76 +920,16 @@ public class StreamBridgeScreen extends class_437 {
    }
 
    private float renderCustomOverlayCard(class_332 g,float x,float y,float w,int mx,int my,float alpha,UiTheme theme,NebulaConfig cfg) {
-      float h=420;
+      float h=62;
       if (!isBandVisible(y,h)) return h;
       NebulaSkin.drawCard(g,x,y,w,h,ThemeRenderer.radius(10,3),false,alpha);
       Gfx.text(g,"Custom Overlay",Ui.FB,x+10,y+8,9,Col.alpha(NebulaSkin.getTextPrimary(),alpha));
-      Gfx.text(g,"Stream only - Static image (PNG/JPG)",Ui.F,x+10,y+20,6.5F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
-      if (cfg==null) return h;
-      float left=x+10, full=w-20, half=(full-5)/2;
-      drawTogglePill(g,left,y+34,half,18,"Overlay",cfg.streamCustomOverlayEnabled,mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayEnabled=!cfg.streamCustomOverlayEnabled; ConfigManager.save();
+      Gfx.text(g,"Gambar/video MP4 + chroma key",Ui.F,x+10,y+19,6.5F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
+      drawActionPill(g,x+10,y+34,w-20,19,"Kelola Overlay",true,false,mx,my,alpha,theme,()->{
+         var overlays=dev.nebulamusicmusic.render.ExternalHudEditor.Holder.current;
+         if (overlays!=null) overlays.openManager(this);
+         else this.setFeedback("Overlay tidak tersedia", true);
       });
-      drawTogglePill(g,left+half+5,y+34,half,18,"Chroma Key",cfg.streamCustomOverlayChroma,mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayChroma=!cfg.streamCustomOverlayChroma; ConfigManager.save();
-      });
-      drawTextInput(g,17,left,y+59,full,18,"Path file gambar di device",mx,my,alpha,theme);
-      drawActionPill(g,left,y+82,half,18,"Paste path",false,false,mx,my,alpha,theme,()->{String path=clipboardGet(); if(path.isBlank()){setFeedback("Clipboard kosong",true); return;} setFieldValue(17,path); focusedField=0; setFeedback("Path ditempel",false);});
-      drawActionPill(g,left+half+5,y+82,half,18,"Clear",false,false,mx,my,alpha,theme,()->{setFieldValue(17,""); focusedField=0; setFeedback("Path dihapus",false);});
-      String[] names={"Green","Blue","Magenta","Cyan","White","Black"};
-      int[] keys={0x00ff00,0x0000ff,0xff00ff,0x00ffff,0xffffff,0x000000};
-      float third=(full-8)/3;
-      for(int i=0;i<keys.length;i++){
-         final int key=keys[i];
-         drawActionPill(g,left+(i%3)*(third+4),y+108+(i/3)*20,third,18,names[i],cfg.streamCustomOverlayKey==key,false,mx,my,alpha,theme,()->{
-            cfg.streamCustomOverlayKey=key; ConfigManager.save();
-         });
-      }
-      drawStepper(g,left,y+152,full,18,"Tolerance "+Math.round(cfg.streamCustomOverlayTolerance*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayTolerance=Math.max(0,cfg.streamCustomOverlayTolerance-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayTolerance=Math.min(1,cfg.streamCustomOverlayTolerance+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+174,full,18,"Lebar "+Math.round(cfg.streamCustomOverlayWidth*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayWidth=Math.max(.05F,cfg.streamCustomOverlayWidth-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayWidth=Math.min(1,cfg.streamCustomOverlayWidth+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+196,full,18,"Opasitas "+Math.round(cfg.streamCustomOverlayOpacity*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayOpacity=Math.max(0F,cfg.streamCustomOverlayOpacity-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayOpacity=Math.min(1,cfg.streamCustomOverlayOpacity+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+218,full,18,"Posisi X "+Math.round(cfg.streamCustomOverlayX*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayX=Math.max(0,cfg.streamCustomOverlayX-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayX=Math.min(1,cfg.streamCustomOverlayX+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+240,full,18,"Posisi Y "+Math.round(cfg.streamCustomOverlayY*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayY=Math.max(0,cfg.streamCustomOverlayY-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayY=Math.min(1,cfg.streamCustomOverlayY+.05F); ConfigManager.save();});
-      drawStepper(g,left,y+262,full,18,"Batas tinggi "+Math.round(cfg.streamCustomOverlayMaxHeight*100)+"%",mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayMaxHeight=Math.max(.05F,cfg.streamCustomOverlayMaxHeight-.05F); ConfigManager.save();
-      },()->{cfg.streamCustomOverlayMaxHeight=Math.min(1,cfg.streamCustomOverlayMaxHeight+.05F); ConfigManager.save();});
-      String overlayPath=cfg.streamCustomOverlayPath == null ? "" : cfg.streamCustomOverlayPath.trim();
-      java.io.File overlayFile=new java.io.File(overlayPath);
-      String lowerPath=overlayPath.toLowerCase(java.util.Locale.ROOT);
-      boolean supportedImage=lowerPath.endsWith(".png") || lowerPath.endsWith(".jpg") || lowerPath.endsWith(".jpeg");
-      String status=overlayPath.isEmpty() ? "Pilih path gambar lokal"
-         : !supportedImage ? "Format harus PNG/JPG/JPEG"
-         : !overlayFile.isFile() ? "File tidak ditemukan"
-         : !overlayFile.canRead() ? "File tidak bisa dibaca"
-         : overlayFile.length()>32L*1024*1024 ? "File melebihi 32 MB"
-         : overlayFile.length()==0 ? "File kosong" : "File ditemukan";
-      if (supportedImage && overlayFile.isFile() && overlayFile.canRead() && overlayFile.length()>0 && overlayFile.length()<=32L*1024*1024) {
-         status=String.format(java.util.Locale.ROOT,"File ditemukan (%.1f MB)",overlayFile.length()/(1024.0*1024.0));
-      }
-      if (cfg.streamCustomOverlayEnabled && supportedImage && overlayFile.isFile()) {
-         String renderStatus=dev.nebulamusicmusic.render.StreamCustomOverlay.loadStatus(overlayPath);
-         if (!renderStatus.isEmpty()) status=renderStatus;
-      }
-      Gfx.text(g,status,Ui.F,left,y+296,6.2F,Col.alpha(NebulaSkin.getTextMuted(),alpha));
-      drawActionPill(g,left,y+398,full,16,"Reset pengaturan overlay",false,false,mx,my,alpha,theme,()->{
-         cfg.streamCustomOverlayX=.1F; cfg.streamCustomOverlayY=.1F; cfg.streamCustomOverlayWidth=.3F;
-         cfg.streamCustomOverlayMaxHeight=1; cfg.streamCustomOverlayOpacity=1; cfg.streamCustomOverlayTolerance=.20F; cfg.streamCustomOverlayKey=0x00ff00;
-         ConfigManager.save();
-      });
-      float previewY=y+318, previewH=68;
-      Gfx.roundOutline(g,left,previewY,full,previewH,4,0.7F,Col.alpha(NebulaSkin.getTextMuted(),alpha*.45F));
-      boolean shown=cfg.streamCustomOverlayEnabled && dev.nebulamusicmusic.render.StreamCustomOverlay.preview(g,left+3,previewY+3,full-6,previewH-6,cfg);
-      if (!shown) Gfx.textCentered(g,"Preview belum tersedia",Ui.F,left+full*.5F,previewY+previewH*.5F-3,7,Col.alpha(NebulaSkin.getTextMuted(),alpha));
       return h;
    }
 

@@ -109,6 +109,8 @@ public final class StreamRequestCoordinator {
         return text.contains("://") ? text : text.toLowerCase(Locale.ROOT);
     }
 
+    public synchronized void resetCooldowns() { cooldowns.clear(); }
+
     public synchronized void clearPending() { pending.clear(); }
 
     /** Lift the per-user cooldown of a request that could not be played. */

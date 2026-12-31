@@ -103,7 +103,7 @@ public final class StreamRuntime {
                 if (!result.message().equals(event.message())) {
                     event = new StreamEventBus.Event(event.platform(), event.kind(), event.id(),
                             event.user(), result.message(), event.amount(), event.timestampMs(),
-                            event.role(), event.displayName(), event.avatarUrl());
+                            event.role(), event.displayName(), event.avatarUrl(), event.detail());
                 }
                 // Role hints belong to the native runtime and are reset with the session.
                 if (event.kind() == StreamEventBus.Kind.FOLLOW

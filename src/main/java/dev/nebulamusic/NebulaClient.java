@@ -35,7 +35,6 @@ public class NebulaClient implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(Keys::tick);
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          dev.nebulamusicmusic.render.ChatBubble3dInteraction.tick(client);
-         dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().requests().tickPlaybackSync();
          dev.nebulamusicmusic.streambridge.LiveTimerManager.get().tick();
       });
       ClientLifecycleEvents.CLIENT_STARTED.register(client -> dev.nebulamusicmusic.streambridge.StreamBridgeManager.get().syncFromConfig());

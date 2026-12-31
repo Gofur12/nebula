@@ -1,1417 +1,168 @@
 package dev.nebulamusicmusic.streambridge.request;
 
+import dev.nebula.client.streamruntime.PlatformRoleKind;
+import dev.nebula.client.streamruntime.StreamBgmPolicy;
+import dev.nebula.client.streamruntime.StreamEventBus;
+import dev.nebula.client.streamruntime.StreamNativeRequests;
+import dev.nebula.client.streamruntime.StreamRuntime;
+import dev.nebula.client.streamruntime.StreamTrackIdentity;
 import dev.nebulamusicmusic.Nebula;
+import dev.nebulamusicmusic.streambridge.pipeline.StreamPlatform;
 import dev.nebulamusicmusic.config.ConfigManager;
 import dev.nebulamusicmusic.config.NebulaConfig;
-import dev.nebulamusicmusic.gui.LiveRequestOverlay;
 import dev.nebulamusicmusic.media.NativeAudioPlayer;
-import dev.nebulamusicmusic.media.NativeMusicHub;
 import dev.nebulamusicmusic.media.PlaylistManager;
 import dev.nebulamusicmusic.render.TopBar;
 import dev.nebulamusicmusic.streambridge.filtering.RequestBlacklistManager;
 import dev.nebulamusicmusic.streambridge.pipeline.ChatMessagePipeline;
 import dev.nebulamusicmusic.streambridge.pipeline.IncomingChatMessage;
-import dev.nebulamusicmusic.streambridge.pipeline.PlatformRoleKind;
-import dev.nebulamusicmusic.streambridge.pipeline.StreamPlatform;
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-import java.util.Map.Entry;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.BiFunction;
-import java.util.function.Consumer;
 
+/** What the screens call for song requests. The work happens in the native stream runtime. */
 public final class StreamRequestManager {
-   private static final int USER_COOLDOWN_CACHE_LIMIT = 512;
-   private static final int KNOWN_ROLE_CACHE_LIMIT = 2048;
-   private static final int RECENT_MSG_DEDUP_LIMIT = 256;
-   private static final int REQUEST_HISTORY_LIMIT = 30;
-   private final ChatMessagePipeline pipeline;
    private final RequestBlacklistManager requestBlacklist;
-   private final dev.nebula.client.streamruntime.StreamOrderedQueue<QueuedSongRequest> pendingRequests =
-      new dev.nebula.client.streamruntime.StreamOrderedQueue<>();
-   private final dev.nebula.client.streamruntime.StreamPendingApprovals<QueuedSongRequest> pendingApprovals =
-      new dev.nebula.client.streamruntime.StreamPendingApprovals<>(entry -> entry.requestId);
-   private final dev.nebula.client.streamruntime.StreamPlaybackHistory<QueuedSongRequest> requestHistory =
-      new dev.nebula.client.streamruntime.StreamPlaybackHistory<>(30, entry -> entry.requestId);
-   private final dev.nebula.client.streamruntime.StreamRequestCooldowns cooldowns = new dev.nebula.client.streamruntime.StreamRequestCooldowns();
-   private final dev.nebula.client.streamruntime.StreamKnownUsers knownUsers = new dev.nebula.client.streamruntime.StreamKnownUsers();
-   private final Set<String> usersSearching = ConcurrentHashMap.newKeySet();
-   private final dev.nebula.client.streamruntime.StreamVoteSkip voteSkip = new dev.nebula.client.streamruntime.StreamVoteSkip();
-   private final AtomicInteger inFlightLookups = new AtomicInteger(0);
-   private final Object queueLock = new Object();
-   private final dev.nebula.client.streamruntime.StreamMessageDedup recentMessageIds =
-      new dev.nebula.client.streamruntime.StreamMessageDedup(RECENT_MSG_DEDUP_LIMIT);
-   private volatile BiFunction<String, String, NativeAudioPlayer.NativeTrack> trackResolver = NativeMusicHub::resolveBestTrackForRequest;
-   private volatile boolean customTrackResolverForTesting = false;
-   private volatile Consumer<NativeAudioPlayer.NativeTrack> trackPlayer = NativeMusicHub::playRequestTrack;
-   private volatile ExecutorService lookupPool;
-   private volatile boolean active = true;
-   private volatile QueuedSongRequest currentRequest = null;
-   private volatile String currentRequesterName = "";
-   private volatile StreamPlatform currentRequesterPlatform = null;
-   private volatile String currentRequestedTrackKey = "";
-   private volatile NativeAudioPlayer.NativeTrack lastObservedTrack = null;
-   private volatile boolean playbackDispatchInFlight = false;
-   private volatile boolean autoBgmPlaying = false;
-   private volatile int bgmTrackCursor = 0;
-   private volatile String lastBlacklistStatus = "";
-   private volatile long lastBlacklistStatusMs = 0L;
+   private String lastBlacklistStatus = "";
+   private long lastBlacklistStatusMs;
+   private int bgmTrackCursor;
+   private boolean autoBgmPlaying;
 
-   public StreamRequestManager(ChatMessagePipeline var1) {
-      this(var1, new RequestBlacklistManager());
+   public StreamRequestManager(ChatMessagePipeline pipeline) {
+      this(pipeline, new RequestBlacklistManager());
    }
 
-   public StreamRequestManager(ChatMessagePipeline var1, RequestBlacklistManager var2) {
-      this.pipeline = var1;
-      this.requestBlacklist = var2 != null ? var2 : new RequestBlacklistManager();
-      this.ensureLookupPool();
+   public StreamRequestManager(ChatMessagePipeline pipeline, RequestBlacklistManager blacklist) {
+      this.requestBlacklist = blacklist != null ? blacklist : new RequestBlacklistManager();
    }
 
-   public void setPlaybackHooksForTesting(BiFunction<String, String, NativeAudioPlayer.NativeTrack> var1, Consumer<NativeAudioPlayer.NativeTrack> var2) {
-      this.customTrackResolverForTesting = var1 != null;
-      this.trackResolver = var1 != null ? var1 : NativeMusicHub::resolveBestTrackForRequest;
-      this.trackPlayer = var2 != null ? var2 : NativeMusicHub::playRequestTrack;
+   /** Chat commands reach the runtime straight from the connectors. */
+   public boolean handleFilteredMessage(IncomingChatMessage message) {
+      return false;
    }
 
-   private synchronized void ensureLookupPool() {
-      if (this.lookupPool == null || this.lookupPool.isShutdown()) {
-         this.active = true;
-         this.lookupPool = Executors.newFixedThreadPool(2, var0 -> {
-            Thread var1 = new Thread(var0, "Nebula-StreamRequest");
-            var1.setDaemon(true);
-            return var1;
-         });
-      }
+   /** Nothing to start by hand: the native driver picks up the queue on its next tick. */
+   public void startNextPendingIfIdle() {
    }
 
-   private boolean markMessageProcessed(String id) {
-      return this.recentMessageIds.mark(id);
+   public StreamPlatform currentRequesterPlatform() {
+      QueuedSongRequest current = StreamNativeRequests.current();
+      return current == null ? null : current.platform;
    }
 
-   public boolean handleFilteredMessage(IncomingChatMessage var1) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return false; // the native pipeline owns requests
-      }
-
-      if (this.active && var1 != null) {
-         StreamRequestCommandParser.ParsedCommand var2 = StreamRequestCommandParser.parse(var1);
-         if (var2 == null) {
-            return false;
-         }
-
-         if (!this.markMessageProcessed(var1.id)) {
-            return false;
-         }
-
-         NebulaConfig var3 = ConfigManager.get();
-         if (var3 != null && var3.streamRequestEnabled) {
-            long var4 = System.currentTimeMillis();
-            String var6 = var1.displayName != null && !var1.displayName.isEmpty()
-               ? var1.displayName
-               : (var1.username != null && !var1.username.isEmpty() ? var1.username : "Viewer");
-            String var7 = buildUserKey(var1.platform, var1.username, var6);
-            if (var2.type == StreamRequestCommandParser.CommandType.CANCEL_OWN) {
-               return this.handleCancelOwnCommand(var1.platform, var6, var7, var4);
-            }
-
-            if (var2.type == StreamRequestCommandParser.CommandType.HOST_SKIP) {
-               return this.handleHostSkipCommand(var1.platform, var1.role, var6, var4);
-            }
-
-            if (var2.type == StreamRequestCommandParser.CommandType.VOTE_SKIP) {
-               return this.handleVoteSkipCommand(var1.platform, var6, var7, var3, var4);
-            }
-
-            RequestAccessMode var8 = var3.streamRequestAccess != null ? var3.streamRequestAccess : RequestAccessMode.ALL;
-            boolean var9 = this.isKnownFollower(var1.platform, var1.username, var6);
-            boolean var10 = this.isKnownGifter(var1.platform, var1.username, var6);
-            int var11 = Math.max(50, var3.streamTimerCoinRateIdr);
-            long var12 = StreamRequestRules.estimateDonationIdr(var1.platform, var1.amountNumeric, var1.currency, var11);
-            long var14 = this.knownGifterAmountIdr(var1.platform, var1.username, var6);
-            long var16 = StreamRequestRules.clampMinDonationIdr(var3.streamRequestMinDonationIdr);
-            if (!var8.isAllowed(var1.role, var1.amountNumeric, var9, var10, var16, var12, var14)) {
-               boolean var29 = var8 == RequestAccessMode.DONOR_ONLY && var16 > 0L && (var12 > 0L || var10 || var14 > 0L || var1.role == PlatformRoleKind.DONOR);
-               this.emitFeedback(
-                  new StreamHudFeedbackEvent(
-                     var29 ? StreamHudFeedbackEvent.FeedbackKind.REJECTED_MIN_DONATION : StreamHudFeedbackEvent.FeedbackKind.REJECTED_PERMISSION,
-                     var1.platform,
-                     var6,
-                     "",
-                     var29
-                        ? "Min. donasi Rp " + formatNumberCompact(var16) + " untuk !sr (" + formatHandle(var6) + ")"
-                        : "!sr khusus " + var8.label + " (" + formatHandle(var6) + ")",
-                     var4
-                  )
-               );
-               return false;
-            }
-
-            String var18 = this.requestBlacklist != null ? this.requestBlacklist.findMatch(var2.query) : null;
-            if (var18 != null) {
-               this.emitBlacklistRejection(var1.platform, var6, var2.query, var18, "Stage 1", var4);
-               return false;
-            }
-
-            boolean var19 = var1.role == PlatformRoleKind.HOST || var1.role == PlatformRoleKind.MOD;
-            int var20 = Math.max(0, var3.streamRequestGlobalCooldownSec);
-            if (!var19 && var20 > 0) {
-               long var21 = this.cooldowns.globalUntil() - var4;
-               if (var21 > 0L) {
-                  long var33 = Math.max(1L, (var21 + 999L) / 1000L);
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_GLOBAL, var1.platform, var6, "", "Global cooldown request (" + var33 + "d)", var4
-                     )
-                  );
-                  return false;
-               }
-            }
-
-            int var30 = Math.max(0, var3.streamRequestUserCooldownSec);
-            if (!var19 && var30 > 0) {
-               Long var22 = this.cooldowns.userUntil(var7);
-               if (var22 != null && var22 > var4) {
-                  long var32 = var22 - var4;
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_COOLDOWN_USER,
-                        var1.platform,
-                        var6,
-                        "",
-                        formatHandle(var6) + " cooldown (" + formatDurationShort(var32) + ")",
-                        var4
-                     )
-                  );
-                  return false;
-               }
-            }
-
-            if (!this.usersSearching.add(var7)) {
-               return false;
-            }
-
-            int var31 = clampMaxQueue(var3.streamRequestMaxQueue);
-            int var23 = clampMaxPerUser(var3.streamRequestMaxPerUser);
-            synchronized (this.queueLock) {
-               this.pruneStalePendingUnsafe();
-               if (!var19 && this.countPendingByUserUnsafe(var7) >= var23) {
-                  this.usersSearching.remove(var7);
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                        var1.platform,
-                        var6,
-                        "",
-                        "Batas antrean " + formatHandle(var6) + " penuh (maks " + var23 + " lagu)",
-                        var4
-                     )
-                  );
-                  return false;
-               }
-
-               int var25 = this.pendingRequests.size() + this.pendingApprovals.size() + this.inFlightLookups.get();
-               if (var25 >= var31) {
-                  this.usersSearching.remove(var7);
-                  this.emitFeedback(
-                     new StreamHudFeedbackEvent(
-                        StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                        var1.platform,
-                        var6,
-                        "",
-                        "Antrean request penuh (maks " + var31 + " lagu)",
-                        var4
-                     )
-                  );
-                  return false;
-               }
-
-               this.inFlightLookups.incrementAndGet();
-               if (!var19) {
-                  if (var20 > 0) {
-                     this.cooldowns.setGlobal(var4 + var20 * 1000L);
-                  }
-
-                  if (var30 > 0) {
-                     this.putUserCooldown(var7, var4 + var30 * 1000L, var4);
-                  }
-               }
-            }
-
-            String var34 = var3.liveReqMusicProvider != null && !var3.liveReqMusicProvider.isBlank()
-               ? var3.liveReqMusicProvider
-               : var3.streamRequestSourcePriority;
-            String var35 = NebulaConfig.normalizeLiveReqProvider(var34);
-            this.ensureLookupPool();
-            ExecutorService var26 = this.lookupPool;
-            if (var26 != null && !var26.isShutdown()) {
-               AtomicBoolean var27 = new AtomicBoolean(true);
-               var26.execute(() -> {
-                  try {
-                     this.resolveAndEnqueue(var1, var2.query, var6, var7, var19, var31, var23, var35, var12, var14, var27);
-                  } catch (Throwable var18x) {
-                     Nebula.LOG.warn("[StreamRequest] Failed processing request '{}'", new Object[]{var2.query, var18x});
-                  } finally {
-                     if (var27.compareAndSet(true, false)) {
-                        this.inFlightLookups.decrementAndGet();
-                     }
-
-                     this.usersSearching.remove(var7);
-                  }
-               });
-               return true;
-            } else {
-               this.inFlightLookups.decrementAndGet();
-               this.usersSearching.remove(var7);
-               return false;
-            }
-         } else {
-            return false;
-         }
-      } else {
-         return false;
-      }
+   public void recordFollower(StreamPlatform platform, String user, String display) {
+      if (platform != null) StreamRuntime.get().knownUsers().follower(platform.name(), user, display);
    }
 
-   private boolean handleCancelOwnCommand(StreamPlatform var1, String var2, String var3, long var4) {
-      QueuedSongRequest var6 = null;
-      synchronized (this.queueLock) {
-         // Donor priority changes queue order; cancel the newest request across both lists.
-         int approvalIndex = -1;
-         int pendingIndex = -1;
-         QueuedSongRequest newest = null;
-         for (int i = 0; i < this.pendingApprovals.size(); i++) {
-            QueuedSongRequest entry = this.pendingApprovals.get(i);
-            if (entry != null && var3.equals(buildUserKey(entry.platform, entry.requesterUsername, entry.requesterDisplayName))
-                  && (newest == null || entry.requestedAtMs >= newest.requestedAtMs)) {
-               newest = entry;
-               approvalIndex = i;
-            }
-         }
-         for (int i = 0; i < this.pendingRequests.size(); i++) {
-            QueuedSongRequest entry = this.pendingRequests.get(i);
-            if (entry != null && var3.equals(buildUserKey(entry.platform, entry.requesterUsername, entry.requesterDisplayName))
-                  && (newest == null || entry.requestedAtMs >= newest.requestedAtMs)) {
-               newest = entry;
-               pendingIndex = i;
-            }
-         }
-         if (pendingIndex >= 0) var6 = this.pendingRequests.remove(pendingIndex);
-         else if (approvalIndex >= 0) var6 = this.pendingApprovals.removeAt(approvalIndex);
-      }
-
-      if (var6 == null) {
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var2, "", "Tidak ada request antrean dari " + formatHandle(var2), var4)
-         );
-         return false;
-      } else {
-         this.cooldowns.removeUser(var3);
-         String var12 = var6.track != null && var6.track.title != null && !var6.track.title.isBlank() ? var6.track.title : var6.query;
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(
-               StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var2, var12, "Request dibatalkan (" + formatHandle(var2) + "): " + var12, var4
-            )
-         );
-         return true;
-      }
-   }
-
-   private boolean handleHostSkipCommand(StreamPlatform var1, PlatformRoleKind var2, String var3, long var4) {
-      if (var2 != PlatformRoleKind.HOST && var2 != PlatformRoleKind.MOD) {
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.REJECTED_PERMISSION, var1, var3, "", "!skip khusus Host / Moderator", var4)
-         );
-         return false;
-      } else {
-         this.skipCurrentRequest();
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var3, "", "Lagu di-skip oleh " + formatHandle(var3), var4)
-         );
-         return true;
-      }
-   }
-
-   private boolean handleVoteSkipCommand(StreamPlatform var1, String var2, String var3, NebulaConfig var4, long var5) {
-      int var7 = var4 != null ? StreamRequestRules.clampVoteSkipThreshold(var4.streamRequestVoteSkipThreshold) : 0;
-      if (var7 <= 0) {
-         this.emitFeedback(new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var2, "", "Vote-skip sedang dimatikan", var5));
-         return false;
-      }
-
-      NativeAudioPlayer var8 = NativeAudioPlayer.get();
-      NativeAudioPlayer.NativeTrack var9 = var8.activeTrack();
-      String var10 = !this.currentRequestedTrackKey.isEmpty() ? this.currentRequestedTrackKey : (var9 != null ? var9.key() : "");
-      if (!var10.isEmpty() && (this.hasActiveRequest() || var8.isActive())) {
-         int var11;
-         synchronized (this.queueLock) {
-            var11 = this.voteSkip.vote(var10, var3);
-         }
-
-         if (var11 >= var7) {
-            this.voteSkip.reset("");
-            this.skipCurrentRequest();
-            TopBar.pushStreamNotice("Vote-skip tercapai (" + var11 + "/" + var7 + "), melewati lagu!", false);
-            this.emitFeedback(
-               new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var2, "", "Vote-skip tercapai (" + var11 + "/" + var7 + ")", var5)
-            );
-         } else {
-            this.emitFeedback(
-               new StreamHudFeedbackEvent(
-                  StreamHudFeedbackEvent.FeedbackKind.INFO, var1, var2, "", "Vote-skip (" + var11 + "/" + var7 + ") oleh " + formatHandle(var2), var5
-               )
-            );
-         }
-
-         return true;
-      } else {
-         return false;
-      }
-   }
-
-   private void resolveAndEnqueue(
-      IncomingChatMessage var1,
-      String var2,
-      String var3,
-      String var4,
-      boolean var5,
-      int var6,
-      int var7,
-      String var8,
-      long var9,
-      long var11,
-      AtomicBoolean var13
-   ) {
-      if (this.active) {
-         String var14 = var1.platform != null ? var1.platform.name() : "CHAT";
-         NativeAudioPlayer.NativeTrack var15 = this.customTrackResolverForTesting
-            ? this.trackResolver.apply(var2, var8)
-            : NativeMusicHub.resolveBestTrackForRequest(var2, var8, var3, var14);
-         long var16 = System.currentTimeMillis();
-         if (var15 == null) {
-            if (!var5) {
-               this.cooldowns.removeUser(var4);
-            }
-
-            this.emitFeedback(
-               new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.NOT_FOUND, var1.platform, var3, "", "Lagu tidak ditemukan: " + var2, var16)
-            );
-         } else {
-            NebulaConfig var18 = ConfigManager.get();
-            long var19 = var18 != null ? StreamRequestRules.clampMinDonationIdr(var18.streamRequestMinDonationIdr) : 0L;
-            boolean var21 = StreamRequestRules.meetsMinDonation(var1.role, var9, var11, var19);
-            int var22 = var18 != null ? var18.streamRequestMaxDurationSec : 480;
-            int var23 = var18 != null ? var18.streamRequestDonorMaxDurationSec : 900;
-            if (!StreamRequestRules.isDurationAllowed(var15.durationMs, var1.role, var21, var22, var23)) {
-               if (!var5) {
-                  this.cooldowns.removeUser(var4);
-               }
-
-               long var43 = var21 ? Math.max(var22, var23) : var22;
-               this.emitFeedback(
-                  new StreamHudFeedbackEvent(
-                     StreamHudFeedbackEvent.FeedbackKind.REJECTED_DURATION,
-                     var1.platform,
-                     var3,
-                     var15.title,
-                     "Durasi lagu terlalu lama (" + formatDurationShort(var15.durationMs) + " > maks " + formatDurationShort(var43 * 1000L) + ")",
-                     var16
-                  )
-               );
-            } else {
-               String var24 = this.requestBlacklist != null ? this.requestBlacklist.findTrackMatch(var2, var15) : null;
-               if (var24 != null) {
-                  if (!var5) {
-                     this.cooldowns.removeUser(var4);
-                  }
-
-                  String var44 = var15.title != null && !var15.title.isEmpty() ? var15.title : var2;
-                  this.emitBlacklistRejection(var1.platform, var3, var44, var24, "Stage 2", var16);
-               } else {
-                  double var25 = var9 > 0L ? var9 : Math.max(0.0, var1.amountNumeric);
-                  QueuedSongRequest var27 = new QueuedSongRequest(
-                     "sr-" + UUID.randomUUID(), var2, var15, var1.username, var3, var1.platform, var1.role, var25, var16, var1.avatarUrl
-                  );
-                  boolean var28 = var18 == null || var18.streamRequestAutoPlay;
-                  boolean var29 = var18 != null && var18.streamRequestRequireApproval && !var5;
-                  boolean var30 = var18 == null || var18.streamRequestDonorPriority;
-                  boolean var31 = false;
-                  boolean var32 = false;
-                  synchronized (this.queueLock) {
-                     if (var13 != null && var13.compareAndSet(true, false)) {
-                        this.inFlightLookups.decrementAndGet();
-                     }
-
-                     if (!this.active) {
-                        return;
-                     }
-
-                     this.pruneStalePendingUnsafe();
-                     NativeAudioPlayer var34 = NativeAudioPlayer.get();
-                     boolean var35 = NativeMusicHub.isResolvingPlayback();
-                     boolean var36 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var34.isActive(), var34.isPlaying(), var34.isBuffering(), var34.isResolvingAudio(), var34.statusMessage());
-                     boolean var37 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, var35, var34.isActive(), var36, this.autoBgmPlaying);
-                     NativeAudioPlayer.NativeTrack var38 = !var36 && !this.autoBgmPlaying && var34.isActive() ? var34.activeTrack() : null;
-                     NativeAudioPlayer.NativeTrack var39 = !var36 && this.currentRequest != null ? this.currentRequest.track : null;
-                     if (this.isDuplicateInActiveOrPendingUnsafe(var15, var38, var39)) {
-                        if (!var5) {
-                           this.cooldowns.removeUser(var4);
-                        }
-
-                        Nebula.LOG.info("[StreamRequest] Abaikan request duplikat '{}' dari {}", var15.title, var3);
-                        this.emitFeedback(
-                           new StreamHudFeedbackEvent(
-                              StreamHudFeedbackEvent.FeedbackKind.REJECTED_DUPLICATE,
-                              var1.platform,
-                              var3,
-                              var15.title,
-                              "Lagu sudah ada di antrean: " + var15.title,
-                              var16
-                           )
-                        );
-                        return;
-                     }
-
-                     if (!var5 && this.countPendingByUserUnsafe(var4) >= var7) {
-                        this.cooldowns.removeUser(var4);
-                        this.emitFeedback(
-                           new StreamHudFeedbackEvent(
-                              StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                              var1.platform,
-                              var3,
-                              var15.title,
-                              "Batas antrean " + formatHandle(var3) + " penuh (maks " + var7 + " lagu)",
-                              var16
-                           )
-                        );
-                        return;
-                     }
-
-                     if (var29) {
-                        if (this.pendingRequests.size() + this.pendingApprovals.size() >= var6) {
-                           if (!var5) {
-                              this.cooldowns.removeUser(var4);
-                           }
-
-                           this.emitFeedback(
-                              new StreamHudFeedbackEvent(
-                                 StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                                 var1.platform,
-                                 var3,
-                                 var15.title,
-                                 "Antrean request penuh (maks " + var6 + " lagu)",
-                                 var16
-                              )
-                           );
-                           return;
-                        }
-
-                        int var45 = StreamRequestRules.computeQueueInsertionIndex(this.pendingApprovals.snapshot(), var27, var30, var19);
-                        this.pendingApprovals.insert(var45, var27);
-                        var32 = true;
-                     } else if (var28 && var37 && this.pendingRequests.isEmpty()) {
-                        var31 = true;
-                        this.autoBgmPlaying = false;
-                        this.playbackDispatchInFlight = true;
-                        this.setCurrentRequestMetadata(var27, var15);
-                     } else {
-                        if (this.pendingRequests.size() + this.pendingApprovals.size() >= var6) {
-                           if (!var5) {
-                              this.cooldowns.removeUser(var4);
-                           }
-
-                           this.emitFeedback(
-                              new StreamHudFeedbackEvent(
-                                 StreamHudFeedbackEvent.FeedbackKind.REJECTED_QUEUE_FULL,
-                                 var1.platform,
-                                 var3,
-                                 var15.title,
-                                 "Antrean request penuh (maks " + var6 + " lagu)",
-                                 var16
-                              )
-                           );
-                           return;
-                        }
-
-                        int var40 = StreamRequestRules.computeQueueInsertionIndex(this.pendingRequests, var27, var30, var19);
-                        this.pendingRequests.add(var40, var27);
-                     }
-                  }
-
-                  if (var32) {
-                     TopBar.pushStreamNotice("Approval !sr: " + var15.title + " (" + var27.requesterHandle() + ")", false);
-                     this.emitFeedback(
-                        new StreamHudFeedbackEvent(
-                           StreamHudFeedbackEvent.FeedbackKind.PENDING_APPROVAL,
-                           var1.platform,
-                           var3,
-                           var15.title,
-                           "Menunggu persetujuan: " + var15.title + " (" + var27.requesterHandle() + ")",
-                           var16
-                        )
-                     );
-                  } else {
-                     this.dispatchAcceptedRequest(var27, var15, var31, var16);
-                  }
-               }
-            }
-         }
-      }
-   }
-
-   private void dispatchAcceptedRequest(QueuedSongRequest var1, NativeAudioPlayer.NativeTrack var2, boolean var3, long var4) {
-      String var6 = var2.artist != null && !var2.artist.isBlank() ? var2.artist.trim() : "YT Music";
-      String var7 = "Live Req: " + var2.title + " - " + var6 + " (" + var1.requesterHandle() + ")";
-      if (var1.isYtBridgeSource()) {
-         TopBar.pushStreamNotice(var7, false);
-      }
-
-      LiveRequestOverlay.onRequestEnqueued(var1);
-      if (var3) {
-         this.playReservedTrack(var1);
-
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(
-               StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-               var1.platform,
-               var1.requesterDisplayName,
-               var2.title,
-               var1.isYtBridgeSource() ? var7 : "♪ Memutar " + var2.title + " (Req: " + var1.requesterHandle() + ")",
-               var4
-            )
-         );
-      } else {
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(
-               StreamHudFeedbackEvent.FeedbackKind.QUEUED,
-               var1.platform,
-               var1.requesterDisplayName,
-               var2.title,
-               var1.isYtBridgeSource() ? var7 : "♪ " + var2.title + " ditambahkan oleh " + var1.requesterHandle(),
-               var4
-            )
-         );
-      }
-   }
-
-   // Called after the queue reservation has been made under queueLock.
-   private void playReservedTrack(QueuedSongRequest request) {
-      dev.nebula.client.streamruntime.StreamPlaybackDispatch.execute(
-         request, this::recordHistoryEntry, entry -> this.trackPlayer.accept(entry.track),
-         () -> this.playbackDispatchInFlight = false);
-   }
-
-   public boolean onPlayerTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
-      if (!this.active) {
-         return false;
-      }
-
-      NebulaConfig var2 = ConfigManager.get();
-      boolean var3 = var2 == null || var2.streamRequestAutoPlay;
-      QueuedSongRequest var4 = null;
-      boolean var5 = false;
-      synchronized (this.queueLock) {
-         if (this.playbackDispatchInFlight) {
-            return false;
-         }
-
-         if (var1 != null
-            && this.currentRequest != null
-            && this.currentRequest.track != null
-            && var1 != this.currentRequest.track
-            && !this.currentRequest.trackKey().equals(var1.key())) {
-            return false;
-         }
-
-         var5 = this.currentRequest != null;
-         this.pruneStalePendingUnsafe();
-         if (var3 && !this.pendingRequests.isEmpty()) {
-            var4 = this.pendingRequests.poll();
-            this.autoBgmPlaying = false;
-            this.playbackDispatchInFlight = true;
-            this.setCurrentRequestMetadata(var4, var4.track);
-         } else {
-            this.clearCurrentRequestMetadata();
-            this.lastObservedTrack = null;
-         }
-      }
-
-      if (var4 == null) {
-         return var5 ? this.tryStartAutoBgmFallback() : false;
-      }
-
-      this.playReservedTrack(var4);
-
-      this.emitFeedback(
-         new StreamHudFeedbackEvent(
-            StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-            var4.platform,
-            var4.requesterDisplayName,
-            var4.track.title,
-            "♪ Memutar " + var4.track.title + " (Req: " + var4.requesterHandle() + ")",
-            System.currentTimeMillis()
-         )
-      );
-      return true;
-   }
-
-   public boolean startNextPendingIfIdle() {
-      if (!this.active) {
-         return false;
-      }
-
-      NebulaConfig var1 = ConfigManager.get();
-      if (var1 != null && !var1.streamRequestAutoPlay) {
-         return false;
-      }
-
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      boolean var3 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var2.isActive(), var2.isPlaying(), var2.isBuffering(), var2.isResolvingAudio(), var2.statusMessage());
-      return dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, NativeMusicHub.isResolvingPlayback(), var2.isActive(), var3, this.autoBgmPlaying)
-         ? this.playNextPendingRequest()
-         : false;
-   }
-
-   public boolean playNextPendingRequest() {
-      if (!this.active) {
-         return false;
-      }
-
-      QueuedSongRequest var1;
-      synchronized (this.queueLock) {
-         if (this.playbackDispatchInFlight) {
-            return false;
-         }
-
-         this.pruneStalePendingUnsafe();
-         if (this.pendingRequests.isEmpty()) {
-            return false;
-         }
-
-         var1 = this.pendingRequests.poll();
-         this.autoBgmPlaying = false;
-         this.playbackDispatchInFlight = true;
-         this.setCurrentRequestMetadata(var1, var1.track);
-      }
-
-      this.playReservedTrack(var1);
-
-      this.emitFeedback(
-         new StreamHudFeedbackEvent(
-            StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-            var1.platform,
-            var1.requesterDisplayName,
-            var1.track.title,
-            "♪ Memutar " + var1.track.title + " (Req: " + var1.requesterHandle() + ")",
-            System.currentTimeMillis()
-         )
-      );
-      return true;
-   }
-
-   public void tickPlaybackSync() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return; // the native pipeline owns requests
-      }
-
-      if (this.active) {
-         NativeAudioPlayer var1 = NativeAudioPlayer.get();
-         NativeAudioPlayer.NativeTrack var2 = var1.activeTrack();
-         boolean var3 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var1.isActive(), var1.isPlaying(), var1.isBuffering(), var1.isResolvingAudio(), var1.statusMessage());
-         boolean var4 = !this.playbackDispatchInFlight && !NativeMusicHub.isResolvingPlayback() && (!var1.isActive() || var2 == null) || var3;
-         if (var4) {
-            boolean var15 = this.currentRequest != null;
-            if (var3 && !this.playbackDispatchInFlight) {
-               NebulaConfig var16 = ConfigManager.get();
-               boolean var18 = var16 == null || var16.streamRequestAutoPlay;
-               if (var18 && !this.pendingRequests.isEmpty() && this.playNextPendingRequest()) {
-                  return;
-               }
-            }
-
-            if (!this.playbackDispatchInFlight && (this.currentRequest != null || !this.currentRequesterName.isEmpty())) {
-               synchronized (this.queueLock) {
-                  if (!this.playbackDispatchInFlight) {
-                     this.clearCurrentRequestMetadata();
-                     this.lastObservedTrack = null;
-                  }
-               }
-
-               if (var3 && var15) {
-                  this.tryStartAutoBgmFallback();
-               }
-            } else if (!this.playbackDispatchInFlight && this.autoBgmPlaying && !var1.isActive()) {
-               this.autoBgmPlaying = false;
-            }
-         } else if (var2 != null && var2 != this.lastObservedTrack) {
-            QueuedSongRequest var5 = null;
-            synchronized (this.queueLock) {
-               if (var2 == this.lastObservedTrack) {
-                  return;
-               }
-
-               this.lastObservedTrack = var2;
-               QueuedSongRequest var7 = this.currentRequest;
-               if (var7 != null && (var7.track == var2 || var7.trackKey().equals(var2.key()))) {
-                  this.pruneStalePendingUnsafe();
-                  return;
-               }
-
-               // Prefer object identity before falling back to the provider track key.
-               QueuedSongRequest var8 = this.pendingRequests.takeFirstMatching(entry -> entry.track == var2);
-               if (var8 == null) {
-                  String key = var2.key();
-                  var8 = this.pendingRequests.takeFirstMatching(entry -> entry.trackKey().equals(key));
-               }
-
-               if (var8 != null) {
-                  this.autoBgmPlaying = false;
-                  this.setCurrentRequestMetadata(var8, var2);
-                  var5 = var8;
-               } else {
-                  this.clearCurrentRequestMetadata();
-               }
-
-               this.pruneStalePendingUnsafe();
-            }
-
-            if (var5 != null) {
-               this.recordHistoryEntry(var5);
-               this.emitFeedback(
-                  new StreamHudFeedbackEvent(
-                     StreamHudFeedbackEvent.FeedbackKind.NOW_PLAYING,
-                     var5.platform,
-                     var5.requesterDisplayName,
-                     var2.title,
-                     "♪ Memutar " + var2.title + " (Req: " + var5.requesterHandle() + ")",
-                     System.currentTimeMillis()
-                  )
-               );
-            }
-         }
-      }
+   public void recordGifter(StreamPlatform platform, String user, String display, long amountIdr) {
+      if (platform != null) StreamRuntime.get().knownUsers().gifter(platform.name(), user, display, amountIdr);
    }
 
    public boolean tryStartAutoBgmFallback() {
-      NebulaConfig var1 = ConfigManager.get();
-      if (var1 != null && var1.streamRequestAutoBgmFallback && var1.streamRequestAutoPlay) {
-         try {
-            PlaylistManager var2 = PlaylistManager.get();
-            List var3 = var2.playlists();
-            if (var3 != null && !var3.isEmpty()) {
-               String var5 = var1.streamRequestBgmPlaylistId;
-            PlaylistManager.Playlist var4 = dev.nebula.client.streamruntime.StreamBgmPolicy.select(
-               var3, var5, var2.selectedPlaylist(), playlist -> playlist.id,
+      NebulaConfig config = ConfigManager.get();
+      if (config == null || !config.streamRequestAutoBgmFallback || !config.streamRequestAutoPlay) return false;
+      try {
+         PlaylistManager playlists = PlaylistManager.get();
+         var all = playlists.playlists();
+         if (all == null || all.isEmpty()) return false;
+         PlaylistManager.Playlist selected = StreamBgmPolicy.select(all, config.streamRequestBgmPlaylistId,
+               playlists.selectedPlaylist(), playlist -> playlist.id,
                playlist -> playlist.tracks != null && !playlist.tracks.isEmpty());
-            if (var4 != null) {
-                  int var11 = dev.nebula.client.streamruntime.StreamBgmPolicy.nextIndex(this.bgmTrackCursor++, var4.tracks.size());
-                  this.autoBgmPlaying = true;
-                  var2.playPlaylist(var4.id, var11);
-                  TopBar.pushStreamNotice("Auto-BGM: " + var4.name, false);
-                  return true;
-               } else {
-                  return false;
-               }
-            } else {
-               return false;
-            }
-         } catch (Throwable var8) {
-            this.autoBgmPlaying = false;
-            Nebula.LOG.warn("[StreamRequest] Auto-BGM fallback failed", var8);
-            return false;
-         }
-      } else {
+         if (selected == null) return false;
+         int index = StreamBgmPolicy.nextIndex(this.bgmTrackCursor++, selected.tracks.size());
+         this.autoBgmPlaying = true;
+         playlists.playPlaylist(selected.id, index);
+         TopBar.pushStreamNotice("Auto-BGM: " + selected.name, false);
+         return true;
+      } catch (Throwable error) {
+         this.autoBgmPlaying = false;
+         Nebula.LOG.warn("[StreamRequest] Auto-BGM fallback failed", error);
          return false;
       }
    }
 
    public boolean isAutoBgmPlaying() {
-      return this.autoBgmPlaying;
+      return this.autoBgmPlaying && StreamNativeRequests.current() == null;
    }
 
-   private void pruneStalePendingUnsafe() {
-      this.pendingRequests.removeIf(entry -> entry == null || entry.track == null);
-      this.pendingApprovals.removeIf(entry -> entry == null || entry.track == null);
-   }
-
-   private void setCurrentRequestMetadata(QueuedSongRequest var1, NativeAudioPlayer.NativeTrack var2) {
-      this.currentRequest = var1;
-      this.currentRequesterName = var1.requesterDisplayName;
-      this.currentRequesterPlatform = var1.platform;
-      this.currentRequestedTrackKey = var2 != null ? var2.key() : var1.trackKey();
-      this.lastObservedTrack = var2;
-      this.voteSkip.reset(this.currentRequestedTrackKey);
-   }
-
-   private void clearCurrentRequestMetadata() {
-      this.currentRequest = null;
-      this.currentRequesterName = "";
-      this.currentRequesterPlatform = null;
-      this.currentRequestedTrackKey = "";
-      this.voteSkip.reset("");
-   }
-
-   private void recordHistoryEntry(QueuedSongRequest var1) {
-      if (var1 != null && var1.track != null) {
-         synchronized (this.queueLock) {
-            this.requestHistory.record(var1);
-         }
-      }
-   }
-
-   public List<QueuedSongRequest> pendingApprovalsSnapshot() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.pending();
-      }
-
-      synchronized (this.queueLock) {
-         this.pruneStalePendingUnsafe();
-         return new ArrayList<>(this.pendingApprovals.snapshot());
-      }
-   }
-
-   public int pendingApprovalCount() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.pending().size();
-      }
-
-      synchronized (this.queueLock) {
-         this.pruneStalePendingUnsafe();
-         return this.pendingApprovals.size();
-      }
-   }
-
-   public boolean approveRequest(String var1) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.approve(var1);
-      }
-
-      if (var1 != null && !var1.isEmpty()) {
-         QueuedSongRequest var2 = null;
-         boolean var3 = false;
-         NebulaConfig var4 = ConfigManager.get();
-         boolean var5 = var4 == null || var4.streamRequestAutoPlay;
-         boolean var6 = var4 == null || var4.streamRequestDonorPriority;
-         long var7 = var4 != null ? StreamRequestRules.clampMinDonationIdr(var4.streamRequestMinDonationIdr) : 0L;
-         synchronized (this.queueLock) {
-            this.pruneStalePendingUnsafe();
-
-            var2 = this.pendingApprovals.take(var1);
-            if (var2 == null) {
-               return false;
-            }
-            NativeAudioPlayer var17 = NativeAudioPlayer.get();
-            boolean var18 = NativeMusicHub.isResolvingPlayback();
-            boolean var12 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var17.isActive(), var17.isPlaying(), var17.isBuffering(), var17.isResolvingAudio(), var17.statusMessage());
-            boolean var13 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, var18, var17.isActive(), var12, this.autoBgmPlaying);
-            if (var5 && var13 && this.pendingRequests.isEmpty()) {
-               var3 = true;
-               this.autoBgmPlaying = false;
-               this.playbackDispatchInFlight = true;
-               this.setCurrentRequestMetadata(var2, var2.track);
-            } else {
-               int var14 = StreamRequestRules.computeQueueInsertionIndex(this.pendingRequests, var2, var6, var7);
-               this.pendingRequests.add(var14, var2);
-            }
-         }
-
-         this.dispatchAcceptedRequest(var2, var2.track, var3, System.currentTimeMillis());
-         return true;
-      } else {
-         return false;
-      }
-   }
-
-   public boolean rejectApprovalRequest(String var1, boolean var2) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.reject(var1, var2);
-      }
-
-      if (var1 != null && !var1.isEmpty()) {
-         QueuedSongRequest var3 = null;
-         synchronized (this.queueLock) {
-            var3 = this.pendingApprovals.take(var1);
-            if (var3 == null) {
-               return false;
-            }
-         }
-
-         String var10 = buildUserKey(var3.platform, var3.requesterUsername, var3.requesterDisplayName);
-         if (!var2) {
-            this.cooldowns.removeUser(var10);
-         }
-
-         String var11 = var3.track != null && var3.track.title != null && !var3.track.title.isBlank() ? var3.track.title : var3.query;
-         if (var2 && this.requestBlacklist != null && var11 != null && !var11.isBlank()) {
-            this.requestBlacklist.addKeyword(var11);
-         }
-
-         long var12 = System.currentTimeMillis();
-         String var8 = var2 ? "Ditolak & di-blacklist: " + var11 : "Request ditolak: " + var11;
-         TopBar.pushStreamNotice(var8, var2);
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(
-               var2 ? StreamHudFeedbackEvent.FeedbackKind.REJECTED_BLACKLIST : StreamHudFeedbackEvent.FeedbackKind.INFO,
-               var3.platform,
-               var3.requesterDisplayName,
-               var11,
-               var8,
-               var12
-            )
-         );
-         return true;
-      } else {
-         return false;
-      }
-   }
+   public List<QueuedSongRequest> pendingApprovalsSnapshot() { return StreamNativeRequests.pending(); }
+   public int pendingApprovalCount() { return StreamNativeRequests.pending().size(); }
+   public boolean approveRequest(String id) { return StreamNativeRequests.approve(id); }
+   public boolean rejectApprovalRequest(String id, boolean blacklist) { return StreamNativeRequests.reject(id, blacklist); }
 
    public int approveAllPending() {
-      List var1 = this.pendingApprovalsSnapshot();
-      int var2 = 0;
-
-      for (QueuedSongRequest var4 : (Iterable<QueuedSongRequest>)(Iterable<?>)var1) {
-         if (var4 != null && this.approveRequest(var4.requestId)) {
-            var2++;
-         }
+      int approved = 0;
+      for (QueuedSongRequest request : StreamNativeRequests.pending()) {
+         if (StreamNativeRequests.approve(request.requestId)) approved++;
       }
-
-      return var2;
+      return approved;
    }
 
-   public List<QueuedSongRequest> requestHistorySnapshot() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.history();
-      }
-
-      synchronized (this.queueLock) {
-         return new ArrayList<>(this.requestHistory.snapshot());
-      }
-   }
-
-   public void clearHistory() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         dev.nebula.client.streamruntime.StreamNativeRequests.clearHistory();
-         return;
-      }
-
-      synchronized (this.queueLock) {
-         this.requestHistory.clear();
-      }
-   }
-
-   public boolean replayHistoryRequest(String var1) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.replay(var1);
-      }
-
-      if (var1 != null && !var1.isEmpty()) {
-         QueuedSongRequest var2 = null;
-         synchronized (this.queueLock) {
-            var2 = this.requestHistory.find(var1);
-         }
-
-         if (var2 != null && var2.track != null) {
-            long var16 = System.currentTimeMillis();
-            QueuedSongRequest var17 = new QueuedSongRequest(
-               "sr-replay-" + UUID.randomUUID(),
-               var2.query,
-               var2.track,
-               var2.requesterUsername,
-               var2.requesterDisplayName,
-               var2.platform,
-               var2.role,
-               var2.donationAmount,
-               var16,
-               var2.requesterAvatarUrl
-            );
-            boolean var6 = false;
-            NebulaConfig var7 = ConfigManager.get();
-            boolean var8 = var7 == null || var7.streamRequestAutoPlay;
-            synchronized (this.queueLock) {
-               NativeAudioPlayer var10 = NativeAudioPlayer.get();
-               boolean var11 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.finished(var10.isActive(), var10.isPlaying(), var10.isBuffering(), var10.isResolvingAudio(), var10.statusMessage());
-               boolean var12 = dev.nebula.client.streamruntime.StreamPlaybackPolicy.canDispatch(this.playbackDispatchInFlight, NativeMusicHub.isResolvingPlayback(), var10.isActive(), var11, this.autoBgmPlaying);
-               if (var8 && var12 && this.pendingRequests.isEmpty()) {
-                  var6 = true;
-                  this.autoBgmPlaying = false;
-                  this.playbackDispatchInFlight = true;
-                  this.setCurrentRequestMetadata(var17, var17.track);
-               } else {
-                  this.pendingRequests.prepend(var17);
-               }
-            }
-
-            this.dispatchAcceptedRequest(var17, var17.track, var6, var16);
-            return true;
-         } else {
-            return false;
-         }
-      } else {
-         return false;
-      }
-   }
+   public List<QueuedSongRequest> requestHistorySnapshot() { return StreamNativeRequests.history(); }
+   public void clearHistory() { StreamNativeRequests.clearHistory(); }
+   public boolean replayHistoryRequest(String id) { return StreamNativeRequests.replay(id); }
 
    public String skipAndBlacklistCurrentRequest() {
-      QueuedSongRequest var1 = this.currentRequest;
-      NativeAudioPlayer var2 = NativeAudioPlayer.get();
-      NativeAudioPlayer.NativeTrack var3 = var1 != null && var1.track != null ? var1.track : var2.activeTrack();
-      String var4 = "";
-      if (var3 != null && var3.title != null && !var3.title.isBlank()) {
-         var4 = var3.title.trim();
-      } else if (var1 != null && var1.query != null && !var1.query.isBlank()) {
-         var4 = var1.query.trim();
+      QueuedSongRequest current = StreamNativeRequests.current();
+      NativeAudioPlayer.NativeTrack track = current != null && current.track != null
+            ? current.track : NativeAudioPlayer.get().activeTrack();
+      String keyword = "";
+      if (track != null && track.title != null && !track.title.isBlank()) {
+         keyword = track.title.trim();
+      } else if (current != null && current.query != null) {
+         keyword = current.query.trim();
       }
-
-      if (!var4.isEmpty() && this.requestBlacklist != null) {
-         this.requestBlacklist.addKeyword(var4);
-         long var5 = System.currentTimeMillis();
-         this.lastBlacklistStatus = "Skip & Blacklist: " + var4;
-         this.lastBlacklistStatusMs = var5;
-         TopBar.pushStreamNotice("Skip + Blacklist: " + var4, true);
-         this.emitFeedback(
-            new StreamHudFeedbackEvent(
-               StreamHudFeedbackEvent.FeedbackKind.REJECTED_BLACKLIST,
-               var1 != null ? var1.platform : StreamPlatform.YOUTUBE,
-               var1 != null ? var1.requesterDisplayName : "Streamer",
-               var4,
-               "Skip & Blacklist: " + var4,
-               var5
-            )
-         );
+      if (!keyword.isEmpty()) {
+         this.requestBlacklist.addKeyword(keyword);
+         this.lastBlacklistStatus = "Skip & Blacklist: " + keyword;
+         this.lastBlacklistStatusMs = System.currentTimeMillis();
+         TopBar.pushStreamNotice("Skip + Blacklist: " + keyword, true);
       }
-
       this.skipCurrentRequest();
-      return var4;
+      return keyword;
    }
 
-   private void emitBlacklistRejection(StreamPlatform var1, String var2, String var3, String var4, String var5, long var6) {
-      String var8 = "Request ditolak: masuk blacklist";
-      this.lastBlacklistStatus = var8 + " (" + var4 + " · " + formatHandle(var2) + ")";
-      this.lastBlacklistStatusMs = var6;
-      Nebula.LOG.info("[StreamRequest] {} blocked ({}): requester='{}', target='{}', keyword='{}'", new Object[]{var8, var5, var2, var3, var4});
-      TopBar.pushStreamNotice(var8, true);
-      this.emitFeedback(new StreamHudFeedbackEvent(StreamHudFeedbackEvent.FeedbackKind.REJECTED_BLACKLIST, var1, var2, var3, var8, var6));
-   }
+   public String lastBlacklistStatus() { return this.lastBlacklistStatus; }
+   public long lastBlacklistStatusMs() { return this.lastBlacklistStatusMs; }
 
-   public String lastBlacklistStatus() {
-      return this.lastBlacklistStatus;
-   }
-
-   public long lastBlacklistStatusMs() {
-      return this.lastBlacklistStatusMs;
-   }
-
-   private void emitFeedback(StreamHudFeedbackEvent var1) {
-      if (this.pipeline != null && var1 != null) {
-         this.pipeline.submitFeedback(var1);
-      }
-   }
-
-   private void putUserCooldown(String user, long until, long now) {
-      this.cooldowns.putUser(user, until, now);
-   }
-
-   public QueuedSongRequest currentRequest() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.current();
-      }
-
-      return this.currentRequest;
-   }
+   public QueuedSongRequest currentRequest() { return StreamNativeRequests.current(); }
 
    public String currentRequesterName() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         QueuedSongRequest now = dev.nebula.client.streamruntime.StreamNativeRequests.current();
-         return now == null ? "" : now.requesterDisplayName;
-      }
-
-      return this.currentRequesterName;
+      QueuedSongRequest current = StreamNativeRequests.current();
+      return current == null ? "" : current.requesterDisplayName;
    }
 
-   public StreamPlatform currentRequesterPlatform() {
-      return this.currentRequesterPlatform;
-   }
+   public boolean hasActiveRequest() { return StreamNativeRequests.current() != null; }
+   public List<QueuedSongRequest> queuedRequestsSnapshot() { return StreamNativeRequests.queued(); }
+   public int queuedCount() { return StreamNativeRequests.queued().size(); }
+   public boolean removeQueuedRequest(String id) { return StreamNativeRequests.remove(id); }
+   public boolean moveQueuedRequestToFront(String id) { return StreamNativeRequests.moveToFront(id); }
 
-   public String currentRequestedTrackKey() {
-      return this.currentRequestedTrackKey;
-   }
-
-   public boolean hasActiveRequest() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.current() != null;
-      }
-
-      return this.currentRequest != null && !this.currentRequesterName.isEmpty();
-   }
-
-   public int currentVoteSkipCount() {
-      return this.voteSkip.count();
-   }
-
-   public List<QueuedSongRequest> queuedRequestsSnapshot() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.queued();
-      }
-
-      synchronized (this.queueLock) {
-         this.pruneStalePendingUnsafe();
-         return new ArrayList<>(this.pendingRequests);
-      }
-   }
-
-   public int queuedCount() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.queued().size();
-      }
-
-      synchronized (this.queueLock) {
-         this.pruneStalePendingUnsafe();
-         return this.pendingRequests.size();
-      }
-   }
-
-   public boolean removeQueuedRequest(String requestId) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.remove(requestId);
-      }
-
-      if (requestId == null || requestId.isEmpty()) return false;
-      synchronized (this.queueLock) {
-         return this.pendingRequests.takeFirstMatching(entry -> requestId.equals(entry.requestId)) != null;
-      }
-   }
-
-   public boolean moveQueuedRequestToFront(String requestId) {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         return dev.nebula.client.streamruntime.StreamNativeRequests.moveToFront(requestId);
-      }
-
-      if (requestId == null || requestId.isEmpty()) return false;
-      synchronized (this.queueLock) {
-         this.pruneStalePendingUnsafe();
-         return this.pendingRequests.moveFirstMatchingToFront(entry -> requestId.equals(entry.requestId));
-      }
-   }
-
+   /** The screen's test button: send a request through the same path as real chat. */
    public QueuedSongRequest enqueueSimulatedRequest() {
-      long var1 = System.currentTimeMillis();
-      NativeAudioPlayer.NativeTrack var3 = new NativeAudioPlayer.NativeTrack(
-         "ytbridge-sim-" + var1,
-         "YT Music",
-         "Night Dancer",
-         "imase",
-         "YouTube Music",
-         210000L,
-         "",
-         null,
-         "https://i.ytimg.com/vi/xtYdj145n5k/hqdefault.jpg",
-         "https://music.youtube.com/watch?v=xtYdj145n5k",
-         "",
-         "xtYdj145n5k",
-         false
-      );
-      var3.streamOnly = true;
-      var3.bridgeRecommended = true;
-      var3.activeStreamProvider = "youtube";
-      var3.activeStreamVideoId = "xtYdj145n5k";
-      var3.activeStreamClient = "YT Bridge";
-      var3.requestQuery = "Night Dancer imase";
-      QueuedSongRequest var4 = new QueuedSongRequest(
-         "sr-sim-" + var1, "Night Dancer imase", var3, "surya_craft", "surya_craft", StreamPlatform.TIKTOK, PlatformRoleKind.SUB, 0.0, var1, ""
-      );
-      synchronized (this.queueLock) {
-         this.pendingRequests.removeIf(var0 -> var0 != null && var0.requestId != null && var0.requestId.startsWith("sr-sim-"));
-         this.pendingRequests.prepend(var4);
-
-         while (this.pendingRequests.size() > 50) {
-            this.pendingRequests.remove(this.pendingRequests.size() - 1);
-         }
-      }
-
-      LiveRequestOverlay.onRequestEnqueued(var4);
-      TopBar.pushStreamNotice("Live Req: Night Dancer - imase (@surya_craft)", false);
-      this.emitFeedback(
-         new StreamHudFeedbackEvent(
-            StreamHudFeedbackEvent.FeedbackKind.QUEUED, StreamPlatform.TIKTOK, "surya_craft", var3.title, "Live Req: Night Dancer - imase (@surya_craft)", var1
-         )
-      );
-      return var4;
+      long now = System.currentTimeMillis();
+      StreamRuntime.get().publish(new StreamEventBus.Event(StreamEventBus.Platform.TIKTOK,
+            StreamEventBus.Kind.CHAT, "sim-" + now, "surya_craft", "!sr Night Dancer imase", "", now,
+            PlatformRoleKind.SUB, "surya_craft", ""));
+      return null;
    }
 
-   public void skipCurrentRequest() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         dev.nebula.client.streamruntime.StreamNativeRequests.skip();
-         return;
-      }
-
-      boolean var1 = this.hasActiveRequest();
-      if (!this.playNextPendingRequest()) {
-         synchronized (this.queueLock) {
-            this.clearCurrentRequestMetadata();
-            this.lastObservedTrack = null;
-         }
-
-         if (!var1 || !this.tryStartAutoBgmFallback()) {
-            NativeAudioPlayer var5 = NativeAudioPlayer.get();
-            if (var5.isActive()) {
-               if (var5.queue().size() > 1) {
-                  var5.next();
-               } else {
-                  var5.stop();
-               }
-            }
-
-            this.tickPlaybackSync();
-         }
-      }
-   }
+   public void skipCurrentRequest() { StreamNativeRequests.skip(); }
 
    public void clearQueue() {
-      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
-         dev.nebula.client.streamruntime.StreamNativeRequests.clearQueue();
-         return;
-      }
-
-      synchronized (this.queueLock) {
-         this.pendingRequests.clear();
-         this.pendingApprovals.clear();
-         this.clearCurrentRequestMetadata();
-         this.lastObservedTrack = null;
-         this.autoBgmPlaying = false;
-      }
+      StreamNativeRequests.clearQueue();
+      this.autoBgmPlaying = false;
    }
 
    public void resetCooldowns() {
-      this.cooldowns.clear();
+      StreamNativeRequests.resetCooldowns();
    }
 
-   public synchronized void shutdown() {
-      this.active = false;
+   public void shutdown() {
       this.clearQueue();
-      this.usersSearching.clear();
-      this.knownUsers.clear();
       this.resetCooldowns();
-      this.recentMessageIds.clear();
-
-      if (this.lookupPool != null) {
-         this.lookupPool.shutdownNow();
-         this.lookupPool = null;
-      }
-   }
-
-   private static String platformKey(StreamPlatform platform) {
-      return platform == null ? "YT" : platform.name();
-   }
-
-   public void recordFollower(StreamPlatform platform, String user, String display) {
-      this.knownUsers.follower(platformKey(platform), user, display);
-   }
-
-   public void recordGifter(StreamPlatform platform, String user, String display) {
-      this.recordGifter(platform, user, display, 0L);
-   }
-
-   public void recordGifter(StreamPlatform platform, String user, String display, long amount) {
-      this.knownUsers.gifter(platformKey(platform), user, display, amount);
-   }
-
-   private boolean isKnownFollower(StreamPlatform platform, String user, String display) {
-      return this.knownUsers.isFollower(platformKey(platform), user, display);
-   }
-
-   private boolean isKnownGifter(StreamPlatform platform, String user, String display) {
-      return this.knownUsers.isGifter(platformKey(platform), user, display);
-   }
-
-   private long knownGifterAmountIdr(StreamPlatform platform, String user, String display) {
-      return this.knownUsers.maxGift(platformKey(platform), user, display);
-   }
-
-   private int countPendingByUserUnsafe(String var1) {
-      int var2 = 0;
-
-      for (QueuedSongRequest var4 : this.pendingRequests) {
-         if (var4 != null && var1.equals(buildUserKey(var4.platform, var4.requesterUsername, var4.requesterDisplayName))) {
-            var2++;
-         }
-      }
-
-      for (QueuedSongRequest var6 : this.pendingApprovals.snapshot()) {
-         if (var6 != null && var1.equals(buildUserKey(var6.platform, var6.requesterUsername, var6.requesterDisplayName))) {
-            var2++;
-         }
-      }
-
-      return var2;
-   }
-
-   private boolean isDuplicateInActiveOrPendingUnsafe(
-      NativeAudioPlayer.NativeTrack var1, NativeAudioPlayer.NativeTrack var2, NativeAudioPlayer.NativeTrack var3
-   ) {
-      if (!isSameTrack(var1, var2) && !isSameTrack(var1, var3)) {
-         for (QueuedSongRequest var5 : this.pendingRequests) {
-            if (var5 != null && isSameTrack(var1, var5.track)) {
-               return true;
-            }
-         }
-
-         for (QueuedSongRequest var7 : this.pendingApprovals.snapshot()) {
-            if (var7 != null && isSameTrack(var1, var7.track)) {
-               return true;
-            }
-         }
-
-         return false;
-      } else {
-         return true;
-      }
    }
 
    public static boolean isSameTrack(NativeAudioPlayer.NativeTrack a, NativeAudioPlayer.NativeTrack b) {
       if (a == null || b == null) return false;
-      return dev.nebula.client.streamruntime.StreamTrackIdentity.same(
-         a.ytVideoId, a.title, a.artist, b.ytVideoId, b.title, b.artist);
-   }
-
-   private static int clampMaxQueue(int var0) {
-      return Math.max(1, Math.min(50, var0));
-   }
-
-   private static int clampMaxPerUser(int var0) {
-      return Math.max(1, Math.min(5, var0));
-   }
-
-   private static String buildUserKey(StreamPlatform var0, String var1, String var2) {
-      String var3 = var1 != null && !var1.isEmpty() ? var1 : var2;
-      return (var0 != null ? var0.name() : "YT") + ":" + var3.trim().toLowerCase(Locale.ROOT);
-   }
-
-   private static String formatHandle(String var0) {
-      if (var0 != null && !var0.isEmpty()) {
-         return var0.startsWith("@") ? var0 : "@" + var0;
-      } else {
-         return "@viewer";
-      }
-   }
-
-   private static String formatNumberCompact(long var0) {
-      return String.format(Locale.US, "%,d", Math.max(0L, var0)).replace(',', '.');
-   }
-
-   private static String formatDurationShort(long var0) {
-      long var2 = Math.max(1L, (var0 + 999L) / 1000L);
-      long var4 = var2 / 60L;
-      long var6 = var2 % 60L;
-      return var4 > 0L ? var4 + "m " + var6 + "d" : var6 + "d";
+      return StreamTrackIdentity.same(a.ytVideoId, a.title, a.artist, b.ytVideoId, b.title, b.artist);
    }
 }

@@ -12,9 +12,17 @@ public final class StreamEventBus {
     public enum Platform { YOUTUBE, TIKTOK, SAWERIA, SOCIABUZZ, SYSTEM }
     public enum Kind { CHAT, FOLLOW, DONATION, LIKE, STATUS }
 
+    /** What a donation alert shows: the amount as paid, and the gift if there is one. */
+    public record Detail(String amountText, double amount, String currency, String item, int count) {}
+
     public record Event(Platform platform, Kind kind, String id, String user,
                         String message, String amount, long timestampMs, PlatformRoleKind role,
-                        String displayName, String avatarUrl) {
+                        String displayName, String avatarUrl, Detail detail) {
+        public Event(Platform platform, Kind kind, String id, String user,
+                     String message, String amount, long timestampMs, PlatformRoleKind role,
+                     String displayName, String avatarUrl) {
+            this(platform, kind, id, user, message, amount, timestampMs, role, displayName, avatarUrl, null);
+        }
         public Event(Platform platform, Kind kind, String id, String user,
                      String message, String amount, long timestampMs) {
             this(platform, kind, id, user, message, amount, timestampMs,
