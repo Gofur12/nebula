@@ -157,7 +157,7 @@ public final class NebulaHudBars {
         Minecraft mc = Minecraft.getInstance();
         var p = mc.player;
         return style() != 0 && p != null && mc.gameMode != null && mc.gameMode.canHurtPlayer()
-                && p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f && !p.isUnderWater();
+                && p.getMaxHealth() == 20f && p.getAbsorptionAmount() == 0f;
     }
 
     public static void render(GuiGraphics g) {
