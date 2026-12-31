@@ -3575,11 +3575,14 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
       enum AlertKind { TIKTOK_GIFT, MEMBERSHIP }
    }
    private void publishAlert(StreamAlertEvent e) {
-      // TikTok coins are not IDR. Do not feed coin amounts into donation timers.
+      // Same coin-to-rupiah estimate as the legacy pipeline.
       if (e.kind() == StreamAlertEvent.AlertKind.TIKTOK_GIFT) {
          if (e.amount() > 0) metrics.addGiftCoins((long)e.amount());
+         var config = dev.nebulamusicmusic.config.ConfigManager.get();
+         long idr = StreamRequestRules.estimateDonationIdr(e.platform(), e.amount(), "COIN",
+               config == null ? 250 : config.streamTimerCoinRateIdr);
          StreamRuntime.get().publish(new StreamEventBus.Event(e.platform(),
-               StreamEventBus.Kind.DONATION, e.id(), e.user(), e.message(), "", e.time(),
+               StreamEventBus.Kind.DONATION, e.id(), e.user(), e.message(), idr > 0 ? Long.toString(idr) : "", e.time(),
                PlatformRoleKind.DONOR, e.user(), ""));
       }
       // Membership is also emitted as a role-bearing chat by the caller.

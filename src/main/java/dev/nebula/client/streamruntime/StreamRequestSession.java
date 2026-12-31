@@ -102,6 +102,8 @@ public final class StreamRequestSession<T> {
         driver.skip();
         return keyword;
     }
+    /** Skips the request that is playing; false if there is none. */
+    public boolean skip() { return driver.skip(); }
     public boolean finished(long token) { return driver.finished(token); }
     public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }
     /** Read-only snapshot for a future native queue panel. */

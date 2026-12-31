@@ -870,6 +870,10 @@ public final class StreamRequestManager {
    }
 
    public List<QueuedSongRequest> pendingApprovalsSnapshot() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.pending();
+      }
+
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
          return new ArrayList<>(this.pendingApprovals.snapshot());
@@ -877,6 +881,10 @@ public final class StreamRequestManager {
    }
 
    public int pendingApprovalCount() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.pending().size();
+      }
+
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
          return this.pendingApprovals.size();
@@ -884,6 +892,10 @@ public final class StreamRequestManager {
    }
 
    public boolean approveRequest(String var1) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.approve(var1);
+      }
+
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var2 = null;
          boolean var3 = false;
@@ -921,6 +933,10 @@ public final class StreamRequestManager {
    }
 
    public boolean rejectApprovalRequest(String var1, boolean var2) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.reject(var1, var2);
+      }
+
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var3 = null;
          synchronized (this.queueLock) {
@@ -973,18 +989,31 @@ public final class StreamRequestManager {
    }
 
    public List<QueuedSongRequest> requestHistorySnapshot() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.history();
+      }
+
       synchronized (this.queueLock) {
          return new ArrayList<>(this.requestHistory.snapshot());
       }
    }
 
    public void clearHistory() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         dev.nebula.client.streamruntime.StreamNativeRequests.clearHistory();
+         return;
+      }
+
       synchronized (this.queueLock) {
          this.requestHistory.clear();
       }
    }
 
    public boolean replayHistoryRequest(String var1) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.replay(var1);
+      }
+
       if (var1 != null && !var1.isEmpty()) {
          QueuedSongRequest var2 = null;
          synchronized (this.queueLock) {
@@ -1093,10 +1122,19 @@ public final class StreamRequestManager {
    }
 
    public QueuedSongRequest currentRequest() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.current();
+      }
+
       return this.currentRequest;
    }
 
    public String currentRequesterName() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         QueuedSongRequest now = dev.nebula.client.streamruntime.StreamNativeRequests.current();
+         return now == null ? "" : now.requesterDisplayName;
+      }
+
       return this.currentRequesterName;
    }
 
@@ -1109,6 +1147,10 @@ public final class StreamRequestManager {
    }
 
    public boolean hasActiveRequest() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.current() != null;
+      }
+
       return this.currentRequest != null && !this.currentRequesterName.isEmpty();
    }
 
@@ -1117,6 +1159,10 @@ public final class StreamRequestManager {
    }
 
    public List<QueuedSongRequest> queuedRequestsSnapshot() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.queued();
+      }
+
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
          return new ArrayList<>(this.pendingRequests);
@@ -1124,6 +1170,10 @@ public final class StreamRequestManager {
    }
 
    public int queuedCount() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.queued().size();
+      }
+
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
          return this.pendingRequests.size();
@@ -1131,6 +1181,10 @@ public final class StreamRequestManager {
    }
 
    public boolean removeQueuedRequest(String requestId) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.remove(requestId);
+      }
+
       if (requestId == null || requestId.isEmpty()) return false;
       synchronized (this.queueLock) {
          return this.pendingRequests.takeFirstMatching(entry -> requestId.equals(entry.requestId)) != null;
@@ -1138,6 +1192,10 @@ public final class StreamRequestManager {
    }
 
    public boolean moveQueuedRequestToFront(String requestId) {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         return dev.nebula.client.streamruntime.StreamNativeRequests.moveToFront(requestId);
+      }
+
       if (requestId == null || requestId.isEmpty()) return false;
       synchronized (this.queueLock) {
          this.pruneStalePendingUnsafe();
@@ -1191,6 +1249,11 @@ public final class StreamRequestManager {
    }
 
    public void skipCurrentRequest() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         dev.nebula.client.streamruntime.StreamNativeRequests.skip();
+         return;
+      }
+
       boolean var1 = this.hasActiveRequest();
       if (!this.playNextPendingRequest()) {
          synchronized (this.queueLock) {
@@ -1214,6 +1277,11 @@ public final class StreamRequestManager {
    }
 
    public void clearQueue() {
+      if (dev.nebula.client.streamruntime.StreamNativeRequests.enabled()) {
+         dev.nebula.client.streamruntime.StreamNativeRequests.clearQueue();
+         return;
+      }
+
       synchronized (this.queueLock) {
          this.pendingRequests.clear();
          this.pendingApprovals.clear();
