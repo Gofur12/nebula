@@ -130,7 +130,7 @@ public final class WorldOutlineRenderer {
                 }
                 if (i < 16 && Math.abs(h[i][j] - h[i][j + 1]) > 2)
                     out.add(new Segment(x0 + i, Math.min(h[i][j], h[i][j + 1]), z0 + j + 1,
-                            x0 + i, Math.max(h[i][j], h[i][j + 1]), z0 + j + 1));
+                            x0 + i, Math.max(h[i][j], h[i][j + 1]), z0 + j + 1);
             }
         }
         return out;
