@@ -100,7 +100,7 @@ final class CosmeticMotion {
     private static float flight;
     private static int flightTick = Integer.MIN_VALUE;
     private static final java.util.Map<CosmeticModel, Cached> CUSTOM = new java.util.WeakHashMap<>();
-    private record Cached(int tick, float speed, float flight, Mesh mesh) {}
+    private record Cached(int tick, int speedBand, int flightBand, Mesh mesh) {}
     static Mesh animate(CosmeticModel m) {
         if (m.customAnimation() != null) {
             var p = Minecraft.getInstance().player;
@@ -113,11 +113,16 @@ final class CosmeticMotion {
                 flightTick = p.tickCount;
                 flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
             }
+            // Quantize the cache inputs as well as time: speed changes every frame
+            // while accelerating, so exact float equality defeats the cache.
+            int speedBand = Math.round(speed * 16f);
+            int flightBand = Math.round(flight * 32f);
             Cached cached = CUSTOM.get(m);
-            if (cached != null && cached.tick == ti && cached.speed == speed && cached.flight == flight) return cached.mesh;
-            CosmeticGeometry g = m.customAnimation().bake(tick, speed, flight);
+            if (cached != null && cached.tick == ti && cached.speedBand == speedBand
+                    && cached.flightBand == flightBand) return cached.mesh;
+            CosmeticGeometry g = m.customAnimation().bake(tick, speedBand / 16f, flightBand / 32f);
             Mesh mesh = new Mesh(g.pos, g.uv, g.nrm, g.quadCount);
-            CUSTOM.put(m, new Cached(ti, speed, flight, mesh));
+            CUSTOM.put(m, new Cached(ti, speedBand, flightBand, mesh));
             return mesh;
         }
         CosmeticGeometry g = m.geometry();
