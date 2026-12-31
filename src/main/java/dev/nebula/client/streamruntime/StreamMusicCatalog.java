@@ -1,30 +1,28 @@
 package dev.nebula.client.streamruntime;
 
-import dev.nebula.media.NativeAudioPlayer;
-import dev.nebula.media.NativeMusicHub;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
 
-/** Native Music Hub catalog boundary for request resolution.
- * Playback remains separate until backend start/failure callbacks are integrated.
+/**
+ * Mapping-independent catalog boundary. The concrete Music Hub adapter belongs
+ * in the client source set, not in the intermediary-mapped runtime source set.
  */
-public final class StreamMusicCatalog {
-    private final String preferredSource;
+public final class StreamMusicCatalog<T> {
+    private final Function<String, CompletableFuture<T>> resolver;
 
-    public StreamMusicCatalog(String preferredSource) {
-        this.preferredSource = preferredSource == null ? "YTMUSIC" : preferredSource;
+    public StreamMusicCatalog(Function<String, CompletableFuture<T>> resolver) {
+        this.resolver = Objects.requireNonNull(resolver);
     }
 
-    public CompletableFuture<NativeAudioPlayer.NativeTrack> resolve(QueueEntry entry) {
+    public CompletableFuture<T> resolve(QueueEntry entry) {
         if (entry == null || entry.query().isBlank())
             return CompletableFuture.completedFuture(null);
-        return NativeMusicHub.resolveRequestTrackAsync(entry.query(), preferredSource);
-    }
-
-    public static String title(NativeAudioPlayer.NativeTrack track) {
-        return track == null ? "" : track.title;
-    }
-
-    public static long durationMs(NativeAudioPlayer.NativeTrack track) {
-        return track == null ? 0L : Math.max(0L, track.durationMs);
+        try {
+            CompletableFuture<T> result = resolver.apply(entry.query());
+            return result == null ? CompletableFuture.completedFuture(null) : result;
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
     }
 }
