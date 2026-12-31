@@ -12,14 +12,24 @@ public final class StreamSessionHost<P, T> {
     private final StreamRuntime runtime;
     private final StreamRequestSession<T> requests;
     private final StreamBgmController<P> bgm;
+    private final StreamPlatformLifecycle platforms;
     private boolean active;
 
     public StreamSessionHost(StreamRuntime runtime, StreamRequestSession<T> requests,
                              StreamBgmController<P> bgm) {
         this.runtime = Objects.requireNonNull(runtime);
+        this.platforms = new StreamPlatformLifecycle(runtime);
         this.requests = Objects.requireNonNull(requests);
         this.bgm = Objects.requireNonNull(bgm);
     }
+
+    /** Register transports before starting them; the host closes them before runtime shutdown. */
+    public void registerTransport(StreamPlatformLifecycle.Transport transport) { platforms.register(transport); }
+    public boolean startPlatform(StreamEventBus.Platform platform) {
+        return active && platforms.start(platform);
+    }
+    public boolean stopPlatform(StreamEventBus.Platform platform) { return platforms.stop(platform); }
+    public boolean isPlatformStarted(StreamEventBus.Platform platform) { return platforms.isStarted(platform); }
 
     /** Client thread only. Start before enabling transport adapters. */
     public void start() {
@@ -54,12 +64,16 @@ public final class StreamSessionHost<P, T> {
         if (!active) return;
         active = false;
         try {
-            requests.stop();
+            platforms.close();
         } finally {
             try {
-                bgm.stop();
+                requests.stop();
             } finally {
-                runtime.stop();
+                try {
+                    bgm.stop();
+                } finally {
+                    runtime.stop();
+                }
             }
         }
     }
