@@ -39,7 +39,12 @@ public final class StreamPlatformLifecycle implements AutoCloseable {
     /** Start only the requested platform; failed starts are not marked active. */
     public synchronized boolean start(StreamEventBus.Platform platform) {
         if (!runtime.isRunning()) return false;
-        if (started.containsKey(platform)) return true;
+        Transport previous = started.get(platform);
+        if (previous != null && previous.isRunning()) return true;
+        if (previous != null) {
+            started.remove(platform);
+            try { previous.stop(); } catch (RuntimeException ignored) {}
+        }
         Transport transport = transports.get(platform);
         if (transport == null) return false;
         try {
