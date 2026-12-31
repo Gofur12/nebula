@@ -12,6 +12,8 @@ public final class StreamPlaybackDriver<T> {
     public interface Adapter<T> {
         CompletableFuture<T> resolve(QueueEntry entry);
         String title(T track);
+        /** Duration in milliseconds, or zero if the catalog does not know it. */
+        long durationMs(T track);
         /** Return true only if the audio backend accepted the track. */
         boolean play(T track);
         void stop();
@@ -28,7 +30,8 @@ public final class StreamPlaybackDriver<T> {
     }
 
     /** Call on the client thread, never on a network callback thread. */
-    public void tick(boolean autoPlay) {
+    public void tick(StreamSettingsSnapshot settings) {
+        boolean autoPlay = settings != null && settings.autoPlay();
         if (resolving != null) {
             var loading = playback.loading();
             if (loading == null || loading.token() != resolvingToken) {
@@ -56,6 +59,14 @@ public final class StreamPlaybackDriver<T> {
                 return;
             }
             try {
+                QueueEntry entry = loading.entry();
+                boolean donor = entry.role() == PlatformRoleKind.DONOR
+                        || (entry.donationAmount() > 0 && entry.donationAmount() >= settings.minimumDonationIdr());
+                if (!StreamRequestRules.isDurationAllowed(adapter.durationMs(track), entry.role(), donor,
+                        settings.maxDurationSeconds(), settings.donorMaxDurationSeconds())) {
+                    playback.failed(token, "Track exceeds duration limit");
+                    return;
+                }
                 if (adapter.play(track)) playback.started(token, adapter.title(track));
                 else playback.failed(token, "Playback rejected");
             } catch (RuntimeException failure) {
