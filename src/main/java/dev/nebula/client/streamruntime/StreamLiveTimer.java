@@ -68,6 +68,14 @@ public final class StreamLiveTimer {
     /** Atomic state for persistence; no live mutable references escape. */
     public record Snapshot(long remainingMs, boolean running, String lastDonor,
                            String lastSource, long lastAmount) {}
+    /** Restore a persisted timer snapshot, without counting offline time. */
+    public synchronized void restore(Snapshot state, long now) {
+        if (state == null) return;
+        restore(state.remainingMs(), state.running(), now);
+        lastDonor = state.lastDonor() == null ? "" : state.lastDonor();
+        lastSource = state.lastSource() == null ? "" : state.lastSource();
+        lastAmount = Math.max(0L, state.lastAmount());
+    }
     public synchronized Snapshot snapshot() {
         return new Snapshot(remainingMs, running, lastDonor, lastSource, lastAmount);
     }

@@ -136,6 +136,18 @@ public final class StreamRuntime {
         catch (NumberFormatException ex) { return 0L; }
     }
 
+    /** Apply live settings without resetting the countdown or session metrics. */
+    public synchronized void applySettings(StreamSettingsSnapshot settings) {
+        if (settings == null) return;
+        rules = settings.chatRules();
+        timerPolicy = settings.timerPolicy();
+    }
+
+    /** Restore persisted timer state once after starting a session, not every tick. */
+    public synchronized void restoreTimer(StreamLiveTimer.Snapshot state) {
+        if (running && state != null) timer.restore(state, System.currentTimeMillis());
+    }
+
     /** Replace rules atomically; callers supply a new immutable snapshot. */
     public synchronized void setChatRules(StreamChatRules rules) {
         this.rules = java.util.Objects.requireNonNull(rules);
