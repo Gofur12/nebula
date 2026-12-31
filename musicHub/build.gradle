@@ -23,7 +23,7 @@ dependencies {
 sourceSets {
     main {
         java {
-            srcDirs = [rootProject.file('src/main/java/dev/nebulamusic')]
+            srcDirs = [rootProject.file('src/main/java/dev/nebulamusic'), rootProject.file('src/main/java/dev/nebula/client/streamruntime')]
             exclude 'compat/**'
         }
         resources {
