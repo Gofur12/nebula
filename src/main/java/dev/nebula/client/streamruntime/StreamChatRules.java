@@ -15,8 +15,14 @@ public final class StreamChatRules {
     private final List<String> blockedUsers;
     private final List<String> blockedWords;
     private final List<Pattern> blockedWordPatterns;
+    private final boolean blockWholeMessage;
 
     public StreamChatRules(List<String> blockedUsers, List<String> blockedWords) {
+        this(blockedUsers, blockedWords, true);
+    }
+
+    public StreamChatRules(List<String> blockedUsers, List<String> blockedWords, boolean blockWholeMessage) {
+        this.blockWholeMessage = blockWholeMessage;
         this.blockedUsers = normalize(blockedUsers, MAX_RULES, MAX_WORD_LENGTH).stream()
                 .map(StreamChatRules::userKey).filter(s -> !s.isEmpty()).distinct().toList();
         this.blockedWords = normalize(blockedWords, MAX_RULES, MAX_WORD_LENGTH);
@@ -53,18 +59,32 @@ public final class StreamChatRules {
                 Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     }
 
-    /** Reject blocked chat only; alerts and connection status remain intact. */
-    public boolean accepts(StreamEventBus.Event event) {
-        if (event.kind() != StreamEventBus.Kind.CHAT) return true;
-        if (blockedUsers.contains(userKey(event.user()))
-                || blockedUsers.contains(userKey(event.displayName()))) return false;
+    /** Result of filtering chat; alerts are never discarded by chat rules. */
+    public record Result(boolean blocked, String message) {}
+
+    public Result filter(StreamEventBus.Event event) {
         String message = event.message();
+        if (event.kind() != StreamEventBus.Kind.CHAT) return new Result(false, message);
+        if (blockedUsers.contains(userKey(event.user()))
+                || blockedUsers.contains(userKey(event.displayName()))) return new Result(true, "");
         for (Pattern pattern : blockedWordPatterns) {
-            if (pattern.matcher(message).find()) return false;
+            var matcher = pattern.matcher(message);
+            if (!matcher.find()) continue;
+            if (blockWholeMessage) return new Result(true, "");
+            StringBuilder masked = new StringBuilder(message.length());
+            int end = 0;
+            do {
+                masked.append(message, end, matcher.start());
+                masked.append("*".repeat(Math.max(3, matcher.end() - matcher.start())));
+                end = matcher.end();
+            } while (matcher.find());
+            masked.append(message, end, message.length());
+            message = masked.toString();
         }
-        return true;
+        return new Result(false, message);
     }
 
+    public boolean accepts(StreamEventBus.Event event) { return !filter(event).blocked(); }
     public List<String> blockedUsers() { return blockedUsers; }
     public List<String> blockedWords() { return blockedWords; }
 
@@ -72,11 +92,12 @@ public final class StreamChatRules {
     public boolean equals(Object other) {
         if (this == other) return true;
         if (!(other instanceof StreamChatRules that)) return false;
-        return blockedUsers.equals(that.blockedUsers) && blockedWords.equals(that.blockedWords);
+        return blockWholeMessage == that.blockWholeMessage
+                && blockedUsers.equals(that.blockedUsers) && blockedWords.equals(that.blockedWords);
     }
 
     @Override
-    public int hashCode() { return Objects.hash(blockedUsers, blockedWords); }
+    public int hashCode() { return Objects.hash(blockedUsers, blockedWords, blockWholeMessage); }
 
     @Override
     public String toString() {

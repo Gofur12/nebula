@@ -89,7 +89,13 @@ public final class StreamRuntime {
                     if (!seenEvents.add(key)) { duplicates++; continue; }
                     if (seenEvents.size() > 1024) seenEvents.remove(seenEvents.iterator().next());
                 }
-                if (!rules.accepts(event)) { filtered++; continue; }
+                var result = rules.filter(event);
+                if (result.blocked()) { filtered++; continue; }
+                if (!result.message().equals(event.message())) {
+                    event = new StreamEventBus.Event(event.platform(), event.kind(), event.id(),
+                            event.user(), result.message(), event.amount(), event.timestampMs(),
+                            event.role(), event.displayName(), event.avatarUrl());
+                }
                 // Role hints belong to the native runtime and are reset with the session.
                 if (event.kind() == StreamEventBus.Kind.FOLLOW
                         || (event.kind() == StreamEventBus.Kind.CHAT
