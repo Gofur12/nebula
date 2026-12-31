@@ -47,6 +47,11 @@ public final class StreamRequestSession<T> {
     }
     public boolean finished(long token) { return driver.finished(token); }
     public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }
+    /** Includes requests waiting for approval, queued, resolving or playing. */
+    public boolean busy() {
+        return !requests.pending().isEmpty() || runtime.requests().size() > 0
+                || playback.loading() != null || playback.playing() != null;
+    }
     public java.util.List<QueueEntry> pending() { return requests.pending(); }
 
     /** Stop audio and clear session-owned state before stopping the runtime. */
