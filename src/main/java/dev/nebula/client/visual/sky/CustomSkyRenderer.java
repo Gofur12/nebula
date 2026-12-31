@@ -261,10 +261,13 @@ public final class CustomSkyRenderer {
                 animeSkyGradientBuffer = createAnimeSkyGradient();
             }
             if ("custom".equals(selectedPreset)) {
-                int gradientKey = gradientKey(config);
+                // Quantize the world clock to avoid rebuilding a GPU buffer every tick.
+                int skyTime = minecraft.level == null ? Math.floorMod(config.customSkyTime, 24000)
+                        : Math.floorMod(minecraft.level.getDayTime() + 6000L, 24000) / 200 * 200;
+                int gradientKey = gradientKey(config, skyTime);
                 if (customSkyGradientBuffer == null || gradientKey != customSkyGradientKey) {
                     if (customSkyGradientBuffer != null) customSkyGradientBuffer.close();
-                    customSkyGradientBuffer = createCustomSkyGradient(config);
+                    customSkyGradientBuffer = createCustomSkyGradient(config, skyTime);
                     customSkyGradientKey = gradientKey;
                 }
             }
@@ -623,19 +626,19 @@ public final class CustomSkyRenderer {
         }
     }
 
-    private static int gradientKey(NebulaConfig config) {
+    private static int gradientKey(NebulaConfig config, int skyTime) {
         int key = config.customSkyDawnColor;
         key = 31 * key + config.customSkyDayColor;
         key = 31 * key + config.customSkyDuskColor;
         key = 31 * key + config.customSkyNightColor;
-        key = 31 * key + config.customSkyTime;
+        key = 31 * key + skyTime;
         return 31 * key + config.customSkyGradientStrength;
     }
 
-    private static GpuBuffer createCustomSkyGradient(NebulaConfig config) {
+    private static GpuBuffer createCustomSkyGradient(NebulaConfig config, int skyTime) {
         int vertexCount = LONGITUDE_SEGMENTS * LATITUDE_SEGMENTS * 4;
         int byteSize = vertexCount * DefaultVertexFormat.POSITION_COLOR.getVertexSize();
-        int time = Math.floorMod(config.customSkyTime, 24_000);
+        int time = skyTime;
         int timeColor = colorAtTime(config, time);
         int night = config.customSkyNightColor & 0xFFFFFF;
         int zenith = blendColor(timeColor, night, 0.58F);
