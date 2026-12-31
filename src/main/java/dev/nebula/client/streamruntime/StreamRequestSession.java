@@ -32,10 +32,23 @@ public final class StreamRequestSession<T> {
         for (var input : runtime.drainCommandEvents()) {
             long amount = Math.max(0L, donationLookup.applyAsLong(input.event()));
             var result = router.route(input, settings, amount, System.currentTimeMillis());
-            if (result.control() != null && result.control().action() == StreamRequestControls.Action.SKIP)
-                driver.skip();
+            if (result.control() != null) {
+                var control = result.control();
+                if (control.action() == StreamRequestControls.Action.SKIP) driver.skip();
+                if (control.action() == StreamRequestControls.Action.CANCELLED && control.entry() != null) {
+                    QueueEntry entry = control.entry();
+                    runtime.feedback().offer(new StreamFeedbackQueue.Feedback(
+                            StreamFeedbackQueue.Kind.INFO, entry.platform(), entry.requesterUsername(),
+                            entry.query(), "Request cancelled", System.currentTimeMillis()));
+                }
+            }
         }
         driver.tick(settings);
+    }
+
+    /** Feedback is consumed by the future client UI, never by a transport thread. */
+    public java.util.List<StreamFeedbackQueue.Feedback> drainFeedback(int limit) {
+        return runtime.feedback().drain(limit);
     }
 
     /** Caller must authorize moderator actions before invoking these methods. */
@@ -43,7 +56,11 @@ public final class StreamRequestSession<T> {
         return settings != null && router.approve(settings, platform, id, System.currentTimeMillis());
     }
     public QueueEntry reject(StreamEventBus.Platform platform, String id) {
-        return router.reject(platform, id);
+        QueueEntry entry = router.reject(platform, id);
+        if (entry != null) runtime.feedback().offer(new StreamFeedbackQueue.Feedback(
+                StreamFeedbackQueue.Kind.INFO, entry.platform(), entry.requesterUsername(),
+                entry.query(), "Request rejected", System.currentTimeMillis()));
+        return entry;
     }
     public boolean finished(long token) { return driver.finished(token); }
     public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }
