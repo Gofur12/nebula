@@ -1201,7 +1201,7 @@ public final class NativeAudioPlayer {
       }
 
       if (var4 && this.trackGenerationId.get() == var2 && this.active) {
-         this.onTrackCompleted(var1);
+         this.onTrackCompleted(var1, var2);
       }
    }
 
@@ -1219,7 +1219,14 @@ public final class NativeAudioPlayer {
       }
    }
 
-   private void onTrackCompleted(NativeAudioPlayer.NativeTrack var1) {
+   private volatile long completedGeneration = -1L;
+
+   /** Last naturally completed generation, or -1 if none has completed. */
+   public long completedGeneration() {
+      return this.completedGeneration;
+   }
+
+   private void onTrackCompleted(NativeAudioPlayer.NativeTrack var1, long generation) {
       if (this.repeatMode == 1) {
          this.startTrackInternal(var1);
       } else {
@@ -1227,6 +1234,7 @@ public final class NativeAudioPlayer {
          synchronized (this.lock) {
             if (this.queue.isEmpty()) {
                this.playing = false;
+               if (this.trackGenerationId.get() == generation) this.completedGeneration = generation;
                return;
             }
 
@@ -1242,6 +1250,7 @@ public final class NativeAudioPlayer {
                if (this.repeatMode != 2) {
                   this.playing = false;
                   this.statusMessage = "Selesai: " + var1.title;
+                  if (this.trackGenerationId.get() == generation) this.completedGeneration = generation;
                   return;
                }
 
