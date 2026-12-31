@@ -117,11 +117,12 @@ public final class WorldGui {
         return mc.player.getEyePosition(partial).add(0, -0.72, 0);
     }
 
-    /** Hotbar dan darah tetap datar di layar, hanya kalau tidak bertabrakan dengan container. */
+    /** Container screens own the full GUI texture, including the recipe book.
+     * Do not crop it into a separate HUD region: that texture also contains slots.
+     * Vanilla hides the gameplay HUD while a container is open.
+     */
     public static boolean hudVisible() {
-        Minecraft mc = Minecraft.getInstance();
-        return wanted() && mc.screen instanceof AbstractContainerScreen<?>
-                && mc.getWindow().getGuiScaledHeight() >= 266;
+        return false;
     }
 
     private static GpuTexture glass;
